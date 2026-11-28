@@ -506,7 +506,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
       {value.legacySource&&<Notice>已帶入舊結算原稿；原名冊版本 {value.legacySource.baseRevision??'未記錄'}、原結算版本 {value.legacySource.baseVersion??'未記錄'}。{value.legacySource.reviewRequired?'請先核對最新名冊與帳本，原輸入保留。':''}{value.legacySource.notes.map((note,i)=><Text key={i}>{note.field}：{note.original||'未填'}。{note.message}</Text>)}</Notice>}
       {!allowed && <Notice>實際結束或取消活動後才能發布結算；目前可保留核對原稿。</Notice>}
       <Notice>結算分攤與實際付款分別核對；發布不會自動轉帳。結算名單、付款歸屬及附圖會對有權查看活動的人公開。</Notice>
-      <form
+      <form className="form-layout"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -517,7 +517,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
             );
         }}
       >
-        <fieldset disabled={form.locked}>
+        <fieldset className="form-fields" disabled={form.locked}>
           <legend>逐人核對</legend>
           {ctx.people.map((p) => {
             const selected=value.people.some(v=>v.id===p.id),current = settlementPersonValue(value,p);
@@ -565,7 +565,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
                         onChange={(e) => person(p.id, { share: e.target.value })}
                       />
                     </Field>
-                    <Field label="核對原因">
+                    <Field className="form-span-full" label="核對原因">
                       <textarea
                         rows={2}
                         value={current.reason}
@@ -579,7 +579,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
                       </Select>
                     </Field>
                     {(current.payments ?? []).map((payment, index) => (
-                      <fieldset key={index}>
+                      <fieldset className="form-card form-fields form-fields-paired" key={index}>
                         <legend>付款歸屬 {index + 1}</legend>
                         <PayerSelect
                           label="付款人"
@@ -642,7 +642,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
           <Disclosure   title={<>額外付款人 · {value.custom_payers.length}</>}>
 
             {value.custom_payers.map((p, index) => (
-              <div key={p.id}>
+              <div className="form-inline-remove" key={p.id}>
                 <Field label={uiText('額外付款人 ') + (index + 1) + ' 稱呼'}>
                   <input
                     value={p.name}
@@ -771,10 +771,10 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
               />
             </>
           )}
-          <Field label="結算備註（最多 1000 字）">
+          <Field className="form-span-full" label="結算備註（最多 1000 字）">
             <textarea value={value.note} rows={3} onChange={(e) => edit({ note: e.target.value })} />
           </Field>
-          <Field label="發布／修改原因（最多 300 字）">
+          <Field className="form-span-full" label="發布／修改原因（最多 300 字）">
             <textarea value={value.reason} rows={2} onChange={(e) => edit({ reason: e.target.value })} />
           </Field>
           {ctx.bill?.mode === 'legacy' && (
@@ -816,15 +816,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
             </>} />
           </section>
         )}
-        <Button
-          type="submit"
-          loading={form.busy}
-          disabled={!!form.readError || (!form.draft.pending && (!preview || !confirmed || stale || !allowed))}
-        >
-          {form.draft.pending ? '確認原結算發布結果' : '發布逐人結算'}
-        </Button>
-      </form>
-      <Button
+        <div className="form-actions"><Button type="button"
         variant="secondary"
         disabled={form.locked}
         onClick={() =>
@@ -838,7 +830,15 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
         }
       >
         核對最新名冊與帳本，保留輸入
-      </Button>
+      </Button><Button
+          type="submit"
+          loading={form.busy}
+          disabled={!!form.readError || (!form.draft.pending && (!preview || !confirmed || stale || !allowed))}
+        >
+          {form.draft.pending ? '確認原結算發布結果' : '發布逐人結算'}
+        </Button></div>
+      </form>
+
       <DraftFeedback form={form} />
     </Surface>
   );
@@ -860,7 +860,7 @@ function ItemFields({
     <>
       <Heading level={3}>費用項目</Heading>
       {value.items.map((item, index) => (
-        <fieldset key={item.id}>
+        <fieldset className="form-card form-fields form-fields-paired" key={item.id}>
           <legend>費用 {index + 1}</legend>
           <Field label="費用名稱">
             <input value={item.name} onChange={(e) => edit(item.id, { name: e.target.value })} />
@@ -896,7 +896,7 @@ function ItemFields({
               ))}
             </Select>
           </Field>
-          <Field label="分攤依據">
+          <Field className="form-span-full" label="分攤依據">
             <textarea rows={2} value={item.reason} onChange={(e) => edit(item.id, { reason: e.target.value })} />
           </Field>
           {(item.scope === 'selected' || ['fixed', 'weights', 'duration'].includes(item.mode)) && (
@@ -913,7 +913,7 @@ function ItemFields({
                     ],
                   });
                 return (
-                  <div key={p.id}>
+                  <div className="settlement-allocation-row" key={p.id}>
                     <Checkbox className="consent" checked={selected} disabled={item.scope === 'common'} onChange={(e) =>
                           edit(item.id, {
                             allocations: e.target.checked
@@ -960,7 +960,7 @@ function ItemFields({
               })}
             </Disclosure>
           )}
-          <Field label="消費憑證（最多三項附圖）">
+          <Field className="form-span-full" label="消費憑證（最多三項附圖）">
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -1077,7 +1077,7 @@ function PaymentCodes({
           update = (choice: EditableInput['payment_codes'][number] | null) =>
             change([...value.payment_codes.filter((p) => p.kind !== kind), ...(choice ? [choice] : [])]);
         return (
-          <fieldset key={kind}>
+          <fieldset className="form-fields form-fields-paired" key={kind}>
             <legend>{paymentKindLabels[kind]}</legend>
             <Field label={paymentKindLabels[kind] + '收款碼來源'}>
               <Select value={current && 'code_id' in current ? current.code_id : current ? 'selected' : ''} onChange={(e) => {

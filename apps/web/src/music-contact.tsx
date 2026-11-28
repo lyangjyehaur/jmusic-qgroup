@@ -70,10 +70,10 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
   return <>
     <Surface className="detail auth-panel"><Heading level={2}>目前聯絡 QQ</Heading><ContactValue key={saved.contactQQ} number={saved.contactQQ} source={saved.contactQQ ? saved.source : ''} />
       <Link to={'/people/' + saved.profileId}>查看我的成分卡</Link>
-      {saved.source === 'legacy' ? <Text>此 QQ 僅由管理員更正。</Text> : <form onSubmit={event => { event.preventDefault(); void save(); }}>
+      {saved.source === 'legacy' ? <Text>此 QQ 僅由管理員更正。</Text> : <form className="form-layout" onSubmit={event => { event.preventDefault(); void save(); }}>
         <Field className="account-field" label={<>聯絡 QQ</>}><input inputMode="numeric" autoComplete="off" value={draft.contactQQ} maxLength={24} disabled={locked} onChange={event => { record.change({ ...draft, contactQQ: event.target.value }); setMessage(''); }} aria-describedby="music-contact-help" /></Field>
         <Text id="music-contact-help">4–12 位數字，選填，可清空。填寫後同好可用 QQ 查詢和比較你的成分。</Text>
-        <Button type="submit" loading={busy} disabled={!dirty || unavailable}>{draft.requestKey ? '確認聯絡 QQ 結果' : '保存聯絡 QQ'}</Button>
+        <div className="form-actions"><Button type="submit" loading={busy} disabled={!dirty || unavailable}>{draft.requestKey ? '確認聯絡 QQ 結果' : '保存聯絡 QQ'}</Button></div>
       </form>}
       {dirty && !draft.requestKey && saved.source !== 'legacy' && <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前聯絡 QQ，保留輸入</Button>}
       <DraftFeedback form={{...record,message:message||record.message}}/>

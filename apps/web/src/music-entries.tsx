@@ -80,11 +80,7 @@ export function MusicEntryEditorPage({ command }: { command: Command }) {
   return (
     <>
       <PageIntro title={command === 'create' ? '建立詞條' : command === 'delete' ? '刪除詞條' : '編輯詞條'} />
-      <div className="page-actions">
-        <Link to={endpoint}>我的詞條</Link>
-        <Link to="/music">音樂詞庫</Link>
-        <Link to="/me/music">我的成分</Link>
-      </div>
+      <Link className="back-link" to={endpoint}>我的詞條</Link>
       <MemberAccess>
         {(viewer) => (
           <EditorLoader
@@ -247,7 +243,7 @@ function EntryEditor({
         <Notice>建立詞條會同時建立空白成分；不會自動選取詞條。</Notice>
       )}
       {creatorLocked && <Notice>已被其他人選用，建立者不能修改或刪除；請聯絡管理員維護。</Notice>}
-      <form
+      <form className="form-layout"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -261,8 +257,8 @@ function EntryEditor({
           }
         }}
       >
-        <fieldset disabled={form.locked || !editable || creatorLocked}>
-          <legend>{command === 'delete' ? '刪除確認' : '詞條資料'}</legend>
+        <fieldset className="form-fields form-fields-paired" disabled={form.locked || !editable || creatorLocked}>
+          <legend className="sr-only">{command === 'delete' ? '刪除確認' : '詞條資料'}</legend>
           {command === 'delete' ? (
             <Notice>
               {creatorLocked
@@ -273,7 +269,7 @@ function EntryEditor({
             </Notice>
           ) : (
             <>
-              <Field label="詞條名稱（最多 24 字）">
+              <Field className="form-span-full" label="詞條名稱（最多 24 字）">
                 <input value={value.name} onChange={(e) => edit({ name: e.target.value })} />
               </Field>
               <Field label="詞條類型">
@@ -313,23 +309,7 @@ function EntryEditor({
           </>} />
         </fieldset>
         {stale && <Notice>原稿與目前詞條或成分不符，請核對最新版本。</Notice>}
-        <Button
-          type="submit"
-          loading={form.busy}
-          disabled={
-            !!form.readError || (!form.draft.pending && (!confirmed || stale || !editable || blocked))
-          }
-        >
-          {form.draft.pending
-            ? '確認原詞條操作結果'
-            : command === 'delete'
-              ? '刪除詞條'
-              : command === 'create'
-                ? '建立詞條'
-                : '保存詞條'}
-        </Button>
-      </form>
-      <Button
+        <div className="form-actions"><Button type="button"
         variant="secondary"
         disabled={form.locked}
         onClick={() => {
@@ -347,7 +327,23 @@ function EntryEditor({
         }}
       >
         核對最新詞條，保留輸入
-      </Button>
+      </Button><Button
+          type="submit"
+          loading={form.busy}
+          disabled={
+            !!form.readError || (!form.draft.pending && (!confirmed || stale || !editable || blocked))
+          }
+        >
+          {form.draft.pending
+            ? '確認原詞條操作結果'
+            : command === 'delete'
+              ? '刪除詞條'
+              : command === 'create'
+                ? '建立詞條'
+                : '保存詞條'}
+        </Button></div>
+      </form>
+
       <DraftFeedback form={form} />
     </Surface>
   );

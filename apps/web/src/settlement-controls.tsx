@@ -68,13 +68,13 @@ export function RoomFields<T extends Room>({
   return (
     <>
       {rooms.map((room, index) => (
-        <fieldset key={room.id} className="settlement-room">
+        <fieldset key={room.id} className="settlement-room form-card form-fields">
           <legend>
             包間 {index + 1}
             {room.name ? ' · ' + room.name : ''}
           </legend>
-          <fieldset disabled={!arrange}>
-            <legend>包間安排</legend>
+          <fieldset className="form-fields form-fields-paired" disabled={!arrange}>
+            <legend className="sr-only">包間安排</legend>
             <Field label="包間名稱">
               <input value={room.name} onChange={(e) => edit(room.id, { name: e.target.value } as Partial<T>)} />
             </Field>
@@ -86,7 +86,7 @@ export function RoomFields<T extends Room>({
             />
             <Disclosure   title={<>包間人員 · {room.person_ids.length} 人</>}>
 
-              {people.map((p) => (
+              <div className="room-member-choices">{people.map((p) => (
                 <Checkbox key={p.id} className="consent" checked={room.person_ids.includes(p.id)} onChange={(e) => {
                       const checked = e.target.checked;
                       change(
@@ -106,7 +106,7 @@ export function RoomFields<T extends Room>({
 
                   <span>{p.label}</span>
                 </>} />
-              ))}
+              ))}</div>
               {room.person_ids.filter((id) => !people.some((p) => p.id === id)).length > 0 && (
                 <div><Text role="alert">{actual ? '原包間含未列入本版的人員，請移除或重新納入結算。' : '原包間含已不在名冊的人員，請核對後移除。'}</Text>{room.person_ids.filter(id=>!people.some(p=>p.id===id)).map(id=><Checkbox key={id} className="consent" checked onChange={()=>edit(room.id,{person_ids:room.person_ids.filter(person=>person!==id)} as Partial<T>)} label={<><span>原人員 {id}（本版未列入，取消勾選可移除）</span></>} />)}</div>
               )}

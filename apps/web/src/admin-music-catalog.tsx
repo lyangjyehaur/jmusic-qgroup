@@ -83,11 +83,11 @@ function CatalogManager({viewer,access}:{viewer:Viewer;access:Access}){
   const value=draft.value,source=catalog.data?.entries.find(e=>e.id===value.id),target=catalog.data?.entries.find(e=>e.id===value.toId),stale=!!catalog.data&&value.revision!==catalog.data.revision;
   return <>
     <DraftFeedback form={{...record,message:message||record.message}}/>
-    {value.command!=='none'&&<Surface className="detail" role="region" aria-label="詞條操作核對"><Heading level={2}>{({create:uiText('建立詞條'),update:uiText('編輯詞條'),delete:uiText('刪除詞條'),merge:uiText('合併詞條')} as const)[value.command]}</Heading>
+    {value.command!=='none'&&<Surface className="detail form-layout form-fields-paired" role="region" aria-label="詞條操作核對"><Heading level={2}>{({create:uiText('建立詞條'),update:uiText('編輯詞條'),delete:uiText('刪除詞條'),merge:uiText('合併詞條')} as const)[value.command]}</Heading>
       {source&&<Text>來源：{source.name} · {source.id} · {source.count} 人選用 · {source.creationCount} 份建立紀錄</Text>}
       {value.command!=='create'&&!source&&<Text role="alert">來源詞條已不存在；待確認操作仍可查回原結果。</Text>}
       {['create','update'].includes(value.command)&&<>
-        <Field label="詞條名稱"><input value={value.name} disabled={locked} onChange={event=>edit({name:event.target.value})}/></Field><Text size="sm">{Array.from(musicText(value.name)).length} / 24 字</Text>
+        <Field className="form-span-full" label="詞條名稱"><input value={value.name} disabled={locked} onChange={event=>edit({name:event.target.value})}/></Field><Text size="sm">{Array.from(musicText(value.name)).length} / 24 字</Text>
         <Field label="詞條類型"><Select value={value.kind} disabled={locked} onChange={event=>edit({kind:event.target.value as 'main'|'sub'})}><option value="main">領域</option><option value="sub">細分</option></Select></Field>
         {value.kind==='sub'&&<Field label="詞條分類"><Select value={value.category} disabled={locked} onChange={event=>edit({category:event.target.value})}>{[...new Set([value.category,...catalog.data?.categories.filter(category=>!isDomainCategory(category))??[]])].map(category=><option key={category} value={category}>{categoryLabel(category)}</option>)}</Select></Field>}
         <MusicNameFields names={value.names??{...emptyMusicNames(),aliases:source?.aliases??[]}} disabled={locked} change={names=>edit({names:{...names,aliases:[...names.aliases]}})}/>

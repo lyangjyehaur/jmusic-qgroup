@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
-import { Button, Field, Disclosure, Select, Checkbox } from './kimi-ui';
+import { Badge, Button, Field, Disclosure, IconButton, Select, Checkbox } from './kimi-ui';
+import { CalendarDays, MapPin, Plus, X } from 'lucide-react';
 import { z } from 'zod';
 import { ChangeRegistration, RegistrationAction, RegistrationContext, RegistrationPreview, RegistrationValues, SubmitRegistration } from '@qgroup/contracts';
 import { ApiError } from './api';
@@ -14,6 +15,7 @@ import { authHttp } from './auth';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, Notice, PageIntro } from './shared';
 import { useActivityAction } from './activity-action-context';
+import { activityDisplayDate, activityDisplayTimeParts } from './activity-summary';
 type Context=z.infer<typeof RegistrationContext>;
 type Person=Context['people'][number];
 type Action=z.infer<typeof RegistrationAction>;
@@ -172,43 +174,73 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
       <DraftFeedback form={{...record,message:message||record.message}} showProgress={false} restoreHint={uiText('有未完成的報名資料；恢復後可繼續，尚未提交報名。')}/>
     </div>;
   }
-  return <>{inActivity?<><div className="registration-context"><strong>{data.title}</strong><span>第 {data.conditionsVersion} 版安排</span></div>{!manage&&data.arrangement.description&&<Text className="preserve-lines">注意事項：{data.arrangement.description}</Text>}{!manage&&data.arrangement.fee_policy&&<Text className="preserve-lines">費用規則：{data.arrangement.fee_policy}</Text>}<Disclosure className="registration-arrangement"  title={<>核對完整活動安排</>}>{arrangement}</Disclosure></>:arrangement}
-    <Surface className="detail activity-editor"><Heading level={2}>{manage?'報名資料':'本人與同行'}</Heading>
+  if(!manage){
+    const schedule=activityDisplayTimeParts({startsAt:data.arrangement.starts_at,durationHours:data.arrangement.duration_hours,timezone:data.arrangement.timezone},'compact');
+    const me=data.people.find(person=>person.isMe);
+    return <div className="activity-signup">
+      <section className="signup-context" aria-label="活動安排">
+        <div className="signup-event-heading"><Heading level={2}>{data.title}</Heading><Badge>第 {data.conditionsVersion} 版</Badge></div>
+        <div className="signup-event-meta"><div><CalendarDays size={16} aria-hidden="true"/><div><span>{schedule.date}</span><span>{schedule.startClock&&<>{schedule.startClock}–{schedule.endText} · </>}{schedule.duration}</span></div></div><div><MapPin size={16} aria-hidden="true"/><span>{data.arrangement.location}</span></div></div>
+        {(data.arrangement.description||data.arrangement.fee_policy)&&<div className="signup-notices">{data.arrangement.description&&<Text className="preserve-lines">注意事項：{data.arrangement.description}</Text>}{data.arrangement.fee_policy&&<Text className="preserve-lines">費用規則：{data.arrangement.fee_policy}</Text>}</div>}
+        <Disclosure className="signup-rules" title="報名規則與版本">
+          <Text>退出期限：{activityDisplayDate(data.arrangement.withdrawal_deadline,data.arrangement.timezone)}。期限後退出需申請。</Text>
+          <Link to={'/activities/'+encodeURIComponent(data.id)+'/conditions'}>查看完整安排與版本</Link>
+        </Disclosure>
+      </section>
+      <form className="registration-form signup-form" noValidate onSubmit={event=>{event.preventDefault();void (selfOnly?directSignup():submit());}}>
+        <fieldset className="signup-fields" disabled={locked}><legend className="sr-only">新增逐人報名</legend>
+          {data.selfRegistered&&<div className="signup-existing"><span>本人已報名，可新增同行。</span>{me&&<Link to={'/activities/'+encodeURIComponent(data.id)+'/registration?'+new URLSearchParams({person:me.id,preset:'edit'})}>管理本人報名</Link>}</div>}
+          <div className="signup-people">{draft.values.people.map((person,index)=><section key={index} className="registration-person signup-person" aria-label={'參加者 '+(index+1)}>
+            <div className="signup-person-heading"><span className="signup-person-number" aria-hidden="true">{index+1}</span><Select id={'signup-person-'+index} aria-label="身分" value={person.isSelf?'self':'guest'} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,isSelf:event.target.value==='self',payerKind:event.target.value==='self'?'self':'manager'}:p)}})}><option value="guest">同行／代報</option><option value="self" disabled={data.selfRegistered||draft.values.people.some((p,i)=>i!==index&&p.isSelf)}>本人（{data.nickname}）</option></Select>{draft.values.people.length>1&&<IconButton type="button" label={'移除參加者 '+(index+1)} onClick={()=>edit({values:{...draft.values,people:draft.values.people.filter((_,i)=>i!==index)}})}><X size={16}/></IconButton>}</div>
+            {person.isSelf?<Disclosure className="signup-person-notes" open={!!person.note||undefined} title="報名備註"><Field label="公開備註"><textarea id={'signup-note-'+index} rows={2} maxLength={200} value={person.note} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,note:event.target.value}:p)}})}/></Field></Disclosure>:<div className="signup-person-fields">
+              <Field label="稱呼" required><input id={'signup-name-'+index} autoComplete="off" maxLength={48} value={person.name} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,name:event.target.value}:p)}})}/></Field>
+              <Field label="付款歸屬"><Select id={'signup-payer-'+index} value={person.payerKind} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,payerKind:event.target.value as 'self'|'manager'}:p)}})}><option value="self">參加者本人</option><option value="manager">代報管理人</option></Select></Field>
+              <Field className="signup-note-field" label="公開備註"><textarea id={'signup-note-'+index} rows={2} maxLength={200} value={person.note} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,note:event.target.value}:p)}})}/></Field>
+            </div>}
+          </section>)}</div>
+          <Button type="button" variant="secondary" startIcon={<Plus size={16}/>} disabled={draft.values.people.length>=20} onClick={()=>edit({values:{...draft.values,people:[...draft.values.people,companion()]}})}>新增同行</Button>
+          <Disclosure className="registration-options signup-options" open={draft.values.people.length>1||draft.values.queueMode==='together'||draft.values.intent==='tentative'||undefined} title="排隊與參加意願"><div className="signup-option-fields">
+            <Field label="排隊方式"><Select id="signup-mode" value={draft.values.queueMode} onChange={event=>edit({values:{...draft.values,queueMode:event.target.value as 'individual'|'together'}})}><option value="individual">逐人分配名額</option><option value="together">整組一起參加</option></Select></Field>
+            <Field label="參加意願"><Select id="signup-intent" value={draft.values.intent} onChange={event=>edit({values:{...draft.values,intent:event.target.value as 'registered'|'tentative'}})}><option value="registered">確認參加</option><option value="tentative">待確認（不占名額）</option></Select></Field>
+          </div><Text>整組名額不足時全組候補，並阻擋後方候補；分開排隊可能部分正式、部分候補。待確認不占名額。</Text></Disclosure>
+          {!selfOnly&&preview&&<section className="signup-preview" aria-label="報名預覽"><Heading level={3}>逐人分配</Heading><ul>{preview.allocation.map((person,index)=><li key={index}><span>{person.name} · </span><Badge tone={person.status==='confirmed'?'green':person.status==='waiting'?'amber':'neutral'}>{statusLabels[person.status]}</Badge></li>)}</ul>{mixed&&<Checkbox className="consent" checked={partial} onChange={event=>{setPartial(event.target.checked);setConfirm(false);}} label="接受部分正式、部分候補的分配"/>}<Checkbox className="consent" disabled={!available||stale||(mixed&&!partial)} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={consent}/></section>}
+        </fieldset>
+        <div className="signup-submit">
+          {stale&&!draft.pending&&<Notice>活動或名單已有更新，請先核對最新資料。</Notice>}
+          {data.signupBlocker&&<Notice>{data.signupBlocker}</Notice>}
+          <div className="signup-submit-actions">
+            {!selfOnly&&!draft.pending&&<Button type="button" variant={preview?'secondary':'primary'} loading={busy} disabled={locked||!!data.signupBlocker||stale} onClick={()=>void makePreview()}>{preview?'重新預覽逐人分配':'預覽逐人分配'}</Button>}
+            {(selfOnly||preview||draft.pending)&&<Button type="submit" loading={busy} disabled={!!readError||record.unavailable||(!draft.pending&&(!available||stale||(!selfOnly&&!confirm)))}>{draft.pending?'確認報名操作結果':selfOnly?'本人報名':'提交報名'}</Button>}
+          </div>
+          {selfOnly&&<p className="signup-consent">提交即接受第 {data.conditionsVersion} 版安排與費用規則，名額不足時加入候補。</p>}
+          {!draft.pending&&(stale||message)&&<Button type="button" variant="text" disabled={locked} onClick={()=>void rebase()}>核對最新資料，保留輸入</Button>}
+        </div>
+      </form>
+      <DraftFeedback form={{...record,message:message||record.message}}/>
+    </div>;
+  }
+  return <>{inActivity?<><div className="registration-context"><strong>{data.title}</strong><span>第 {data.conditionsVersion} 版安排</span></div><Disclosure className="registration-arrangement"  title={<>核對完整活動安排</>}>{arrangement}</Disclosure></>:arrangement}
+    <Surface className="detail activity-editor">{!inActivity&&<Heading level={2}>報名資料</Heading>}
       {stale&&!draft.pending&&<Notice>活動或名單已有更新，請先核對最新資料。</Notice>}
-      {manage&&!data.people.length&&<Notice>目前沒有可由此帳號管理的有效報名。</Notice>}
-      {!manage&&data.signupBlocker&&<Notice>{data.signupBlocker}</Notice>}
-      {(!manage||data.people.length>0||draft.pending||draft.personId)&&<form className="registration-form" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="editor-fields" disabled={locked}><legend className="sr-only">{manage?'管理逐人報名':'新增逐人報名'}</legend>
-        {manage?<>
+      {!data.people.length&&<Notice>目前沒有可由此帳號管理的有效報名。</Notice>}
+      {(data.people.length>0||draft.pending||draft.personId)&&<form className="form-layout registration-form" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="form-fields editor-fields" disabled={locked}><legend className="sr-only">管理逐人報名</legend>
+        <>
+          <div className="registration-command-fields">
           <Field label="報名者"><Select id="registration-person" value={draft.personId} onChange={event=>choose(event.target.value)}><option value="">請選擇</option>{data.people.map((person,index)=><option key={person.id} value={person.id}>{index+1}. {person.name}</option>)}{draft.personId&&!selected&&<option value={draft.personId}>原報名目前不可操作</option>}</Select></Field>
+          {draft.personId&&<Field label="報名操作"><Select id="registration-action" value={draft.action} onChange={event=>edit({action:event.target.value as Action})}>{availableActions.map(action=><option key={action} value={action}>{labels[action]}</option>)}{!availableActions.includes(draft.action)&&<option value={draft.action}>{labels[draft.action]}（目前不可操作）</option>}</Select></Field>}
+          </div>
           {selected&&<p className="registration-current-state">{selected.name} · {statusLabels[selected.status]??selected.status}{selected.withdrawalRequested?' · 退出申請中':''} · 付款：{selected.payerName}</p>}
-          {draft.personId&&<><Field label="報名操作"><Select id="registration-action" value={draft.action} onChange={event=>edit({action:event.target.value as Action})}>{availableActions.map(action=><option key={action} value={action}>{labels[action]}</option>)}{!availableActions.includes(draft.action)&&<option value={draft.action}>{labels[draft.action]}（目前不可操作）</option>}</Select></Field>
+          {draft.personId&&<>
           {selected?.withdrawalReason&&<Text>退出原因／處理結果：{selected.withdrawalReason}</Text>}
-          {draft.action==='edit'&&<>{selected?.isGuest&&<Field label="同行稱呼"><input id="registration-name" disabled={!selected?.isGuest} maxLength={48} value={draft.name} onChange={event=>edit({name:event.target.value})}/></Field>}<Field label="公開備註"><textarea id="registration-note" rows={2} maxLength={200} value={draft.note} onChange={event=>edit({note:event.target.value})}/></Field>{selected?.isGuest&&<Field label="付款歸屬"><Select id="registration-payer" disabled={!!selected?.paymentLocked||!selected?.isGuest} value={draft.payerKind} onChange={event=>edit({payerKind:event.target.value as 'self'|'manager'})}><option value="self">參加者本人</option><option value="manager">代報管理人</option></Select></Field>}{selected?.paymentLocked&&<Notice>已保留認領前的付款責任；更正請從結算核對並留版本。</Notice>}</>}
+          {draft.action==='edit'&&<>{selected?.isGuest&&<Field label="同行稱呼"><input id="registration-name" disabled={!selected?.isGuest} maxLength={48} value={draft.name} onChange={event=>edit({name:event.target.value})}/></Field>}<Field className="form-span-full" label="公開備註"><textarea id="registration-note" rows={2} maxLength={200} value={draft.note} onChange={event=>edit({note:event.target.value})}/></Field>{selected?.isGuest&&<Field label="付款歸屬"><Select id="registration-payer" disabled={!!selected?.paymentLocked||!selected?.isGuest} value={draft.payerKind} onChange={event=>edit({payerKind:event.target.value as 'self'|'manager'})}><option value="self">參加者本人</option><option value="manager">代報管理人</option></Select></Field>}{selected?.paymentLocked&&<Notice>已保留認領前的付款責任；更正請從結算核對並留版本。</Notice>}</>}
           {draft.action==='confirm'&&<Notice>{selected?.queueMode==='together'?'同組待確認人員一起確認，取得新的隊序。':'確認後取得新的隊序。'}待確認期間不占名額。</Notice>}
           {draft.action==='split'&&<Notice>保留這組的原隊序，改為逐人分配；較早整組仍可能阻擋遞補。</Notice>}
           {draft.action==='withdraw'&&<Notice>{selected?.needsWithdrawalRequest?'已過退出期限，正式名額保留至名單管理者同意退出。':'退出後保留原報名紀錄；重新報名需重新排隊。'}</Notice>}
           {['approve','reject'].includes(draft.action)&&<Notice>處理退出申請會通知原管理人；費用與退款仍依公布結算。</Notice>}
-          <Field label={<> 原因{reasonRequired?'（必填）':'（選填）'} </>}><textarea id="registration-reason" rows={2} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field></>}
-        </>:<>
-          {data.selfRegistered&&<Notice>你已有本人報名；可在此新增同行，或前往管理現有報名。</Notice>}
-          {draft.values.people.map((person,index)=><fieldset key={index} className="registration-person"><legend>參加者 {index+1}</legend><Disclosure open={!person.isSelf||!!person.note||undefined}  title={<>{person.isSelf?'本人（'+data.nickname+'）· 備註與設定':'同行資料'}</>}>
-            <Field label="身分"><Select id={'signup-person-'+index} value={person.isSelf?'self':'guest'} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,isSelf:event.target.value==='self',payerKind:event.target.value==='self'?'self':'manager'}:p)}})}><option value="guest">同行／代報</option><option value="self" disabled={data.selfRegistered||draft.values.people.some((p,i)=>i!==index&&p.isSelf)}>本人（{data.nickname}）</option></Select></Field>
-            <Field label="稱呼"><input id={'signup-name-'+index} disabled={person.isSelf} maxLength={48} value={person.isSelf?data.nickname:person.name} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,name:event.target.value}:p)}})}/></Field>
-            <Field label="公開備註"><textarea id={'signup-note-'+index} rows={2} maxLength={200} value={person.note} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,note:event.target.value}:p)}})}/></Field>
-            <Field label="付款歸屬"><Select id={'signup-payer-'+index} disabled={person.isSelf} value={person.payerKind} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,payerKind:event.target.value as 'self'|'manager'}:p)}})}><option value="self">參加者本人</option><option value="manager">代報管理人</option></Select></Field>
-            {draft.values.people.length>1&&<Button variant="ghost" onClick={()=>edit({values:{...draft.values,people:draft.values.people.filter((_,i)=>i!==index)}})}>移除參加者 {index+1}</Button>}
-          </Disclosure></fieldset>)}
-          <Button variant="secondary" disabled={draft.values.people.length>=20} onClick={()=>edit({values:{...draft.values,people:[...draft.values.people,companion()]}})}>新增同行</Button>
-          <Disclosure className="registration-options" open={draft.values.people.length>1||draft.values.queueMode==='together'||draft.values.intent==='tentative'||undefined}  title={<>排隊與參加意願</>}>
-          <Field label="排隊方式"><Select id="signup-mode" value={draft.values.queueMode} onChange={event=>edit({values:{...draft.values,queueMode:event.target.value as 'individual'|'together'}})}><option value="individual">逐人分配名額</option><option value="together">整組一起參加</option></Select></Field>
-          <Text>整組名額不足時全組候補，並阻擋後方候補；分開排隊可能部分正式、部分候補。</Text>
-          <Field label="參加意願"><Select id="signup-intent" value={draft.values.intent} onChange={event=>edit({values:{...draft.values,intent:event.target.value as 'registered'|'tentative'}})}><option value="registered">確認參加</option><option value="tentative">待確認（不占名額）</option></Select></Field>
-          </Disclosure>
-          <Button variant={preview?'secondary':'primary'} disabled={!!data.signupBlocker||stale} onClick={()=>void makePreview()}>預覽逐人分配</Button>
-          {preview&&<section aria-label="報名預覽"><Heading level={3}>逐人分配</Heading><ol>{preview.allocation.map((person,index)=><li key={index}>{person.name} · {statusLabels[person.status]}</li>)}</ol>{mixed&&<Checkbox className="consent" checked={partial} onChange={event=>{setPartial(event.target.checked);setConfirm(false);}} label={<><span>接受部分正式、部分候補的分配</span></>} />}</section>}
-        </>}
-        {((!manage&&preview)||manage&&draft.personId)&&<Checkbox className="consent" disabled={!available||stale||(!manage&&(!preview||(mixed&&!partial)))} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>{consent}</span></>} />}
-      </fieldset>{(preview||manage&&draft.personId||draft.pending)&&<Button type="submit" loading={busy} disabled={!!readError||(!draft.pending&&(!confirm||!available||stale))}>{draft.pending?'確認報名操作結果':manage?'提交報名操作':'提交報名'}</Button>}</form>}
+          {reasonRequired?<Field className="form-span-full" label={<> 原因{reasonRequired?'（必填）':'（選填）'} </>}><textarea id="registration-reason" rows={2} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>:<Disclosure className="registration-reason" open={!!draft.reason||undefined} title="操作原因（選填）"><Field className="form-span-full" label={<> 原因{reasonRequired?'（必填）':'（選填）'} </>}><textarea id="registration-reason" rows={2} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field></Disclosure>}</>}
+        </>
+        {draft.personId&&<Checkbox className="consent" disabled={!available||stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>{consent}</span></>} />}
+      </fieldset>{(draft.personId||draft.pending)&&<div className="form-actions"><Button type="submit" loading={busy} disabled={!!readError||(!draft.pending&&(!confirm||!available||stale))}>{draft.pending?'確認報名操作結果':'提交報名操作'}</Button></div>}</form>}
       {!draft.pending&&(!inActivity||stale||message)&&<Button variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新資料，保留輸入</Button>}
       <DraftFeedback form={{...record,message:message||record.message}}/>
     </Surface></>;

@@ -40,7 +40,7 @@ function NameForm({ viewer, returnTo }: { viewer: Viewer; returnTo: string }) {
       setError(unknown ? uiText("尚未確認註冊結果，請先核對目前帳號，避免重複建立。") : errorText(failure));
     }
   }
-  return <Surface className="detail auth-panel"><form onSubmit={event => { event.preventDefault(); void register(); }}>
+  return <Surface className="detail auth-panel"><form className="form-layout" onSubmit={event => { event.preventDefault(); void register(); }}>
     <Field className="account-field" label={<>站內稱呼</>}><input autoComplete="nickname" value={nickname} disabled={busy || uncertain} onChange={event => setNickname(event.target.value)} aria-describedby="nickname-limit" /></Field>
     <Text id="nickname-limit">1–24 字；稱呼不作登入憑證。</Text>
     <Notice>尚未綁定 QQ 時，遺失此裝置授權可能無法找回帳號。註冊後可綁定 QQ 或授權自己的另一台裝置。</Notice>

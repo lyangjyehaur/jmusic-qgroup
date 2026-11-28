@@ -88,14 +88,14 @@ function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:
     {data.people.length?<ul>{data.people.map(person=><li key={person.id}>{person.name} · {choices[person.confirmationState as keyof typeof choices]??person.confirmationState} · 已接受版本 {person.acceptedVersion??'無'}</li>)}</ul>:<Notice>目前沒有由此帳號管理的有效報名。</Notice>}
     {!data.canRespond&&<Notice>活動已結束、取消或歸檔，不能回覆新安排。</Notice>}
     {stale&&!draft.pending&&<Notice>原稿對應的安排或名單已有更新，請先核對最新安排。</Notice>}
-    <form noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset disabled={locked||!data.canRespond}><legend className="sr-only">逐人確認安排</legend>
+    <form className="form-layout" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="form-fields form-fields-paired" disabled={locked||!data.canRespond}><legend className="sr-only">逐人確認安排</legend>
       <Field label="報名者"><Select id="condition-person" value={draft.personId} onChange={event=>edit({personId:event.target.value})}><option value="">請選擇</option>{data.people.map((person,index)=><option key={person.id} value={person.id}>{index+1}. {person.name}</option>)}{draft.personId&&!data.people.some(person=>person.id===draft.personId)&&<option value={draft.personId}>原報名目前不可操作</option>}</Select></Field>
       <Field label="決定"><Select id="condition-decision" value={draft.decision} onChange={event=>edit({decision:event.target.value as DraftValue['decision']})}><option value="accepted">接受新安排</option><option value="declined">暫不同意新安排</option></Select></Field>
-      <Field label="原因（暫不同意時必填）"><textarea id="condition-reason" rows={3} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>
+      <Field className="form-span-full" label="原因（暫不同意時必填）"><textarea id="condition-reason" rows={3} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>
       <Text>暫不同意會保留原報名與原接受版本，通知發起者協調；不自動退出或增加費用責任。</Text>
       <Checkbox className="consent" disabled={stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>已核對第 {draft.conditionsVersion} 版安排，確認提交此人的決定</span></>} />
-    </fieldset><Button type="submit" loading={busy} disabled={!!readError||(!draft.pending&&(!confirm||!data.canRespond||!draft.personId))}>{draft.pending?'確認安排回覆結果':'提交安排確認'}</Button></form>
-    {!draft.pending&&<Button variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新安排，保留輸入</Button>}
+    </fieldset><div className="form-actions">{!draft.pending&&<Button type="button" variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新安排，保留輸入</Button>}<Button type="submit" loading={busy} disabled={!!readError||(!draft.pending&&(!confirm||!data.canRespond||!draft.personId))}>{draft.pending?'確認安排回覆結果':'提交安排確認'}</Button></div></form>
+
     <DraftFeedback form={{...record,message:message||record.message}}/>
   </Surface>;
 }

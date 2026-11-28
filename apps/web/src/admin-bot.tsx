@@ -314,7 +314,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
       )}
       {draft && value && (
         <Surface className="detail auth-panel" role="region" aria-label="bot 設定核對">
-          <fieldset disabled={locked || draft.command === 'revert'}>
+          <fieldset className="form-fields form-fields-paired" disabled={locked || draft.command === 'revert'}>
             <Checkbox className="consent" checked={value.enabled} onChange={(e) => edit({ enabled: e.target.checked })} label={<>
 
               <span>啟用主動通知</span>
@@ -336,6 +336,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
             </Field>
             <Text>模擬紀錄不算已送出；切換為實際發送不重播舊模擬紀錄。</Text>
             <Heading level={2}>通知類型</Heading>
+            <div className="form-choice-grid">
             {Object.entries(botKindLabels).map(([key, label]) => (
               <Checkbox className="consent" key={key} checked={value.broadcast_kinds.includes(key as BotKind)} onChange={(e) =>
                     edit({
@@ -348,6 +349,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
                 <span>{label}</span>
               </>} />
             ))}
+            </div>
             <Heading level={2}>提醒與發送時間</Heading>
             <Checkbox className="consent" checked={value.schedule_enabled} onChange={(e) => edit({ schedule_enabled: e.target.checked })} label={<>
 
@@ -515,7 +517,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
 
               <span>Markdown 模板</span>
             </>} />
-            <Field label="自訂模板">
+            <Field className="form-span-full" label="自訂模板">
               <textarea
                 rows={6}
                 value={value.templates[templateKey] ?? ''}

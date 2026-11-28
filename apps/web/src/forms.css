@@ -33,9 +33,57 @@
 .kimi .registration-reason { margin-block:12px; }
 .kimi .registration-reason .disclosure-trigger { font-size:13px; color:var(--muted); cursor:pointer; padding-block:6px; }
 .kimi .registration-reason[data-open] .disclosure-trigger { margin-bottom:8px; }
-.kimi .registration-arrangement { margin-block:0 16px; }
+.kimi .registration-arrangement { margin-block:0 16px; border:0; }
 .kimi .registration-arrangement > .disclosure-item > .disclosure-heading > .disclosure-trigger { font-size:13px; font-weight:500; }
 .kimi .registration-arrangement .detail { padding:12px 0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.kimi .activity-signup { min-width:0; }
+.kimi .signup-context { padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--line-soft); }
+.kimi .signup-event-heading { display:flex; align-items:start; gap:8px 12px; }
+.kimi .signup-event-heading h2 { flex:1; min-width:0; margin:0; font-size:17px; line-height:1.5; overflow-wrap:anywhere; }
+.kimi .signup-event-heading > .badge { flex:none; margin-top:3px; }
+.kimi .signup-event-meta { display:grid; gap:10px; margin-top:12px; color:var(--muted); font-size:13px; }
+.kimi .signup-event-meta > div { display:flex; gap:10px; min-width:0; }
+.kimi .signup-event-meta svg { flex:none; margin-top:3px; }
+.kimi .signup-event-meta > div > div { display:flex; flex-wrap:wrap; gap:2px 8px; }
+.kimi .signup-event-meta span { overflow-wrap:anywhere; }
+.kimi .signup-rules { margin-top:12px; }
+.kimi :is(.signup-rules,.signup-person-notes) .disclosure-trigger { font-size:13px; padding-block:8px; }
+.kimi .signup-rules p { font-size:13px; margin-block:0 10px; }
+.kimi .signup-notices { margin-top:12px; }
+.kimi .signup-notices p { margin:0 0 8px; font-size:13px; overflow-wrap:anywhere; }
+.kimi .signup-fields { border:0; margin:0; padding:0; min-width:0; }
+.kimi .signup-existing { display:flex; flex-wrap:wrap; gap:4px 12px; margin-bottom:16px; font-size:13px; color:var(--muted); }
+.kimi .signup-existing a { color:var(--moss); }
+.kimi .signup-people { display:grid; gap:12px; margin-bottom:12px; }
+.kimi .signup-person { margin:0; padding:14px; border:0; border-radius:var(--yahha-radius-note); background:var(--app-field); }
+.kimi .signup-person-heading { display:flex; align-items:center; gap:10px; margin-bottom:12px; min-width:0; }
+.kimi .signup-person-heading > .select-wrap { flex:1; min-width:0; }
+.kimi .signup-person-heading > .icon-button { flex:none; }
+.kimi .signup-person-number { display:grid; place-items:center; width:24px; height:24px; flex:none; border-radius:50%; background:var(--moss-soft); color:var(--moss); font-size:12px; }
+.kimi .signup-person-fields,.kimi .signup-option-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.kimi .signup-note-field { grid-column:1 / -1; }
+.kimi .signup-person-notes .yj-field { margin-block:8px 0; }
+.kimi .signup-options { margin:16px 0 0; }
+.kimi .signup-options .disclosure-trigger { font-size:14px; }
+.kimi .signup-options p { font-size:12px; color:var(--muted); line-height:1.6; margin-block:10px 0; }
+.kimi .signup-preview { margin-top:20px; padding-top:20px; border-top:1px solid var(--line-soft); }
+.kimi .signup-preview h3 { font-size:15px; margin:0 0 12px; }
+.kimi .signup-preview ul { list-style:none; padding:0; margin:0; }
+.kimi .signup-preview li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-block:8px; border-bottom:1px solid var(--line-soft); }
+.kimi .signup-preview li > span { min-width:0; overflow-wrap:anywhere; }
+.kimi .signup-preview li > .badge { flex:none; }
+.kimi .signup-form { display:grid; gap:16px; }
+.kimi .signup-submit { margin-top:0; padding-top:16px; border-top:1px solid var(--line-soft); }
+.kimi .signup-submit-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.kimi .signup-submit-actions > .button { max-width:100%; white-space:normal; }
+.kimi .signup-consent { color:var(--muted); font-size:12px; line-height:1.6; margin-block:10px 0; }
+@media(max-width:600px) {
+  .kimi .signup-person { padding:12px; }
+  .kimi .signup-submit-actions > .button { flex:1; }
+}
+@media(max-width:360px) {
+  .kimi .signup-person-fields,.kimi .signup-option-fields { grid-template-columns:minmax(0,1fr); }
+}
 .kimi .registration-arrangement .detail > h2 { display:none; }
 .kimi .registration-arrangement dl { margin:0 0 12px; gap:8px 12px; font-size:13px; }
 .kimi.yj-dialog { display:flex; flex-direction:column; padding:0; overflow:hidden; }
@@ -80,6 +128,55 @@
 .kimi .draft-version-list li:first-child { padding-top:0; }
 .kimi .draft-version-list li:last-child { border-bottom:0; }
 .kimi .draft-feedback-inline .draft-feedback-notice { padding:0; border:0; box-shadow:none; background:transparent; }
+/* Editing forms use one spacing system; repeated people/payments have one surface. */
+.kimi .form-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; min-width:0; }
+.kimi .form-fields { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:16px; border:0; padding:0; margin:0; min-width:0; }
+.kimi .form-fields > legend { padding:0; margin-bottom:16px; font-size:15px; line-height:1.5; font-weight:600; }
+.kimi .form-fields > legend.sr-only { margin:0; }
+.kimi .form-fields-paired,.kimi .form-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; min-width:0; }
+.kimi .form-fields-paired > :not(.yj-field):not(.select-wrap),.kimi .form-span-full { grid-column:1 / -1; }
+.kimi :is(.form-layout,.form-fields,.form-row) :is(.yj-field,.account-field,.select-wrap) { margin:0; }
+.kimi :is(.form-layout,.form-fields) > :is(p,ul,ol,dl,.consent,.disclosure) { margin-block:0; }
+.kimi :is(.form-layout,.form-fields) > :is(p,ul,ol) { font-size:13px; overflow-wrap:anywhere; }
+.kimi :is(.form-layout,.form-fields) > :is(.button,.page-actions) { justify-self:start; max-width:100%; }
+.kimi .form-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin:0; padding-top:16px; border-top:1px solid var(--line-soft); }
+.kimi .form-actions > .button { max-width:100%; white-space:normal; }
+.kimi .form-actions > :is(.notice,[role=alert]) { flex-basis:100%; }
+.kimi :is(.form-layout,.activity-signup,.room-lab-options) .disclosure { border:0; }
+.kimi :is(.form-layout,.form-fields) > .disclosure { margin:0; }
+.kimi .form-fields > .disclosure > .disclosure-item > .disclosure-panel > div { display:grid; gap:16px; }
+.kimi .form-card,.kimi .activity-editor fieldset.form-card { margin:0; padding:16px; border:0; border-radius:var(--yahha-radius-note); background:var(--app-field); min-width:0; }
+.kimi .form-card.form-fields { gap:12px; }
+.kimi .form-card > legend { padding:0; margin:0; float:left; width:100%; font-size:14px; }
+.kimi .form-card > legend + * { clear:both; }
+.kimi .form-card > .form-fields { gap:12px; }
+.kimi .form-card > .form-fields > legend { margin:0; }
+.kimi .form-card > .form-fields > .disclosure { margin-block:0; }
+.kimi .form-choice-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:4px 16px; }
+.kimi .form-choice-grid .consent { margin:0; }
+.kimi .registration-command-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.kimi .registration-current-state { margin:0; }
+.kimi .settlement-person { margin:0; padding:12px 0; }
+.kimi .settlement-person > .disclosure-item > .disclosure-panel > div { display:grid; gap:16px; }
+.kimi .form-layout .settlement-person :is(.consent,.yj-field,p) { margin:0; }
+.kimi .form-layout .settlement-person .form-card { margin:0; }
+.kimi .form-inline-remove { display:flex; gap:12px; align-items:end; min-width:0; }
+.kimi .form-inline-remove > .yj-field { flex:1; min-width:0; }
+.kimi .form-inline-remove > .button { flex:none; }
+.kimi .room-member-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:4px 12px; }
+.kimi .room-member-choices .consent { margin:0; }
+.kimi .room-lab-options fieldset { border:0; padding:0; border-radius:0; background:transparent; }
+.kimi .room-lab-options > fieldset + fieldset { margin-top:8px; padding-top:20px; border-top:1px solid var(--line-soft); }
+.kimi .room-lab-pool .consent { margin:0; }
+.kimi .form-fields > h2 { font-size:16px; margin:8px 0 0; }
+.kimi .settlement-allocation-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,160px); align-items:center; gap:8px 16px; padding-block:8px; border-bottom:1px solid var(--line-soft); }
+.kimi .settlement-allocation-row > .consent { margin:0; }
+.kimi .settlement-allocation-row > .yj-field { margin:0; }
+@media(max-width:560px) {
+  .kimi .form-fields-paired,.kimi .form-row,.kimi .registration-command-fields { grid-template-columns:minmax(0,1fr); }
+  .kimi .form-card,.kimi .activity-editor fieldset.form-card { padding:12px; }
+  .kimi .form-actions > .button { flex:1; }
+}
 @media(max-width:768px) {
   .kimi.yj-dialog { padding:0 !important; }
   .kimi.yj-dialog > [class*="dialogTitle"] { min-height:calc(64px + var(--safe-area-top,0px)); padding-top:calc(16px + var(--safe-area-top,0px)); }
@@ -91,6 +188,7 @@
 }
 /* Yahha control layout. Library classes own the actual inputs and interaction states. */
 .kimi :is(.yj-field,.select-wrap) { min-width:0; }
+.kimi .select-wrap { display:flex; flex-direction:column; gap:8px; }
 .kimi :is(.yj-field,.select-wrap) > label { display:block; margin:0; font-size:13px; line-height:1.5; color:var(--muted); }
 .kimi .yj-trigger { width:100%; min-width:0; min-height:44px; border-radius:var(--yahha-radius-field); }
 .kimi .yj-value { white-space:normal; overflow-wrap:anywhere; text-align:start; }
@@ -127,3 +225,10 @@
 @media(max-width:768px) {
   .kimi :is(.yj-field,.select-wrap) :is(input,textarea,.yj-trigger) { font-size:16px; }
 }
+
+.kimi .form-layout > :is(h2,h3) { margin:0; font-size:16px; line-height:1.5; }
+.kimi .detail > .detail:has(.admin-disclosure) { padding:16px 0; margin:0; border:0; box-shadow:none; background:transparent; }
+.kimi .detail > .detail:has(.admin-disclosure) .disclosure { border:0; }
+.kimi :is(.form-layout,.form-fields,.room-member-choices,.room-lab-pool,.form-choice-grid) .yj-checkbox.consent { margin-block:0; }
+.kimi.activity-action-dialog [class*="dialogBody"] > .page-actions { justify-content:flex-start; gap:4px 16px; margin:0 0 16px; }
+.kimi.activity-action-dialog [class*="dialogBody"] > .page-actions > a { min-height:36px; display:inline-flex; align-items:center; font-size:13px; }

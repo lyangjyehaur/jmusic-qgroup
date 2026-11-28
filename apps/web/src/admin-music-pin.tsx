@@ -88,11 +88,11 @@ export function AdminMusicPin({ id, profile, viewer, access, disabled, onDirty, 
     <Text>4–6 位數字，只供成分找回，仍須本次 QQ 授權。重設不解除帳號關聯，已關聯成分不能靠口令取回。</Text>
     <Text>重設後，這份成分尚未完成的找回授權將失效。口令不保存在瀏覽器。</Text>
     {disabled && !pending && <Text>請先完成或清除關聯草稿，再重設口令。</Text>}
-    <form onSubmit={event => { event.preventDefault(); void save(); }}>
+    <form className="form-layout" onSubmit={event => { event.preventDefault(); void save(); }}>
       <Field className="account-field" label={<>新找回口令</>}><input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={pin} disabled={disabled || locked} onChange={event => { setPin(event.target.value); setConfirm(false); }} /></Field>
-      <Field label="重設原因"><textarea id={'music-pin-reason-' + id} rows={2} maxLength={500} value={reason} disabled={disabled || locked} onChange={event => { setReason(event.target.value); setConfirm(false); }} /></Field>
+      <Field className="form-span-full" label="重設原因"><textarea id={'music-pin-reason-' + id} rows={2} maxLength={500} value={reason} disabled={disabled || locked} onChange={event => { setReason(event.target.value); setConfirm(false); }} /></Field>
       <Checkbox className="consent" checked={confirm} disabled={disabled || locked} onChange={event => setConfirm(event.target.checked)} label={<><span>確認已核對成分及申請人，重設找回口令</span></>} />
-      <Button type="submit" loading={busy} disabled={disabled || locked || !confirm || !reason.trim() || !/^[0-9]{4,6}$/.test(pin.trim())}>重設口令</Button>
+      <div className="form-actions"><Button type="submit" loading={busy} disabled={disabled || locked || !confirm || !reason.trim() || !/^[0-9]{4,6}$/.test(pin.trim())}>重設口令</Button></div>
     </form>
     </>}
     {!pending && (pin || reason) && <Button variant="secondary" disabled={busy || disabled} onClick={() => { setPin(''); setReason(''); setConfirm(false); }}>清除未送出口令</Button>}

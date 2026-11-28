@@ -113,7 +113,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
     {data.removed&&<Notice>活動已移除，記錄仍保留。<Link to="/activities">回到活動列表</Link></Notice>}
     {!data.actions.length&&<Notice>目前帳號沒有活動狀態管理權限。</Notice>}
     {stale&&!draft.pending&&<Notice>活動或名單已有更新，請先核對最新狀態。</Notice>}
-    {(data.actions.length>0||draft.pending)&&<form noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset disabled={locked||data.removed}><legend className="sr-only">變更活動狀態</legend>
+    {(data.actions.length>0||draft.pending)&&<form className="form-layout" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="form-fields" disabled={locked||data.removed}><legend className="sr-only">變更活動狀態</legend>
       {!direct&&<Field label="操作"><Select id="lifecycle-action" value={draft.action} onChange={event=>edit({action:event.target.value as DraftValue['action']})}><option value="">請選擇</option>{data.actions.map(item=><option key={item.action} value={item.action}>{labels[item.action]}</option>)}{draft.action&&!choice&&<option value={draft.action}>{labels[draft.action]}（目前不可操作）</option>}</Select></Field>}
       {draft.action&&<Text>{hints[draft.action]}</Text>}{choice?.blockedReason&&<Notice>{choice.blockedReason}</Notice>}
       {direct&&!choice?.requiresReason?<Disclosure title="補充原因（選填）">{reasonField}</Disclosure>:reasonField}

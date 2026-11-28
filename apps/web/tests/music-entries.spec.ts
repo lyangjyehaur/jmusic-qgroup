@@ -59,7 +59,7 @@ test('creates a first term and blank profile, edits its classification and prote
   await field(page).fill('樂團新名稱');
   await selectControl(page.getByLabel('詞條分類', { exact: true }), '组合');
   await save(page, '保存詞條');
-  await page.getByRole('link', { name: '我的成分', exact: true }).click();
+  await page.getByRole('tab', { name: '成分編輯', exact: true }).click();
   await toggleMusicTerm(page,'樂團新名稱');
   await page.getByRole('button', { name: '保存我的成分', exact: true }).click();
   await expect(page.getByText('已保存。', { exact: true })).toBeVisible();
@@ -106,7 +106,7 @@ test('uses public classifications, alias/name normalization, independent type fi
   await expect(page.locator('.term-row')).toHaveCount(1);
   await chooseOption(page,'細分類別','乐队');
   await chooseOption(page,'詞庫類型','main');
-  await expect(page.getByText('沒有符合目前搜尋與篩選的詞條。', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region',{name:'音樂詞庫',exact:true}).getByRole('status')).toContainText('沒有符合目前搜尋與篩選的詞條。');
   await chooseOption(page,'詞庫類型','sub');
   await page.getByRole('link', { name: 'Ｓtraße', exact: true }).click();
   await expect(page.getByRole('region', { name: '詞條資料', exact: true })).toContainText('建立者');
@@ -260,7 +260,7 @@ test('preserves selection drafts while creating terms, isolates switched account
   await page.getByRole('link', { name: '建立詞條', exact: true }).click();
   await field(page).fill('自己的詞條');
   await save(page);
-  await page.getByRole('link', { name: '我的成分', exact: true }).click();
+  await page.getByRole('tab', { name: '成分編輯', exact: true }).click();
   await expectMusicTerm(page,'YOASOBI',true);
   await expectMusicTerm(page,'自己的詞條',false);
   await page.getByRole('tab', { name: '我的詞條', exact: true }).click();

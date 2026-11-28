@@ -89,9 +89,9 @@ function ConsentForm({ viewer }: { viewer: Member }) {
     <Link to="/privacy" target="_blank" rel="noreferrer">閱讀統一隱私政策</Link>
     {status.isPending ? <Notice>正在讀取同意紀錄…</Notice> : status.error ? <Failure error={status.error} retry={() => void status.refetch()} /> : <>
       <dl><dt>目前版本</dt><dd>{status.data.version}</dd><dt>同意狀態</dt><dd>{status.data.accepted ? '已同意' : '尚未同意'}</dd>{status.data.acceptedAt && <><dt>同意時間</dt><dd>{status.data.acceptedAt}</dd></>}</dl>
-      {!pending && !status.data.accepted && <form onSubmit={event => { event.preventDefault(); void submit(); }}>
+      {!pending && !status.data.accepted && <form className="form-layout" onSubmit={event => { event.preventDefault(); void submit(); }}>
         <Checkbox className="consent" checked={checked} disabled={record.locked} onChange={event => setCheckedVersion(event.target.checked ? status.data.version : null)} label={<>我已閱讀並同意目前版本的統一隱私政策</>} />
-        <Button type="submit" loading={record.busy} disabled={!checked || record.unavailable}>確認同意</Button>
+        <div className="form-actions"><Button type="submit" loading={record.busy} disabled={!checked || record.unavailable}>確認同意</Button></div>
       </form>}
     </>}
     {pending && <><Text>待確認版本：{pending.input.privacyVersion}</Text><Text>本機保留原同意操作；載入頁面不會自動重新提交。</Text>

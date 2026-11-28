@@ -353,7 +353,7 @@ function Editor({
         核對最新來源，保留包間輸入
       </Button>
       <Surface className="detail room-lab-options">
-        <fieldset disabled={locked}>
+        <fieldset className="form-fields" disabled={locked}>
           <legend>參與成員 · 已選 {draft.selected.length}／40 人</legend>
           {!source.eventId && source.selfId && (
             <Checkbox className="consent" checked={selected.has(source.selfId)} onChange={(event) => toggle(source.selfId!, event.target.checked)} label={<>
@@ -435,7 +435,7 @@ function Editor({
             </Button>
           </div>
         </fieldset>
-        <fieldset disabled={locked}>
+        <fieldset className="form-fields form-fields-paired" disabled={locked}>
           <legend>分房方式</legend>
           <Field className="account-field" label={<>
             分房依據

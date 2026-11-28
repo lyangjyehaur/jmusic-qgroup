@@ -204,7 +204,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
           轉為手動安排
         </Button>
       )}
-      <form
+      <form className="form-layout"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -216,7 +216,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
           }
         }}
       >
-        <fieldset disabled={form.locked || !form.data.can_manage}>
+        <fieldset className="form-fields" disabled={form.locked || !form.data.can_manage}>
           <legend>包間安排</legend>
           <RoomFields
             rooms={value.rooms}
@@ -230,7 +230,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
               person_ids: [],
             })}
           />
-          <Field label="調整原因（最多 300 字）">
+          <Field className="form-span-full" label="調整原因（最多 300 字）">
             <textarea rows={2} value={value.reason} onChange={(e) => edit({ reason: e.target.value })} />
           </Field>
           <Checkbox className="consent" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} label={<>
@@ -239,15 +239,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
           </>} />
         </fieldset>
         {stale && <Notice>原稿使用較舊名冊，請先核對最新版。</Notice>}
-        <Button
-          type="submit"
-          loading={form.busy}
-          disabled={!!form.readError || (!form.draft.pending && (!confirmed || stale || !form.data.can_manage))}
-        >
-          {form.draft.pending ? '確認原包間保存結果' : '保存預分包間'}
-        </Button>
-      </form>
-      <Button
+        <div className="form-actions"><Button type="button"
         variant="secondary"
         disabled={form.locked}
         onClick={() => {
@@ -260,7 +252,15 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
         }}
       >
         核對最新名冊，保留輸入
-      </Button>
+      </Button><Button
+          type="submit"
+          loading={form.busy}
+          disabled={!!form.readError || (!form.draft.pending && (!confirmed || stale || !form.data.can_manage))}
+        >
+          {form.draft.pending ? '確認原包間保存結果' : '保存預分包間'}
+        </Button></div>
+      </form>
+
       <DraftFeedback form={form} />
     </Surface>
   );

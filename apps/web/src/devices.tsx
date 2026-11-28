@@ -83,7 +83,7 @@ function DeviceManager({ viewer }: { viewer: Extract<Viewer, { authenticated: tr
     {record.error&&<Notice>{record.error}<Button variant="secondary" onClick={()=>void record.refresh()}>重新讀取裝置連結</Button>{record.damaged&&<Button variant="secondary" onClick={()=>void record.save(null).catch(()=>setMessage(uiText("無法清除本機連結，請重新讀取。")))}>清除損壞的本機連結</Button>}</Notice>}
     {record.value&&!issued&&<Notice>產生結果尚未確認，請先撤銷未使用連結，再重新產生。</Notice>}
     {record.expired&&<Notice>本機連結已到期，請重新產生。</Notice>}
-    <Surface className="detail auth-panel"><Heading level={2}>連接自己的另一台裝置</Heading><Text>「{viewer.nickname}」的連結有效 10 分鐘、僅用一次。持有者可管理此帳號與帳務，只能傳給自己的裝置；產生新連結會撤銷舊連結。</Text>
+    <Surface className="detail auth-panel form-layout"><Heading level={2}>連接自己的另一台裝置</Heading><Text>「{viewer.nickname}」的連結有效 10 分鐘、僅用一次。持有者可管理此帳號與帳務，只能傳給自己的裝置；產生新連結會撤銷舊連結。</Text>
       <Checkbox className="consent" checked={authorize} disabled={busy} onChange={event => setAuthorize(event.target.checked)} label={<>只授權自己的另一台裝置</>} />
       <Button disabled={!record.ready||!!record.error||!!record.value||!authorize || busy} onClick={() => void issue()}>產生限時連結</Button>
       {issued && <><Field className="device-link-field" label={<>裝置連結（可手動複製）</>}><textarea readOnly rows={3} value={link} onFocus={event => event.target.select()} /></Field><Text>有效至 {displayTime(new Date(issued.expiresAt).toISOString())}</Text><Button variant="secondary" disabled={busy} onClick={() => void copy()}>複製裝置連結</Button></>}
@@ -168,7 +168,7 @@ function AcceptContent({viewer,record}:{viewer:Viewer;record:ReturnType<typeof u
     }catch(error){if(active.current){const unknown=sent&&(!(error instanceof ApiError)||error.status>=500);setUncertain(unknown);setAccepted(false);setMessage(unknown?uiText("尚未確認授權結果，請先核對授權。"):error instanceof Error?errorText(error):uiText("無法確認授權，請重新讀取。"));}}
     finally{record.end();if(active.current)setBusy(false);}
   }
-  return view.isPending?<Notice>正在讀取裝置連結…</Notice>:view.error?<Failure error={view.error} retry={()=>void view.refetch()}/>:<Surface className="detail auth-panel">
+  return view.isPending?<Notice>正在讀取裝置連結…</Notice>:view.error?<Failure error={view.error} retry={()=>void view.refetch()}/>:<Surface className="detail auth-panel form-layout">
     <Heading level={2}>授權帳號：{view.data.nickname}</Heading><Text>有效至 {displayTime(view.data.expiresAt)}</Text>
     {view.data.status==='accepted'?<><Notice>已授權此裝置。原有帳號保持登入，請到帳號頁明確切換。</Notice><Link to="/me/accounts">前往帳號切換</Link></>:view.data.alreadyAuthorized?<><Notice>此裝置已授權這個帳號，無需再次接受。</Notice><Link to="/me/accounts">前往帳號切換</Link></>:!viewer.authenticated?<><Text>請先登入此裝置原有帳號，登入後會返回這裡。接受連結不會合併資料或自動切換。</Text><Link to={loginLink('/me/devices/accept')}>登入後確認授權</Link></>:<>
     <Text>目前登入「{viewer.nickname}」。原有帳號、活動與款項分開保留，接受後不會自動切換；持有授權可管理帳號與帳務。</Text>
