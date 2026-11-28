@@ -392,7 +392,16 @@
 .kimi.polls-page .poll-period-filter { flex: 0 1 184px; }
 .kimi.polls-page .poll-period-filter > * { width: 100%; }
 .kimi .time-poll-list { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.kimi .time-poll-row { display: grid; grid-template-columns: 40px minmax(0,1fr) 100px 88px 20px; gap: 16px; align-items: center; padding: 24px 12px; border-bottom: 1px solid var(--line-soft); }
+.kimi .time-poll-row { position:relative; display: grid; grid-template-columns: 40px minmax(0,1fr) 100px 88px; gap: 16px; align-items: center; padding: 24px 12px; border-bottom: 1px solid var(--line-soft); }
+.kimi .poll-card-link::after { content:""; position:absolute; inset:0; z-index:1; }
+.kimi .time-poll-row:has(.poll-card-link:hover), .kimi .time-poll-row:focus-within { background:var(--app-soft); }
+.kimi .poll-card-link:focus-visible::after { outline:2px solid var(--app-accent); outline-offset:2px; border-radius:var(--yahha-radius-note); }
+/* The document already reserves the topbar through scroll-padding-top. */
+.kimi :is(.activity-list,.time-poll-list) { scroll-margin-top:12px; }
+.kimi .inbox-recovery { margin-top:24px; }
+.kimi .inbox-recovery [class*="disclosureContent"] { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.kimi a.notification-main { color:inherit; text-decoration:none; }
+.kimi a.notification-main:hover .notification-title h3 { color:var(--app-accent); }
 .kimi .time-poll-row:last-child { border-bottom: 0; }
 .kimi .poll-row-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--app-panel-tint); color: var(--moss); }
 .kimi .poll-row-main { min-width: 0; }
@@ -412,9 +421,8 @@
  .kimi .poll-row-main { grid-column: 2; }
  .kimi .poll-row-main h2 { font-size: 16px; }
  .kimi .poll-row-meta { display: grid; gap: 6px; }
- .kimi .poll-row-counts { grid-column: 2; grid-row: 2; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
- .kimi .poll-row-status { grid-column: 3; grid-row: 2; }
- .kimi .poll-row-arrow { grid-column: 3; grid-row: 1; align-self: start; }
+ .kimi .poll-row-counts { grid-column: 2 / -1; grid-row: 2; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+ .kimi .poll-row-status { grid-column: 3; grid-row: 1; align-self:start; }
 }
 /* Poll details, ballots and management use one page rhythm. */
 .kimi.poll-detail-page > .back-link { margin-bottom: 18px; }

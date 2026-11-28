@@ -322,7 +322,11 @@ export function SearchInput({ value, onChange, placeholder, autoFocus, label }: 
       variant="ghost"
       size="sm"
       className="icon-button"
-      onClick={() => onChange('')}
+      onClick={event => {
+        // Keep keyboard/mobile input active when the trailing control disappears.
+        event.currentTarget.closest('.search-input')?.querySelector<HTMLInputElement>('input')?.focus();
+        onChange('');
+      }}
     ><CloseIcon size="sm" /></YIconButton> : undefined}
     className="search-input"
     classNames={{

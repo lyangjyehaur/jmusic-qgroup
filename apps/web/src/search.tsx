@@ -41,7 +41,10 @@ function SearchContent() {
   const target = (path: string) => path + '?' + new URLSearchParams({ from: back });
   return <div className="global-search-content"><PageIntro title="搜尋" />
     <form className="global-search-form" role="search" onSubmit={event => { event.preventDefault(); if (draft.trim()) setParams({ q: draft.trim() }, { state: location.state }); }}>
-      <SearchInput label="搜尋活動、詞條或成分稱呼" placeholder="輸入關鍵字" value={draft} onChange={setDraft} autoFocus/>
+      <SearchInput label="搜尋活動、詞條或成分稱呼" placeholder="輸入關鍵字" value={draft} onChange={value => {
+        setDraft(value);
+        if (!value && params.size) setParams({}, { replace: true, state: location.state });
+      }} autoFocus/>
       <Button type="submit" disabled={!draft.trim()}>搜尋</Button>
     </form>
     {session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : params.size > 0 && !query ? <Notice>搜尋條件無效，請重新輸入並搜尋。</Notice> : query && <>

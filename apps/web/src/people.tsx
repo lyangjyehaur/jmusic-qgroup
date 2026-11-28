@@ -27,19 +27,26 @@ export function People() {
   return <KimiPeopleFrame tab={tab}><MusicMemberAccess>{viewer=>tab==='search'?<section className="people-search-panel"><Lookup key={viewer.scope} viewer={viewer}/></section>:<MusicRecommendations key={viewer.scope+':'+viewer.musicEpoch} viewer={viewer}/>}</MusicMemberAccess></KimiPeopleFrame>;
 }
 function Lookup({ viewer }: { viewer: Member }) {
-  const [query, setQuery] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const navigate = useNavigate(),location=useLocation();
+  const [params, setParams] = useSearchParams();
+  const query = params.get('q') ?? '';
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const navigate = useNavigate(),location=useLocation();
+  const setQuery = (value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set('q', value); else next.delete('q');
+    setParams(next, { replace: true }); setError('');
+  };
   async function find(compare = false) {
     setBusy(true); setError('');
     try {
-      const id = compare ? (await authHttp(viewer).requestContract('POST /api/v2/music/compare', { body: { query } })).other.id
-        : (await authHttp(viewer).requestContract('POST /api/v2/music/profiles/lookup', { body: { query } })).id;
+      const id = compare ? (await authHttp(viewer).requestContract('POST /api/v2/music/compare', { body: { query: query.trim() } })).other.id
+        : (await authHttp(viewer).requestContract('POST /api/v2/music/profiles/lookup', { body: { query: query.trim() } })).id;
       navigate('/people/' + id + (compare ? '/compare' : '')+'?'+new URLSearchParams({from:location.pathname+location.search}));
     }
     catch (failure) { setError(failure instanceof Error ? errorText(failure) : uiText("查詢失敗")); } finally { setBusy(false); }
   }
   return <section className="people-search-box people-lookup">
     <form onSubmit={event => { event.preventDefault(); if(!busy&&query.trim())void find(); }}>
-      <Field label="QQ" hint="輸入 QQ，查看成分或與自己比較。"><input value={query} maxLength={80} disabled={busy} autoComplete="off" onChange={event=>{setQuery(event.target.value);setError('');}}/></Field>
+      <Field label="QQ" hint="輸入 QQ，查看成分或與自己比較。"><input value={query} maxLength={80} disabled={busy} inputMode="numeric" autoComplete="off" onChange={event=>setQuery(event.target.value)}/></Field>
       <div className="people-lookup-actions"><Button type="submit" startIcon={<Search size={16}/>} loading={busy} disabled={!query.trim()}>查詢成分</Button><Button type="button" variant="secondary" startIcon={<GitCompareArrows size={16}/>} disabled={busy || !query.trim()} onClick={() => void find(true)}>比較成分</Button></div>
       {error&&<Text role="alert" className="people-lookup-error">{error}</Text>}
     </form>

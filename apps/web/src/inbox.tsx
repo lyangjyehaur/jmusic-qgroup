@@ -1,5 +1,5 @@
-import { Badge, PageHeader, Tabs } from './kimi-ui';
-import { AlertCircle, ArrowRight, Bell, ChevronRight } from 'lucide-react';
+import { Badge, Disclosure, PageHeader, Tabs } from './kimi-ui';
+import { AlertCircle, Bell, ChevronRight } from 'lucide-react';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -18,13 +18,13 @@ import { erasureInventory } from './erasure-store';
 import { listDurableDrafts, listDurableVersions } from './draft-store';
 import { useDurableValue } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
-import { LegacyLocalLink } from './legacy-local';
+import { notificationDate, notificationLabel } from './notification-display';
 const ReadOperation=z.object({key:z.string().uuid(),input:MarkNotificationsRead}).strict();
 const scopedHttp=(viewer:Member)=>createWebHttpClient({context:()=>({scope:viewer.scope})});
 const labels:Record<z.infer<typeof InboxTodos>['todos'][number]['kind'],string>={conditions:uiText("確認變更後的安排"),claims:uiText("核對報名認領"),withdrawal:uiText("處理退出申請"),formation:uiText("決定是否成團"),finish:uiText("確認活動結束／延長"),settlement:uiText("核對並發布結算"),reports:uiText("款項申報待核對"),payment:uiText("我的款項待補"),refund:uiText("我的退款／墊付待收回"),reconcile:uiText("核對收退款與結清")};
-const destinations:Record<keyof typeof labels,string>={conditions:'conditions',claims:'claims',withdrawal:'registration',formation:'lifecycle',finish:'lifecycle',settlement:'?task=settlement',reports:'finance',payment:'finance',refund:'finance',reconcile:'finance'};
+const destinations:Record<keyof typeof labels,string>={conditions:'conditions',claims:'claims',withdrawal:'?view=members#participants',formation:'lifecycle?preset=formation',finish:'lifecycle',settlement:'?view=settlement',reports:'finance',payment:'finance',refund:'finance',reconcile:'finance'};
 function TodoList({todos}:{todos:z.infer<typeof InboxTodos>['todos']}){
-  return <ul className="inbox-list notification-list">{todos.map(todo=>{const suffix=destinations[todo.kind],money=todo.amountCents===undefined?'':' · ¥'+(todo.amountCents/100).toFixed(2),to='/activities/'+encodeURIComponent(todo.eventId)+(suffix.startsWith('?')?'':'/')+suffix;return <li className="notification-item unread" key={todo.eventId+':'+todo.kind}><Link className="notification-main" to={to}><span className="notification-marker"><AlertCircle size={18}/></span><div><div className="notification-title"><Badge tone="amber">待辦</Badge><Heading level={3}>{todo.count?todo.count+' 筆':''}{labels[todo.kind]}{money}</Heading></div><p>{todo.title}</p></div><ChevronRight size={18}/></Link><div className="notification-actions"><Link to={to}>前往處理<ArrowRight size={14}/></Link></div></li>;})}</ul>;
+  return <ul className="inbox-list notification-list">{todos.map(todo=>{const suffix=destinations[todo.kind],money=todo.amountCents===undefined?'':' · ¥'+(todo.amountCents/100).toFixed(2),to='/activities/'+encodeURIComponent(todo.eventId)+(suffix.startsWith('?')?'':'/')+suffix;return <li className="notification-item unread" key={todo.eventId+':'+todo.kind}><Link className="notification-main" to={to}><span className="notification-marker"><AlertCircle size={18}/></span><div><div className="notification-title"><Badge tone="amber">待辦</Badge><Heading level={3}>{todo.count?todo.count+' 筆':''}{labels[todo.kind]}{money}</Heading></div><p>{todo.title}</p></div><ChevronRight size={18}/></Link></li>;})}</ul>;
 }
 export function InboxLink({viewer}:{viewer?:Member}){
   return viewer?<MemberInboxLink viewer={viewer}/>:<InboxButton/>;
@@ -36,8 +36,8 @@ function MemberInboxLink({viewer}:{viewer:Member}){
   const query=useQuery({queryKey:['private',viewer.scope,'notification-count'],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/me/notifications/count',{}),refetchInterval:30000});
   return <InboxButton unreadCount={query.data?.unreadCount} failed={!!query.error}/>;
 }
-export function InboxPage(){return <div className="kimi page inbox-page"><PageHeader title="收件匣"/><LegacyLocalLink/><MemberAccess>{viewer=><Inbox key={viewer.scope} viewer={viewer}/>}</MemberAccess></div>;}
-function PendingOperations({viewer}:{viewer:Member}){
+export function InboxPage(){return <div className="kimi page inbox-page"><PageHeader title="收件匣"/><MemberAccess>{viewer=><Inbox key={viewer.scope} viewer={viewer}/>}</MemberAccess></div>;}
+function usePendingOperations(viewer:Member){
   const [inventory,setInventory]=useState<{rows:PendingOperation[];error:string}>({rows:[],error:''}),[results,setResults]=useState<Record<string,string>>({}),[busy,setBusy]=useState('');const active=useRef(true);
   async function read(){
     try {
@@ -61,21 +61,23 @@ function PendingOperations({viewer}:{viewer:Member}){
     }catch(error){if(active.current)setResults(prior=>({...prior,[row.id]:error instanceof ApiError?errorText(error):uiText('無法讀取操作回執，請稍後重試。')}));}
     finally{if(active.current)setBusy('');}
   }
-  if(!inventory.error&&!inventory.rows.length)return <div className="page-actions"><Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button></div>;
-  return <Surface role="region" className="detail inbox-section" aria-label="未完成操作"><Heading level={2}>未完成操作</Heading>{inventory.error?<Notice>{inventory.error}</Notice>:inventory.rows.length?<><Notice>此清單包含目前帳號的本機操作及本分頁紀錄。回原頁核對結果後，才可重試。</Notice><ul className="inbox-list">{inventory.rows.map(row=><li key={row.id}><Link to={row.to}>{row.label}</Link>{row.damaged?<Text role="alert">原稿格式損壞，請回原頁保全原稿。</Text>:row.requestKey&&<Button variant="ghost" disabled={!!busy} onClick={()=>void check(row)}>核對結果</Button>}{results[row.id]&&<Text role="status">{results[row.id]}</Text>}</li>)}</ul></>:null}<Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button></Surface>;
+  if(!inventory.error&&!inventory.rows.length)return {hasPending:false,content:<Disclosure title="本機操作與恢復" className="inbox-recovery"><Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button><Link to="/me/local-history">舊看板本機紀錄</Link></Disclosure>};
+  return {hasPending:true,content:<Surface role="region" className="detail inbox-section" aria-label="未完成操作"><Heading level={2}>未完成操作</Heading>{inventory.error?<Notice>{inventory.error}</Notice>:inventory.rows.length?<><Notice>此清單包含目前帳號的本機操作及本分頁紀錄。回原頁核對結果後，才可重試。</Notice><ul className="inbox-list">{inventory.rows.map(row=><li key={row.id}><Link to={row.to}>{row.label}</Link>{row.damaged?<Text role="alert">原稿格式損壞，請回原頁保全原稿。</Text>:row.requestKey&&<Button variant="ghost" disabled={!!busy} onClick={()=>void check(row)}>核對結果</Button>}{results[row.id]&&<Text role="status">{results[row.id]}</Text>}</li>)}</ul></>:null}<Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button></Surface>};
 }
 function Inbox({viewer}:{viewer:Member}){
-  const [search]=useSearchParams(),event=search.get('event'),client=useQueryClient(),storageKey='qgroup:rebuild:notifications-read:v1:'+viewer.scope;
+  const [search,setSearch]=useSearchParams(),event=search.get('event'),client=useQueryClient(),storageKey='qgroup:rebuild:notifications-read:v1:'+viewer.scope;
   const record=useDurableValue<z.infer<typeof ReadOperation>|null>({
     key:storageKey,scope:viewer.scope,seed:()=>null,parse:raw=>ReadOperation.nullable().parse(JSON.parse(raw)),dirty:value=>!!value,pending:value=>!!value,
   });
   const {value:operation,replace:setOperation,busy,setBusy,active,locked,unavailable,begin,persist}=record;
   const [message,setMessage]=useState('');
+  const localOperations=usePendingOperations(viewer);
   useEffect(()=>{setMessage('');},[record.epoch]);
   const notifications=useInfiniteQuery({queryKey:['private',viewer.scope,'notifications'],initialPageParam:null as string|null,queryFn:({pageParam})=>scopedHttp(viewer).requestContract('GET /api/v2/me/notifications',{query:{before:pageParam||undefined}}),getNextPageParam:last=>last.nextBefore??undefined});
   const todos=useQuery({queryKey:['private',viewer.scope,'inbox-todos',event],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/me/todos',{query:{event:event||undefined}}),refetchInterval:30000});
   const messages=notifications.data?.pages.flatMap(page=>page.notifications)??[];
-  const [tab,setTab]=useState('all');
+  const requestedTab=search.get('tab'),tab=requestedTab==='unread'||requestedTab==='todo'?requestedTab:'all';
+  const setTab=(value:string)=>{const next=new URLSearchParams(search);if(value==='all')next.delete('tab');else next.set('tab',value);setSearch(next);};
   const visibleMessages=tab==='unread'?messages.filter(n=>!n.readAt):messages;
   async function mark(ids:string[]){
     const pending=operation??{key:crypto.randomUUID(),input:MarkNotificationsRead.parse({ids})};if(!begin())return;
@@ -94,12 +96,20 @@ function Inbox({viewer}:{viewer:Member}){
     }finally{if(active.current)setBusy(false);}
   }
   return <>{event&&<div className="page-actions"><Link to="/inbox">全部待辦</Link><Link to={'/activities/'+encodeURIComponent(event)}>回到活動</Link></div>}
-    <PendingOperations viewer={viewer}/>
+    {localOperations.hasPending&&localOperations.content}
     <Tabs label="收件匣內容" value={tab} onChange={setTab} items={[{value:'all',label:uiText('全部')},{value:'unread',label:uiText('未讀'),count:notifications.data?.pages[0]?.unreadCount},{value:'todo',label:uiText('待辦'),count:todos.data?.todos.length}]}/>
     <Surface hidden={tab==='unread'} role="region" className="plain-section inbox-section" aria-label="目前待辦"><Heading level={2}>目前待辦{todos.data?.eventTitle?' · '+todos.data.eventTitle:''}</Heading>{todos.isPending?<Notice>正在核對待辦…</Notice>:todos.error?<Failure error={todos.error} retry={()=>void todos.refetch()}/>:todos.data.todos.length?<TodoList todos={todos.data.todos}/>:<Text>目前沒有待辦事項。</Text>}<Button variant="secondary" disabled={todos.isFetching} onClick={()=>void todos.refetch()}>重新核對待辦</Button></Surface>
     <Surface hidden={tab==='todo'} role="region" className="plain-section inbox-section" aria-label="站內通知"><Heading level={2}>站內通知{notifications.data?' · '+notifications.data.pages[0]!.unreadCount+' 未讀':''}</Heading>
-      <DraftFeedback form={record} navigation={false}/>
-      {message&&<Text role="status">{message}</Text>}{operation&&<Notice>有一筆已讀操作的結果待確認。<Button disabled={busy||unavailable} onClick={()=>void mark([])}>確認原已讀操作結果</Button></Notice>}
-      {notifications.isPending?<Notice>正在讀取通知…</Notice>:notifications.error&&!notifications.data?<Failure error={notifications.error} retry={()=>void notifications.refetch()}/>:<>{!messages.length?<Text>尚未收到站內通知。</Text>:<><Button variant="secondary" disabled={locked||!messages.some(n=>!n.readAt)} onClick={()=>void mark(messages.filter(n=>!n.readAt).slice(0,100).map(n=>n.id))}>將已載入的通知標為已讀（最多 100 筆）</Button><ul className="notification-list inbox-list">{visibleMessages.map(n=><li className={'notification-item'+(!n.readAt?' unread':'')} key={n.id}><div className="notification-main"><span className="notification-marker">{!n.readAt?<i/>:<span/>}</span><div><div className="notification-title"><Badge>{n.kind}</Badge><Heading level={3} className="preserve-lines">{n.message}</Heading></div><small>{n.readAt?'已讀':'未讀'} · {n.createdAt.replace('T',' ')}</small></div><ChevronRight size={18}/></div><div className="notification-actions"><Link to={'/activities/'+encodeURIComponent(n.eventId)}>查看活動<ArrowRight size={14}/></Link>{!n.readAt&&<Button variant="text" size="sm" disabled={locked} onClick={()=>void mark([n.id])}>標為已讀</Button>}</div></li>)}</ul></>}{notifications.error&&<Failure error={notifications.error} retry={()=>void (notifications.isFetchNextPageError?notifications.fetchNextPage():notifications.refetch())}/>} {notifications.hasNextPage&&<Button variant="secondary" disabled={notifications.isFetching} onClick={()=>void notifications.fetchNextPage()}>載入更早通知</Button>}</>}
-    </Surface></>;
+      <DraftFeedback form={{...record,message:message||record.message}} navigation={false}/>
+      {operation&&<Notice>有一筆已讀操作的結果待確認。<Button disabled={busy||unavailable} onClick={()=>void mark([])}>確認原已讀操作結果</Button></Notice>}
+      {notifications.isPending?<Notice>正在讀取通知…</Notice>:notifications.error&&!notifications.data?<Failure error={notifications.error} retry={()=>void notifications.refetch()}/>:<>
+        {messages.some(n=>!n.readAt)&&<Button variant="secondary" disabled={locked} onClick={()=>void mark(messages.filter(n=>!n.readAt).slice(0,100).map(n=>n.id))}>將已載入的通知標為已讀（最多 100 筆）</Button>}
+        {!visibleMessages.length?<Text role="status">{tab==='unread'?(notifications.data?.pages[0]?.unreadCount?'已載入的通知沒有未讀項目，可載入更早通知。':'目前沒有未讀通知。'):'尚未收到站內通知。'}</Text>:<ul className="notification-list inbox-list">{visibleMessages.map(n=><li className={'notification-item'+(!n.readAt?' unread':'')} key={n.id}>
+          <Link className="notification-main" to={'/activities/'+encodeURIComponent(n.eventId)}><span className="notification-marker" aria-hidden="true">{!n.readAt?<i/>:<span/>}</span><div><div className="notification-title"><Badge>{notificationLabel(n.kind)}</Badge><Heading level={3} className="preserve-lines">{n.message}</Heading></div><small>{n.readAt?'已讀':'未讀'} · <time dateTime={n.createdAt}>{notificationDate(n.createdAt)}</time></small></div><ChevronRight size={18} aria-hidden="true"/></Link>
+          {!n.readAt&&<div className="notification-actions"><Button variant="text" size="sm" disabled={locked} onClick={()=>void mark([n.id])}>標為已讀</Button></div>}
+        </li>)}</ul>}
+        {notifications.error&&<Failure error={notifications.error} retry={()=>void (notifications.isFetchNextPageError?notifications.fetchNextPage():notifications.refetch())}/>}
+        {notifications.hasNextPage&&<Button variant="secondary" disabled={notifications.isFetching} onClick={()=>void notifications.fetchNextPage()}>載入更早通知</Button>}
+      </>}
+    </Surface>{!localOperations.hasPending&&localOperations.content}</>;
 }

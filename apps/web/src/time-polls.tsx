@@ -5,9 +5,10 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Badge, Button, EmptyState, PageHeader, Select, Checkbox, Disclosure, RadioGroup, Modal } from './kimi-ui';
-import { ArrowLeft, ArrowUpRight, CalendarPlus, Clock3, Copy, MapPin, UsersRound, Vote } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Clock3, Copy, MapPin, UsersRound, Vote } from 'lucide-react';
 import { activityDisplayDate } from './activity-summary';
 import { ActivityBrowseTabs } from './activity-browse-tabs';
+import { useListPageNavigation } from './list-page-navigation';
 import { ActionLink } from './action-link';
 import { z } from 'zod';
 import { ActivityCategory, CreateTimePoll, ManageTimePoll, PollChoice, TimePoll, TimePollResult, VoteTimePoll, type Viewer } from '@qgroup/contracts';
@@ -45,6 +46,7 @@ export function TimePollsPage() {
     queryFn: () =>
       scopedHttp(session.data!.scope).requestContract('GET /api/v2/time-polls', { query: { period, page } }),
   });
+  const listRef=useListPageNavigation(page,query.isSuccess);
   return (
     <div className="kimi page activities-page polls-page">
       <PageHeader title="時間投票" actions={<ActionLink variant="primary" to="/time-polls/new" startIcon={<CalendarPlus size={17}/>}>發起時間投票</ActionLink>}/>
@@ -61,15 +63,14 @@ export function TimePollsPage() {
       ) : query.error ? (
         <Failure error={query.error} retry={() => void query.refetch()} />
       ) : <>
-        <section className="time-poll-list" aria-label="時間投票列表">
+        <section ref={listRef} tabIndex={-1} className="time-poll-list" aria-label="時間投票列表">
           {query.data.polls.map(p => <article className="time-poll-row" key={p.id}>
             <div className="poll-row-icon" aria-hidden="true"><Vote size={21}/></div>
-            <div className="poll-row-main"><h2><Link to={base(p.id)}>{p.title}</Link></h2>
+            <div className="poll-row-main"><h2><Link className="poll-card-link" to={base(p.id)}>{p.title}</Link></h2>
               <div className="poll-row-meta"><span><MapPin size={14}/>{p.location}</span><span><Clock3 size={14}/>截止 {activityDisplayDate(p.deadline, p.timezone)}</span></div>
             </div>
             <div className="poll-row-counts"><span><strong>{p.respondent_count}</strong> 人填答</span><small>{p.options.length} 項候選</small></div>
             <div className="poll-row-status"><Badge dot tone={p.status==='open'?'green':p.status==='cancelled'?'red':p.status==='finalized'?'blue':'neutral'}>{states[p.status]}</Badge></div>
-            <Link className="row-arrow poll-row-arrow" to={base(p.id)} aria-label={'查看時間投票：'+p.title}><ArrowUpRight size={18}/></Link>
           </article>)}
           {!query.data.polls.length && <EmptyState title="這個篩選下沒有時間投票" description="可切換投票範圍，或發起新的時間投票。"/>}
         </section>

@@ -26,7 +26,8 @@ test('a member edits, finds, copies and clears a contact while keeping the same 
   await expectMusicTerm(page,'Aimer',true); await expect(page.getByRole('button', { name: '保存我的成分', exact: true }).and(page.locator(':enabled'))).toHaveCount(0);
   await page.getByRole('navigation',{name:'手機主要導覽',exact:true}).getByRole('link', { name: '同好', exact: true }).or(page.getByRole('navigation',{name:'主要導覽',exact:true}).getByRole('link', { name: '同好', exact: true })).click();await page.getByRole('tab',{name:'查詢／比較',exact:true}).click();
   await page.getByLabel('QQ', { exact: true }).fill('123456'); await page.getByRole('button', { name: '查詢成分', exact: true }).click();
-  await expect(page).toHaveURL('/people/' + profile.id + '?from=%2Fpeople%3Ftab%3Dsearch'); await expect(page.locator('.profile-person-name')).toHaveText('小青'); await page.locator(".profile-all-picks .disclosure-trigger").click();await expect(page.getByText('Aimer · 本命', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL('/people/' + profile.id + '?from=%2Fpeople%3Ftab%3Dsearch%26q%3D123456'); await expect(page.locator('.profile-person-name')).toHaveText('小青'); await page.locator(".profile-all-picks .disclosure-trigger").click();await expect(page.getByText('Aimer · 本命', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '返回原頁', exact: true }).click(); await expect(page.getByLabel('QQ', { exact: true })).toHaveValue('123456');
   await page.goto('/me/music/contact'); await save(page, ''); await expect(page.getByText('已保存聯絡 QQ。', { exact: true })).toBeVisible(); await expect(page.getByText('尚未填寫 QQ。', { exact: true })).toBeVisible();
   await page.goto('/people?tab=search'); await page.getByLabel('QQ', { exact: true }).fill('123456'); await page.getByRole('button', { name: '查詢成分', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText('找不到這份成分，請核對 QQ');

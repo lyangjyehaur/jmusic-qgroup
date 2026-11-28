@@ -72,6 +72,7 @@
 .kimi .draft-feedback-notice [role=alert] { color:var(--red); }
 .kimi .draft-feedback-message { display:flex; align-items:start; justify-content:space-between; gap:12px; }
 .kimi .draft-feedback-message > .icon-button { flex:none; }
+.kimi .draft-feedback-message > p { margin:0; font-size:13px; line-height:1.6; }
 .kimi .draft-feedback-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
 .kimi .draft-versions-button { justify-self:end; background:var(--paper); font-size:12px; }
 .kimi .draft-version-list { padding:0; margin:0; list-style:none; }

@@ -63,7 +63,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
   const continuing=!!draft.continueToSettlement&&!draft.pending;
   const direct=!!preset&&draft.action===preset;
   const finishThenSettle=draft.finishThenSettle??(follow&&draft.action==='finish');
-  const directLabel=draft.action==='finish'&&finishThenSettle?uiText('確認結束並前往結算'):draft.action?uiText('確認')+labels[draft.action]:uiText('提交狀態變更');
+  const directLabel=draft.action==='finish'&&finishThenSettle?uiText('確認結束並前往結算'):draft.action==='formation'?labels.formation:draft.action?uiText('確認')+labels[draft.action]:uiText('提交狀態變更');
   const settlement=useQuery({queryKey:['private',viewer.scope,'settlement',data.id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement',{params:{id:data.id}}),enabled:continuing,staleTime:0});
   useEffect(()=>{
     if(continuing&&settlement.data?.can_manage&&!settlement.isFetching&&!busy&&!record.saving&&!record.unavailable&&record.blocker.state==='unblocked')
@@ -105,7 +105,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
       else setMessage(uiText("尚未確認操作結果。原操作已保留，請按「確認狀態操作結果」安全重試。"));
     }finally{if(active.current)setBusy(false);}
   }
-  const reasonField=<Field label={<>原因{choice?.requiresReason?'（必填）':'（選填）'}</>}><textarea id="lifecycle-reason" rows={3} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>;
+  const reasonField=<Field label={<>原因{choice?.requiresReason?'（必填）':'（選填）'}</>}><textarea id="lifecycle-reason" rows={3} maxLength={200} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>;
   if(continuing)return <Surface className="detail activity-editor"><Heading level={2}>{data.title}</Heading><Text>活動已結束。</Text>{settlement.error?<Failure error={settlement.error} retry={()=>void settlement.refetch()}/>:settlement.isPending?<Notice>正在確認結算權限…</Notice>:!settlement.data.can_manage&&<Text>由發起者或指定結算人核對並發布結算。</Text>}<Link to={'/activities/'+encodeURIComponent(data.id)+'/settlement'}>查看活動結算</Link><DraftFeedback form={{...record,message:message||record.message}}/></Surface>;
   return <Surface className="detail activity-editor"><Heading level={2}>{data.title}</Heading>
     {preset&&draft.action&&draft.action!==preset&&<Notice>已保留另一項未完成操作：{labels[draft.action]}。請先核對原操作，或捨棄未送出的草稿。</Notice>}
@@ -117,7 +117,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
       {!direct&&<Field label="操作"><Select id="lifecycle-action" value={draft.action} onChange={event=>edit({action:event.target.value as DraftValue['action']})}><option value="">請選擇</option>{data.actions.map(item=><option key={item.action} value={item.action}>{labels[item.action]}</option>)}{draft.action&&!choice&&<option value={draft.action}>{labels[draft.action]}（目前不可操作）</option>}</Select></Field>}
       {draft.action&&<Text>{hints[draft.action]}</Text>}{choice?.blockedReason&&<Notice>{choice.blockedReason}</Notice>}
       {direct&&!choice?.requiresReason?<Disclosure title="補充原因（選填）">{reasonField}</Disclosure>:reasonField}
-      {!direct&&<Checkbox className="consent" disabled={!available||stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>已核對目前狀態，確認{draft.action?labels[draft.action]:'此操作'}</span></>} />}
+      {!direct&&<Checkbox className="consent" disabled={!available||stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>已核對目前狀態，{draft.action==='formation'?labels.formation:uiText('確認')+(draft.action?labels[draft.action]:uiText('此操作'))}</span></>} />}
     </fieldset><div className="activity-lifecycle-submit"><Button type="submit" variant={direct&&draft.action==='cancel'?'danger':'primary'} loading={busy} disabled={!!readError||(!draft.pending&&((!direct&&!confirm)||!available||stale))}>{draft.pending?'確認狀態操作結果':direct?directLabel:'提交狀態變更'}</Button></div></form>}
     {(stale||!direct)&&!draft.pending&&!data.removed&&<Button variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新狀態，保留輸入</Button>}
     <DraftFeedback form={{...record,message:message||record.message}}/>

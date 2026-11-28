@@ -4,6 +4,7 @@ import { Dialog } from 'yahha-ui';
 import { displayLocale, uiText } from './language';
 import { Button, IconButton } from './kimi-ui';
 import { X } from 'lucide-react';
+import { FeedbackLayer } from './feedback-layer';
 import { DraftLeaveConfirmation, type DraftNavigation } from './draft-navigation';
 
 // Share one stack per page or dialog, reserving space instead of covering controls.
@@ -37,7 +38,7 @@ export function DraftFeedback({ form, navigation = true, showProgress = false, p
     return () => { if (--entry.users === 0) { entry.node.remove(); feedbackHosts.delete(host); } };
   }, [placement]);
   const message = form.message && form.message !== dismissed ? form.message : '';
-  const attention = form.needsRestore || form.readError || form.storageError || message;
+  const attention = form.needsRestore || form.readError || form.storageError || (placement === 'inline' && message);
   useEffect(() => {
     if (placement === 'floating' && attention) container?.scrollIntoView({ block: 'nearest' });
   }, [placement, container, attention]);
@@ -47,7 +48,7 @@ export function DraftFeedback({ form, navigation = true, showProgress = false, p
         <Button size="sm" disabled={form.busy || form.loading} onClick={form.restore}>恢復本機原稿</Button>
         {form.discard && <Button size="sm" variant="secondary" disabled={!form.canDiscard} onClick={() => void form.discard?.()}>捨棄草稿</Button>}
       </div></>}
-      {message && <div className="draft-feedback-message"><p role="status">{message}</p><IconButton label="關閉草稿提示" onClick={() => setDismissed(message)}><X size={16}/></IconButton></div>}
+      {placement === 'inline' && message && <div className="draft-feedback-message"><p role="status">{message}</p><IconButton label="關閉草稿提示" onClick={() => setDismissed(message)}><X size={16}/></IconButton></div>}
       {form.storageError && <p role="alert">{form.storageError}</p>}
       {form.readError && <><p role="alert">{form.readError}</p><div className="draft-feedback-actions">
         {form.expired ? <Button size="sm" onClick={() => window.location.reload()}>重新載入頁面</Button> : <Button size="sm" disabled={form.busy || form.loading} onClick={form.recover}>{form.conflict ? '讀取已保存版本' : '保全原稿後繼續'}</Button>}
@@ -57,6 +58,7 @@ export function DraftFeedback({ form, navigation = true, showProgress = false, p
   </div>;
   return <>
     <span ref={anchor} hidden/>
+    {placement === 'floating' && message && <FeedbackLayer><div className="draft-feedback-message"><p role="status">{message}</p><IconButton label="關閉草稿提示" onClick={() => setDismissed(message)}><X size={16}/></IconButton></div></FeedbackLayer>}
     {showProgress && (form.loading || form.saving) && <span className="sr-only" role="status">{form.loading ? '正在讀取本機原稿…' : '正在保存本機原稿…'}</span>}
     {(attention || form.versions.length > 0) && (placement === 'inline' ? feedback : container && createPortal(feedback, container))}
     {navigation && <DraftLeaveConfirmation form={form}/>}

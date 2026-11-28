@@ -1,6 +1,21 @@
 import { test, expect } from './fixtures';
 const origin = `http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`;
 
+test('a form result stays visible without scrolling or shifting the editor',async({page,context})=>{
+  await context.addCookies([{name:'kanban_session',value:'fixture-alice',url:origin}]);await page.setViewportSize({width:390,height:500});
+  await page.goto('/me/profile');const field=page.getByLabel('站內稱呼',{exact:true});await field.fill('測試稱呼');
+  await page.route('**/api/v2/me/profile',async route=>{
+    if(route.request().method()!=='PUT')return route.continue();
+    const response=await route.fetch();await route.fulfill({response,body:'{'});
+  });
+  const save=page.getByRole('button',{name:'保存稱呼',exact:true});await save.scrollIntoViewIfNeeded();
+  const scroll=await page.evaluate(()=>scrollY),before=await field.boundingBox();await save.click();
+  const result=page.getByText('尚未確認修改結果。操作編號已保留，請按「確認修改結果」安全重試。',{exact:true});await expect(result).toBeVisible();
+  expect(await page.evaluate(()=>scrollY)).toBe(scroll);expect((await field.boundingBox())!.y).toBe(before!.y);
+  expect((await result.boundingBox())!.y).toBeGreaterThanOrEqual(0);expect((await result.boundingBox())!.y).toBeLessThan(500);
+  await expect(page.getByRole('button',{name:'確認修改結果',exact:true})).toBeVisible();
+});
+
 test('personal overview opens each settings destination and retains direct and legacy URLs', async ({ page, context }) => {
   await context.addCookies([{ name: 'kanban_session', value: 'fixture-alice', url: origin }]);
   await page.goto('/me');

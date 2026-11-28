@@ -9,6 +9,16 @@ async function login(context: BrowserContext, user = 'alice') {
   await context.addCookies([{ name: 'kanban_session', value: 'fixture-' + user, url: origin, httpOnly: true, sameSite: 'Lax' }]);
 }
 
+test('clearing a submitted search removes stale results, retains focus and returns to the source', async ({page,context}) => {
+  await login(context); await page.goto('/inbox'); await page.getByRole('link',{name:'全站搜尋',exact:true}).click();
+  await page.getByLabel(field).fill('日系'); await page.getByRole('button',{name:'搜尋',exact:true}).click();
+  await expect(page.getByRole('region',{name:'活動搜尋結果'})).toBeVisible();
+  await page.getByRole('button',{name:'清除搜尋',exact:true}).click();
+  await expect(page).toHaveURL('/search'); await expect(page.getByRole('region',{name:'活動搜尋結果'})).toHaveCount(0);
+  await expect(page.getByLabel(field)).toBeFocused(); await page.getByRole('button',{name:'返回原頁',exact:true}).click();
+  await expect(page).toHaveURL('/inbox');
+});
+
 test('opens one search from the shared header and restores the original query after activity navigation', async ({ page, context }) => {
   await login(context); await page.goto('/activities'); await page.getByRole('link', { name: '全站搜尋' }).click();
   await page.getByLabel(field).fill('日系'); await page.getByRole('button', { name: '搜尋', exact: true }).click();
