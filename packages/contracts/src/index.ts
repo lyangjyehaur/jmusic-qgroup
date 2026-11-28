@@ -180,3 +180,5 @@ export * from './activity-access';
 export * from './finance-origin';
 
 export * from './legacy-personal';
+
+export * from './activity-playlist';

@@ -32,7 +32,7 @@
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
     "apps/api/src/admin-users.ts": "7b7f2567326ecd37f0a66a3ddedaf6abd1386dbdb518c39ea2a3773b17833e16",
-    "apps/api/src/app.ts": "56f8eee5dbb4da31bb150f3e6de06151eb1607fd1b0035fdcb419a3dfced8ef3",
+    "apps/api/src/app.ts": "9e04ed8d7e9f66737564336809318594901851301dc70fdbfb1ce9ba95a87f47",
     "apps/api/src/appearance.ts": "71bac84125105e9c281b631212cb267cbac8c4950ae2804dd5f70d68ebddfa8c",
     "apps/api/src/auth.ts": "c9f5924e4d4a237b5466b184887bb17be571494bf3044e83f22a778547afb84a",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -101,7 +101,7 @@
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
     "packages/contracts/src/http-paths.ts": "45a817502a4bde0eeed9e81fca611371fb2f6e1863f1c8c375230ec88aa5bc4b",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
-    "packages/contracts/src/index.ts": "7832bab8b5e884d6a39836100adf3f72d9775a91e61cd99548dac5dca60085e4",
+    "packages/contracts/src/index.ts": "7f3833c47011e05f35634eb6b0d43dec5e1311e696aebbfcbee35ad9a6e54ad3",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
@@ -128,7 +128,8 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "apps/api/src/activity-playlist.ts": "9e5a6b849cdf2c7fe00e7750de14e4df0bb9f5a80e6aefe9579a6aac15f26c3d"
   },
   "operations": [
     {
@@ -4278,6 +4279,51 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/activities/:id/playlist",
+      "file": "apps/api/src/activity-playlist.ts",
+      "mode": "optional-scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/activity-arrangements.ts",
+        "apps/api/src/activity-roster.ts"
+      ],
+      "conditions": [
+        "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/activities/:id/playlist/search",
+      "file": "apps/api/src/activity-playlist.ts",
+      "mode": "scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/activity-arrangements.ts",
+        "apps/api/src/activity-roster.ts"
+      ],
+      "conditions": [
+        "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/activities/:id/playlist",
+      "file": "apps/api/src/activity-playlist.ts",
+      "mode": "member-write",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/activity-arrangements.ts",
+        "apps/api/src/activity-roster.ts"
+      ],
+      "conditions": [
+        "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay."
       ],
       "additionalHeaders": []
     }

@@ -64,7 +64,7 @@ export function pendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>
       adminScope=key.split(':')[5]!;
     }
     else{
-      const activity=/^qgroup:rebuild:activity-draft:(?:(arrangements|registration|consent|lifecycle|invitations|claims|delegation|attendance|finance|settlement|rooms|poll-create|poll-vote|poll-manage):)?v1:([^:]+):(.+)$/.exec(key);
+      const activity=/^qgroup:rebuild:activity-draft:(?:(arrangements|registration|consent|lifecycle|invitations|claims|delegation|attendance|finance|settlement|rooms|playlist|poll-create|poll-vote|poll-manage):)?v1:([^:]+):(.+)$/.exec(key);
       const admin=/^qgroup:rebuild:admin-(privacy|music|music-pin|user):v1:([^:]+):([a-f0-9]{64}):([^:]{1,128})$/.exec(key);
       if(activity&&activity[2]===scope){
         const kind=activity[1]??'draft';let id=activity[3]!,mode='';
@@ -73,6 +73,7 @@ export function pendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>
         }
         if(!id||id.length>80)continue;const path='/activities/'+segment(id);
         if(kind.startsWith('poll-')){label=kind==='poll-create'?uiText("建立時間投票"):kind==='poll-vote'?uiText("投票填答"):uiText("投票管理");to=kind==='poll-create'?'/time-polls/new':'/time-polls/'+segment(id)+(kind==='poll-manage'?'/manage':'');}
+        else if(kind==='playlist'){label=uiText('活動歌單');to=path+'?view=songs';}
         else if(kind==='draft'){label=uiText("活動草稿");to=id==='new'?'/activities/new':id.startsWith('copy:')?'/activities/new?copyFrom='+segment(id.slice(5)):path+'/edit';}
         else{
           const suffix={arrangements:'arrangements',registration:mode==='manage'?'registration':'signup',consent:'conditions',lifecycle:'lifecycle',invitations:'invitations',claims:'claims',delegation:'delegation',attendance:'attendance',finance:'finance',settlement:'settlement/edit',rooms:'rooms'}[kind];

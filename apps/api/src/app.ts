@@ -1,3 +1,4 @@
+import { registerActivityPlaylist } from './activity-playlist';
 import { MyActivitiesQuery } from '@qgroup/contracts';
 import { registerLegacyPersonal } from './legacy-personal';
 import { registerLegacyParticipants } from './legacy-participants';
@@ -191,6 +192,7 @@ export function createApp(options: AppOptions) {
     registerSettlements(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerTimePolls(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerActivityRooms(app, db, security);
+    registerActivityPlaylist(app, db, security, now);
     registerMusicCatalog(app, db, security, now, musicQQClient);
     registerSearch(app, db, security, now);
     registerAdminMusicCatalog(app, db, admin, now);

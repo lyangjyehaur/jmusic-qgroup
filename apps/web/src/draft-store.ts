@@ -75,7 +75,7 @@ function validate(key: string, scope: string) {
     new RegExp('^qgroup:rebuild:music:(?:fields|contact):v1:' + scope + ':[0-9]+:[^:]{1,80}$').test(key) ||
     key.startsWith(prefix + 'activity-draft:v1:' + scope + ':') ||
     scopedRoute ||
-    ['poll-create', 'poll-vote', 'poll-manage', 'settlement', 'rooms', 'arrangements', 'finance', 'lifecycle', 'consent', 'attendance', 'registration'].some(kind =>
+    ['poll-create', 'poll-vote', 'poll-manage', 'settlement', 'rooms', 'arrangements', 'finance', 'lifecycle', 'consent', 'attendance', 'registration', 'playlist'].some(kind =>
       key.startsWith(prefix + 'activity-draft:' + kind + ':v1:' + scope + ':'))
   )) throw Error('不支援的原稿範圍');
 }

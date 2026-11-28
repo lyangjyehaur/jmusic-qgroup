@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { openDatabase, openServiceDatabase } from './index';
 import { fixture } from '../../../apps/api/testsupport/fixture';
-const drop = 'DROP TRIGGER unified_privacy_erasure; DROP TABLE unified_privacy_receipts; DROP TABLE unified_privacy_consents; UPDATE rebuild_schema SET version=14';
+const drop = 'DROP TRIGGER unified_privacy_erasure; DROP TABLE unified_privacy_receipts; DROP TABLE unified_privacy_consents; DROP TRIGGER IF EXISTS activity_playlist_account_erasure; DROP TABLE IF EXISTS activity_song_replies; DROP TABLE IF EXISTS activity_songs; DROP TABLE IF EXISTS activity_playlists; UPDATE rebuild_schema SET version=14';
 describe('schema 14 → separate unified consent history', () => {
   it('preserves every prior row, DDL, lineage and actual Python bot read; creates no inferred consent', () => {
     const root = mkdtempSync(join(tmpdir(), 'qgroup-consent-migration-')), path = join(root, 'synthetic.db');
@@ -18,7 +18,7 @@ describe('schema 14 → separate unified consent history', () => {
       const ddl = old.prepare("SELECT name,sql FROM sqlite_master WHERE name!='rebuild_schema' ORDER BY name").all() as { name: string; sql: string | null }[];
       const bot = () => execFileSync('python3', ['tools/rebuild/probe-auth-bot.py', path], { encoding: 'utf8' }), previous = bot(); old.close();
       expect(() => openServiceDatabase(path)).toThrow('offline migration');
-      const next = openDatabase(path); expect(next.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 15 });
+      const next = openDatabase(path); expect(next.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 16 });
       expect(tables.map(table => next.prepare('SELECT * FROM "' + table + '" ORDER BY rowid').all())).toEqual(rows);
       for (const row of ddl) expect(next.prepare('SELECT name,sql FROM sqlite_master WHERE name=?').get(row.name)).toEqual(row);
       expect(bot()).toBe(previous);
