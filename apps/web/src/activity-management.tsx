@@ -1,0 +1,64 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router-dom';
+import type { ActivityView } from '@qgroup/contracts';
+import { ActionLink } from './action-link';
+import { ActivityLifecycleLink } from './activity-lifecycle';
+import { Button, Disclosure } from './kimi-ui';
+import type { Member } from './member-access';
+import { scopedHttp } from './http';
+import { Failure } from './shared';
+
+/** Entry points follow the server's capabilities; opening one never writes. */
+export function ActivityManagement({ event, viewer, advanced = false }: { event: ActivityView; viewer: Member; advanced?: boolean }) {
+  const navigate=useNavigate();
+  const base = '/activities/' + encodeURIComponent(event.id);
+  const lifecycle = useQuery({ queryKey: ['private', viewer.scope, 'activity-lifecycle', event.id], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/lifecycle', { params: { id: event.id } }) });
+  const arrangements = useQuery({ queryKey: ['private', viewer.scope, 'activity-arrangements', event.id], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: event.id } }) });
+  const settlement = useQuery({ queryKey: ['private', viewer.scope, 'settlement', event.id], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement', { params: { id: event.id } }) });
+  const delegation = useQuery({ queryKey: ['private', viewer.scope, 'activity-delegation', event.id], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/delegation', { params: { id: event.id } }) });
+  const registration = useQuery({ queryKey: ['private', viewer.scope, 'activity-registration', event.id], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/registration', { params: { id: event.id } }) });
+  const state = lifecycle.data;
+  const terminal = ['ended', 'cancelled'].includes(event.phase);
+  const active = !terminal && event.phase !== 'draft' && !event.archived;
+  const allowed = (action: string) => state?.actions.some(item => item.action === action && !item.blockedReason);
+  const rosterManager = delegation.data?.isOwner || delegation.data?.myScopes.includes('roster');
+  const attendanceManager = delegation.data?.isOwner || delegation.data?.myScopes.includes('attendance');
+  const decisions = registration.data?.people.filter(person => person.canDecide && person.withdrawalRequested) ?? [];
+  const manages = !!state?.actions.length || arrangements.data?.canEdit || settlement.data?.can_manage || rosterManager || attendanceManager;
+  const canFinish=active&&(event.phase==='ongoing'||event.estimatedOver)&&allowed('finish');
+  const canForm=active&&event.phase==='scheduled'&&!['confirmed','formed'].includes(state?.formationState??'')&&allowed('formation');
+  const signupAction=state?.registrationOpen?'pause':'resume';
+  const canToggleSignup=active&&allowed(signupAction);
+  const showInvitations=active&&!!state&&(!!registration.data?.signupBlocker||!state.registrationOpen)&&rosterManager;
+  const quick = (action: string) => base + '/lifecycle?' + new URLSearchParams({ preset: action });
+  const failures = <>{lifecycle.error && <Failure error={lifecycle.error} retry={() => void lifecycle.refetch()}/>}{arrangements.error && <Failure error={arrangements.error} retry={() => void arrangements.refetch()}/>}{settlement.error && <Failure error={settlement.error} retry={() => void settlement.refetch()}/>}</>;
+  if (advanced) return <div className="activity-tools" aria-label="活動操作">
+    {(rosterManager || attendanceManager) && <section><h2>報名與出席</h2><div className="activity-tool-links">
+      {rosterManager && <><Link to={base + '/registration'}>管理報名</Link><Link to={base + '/invitations'}>補報名邀請</Link><Link to={base + '/claims'}>代報認領</Link></>}
+      {attendanceManager && <Link to={base + '/attendance'}>現場出席</Link>}
+    </div></section>}
+    <section><h2>安排與確認</h2><div className="activity-tool-links"><Link to={base + '/conditions'}>安排版本與確認</Link></div></section>
+    {manages && <Disclosure title="進階管理" className="activity-advanced"><div className="activity-tool-links">
+      <ActivityLifecycleLink eventId={event.id} viewer={viewer}/>
+      <Link to={base + '/delegation'}>管理分工</Link>
+      <Link to={base + '/history'}>活動歷史</Link><Link to={base + '/rooms/history'}>預分安排歷史</Link>
+      <Link to={base + '/bot-deliveries'}>群通知紀錄</Link><Link to={base + '/finance'}>收付款帳本</Link>
+    </div></Disclosure>}
+    {!manages && <Link to={base + '/history'}>活動歷史</Link>}
+    {delegation.error && <Failure error={delegation.error} retry={() => void delegation.refetch()}/>}
+    {registration.error && <Failure error={registration.error} retry={() => void registration.refetch()}/>}
+  </div>;
+  const hasCommon=arrangements.data?.canEdit||terminal&&settlement.data?.can_manage||canFinish||canForm||canToggleSignup||active&&allowed('cancel')||decisions.length>0||showInvitations;
+  if (!hasCommon && !lifecycle.error && !arrangements.error && !settlement.error) return null;
+  return <section className="activity-management-panel" aria-label="活動管理"><h2>活動管理</h2>{failures}<div className="activity-management-actions">
+    {canFinish && <ActionLink variant="primary" to={base + '/lifecycle?preset=finish&next=settlement'}>結束並結算</ActionLink>}
+    {terminal && settlement.data?.can_manage && <ActionLink variant="primary" to={base + '/settlement/edit'}>{settlement.data.bill ? '修改結算' : '發布結算'}</ActionLink>}
+    {arrangements.data?.canEdit && <ActionLink to={base + '/arrangements'}>編輯活動安排</ActionLink>}
+    {canToggleSignup && <ActionLink to={quick(signupAction)}>{state?.registrationOpen ? '暫停報名' : '恢復報名'}</ActionLink>}
+    {canForm && <ActionLink to={quick('formation')}>確認成團</ActionLink>}
+    {active && allowed('cancel') && <Button variant="danger" onClick={()=>void navigate(quick('cancel'))}>取消活動</Button>}
+  </div>
+    {decisions.length > 0 && <div className="activity-management-tasks"><Link to={base + '?view=members#participants'}>處理退出申請（{decisions.length}）</Link></div>}
+    {showInvitations && <div className="activity-management-tasks"><ActionLink to={base + '/invitations'}>補報名邀請</ActionLink></div>}
+  </section>;
+}

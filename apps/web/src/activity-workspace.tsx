@@ -4,6 +4,7 @@ import { Dialog, Heading } from 'yahha-ui';
 import { ActivityDetail } from './activities';
 import { ActivityActionContext } from './activity-action-context';
 import { uiText } from './language';
+import { activityLifecycleTitle } from './activity-lifecycle';
 
 const titles: Record<string, string> = {
   signup: uiText('新增報名'), registration: uiText('管理報名'),
@@ -31,7 +32,7 @@ export function ActivityWorkspace() {
   return <>
     {(!open || visitedOverview.current === id) && <div className="activity-workspace-base" aria-hidden={open || undefined} inert={open || undefined}><ActivityDetail activeTab={inline?'settlement':undefined} panel={inline?<ActivityActionContext.Provider value={true}><Heading level={2}>{titles[action]}</Heading><Outlet/></ActivityActionContext.Provider>:undefined}/></div>}
     <ActivityActionContext.Provider value={true}>
-      <Dialog open={open} title={titles[action] ?? uiText('活動操作')} closeLabel="返回活動"
+      <Dialog open={open} title={action==='lifecycle'?activityLifecycleTitle(new URLSearchParams(location.search).get('preset'),new URLSearchParams(location.search).get('next')):titles[action] ?? uiText('活動操作')} closeLabel="返回活動"
         className="activity-action-dialog kimi yj-dialog yj-dialog-wide" disablePointerDismissal
         onOpenChange={next => { if (!next) void navigate(overview.current, { replace: true }); }}>
         {open && <Outlet />}

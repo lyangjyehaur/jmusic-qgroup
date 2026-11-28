@@ -10,8 +10,7 @@ import { scopedHttp } from './http';
 import { Failure, Notice, useSession } from './shared';
 import { ActivityRoomOverviewSection } from './activity-room-overview';
 import { ActivityParticipants } from './activity-roster';
-import { ActivityManagementLink } from './activity-conditions';
-import { ActivityLifecycleLink } from './activity-lifecycle';
+import { ActivityManagement } from './activity-management';
 import { ActivityLocation } from './activity-sharing';
 import { activityDisplayDate, activityDisplayTimeRange } from './activity-summary';
 import { ActionLink } from './action-link';
@@ -42,7 +41,7 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
   const tab=activeTab??(location.hash==='#participants'?'members':['members','rooms','songs','manage'].includes(search.get('view')??'')?search.get('view')!:'overview');
   const tabURL=(value:string)=>{const params=new URLSearchParams(search);params.delete('view');params.delete('task');if(value!=='overview')params.set('view',value);return base+(params.size?'?'+params:'')+(value==='members'?'#participants':'');};
   const activityHeader=<><div className="detail-back-row"><Link className="back" to={participationBack ?? '/activities'}>{participationBack ? '← 返回參加紀錄' : '← 所有活動'}</Link><span>活動 ID · {id}</span></div>
-    <PageHeader title={event.title} actions={<div className="page-actions"><ActionLink to={base+'/share'} aria-label="分享活動">{tab==='songs'?<Share2 size={17}/>:uiText('分享活動')}</ActionLink><PopupMenu className="activity-more"  label="更多活動操作" title={tab==='songs'?<Ellipsis size={18}/>:<>更多活動操作</>}><div className="activity-menu"><Link to={'/activities/new?copyFrom='+encodeURIComponent(id)}>再約一次</Link><Link to={base+'/conditions'}>安排版本與確認</Link><Link to={base+'/history'}>活動歷史</Link>{viewer?.authenticated&&<><ActivityManagementLink key={viewer.scope} eventId={id} viewer={viewer}/><ActivityLifecycleLink key={'state:'+viewer.scope} eventId={id} viewer={viewer}/><Link to={base+'/delegation'}>管理分工</Link><Link to={base+'/bot-deliveries'}>群通知紀錄</Link></>}</div></PopupMenu></div>}/>
+    <PageHeader title={event.title} actions={<div className="page-actions">{(event.estimatedOver||['ended','cancelled'].includes(event.phase))&&<ActionLink variant="primary" to={'/activities/new?copyFrom='+encodeURIComponent(id)}>再約一次</ActionLink>}<ActionLink to={base+'/share'} aria-label="分享活動">{tab==='songs'?<Share2 size={17}/>:uiText('分享活動')}</ActionLink><PopupMenu className="activity-more"  label="更多活動操作" title={tab==='songs'?<Ellipsis size={18}/>:<>更多活動操作</>}><div className="activity-menu">{!event.estimatedOver&&!['ended','cancelled'].includes(event.phase)&&<Link to={'/activities/new?copyFrom='+encodeURIComponent(id)}>再約一次</Link>}<Link to={base+'/conditions'}>安排版本與確認</Link><Link to={base+'/history'}>活動歷史</Link>{viewer?.authenticated&&<Link to={base+'?view=manage'}>進階管理</Link>}</div></PopupMenu></div>}/>
     <div className="status-strip"><Badge tone={unformed?'amber':event.phase==='ongoing'&&!event.estimatedOver?'blue':'neutral'}>{unformed?(event.phase==='cancelled'?'未成團 · 已取消':'未成團'):event.archived?'已歸檔':event.estimatedOver?'已過預定時間':phaseLabel[event.phase]??event.phase}</Badge><Badge>{activityCategoryLabel(event.category)}</Badge>{tab==='songs'?<span className="playlist-event-people">{event.confirmed} 人已報名{event.waiting>0?' · '+event.waiting+' 人候補':''}</span>:<ActivityNumbers confirmed={event.confirmed} minimumParticipants={event.minimumParticipants} capacity={event.capacity} waiting={event.waiting} formationState={event.actualStartedAt?'formed':event.formationState} finished={event.estimatedOver||['ended','cancelled'].includes(event.phase)}/>}</div>
 </>;
   const activityContext=<>
@@ -62,7 +61,9 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
   return <div className="kimi page activity-detail-page">{activityHeader}
     {typeof location.state?.activityNotice==='string'&&<Notice>{location.state.activityNotice}</Notice>}
     {viewer?.authenticated&&<ActivityDetailStatus key={viewer.scope+':'+id} event={event} viewer={viewer}/>}
-    <div className="activity-overview-mount detail-layout"><div className="detail-primary">{activityContext}
+    <div className="activity-overview-mount detail-layout"><div className="detail-primary">
+    {viewer?.authenticated&&<ActivityManagement event={event} viewer={viewer}/>}
+    {activityContext}
     {activityTabs}
 
     {panel ? <section className="activity-tab-content">{panel}</section> : <>
@@ -70,11 +71,7 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
     {(tab==='overview'||tab==='members')&&viewer&&<ActivityParticipants key={viewer.scope} eventId={id} viewer={viewer}/>}
     {(tab==='overview'||tab==='rooms')&&viewer&&<ActivityRoomOverviewSection key={'rooms:'+viewer.scope} eventId={id} viewer={viewer}/>}
     {tab==='songs'&&viewer&&<ActivityPlaylistSection eventId={id} viewer={viewer}/>}
-    {tab==='rooms'&&<div className="page-actions"><ActionLink variant="primary" to={base+'/rooms'}>分配包間</ActionLink><ActionLink to={'/tools/room-lab?eventId='+encodeURIComponent(id)}>自由分房試算</ActionLink><Link to={base+'/rooms/history'}>預分安排歷史</Link></div>}
-    {tab==='manage'&&<Surface className="activity-tool-group"><div className="activity-tools" aria-label="活動操作"><section><Heading level={2}>報名與出席</Heading><div className="activity-tool-links">
-        <Link to={base+'/registration'}>管理報名</Link><Link to={base+'/invitations'}>補報名邀請</Link><Link to={base+'/claims'}>代報認領</Link>{viewer?.authenticated&&<Link to={base+'/attendance'}>現場出席</Link>}
-      </div></section><section><Heading level={2}>安排與管理</Heading><div className="activity-tool-links">
-        <Link to={base+'/conditions'}>安排版本與確認</Link><Link to={base+'/history'}>活動歷史</Link>{viewer?.authenticated&&<><ActivityManagementLink key={viewer.scope} eventId={id} viewer={viewer}/><ActivityLifecycleLink key={'state:'+viewer.scope} eventId={id} viewer={viewer}/><Link to={base+'/bot-deliveries'}>群通知紀錄</Link><Link to={base+'/delegation'}>管理分工</Link></>}
-      </div></section><section><Heading level={2}>費用與結算</Heading><div className="activity-tool-links"><Link to={base+'/settlement'}>逐人結算</Link><Link to={base+'/finance'}>收付款帳本</Link></div></section></div></Surface>}
+    {tab==='rooms'&&<div className="page-actions"><ActionLink to={'/tools/room-lab?eventId='+encodeURIComponent(id)}>自由分房試算</ActionLink><Link to={base+'/rooms/history'}>預分安排歷史</Link></div>}
+    {tab==='manage'&&<Surface className="activity-tool-group">{viewer?.authenticated?<ActivityManagement event={event} viewer={viewer} advanced/>:<div className="activity-tool-links"><Link to={base+'/conditions'}>安排版本與確認</Link><Link to={base+'/history'}>活動歷史</Link></div>}</Surface>}
     </>}</div><aside className="detail-aside"><section><Heading level={2}>報名期限</Heading><dl className="side-definitions"><div><dt>報名截止</dt><dd>{activityDisplayDate(event.deadline,event.timezone)}</dd></div><div><dt>退出期限</dt><dd>{activityDisplayDate(event.withdrawalDeadline||event.deadline,event.timezone)}</dd></div><div><dt>最低成團</dt><dd>{event.minimumParticipants||'未設定'}{event.minimumParticipants?' 人':''}</dd></div></dl></section><section><Heading level={2}>安排與確認</Heading><dl className="side-definitions"><div><dt>可見性</dt><dd>{event.visibility==='public'?'公開':'邀請可見'}</dd></div><div><dt>安排版本</dt><dd>{event.conditionsVersion}</dd></div></dl>{event.changeSummary&&<Text>{event.changeSummary}</Text>}<Link to={base+'/conditions'}>安排版本與確認</Link></section><section><Heading level={2}>相關操作</Heading><Link to={'/me/music?from='+encodeURIComponent(base)}>編輯我的成分</Link><Link to={base+'/finance'}>收付款帳本</Link><Link to={base+'/history'}>活動歷史</Link></section></aside></div></div>;
 }

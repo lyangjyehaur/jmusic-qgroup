@@ -73,3 +73,20 @@
 }
 html[data-density=compact] .kimi .activity-row { min-height:0; padding-block:12px; }
 html[data-density=compact] .kimi .activity-list { gap:8px; }
+
+.kimi .activity-management-panel { margin-block:16px; padding:16px; border:1px solid var(--line-soft); border-radius:var(--yahha-radius-panel); background:var(--paper); min-width:0; }
+.kimi .activity-management-panel h2 { margin:0 0 12px; font-size:16px; }
+.kimi .activity-management-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.kimi .activity-management-actions > :is(a,button) { max-width:100%; white-space:normal; }
+.kimi .activity-management-tasks { margin-top:12px; }
+.kimi .activity-tools > section { min-width:0; }
+.kimi .activity-tools h2 { margin:0 0 12px; font-size:16px; }
+.kimi .activity-advanced { grid-column:1 / -1; min-width:0; }
+.kimi .activity-advanced .activity-tool-links { display:flex; flex-wrap:wrap; gap:12px 20px; padding-block:12px; }
+.kimi .activity-lifecycle-submit { display:flex; justify-content:flex-end; margin-top:16px; }
+.kimi .activity-lifecycle-submit > button { max-width:100%; white-space:normal; }
+html[data-density=compact] .kimi .activity-management-panel { padding:12px; margin-block:12px; }
+@media(max-width:430px) {
+  .kimi .activity-management-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .kimi .activity-management-actions > :is(a,button) { min-width:0; text-align:center; }
+}

@@ -8,7 +8,6 @@ import { scopedHttp } from './http';
 import { Failure, Notice } from './shared';
 import { uiText } from './language';
 import { ActivitySelfRegistration } from './activity-registration';
-import { ActivityFinishLink } from './activity-lifecycle';
 
 const statusLabels: Record<string, string> = {
   confirmed: uiText('已報名'), waiting: uiText('候補'), tentative: uiText('待確認參加'),
@@ -33,13 +32,13 @@ export function ActivityParticipation({ event, viewer }: { event: ActivityView; 
     </div><div className="next-step-actions">
       {!viewer.authenticated&&!closed&&<ActionLink variant="primary" to={loginLink(base)}>登入報名</ActionLink>}
       {viewer.authenticated&&data&&<>
-        {own&&(own.canChange||own.canWithdraw||own.canDecide)&&<ActionLink variant="primary" to={base+'/registration?'+new URLSearchParams({person:own.id})}>管理本人報名</ActionLink>}
+        {own&&(own.canChange||own.canWithdraw||own.canDecide)&&<ActionLink variant="primary" to={base+'/registration?'+new URLSearchParams({person:own.id,preset:'edit'})}>管理本人報名</ActionLink>}
         {location.pathname===base&&<ActivitySelfRegistration key={viewer.scope+':'+event.id} viewer={viewer} initial={data} waiting={event.waiting>0||!!event.capacity&&event.confirmed>=event.capacity}/>}
         {location.pathname!==base&&!data.selfRegistered&&!data.signupBlocker&&!closed&&<ActionLink variant="primary" to={base+'/signup'}>本人報名</ActionLink>}
         {!data.signupBlocker&&!closed&&<ActionLink to={base+'/signup?preset=party'}>同行／代報名</ActionLink>}
         {companions.length>0&&<ActionLink to={base+'/registration'+(companions.length===1?'?'+new URLSearchParams({person:companions[0]!.id}):'')}>管理我的同行（{companions.length} 人）</ActionLink>}
         {data.selfRegistered&&!own&&<ActionLink to={base+'/registration'}>查看我的報名</ActionLink>}
-        <ActivityFinishLink eventId={event.id} viewer={viewer}/>
+        {own?.canWithdraw&&<ActionLink to={base+'/registration?'+new URLSearchParams({person:own.id,preset:'withdraw'})}>{own.needsWithdrawalRequest?'申請退出':'退出報名'}</ActionLink>}
       </>}
     </div></section>;
 }
