@@ -15,7 +15,7 @@ import { schemaV11 } from './schema-v11';
 import { schemaV13 } from './schema-v13';
 import { schemaV14 } from './schema-v14';
 import { schemaV15 } from './schema-v15';
-import { schemaV16 } from './schema-v16';
+import { schemaV16, assertPlaylistSchema } from './schema-v16';
 import { seedWallpapers } from './wallpapers';
 import { schemaV12 } from './schema-v12';
 import { seedMusicShouts } from './music-shouts';
@@ -91,7 +91,7 @@ export function migrateDatabase(db: DB): DB {
   if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version === 12) db.transaction(() => { db.exec(schemaV13); if(path!==':memory:')seedWallpapers(db,dirname(path)+'/walls'); if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Wallpaper migration foreign key check failed'); }).immediate();
   if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version === 13) db.transaction(() => { db.exec(schemaV14); assertDatabaseUsable(db); if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Storage lineage migration foreign key check failed'); }).immediate();
   if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version === 14) db.transaction(() => { db.exec(schemaV15); if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Consent migration foreign key check failed'); }).immediate();
-  if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version === 15) db.transaction(() => { db.exec(schemaV16); if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Playlist migration foreign key check failed'); }).immediate();
+  if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version === 15) db.transaction(() => { if (db.prepare("SELECT 1 FROM sqlite_master WHERE name IN ('activity_playlists','activity_songs','activity_song_replies','activity_songs_event','activity_playlist_account_erasure')").get()) { assertPlaylistSchema(db); db.exec('UPDATE rebuild_schema SET version=16'); } else db.exec(schemaV16); if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Playlist migration foreign key check failed'); }).immediate();
   // The frozen export contains structure only; supply the legacy secure default.
   db.prepare('INSERT OR IGNORE INTO site_settings(id) VALUES(1)').run();
   return db;

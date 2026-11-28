@@ -85,6 +85,16 @@ describe('event playlist',()=>{
     s.db.exec("INSERT INTO privacy_requests VALUES('closed','bob','shared_review','before','before','')");
     expect(s.db.prepare('SELECT * FROM activity_song_replies').all()).toEqual([]);expect((s.db.prepare('SELECT submitted_by FROM activity_songs').get() as {submitted_by:null}).submitted_by).toBeNull();expect((await s.read({})).json().songs).toHaveLength(1);
   });
+  it('resumes a rollback marker without dropping playlist data and refuses mismatched retained objects',async()=>{
+    const s=await setup();await s.enable();const songId=await s.add();
+    await s.write({command:'reply',songId,attendeeId:'alice-self',revision:0,level:'yes',wants:true});
+    const before=['activity_playlists','activity_songs','activity_song_replies','attendees','bot_outbox'].map(t=>s.db.prepare('SELECT * FROM '+t).all());
+    s.db.exec('UPDATE rebuild_schema SET version=15');migrateDatabase(s.db);
+    expect(['activity_playlists','activity_songs','activity_song_replies','attendees','bot_outbox'].map(t=>s.db.prepare('SELECT * FROM '+t).all())).toEqual(before);
+    s.db.exec('UPDATE rebuild_schema SET version=15;DROP INDEX activity_songs_event');
+    expect(()=>migrateDatabase(s.db)).toThrow(/Retained playlist schema differs/);
+    expect(s.db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:15});
+  });
   it('migrates v15 additively and is idempotent',()=>{
     const db=openDatabase(':memory:');fixture(db);const before=db.prepare('SELECT * FROM events').all();
     db.exec('DROP TRIGGER activity_playlist_account_erasure;DROP TABLE activity_song_replies;DROP TABLE activity_songs;DROP TABLE activity_playlists;UPDATE rebuild_schema SET version=15;');
