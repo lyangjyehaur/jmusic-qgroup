@@ -29,6 +29,19 @@ test('public metadata search is reviewed before importing and failed searches of
  await page.unroute('**/api/v2/anime/search?*');await page.route('**/api/v2/anime/search?*',route=>route.fulfill({json:{available:false,entries:[],message:'番劇搜尋暫時無法使用，可以手動新增，稍後再搜尋。'}}));
  await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('別的作品');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'番劇搜尋暫時無法使用'})).toBeVisible();await page.getByRole('button',{name:'手動新增',exact:true}).click();await expect(page.getByRole('textbox',{name:'名稱',exact:true})).toHaveValue('別的作品');
 });
+test('creators maintain their own entries while account administrators can maintain any entry',async({page,context})=>{
+ await login(context);const aliceEntry=await create(context,'建立者的番劇');await login(context,'bob');const bobEntry=await create(context,'另一位建立者的番劇','2023-10-08');
+ await page.goto('/anime/'+bobEntry);await expect(page.getByRole('button',{name:'修正資料',exact:true})).toBeVisible();
+ await page.goto('/anime/'+aliceEntry);await expect(page.getByRole('heading',{name:'建立者的番劇',exact:true})).toBeVisible();
+ for(const name of ['修正資料','關聯公開資料','補充歌曲'])await expect(page.getByRole('button',{name,exact:true})).toHaveCount(0);
+ await login(context,'registration-admin');await page.reload();
+ for(const name of ['修正資料','關聯公開資料','補充歌曲'])await expect(page.getByRole('button',{name,exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'修正資料',exact:true}).click();await page.getByRole('textbox',{name:'名稱',exact:true}).fill('管理員修正的番劇');
+ await page.getByRole('button',{name:'保存資料',exact:true}).click();await expect(page.getByRole('heading',{name:'管理員修正的番劇',exact:true})).toBeVisible();
+ await page.goto('/anime/'+bobEntry);await expect(page.getByRole('button',{name:'修正資料',exact:true})).toBeVisible();
+ await login(context);await page.goto('/anime/'+aliceEntry);await expect(page.getByRole('button',{name:'修正資料',exact:true})).toBeVisible();
+ await page.goto('/anime/'+bobEntry);await expect(page.getByRole('heading',{name:'另一位建立者的番劇',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'修正資料',exact:true})).toHaveCount(0);
+});
 test('manual fallback follows the current completed search and preserves a draft without searching again',async({page,context})=>{
  await login(context);let release!:()=>void;const gate=new Promise<void>(resolve=>release=resolve);
  await page.route('**/api/v2/anime/search?*',async route=>{if(new URL(route.request().url()).searchParams.get('term')==='新作品'){await gate;return route.abort();}return route.fulfill({json:{available:true,entries:[],message:''}});});

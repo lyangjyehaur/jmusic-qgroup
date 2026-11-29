@@ -44,6 +44,42 @@ describe('anime module',()=>{
   await s.write('/api/v2/me/anime',{command:'sharing',shared:false,revision:1},s.bob);expect(await count()).toBe(1);
   s.db.prepare("INSERT INTO privacy_requests(id,user_id,status,created_at,updated_at) VALUES('viewer-erasure','alice','completed','now','now')").run();expect(await count(s.bob)).toBe(0);
  });
+ it.each(['metadata','source','themes','song','link-music','remove-song'] as const)('allows administrators to maintain another creator\'s entry with %s and revokes that access immediately',async command=>{
+  const s=await setup(),entryId=await s.add(),song=(await s.read('/api/v2/anime/'+entryId)).json().songs[0];
+  await s.write('/api/v2/me/anime',{command:'watch',entryId,status:'completed',liking:2,progress:3,revision:0});
+  await s.write('/api/v2/me/anime',{command:'skill',songId:song.id,level:'yes',revision:0});
+  const personal=()=>['anime_preferences','anime_song_skills','anime_sharing'].map(table=>s.db.prepare('SELECT * FROM '+table).all()),before=personal();
+  const commands={
+   metadata:{command:'metadata',title:'管理員修正',originalTitle:standard.originalTitle,aliases:[],airDate:standard.airDate,format:'TV',episodes:12},
+   source:{command:'source',sourceId:328609,confirm:true},
+   themes:{command:'themes',sourceId:'bgm_328609',confirm:true},
+   song:{command:'song',title:'管理員補充',artist:'歌手',version:'',role:'insert',sequence:1,note:''},
+   'link-music':{command:'link-music',songId:song.id,musicEntryId:'sub-0'},
+   'remove-song':{command:'remove-song',songId:song.id,role:'OP',sequence:1},
+  },input={...commands[command],revision:0},path='/api/v2/anime/'+entryId,key=randomUUID();
+  expect((await s.write(path,input,s.bob)).statusCode).toBe(403);
+  s.db.prepare("INSERT INTO user_admin_roles VALUES('bob',1,0,'test')").run();
+  expect((await s.read(path,s.bob)).json().canEdit).toBe(true);
+  const result=await s.write(path,input,s.bob,key);expect(result.statusCode,result.body).toBe(200);
+  expect(result.json().revision).toBe(1);expect(s.db.prepare('SELECT creator_id FROM anime_entries WHERE id=?').get(entryId)).toEqual({creator_id:'alice'});
+  expect(personal()).toEqual(before);expect((await s.read(path,s.alice)).json().canEdit).toBe(true);
+  s.db.prepare("UPDATE user_admin_roles SET is_admin=0,revision=revision+1 WHERE user_id='bob'").run();
+  expect((await s.read(path,s.bob)).json().canEdit).toBe(false);
+  expect((await s.write(path,input,s.bob,key)).statusCode).toBe(403);
+ });
+ it('rechecks administrator access after public metadata returns and before committing changes',async()=>{
+  let waiting=false,started!:()=>void,release!:()=>void;
+  const captured=new Promise<void>(resolve=>started=resolve),gate=new Promise<void>(resolve=>release=resolve);
+  const s=await setup({...provider,subject:async sourceId=>{if(waiting){started();await gate;}return provider.subject(sourceId);}}),entryId=await s.add();
+  s.db.prepare("INSERT INTO user_admin_roles VALUES('bob',1,0,'test')").run();waiting=true;
+  const before=s.db.prepare('SELECT * FROM anime_entries WHERE id=?').get(entryId),key=randomUUID();
+  const request=s.write('/api/v2/anime/'+entryId,{command:'source',revision:0,sourceId:328609,confirm:true},s.bob,key);
+  try{
+   await captured;s.db.prepare("UPDATE user_admin_roles SET is_admin=0,revision=1 WHERE user_id='bob'").run();release();
+   expect((await request).statusCode).toBe(403);expect(s.db.prepare('SELECT * FROM anime_entries WHERE id=?').get(entryId)).toEqual(before);
+   expect(s.db.prepare('SELECT 1 FROM request_results WHERE user_id=? AND request_key=?').get('bob',key)).toBeUndefined();
+  }finally{release();}
+ });
  it('uses the selected subject ID for songs and rejects other seasons before contacting the provider',async()=>{
   const calls:(number|string)[]=[];const s=await setup({...provider,themes:async sourceId=>{calls.push(sourceId);return provider.themes(sourceId);}}),entryId=await s.add();
   expect(calls).toEqual(['bgm_328609']);
@@ -134,6 +170,11 @@ describe('anime module',()=>{
   s.db.prepare("INSERT INTO privacy_requests(id,user_id,status,created_at,updated_at) VALUES('anime-erasure','alice','completed','now','now')").run();
   expect(s.db.prepare('SELECT * FROM anime_preferences').all()).toEqual([]);expect(s.db.prepare('SELECT * FROM anime_sharing').all()).toEqual([]);expect(s.db.prepare('SELECT creator_id FROM anime_entries').get()).toEqual({creator_id:null});
   expect((await s.read()).statusCode).toBe(401);
+  expect((await s.read('/api/v2/anime/'+entryId,s.bob)).json().canEdit).toBe(false);
+  s.db.prepare("INSERT INTO user_admin_roles VALUES('bob',1,0,'test')").run();
+  expect((await s.read('/api/v2/anime/'+entryId,s.bob)).json().canEdit).toBe(true);
+  const repair=await s.write('/api/v2/anime/'+entryId,{command:'metadata',revision:0,title:standard.title,originalTitle:standard.originalTitle,aliases:[],airDate:standard.airDate,format:standard.format,episodes:standard.episodes},s.bob);
+  expect(repair.statusCode,repair.body).toBe(200);expect(s.db.prepare('SELECT creator_id FROM anime_entries').get()).toEqual({creator_id:null});
  });
  it('keeps manual seasons distinct, preserves metadata edits and rejects duplicate identity edits',async()=>{
   const s=await setup();const input={command:'manual',title:'第一季',originalTitle:'Series 1',aliases:['作品一'],airDate:'2020-01-01',format:'TV',episodes:12};

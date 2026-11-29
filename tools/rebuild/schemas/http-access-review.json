@@ -131,7 +131,7 @@
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "apps/api/src/activity-playlist.ts": "9e5a6b849cdf2c7fe00e7750de14e4df0bb9f5a80e6aefe9579a6aac15f26c3d",
     "apps/api/src/activity-formation.ts": "9617e334142a446f42771bf1f886289f113ed73bdb5146936a82ec4058e7eb41",
-    "apps/api/src/anime.ts": "e5ce140d7845a1ffd8bea7cf90066290381187e9a0b334f6f81431a0d02c5dc0",
+    "apps/api/src/anime.ts": "6efd517355f696ab3c20432970cf82532e10c463c68f82582d4eb5c7aa579795",
     "apps/api/src/anime-provider.ts": "f1f8eeab8ea09ffedaa141e9ae100a07a0622b53c0444394651d41a160d7ed00",
     "packages/contracts/src/anime.ts": "31a0557cb831ffdb13afa8d044b3522ead3491d522034494e36d4a25a7dc5278"
   },
@@ -4337,12 +4337,13 @@
       "mode": "optional-scoped-member",
       "dependencies": [
         "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts"
       ],
       "conditions": [
-        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require current creator ownership. External imports revalidate identity after network requests.",
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests.",
         "Viewing counts include only opted-in active accounts and qualifying watching/completed/paused records; guests receive null counts. Member reads validate the account scope, and frontend caches must be account-scoped."
       ],
       "additionalHeaders": []
@@ -4353,12 +4354,13 @@
       "mode": "scoped-member",
       "dependencies": [
         "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts"
       ],
       "conditions": [
-        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require current creator ownership. External imports revalidate identity after network requests."
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
       ],
       "additionalHeaders": []
     },
@@ -4368,12 +4370,13 @@
       "mode": "optional-scoped-member",
       "dependencies": [
         "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts"
       ],
       "conditions": [
-        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require current creator ownership. External imports revalidate identity after network requests."
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
       ],
       "additionalHeaders": []
     },
@@ -4383,12 +4386,13 @@
       "mode": "scoped-member",
       "dependencies": [
         "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts"
       ],
       "conditions": [
-        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require current creator ownership. External imports revalidate identity after network requests."
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
       ],
       "additionalHeaders": []
     },
@@ -4398,12 +4402,13 @@
       "mode": "scoped-member",
       "dependencies": [
         "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts"
       ],
       "conditions": [
-        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require current creator ownership. External imports revalidate identity after network requests."
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
       ],
       "additionalHeaders": []
     },
@@ -4413,12 +4418,13 @@
       "mode": "scoped-member",
       "dependencies": [
         "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts"
       ],
       "conditions": [
-        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require current creator ownership. External imports revalidate identity after network requests."
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
       ],
       "additionalHeaders": []
     },
@@ -4428,12 +4434,13 @@
       "mode": "scoped-member",
       "dependencies": [
         "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts"
       ],
       "conditions": [
-        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require current creator ownership. External imports revalidate identity after network requests."
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
       ],
       "additionalHeaders": []
     },
@@ -4443,12 +4450,13 @@
       "mode": "member-write",
       "dependencies": [
         "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts"
       ],
       "conditions": [
-        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require current creator ownership. External imports revalidate identity after network requests."
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
       ],
       "additionalHeaders": []
     },
@@ -4458,12 +4466,13 @@
       "mode": "member-write",
       "dependencies": [
         "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts"
       ],
       "conditions": [
-        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require current creator ownership. External imports revalidate identity after network requests."
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
       ],
       "additionalHeaders": []
     },
@@ -4473,12 +4482,13 @@
       "mode": "member-write",
       "dependencies": [
         "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts"
       ],
       "conditions": [
-        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require current creator ownership. External imports revalidate identity after network requests."
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
       ],
       "additionalHeaders": []
     }

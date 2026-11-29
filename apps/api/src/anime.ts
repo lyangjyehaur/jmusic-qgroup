@@ -8,6 +8,7 @@ import { AnimePath } from '@qgroup/contracts/http-paths';
 import { hash, type Security } from './security';
 import { withApiError } from './error-display';
 import { createAnimeProvider, type AnimeProvider } from './anime-provider';
+import { administratorRevision } from './admin-security';
 
 type EntryRow = { id: string; source_id: number | null; identity_key: string; title: string; original_title: string; aliases_json: string; air_date: string; format: string; episodes: number | null; summary: string; poster_url: string | null; creator_id: string | null; revision: number; created_at: string };
 const id = (prefix: string) => prefix + randomBytes(12).toString('hex');
@@ -27,18 +28,21 @@ function myAnime(db: DB, userId: string) {
   const skills = db.prepare('SELECT song_id AS songId,level,revision FROM anime_song_skills WHERE user_id=?').all(userId);
   return MyAnime.parse({ shared: !!sharing?.shared, revision: sharing?.revision ?? 0, preferences, skills });
 }
+function canEdit(db: DB, value: EntryRow, userId?: string) {
+  return !!userId && (value.creator_id === userId || administratorRevision(db, userId) !== undefined);
+}
 function detail(db: DB, entryId: string, userId?: string) {
   const value = row(db, entryId);
   const songs = db.prepare(`SELECT s.id,s.title,s.artist,s.version,s.music_entry_id AS musicEntryId,t.role,t.sequence,t.note,t.source_url AS sourceUrl FROM anime_themes t JOIN anime_songs s ON s.id=t.song_id WHERE t.entry_id=? ORDER BY CASE t.role WHEN 'OP' THEN 0 WHEN 'ED' THEN 1 ELSE 2 END,t.sequence,s.title`).all(entryId);
   const related = db.prepare('SELECT source_id AS sourceId,title,relation FROM anime_related WHERE entry_id=? ORDER BY source_id').all(entryId);
-  return AnimeDetail.parse({ entry: entry(value), canEdit: !!userId && value.creator_id === userId, songs, related });
+  return AnimeDetail.parse({ entry: entry(value), canEdit: canEdit(db, value, userId), songs, related });
 }
 function assertRevision(actual: number, expected: number) {
   if (actual !== expected) throw withApiError(new DomainError('ANIME_CHANGED', '資料已在其他頁面更新，請重新讀取後再修改。', 409));
 }
-function assertOwner(db: DB, entryId: string, userId: string) {
+function assertEditor(db: DB, entryId: string, userId: string) {
   const value = row(db, entryId);
-  if (value.creator_id !== userId) throw withApiError(new DomainError('ANIME_EDIT_FORBIDDEN', '只有建立者可以修正這個番劇詞條與關聯歌曲。', 403));
+  if (!canEdit(db, value, userId)) throw withApiError(new DomainError('ANIME_EDIT_FORBIDDEN', '只有管理員或建立者可以修正這個番劇詞條與關聯歌曲。', 403));
   return value;
 }
 function receipt(db: DB, request: FastifyRequest, userId: string, signature: string) {
@@ -144,7 +148,7 @@ export function registerAnime(app: FastifyInstance, db: DB, security: Security, 
   });
   app.post('/api/v2/anime/:id', async request => {
     const { id } = AnimePath.parse(request.params), input = AnimeEdit.parse(request.body), user = security.memberWrite(request);
-    assertOwner(db, id, user.id); const signature = 'anime-edit:' + hash(JSON.stringify({ id, input }));
+    assertEditor(db, id, user.id); const signature = 'anime-edit:' + hash(JSON.stringify({ id, input }));
     const previous = receipt(db, request, user.id, signature); if (previous.old) return previous.old;
     let themes: ThemeData | undefined;
     let source: Awaited<ReturnType<AnimeProvider['subject']>> | undefined;
@@ -162,7 +166,7 @@ export function registerAnime(app: FastifyInstance, db: DB, security: Security, 
     }
     return db.transaction(() => {
       const current = security.memberWrite(request); if (current.id !== user.id) throw withApiError(new DomainError('ACCOUNT_CHANGED', '目前帳號已變更，請重新讀取。', 409));
-      const value = assertOwner(db, id, current.id), replay = receipt(db, request, current.id, signature); if (replay.old) return replay.old;
+      const value = assertEditor(db, id, current.id), replay = receipt(db, request, current.id, signature); if (replay.old) return replay.old;
       assertRevision(value.revision, input.revision);
       if (input.command === 'source') {
         if (value.source_id !== null && value.source_id !== input.sourceId) throw withApiError(new DomainError('ANIME_SOURCE_BOUND', '這個詞條已關聯另一部作品，請先確認季數與資料來源。', 409));
