@@ -397,5 +397,21 @@
     "publicQueriesChecked": 625,
     "publicOutputSha256": "0954ece08182f462a6e4216c983a01fc6746cc92ea43d16e8d6f70fd7ffc2034",
     "snapshotCapturedAt": "2026-11-29T16:43:57.243971+00:00"
+  },
+  "imageVerification": {
+    "candidateImage": "sha256:4a3b5c1eef9d1b103349568e367cb1b5305c3dd425bdb11646ce0b9f79a0546c",
+    "sourceCommit": "0a81e69669da573eea4f9a14164cd4cb4ae1f3f3",
+    "architecture": "amd64",
+    "configuredUser": "qgroupsvc",
+    "mixedWebImage": "sha256:1aedebbfc0e101f7ca95ddf771778e36cd1b31813a0314593748efdf93e3d4c0",
+    "unchangedBundleSha256": {
+      "api/start.mjs": "9a9c29b8711e8bdf1549f874900cdd7ff4215467e440f19ad8d73fa9ad8be248",
+      "api/database.mjs": "5e9a2e49efe803da0549ea42c8621d5508338f5a5481167f23384f974a46df6a",
+      "bot/outbox.mjs": "68079a1dae07e6abe60e62a4d649a19b9342979d1d61e8a8c9b11d2228715193",
+      "bot/public.mjs": "15509618059a84cc9d113c22266e03f967a02fb9e460eecee932bbe36360095d",
+      "bot/maintenance-task.mjs": "3106d4b885bc5542a8322bc3e46a6d38ffef6fc48a5514c746d7ac7a39ed65f6"
+    },
+    "productionDelivery": false,
+    "snapshotCapturedAt": "2026-11-29T16:43:57.243971+00:00"
   }
 }

@@ -35,4 +35,12 @@ RSS 包含相同的本機模擬平台與測試載入成本，不是 server2 的�
 - 13 項／4 檔通知生產端與政策回歸通過。實際建置 bundle 的原生 bot smoke 通過，包含首次載入 split chunk、完整遮蔽／續讀、ownership、模擬／不確定投遞、心跳／Resume、恢復阻擋和正常關閉。
 - B01–B15 依現有 bot 回歸、通知生產端及正式副本查詢核對；沒有向正式 QQ 群發送驗收訊息，也沒有改動正式登入、群政策或待送工作。
 
-正式發布仍須按[發布規則](deployment-policy.md)整合與双推 main、核准完整來源、驗證實際 Linux 映像與未更新 web 的組合，再只切換 bot。上述本機結果不代表 server2 已降低記憶體。
+## Linux 映像驗證
+
+從上述完整提交封存至乾淨私人目錄，建置 `linux/amd64` 演練映像；實際 image ID 為 `sha256:4a3b5c1eef9d1b103349568e367cb1b5305c3dd425bdb11646ce0b9f79a0546c`。首次 npm 下載因連線中斷失敗，重試相同來源後建置成功；來源 metadata 為 `rehearsal`，不冒用正式發布產物。
+
+以該映像及正式舊 bot 映像分別執行上述正式副本的隔離流程，首次縮寫、遮蔽、快取、一般查詢、gateway、poll 和正常關閉通過。使用映像內的非 root `qgroupsvc`、唯讀 rootfs、獨立資料 volume、禁止外部網路、1 GiB／無額外 swap、2 CPU／128 PID。所有測試資料 volume 已清理；資料副本仍只保留在私人忽略目錄。
+
+與實際線上 web 映像 `sha256:1aedebbfc0e101f7ca95ddf771778e36cd1b31813a0314593748efdf93e3d4c0` 的 `api/start.mjs`、`api/database.mjs`、`bot/outbox.mjs`、`bot/public.mjs` 和 `bot/maintenance-task.mjs` 逐位元組一致，核對了不變的 API／schema／通知／公開查詢依賴。Linux amd64 在本機模擬執行，不把其 RSS 混入前述 macOS 量測。
+
+正式發布仍須按[發布規則](deployment-policy.md)整合與双推 main、核准完整來源並建置正式映像，再只切換 bot。上述本機結果不代表 server2 已降低記憶體。
