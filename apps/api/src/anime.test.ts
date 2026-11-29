@@ -31,6 +31,19 @@ describe('anime module',()=>{
   expect((await s.read('/api/v2/anime/'+entryId,{})).json().canEdit).toBe(false);
   expect(['events','attendees','music_selections','bot_outbox'].map(t=>s.db.prepare('SELECT * FROM '+t).all())).toEqual(before);
  });
+ it('counts only shared viewing records for members and hides counts from guests and stale scopes',async()=>{
+  const s=await setup(),entryId=await s.add();
+  const count=async(h=s.alice)=>(await s.read('/api/v2/anime',h)).json().entries[0].viewerCount;
+  await s.write('/api/v2/me/anime',{command:'watch',entryId,status:'completed',liking:0,progress:null,revision:0});
+  await s.write('/api/v2/me/anime',{command:'watch',entryId,status:'paused',liking:0,progress:null,revision:0},s.bob);
+  expect(await count()).toBe(0);await s.write('/api/v2/me/anime',{command:'sharing',shared:true,revision:0});expect(await count()).toBe(1);
+  expect(await count({}as typeof s.alice)).toBeNull();expect((await s.read('/api/v2/anime',{...s.alice,'x-account-scope':'stale'})).statusCode).toBe(409);
+  await s.write('/api/v2/me/anime',{command:'sharing',shared:true,revision:0},s.bob);expect(await count()).toBe(2);
+  await s.write('/api/v2/me/anime',{command:'watch',entryId,status:'planned',liking:3,progress:null,revision:1},s.bob);expect(await count()).toBe(1);
+  await s.write('/api/v2/me/anime',{command:'watch',entryId,status:'watching',liking:0,progress:1,revision:2},s.bob);expect(await count()).toBe(2);
+  await s.write('/api/v2/me/anime',{command:'sharing',shared:false,revision:1},s.bob);expect(await count()).toBe(1);
+  s.db.prepare("INSERT INTO privacy_requests(id,user_id,status,created_at,updated_at) VALUES('viewer-erasure','alice','completed','now','now')").run();expect(await count(s.bob)).toBe(0);
+ });
  it('uses the selected subject ID for songs and rejects other seasons before contacting the provider',async()=>{
   const calls:(number|string)[]=[];const s=await setup({...provider,themes:async sourceId=>{calls.push(sourceId);return provider.themes(sourceId);}}),entryId=await s.add();
   expect(calls).toEqual(['bgm_328609']);

@@ -14,7 +14,7 @@ export const AnimeMetadata = z.object({
   summary: z.string().max(6000), posterUrl: AnimePoster,
 });
 export const AnimeEntry = AnimeMetadata.extend({ id: z.string(), revision, createdAt: z.string() });
-export const AnimeCatalog = z.object({ entries: z.array(AnimeEntry) });
+export const AnimeCatalog = z.object({ entries: z.array(AnimeEntry.extend({ viewerCount: z.number().int().nonnegative().nullable().default(null) })) });
 export const AnimeSearchQuery = z.object({ term: text(100).min(1) }).strict();
 export const AnimeSearch = z.object({ available: z.boolean(), entries: z.array(AnimeMetadata), message: z.string() });
 export const AnimeRelated = z.object({ sourceId: AnimeSourceId, title: z.string(), relation: z.string() });

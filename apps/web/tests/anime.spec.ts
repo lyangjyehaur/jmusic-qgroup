@@ -4,9 +4,9 @@ const origin=`http://127.0.0.1:${process.env.REBUILD_TEST_PORT??5082}`;
 async function login(context:import('@playwright/test').BrowserContext,user='alice'){
  await context.addCookies([{name:'kanban_session',value:'fixture-'+user,url:origin,httpOnly:true,sameSite:'Lax'}]);
 }
-async function create(context:import('@playwright/test').BrowserContext,title='測試番劇'){
+async function create(context:import('@playwright/test').BrowserContext,title='測試番劇',airDate='2022-10-08'){
  const viewer=(await context.request.get('/api/v2/session')).json();const session=await viewer;
- const result=await context.request.post('/api/v2/anime',{headers:{Origin:origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf,'idempotency-key':crypto.randomUUID()},data:{command:'manual',title,originalTitle:'Test Anime',aliases:['測試別名'],airDate:'2022-10-08',format:'TV',episodes:12}});expect(result.status(),await result.text()).toBe(200);return(await result.json()).id as string;
+ const result=await context.request.post('/api/v2/anime',{headers:{Origin:origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf,'idempotency-key':crypto.randomUUID()},data:{command:'manual',title,originalTitle:'Test Anime',aliases:['測試別名'],airDate,format:'TV',episodes:12}});expect(result.status(),await result.text()).toBe(200);return(await result.json()).id as string;
 }
 test('manual creation, viewing and song marks persist independently on mobile',async({page,context})=>{
  await login(context);await page.setViewportSize({width:390,height:844});await page.goto('/anime/new');
@@ -67,4 +67,42 @@ test('bound anime fetches its own songs automatically and retries without a seco
  await expect(page.getByRole('button',{name:'重試取得歌曲',exact:true})).toBeVisible();const progress=page.getByRole('spinbutton',{name:'看到第幾集',exact:true});await progress.fill('3');available=true;
  await page.getByRole('button',{name:'重試取得歌曲',exact:true}).click();await page.getByRole('button',{name:'加入歌曲',exact:true}).click();
  await expect(page.getByRole('heading',{name:'青春コンプレックス',exact:true})).toBeVisible();await expect(progress).toHaveValue('3');expect(sources).toEqual(['bgm_328609','bgm_328609']);expect(fuzzy).toBe(false);expect(commands).toEqual([{command:'themes',revision:0,sourceId:'bgm_328609',confirm:true}]);
+});
+
+test('anime import shows immediate loading, slow-source feedback and opening until navigation',async({page,context})=>{
+ await login(context);const id=await create(context,'等待番劇');await page.setViewportSize({width:390,height:844});await page.clock.install();
+ const metadata={sourceId:328609,title:'等待番劇',originalTitle:'ぼっち・ざ・ろっく！',aliases:[],airDate:'2022-10-08',format:'TV',episodes:12,summary:'',posterUrl:null};
+ await page.route('**/api/v2/anime/search?*',route=>route.fulfill({json:{available:true,entries:[metadata,{...metadata,sourceId:1424,title:'另一部番劇'}],message:''}}));
+ let releaseImport!:()=>void,releaseRefresh!:()=>void,responded=false;const importGate=new Promise<void>(resolve=>releaseImport=resolve),refreshGate=new Promise<void>(resolve=>releaseRefresh=resolve),requests:unknown[]=[];
+ await page.route('**/api/v2/anime',async route=>{if(route.request().method()!=='POST')return route.continue();requests.push(route.request().postDataJSON());await importGate;responded=true;return route.fulfill({json:{id,revision:0,duplicate:false}});});
+ await page.route('**/api/v2/me/anime',async route=>{if(responded)await refreshGate;return route.continue();});
+ try {
+  await page.goto('/anime/new');await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('等待');await page.getByRole('button',{name:'搜尋',exact:true}).click();
+  const selected=page.locator('.anime-search-card').filter({has:page.getByRole('heading',{name:'等待番劇',exact:true})}),other=page.locator('.anime-search-card').filter({has:page.getByRole('heading',{name:'另一部番劇',exact:true})});
+  await selected.getByRole('button',{name:'確認並加入',exact:true}).click();await expect(selected.getByRole('button',{name:'加入中…',exact:true})).toBeDisabled();await expect(selected.getByRole('button',{name:'加入中…',exact:true})).toHaveAttribute('aria-busy','true');await expect(selected.getByRole('status')).toHaveText('正在取得番劇與歌曲資料…');await expect(other.getByRole('button',{name:'確認並加入',exact:true})).toBeDisabled();await expect(page.getByRole('searchbox',{name:'番劇名稱',exact:true})).toBeDisabled();await expect(page.getByText('上次操作的結果尚未確認。',{exact:true})).toHaveCount(0);
+  await page.clock.fastForward(8001);await expect(selected.getByRole('status')).toContainText('資料來源回應較慢');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  releaseImport();await expect(selected.getByRole('button',{name:'開啟中…',exact:true})).toBeDisabled();await expect(selected.getByRole('status')).toHaveText('已加入，正在開啟詞條…');releaseRefresh();await expect(page).toHaveURL('/anime/'+id);await expect(page.getByRole('heading',{name:'等待番劇',exact:true})).toBeVisible();expect(requests).toEqual([{command:'import',sourceId:328609,confirm:true}]);
+ } finally {releaseImport();releaseRefresh();}
+});
+
+test('failed anime import stops loading and shows the same operation loading again on retry',async({page,context})=>{
+ await login(context);const id=await create(context,'重試番劇');const metadata={sourceId:328609,title:'重試番劇',originalTitle:'',aliases:[],airDate:'',format:'TV',episodes:12,summary:'',posterUrl:null};
+ await page.route('**/api/v2/anime/search?*',route=>route.fulfill({json:{available:true,entries:[metadata],message:''}}));
+ let release!:()=>void;const gate=new Promise<void>(resolve=>release=resolve),keys:string[]=[];
+ await page.route('**/api/v2/anime',async route=>{if(route.request().method()!=='POST')return route.continue();keys.push(route.request().headers()['idempotency-key']!);if(keys.length===1)return route.abort();await gate;return route.fulfill({json:{id,revision:0,duplicate:false}});});
+ try {
+  await page.goto('/anime/new');await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('重試');await page.getByRole('button',{name:'搜尋',exact:true}).click();await page.getByRole('button',{name:'確認並加入',exact:true}).click();await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'加入中…',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'核對／重試原操作',exact:true}).click();await expect(page.getByRole('button',{name:'加入中…',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toHaveCount(0);release();await expect(page).toHaveURL('/anime/'+id);expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
+ } finally {release();}
+});
+
+test('anime catalog sorts by added time, year and shared viewers while keeping unknown years last',async({page,context})=>{
+ await login(context);const old=await create(context,'較早番劇','2010-04-07'),newer=await create(context,'較新番劇','2024-04-01');await create(context,'年份未知','');
+ async function mark(user:string,entries:{entryId:string;status:string}[]){await login(context,user);const session=await(await context.request.get('/api/v2/session')).json();const headers={Origin:origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf};for(const entry of entries){const result=await context.request.post('/api/v2/me/anime',{headers:{...headers,'idempotency-key':crypto.randomUUID()},data:{command:'watch',...entry,liking:0,progress:null,revision:0}});expect(result.status(),await result.text()).toBe(200);}const result=await context.request.post('/api/v2/me/anime',{headers:{...headers,'idempotency-key':crypto.randomUUID()},data:{command:'sharing',shared:true,revision:0}});expect(result.status(),await result.text()).toBe(200);}
+ await mark('alice',[{entryId:old,status:'completed'}]);await mark('bob',[{entryId:old,status:'paused'},{entryId:newer,status:'watching'}]);await login(context);await page.setViewportSize({width:390,height:844});await page.goto('/anime');
+ const titles=page.locator('.anime-card h2'),sort=page.getByRole('combobox',{name:'番劇排序',exact:true});await expect(titles).toHaveText(['年份未知','較新番劇','較早番劇']);
+ await selectControl(sort,'year-new');await expect(titles).toHaveText(['較新番劇','較早番劇','年份未知']);await selectControl(sort,'year-old');await expect(titles).toHaveText(['較早番劇','較新番劇','年份未知']);
+ await selectControl(sort,'viewers');await expect(titles).toHaveText(['較早番劇','較新番劇','年份未知']);await expect(page.locator('.anime-card .anime-meta').filter({hasText:'人觀看'})).toHaveText(['2 人觀看','1 人觀看','0 人觀看']);await expect(page.getByText('人數僅計入已分享的正在看、看過與擱置紀錄。',{exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await selectControl(page.getByRole('combobox',{name:'篩選觀看狀態',exact:true}),'completed');await expect(titles).toHaveText(['較早番劇']);await selectControl(page.getByRole('combobox',{name:'篩選觀看狀態',exact:true}),'all');await page.reload();await expectControlValue(page.getByRole('combobox',{name:'番劇排序',exact:true}),'viewers');await expect(titles).toHaveText(['較早番劇','較新番劇','年份未知']);
+ await context.clearCookies();await page.reload();await expectControlValue(page.getByRole('combobox',{name:'番劇排序',exact:true}),'recent');await expect(page.locator('.anime-card .anime-meta').filter({hasText:'人觀看'})).toHaveCount(0);
 });

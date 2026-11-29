@@ -88,7 +88,13 @@ export function animeMatches(db: DB, userId: string) {
   return AnimeMatches.parse({ shared: true, matches });
 }
 export function registerAnime(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: AnimeProvider = createAnimeProvider()) {
-  app.get('/api/v2/anime', async () => AnimeCatalog.parse({ entries: (db.prepare('SELECT * FROM anime_entries ORDER BY created_at DESC,id').all() as EntryRow[]).map(entry) }));
+  app.get('/api/v2/anime', async request => {
+    const device = security.read(request), member = device?.kind === 'member' ? security.scopedMember(request) : undefined;
+    return db.transaction(() => {
+      const counts = member ? new Map((db.prepare(`SELECT p.entry_id AS entryId,count(*) AS count FROM anime_preferences p JOIN anime_sharing s ON s.user_id=p.user_id AND s.shared=1 JOIN users u ON u.id=p.user_id WHERE p.status IN('watching','completed','paused') AND NOT EXISTS(SELECT 1 FROM privacy_requests r WHERE r.user_id=p.user_id) GROUP BY p.entry_id`).all() as { entryId: string; count: number }[]).map(value => [value.entryId, value.count])) : null;
+      return AnimeCatalog.parse({ entries: (db.prepare('SELECT * FROM anime_entries ORDER BY created_at DESC,id').all() as EntryRow[]).map(value => ({ ...entry(value), viewerCount: counts ? counts.get(value.id) ?? 0 : null })) });
+    })();
+  });
   app.get('/api/v2/anime/search', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async request => {
     security.scopedMember(request); const input = AnimeSearchQuery.parse(request.query);
     try { const entries = await provider.search(input.term); security.scopedMember(request); return AnimeSearch.parse({ available: true, entries, message: '' }); }
