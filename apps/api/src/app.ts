@@ -1,3 +1,5 @@
+import { registerAnime } from './anime';
+import type { AnimeProvider } from './anime-provider';
 import { registerActivityPlaylist } from './activity-playlist';
 import { MyActivitiesQuery } from '@qgroup/contracts';
 import { registerLegacyPersonal } from './legacy-personal';
@@ -93,7 +95,7 @@ import { registerPublicAPI } from './public-api';
 import {registerFrontendRelease} from './frontend-release';
 import { finalizeDueActivityFormations } from './activity-formation';
 export { hash, accountScope } from './security';
-export interface AppOptions { db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+export interface AppOptions { animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
@@ -114,7 +116,7 @@ export function createApp(options: AppOptions) {
   const app = Fastify({ logger: options.logger ? { serializers: { req(request) { return { method: request.method, url: redactRequestURL(request.url), remoteAddress: clientAddress(request) }; } }, redact: ['req.headers.cookie', 'req.headers.authorization'] } : false, bodyLimit: 32768, trustProxy: false });
   app.register(cookie);
   const analyticsHosts=origin===ANALYTICS_ORIGIN?[ANALYTICS_HOST]:[];
-  app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'",...analyticsHosts], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:', 'https://qlogo.cn', 'https://*.qlogo.cn'], connectSrc: ["'self'",...analyticsHosts], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: null } } });
+  app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'",...analyticsHosts], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:', 'https://qlogo.cn', 'https://*.qlogo.cn', 'https://lain.bgm.tv'], connectSrc: ["'self'",...analyticsHosts], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: null } } });
   // Only routes registered by the static plugin get this exemption. A URL
   // prefix or client header cannot exempt an API, shell or auth operation.
   app.addHook('onRoute',route=>{
@@ -209,6 +211,7 @@ export function createApp(options: AppOptions) {
     registerTimePolls(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerActivityRooms(app, db, security);
     registerActivityPlaylist(app, db, security, now);
+    registerAnime(app, db, security, now, options.animeProvider);
     registerMusicCatalog(app, db, security, now, musicQQClient);
     registerSearch(app, db, security, now);
     registerAdminMusicCatalog(app, db, admin, now);

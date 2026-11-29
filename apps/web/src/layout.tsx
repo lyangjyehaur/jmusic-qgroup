@@ -20,7 +20,7 @@ import { Avatar, PopupMenu } from './kimi-ui';
 import { AppearanceControls } from './appearance-controls';
 import { BrandMark, InterfaceIcon } from './interface-icons';
 import { discoveryDialogKind, RetainedPage } from './discovery-dialog';
-const navItems = [['/activities', uiText('活動'), 'activities'], ['/music', uiText('音樂'), 'music'], ['/people', uiText('同好'), 'people'], ['/me', uiText('我的'), 'me']] as const;
+const navItems = [['/activities', uiText('活動'), 'activities'], ['/music', uiText('音樂'), 'music'], ['/anime', uiText('番劇'), 'anime'], ['/people', uiText('同好'), 'people'], ['/me', uiText('我的'), 'me']] as const;
 export function Layout() {
   const session = useQuery(sessionQuery);
   const appearance = useQuery(appearanceQuery);

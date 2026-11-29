@@ -23,6 +23,16 @@ const image = (mediaTypes: readonly string[]) => Object.freeze({ kind: 'image' a
 /** Success wire contracts. Domain permissions and completed receipts remain
  * server-authoritative; validation must never replace or truncate wire data. */
 export const HttpResponses = Object.freeze({
+  "GET /api/v2/anime": json("AnimeCatalog", contracts.AnimeCatalog),
+  "GET /api/v2/anime/search": json("AnimeSearch", contracts.AnimeSearch),
+  "GET /api/v2/anime/:id": json("AnimeDetail", contracts.AnimeDetail),
+  "GET /api/v2/me/anime": json("MyAnime", contracts.MyAnime),
+  "GET /api/v2/anime/matches": json("AnimeMatches", contracts.AnimeMatches),
+  "GET /api/v2/anime/:id/theme-search": json("AnimeThemeSearch", contracts.AnimeThemeSearch),
+  "GET /api/v2/anime/:id/theme-preview": json("AnimeThemePreview", contracts.AnimeThemePreview),
+  "POST /api/v2/anime": json("AnimeResult", contracts.AnimeResult),
+  "POST /api/v2/anime/:id": json("AnimeResult", contracts.AnimeResult),
+  "POST /api/v2/me/anime": json("AnimeResult", contracts.AnimeResult),
   "GET /api/v2/activities/:id/playlist": json("ActivityPlaylist", contracts.ActivityPlaylist),
   "GET /api/v2/activities/:id/playlist/search": json("PlaylistSearch", contracts.PlaylistSearch),
   "POST /api/v2/activities/:id/playlist": json("PlaylistResult", contracts.PlaylistResult),

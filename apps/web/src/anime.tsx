@@ -1,0 +1,172 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+import { AnimeCreate, AnimeEdit, AnimeSongInput, SaveMyAnime, type AnimeEntry, type AnimeMetadata, type AnimeSong, type MyAnime, type Viewer } from '@qgroup/contracts';
+import { Film, Plus, Search, Music2 } from 'lucide-react';
+import { Button } from './kimi-ui';
+import { Failure, Notice, PageIntro, useSession } from './shared';
+import { authHttp, loginLink } from './auth';
+import { scopedHttp } from './http';
+import { useDurableRecord } from './durable-record';
+import { DraftFeedback } from './draft-feedback';
+import { ApiError } from './api-errors';
+import { errorText, uiText } from './language';
+import './anime.css';
+import { AnimeDraft as Draft, AnimePending as Pending, blankAnimeDraft as blank, animeFields as fields } from './anime-record';
+
+const statuses = { unknown: uiText('未標記'), planned: uiText('想看'), watching: uiText('正在看'), completed: uiText('看過'), paused: uiText('擱置'), dropped: uiText('棄番') } as const;
+const levels = { unknown: uiText('未標記'), yes: uiText('會唱'), partial: uiText('部分會'), no: uiText('不會') } as const;
+const likings = [uiText('未標記喜好'), uiText('喜歡'), uiText('很喜歡'), uiText('本命')];
+type Entry = z.infer<typeof AnimeEntry>;
+type Song = z.infer<typeof AnimeSong>;
+type Mine = z.infer<typeof MyAnime>;
+const emptyMine: Mine = { shared: false, revision: 0, preferences: [], skills: [] };
+const preference = (mine: Mine, entryId: string) => mine.preferences.find(value => value.entryId === entryId) ?? { entryId, status: 'unknown' as const, liking: 0, progress: null, revision: 0 };
+function Poster({ entry }: { entry: { title: string; posterUrl: string | null } }) {
+  const [failed, setFailed] = useState(false);
+  return <div className="anime-poster">{entry.posterUrl && !failed ? <img src={entry.posterUrl} alt={entry.title + uiText('海報')} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)}/> : <Film size={30} aria-hidden="true"/>}</div>;
+}
+function MetadataLine({ entry }: { entry: z.infer<typeof AnimeMetadata> }) {
+  return <span className="anime-meta">{[entry.airDate ? entry.airDate.slice(0,4) : '', entry.format, entry.episodes ? entry.episodes + uiText(' 集') : ''].filter(Boolean).join(' · ')}</span>;
+}
+export function AnimePage() {
+  const session = useSession();
+  if (session.isPending) return <Notice>正在讀取番劇…</Notice>;
+  if (session.error) return <Failure error={session.error} retry={() => void session.refetch()}/>;
+  return <AnimeWorkspace key={session.data.scope + ":" + window.location.pathname} viewer={session.data}/>;
+}
+function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
+  const { id: entryId } = useParams(), location = useLocation(), navigate = useNavigate(), client = useQueryClient();
+  const [params] = useSearchParams(), isNew = location.pathname === '/anime/new', isMatches = location.pathname === '/anime/matches', onlyMine = params.get('view') === 'mine';
+  const [filter, setFilter] = useState(''), [statusFilter, setStatusFilter] = useState('all'), [searchTerm, setSearchTerm] = useState(''), [searched, setSearched] = useState(''), [newMode, setNewMode] = useState('search');
+  const [themeTerm, setThemeTerm] = useState(''), [themeSearched, setThemeSearched] = useState(''), [themeSource, setThemeSource] = useState<number | string | null>(null), [showThemes, setShowThemes] = useState(false);
+  const [destination, setDestination] = useState<string | null>(null);
+  const [showSourceSearch, setShowSourceSearch] = useState(false);
+  const [linkSong, setLinkSong] = useState<string | null>(null);
+  const record = useDurableRecord({ key: 'qgroup:rebuild:anime-draft:v1:' + viewer.scope + ':' + (entryId ?? (isNew ? 'new' : 'home')), scope: viewer.scope, seed: blank, parse: raw => Draft.parse(JSON.parse(raw)), dirty: value => !!value.progress || value.mode !== 'none' && (!!value.fields.title || value.mode === 'metadata'), pending: value => !!value.pending });
+  useEffect(() => { if (destination && !record.dirty && !record.busy && !record.saving) { setDestination(null); void navigate(destination); } }, [destination, record.dirty, record.busy, record.saving, navigate]);
+  const http = scopedHttp(viewer.scope);
+  const catalog = useQuery({ queryKey: ['anime-catalog'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime', { signal }) });
+  const own = useQuery({ queryKey: ['private', viewer.scope, 'anime'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/me/anime', { signal }), enabled: viewer.authenticated, staleTime: 0 });
+  const detail = useQuery({ queryKey: ['private', viewer.scope, 'anime-entry', entryId], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime/:id', { params: { id: entryId! }, signal }), enabled: !!entryId, staleTime: 0 });
+  const search = useQuery({ queryKey: ['private', viewer.scope, 'anime-search', searched], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime/search', { query: { term: searched }, signal }), enabled: viewer.authenticated && !!searched, staleTime: 300000 });
+  const matches = useQuery({ queryKey: ['private', viewer.scope, 'anime-matches'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime/matches', { signal }), enabled: viewer.authenticated && isMatches, staleTime: 0 });
+  const themeSearch = useQuery({ queryKey: ['private', viewer.scope, 'anime-themes-search', entryId, themeSearched], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime/:id/theme-search', { params: { id: entryId! }, query: { term: themeSearched }, signal }), enabled: viewer.authenticated && !!entryId && !!themeSearched, staleTime: 300000 });
+  const themePreview = useQuery({ queryKey: ['private', viewer.scope, 'anime-themes-preview', entryId, themeSource], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime/:id/theme-preview', { params: { id: entryId! }, query: { sourceId: themeSource! }, signal }), enabled: viewer.authenticated && !!entryId && !!themeSource, staleTime: 300000 });
+  const musicCatalog = useQuery({ queryKey: ['music-catalog'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/music/catalog', { signal }), enabled: !!linkSong });
+  const mine = own.data ?? emptyMine, current = detail.data, busy = record.locked || (viewer.authenticated && (own.isPending || !!own.error));
+  async function refresh() {
+    await Promise.all([client.invalidateQueries({ queryKey: ['anime-catalog'] }), client.invalidateQueries({ queryKey: ['private', viewer.scope, 'anime'] }), client.invalidateQueries({ queryKey: ['private', viewer.scope, 'anime-entry'] }), client.invalidateQueries({ queryKey: ['private', viewer.scope, 'anime-matches'] })]);
+  }
+  async function run(operation: z.infer<typeof Pending>, retry = false) {
+    if (!viewer.authenticated || !record.begin()) return;
+    record.setMessage('');
+    const pending = retry ? record.value.pending : operation;
+    if (!pending) { record.setBusy(false); return; }
+    try {
+      if (!retry) { const next = { ...record.value, pending }; if (!await record.persist(next)) return; record.replace(next); }
+      const transport = authHttp(viewer), common = { requestId: pending.key, requestScope: viewer.scope };
+      const result = pending.path === 'create' ? await transport.requestContract('POST /api/v2/anime', { body: pending.input, ...common }) : pending.path === 'entry' ? await transport.requestContract('POST /api/v2/anime/:id', { params: { id: pending.id }, body: pending.input, ...common }) : await transport.requestContract('POST /api/v2/me/anime', { body: pending.input, ...common });
+      if (!record.active.current) return;
+      let progress = record.value.progress;
+      if (progress && pending.path === 'mine' && pending.input.command === 'watch' && progress.entryId === pending.input.entryId && progress.revision === pending.input.revision) {
+        progress = pending.input.progress === (progress.value === '' ? null : Number(progress.value)) ? undefined : { ...progress, revision: result.revision };
+      }
+      const cleared = pending.path === 'create' ? blank() : pending.path === 'entry' && ['metadata','song'].includes(pending.input.command) ? { ...blank(), progress } : { ...record.value, pending: undefined, progress };
+      if (!await record.persist(cleared)) return;
+      record.replace(cleared); await refresh();
+      record.setMessage(result.duplicate ? uiText('番劇已在詞庫中，已開啟現有詞條。') : uiText('已保存。'));
+      if (pending.path === 'create') setDestination('/anime/' + result.id);
+      if (pending.path === 'entry' && pending.input.command === 'themes') { setShowThemes(false); setThemeSource(null); }
+      if (pending.path === 'entry' && pending.input.command === 'link-music') setLinkSong(null);
+      if (pending.path === 'entry' && pending.input.command === 'source') setShowSourceSearch(false);
+    } catch (error) {
+      if (!record.active.current) return;
+      if (error instanceof ApiError && [400,401,403,404,409,503].includes(error.status)) {
+        const cleared = { ...record.value, pending: undefined }; if (await record.persist(cleared)) record.replace(cleared); await refresh();
+      }
+      record.setMessage(error instanceof Error ? errorText(error) : uiText('無法保存，請核對後重試。'));
+    } finally { record.setBusy(false); }
+  }
+  const personal = (input: z.infer<typeof SaveMyAnime>) => void run({ path: 'mine', key: crypto.randomUUID(), input });
+  const edit = (input: z.infer<typeof AnimeEdit>) => void run({ path: 'entry', key: crypto.randomUUID(), id: entryId!, input });
+  const create = (input: z.infer<typeof AnimeCreate>) => void run({ path: 'create', key: crypto.randomUUID(), input });
+  const watch = (entryId: string, patch: Partial<Pick<z.infer<typeof SaveMyAnime> & { command: 'watch' }, 'status' | 'liking' | 'progress'>>) => personal({ command: 'watch', ...preference(mine, entryId), ...patch });
+  const setField = (name: keyof ReturnType<typeof fields>, value: string) => record.change(old => ({ ...old, fields: { ...old.fields, [name]: value } }));
+  function beginMetadata() { if (!current) return; const value = current.entry; record.change(old => ({ ...old, mode: 'metadata', fields: { ...fields(), title: value.title, originalTitle: value.originalTitle, aliases: value.aliases.join('\n'), airDate: value.airDate, format: value.format, episodes: value.episodes?.toString() ?? '' } })); }
+  function submitMetadata(event: FormEvent) {
+    event.preventDefault(); const value = record.value.fields;
+    const input = { title: value.title, originalTitle: value.originalTitle, aliases: value.aliases.split(/\n/).map(a => a.trim()).filter(Boolean), airDate: value.airDate, format: value.format, episodes: value.episodes === '' ? null : Number(value.episodes) };
+    if (record.value.mode === 'metadata') { const parsed = AnimeEdit.safeParse({ command: 'metadata', revision: current!.entry.revision, ...input }); if (parsed.success) edit(parsed.data); else record.setMessage(uiText('請確認名稱、日期、集數與別名數量（最多 32 個）。')); } else { const parsed = AnimeCreate.safeParse({ command: 'manual', ...input }); if (parsed.success) create(parsed.data); else record.setMessage(uiText('請確認名稱、日期、集數與別名數量（最多 32 個）。')); }
+  }
+  function submitSong(event: FormEvent) {
+    event.preventDefault(); const value = record.value.fields;
+    const parsed = AnimeSongInput.safeParse({ title: value.title, artist: value.artist, version: value.version, role: value.role, sequence: Number(value.sequence), note: value.note });
+    if (!parsed.success) { record.setMessage(uiText('請確認歌名、用途與編號。')); return; }
+    edit({ command: 'song', revision: current!.entry.revision, ...parsed.data });
+  }
+  const feedback = <><DraftFeedback form={record} placement="inline"/>{record.hasPending && <Notice>上次操作的結果尚未確認。<Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!, true)}>核對／重試原操作</Button></Notice>}</>;
+  const login = <Notice>請先<Link to={loginLink(location.pathname + location.search)}>登入</Link>，再新增番劇或保存觀看與歌曲標記。</Notice>;
+  function statusSelect(value: Entry, compact = false) {
+    const saved = preference(mine, value.id);
+    return <label className={compact ? 'anime-card-status' : 'anime-field'}><span>{compact ? uiText('觀看') : uiText('觀看狀態')}</span><select aria-label={value.title + uiText('觀看狀態')} value={saved.status} disabled={!viewer.authenticated || busy} onChange={event => watch(value.id, { status: event.target.value as typeof saved.status })}>{Object.entries(statuses).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>;
+  }
+  function card(value: Entry) {
+    return <article className="anime-card" key={value.id}><Link className="anime-card-link" to={'/anime/' + value.id}><Poster entry={value}/><div className="anime-card-text"><h2>{value.title}</h2>{value.originalTitle && value.originalTitle !== value.title && <span className="anime-original">{value.originalTitle}</span>}<MetadataLine entry={value}/></div></Link>{viewer.authenticated && statusSelect(value, true)}</article>;
+  }
+  function metadataForm() {
+    const value = record.value.fields;
+    return <form className="anime-editor" onSubmit={submitMetadata}><h2>{record.value.mode === 'metadata' ? '修正番劇資料' : '手動新增番劇'}</h2><fieldset disabled={busy}><div className="anime-form-grid">
+      <label className="anime-field">名稱<input required maxLength={240} value={value.title} onChange={event => setField('title', event.target.value)}/></label>
+      <label className="anime-field">原文名稱<input maxLength={240} value={value.originalTitle} onChange={event => setField('originalTitle', event.target.value)}/></label>
+      <label className="anime-field">首播日期<input type="date" value={value.airDate} onChange={event => setField('airDate', event.target.value)}/></label>
+      <label className="anime-field">類型<select value={value.format} onChange={event => setField('format', event.target.value)}>{['TV','劇場版','OVA','ONA','特別篇','其他'].map(label => <option key={label}>{label}</option>)}{value.format && !['TV','劇場版','OVA','ONA','特別篇','其他'].includes(value.format) && <option>{value.format}</option>}</select></label>
+      <label className="anime-field">集數<input type="number" min={0} max={10000} value={value.episodes} onChange={event => setField('episodes', event.target.value)}/></label>
+      <label className="anime-field anime-wide">別名（每行一個）<textarea rows={3} value={value.aliases} onChange={event => setField('aliases', event.target.value)}/></label>
+      </div></fieldset><div className="anime-actions"><Button type="submit" disabled={busy}>{record.value.mode === 'metadata' ? '保存資料' : '新增番劇'}</Button><Button variant="secondary" disabled={record.busy || record.hasPending} onClick={() => record.change(old => ({ ...old, mode: 'none', fields: fields() }))}>捨棄草稿</Button></div></form>;
+  }
+  function songRow(song: Song) {
+    const skill = mine.skills.find(value => value.songId === song.id) ?? { songId: song.id, level: 'unknown' as const, revision: 0 };
+    return <article className="anime-song" key={song.id + song.role + song.sequence}><div className="anime-song-heading"><span className="anime-role">{song.role === 'insert' ? uiText('插入曲') : song.role + song.sequence}</span><div><h3>{song.title}</h3>{song.artist && <p>{song.artist}</p>}{song.version && <span className="anime-meta">{song.version}</span>}</div></div>
+      {viewer.authenticated && <div className="anime-skill" role="group" aria-label={song.title + uiText('會唱程度')}>{Object.entries(levels).map(([level,label]) => <Button size="sm" variant={skill.level === level ? 'secondary' : 'ghost'} key={level} aria-pressed={skill.level === level} disabled={busy} onClick={() => personal({ command: 'skill', songId: song.id, level: level as typeof skill.level, revision: skill.revision })}>{label}</Button>)}</div>}
+      <div className="anime-song-links">{song.musicEntryId && <Link to={'/music/entries/' + song.musicEntryId}>音樂詞條</Link>}{song.sourceUrl && <a href={song.sourceUrl} target="_blank" rel="noreferrer">資料來源</a>}{song.note && <details><summary>出現集數</summary><p>{song.note}</p></details>}
+      {current?.canEdit && <><Button variant="text" size="sm" disabled={busy} onClick={() => setLinkSong(song.id)}>關聯音樂詞條</Button><Button variant="text" size="sm" disabled={busy} onClick={() => edit({ command: 'remove-song', revision: current.entry.revision, songId: song.id, role: song.role, sequence: song.sequence })}>移除關聯</Button></>}</div>
+      {linkSong === song.id && <div className="anime-link-picker"><label className="anime-field">對應音樂詞條<select aria-label={song.title + uiText('對應音樂詞條')} value={song.musicEntryId ?? ''} disabled={busy || musicCatalog.isPending || !!musicCatalog.error} onChange={event => edit({ command: 'link-music', revision: current!.entry.revision, songId: song.id, musicEntryId: event.target.value || null })}><option value="">未關聯</option>{musicCatalog.data?.entries.filter(value => value.kind === 'sub').map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</select></label>{musicCatalog.error && <Failure error={musicCatalog.error} retry={() => void musicCatalog.refetch()}/>}<Button variant="text" size="sm" onClick={() => setLinkSong(null)}>關閉</Button></div>}
+    </article>;
+  }
+  function themesPanel() {
+    return <section className="anime-editor"><h3>搜尋 OP／ED</h3><p className="anime-help">日文原名優先選擇 Bangumi，確認作品、年份與季數後匯入。插入曲可手動補充。</p><form className="anime-search" onSubmit={event => { event.preventDefault(); setThemeSearched(themeTerm.trim()); setThemeSource(null); }}><input aria-label="主題曲作品名稱" value={themeTerm} onChange={event => setThemeTerm(event.target.value)} required maxLength={100}/><Button type="submit" disabled={!themeTerm.trim() || busy}>搜尋</Button></form>
+      {themeSearch.isFetching && <Notice>正在搜尋主題曲資料…</Notice>}{themeSearch.error && <Failure error={themeSearch.error} retry={() => void themeSearch.refetch()}/>}{themeSearch.data && !themeSearch.data.available && <Notice>{themeSearch.data.message}</Notice>}{themeSearch.data?.available && themeSearch.data.candidates.length === 0 && <Notice>沒有找到作品，可以換個名稱搜尋或手動補充歌曲。</Notice>}
+      <div className="anime-candidates">{themeSearch.data?.candidates.map(value => <Button variant={themeSource === value.sourceId ? 'secondary' : 'ghost'} key={value.sourceId} disabled={busy} onClick={() => setThemeSource(value.sourceId)}>{value.originalTitle || value.title} · {value.year ?? ''} {value.format} · {typeof value.sourceId === 'string' && value.sourceId.startsWith('bgm_') ? 'Bangumi' : 'AnimeThemes'}</Button>)}</div>
+      {themePreview.isFetching && <Notice>正在讀取歌曲…</Notice>}{themePreview.error && <Failure error={themePreview.error} retry={() => void themePreview.refetch()}/>}{themePreview.data && !themePreview.data.available && <Notice>{themePreview.data.message}</Notice>}
+      {themePreview.data?.available && <div className="anime-theme-preview"><h3>{themePreview.data.candidate?.originalTitle || themePreview.data.candidate?.title}</h3><ul>{themePreview.data.songs.map((song,index) => <li key={index}><strong>{song.role}{song.sequence}</strong> {song.title} {song.artist && ' · ' + song.artist}</li>)}</ul>{!themePreview.data.songs.length && <Notice>資料來源沒有收錄歌曲，可手動補充。</Notice>}<Button disabled={busy || !themePreview.data.songs.length} onClick={() => edit({ command: 'themes', revision: current!.entry.revision, sourceId: themeSource!, confirm: true })}>確認作品並匯入歌曲</Button></div>}
+    </section>;
+  }
+  const title = isNew ? uiText('新增番劇') : isMatches ? uiText('番劇同好') : current?.entry.title ?? uiText('番劇');
+  return <div className="anime-page"><PageIntro title={title}/><div className="anime-toolbar"><nav className="anime-tabs" aria-label="番劇頁面"><Link className={!isNew && !isMatches && !onlyMine && !entryId ? 'active' : ''} to="/anime">番劇庫</Link><Link className={onlyMine ? 'active' : ''} to="/anime?view=mine">我的觀看</Link><Link className={isMatches ? 'active' : ''} to="/anime/matches">番劇同好</Link></nav><Link className="anime-add" to="/anime/new"><Plus size={16}/>新增番劇</Link></div>
+    {feedback}{viewer.authenticated && own.error && <Failure error={own.error} retry={() => void own.refetch()}/>}
+    {isNew ? <>{!viewer.authenticated ? login : <><div className="anime-mode" role="group" aria-label="新增方式"><Button variant={newMode === 'search' ? 'secondary' : 'ghost'} disabled={record.dirty || record.hasPending} onClick={() => setNewMode('search')}>搜尋公開資料</Button><Button variant={newMode === 'manual' || record.value.mode === 'manual' ? 'secondary' : 'ghost'} disabled={busy} onClick={() => { setNewMode('manual'); if (record.value.mode !== 'manual') record.change({ mode: 'manual', fields: fields() }); }}>手動新增</Button></div>
+      {newMode === 'manual' || record.value.mode === 'manual' ? metadataForm() : <><form className="anime-search" onSubmit={event => { event.preventDefault(); setSearched(searchTerm.trim()); }}><Search size={18}/><input aria-label="番劇名稱" placeholder="中文、日文或別名" required maxLength={100} value={searchTerm} onChange={event => setSearchTerm(event.target.value)}/><Button type="submit" disabled={busy || !searchTerm.trim()}>搜尋</Button></form>{search.isFetching && <Notice>正在搜尋番劇…</Notice>}{search.error && <Failure error={search.error} retry={() => void search.refetch()}/>}{search.data && !search.data.available && <Notice>{search.data.message}</Notice>}{search.data?.available && !search.data.entries.length && <Notice>沒有找到番劇，可以換個名稱搜尋或手動新增。</Notice>}<div className="anime-grid">{search.data?.entries.map(value => <article className="anime-card anime-search-card" key={value.sourceId!}><Poster entry={value}/><div className="anime-card-text"><h2>{value.title}</h2>{value.originalTitle && value.originalTitle !== value.title && <span className="anime-original">{value.originalTitle}</span>}<MetadataLine entry={value}/></div><Button disabled={busy} onClick={() => create({ command: 'import', sourceId: value.sourceId!, confirm: true })}>確認並加入</Button></article>)}</div></>}
+    </>}</> : entryId ? <>{detail.isPending ? <Notice>正在讀取番劇資料…</Notice> : detail.error ? <Failure error={detail.error} retry={() => void detail.refetch()}/> : current && <>
+      <div className="anime-detail-header"><Poster entry={current.entry}/><div className="anime-detail-info">{current.entry.originalTitle !== current.entry.title && <p className="anime-original">{current.entry.originalTitle}</p>}<MetadataLine entry={current.entry}/>{current.entry.aliases.length > 0 && <details><summary>別名</summary><p>{current.entry.aliases.join('／')}</p></details>}{current.entry.summary && <details><summary>作品簡介</summary><p className="anime-summary">{current.entry.summary}</p></details>}{current.entry.sourceId && <a href={'https://bgm.tv/subject/' + current.entry.sourceId} target="_blank" rel="noreferrer">Bangumi 資料來源</a>}{current.canEdit && <div className="anime-actions"><Button variant="secondary" size="sm" disabled={busy} onClick={beginMetadata}>修正資料</Button>{current.entry.sourceId ? <Button variant="text" size="sm" disabled={busy} onClick={() => edit({ command: 'source', revision: current.entry.revision, sourceId: current.entry.sourceId!, confirm: true })}>更新公開資料</Button> : <Button variant="text" size="sm" disabled={busy} onClick={() => { setShowSourceSearch(value => !value); setSearchTerm(current.entry.originalTitle || current.entry.title); }}>關聯公開資料</Button>}</div>}</div></div>
+      {record.value.mode === 'metadata' && metadataForm()}
+      {showSourceSearch && <section className="anime-editor"><h2>關聯公開資料</h2><form className="anime-search" onSubmit={event => { event.preventDefault(); setSearched(searchTerm.trim()); }}><input aria-label="搜尋對應番劇" maxLength={100} value={searchTerm} onChange={event => setSearchTerm(event.target.value)}/><Button type="submit" disabled={busy || !searchTerm.trim()}>搜尋</Button></form>{search.isFetching && <Notice>正在搜尋番劇…</Notice>}{search.error && <Failure error={search.error} retry={() => void search.refetch()}/>}<div className="anime-grid">{search.data?.entries.map(value => <article className="anime-card anime-search-card" key={value.sourceId!}><Poster entry={value}/><div className="anime-card-text"><h3>{value.title}</h3>{value.originalTitle && value.originalTitle !== value.title && <span className="anime-original">{value.originalTitle}</span>}<MetadataLine entry={value}/></div><Button disabled={busy} onClick={() => edit({ command: 'source', revision: current.entry.revision, sourceId: value.sourceId!, confirm: true })}>確認並關聯</Button></article>)}</div>{search.data && !search.data.available && <Notice>{search.data.message}</Notice>}</section>}
+      {viewer.authenticated ? <section className="anime-watch-panel"><h2>我的觀看</h2><div className="anime-form-grid">{statusSelect(current.entry)}<label className="anime-field">喜歡程度<select aria-label="喜歡程度" value={preference(mine, entryId).liking} disabled={busy} onChange={event => watch(entryId, { liking: Number(event.target.value) })}>{likings.map((label,index) => <option key={index} value={index}>{label}</option>)}</select></label><Progress value={preference(mine, entryId).progress} draft={record.value.progress?.entryId === entryId ? record.value.progress.value : undefined} max={current.entry.episodes} disabled={busy} change={value => record.change(old => ({ ...old, progress: { entryId, value, revision: old.progress?.revision ?? preference(mine, entryId).revision } }))} save={progress => personal({ command: 'watch', ...preference(mine, entryId), progress, revision: record.value.progress?.revision ?? preference(mine, entryId).revision })}/></div></section> : login}
+      <section className="anime-songs"><div className="anime-section-heading"><h2><Music2 size={20}/>歌曲</h2>{current.canEdit && <div className="anime-actions"><Button variant="secondary" size="sm" disabled={busy} onClick={() => { setShowThemes(value => !value); setThemeTerm(current.entry.originalTitle || current.entry.title); }}>搜尋 OP／ED</Button><Button variant="secondary" size="sm" disabled={busy} onClick={() => record.change(old => ({ ...old, mode: 'song', fields: fields() }))}>補充歌曲</Button></div>}</div>
+        {showThemes && themesPanel()}{record.value.mode === 'song' && <form className="anime-editor" onSubmit={submitSong}><h3>補充歌曲</h3><fieldset disabled={busy}><div className="anime-form-grid"><label className="anime-field">歌名<input required maxLength={240} value={record.value.fields.title} onChange={event => setField('title', event.target.value)}/></label><label className="anime-field">歌手<input maxLength={240} value={record.value.fields.artist} onChange={event => setField('artist', event.target.value)}/></label><label className="anime-field">用途<select value={record.value.fields.role} onChange={event => setField('role', event.target.value)}><option value="OP">OP</option><option value="ED">ED</option><option value="insert">插入曲</option></select></label><label className="anime-field">編號<input type="number" min={1} max={100} required value={record.value.fields.sequence} onChange={event => setField('sequence', event.target.value)}/></label><label className="anime-field">歌曲版本<input maxLength={100} value={record.value.fields.version} onChange={event => setField('version', event.target.value)}/></label><label className="anime-field">出現集數（選填）<input maxLength={400} value={record.value.fields.note} onChange={event => setField('note', event.target.value)}/></label></div></fieldset><div className="anime-actions"><Button type="submit" disabled={busy}>保存歌曲</Button><Button variant="secondary" disabled={record.busy || record.hasPending} onClick={() => record.change(old => ({ ...old, mode: 'none', fields: fields() }))}>捨棄草稿</Button></div></form>}
+        {current.songs.length ? current.songs.map(songRow) : <Notice>尚未收錄歌曲。{current.canEdit ? uiText('可以搜尋 OP／ED 或手動補充。') : ''}</Notice>}
+      </section>{current.related.length > 0 && <section className="anime-related"><h2>相關作品</h2>{current.related.map(value => <div key={value.sourceId}><span>{value.relation}</span>{catalog.data?.entries.find(item => item.sourceId === value.sourceId) ? <Link to={'/anime/' + catalog.data.entries.find(item => item.sourceId === value.sourceId)!.id}>{value.title}</Link> : <a href={'https://bgm.tv/subject/' + value.sourceId} target="_blank" rel="noreferrer">{value.title}</a>}</div>)}</section>}
+    </>}</> : isMatches ? <>{!viewer.authenticated ? login : <><Sharing mine={mine} disabled={busy} save={shared => personal({ command: 'sharing', shared, revision: mine.revision })}/>{matches.isFetching ? <Notice>正在讀取番劇同好…</Notice> : matches.error ? <Failure error={matches.error} retry={() => void matches.refetch()}/> : matches.data?.shared && <>{!matches.data.matches.length && <Notice>目前沒有共同觀看或共同會唱的項目。請先保存標記，其他會員也需要開啟分享。</Notice>}<div className="anime-match-list">{matches.data.matches.map((person,index) => <article key={index} className="anime-match"><h2>{person.musicProfileId ? <Link to={'/people/' + person.musicProfileId}>{person.name}</Link> : person.name}</h2>{person.anime.length > 0 && <><h3>共同觀看 {person.anime.length}</h3><ul>{person.anime.map(value => <li key={value.id}><Link to={'/anime/' + value.id}>{value.title}</Link><span>你：{statuses[value.myStatus]} · 對方：{statuses[value.theirStatus]}{value.bothLiked && uiText(' · 都喜歡')}</span></li>)}</ul></>}{person.songs.length > 0 && <><h3>共同會唱 {person.songs.length}</h3><ul>{person.songs.map(value => <li key={value.id}><strong>{value.title}</strong><span>{value.artist} · 你：{levels[value.myLevel]} · 對方：{levels[value.theirLevel]}</span></li>)}</ul></>}</article>)}</div></>}</>}</> : <>{catalog.isPending ? <Notice>正在讀取番劇庫…</Notice> : catalog.error ? <Failure error={catalog.error} retry={() => void catalog.refetch()}/> : <>{onlyMine && (!viewer.authenticated ? login : <Sharing mine={mine} disabled={busy} save={shared => personal({ command: 'sharing', shared, revision: mine.revision })}/>)}<div className="anime-filters"><label className="anime-search"><Search size={18}/><input aria-label="篩選番劇庫" placeholder="搜尋詞庫" value={filter} onChange={event => setFilter(event.target.value)}/></label>{viewer.authenticated && <select aria-label="篩選觀看狀態" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">全部狀態</option>{Object.entries(statuses).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select>}</div>{(() => {
+        const list = catalog.data.entries.filter(value => { const saved = preference(mine, value.id), needle = filter.normalize('NFKC').toLowerCase(); return (!onlyMine || saved.status !== 'unknown' || saved.liking > 0 || saved.progress !== null) && (statusFilter === 'all' || saved.status === statusFilter) && [value.title,value.originalTitle,...value.aliases].some(text => text.normalize('NFKC').toLowerCase().includes(needle)); });
+        return list.length ? <div className="anime-grid">{list.map(card)}</div> : <Notice>{catalog.data.entries.length === 0 ? uiText('番劇庫還沒有作品，可以搜尋公開資料或手動新增。') : onlyMine ? uiText('還沒有符合條件的觀看紀錄，可以從番劇庫標記。') : uiText('沒有符合條件的番劇，請調整搜尋或觀看狀態。')}</Notice>;
+      })()}</>}</>}
+  </div>;
+}
+function Sharing({ mine, disabled, save }: { mine: Mine; disabled: boolean; save: (value: boolean) => void }) {
+  return <div className="anime-sharing"><label><input type="checkbox" checked={mine.shared} disabled={disabled} onChange={event => save(event.target.checked)}/>向登入會員顯示觀看與會唱標記，並參與番劇匹配</label><p>關閉後不出現在番劇同好結果中，個人紀錄仍保留。</p></div>;
+}
+function Progress({ value, draft, max, disabled, change, save }: { value: number | null; draft?: string; max: number | null; disabled: boolean; change: (value: string) => void; save: (value: number | null) => void }) {
+  const progress = draft ?? value?.toString() ?? '';
+  return <form className="anime-field anime-progress" onSubmit={event => { event.preventDefault(); save(progress === '' ? null : Number(progress)); }}><label htmlFor="anime-progress">看到第幾集</label><div><input id="anime-progress" type="number" min={0} max={max ?? 10000} value={progress} disabled={disabled} onChange={event => change(event.target.value)}/><Button type="submit" size="sm" variant="secondary" disabled={disabled || progress === (value?.toString() ?? '')}>保存進度</Button></div></form>;
+}

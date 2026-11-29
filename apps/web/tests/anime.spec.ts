@@ -1,0 +1,56 @@
+import { test,expect } from './fixtures';
+const origin=`http://127.0.0.1:${process.env.REBUILD_TEST_PORT??5082}`;
+async function login(context:import('@playwright/test').BrowserContext,user='alice'){
+ await context.addCookies([{name:'kanban_session',value:'fixture-'+user,url:origin,httpOnly:true,sameSite:'Lax'}]);
+}
+async function create(context:import('@playwright/test').BrowserContext,title='測試番劇'){
+ const viewer=(await context.request.get('/api/v2/session')).json();const session=await viewer;
+ const result=await context.request.post('/api/v2/anime',{headers:{Origin:origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf,'idempotency-key':crypto.randomUUID()},data:{command:'manual',title,originalTitle:'Test Anime',aliases:['測試別名'],airDate:'2022-10-08',format:'TV',episodes:12}});expect(result.status(),await result.text()).toBe(200);return(await result.json()).id as string;
+}
+test('manual creation, viewing and song marks persist independently on mobile',async({page,context})=>{
+ await login(context);await page.setViewportSize({width:390,height:844});await page.goto('/anime/new');
+ await page.getByRole('button',{name:'手動新增',exact:true}).click();await page.getByRole('textbox',{name:'名稱',exact:true}).fill('測試番劇');
+ await page.getByRole('textbox',{name:'原文名稱',exact:true}).fill('Test Anime');await page.getByRole('spinbutton',{name:'集數',exact:true}).fill('12');
+ await page.getByRole('button',{name:'新增番劇',exact:true}).click();await expect(page).toHaveURL(/\/anime\/a_[a-f0-9]{24}$/);
+ await page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true}).selectOption('completed');await expect(page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true})).toHaveValue('completed');
+ await page.getByRole('combobox',{name:'喜歡程度',exact:true}).selectOption('2');await expect(page.getByRole('combobox',{name:'喜歡程度',exact:true})).toHaveValue('2');
+ await page.getByRole('button',{name:'補充歌曲',exact:true}).click();await page.getByRole('textbox',{name:'歌名',exact:true}).fill('試唱曲');await page.getByRole('textbox',{name:'歌手',exact:true}).fill('試唱歌手');
+ await page.getByRole('combobox',{name:'用途',exact:true}).selectOption('insert');await page.getByRole('button',{name:'保存歌曲',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'試唱曲',exact:true})).toBeVisible();await page.getByRole('button',{name:'部分會',exact:true}).click();await expect(page.getByRole('button',{name:'部分會',exact:true})).toHaveAttribute('aria-pressed','true');
+ await page.reload();await expect(page.getByRole('button',{name:'部分會',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true})).toHaveValue('completed');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test('public metadata search is reviewed before importing and failed searches offer manual creation',async({page,context})=>{
+ await login(context);await page.route('**/api/v2/anime/search?*',route=>route.fulfill({json:{available:true,entries:[{sourceId:328609,title:'孤独摇滚！',originalTitle:'ぼっち・ざ・ろっく！',aliases:[],airDate:'2022-10-08',format:'TV',episodes:12,summary:'',posterUrl:null}],message:''}}));
+ await page.goto('/anime/new');await page.getByRole('textbox',{name:'番劇名稱',exact:true}).fill('孤独');await page.getByRole('button',{name:'搜尋',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'孤独摇滚！',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'確認並加入',exact:true})).toBeVisible();
+ await page.unroute('**/api/v2/anime/search?*');await page.route('**/api/v2/anime/search?*',route=>route.fulfill({json:{available:false,entries:[],message:'番劇搜尋暫時無法使用，可以手動新增，稍後再搜尋。'}}));
+ await page.getByRole('textbox',{name:'番劇名稱',exact:true}).fill('別的作品');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'番劇搜尋暫時無法使用'})).toBeVisible();await page.getByRole('button',{name:'手動新增',exact:true}).click();await expect(page.getByRole('textbox',{name:'名稱',exact:true})).toBeVisible();
+});
+test('lost mutation responses preserve the exact operation and retry without duplicate state',async({page,context})=>{
+ await login(context);const id=await create(context);await page.goto('/anime/'+id);
+ let failed=false;const keys:string[]=[];await page.route('**/api/v2/me/anime',async route=>{if(route.request().method()!=='POST')return route.continue();keys.push(route.request().headers()['idempotency-key']!);if(!failed){failed=true;await route.fetch();return route.abort();}return route.continue();});
+ await page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true}).selectOption('watching');await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toBeVisible();await page.getByRole('button',{name:'核對／重試原操作',exact:true}).click();
+ await expect(page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true})).toHaveValue('watching');await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toHaveCount(0);expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
+});
+test('manual drafts and unsaved progress survive navigation and account changes',async({page,context})=>{
+ await login(context);const id=await create(context);await page.goto('/anime/'+id);await page.getByRole('spinbutton',{name:'看到第幾集',exact:true}).fill('3');
+ await page.getByRole('link',{name:'番劇庫',exact:true}).click();await expect(page.getByRole('dialog',{name:'尚未提交的修改',exact:true})).toBeVisible();await page.getByRole('button',{name:'保留原稿並離開',exact:true}).click();
+ await page.goto('/anime/'+id);await page.getByRole('button',{name:'恢復本機原稿',exact:true}).click();await expect(page.getByRole('spinbutton',{name:'看到第幾集',exact:true})).toHaveValue('3');await page.getByRole('button',{name:'保存進度',exact:true}).click();
+ await expect(page.getByRole('button',{name:'保存進度',exact:true})).toBeDisabled();await login(context,'bob');await page.reload();await expect(page.getByRole('spinbutton',{name:'看到第幾集',exact:true})).toHaveValue('');
+ await expect(page.getByRole('button',{name:'修正資料',exact:true})).toHaveCount(0);
+});
+test('anime matching is opt-in and never shows another account private fields',async({page,context})=>{
+ await login(context);const id=await create(context);const session=await(await context.request.get('/api/v2/session')).json();
+ await context.request.post('/api/v2/me/anime',{headers:{Origin:origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf,'idempotency-key':crypto.randomUUID()},data:{command:'watch',entryId:id,status:'completed',liking:2,progress:null,revision:0}});
+ await page.goto('/anime/matches');await expect(page.getByRole('checkbox')).not.toBeChecked();await page.getByRole('checkbox').click();await expect(page.getByRole('checkbox')).toBeChecked();await expect(page.getByRole('status').filter({hasText:'目前沒有共同觀看'})).toBeVisible();
+ await page.getByRole('checkbox').click();await expect(page.getByRole('checkbox')).not.toBeChecked();await expect(page.locator('.anime-match')).toHaveCount(0);
+});
+
+test('changing status and adding songs keep unsaved episode progress until explicitly saved',async({page,context})=>{
+ await login(context);const id=await create(context);await page.goto('/anime/'+id);const progress=page.getByRole('spinbutton',{name:'看到第幾集',exact:true});await progress.fill('3');
+ await page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true}).selectOption('watching');await expect(page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true})).toHaveValue('watching');await expect(progress).toHaveValue('3');
+ await page.getByRole('button',{name:'補充歌曲',exact:true}).click();await page.getByRole('textbox',{name:'歌名',exact:true}).fill('保留進度歌曲');await page.getByRole('button',{name:'保存歌曲',exact:true}).click();await expect(page.getByRole('heading',{name:'保留進度歌曲',exact:true})).toBeVisible();await expect(progress).toHaveValue('3');
+ const session=await(await context.request.get('/api/v2/session')).json();const personal=await(await context.request.get('/api/v2/me/anime',{headers:{'x-account-scope':session.scope}})).json();expect(personal.preferences[0].progress).toBeNull();
+ await page.getByRole('button',{name:'保存進度',exact:true}).click();await expect(page.getByRole('button',{name:'保存進度',exact:true})).toBeDisabled();await page.reload();await expect(progress).toHaveValue('3');
+});

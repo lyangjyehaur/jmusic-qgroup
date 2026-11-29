@@ -66,6 +66,11 @@ export function replayMusicErasure(db: DB, profileId: string, userId: string | n
 }
 function closeAccount(db: DB, userId: string, requestId: string, createdAt: string): Result['status'] {
   if (!db.prepare('SELECT 1 FROM users WHERE id=?').get(userId)) return 'completed';
+  // Replayed closures also remove anime records restored from an older business snapshot.
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='anime_entries'").get()) {
+    for (const table of ['anime_preferences', 'anime_song_skills', 'anime_sharing']) db.prepare('DELETE FROM ' + table + ' WHERE user_id=?').run(userId);
+    db.prepare('UPDATE anime_entries SET creator_id=NULL WHERE creator_id=?').run(userId);
+  }
   const existing = db.prepare('SELECT status FROM privacy_requests WHERE user_id=?').get(userId) as { status: Result['status'] } | undefined;
   if (existing) return existing.status === 'completed' ? 'completed' : 'shared_review';
   const role = db.prepare('SELECT revision FROM user_admin_roles WHERE user_id=? AND is_admin=1').get(userId) as { revision: number } | undefined;

@@ -1,3 +1,4 @@
+export * from './anime';
 export * from './legacy-participants';
 export * from './legacy-invitations';
 export * from './legacy-registration';
