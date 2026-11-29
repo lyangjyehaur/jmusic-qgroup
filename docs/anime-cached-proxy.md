@@ -26,3 +26,5 @@ journald 記錄請求結果、cache、耗時，來源日誌記錄 provider、操
 先核准完整 main SHA 並只封存該提交，在 server4 loopback 影子服務使用獨立 cache 和同一公開 Bangumi API 做輕量實測，核對冷查／HIT／重啟持久命中與安全限制，再保存原程式指標／unit 後切換原私人埠。正式 server2 只做唯讀 metadata 檢查，網站／bot 容器與映像不變。
 
 回退恢復保存的舊程式指標與 unit，restart 該服務即可。快取資料目錄可保留但舊程式不讀取；不變更網站資料庫、erasure authority／checkpoint、credentials 或 outbox。切換結果與確定映像／來源以發布紀錄為準。
+
+2026-11-29 已正式部署並由 server2 驗證，實際版本、耗時、日誌與回退見[發布紀錄](releases/2026-11-29-anime-cached-proxy.md)。
