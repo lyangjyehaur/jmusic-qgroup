@@ -62,3 +62,5 @@ ANIME_PREVIEW_SEED=artifacts/private/anime-preview-20261129/seed.json \
 `deploy/anime_metadata_relay.py` 及對應 systemd unit 可部署在可連線公開來源的主機，僅監聽既有加密私人網路位址；設定 `QGROUP_METADATA_BIND`、`QGROUP_METADATA_PORT` 與同一 `QGROUP_METADATA_KEY`。要求金鑰，固定來源與允許的方法／路徑，拒絕重新導向，不轉送帳號 Cookie 或 Authorization，回應上限 2 MB、请求上限 8 KB、來源逾時 8 秒、最多四個來源請求。服務另限制 128 MiB、無額外 swap、半個 CPU 及 32 個 task。
 
 作品、歌曲及海報的來源識別仍為原 Bangumi ID 與網址；這個出口不提供任意網址代理，也不改寫 bot 群政策或待送工作。
+
+若主機防火牆預設阻擋私人網路的 TCP，配套安裝 `anime-metadata-relay-access.service`，在同一私有環境檔設定 `QGROUP_METADATA_INTERFACE` 與 `QGROUP_METADATA_PEER`。規則只允許該介面、單一網站主機、指定私人位址及連接埠，停止 access unit 時移除同一規則；不開放公開代理。配套設定的發布範圍為 `web` 的資料出口，不影響 API／bot 映像或資料契約。

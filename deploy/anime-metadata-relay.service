@@ -1,7 +1,7 @@
 [Unit]
 Description=QGroup private anime metadata relay
 After=network-online.target zerotier-one.service
-Requires=zerotier-one.service
+Requires=zerotier-one.service qgroup-anime-metadata-access.service
 StartLimitIntervalSec=0
 
 [Service]

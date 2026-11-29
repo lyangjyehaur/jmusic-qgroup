@@ -1,0 +1,22 @@
+[Unit]
+Description=QGroup private anime relay network access
+After=network-online.target zerotier-one.service 1panel.service 1panel-core.service 1panel-agent.service
+Before=qgroup-anime-metadata.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/etc/qgroup-anime-metadata.env
+ExecStartPre=-/usr/sbin/iptables -w -D INPUT -i ${QGROUP_METADATA_INTERFACE} -s ${QGROUP_METADATA_PEER}/32 -d ${QGROUP_METADATA_BIND}/32 -p tcp --dport ${QGROUP_METADATA_PORT} -m comment --comment qgroup-anime-metadata -j ACCEPT
+ExecStart=/usr/sbin/iptables -w -I INPUT 1 -i ${QGROUP_METADATA_INTERFACE} -s ${QGROUP_METADATA_PEER}/32 -d ${QGROUP_METADATA_BIND}/32 -p tcp --dport ${QGROUP_METADATA_PORT} -m comment --comment qgroup-anime-metadata -j ACCEPT
+ExecStop=/usr/sbin/iptables -w -D INPUT -i ${QGROUP_METADATA_INTERFACE} -s ${QGROUP_METADATA_PEER}/32 -d ${QGROUP_METADATA_BIND}/32 -p tcp --dport ${QGROUP_METADATA_PORT} -m comment --comment qgroup-anime-metadata -j ACCEPT
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+MemoryMax=32M
+MemorySwapMax=0
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target
