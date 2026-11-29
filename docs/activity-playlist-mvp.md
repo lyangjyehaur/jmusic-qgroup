@@ -2,7 +2,7 @@
 
 已整合 main、雙邊同步並正式發布。發布範圍：`both`（web frontend／api、共用 database 與 bot schema 相容更新）。實際版本、驗證與回退限制見 [發布紀錄](releases/2026-11-29-activity-playlist-mvp.md)。
 
-搜尋直選與封面的後續修改尚未發布，範圍為 `web`（frontend／api），見 [修改與驗證紀錄](activity-playlist-direct-pick.md)。下述重新設計驗證保留原版發布歷史。
+搜尋直選與封面已按 `web`（frontend／api）正式發布，見[發布紀錄](releases/2026-11-30-playlist-direct-pick.md)。下述重新設計驗證保留原版發布歷史。
 
 ## 操作
 
