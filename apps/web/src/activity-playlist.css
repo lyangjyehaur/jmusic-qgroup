@@ -161,3 +161,8 @@
   .playlist-setting-row { gap:12px; }
 }
 @media(prefers-reduced-motion:reduce) { .playlist-summary svg { transition:none; } }
+
+.playlist-store { display:inline-flex; margin-top:5px; vertical-align:middle; }
+.playlist-store img { display:block; width:90px; height:30px; }
+.playlist-search-results li { position:relative; }
+.playlist-search-results li > .playlist-store { margin:0 8px 10px 74px; }

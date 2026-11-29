@@ -52,11 +52,12 @@ test('search adds directly with covers and quick replies, stats and row maintena
   await page.route('**/playlist/artwork',route=>route.fulfill({json:{songs:[{sourceId:'42',artworkUrl:'https://is1-ssl.mzstatic.com/image/test-cover.png'}]}}));
   await page.route('**/playlist/search?*',route=>route.fulfill({json:{available:true,message:'',songs:[{title:'検索結果',artist:'テスト歌手',version:'',sourceId:'42',durationMs:190000,artworkUrl:'https://is1-ssl.mzstatic.com/image/test-cover.png'}]}}));
   await page.getByRole('button',{name:'新增歌曲',exact:true}).click();expect(await page.getByRole('dialog').evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');await page.getByRole('textbox',{name:'歌名或歌手',exact:true}).fill('テスト');await page.getByRole('button',{name:'搜尋',exact:true}).click();
-  await expect(page.locator('.playlist-search-results img')).toHaveAttribute('src','https://is1-ssl.mzstatic.com/image/test-cover.png');
+  await expect(page.locator('.playlist-search-results .playlist-store')).toHaveAttribute('href','https://music.apple.com/jp/song/42?app=itunes');
+  await expect(page.locator('.playlist-search-results .playlist-cover img')).toHaveAttribute('src','https://is1-ssl.mzstatic.com/image/test-cover.png');
   await expect(page.getByRole('textbox',{name:'歌名',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'加入 検索結果 · テスト歌手',exact:true}).click();await expect(page.getByRole('button',{name:'已加入 検索結果 · テスト歌手',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'關閉歌曲編輯',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('.playlist-song img')).toHaveAttribute('src','https://is1-ssl.mzstatic.com/image/test-cover.png');
+  await expect(page.locator('.playlist-song .playlist-cover img')).toHaveAttribute('src','https://is1-ssl.mzstatic.com/image/test-cover.png');
   const row=page.locator('.playlist-song').filter({has:page.getByRole('heading',{name:'検索結果',exact:true})});
   await row.getByRole('radio',{name:'部分',exact:true}).click();await expect(row.getByRole('radio',{name:'部分',exact:true})).toBeChecked();await expect(page.locator('.playlist-progress')).toContainText('已填 1 / 1');
   await row.getByRole('button',{name:'想唱 検索結果',exact:true}).click();await expect(row.getByRole('button',{name:'想唱 検索結果',exact:true})).toHaveAttribute('aria-pressed','true');
