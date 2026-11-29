@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { openDatabase } from '@qgroup/database';
 import { createApp } from '../../apps/api/src/app';
@@ -24,13 +24,15 @@ for(const file of manifest.files){
 const db=openDatabase(join(workingRoot,'state.sqlite3')),journal=erasureJournal(db);readVerifiedErasureJournal(db,journal);
 if((db.prepare('SELECT count(*) n FROM bot_outbox').get()as{n:number}).n!==0)throw Error('Snapshot contains delivery work');
 const users=['anime-preview-a','anime-preview-b'];
-for(const[index,user]of users.entries())db.prepare('INSERT INTO users(id,token_hash,nickname,created_at) VALUES(?,?,?,?)').run(user,randomBytes(32).toString('hex'),'番劇試用 '+(index===0?'A':'B')+'（本機）',new Date().toISOString());
+for(const[index,user]of users.entries())db.prepare('INSERT INTO users(id,token_hash,nickname,created_at) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING').run(user,randomBytes(32).toString('hex'),'番劇試用 '+(index===0?'A':'B')+'（本機）',new Date().toISOString());
 const origin='http://127.0.0.1:'+port;
-const app=createApp({db,origin,staticRoot:join(repository,'.rebuild-dist/web'),erasureJournal:journal,pairedBackupScheduling:false,musicTrendSampling:false,activityFormationScheduling:false,botEnabledDefault:false,activityBot:{enabled:false,scheduleEnabled:false},adminCredentialHash:()=>'',publicAPIKeys:()=>''});
+// Keep the HTML and its hashed assets together when another build runs.
+const staticRoot=join(workingRoot,'web');cpSync(join(repository,'.rebuild-dist/web'),staticRoot,{recursive:true});
+const app=createApp({db,origin,staticRoot,erasureJournal:journal,pairedBackupScheduling:false,musicTrendSampling:false,activityFormationScheduling:false,botEnabledDefault:false,activityBot:{enabled:false,scheduleEnabled:false},adminCredentialHash:()=>'',publicAPIKeys:()=>''});
 app.addHook('onRequest',async(request,reply)=>{
  if(!['GET','HEAD','OPTIONS'].includes(request.method)&&!(request.method==='POST'&&(/^\/api\/v2\/anime(?:\/a_[a-f0-9]{24})?$/.test(request.url)||request.url==='/api/v2/me/anime')))return reply.code(403).send({code:'PREVIEW_RESTRICTED',message:'本機預覽只開放番劇操作。'});
 });
-app.get('/__preview/anime',async(_request,reply)=>reply.header('Cache-Control','no-store').type('text/html').send('<!doctype html><html lang="zh-Hant"><meta name="viewport" content="width=device-width,initial-scale=1"><title>番劇本機預覽</title><body style="font:16px system-ui;max-width:640px;margin:48px auto;padding:24px;line-height:1.8"><h1>番劇本機預覽</h1><p>活動、帳號與音樂詞庫來自 '+manifest.capturedAt.replace('T',' ').slice(0,16)+' UTC 的隔離副本。番劇資料從公開 API 擷取；觀看與會唱紀錄由本機試用帳號填寫，不代表群友實際偏好。</p><p>只開放番劇操作，修改不會送往正式網站或群聊。</p><p><a href="/__preview/anime/a">使用本機試用 A</a>　<a href="/__preview/anime/b">使用本機試用 B</a>　<a href="/__preview/anime/guest">訪客瀏覽</a></p></body></html>'));
+app.get('/__preview/anime',async(_request,reply)=>reply.header('Cache-Control','no-store').type('text/html; charset=utf-8').send('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>番劇本機預覽</title><body style="font:16px system-ui;max-width:640px;margin:48px auto;padding:24px;line-height:1.8"><h1>番劇本機預覽</h1><p>活動、帳號與音樂詞庫來自 '+manifest.capturedAt.replace('T',' ').slice(0,16)+' UTC 的隔離副本。番劇資料從公開 API 擷取；觀看與會唱紀錄由本機試用帳號填寫，不代表群友實際偏好。</p><p>只開放番劇操作，修改不會送往正式網站或群聊。</p><p><a href="/__preview/anime/a">使用本機試用 A</a>　<a href="/__preview/anime/b">使用本機試用 B</a>　<a href="/__preview/anime/guest">訪客瀏覽</a></p></body></html>'));
 app.get('/__preview/anime/guest',async(_request,reply)=>reply.clearCookie('kanban_session',{path:'/'}).redirect('/anime',303));
 for(const[role,user]of [['a',users[0]!],['b',users[1]!]])app.get('/__preview/anime/'+role,async(_request,reply)=>{
  const token=randomBytes(32).toString('base64url');db.prepare('INSERT INTO browser_sessions VALUES(?,?,?)').run(hash(token),user,new Date().toISOString());

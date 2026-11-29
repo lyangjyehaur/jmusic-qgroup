@@ -99,15 +99,16 @@ export function createAnimeProvider(fetcher: typeof fetch = fetch): AnimeProvide
               if (music.id !== target.id || music.nsfw) return;
               const values = (keys: string[]) => music.infobox.filter(field => keys.includes(field.key)).flatMap(field => typeof field.value === 'string' ? [field.value] : Array.isArray(field.value) ? field.value.flatMap(value => value && typeof value.v === 'string' ? [value.v as string] : []) : []);
               const single = /single|シングル|单曲|單曲/i.test(values(['版本特性']).join(' '));
-              let confirmed = false;
+              let confirmed: string | undefined;
               try {
                 const tracks = z.object({ data: z.array(z.object({ name: z.string(), type: z.number() })) }).parse(await json('https://api.bgm.tv/v0/episodes?subject_id=' + target.id + '&limit=100', undefined, signal));
-                confirmed = tracks.data.some(track => track.type === 0 && track.name.normalize('NFKC').trim() === music.name.normalize('NFKC').trim());
-              } catch { confirmed = single && music.total_episodes === 1; }
+                const key = (name: string) => name.normalize('NFKC').replace(/\s+/g, '');
+                confirmed = tracks.data.find(track => track.type === 0 && key(track.name) === key(music.name))?.name;
+              } catch { if (single && music.total_episodes === 1) confirmed = music.name; }
               if (!confirmed) return;
               const role = target.relation.includes('头') || target.relation.includes('頭') ? 'OP' : 'ED';
               const match = values(['别名', '別名']).join(' ').match(new RegExp(role + '\\s*([1-9][0-9]?)', 'i'));
-              found.push({ song: AnimeSongInput.parse({ title: short(music.name, 240), artist: short(values(['艺术家', '藝術家', 'アーティスト', '歌手']).join(' / '), 240), version: '', role, sequence: match ? Number(match[1]) : 1, note: '' }), explicit: match ? Number(match[1]) : null, date: music.date, url: 'https://bgm.tv/subject/' + target.id });
+              found.push({ song: AnimeSongInput.parse({ title: short(confirmed, 240), artist: short(values(['艺术家', '藝術家', 'アーティスト', '歌手']).join(' / '), 240), version: '', role, sequence: match ? Number(match[1]) : 1, note: '' }), explicit: match ? Number(match[1]) : null, date: music.date, url: 'https://bgm.tv/subject/' + target.id });
             } catch { /* One missing release must not prevent the other confirmed tracks. */ }
           }));
         }

@@ -55,6 +55,15 @@ function addSong(db: DB, entryId: string, song: z.infer<typeof import('@qgroup/c
   db.prepare('INSERT OR IGNORE INTO anime_themes(entry_id,song_id,role,sequence,note,source_url) VALUES(?,?,?,?,?,?)').run(entryId, existing.id, song.role, song.sequence, song.note, sourceUrl);
   return existing.id;
 }
+type ThemeData = Awaited<ReturnType<AnimeProvider['themes']>>;
+function checkThemeSource(value: EntryRow, sourceId: number | string) {
+  if (value.source_id !== null && sourceId !== 'bgm_' + value.source_id) throw withApiError(new DomainError('ANIME_SOURCE_BOUND', '歌曲必須來自這個番劇的公開資料，請重新讀取後再取得歌曲。', 409));
+}
+function addThemes(db: DB, entryId: string, themes: ThemeData) {
+  const sourceId = themes.candidate.sourceId;
+  const fallback = typeof sourceId === 'string' && sourceId.startsWith('bgm_') ? 'https://bgm.tv/subject/' + sourceId.slice(4) : (typeof sourceId === 'string' ? 'https://animethemes.moe/anime/' : 'https://myanimelist.net/anime/') + sourceId;
+  themes.songs.forEach((song, index) => addSong(db, entryId, song, themes.sourceUrls?.[index] ?? fallback));
+}
 export function animeMatches(db: DB, userId: string) {
   const me = myAnime(db, userId);
   if (!me.shared) return AnimeMatches.parse({ shared: false, matches: [] });
@@ -98,17 +107,20 @@ export function registerAnime(app: FastifyInstance, db: DB, security: Security, 
     catch { security.scopedMember(request); return AnimeThemeSearch.parse({ available: false, candidates: [], message: '主題曲搜尋暫時無法使用，可以手動補充歌曲。' }); }
   });
   app.get('/api/v2/anime/:id/theme-preview', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async request => {
-    const { id } = AnimePath.parse(request.params); const input = AnimeThemeQuery.parse(request.query); security.scopedMember(request); row(db, id);
-    try { const result = await provider.themes(input.sourceId); security.scopedMember(request); return AnimeThemePreview.parse({ available: true, ...result, message: '' }); }
+    const { id } = AnimePath.parse(request.params); const input = AnimeThemeQuery.parse(request.query); security.scopedMember(request); checkThemeSource(row(db, id), input.sourceId);
+    try { const result = await provider.themes(input.sourceId); security.scopedMember(request); checkThemeSource(row(db, id), input.sourceId); if (result.candidate.sourceId !== input.sourceId) throw Error('Mismatched theme source'); return AnimeThemePreview.parse({ available: true, ...result, message: '' }); }
     catch { security.scopedMember(request); return AnimeThemePreview.parse({ available: false, candidate: null, songs: [], message: '無法取得這部作品的歌曲資料，可以重試或手動補充。' }); }
   });
   app.post('/api/v2/anime', async request => {
     const input = AnimeCreate.parse(request.body), user = security.memberWrite(request), signature = 'anime-create:' + hash(JSON.stringify(input));
     const previous = receipt(db, request, user.id, signature); if (previous.old) return previous.old;
     let imported: Awaited<ReturnType<AnimeProvider['subject']>> | undefined;
+    let importedThemes: ThemeData | undefined;
     if (input.command === 'import') {
-      try { imported = await provider.subject(input.sourceId); }
+      try { imported = await provider.subject(input.sourceId); if (imported.entry.sourceId !== input.sourceId) throw Error('Mismatched subject'); }
       catch { throw withApiError(new DomainError('ANIME_SOURCE_UNAVAILABLE', '無法取得番劇資料，尚未新增；請重試或改用手動新增。', 503)); }
+      // Fetch by the selected subject ID; a song lookup failure must not lose the anime.
+      try { importedThemes = await provider.themes('bgm_' + input.sourceId); if (importedThemes.candidate.sourceId !== 'bgm_' + input.sourceId) importedThemes = undefined; } catch { /* Retry from the saved entry. */ }
     }
     return db.transaction(() => {
       const current = security.memberWrite(request); if (current.id !== user.id) throw withApiError(new DomainError('ACCOUNT_CHANGED', '目前帳號已變更，請重新讀取。', 409));
@@ -120,6 +132,7 @@ export function registerAnime(app: FastifyInstance, db: DB, security: Security, 
       const entryId = id('a_');
       db.prepare('INSERT INTO anime_entries VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(entryId, data.sourceId, identityKey, data.title, data.originalTitle, JSON.stringify(data.aliases), data.airDate, data.format, data.episodes, data.summary, data.posterUrl, current.id, 0, now().toISOString());
       for (const related of imported?.related ?? []) db.prepare('INSERT OR IGNORE INTO anime_related VALUES(?,?,?,?)').run(entryId, related.sourceId, related.title, related.relation);
+      if (importedThemes) addThemes(db, entryId, importedThemes);
       return replay.save({ id: entryId, revision: 0, duplicate: false });
     }).immediate();
   });
@@ -127,16 +140,18 @@ export function registerAnime(app: FastifyInstance, db: DB, security: Security, 
     const { id } = AnimePath.parse(request.params), input = AnimeEdit.parse(request.body), user = security.memberWrite(request);
     assertOwner(db, id, user.id); const signature = 'anime-edit:' + hash(JSON.stringify({ id, input }));
     const previous = receipt(db, request, user.id, signature); if (previous.old) return previous.old;
-    let themes: Awaited<ReturnType<AnimeProvider['themes']>> | undefined;
+    let themes: ThemeData | undefined;
     let source: Awaited<ReturnType<AnimeProvider['subject']>> | undefined;
     if (input.command === 'source') {
-      assertRevision(row(db, id).revision, input.revision);
-      try { source = await provider.subject(input.sourceId); }
+      const value = row(db, id); assertRevision(value.revision, input.revision);
+      if (value.source_id !== null && value.source_id !== input.sourceId) checkThemeSource(value, 'bgm_' + input.sourceId);
+      try { source = await provider.subject(input.sourceId); if (source.entry.sourceId !== input.sourceId) throw Error('Mismatched subject'); }
       catch { throw withApiError(new DomainError('ANIME_SOURCE_UNAVAILABLE', '無法取得番劇資料，尚未新增；請重試或改用手動新增。', 503)); }
+      try { themes = await provider.themes('bgm_' + input.sourceId); if (themes.candidate.sourceId !== 'bgm_' + input.sourceId) themes = undefined; } catch { /* Keep manual metadata and songs; retry from the bound entry. */ }
     }
     if (input.command === 'themes') {
-      assertRevision(row(db, id).revision, input.revision);
-      try { themes = await provider.themes(input.sourceId); }
+      const value = row(db, id); assertRevision(value.revision, input.revision); checkThemeSource(value, input.sourceId);
+      try { themes = await provider.themes(input.sourceId); if (themes.candidate.sourceId !== input.sourceId) throw Error('Mismatched theme source'); }
       catch { throw withApiError(new DomainError('ANIME_SOURCE_UNAVAILABLE', '無法取得歌曲資料，尚未匯入；請重試或手動補充。', 503)); }
     }
     return db.transaction(() => {
@@ -150,12 +165,13 @@ export function registerAnime(app: FastifyInstance, db: DB, security: Security, 
         const aliases = [...new Set([...(JSON.parse(value.aliases_json) as string[]), ...data.aliases, data.title].filter(alias => alias !== value.title))].slice(0, 32);
         db.prepare('UPDATE anime_entries SET source_id=?,identity_key=?,poster_url=?,summary=?,original_title=?,aliases_json=?,air_date=?,episodes=? WHERE id=?').run(input.sourceId, 'bangumi:' + input.sourceId, data.posterUrl, data.summary, value.original_title || data.originalTitle, JSON.stringify(aliases), value.air_date || data.airDate, value.episodes ?? data.episodes, id);
         for (const related of source!.related) db.prepare('INSERT OR IGNORE INTO anime_related VALUES(?,?,?,?)').run(id, related.sourceId, related.title, related.relation);
+        if (themes) addThemes(db, id, themes);
       } else if (input.command === 'metadata') {
         const identityKey = value.source_id ? 'bangumi:' + value.source_id : 'manual:' + identity(input.originalTitle || input.title, input.airDate, input.format);
         if (db.prepare('SELECT 1 FROM anime_entries WHERE identity_key=? AND id!=?').get(identityKey, id)) throw withApiError(new DomainError('ANIME_DUPLICATE', '已有相同作品，請確認作品名稱、年份與類型。', 409));
         db.prepare('UPDATE anime_entries SET identity_key=?,title=?,original_title=?,aliases_json=?,air_date=?,format=?,episodes=? WHERE id=?').run(identityKey, input.title, input.originalTitle, JSON.stringify(input.aliases), input.airDate, input.format, input.episodes, id);
       } else if (input.command === 'song') addSong(db, id, input);
-      else if (input.command === 'themes') themes!.songs.forEach((song, index) => addSong(db, id, song, themes!.sourceUrls?.[index] ?? (typeof input.sourceId === 'string' ? 'https://animethemes.moe/anime/' : 'https://myanimelist.net/anime/') + input.sourceId));
+      else if (input.command === 'themes') { checkThemeSource(value, input.sourceId); addThemes(db, id, themes!); }
       else if (input.command === 'remove-song') db.prepare('DELETE FROM anime_themes WHERE entry_id=? AND song_id=? AND role=? AND sequence=?').run(id, input.songId, input.role, input.sequence);
       else if (input.command === 'link-music') {
         if (!db.prepare('SELECT 1 FROM anime_themes WHERE entry_id=? AND song_id=?').get(id, input.songId)) throw withApiError(new DomainError('ANIME_SONG_NOT_FOUND', '這首歌曲已不在番劇清單中，請重新讀取。', 404));
