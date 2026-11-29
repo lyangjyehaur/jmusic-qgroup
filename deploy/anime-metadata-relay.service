@@ -1,5 +1,5 @@
 [Unit]
-Description=QGroup private anime metadata relay
+Description=QGroup private cached anime metadata reverse proxy
 After=network-online.target zerotier-one.service
 Requires=zerotier-one.service qgroup-anime-metadata-access.service
 StartLimitIntervalSec=0
@@ -7,6 +7,9 @@ StartLimitIntervalSec=0
 [Service]
 Type=simple
 DynamicUser=yes
+StateDirectory=qgroup-anime-metadata
+StateDirectoryMode=0700
+UMask=0077
 EnvironmentFile=/etc/qgroup-anime-metadata.env
 ExecStart=/usr/bin/python3 /opt/qgroup-anime-metadata/current/deploy/anime_metadata_relay.py
 Restart=on-failure
