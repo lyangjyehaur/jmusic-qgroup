@@ -32,7 +32,7 @@
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
     "apps/api/src/admin-users.ts": "7b7f2567326ecd37f0a66a3ddedaf6abd1386dbdb518c39ea2a3773b17833e16",
-    "apps/api/src/app.ts": "6d2b45bdb801d2cc2a9090f0fab1369727cdb70c197bff79ab459e8b987745ef",
+    "apps/api/src/app.ts": "e8f6e790dfad0e5666c9a88468cc0c7d65a95941be2edac92d6f600d7c281d6a",
     "apps/api/src/appearance.ts": "71bac84125105e9c281b631212cb267cbac8c4950ae2804dd5f70d68ebddfa8c",
     "apps/api/src/auth.ts": "c9f5924e4d4a237b5466b184887bb17be571494bf3044e83f22a778547afb84a",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -129,7 +129,7 @@
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
-    "apps/api/src/activity-playlist.ts": "9e5a6b849cdf2c7fe00e7750de14e4df0bb9f5a80e6aefe9579a6aac15f26c3d",
+    "apps/api/src/activity-playlist.ts": "5987db29cc86f1c38511915a616b9e0fdfa434eef605d90a4dde7a737f69ef8c",
     "apps/api/src/activity-formation.ts": "9617e334142a446f42771bf1f886289f113ed73bdb5146936a82ec4058e7eb41"
   },
   "operations": [
@@ -4325,6 +4325,21 @@
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/activities/:id/playlist/artwork",
+      "file": "apps/api/src/activity-playlist.ts",
+      "mode": "optional-scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/activity-arrangements.ts",
+        "apps/api/src/activity-roster.ts"
+      ],
+      "conditions": [
+        "Activity access and the same selected/proposed-song visibility as the playlist are checked before resolving public track IDs. No caller-supplied URL or ID list is accepted."
       ],
       "additionalHeaders": []
     }

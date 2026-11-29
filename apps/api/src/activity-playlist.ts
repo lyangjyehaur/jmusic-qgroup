@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '@qgroup/database';
-import { ActivityPlaylist, PlaylistCommand, PlaylistResult, PlaylistSearchQuery, PlaylistSongInput } from '@qgroup/contracts';
+import { ActivityPlaylist, PlaylistCommand, PlaylistResult, PlaylistSearchQuery, PlaylistSongInput, SongArtworkURL } from '@qgroup/contracts';
 import { ActivityPath } from '@qgroup/contracts/http-paths';
 import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
@@ -41,6 +41,7 @@ function view(db: DB,id: string,userId: string|null): z.infer<typeof ActivityPla
 }
 
 /** Only this fixed, public metadata endpoint is contacted; no user/roster data leaves the site. */
+function artworkURL(value: unknown) { const parsed=SongArtworkURL.safeParse(value);return parsed.success?parsed.data:null; }
 export function createSongSearch(fetcher: typeof fetch=fetch) {
   const cache=new Map<string,{at:number;value:z.infer<typeof import('@qgroup/contracts').PlaylistSearch>}>();
   const pending=new Map<string,Promise<z.infer<typeof import('@qgroup/contracts').PlaylistSearch>>>();
@@ -53,20 +54,49 @@ export function createSongSearch(fetcher: typeof fetch=fetch) {
         const url=new URL('https://itunes.apple.com/search');url.search=new URLSearchParams({term,country:'JP',media:'music',entity:'song',lang:'ja_jp',limit:'15'}).toString();
         const response=await fetcher(url,{signal:AbortSignal.timeout(6000)});
         if(!response.ok)throw Error('Search unavailable');
-        const raw=z.object({results:z.array(z.object({trackId:z.number().int().positive(),trackName:z.string(),artistName:z.string(),trackTimeMillis:z.number().int().nonnegative().optional()}))}).parse(await response.json());
-        const value={available:true,songs:raw.results.map(r=>PlaylistSongInput.parse({title:r.trackName,artist:r.artistName,version:'',sourceId:String(r.trackId),durationMs:r.trackTimeMillis??null})),message:''};
+        const raw=z.object({results:z.array(z.object({trackId:z.number().int().positive().safe(),trackName:z.string(),artistName:z.string(),trackTimeMillis:z.number().int().nonnegative().optional(),artworkUrl100:z.unknown().optional()}))}).parse(await response.json());
+        const value={available:true,songs:raw.results.map(r=>({...PlaylistSongInput.parse({title:r.trackName,artist:r.artistName,version:'',sourceId:String(r.trackId),durationMs:r.trackTimeMillis??null}),artworkUrl:artworkURL(r.artworkUrl100)})),message:''};
         if(cache.size>=100)cache.delete(cache.keys().next().value!);cache.set(key,{at:Date.now(),value});return value;
       } catch { return {available:false,songs:[],message:'歌曲搜尋暫時無法使用，請手動輸入歌名與歌手。'}; }
     })();pending.set(key,task);
     try{return await task;}finally{pending.delete(key);}
   };
 }
-export function registerActivityPlaylist(app: FastifyInstance,db: DB,security: Security,now:()=>Date,search=createSongSearch()) {
+/** Covers are fetched separately so provider outages never delay playlist reads/writes. */
+export function createSongArtwork(fetcher: typeof fetch=fetch) {
+  const cache=new Map<string,{at:number;url:string|null}>(),pending=new Map<string,Promise<void>>();
+  return async (sourceIds: string[]) => {
+    const ids=[...new Set(sourceIds)].filter(id=>/^[0-9]{1,20}$/.test(id)).slice(0,200);
+    const missing=ids.filter(id=>!cache.has(id)||Date.now()-cache.get(id)!.at>=3600000);
+    const fresh=missing.filter(id=>!pending.has(id));
+    if(fresh.length){
+      const task=(async()=>{
+        try{
+          const url=new URL('https://itunes.apple.com/lookup');url.search=new URLSearchParams({id:fresh.join(','),country:'JP',entity:'song'}).toString();
+          const response=await fetcher(url,{signal:AbortSignal.timeout(6000)});if(!response.ok)throw Error('Artwork unavailable');
+          const raw=z.object({results:z.array(z.object({trackId:z.number().int().positive().safe(),artworkUrl100:z.unknown().optional()}))}).parse(await response.json());
+          const urls=new Map(raw.results.map(r=>[String(r.trackId),artworkURL(r.artworkUrl100)]));
+          for(const id of fresh){if(cache.size>=2000)cache.delete(cache.keys().next().value!);cache.set(id,{at:Date.now(),url:urls.get(id)??null});}
+        }catch{/* A cover failure leaves songs usable and can be retried on the next request. */}
+      })();
+      for(const id of fresh)pending.set(id,task);
+      void task.finally(()=>{for(const id of fresh)pending.delete(id);});
+    }
+    await Promise.all(missing.map(id=>pending.get(id)));
+    return {songs:ids.map(sourceId=>({sourceId,artworkUrl:cache.get(sourceId)?.url??null}))};
+  };
+}
+export function registerActivityPlaylist(app: FastifyInstance,db: DB,security: Security,now:()=>Date,search=createSongSearch(),artwork=createSongArtwork()) {
   app.get('/api/v2/activities/:id/playlist',async request=>{
     const {id}=ActivityPath.parse(request.params);return db.transaction(()=>view(db,id,activityViewer(security,request)))();
   });
   app.get('/api/v2/activities/:id/playlist/search',{config:{rateLimit:{max:10,timeWindow:'1 minute'}}},async request=>{
     const {id}=ActivityPath.parse(request.params),input=PlaylistSearchQuery.parse(request.query),user=security.scopedMember(request);requireActivityAccess(db,id,user.id);return search(input.term);
+  });
+  app.get('/api/v2/activities/:id/playlist/artwork',{config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async request=>{
+    const {id}=ActivityPath.parse(request.params),userId=activityViewer(security,request);
+    const visible=db.transaction(()=>view(db,id,userId))();
+    return artwork(visible.songs.flatMap(song=>song.sourceId?[song.sourceId]:[]));
   });
   app.post('/api/v2/activities/:id/playlist',{config:{rateLimit:{max:90,timeWindow:'1 minute'}}},async request=>{
     const {id}=ActivityPath.parse(request.params),input=PlaylistCommand.parse(request.body);

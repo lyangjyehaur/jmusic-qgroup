@@ -130,6 +130,7 @@ export const analyticsManifest = {
     "/api/v2/activities/:id/lifecycle",
     "/api/v2/activities/:id/onsite",
     "/api/v2/activities/:id/playlist",
+    "/api/v2/activities/:id/playlist/artwork",
     "/api/v2/activities/:id/playlist/search",
     "/api/v2/activities/:id/registration",
     "/api/v2/activities/:id/registration/preview",

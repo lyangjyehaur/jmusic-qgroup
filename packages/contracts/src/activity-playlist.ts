@@ -20,7 +20,10 @@ export const PlaylistCommand = z.discriminatedUnion('command', [
 ]);
 export const PlaylistResult = z.object({ id: z.string(), revision, songId: z.string().nullable(), duplicate: z.boolean() });
 export const PlaylistSearchQuery = z.object({ term: z.string().trim().min(2).max(100) }).strict();
-export const PlaylistSearch = z.object({ available: z.boolean(), songs: z.array(PlaylistSongInput), message: z.string() });
+// Artwork is optional display metadata; it never becomes part of a song write.
+export const SongArtworkURL = z.string().max(2048).regex(/^https:\/\/is[1-9][0-9]*-ssl\.mzstatic\.com\/image\/[^\s?#]+$/);
+export const PlaylistSearch = z.object({ available: z.boolean(), songs: z.array(PlaylistSongInput.extend({artworkUrl:SongArtworkURL.nullable().default(null)})), message: z.string() });
+export const PlaylistArtwork = z.object({songs:z.array(z.object({sourceId:z.string().regex(/^[0-9]{1,20}$/),artworkUrl:SongArtworkURL.nullable()}))});
 export const ActivityPlaylist = z.object({
   id: z.string(), revision, enabled: z.boolean(), locked: z.boolean(), canManage: z.boolean(), canSuggest: z.boolean(), blocker: z.string(),
   people: z.array(z.object({ id: z.string(), name: z.string(), status: z.enum(['confirmed', 'waiting', 'tentative']), canReply: z.boolean() })),

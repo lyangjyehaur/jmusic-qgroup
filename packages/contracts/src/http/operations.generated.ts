@@ -26,6 +26,7 @@ export const HttpOperations = Object.freeze({
   "GET /api/v2/activities/:id/lifecycle": Object.freeze({ method: "GET", path: "/api/v2/activities/:id/lifecycle", query: null, params: Object.freeze([pathContracts.ActivityPath] as const) } as const),
   "GET /api/v2/activities/:id/payment-code": Object.freeze({ method: "GET", path: "/api/v2/activities/:id/payment-code", query: null, params: Object.freeze([pathContracts.ActivityPath] as const) } as const),
   "GET /api/v2/activities/:id/playlist": Object.freeze({ method: "GET", path: "/api/v2/activities/:id/playlist", query: null, params: Object.freeze([pathContracts.ActivityPath] as const) } as const),
+  "GET /api/v2/activities/:id/playlist/artwork": Object.freeze({ method: "GET", path: "/api/v2/activities/:id/playlist/artwork", query: null, params: Object.freeze([pathContracts.ActivityPath] as const) } as const),
   "GET /api/v2/activities/:id/playlist/search": Object.freeze({ method: "GET", path: "/api/v2/activities/:id/playlist/search", query: contracts.PlaylistSearchQuery, params: Object.freeze([pathContracts.ActivityPath] as const) } as const),
   "GET /api/v2/activities/:id/registration": Object.freeze({ method: "GET", path: "/api/v2/activities/:id/registration", query: null, params: Object.freeze([pathContracts.ActivityPath] as const) } as const),
   "GET /api/v2/activities/:id/rooms": Object.freeze({ method: "GET", path: "/api/v2/activities/:id/rooms", query: null, params: Object.freeze([pathContracts.ActivityPath] as const) } as const),

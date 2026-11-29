@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase, migrateDatabase, REBUILD_SCHEMA_VERSION } from '@qgroup/database';
 import { createApp } from './app';
 import { fixture } from '../testsupport/fixture';
-import { createSongSearch } from './activity-playlist';
+import { createSongSearch, createSongArtwork } from './activity-playlist';
 
 const origin='https://rebuild.example',cleanups:(()=>Promise<unknown>)[]=[];
-afterEach(async()=>{for(const close of cleanups.splice(0).reverse())await close();});
+afterEach(async()=>{for(const close of cleanups.splice(0).reverse())await close();vi.unstubAllGlobals();});
 async function setup(){
   const db=openDatabase(':memory:');fixture(db);
   db.exec("INSERT INTO attendees(id,event_id,manager_id,user_id,name,payer_kind,status,created_at,updated_at) VALUES('alice-self','karaoke','alice','alice','本人','self','confirmed','before','before'),('bob-self','karaoke','alice','bob','候補','self','waiting','before','before'),('alice-guest','karaoke','alice',NULL,'同行','manager','confirmed','before','before');");
@@ -103,10 +103,41 @@ describe('event playlist',()=>{
 });
 describe('public song metadata search',()=>{
   it('uses a fixed Japanese music endpoint, validates results and caches repeated searches',async()=>{
-    let calls=0;const search=createSongSearch((async(url:URL)=>{calls++;expect(url.origin).toBe('https://itunes.apple.com');expect(url.searchParams.get('country')).toBe('JP');return new Response(JSON.stringify({results:[{trackId:42,trackName:'夜に駆ける',artistName:'YOASOBI',trackTimeMillis:240000}]}));}) as typeof fetch);
-    expect((await search('YOASOBI')).songs[0]).toEqual({title:'夜に駆ける',artist:'YOASOBI',version:'',sourceId:'42',durationMs:240000});await search('yoasobi');expect(calls).toBe(1);
+    let calls=0;const artworkUrl='https://is1-ssl.mzstatic.com/image/thumb/Music/cover/100x100bb.jpg';const search=createSongSearch((async(url:URL)=>{calls++;expect(url.origin).toBe('https://itunes.apple.com');expect(url.searchParams.get('country')).toBe('JP');return new Response(JSON.stringify({results:[{trackId:42,trackName:'夜に駆ける',artistName:'YOASOBI',trackTimeMillis:240000,artworkUrl100:artworkUrl}]}));}) as typeof fetch);
+    expect((await search('YOASOBI')).songs[0]).toEqual({title:'夜に駆ける',artist:'YOASOBI',version:'',sourceId:'42',durationMs:240000,artworkUrl});await search('yoasobi');expect(calls).toBe(1);
   });
   it('degrades to manual input on API failure or malformed results',async()=>{
     for(const fetcher of [async()=>new Response('no',{status:503}),async()=>new Response('{"results":[{"bad":"data"}]}')]){const result=await createSongSearch(fetcher as typeof fetch)('歌曲');expect(result.available).toBe(false);expect(result.songs).toEqual([]);expect(result.message).toContain('手動');}
+  });
+  it('keeps songs searchable when artwork is missing or unsafe',async()=>{
+    for(const artworkUrl100 of [undefined,null,'https://example.com/cover.jpg','https://is1-ssl.mzstatic.com.evil.test/image/cover.jpg','javascript:alert(1)']){
+      const result=await createSongSearch((async()=>new Response(JSON.stringify({results:[{trackId:42,trackName:'歌',artistName:'歌手',artworkUrl100}]}))) as typeof fetch)('歌曲');
+      expect(result.available).toBe(true);expect(result.songs[0]?.artworkUrl).toBeNull();
+    }
+  });
+});
+describe('playlist artwork',()=>{
+  it('batches only numeric IDs, shares concurrent lookups and caches missing covers',async()=>{
+    const url='https://is2-ssl.mzstatic.com/image/thumb/Music/cover/100x100bb.jpg';let calls=0;
+    const artwork=createSongArtwork((async(input:URL)=>{calls++;expect(input.origin+input.pathname).toBe('https://itunes.apple.com/lookup');expect(input.searchParams.get('id')).toBe('42,43');expect(input.searchParams.get('country')).toBe('JP');await Promise.resolve();return new Response(JSON.stringify({results:[{trackId:42,artworkUrl100:url},{trackId:999,artworkUrl100:url}]}));}) as typeof fetch);
+    const [first,second]=await Promise.all([artwork(['42','43','42','https://evil.test']),artwork(['42'])]);
+    expect(first.songs).toEqual([{sourceId:'42',artworkUrl:url},{sourceId:'43',artworkUrl:null}]);expect(second.songs).toEqual([first.songs[0]]);
+    await artwork(['43','42']);expect(calls).toBe(1);
+  });
+  it('does not fetch an empty list and can recover from provider failure',async()=>{
+    let calls=0;const artwork=createSongArtwork((async()=>{calls++;return calls===1?new Response('unavailable',{status:503}):new Response(JSON.stringify({results:[{trackId:42,artworkUrl100:'https://is1-ssl.mzstatic.com/image/cover.jpg'}]}));}) as typeof fetch);
+    expect(await artwork([])).toEqual({songs:[]});expect(calls).toBe(0);
+    expect((await artwork(['42'])).songs[0]?.artworkUrl).toBeNull();expect((await artwork(['42'])).songs[0]?.artworkUrl).toContain('mzstatic.com');expect(calls).toBe(2);
+  });
+  it('follows playlist visibility and scope, without exposing private proposals or modifying bot work',async()=>{
+    const calls:string[]=[];vi.stubGlobal('fetch',async(url:URL)=>{calls.push(url.searchParams.get('id')??'');return new Response(JSON.stringify({results:[]}));});
+    const s=await setup(),before=s.db.prepare('SELECT * FROM bot_outbox').all();await s.enable();
+    await s.write({command:'add',revision:1,song:{title:'正式歌',sourceId:'42'}});await s.write({command:'add',revision:2,song:{title:'投稿歌',sourceId:'43'}},s.bob);
+    const get=(headers:Record<string,string>,id='karaoke')=>s.app.inject({url:'/api/v2/activities/'+id+'/playlist/artwork',headers});
+    expect((await get({})).json().songs).toEqual([{sourceId:'42',artworkUrl:null}]);expect(calls).toEqual(['42']);
+    expect((await get(s.bob)).json().songs.map((song:{sourceId:string})=>song.sourceId)).toEqual(['42','43']);expect(calls).toEqual(['42','43']);
+    expect((await get({...s.alice,'x-account-scope':'stale'})).statusCode).toBe(409);expect((await get(s.bob,'invite')).statusCode).toBe(404);expect(calls).toEqual(['42','43']);
+    expect(s.db.prepare('SELECT * FROM bot_outbox').all()).toEqual(before);
+    const csp=String((await get({})).headers['content-security-policy']);expect(csp).toMatch(/img-src[^;]*https:\/\/\*\.mzstatic\.com/);expect(csp).not.toMatch(/connect-src[^;]*mzstatic/);
   });
 });

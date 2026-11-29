@@ -25,6 +25,10 @@ async function setup(context: BrowserContext) {
   return event.id as string;
 }
 async function submit(page: Page) {
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const self=page.getByRole('button', {name:'本人報名',exact:true});
+  await expect(self.or(page.getByRole('button', {name:'預覽逐人分配',exact:true}))).toBeVisible();
+  if(await self.count()){await self.click();return;}
   await page.getByRole('button', { name: '預覽逐人分配', exact: true }).click();
   await page.getByLabel(/^已核對第 \d+ 版安排、費用與逐人分配/).check();
   await page.getByRole('button', { name: '提交報名', exact: true }).click();

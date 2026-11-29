@@ -32,8 +32,9 @@
 .playlist-progress progress::-moz-progress-bar { background:var(--app-accent); border-radius:4px; }
 .playlist-songs { border:1px solid var(--app-line); border-radius:14px; background:var(--app-surface); overflow:hidden; }
 .playlist-song + .playlist-song { border-top:1px solid var(--app-line); }
-.playlist-song-main { display:grid; grid-template-columns:24px minmax(0,1fr) auto auto; align-items:center; gap:16px; padding:20px; }
-.playlist-number { color:var(--app-muted); font-size:12px; font-variant-numeric:tabular-nums; align-self:start; padding-top:4px; }
+.playlist-song-main { display:grid; grid-template-columns:52px minmax(0,1fr) auto auto; align-items:center; gap:16px; padding:20px; }
+.playlist-cover { display:flex; align-items:center; justify-content:center; width:52px; height:52px; flex-shrink:0; border-radius:8px; overflow:hidden; background:var(--app-bg); color:var(--app-muted); border:1px solid var(--app-line); }
+.playlist-cover img { width:100%; height:100%; object-fit:cover; }
 .playlist-song-info { min-width:0; overflow-wrap:anywhere; }
 .kimi .playlist-song-info h3 { margin:0 0 3px; font-size:16px; line-height:1.5; }
 .playlist-song-info > [class*="text"] { font-size:13px; }
@@ -55,7 +56,7 @@
 .playlist-row-menu .menu-trigger { padding:0; min-width:32px; }
 .playlist-menu-actions { display:flex; flex-direction:column; align-items:stretch; min-width:140px; }
 .kimi .playlist-menu-actions .button { justify-content:flex-start; }
-.playlist-detail { border-top:1px dashed var(--app-line); margin:0 20px 20px 60px; padding-top:16px; }
+.playlist-detail { border-top:1px dashed var(--app-line); margin:0 20px 20px 88px; padding-top:16px; }
 .playlist-counts { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; font-size:13px; color:var(--app-muted); margin-bottom:12px; }
 .playlist-counts strong { color:var(--app-ink); padding-left:5px; font-variant-numeric:tabular-nums; }
 .playlist-person-list { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 32px; }
@@ -72,18 +73,31 @@
 .playlist-proposals { border-top:1px solid var(--app-line); margin-top:16px; }
 .playlist-proposal { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 0; border-bottom:1px solid var(--app-line); }
 .playlist-proposal > div:first-child { min-width:0; overflow-wrap:anywhere; }
+.playlist-proposal-info { display:flex; align-items:center; gap:12px; }
+.playlist-proposal-info > div { min-width:0; }
 .kimi .playlist-proposal h3 { font-size:16px; margin:0 0 3px; }
 .playlist-proposal small { color:var(--app-muted); }
 .playlist-proposal-actions { display:flex; gap:8px; flex-shrink:0; }
-.kimi.playlist-editor-dialog { width:min(560px,calc(100vw - 32px)); }
+.kimi.playlist-editor-dialog { width:min(640px,calc(100vw - 32px)); }
 .kimi.playlist-settings-dialog { width:min(560px,calc(100vw - 32px)); }
 .playlist-editor-dialog .tabs { margin:0 0 20px; }
 .playlist-search-form { display:flex; align-items:flex-end; gap:12px; }
 .playlist-search-form > :first-child { flex:1; min-width:0; }
-.playlist-search-results { list-style:none; padding:0; margin:20px 0 0; }
-.playlist-search-results li { display:flex; align-items:center; gap:16px; padding:12px 0; border-bottom:1px solid var(--app-line); }
-.playlist-search-results li > div { flex:1; min-width:0; overflow-wrap:anywhere; }
-.playlist-search-results strong { font-size:14px; }
+.playlist-search-results { list-style:none; padding:0; margin:20px 0 0; max-height: min(50vh,420px); overflow:auto; overscroll-behavior:contain; }
+.playlist-search-results li + li { border-top:1px solid var(--app-line); }
+.playlist-search-pick { display:flex; align-items:center; gap:14px; width:100%; padding:12px 8px; border:0; border-radius:8px; text-align:left; background:transparent; color:var(--app-ink); font:inherit; cursor:pointer; }
+.playlist-search-pick:hover:not(:disabled) { background:var(--app-soft); }
+.playlist-search-pick:focus-visible { outline:2px solid var(--app-focus); outline-offset:-2px; }
+.playlist-search-pick:disabled { cursor:default; }
+.playlist-search-pick:disabled .playlist-search-action { color:var(--app-muted); }
+.playlist-search-info { flex:1; min-width:0; overflow-wrap:anywhere; display:grid; gap:3px; }
+.playlist-search-info strong { font-size:15px; line-height:1.5; }
+.playlist-search-info > span { font-size:13px; color:var(--app-muted); }
+.playlist-search-info small { font-size:12px; color:var(--app-muted); font-variant-numeric:tabular-nums; }
+.playlist-search-action { display:flex; align-items:center; gap:4px; font-size:13px; color:var(--app-accent); flex-shrink:0; }
+.playlist-search-fallback { display:flex; justify-content:flex-start; padding-top:12px; margin-top:12px; border-top:1px solid var(--app-line); }
+.kimi .playlist-search-fallback .button,.kimi .playlist-back-search.button { color:var(--app-muted); font-size:13px; }
+.kimi .playlist-back-search.button { margin-bottom:16px; padding-left:0; }
 .playlist-song-fields { display:grid; gap:16px; }
 .playlist-editor-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:24px; }
 .playlist-setting-row { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:20px 0; border-bottom:1px solid var(--app-line); }
@@ -120,7 +134,8 @@
   .playlist-person-bar { gap:10px; }
   .playlist-progress { gap:8px; }
   .playlist-progress progress { width:48px; }
-  .playlist-song-main { grid-template-columns:20px minmax(0,1fr) auto; align-items:start; gap:10px; padding:16px; }
+  .playlist-song-main { grid-template-columns:44px minmax(0,1fr) auto; align-items:start; gap:10px; padding:16px; }
+  .playlist-cover { width:44px; height:44px; }
   .playlist-song-info { grid-column:2; }
   .playlist-row-menu { grid-column:3; grid-row:1; }
   .playlist-quick-reply { grid-column:1/-1; padding-top:4px; justify-content:space-between; gap:10px; }
@@ -138,6 +153,11 @@
   .playlist-proposal { gap:8px; padding:16px 0; }
   .playlist-proposal-actions { gap:4px; }
   .playlist-search-form { gap:8px; }
+  .kimi.playlist-editor-dialog:has(.playlist-search-form) > [class*="dialogBody"] { display:flex; flex-direction:column; }
+  .playlist-search-form,.playlist-search-fallback { flex-shrink:0; }
+  .playlist-search-results { flex:1; min-height:0; max-height:none; }
+  .playlist-search-pick { gap:10px; padding-inline:2px; }
+  .playlist-proposal-info { gap:10px; }
   .playlist-setting-row { gap:12px; }
 }
 @media(prefers-reduced-motion:reduce) { .playlist-summary svg { transition:none; } }

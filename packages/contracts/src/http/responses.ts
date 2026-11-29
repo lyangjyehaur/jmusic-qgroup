@@ -25,6 +25,7 @@ const image = (mediaTypes: readonly string[]) => Object.freeze({ kind: 'image' a
 export const HttpResponses = Object.freeze({
   "GET /api/v2/activities/:id/playlist": json("ActivityPlaylist", contracts.ActivityPlaylist),
   "GET /api/v2/activities/:id/playlist/search": json("PlaylistSearch", contracts.PlaylistSearch),
+  "GET /api/v2/activities/:id/playlist/artwork": json("PlaylistArtwork", contracts.PlaylistArtwork),
   "POST /api/v2/activities/:id/playlist": json("PlaylistResult", contracts.PlaylistResult),
   "GET /api/v2/search": json("SearchResults", contracts.SearchResults),
   "DELETE /api/v2/me/payment-codes/:codeId": json("Ok", contracts.Ok),

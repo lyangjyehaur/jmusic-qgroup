@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, Copy, Ellipsis, ListMusic, LockKeyhole, Mic2, Plus, Settings2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Copy, Ellipsis, ListMusic, LockKeyhole, Mic2, Music2, Plus, Settings2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Dialog, Heading, Text } from 'yahha-ui';
@@ -16,12 +16,18 @@ import { DraftFeedback } from './draft-feedback';
 import './activity-playlist.css';
 
 const blankSong = () => ({title:'',artist:'',version:'',sourceId:null as string|null,durationMs:null as number|null});
-const Draft = z.object({song:z.object({title:z.string(),artist:z.string(),version:z.string(),sourceId:z.string().nullable(),durationMs:z.number().nullable()}),editId:z.string(),pending:z.object({key:z.string().uuid(),input:PlaylistCommand}).optional()});
+const Draft = z.object({song:z.object({title:z.string(),artist:z.string(),version:z.string(),sourceId:z.string().nullable(),durationMs:z.number().nullable()}),editId:z.string(),pending:z.object({key:z.string().uuid(),input:PlaylistCommand,fromSearch:z.boolean().optional()}).optional()});
 type DraftValue=z.infer<typeof Draft>;
 const blank=():DraftValue=>({song:blankSong(),editId:''});
 const levels:Record<z.infer<typeof SongLevel>,string>={unknown:uiText('未填'),yes:uiText('會唱'),partial:uiText('會部分'),no:uiText('不會')};
 type Data=z.infer<typeof ActivityPlaylist>;
 type Song=Data['songs'][number];
+const duration=(ms:number|null)=>ms==null?'':Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+const normalized=(value:string)=>value.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+function SongCover({url}:{url?:string|null}){
+  const [failed,setFailed]=useState('');
+  return <span className="playlist-cover" aria-hidden="true">{url&&failed!==url?<img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(url)}/>:<Music2 size={22}/>}</span>;
+}
 
 export function ActivityPlaylistSection({eventId,viewer}:{eventId:string;viewer:Viewer}){
   const query=useQuery({queryKey:['private',viewer.scope,'playlist',eventId],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/playlist',{params:{id:eventId}})});
@@ -39,19 +45,23 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
   const selected=data.songs.filter(s=>s.status==='selected'),proposed=data.songs.filter(s=>s.status==='proposed');
   const blocked=!!data.blocker||data.locked||!data.enabled;
   const search=useQuery({queryKey:['private',viewer.scope,'song-search',data.id,searched],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/playlist/search',{params:{id:data.id},query:{term:searched}}),enabled:!!searched,staleTime:3600000});
+  const sourceIds=[...new Set(data.songs.flatMap(s=>s.sourceId?[s.sourceId]:[]))].sort();
+  const artwork=useQuery({queryKey:['private',viewer.scope,'playlist-artwork',data.id,sourceIds],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/playlist/artwork',{params:{id:data.id}}),enabled:sourceIds.length>0,staleTime:3600000,retry:false});
+  const covers=new Map(artwork.data?.songs.map(s=>[s.sourceId,s.artworkUrl]));
+  for(const song of search.data?.songs??[])if(song.sourceId&&song.artworkUrl)covers.set(song.sourceId,song.artworkUrl);
   function edit(song:DraftValue['song'],editId=''){record.change({song,editId});setShowAdd(true);setEditorMode('manual');setMessage('');}
-  async function run(input:z.infer<typeof PlaylistCommand>,retry=false){
+  async function run(input:z.infer<typeof PlaylistCommand>,retry=false,fromSearch=false){
     if(!record.begin())return;
     setMessage('');
-    const pending=retry?record.value.pending:{key:crypto.randomUUID(),input};
+    const pending=retry?record.value.pending:{key:crypto.randomUUID(),input,...(fromSearch?{fromSearch:true}:{})};
     if(!pending){record.setBusy(false);return;}
     const next={...record.value,pending};
     try{
       if(!retry){if(!await record.persist(next))return;record.replace(next);}
       const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/playlist',{params:{id:data.id},body:pending.input,requestId:pending.key,requestScope:viewer.scope});
       if(!record.active.current)return;
-      const cleared=['add','edit'].includes(pending.input.command)?blank():{...record.value,pending:undefined};
-      if(await record.persist(cleared)){record.replace(cleared);if(['add','edit'].includes(pending.input.command))setShowAdd(false);}
+      const cleared=['add','edit'].includes(pending.input.command)&&!pending.fromSearch?blank():{...record.value,pending:undefined};
+      if(await record.persist(cleared)){record.replace(cleared);if(['add','edit'].includes(pending.input.command)&&!pending.fromSearch)setShowAdd(false);}
       await client.invalidateQueries({queryKey:['private',viewer.scope,'playlist',data.id]});
       if(pending.input.command==='add'&&!data.canManage)setMode('proposals');
       setMessage(result.duplicate?uiText('這首歌已在歌單中，請直接查看或回覆。'):pending.input.command==='reply'?'':uiText('歌單已保存。'));
@@ -96,10 +106,10 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
     const hasReplies=counts.yes+counts.partial+counts.no>0;
     return <article className="playlist-song" key={song.id} data-answered={mine?.level&&mine.level!=='unknown'||undefined}>
       <div className="playlist-song-main">
-        <span className="playlist-number">{String(index+1).padStart(2,'0')}</span>
+        <SongCover url={song.sourceId?covers.get(song.sourceId):null}/>
         <div className="playlist-song-info">
           <Heading level={3}>{song.title}</Heading>
-          {(song.artist||song.version)&&<Text tone="muted">{[song.artist,song.version,song.durationMs!=null?Math.floor(song.durationMs/60000)+':'+String(Math.floor(song.durationMs/1000)%60).padStart(2,'0'):''].filter(Boolean).join(' · ')}</Text>}
+          {(song.artist||song.version||song.durationMs!=null)&&<Text tone="muted">{[song.artist,song.version,duration(song.durationMs)].filter(Boolean).join(' · ')}</Text>}
           <Button size="sm" variant="ghost" className="playlist-summary" aria-label={'查看 '+song.title+' 的回覆'} aria-expanded={isExpanded} aria-controls={'song-detail-'+song.id} onClick={()=>setExpanded(isExpanded?null:song.id)}>
             {hasReplies||counts.wants?<>{counts.yes>0&&<span>{counts.yes} 人會唱</span>}{counts.partial>0&&<span>{counts.partial} 人會部分</span>}{counts.wants>0&&<span>{counts.wants} 人想唱</span>}{counts.yes+counts.partial+counts.wants===0&&<span>{counts.no} 人不會</span>}</>:<span>尚無會唱回覆</span>}
             <ChevronDown size={13} className={isExpanded?'is-expanded':''}/>
@@ -158,7 +168,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
       {activeMode==='stats'&&<div className="playlist-stats-heading"><span/><div><span>會唱</span><span>部分</span><span>不會</span><span>未填</span><span>想唱</span></div>{data.canManage&&<span/>}</div>}
       {activeMode==='proposals'?<section className="playlist-proposals" aria-label="候選投稿">
         {proposed.length===0?<Notice>暫無投稿。{data.canManage?'報名者投稿後，可在這裡採納。':'投稿歌曲後，等待發起者採納。'}</Notice>:proposed.map(s=><article className="playlist-proposal" key={s.id}>
-          <div><Heading level={3}>{s.title}</Heading>{(s.artist||s.version)&&<Text tone="muted">{[s.artist,s.version].filter(Boolean).join(' · ')}</Text>}{s.submittedBy&&<small>投稿：{s.submittedBy}</small>}</div>
+          <div className="playlist-proposal-info"><SongCover url={s.sourceId?covers.get(s.sourceId):null}/><div><Heading level={3}>{s.title}</Heading>{(s.artist||s.version)&&<Text tone="muted">{[s.artist,s.version].filter(Boolean).join(' · ')}</Text>}{s.submittedBy&&<small>投稿：{s.submittedBy}</small>}</div></div>
           <div className="playlist-proposal-actions">{data.canManage&&<Button size="sm" disabled={disabled} onClick={()=>action({command:'decide',revision:data.revision,songId:s.id,selected:true})}>採納</Button>}{s.canRemove&&<Button size="sm" variant="ghost" disabled={disabled} onClick={()=>action({command:'remove',revision:data.revision,songId:s.id})}>{data.canManage?'略過':'撤回'}</Button>}</div>
         </article>)}
       </section>:selected.length===0?<Notice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</Notice>:displayed.length===0?<Notice>沒有符合篩選條件的歌曲。</Notice>:<div className={'playlist-songs playlist-mode-'+activeMode}>{displayed.map(s=>songRow(s,selected.indexOf(s)))}</div>}
@@ -166,21 +176,28 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
     <Dialog open={showAdd} title={editorTitle} closeLabel="關閉歌曲編輯" className="kimi yj-dialog playlist-editor-dialog" disablePointerDismissal onOpenChange={setShowAdd}>
       {showAdd&&<>
         {feedback}
-        {!record.value.editId&&<Tabs label="新增方式" value={editorMode} onChange={setEditorMode} items={[{value:'search',label:uiText('搜尋歌曲')},{value:'manual',label:uiText('手動輸入')}]}/>}
         {editorMode==='search'&&!record.value.editId?<>
           <form className="playlist-search-form" onSubmit={e=>{e.preventDefault();if(term.trim().length>=2)setSearched(term.trim());}}>
             <Field label="歌名或歌手"><input placeholder="例如：YOASOBI" autoFocus value={term} maxLength={100} disabled={record.locked} onChange={e=>setTerm(e.target.value)}/></Field>
             <Button type="submit" variant="secondary" loading={search.isFetching} disabled={record.locked||term.trim().length<2}>搜尋</Button>
           </form>
-          {search.error&&<Notice>搜尋暫時無法使用，請切換手動輸入。</Notice>}
-          {search.data&&!search.data.available&&<Notice>{search.data.message}</Notice>}
-          {search.data?.available&&search.data.songs.length===0&&<Notice>查無歌曲，可切換手動輸入。</Notice>}
-          {!!search.data?.songs.length&&<ul className="playlist-search-results">{search.data.songs.map(s=><li key={s.sourceId}><div><strong>{s.title}</strong><Text tone="muted">{s.artist}</Text></div><Button size="sm" variant="secondary" disabled={record.locked} onClick={()=>edit(s)}>選用</Button></li>)}</ul>}
+          {search.error&&<Notice>搜尋暫時無法使用，可重試或自訂輸入。<Button variant="ghost" size="sm" disabled={record.locked} onClick={()=>void search.refetch()}>重試搜尋</Button></Notice>}
+          {search.data&&!search.data.available&&<Notice>{search.data.message}<Button variant="ghost" size="sm" disabled={record.locked} onClick={()=>void search.refetch()}>重試搜尋</Button></Notice>}
+          {search.data?.available&&search.data.songs.length===0&&<Notice>查無歌曲。</Notice>}
+          {!!search.data?.songs.length&&<ul className="playlist-search-results">{search.data.songs.map(s=>{
+            const existing=data.songs.find(song=>!!s.sourceId&&s.sourceId===song.sourceId||normalized(song.title)===normalized(s.title)&&normalized(song.artist)===normalized(s.artist)&&normalized(song.version)===normalized(s.version));
+            const label=existing?existing.status==='selected'?'已加入':'已投稿':data.canManage?'加入':'投稿';
+            return <li key={s.sourceId}><button type="button" className="playlist-search-pick" aria-label={label+' '+s.title+' · '+s.artist} disabled={disabled||!!existing||search.isFetching} onClick={()=>{
+              const {artworkUrl:_,...song}=s;void run({command:'add',revision:data.revision,song},false,true);
+            }}><SongCover url={s.artworkUrl}/><span className="playlist-search-info"><strong>{s.title}</strong><span>{s.artist}</span>{duration(s.durationMs)&&<small>{duration(s.durationMs)}</small>}</span><span className="playlist-search-action">{existing?<Check size={16}/>:<Plus size={16}/>}<span>{label}</span></span></button></li>;
+          })}</ul>}
+          <div className="playlist-search-fallback"><Button variant="ghost" disabled={record.locked} onClick={()=>{setEditorMode('manual');setMessage('');}}>找不到歌曲？自訂輸入</Button></div>
         </>:<form onSubmit={e=>{
           e.preventDefault();const song=PlaylistSongInput.safeParse(record.value.song);
           if(!song.success){setMessage(uiText('請填寫歌名並核對欄位長度。'));return;}
           action(record.value.editId?{command:'edit',revision:data.revision,songId:record.value.editId,song:song.data}:{command:'add',revision:data.revision,song:song.data});
         }}>
+          {!record.value.editId&&<Button variant="ghost" className="playlist-back-search" disabled={record.locked} onClick={()=>{setEditorMode('search');setMessage('');}}><ArrowLeft size={15}/>返回搜尋</Button>}
           <div className="playlist-song-fields">
             <Field label="歌名" required><input autoFocus value={record.value.song.title} maxLength={160} disabled={record.locked} onChange={e=>record.change({...record.value,song:{...record.value.song,title:e.target.value}})}/></Field>
             <Field label="歌手"><input value={record.value.song.artist} maxLength={160} disabled={record.locked} onChange={e=>record.change({...record.value,song:{...record.value.song,artist:e.target.value}})}/></Field>
