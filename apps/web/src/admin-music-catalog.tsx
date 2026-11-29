@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect,useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -33,7 +34,7 @@ type Catalog=z.infer<typeof AdminMusicCatalog>;
 export function AdminMusicCatalogPage(){return <><PageIntro title="音樂詞庫管理"/><div className="page-actions"><Link to="/admin">管理後台</Link><Link to="/music">音樂詞庫</Link></div><AdminGate>{(viewer,access)=><CatalogManager key={viewer.scope+':'+access.scope} viewer={viewer} access={access}/>}</AdminGate></>;}
 function CatalogManager({viewer,access}:{viewer:Viewer;access:Access}){
   const client=useQueryClient(),storageKey='qgroup:rebuild:admin-catalog:v1:'+viewer.scope+':'+access.scope;
-  const [confirmed,setConfirmed]=useState(false),[message,setMessage]=useState('');
+  const [confirmed,setConfirmed]=useState(false),[message,setMessage]=useOperationMessage();
   const catalog=useQuery({queryKey:['private',viewer.scope,'admin-catalog',access.scope],queryFn:({signal})=>adminReadHttp(viewer).requestContract('GET /api/v2/admin/music-entries',{signal}),refetchOnMount:'always'});
   function isDirty(draft:z.infer<typeof Draft>){
     const value=draft.value;
@@ -61,7 +62,7 @@ function CatalogManager({viewer,access}:{viewer:Viewer;access:Access}){
     if(locked||!start())return;
     try{const fresh=await catalog.refetch();if(fresh.error)throw fresh.error;if(!active.current||!fresh.data)return;
       const next={...draft,value:{...draft.value,revision:fresh.data.revision},dirty:true};if(!await persist(next))return;setDraft(next);setConfirmed(false);setMessage(uiText("已讀取目前影響範圍，原輸入保留；請重新確認。"));
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法讀取最新詞庫"));}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法讀取最新詞庫"), 'error');}
     finally{if(active.current)setBusy(false);}
   }
   async function send(){
@@ -73,11 +74,11 @@ function CatalogManager({viewer,access}:{viewer:Viewer;access:Access}){
     try{
       const result=await adminHttp(viewer,access).requestContract('POST /api/v2/admin/music-entries',{body:operation.input,requestId:operation.key,requestScope:viewer.scope});accepted=true;
       if(!active.current)return;const clean=blank();if(!await persist(clean,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))return;
-      setDraft(clean);setConfirmed(false);setMessage((result.command==='merge'?uiText("已合併詞條"):result.command==='delete'?uiText("已刪除詞條"):result.command==='create'?uiText("已建立詞條"):uiText("已保存詞條"))+(result.affectedProfiles?uiText("，更新 ")+result.affectedProfiles+uiText(" 份成分。"):'。'));
+      setDraft(clean);setConfirmed(false);setMessage((result.command==='merge'?uiText("已合併詞條"):result.command==='delete'?uiText("已刪除詞條"):result.command==='create'?uiText("已建立詞條"):uiText("已保存詞條"))+(result.affectedProfiles?uiText("，更新 ")+result.affectedProfiles+uiText(" 份成分。"):'。'), 'success');
       void client.invalidateQueries({queryKey:['music-catalog']});void client.invalidateQueries({queryKey:['catalog']});void client.invalidateQueries({queryKey:['music-trend']});void client.invalidateQueries({queryKey:['private',viewer.scope]});announceAccountChange();
     }catch(error){if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error));void catalog.refetch();if([401,403].includes(error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});}
-      else setMessage(uiText("尚未確認詞庫操作結果。原稿與操作編號已保留，請確認原操作結果。"));
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');void catalog.refetch();if([401,403].includes(error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});}
+      else setMessage(uiText("尚未確認詞庫操作結果。原稿與操作編號已保留，請確認原操作結果。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   const value=draft.value,source=catalog.data?.entries.find(e=>e.id===value.id),target=catalog.data?.entries.find(e=>e.id===value.toId),stale=!!catalog.data&&value.revision!==catalog.data.revision;

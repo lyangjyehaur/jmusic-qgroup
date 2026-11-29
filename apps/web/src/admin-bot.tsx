@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { botKindLabels } from './bot-kind-labels';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
@@ -142,7 +143,7 @@ export function AdminBotPage() {
 function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
   const client = useQueryClient(),
     storageKey = 'qgroup:rebuild:admin-bot:v1:' + viewer.scope + ':' + access.scope;
-  const [message, setMessage] = useState(''),
+  const [message, setMessage] = useOperationMessage(),
     [confirmed, setConfirmed] = useState(false),
     [kind, setKind] = useState<BotKind>('activity_published'),
     [rich, setRich] = useState(false),
@@ -212,7 +213,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
       setConfirmed(false); setPreview(null);
       setMessage(uiText("已讀取最新版，原輸入保留；請核對差異後重新確認。"));
     } catch (error) {
-      if (active.current) { setMessage(error instanceof Error ? errorText(error) : uiText("無法讀取設定")); failed(error); }
+      if (active.current) { setMessage(error instanceof Error ? errorText(error) : uiText("無法讀取設定"), 'error'); failed(error); }
     } finally { if (active.current) setBusy(false); }
   }
   async function send() {
@@ -220,7 +221,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
     let operation = draft.pending;
     try { operation ??= { key: crypto.randomUUID(), input: commandOf(draft) }; }
     catch (error) {
-      setMessage(error instanceof z.ZodError ? uiText("請檢查時間、時區、群標識、唯一通知群及模板欄位。") : error instanceof Error ? errorText(error) : uiText("設定格式不符"));
+      setMessage(error instanceof z.ZodError ? uiText("請檢查時間、時區、群標識、唯一通知群及模板欄位。") : error instanceof Error ? errorText(error) : uiText("設定格式不符"), 'error');
       return;
     }
     if (!begin()) return;
@@ -240,15 +241,15 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
       if (!await persist(next, false, uiText("設定已保存，但無法保存本機確認狀態；請保留原操作並核對結果。"))) return;
       setDraft(next); setConfirmed(false); setPreview(null);
       client.setQueryData(['private', viewer.scope, 'admin-bot', access.scope], latest);
-      setMessage(uiText("bot 設定已保存。"));
+      setMessage(uiText("bot 設定已保存。"), 'success');
     } catch (error) {
       if (!active.current) return;
       if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) {
         const next = { ...pending, pending: undefined };
         if (await persist(next, false, uiText("無法保存拒絕結果；原操作仍保留，請重新核對。"))) setDraft(next);
-        setConfirmed(false); setPreview(null); setMessage(errorText(error));
+        setConfirmed(false); setPreview(null); setMessage(errorText(error), 'error');
         void catalog.refetch();
-      } else setMessage(uiText("尚未確認 bot 設定結果，原稿與操作編號已保留，請確認原操作結果。"));
+      } else setMessage(uiText("尚未確認 bot 設定結果，原稿與操作編號已保留，請確認原操作結果。"), 'error');
       failed(error);
     } finally { if (active.current) setBusy(false); }
   }
@@ -281,6 +282,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
             : error instanceof Error
               ? errorText(error)
               : uiText("無法預覽"),
+          'error',
         );
       failed(error);
     } finally {

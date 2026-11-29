@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
@@ -43,7 +44,7 @@ function Library({ viewer }: { viewer: Viewer }) {
   const record = useDurableRecord({ key, scope:viewer.scope, seed:blank, parse:raw=>Draft.parse(JSON.parse(raw)), serialize,
     dirty:value=>!!value.form.image||!!value.form.name||!!value.form.source, pending:value=>!!value.pending });
   const {value:draft,replace:setDraft,busy,setBusy,active,dirty} = record;
-  const [error,setError]=useState(''),[message,setMessage]=useState(''),[remove,setRemove]=useState<z.infer<typeof PaymentCode>>();
+  const [error,setError]=useState(''),[message,setMessage]=useOperationMessage(),[remove,setRemove]=useState<z.infer<typeof PaymentCode>>();
   const blocked=record.locked;
   const requestedSource = source.success ? source.data : undefined;
   const importQuery = useQuery({ queryKey: ['private', viewer.scope, 'payment-code-import', requestedSource], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement/history/:version/assets', { params: { id: requestedSource!.event_id, version: String(requestedSource!.version) } }), enabled: !!requestedSource });
@@ -71,7 +72,7 @@ function Library({ viewer }: { viewer: Viewer }) {
       if (!await record.persist(cleared,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。"))) throw Error('storage'); setDraft(cleared);
       if ('id' in result) queryClient.setQueryData(queryKey, (previous: z.infer<typeof PaymentCodeLibrary> | undefined) => previous ? { codes: [result, ...previous.codes.filter(code => code.id !== result.id)] } : undefined);
       else if (input.command === 'archive') queryClient.setQueryData(queryKey, (previous: z.infer<typeof PaymentCodeLibrary> | undefined) => previous ? { codes: previous.codes.filter(code => code.id !== input.id) } : undefined);
-      void queryClient.invalidateQueries({ queryKey }); setMessage(input.command === 'create' ? uiText("收款碼已保存。") : uiText("已從我的收款碼移除。"));
+      void queryClient.invalidateQueries({ queryKey }); setMessage(input.command === 'create' ? uiText("收款碼已保存。") : uiText("已從我的收款碼移除。"), 'success');
     } catch (failure) {
       if (!active.current) return;
       if (!accepted && failure instanceof ApiError && failure.status < 500 && failure.status !== 429) { const cleared={form:draft.form}; if(await record.persist(cleared)) setDraft(cleared); setError(errorText(failure)); }

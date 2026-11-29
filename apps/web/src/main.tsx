@@ -1,4 +1,5 @@
 import { AppSettingsPage, PWAProvider } from './pwa';
+import { OperationToasts } from './operation-toast';
 import { AppearanceProvider,bootstrapAppearance } from './appearance-preferences';
 import { bootstrapBrowserInsets } from './browser-insets';
 import React from 'react';
@@ -173,4 +174,4 @@ const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorEleme
 ] }]);
 bootstrapBrowserInsets();
 bootstrapAppearance();
-createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={client}><AppearanceProvider><PWAProvider><RouterProvider router={router} /></PWAProvider></AppearanceProvider></QueryClientProvider></React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={client}><AppearanceProvider><OperationToasts/><PWAProvider><RouterProvider router={router} /></PWAProvider></AppearanceProvider></QueryClientProvider></React.StrictMode>);

@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import {
   Children, isValidElement,
   type ButtonHTMLAttributes, type CSSProperties, type ReactElement, type ReactNode,
@@ -342,11 +343,11 @@ export function SearchInput({ value, onChange, placeholder, autoFocus, label, di
 }
 
 export function CopyButton({ value, label = uiText('複製') }: { value: string; label?: string }) {
-  const [message, setMessage] = useState('');
+  const [, setMessage] = useOperationMessage();
   return <><YIconButton aria-label={label} variant="ghost" size="sm" className="icon-button" onClick={async () => {
-    try { await navigator.clipboard.writeText(value); setMessage(uiText('已複製。')); }
-    catch { setMessage(uiText('無法自動複製，請手動複製：') + value); }
-  }}><CopyIcon size="sm" /></YIconButton>{message && <span role="status">{message}</span>}</>;
+    try { await navigator.clipboard.writeText(value); setMessage(uiText('已複製。'), 'success'); }
+    catch { setMessage(uiText('無法自動複製，請手動複製：') + value, 'error'); }
+  }}><CopyIcon size="sm" /></YIconButton></>;
 }
 
 export function CheckLine({ checked, children }: { checked: boolean; children: ReactNode }) {

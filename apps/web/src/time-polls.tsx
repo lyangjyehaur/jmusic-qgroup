@@ -1,4 +1,5 @@
 import { activityCategoryLabel, activityCategories } from './activity-categories';
+import { useOperationMessage } from './operation-message';
 import { uiText, displayLocale } from './language';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -165,7 +166,7 @@ function CreatePoll({ viewer }: { viewer: Member }) {
             try {
               void form.submit(createInput(v));
             } catch {
-              form.setMessage(uiText("請填寫活動安排、截止時間及至少兩個候選。"));
+              form.setMessage(uiText("請填寫活動安排、截止時間及至少兩個候選。"), 'error');
             }
         }}
       >
@@ -320,13 +321,13 @@ export function TimePollPage({ manage = false }: { manage?: boolean }) {
   );
 }
 function PollDetails({ poll: p, viewer, manage }: { poll: Poll; viewer: Viewer; manage: boolean }) {
-  const [share, setShare] = useState('');
+  const [, setShare] = useOperationMessage();
   return <>
     <div className="poll-detail-header"><PageHeader title={p.title} actions={<>
-      <Button variant="secondary" onClick={() => void navigator.clipboard.writeText(p.title + uiText('\n一起選擇活動時間：\n') + location.origin + base(p.id)).then(() => setShare(uiText('已複製投票連結。')), () => setShare(uiText('無法複製，請複製瀏覽器網址。')))}><Copy size={15}/>複製投票連結</Button>
+      <Button variant="secondary" onClick={() => void navigator.clipboard.writeText(p.title + uiText('\n一起選擇活動時間：\n') + location.origin + base(p.id)).then(() => setShare(uiText('已複製投票連結。'), 'success'), () => setShare(uiText('無法複製，請複製瀏覽器網址。'), 'error'))}><Copy size={15}/>複製投票連結</Button>
       {manage ? <ActionLink to={base(p.id)}>返回填答與結果</ActionLink> : p.is_owner && <ActionLink variant="primary" to={base(p.id)+'/manage'}>管理時間投票</ActionLink>}
       {manage&&p.is_owner&&<ActionLink to={base(p.id)+'/bot-deliveries'}>群通知紀錄</ActionLink>}
-    </>}/>{share&&<p className="poll-share-status" role="status">{share}</p>}</div>
+    </>}/></div>
     <div className="poll-detail-status"><Badge dot tone={p.status==='open'?'green':p.status==='cancelled'?'red':p.status==='finalized'?'blue':'neutral'}>{states[p.status]}</Badge><Badge>{activityCategoryLabel(p.category)}</Badge><span>{p.time_mode==='date'?'按日期投票':'精確時段投票'}</span></div>
     <section className="poll-summary-panel" aria-label="投票安排">
       <dl className="poll-summary-facts"><div><dt><MapPin size={15}/>地點</dt><dd>{p.location}</dd></div><div><dt><Clock3 size={15}/>投票截止</dt><dd>{activityDisplayDate(p.deadline,p.timezone)}</dd></div><div><dt><UsersRound size={15}/>填答人數</dt><dd><strong>{p.respondent_count}</strong> 人填答<span> · {p.options.length} 項候選</span></dd></div></dl>

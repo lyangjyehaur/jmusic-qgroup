@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -6,14 +7,14 @@ import { Button } from './kimi-ui';
 import { CreateIntentResult } from '@qgroup/contracts';
 import { authHttp } from './auth';
 import type { Member } from './member-access';
-import { Notice, sessionQuery } from './shared';
+import { sessionQuery } from './shared';
 import { deviceDraftEpoch } from './draft-store';
 
 /** Read the current target without retiring the local draft or replaying a create. */
 export function CreateIntentLookup({viewer,kind,intent,disabled=false,validate,onExisting}:{viewer:Member;kind:'activity'|'poll';intent:string;disabled?:boolean;validate?:()=>Promise<void>;onExisting?:(id:string)=>void}) {
   const client=useQueryClient(),active=useRef(false);
   const [epoch]=useState(()=>validate?Promise.resolve(undefined):deviceDraftEpoch().catch(()=>undefined));
-  const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[result,setResult]=useState<ReturnType<typeof CreateIntentResult.parse>|null>(null);
+  const [busy,setBusy]=useState(false),[,setMessage]=useOperationMessage(),[result,setResult]=useState<ReturnType<typeof CreateIntentResult.parse>|null>(null);
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
   async function current() {
     const fresh=await client.fetchQuery({...sessionQuery,staleTime:0});
@@ -31,10 +32,10 @@ export function CreateIntentLookup({viewer,kind,intent,disabled=false,validate,o
       await current();if(!active.current)return;
       if(found.state==='existing')onExisting?.(found.id);
       setResult(found);setMessage(found.state==='missing'?uiText("尚未查到回執，不能據此認定未建立；原稿保留。"):kind==='poll'?uiText("原投票已建立，建立後不能改寫候選；本機後續編輯仍保留。"):uiText("原活動已建立；本機後續編輯仍保留，請開啟原活動核對。"));
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法查詢原結果，請保留原稿。"));}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法查詢原結果，請保留原稿。"), 'error');}
     finally{if(active.current)setBusy(false);}
   }
   const target=result?.state==='existing'?result:null;
   const path=target?(target.kind==='poll'?'/time-polls/'+encodeURIComponent(target.id):'/activities/'+encodeURIComponent(target.id)+(target.canEdit?(target.route==='draft'?'/edit':'/arrangements'):'')):'';
-  return <div className="page-actions"><Button variant="secondary" disabled={disabled||busy} onClick={()=>void check()}>核對原{kind==='activity'?'活動':'投票'}建立識別</Button>{message&&<Notice>{message}</Notice>}{target&&<Link to={path}>開啟原{kind==='activity'?'活動':'投票'}，保留本機原稿</Link>}</div>;
+  return <div className="page-actions"><Button variant="secondary" disabled={disabled||busy} onClick={()=>void check()}>核對原{kind==='activity'?'活動':'投票'}建立識別</Button>{target&&<Link to={path}>開啟原{kind==='activity'?'活動':'投票'}，保留本機原稿</Link>}</div>;
 }

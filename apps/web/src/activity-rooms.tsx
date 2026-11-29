@@ -212,7 +212,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
           else if (confirmed && !stale && form.data.can_manage) {
             const parsed = SaveRoomPlan.safeParse({ ...roomPlanInput(value), confirm: true });
             if (parsed.success) void form.submit(parsed.data);
-            else form.setMessage(uiText("請填寫包間名稱、付款人並核對人員。"));
+            else form.setMessage(uiText("請填寫包間名稱、付款人並核對人員。"), 'error');
           }
         }}
       >

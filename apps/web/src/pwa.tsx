@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { uiText } from './language';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -15,7 +16,7 @@ function usePWA() {
     const [supported] = useState(() => isSecureContext && 'serviceWorker' in navigator), [online, setOnline] = useState(navigator.onLine), [standalone, setStandalone] = useState(() => matchMedia('(display-mode: standalone)').matches || !!(navigator as Navigator & {
         standalone?: boolean;
     }).standalone);
-    const [prompt, setPrompt] = useState<InstallPrompt | null>(null), [waiting, setWaiting] = useState<ServiceWorker | null>(null), [legacy, setLegacy] = useState(false), [ready, setReady] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+    const [prompt, setPrompt] = useState<InstallPrompt | null>(null), [waiting, setWaiting] = useState<ServiceWorker | null>(null), [legacy, setLegacy] = useState(false), [ready, setReady] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false), [message, setMessage] = useOperationMessage();
     const registration = useRef<ServiceWorkerRegistration | null>(null), active = useRef(true), pageBuild = document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content;
     const checks = useRef<(() => Promise<void>) | null>(null);
     useEffect(() => {
@@ -123,7 +124,7 @@ function usePWA() {
         return; setBusy(true); setError(''); setMessage(''); try {
         await checks.current?.();
         if (active.current)
-            setMessage(uiText("已檢查更新；下載完成後會顯示可用版本。"));
+            setMessage(uiText("已檢查更新；下載完成後會顯示可用版本。"), 'success');
     }
     catch {
         if (active.current)
@@ -166,7 +167,7 @@ function usePWA() {
         const result = await prompt.userChoice;
         if (active.current) {
             setPrompt(null);
-            setMessage(result.outcome === 'accepted' ? uiText("已送出安裝要求。") : uiText("已取消安裝。"));
+            setMessage(result.outcome === 'accepted' ? uiText("已送出安裝要求。") : uiText("已取消安裝。"), 'success');
         }
     }
     catch {
@@ -206,6 +207,6 @@ export function AppSettingsPage() {
   {!state.supported ? <Notice>此瀏覽器不支援離線元件，仍可連線使用網站。</Notice> : <Button loading={state.busy} onClick={() => void state.check()}>檢查更新</Button>}
   {state.waiting && <Button disabled={state.busy} onClick={() => void state.activate()}>啟用已下載版本</Button>}
   {(state.ready || state.legacy) && <Button variant="secondary" onClick={() => location.reload()}>保存草稿後重新載入</Button>}
-  {state.error && <Text role="alert">{state.error}</Text>}{state.message && <Text role="status">{state.message}</Text>}
+  {state.error && <Text role="alert">{state.error}</Text>}
     </Surface></>;
 }

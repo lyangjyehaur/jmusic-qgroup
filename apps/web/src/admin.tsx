@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -45,14 +46,14 @@ function RevokedAdmin({ viewer, reload }: { viewer: Viewer; reload: () => Promis
   return <RescueLogin viewer={viewer} reload={reload}/>;
 }
 function RescueLogin({ viewer, reload }: { viewer: Viewer; reload: () => Promise<boolean> }) {
-  const [key, setKey] = useState(''); const [busy, setBusy] = useState(false); const [unknown, setUnknown] = useState(false); const [message, setMessage] = useState('');
+  const [key, setKey] = useState(''); const [busy, setBusy] = useState(false); const [unknown, setUnknown] = useState(false); const [, setMessage] = useOperationMessage();
   async function login() {
     setBusy(true); setMessage('');
-    try { await authHttp(viewer).requestContract('POST /api/v2/admin/login', { body: { key, confirm: true } }); if (!await reload()) { setUnknown(true); setMessage(uiText("尚未確認登入結果，請先重新確認管理狀態。")); } announceAccountChange(); }
-    catch (error) { setUnknown(!(error instanceof ApiError) || error.status >= 500); setMessage(error instanceof ApiError ? errorText(error) : uiText("尚未確認登入結果，請先重新確認管理狀態。")); }
+    try { await authHttp(viewer).requestContract('POST /api/v2/admin/login', { body: { key, confirm: true } }); if (!await reload()) { setUnknown(true); setMessage(uiText("尚未確認登入結果，請先重新確認管理狀態。"), 'error'); } announceAccountChange(); }
+    catch (error) { setUnknown(!(error instanceof ApiError) || error.status >= 500); setMessage(error instanceof ApiError ? errorText(error) : uiText("尚未確認登入結果，請先重新確認管理狀態。"), 'error'); }
     finally { setKey(''); setBusy(false); }
   }
-  return <Surface className="detail auth-panel"><Text>目前帳號沒有管理權限。可登入已授權的會員帳號，或使用獨立管理救援憑證。</Text><Link to="/login?returnTo=%2Fadmin">會員登入</Link><form className="form-layout" onSubmit={event => { event.preventDefault(); void login(); }}><Field className="account-field" label={<>管理救援憑證</>}><input type="password" autoComplete="off" value={key} disabled={busy || unknown} onChange={event => setKey(event.target.value)} /></Field><div className="form-actions"><Button type="submit" loading={busy} disabled={unknown || Array.from(key).length < 32 || Array.from(key).length > 256}>使用救援憑證登入</Button></div></form>{message && <Text role="alert">{message}</Text>}<Button variant="secondary" disabled={busy} onClick={() => { setBusy(true); void reload().then(known => { if (known) setUnknown(false); }).finally(() => setBusy(false)); }}>重新確認管理狀態</Button></Surface>;
+  return <Surface className="detail auth-panel"><Text>目前帳號沒有管理權限。可登入已授權的會員帳號，或使用獨立管理救援憑證。</Text><Link to="/login?returnTo=%2Fadmin">會員登入</Link><form className="form-layout" onSubmit={event => { event.preventDefault(); void login(); }}><Field className="account-field" label={<>管理救援憑證</>}><input type="password" autoComplete="off" value={key} disabled={busy || unknown} onChange={event => setKey(event.target.value)} /></Field><div className="form-actions"><Button type="submit" loading={busy} disabled={unknown || Array.from(key).length < 32 || Array.from(key).length > 256}>使用救援憑證登入</Button></div></form><Button variant="secondary" disabled={busy} onClick={() => { setBusy(true); void reload().then(known => { if (known) setUnknown(false); }).finally(() => setBusy(false)); }}>重新確認管理狀態</Button></Surface>;
 }
 export function AdminHome() {
   const [cleanup, setCleanup] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');

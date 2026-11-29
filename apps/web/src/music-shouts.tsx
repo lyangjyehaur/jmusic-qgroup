@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useContext,useEffect,useRef,useState } from 'react';
 import { Link,useLocation,useParams,useSearchParams } from 'react-router-dom';
@@ -56,7 +57,7 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
   const client=useQueryClient(),storageKey='qgroup:rebuild:music:shout:v1:'+viewer.scope+':'+viewer.musicEpoch+':'+profileId;
   const record=useDurableRecord<Draft>({key:storageKey,scope:viewer.scope,seed:()=>({text:''}),parse:raw=>parseMusicShoutDraft(raw,{profileId,musicEpoch:viewer.musicEpoch}),dirty:value=>!!value.text,pending:value=>!!value.pending});
   const {value:draft,busy,locked,unavailable,begin,persist,replace,setBusy,active}=record;
-  const [message,setMessage]=useState(''),[elapsed,setElapsed]=useState(0),[denied,setDenied]=useState(false);
+  const [message,setMessage]=useOperationMessage(),[elapsed,setElapsed]=useState(0),[denied,setDenied]=useState(false);
   const cancel=useRef(new AbortController());useEffect(()=>{cancel.current=new AbortController();return()=>cancel.current.abort();},[]);
   useEffect(()=>setMessage(''),[record.epoch]);
   useEffect(()=>{const start=Date.now();setElapsed(0);const timer=setInterval(()=>setElapsed(Math.max(0,Math.floor((Date.now()-start)/1000))),1000);return()=>clearInterval(timer);},[serverTime]);
@@ -64,7 +65,7 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
   async function publish(){
     if(denied||!draft.pending&&(cooling||!normalized||count>140))return;
     const input=PublishMusicShout.safeParse({profileId,musicEpoch:viewer.musicEpoch,text:draft.text,confirm:true});
-    if(!draft.pending&&!input.success){setMessage(uiText("請檢查找搭子內容。"));return;}
+    if(!draft.pending&&!input.success){setMessage(uiText("請檢查找搭子內容。"), 'error');return;}
     if(!begin())return;setMessage('');let accepted=false;
     const operation=draft.pending??{key:crypto.randomUUID(),input:input.data!},pending={...draft,pending:operation};
     try{
@@ -72,7 +73,7 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
       replace(pending);
       await authHttp(viewer).requestContract('POST /api/v2/me/music/shouts',{body:operation.input,requestId:operation.key,requestScope:viewer.scope,signal:cancel.current.signal});accepted=true;
       if(!active.current||!await persist({text:''},false,uiText("已發布，但無法保存本機確認狀態；請保留原操作並核對結果。"))||!active.current)return;
-      replace({text:''});setMessage(uiText("已發布。"));
+      replace({text:''});setMessage(uiText("已發布。"), 'success');
       void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shouts']});announceAccountChange();
     }catch(error){if(!active.current)return;
       if(error instanceof ApiError&&([401,403].includes(error.status)||['ACCOUNT_CHANGED','PROFILE_ERASED','MUSIC_PROFILE_REQUIRED'].includes(error.code))){
@@ -80,8 +81,8 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
       }
       if(!accepted&&error instanceof ApiError&&error.status<500&&(error.status!==429||error.code==='SHOUT_COOLDOWN')){
         if(await persist({text:pending.text},false,uiText("無法保存拒絕結果；原發布操作仍保留，請重新核對。"))&&active.current)replace({text:pending.text});
-        setMessage(errorText(error));void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shouts']});
-      }else setMessage(uiText("尚未確認發布結果。內容與操作編號已保留，請按「確認發布結果」安全重試。"));
+        setMessage(errorText(error), 'error');void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shouts']});
+      }else setMessage(uiText("尚未確認發布結果。內容與操作編號已保留，請按「確認發布結果」安全重試。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   if(denied)return <Notice>目前帳號或成分權限已變更。<Button onClick={()=>window.location.reload()}>重新確認權限</Button></Notice>;

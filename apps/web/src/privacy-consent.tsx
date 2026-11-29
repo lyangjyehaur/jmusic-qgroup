@@ -58,7 +58,7 @@ function ConsentForm({ viewer }: { viewer: Member }) {
       const done = await authHttp(current).requestContract('POST /api/v2/me/privacy/consent', { body: intent.input, requestId: intent.key, requestScope: intent.scope });
       await finish(done, intent);
     } catch (failure) {
-      if (record.active.current) record.setMessage(sent ? uiText('尚未確認同意結果。原操作已保留，請先查詢結果。') + (failure instanceof ApiError && failure.status < 500 ? ' ' + errorText(failure) : '') : failure instanceof Error ? errorText(failure) : uiText('尚未送出同意，請核對原紀錄。'));
+      if (record.active.current) record.setMessage(sent ? uiText('尚未確認同意結果。原操作已保留，請先查詢結果。') + (failure instanceof ApiError && failure.status < 500 ? ' ' + errorText(failure) : '') : failure instanceof Error ? errorText(failure) : uiText('尚未送出同意，請核對原紀錄。'), 'error');
     } finally { if (record.active.current) record.setBusy(false); }
   }
   async function check() {
@@ -73,7 +73,7 @@ function ConsentForm({ viewer }: { viewer: Member }) {
     } catch (failure) {
       if (!record.active.current) return;
       if (failure instanceof ApiError && failure.status === 404) { setMissing(true); record.setMessage(uiText('尚未找到原同意的完成紀錄。可再查詢，或登入原帳號重新提交原同意。')); }
-      else record.setMessage(failure instanceof Error ? errorText(failure) : uiText('無法確認同意結果，原操作仍保留。'));
+      else record.setMessage(failure instanceof Error ? errorText(failure) : uiText('無法確認同意結果，原操作仍保留。'), 'error');
     } finally { if (record.active.current) record.setBusy(false); }
   }
   async function reset() {

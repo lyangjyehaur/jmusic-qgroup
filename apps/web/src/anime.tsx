@@ -98,7 +98,7 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
       const cleared = pending.path === 'create' ? blank() : pending.path === 'entry' && ['metadata','song'].includes(pending.input.command) ? { ...blank(), progress } : { ...record.value, pending: undefined, progress };
       if (!await record.persist(cleared)) return;
       record.replace(cleared); await refresh();
-      record.setMessage(result.duplicate ? uiText('番劇已在詞庫中，已開啟現有詞條。') : uiText('已保存。'));
+      record.setMessage(result.duplicate ? uiText('番劇已在詞庫中，已開啟現有詞條。') : uiText('已保存。'), 'success');
       if (pending.path === 'create') { opening = true; setDestination('/anime/' + result.id); }
       if (pending.path === 'entry' && pending.input.command === 'themes') setShowThemes(false);
       if (pending.path === 'entry' && pending.input.command === 'link-music') setLinkSong(null);
@@ -108,7 +108,7 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
       if (error instanceof ApiError && [400,401,403,404,409,503].includes(error.status)) {
         const cleared = { ...record.value, pending: undefined }; if (await record.persist(cleared)) record.replace(cleared); await refresh();
       }
-      record.setMessage(error instanceof Error ? errorText(error) : uiText('無法保存，請核對後重試。'));
+      record.setMessage(error instanceof Error ? errorText(error) : uiText('無法保存，請核對後重試。'), 'error');
     } finally { record.setBusy(false); if (!opening) setImportProgress(null); }
   }
   const personal = (input: z.infer<typeof SaveMyAnime>) => void run({ path: 'mine', key: crypto.randomUUID(), input });
@@ -120,12 +120,12 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
   function submitMetadata(event: FormEvent) {
     event.preventDefault(); const value = record.value.fields;
     const input = { title: value.title, originalTitle: value.originalTitle, aliases: value.aliases.split(/\n/).map(a => a.trim()).filter(Boolean), airDate: value.airDate, format: value.format, episodes: value.episodes === '' ? null : Number(value.episodes) };
-    if (record.value.mode === 'metadata') { const parsed = AnimeEdit.safeParse({ command: 'metadata', revision: current!.entry.revision, ...input }); if (parsed.success) edit(parsed.data); else record.setMessage(uiText('請確認名稱、日期、集數與別名數量（最多 32 個）。')); } else { const parsed = AnimeCreate.safeParse({ command: 'manual', ...input }); if (parsed.success) create(parsed.data); else record.setMessage(uiText('請確認名稱、日期、集數與別名數量（最多 32 個）。')); }
+    if (record.value.mode === 'metadata') { const parsed = AnimeEdit.safeParse({ command: 'metadata', revision: current!.entry.revision, ...input }); if (parsed.success) edit(parsed.data); else record.setMessage(uiText('請確認名稱、日期、集數與別名數量（最多 32 個）。'), 'error'); } else { const parsed = AnimeCreate.safeParse({ command: 'manual', ...input }); if (parsed.success) create(parsed.data); else record.setMessage(uiText('請確認名稱、日期、集數與別名數量（最多 32 個）。'), 'error'); }
   }
   function submitSong(event: FormEvent) {
     event.preventDefault(); const value = record.value.fields;
     const parsed = AnimeSongInput.safeParse({ title: value.title, artist: value.artist, version: value.version, role: value.role, sequence: Number(value.sequence), note: value.note });
-    if (!parsed.success) { record.setMessage(uiText('請確認歌名、用途與編號。')); return; }
+    if (!parsed.success) { record.setMessage(uiText('請確認歌名、用途與編號。'), 'error'); return; }
     edit({ command: 'song', revision: current!.entry.revision, ...parsed.data });
   }
   const feedback = <><DraftFeedback form={record} placement="inline"/>{record.hasPending && !record.busy && <Notice>上次操作的結果尚未確認。<Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!, true)}>核對／重試原操作</Button></Notice>}</>;

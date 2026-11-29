@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -53,18 +54,18 @@ function ShareEditor({ selection }: { selection: MusicSelection }) {
   </>;
 }
 function SelectionText({ text }: { text: string }) {
-  const [message, setMessage] = useState(''), active = useRef(true);
+  const [, setMessage] = useOperationMessage(), active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   async function copy() {
-    try { await navigator.clipboard.writeText(text); if (active.current) setMessage(uiText("已複製詞條清單。")); }
-    catch { if (active.current) setMessage(uiText("無法自動複製，請選取下方詞條清單手動複製。")); }
+    try { await navigator.clipboard.writeText(text); if (active.current) setMessage(uiText("已複製詞條清單。"), 'success'); }
+    catch { if (active.current) setMessage(uiText("無法自動複製，請選取下方詞條清單手動複製。"), 'error'); }
   }
   return <Surface className="form-section share-text"><Field label="詞條清單"><textarea rows={5} readOnly value={text} /></Field>
-    <Button variant="secondary" onClick={() => void copy()}>複製詞條清單</Button>{message && <Text role="status">{message}</Text>}</Surface>;
+    <Button variant="secondary" onClick={() => void copy()}>複製詞條清單</Button></Surface>;
 }
 function ShareImage({ signature }: { signature: string }) {
   const active = useRef(true), latest = useRef(signature); latest.current = signature;
-  const [attempt, setAttempt] = useState(0), [ready, setReady] = useState<{ signature: string; url: string; file: File }>(), [error, setError] = useState(''), [message, setMessage] = useState(''), [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0), [ready, setReady] = useState<{ signature: string; url: string; file: File }>(), [error, setError] = useState(''), [, setMessage] = useOperationMessage(), [busy, setBusy] = useState(false);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useEffect(() => {
     let live = true, url: string | undefined; const stop=new AbortController(); setReady(undefined); setError(''); setMessage(''); setBusy(false);
@@ -89,17 +90,17 @@ function ShareImage({ signature }: { signature: string }) {
     try {
       // File conversion already completed: preserve the click's native-share activation.
       if (navigator.canShare?.({ files: [image.file] }) && navigator.share) {
-        await navigator.share({ files: [image.file], title: uiText('我的音樂成分') }); if (valid()) setMessage(uiText("已完成圖片分享。"));
-      } else if (valid()) { download(image.url); setMessage(uiText("此瀏覽器不支援圖片分享，已改為下載。")); }
+        await navigator.share({ files: [image.file], title: uiText('我的音樂成分') }); if (valid()) setMessage(uiText("已完成圖片分享。"), 'success');
+      } else if (valid()) { download(image.url); setMessage(uiText("此瀏覽器不支援圖片分享，已改為下載。"), 'success'); }
     } catch (failure) {
       if (!valid()) return;
-      if (failure instanceof Error && failure.name === 'AbortError') setMessage(uiText("已取消分享。"));
-      else { download(image.url); setMessage(uiText("圖片分享失敗，已改為下載。")); }
+      if (failure instanceof Error && failure.name === 'AbortError') setMessage(uiText("已取消分享。"), 'success');
+      else { download(image.url); setMessage(uiText("圖片分享失敗，已改為下載。"), 'success'); }
     } finally { if (valid()) setBusy(false); }
   }
   return <section aria-label="分享圖片" className="music-share-preview">
     {signature && (error ? <div role="alert"><Text>{error}</Text><Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>重新產生圖片</Button></div>
       : image ? <><img src={image.url} onError={() => setError(uiText("圖片無法顯示，請重新產生；仍可複製詞條清單。"))} alt="音樂成分分享圖片；完整詞條可見下方清單" /><div className="page-actions"><a className="text-link" href={image.url} download={filename}><Download size={16}/>下載圖片</a><Button variant="secondary" loading={busy} onClick={() => void share()}>分享圖片</Button></div></> : <Notice>正在產生圖片…</Notice>)}
-    {message && <Text role="status">{message}</Text>}
+
   </section>;
 }

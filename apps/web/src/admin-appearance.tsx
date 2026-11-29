@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect,useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -27,7 +28,7 @@ function WallpaperPreview({url,name}:{url:string;name:string}){const [failed,set
 export function AdminAppearancePage(){return <><PageIntro title="網站外觀"/><Link className="back" to="/admin">管理後台</Link><AdminGate>{(viewer,access)=><Manager key={viewer.scope+':'+access.scope} viewer={viewer} access={access}/>}</AdminGate></>;}
 function Manager({viewer,access}:{viewer:Viewer;access:Access}){
   const client=useQueryClient(),storageKey='qgroup:rebuild:admin-appearance:v1:'+viewer.scope+':'+access.scope;
-  const [confirmed,setConfirmed]=useState(false),[message,setMessage]=useState('');
+  const [confirmed,setConfirmed]=useState(false),[message,setMessage]=useOperationMessage();
   const catalog=useQuery({queryKey:['private',viewer.scope,'admin-appearance',access.scope],queryFn:({signal})=>adminReadHttp(viewer).requestContract('GET /api/v2/admin/appearance',{signal}),refetchOnMount:'always',refetchOnWindowFocus:'always'});
   function isDirty(draft:Draft){
     const value=draft.value;
@@ -53,13 +54,13 @@ function Manager({viewer,access}:{viewer:Viewer;access:Access}){
       if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>2*1024*1024)throw Error('只支援 PNG、JPG、WebP，單張最多 2 MiB。');
       const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
       if(active.current){const next={...draft,value:{...draft.value,data:btoa(binary),mime:file.type as Value['mime']},dirty:true};setDraft(next);setConfirmed(false);await persist(next);}
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法讀取圖片"));}finally{if(active.current)setBusy(false);}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法讀取圖片"), 'error');}finally{if(active.current)setBusy(false);}
   }
   async function rebase(){
     if(locked||!start())return;
     try{const fresh=await catalog.refetch();if(fresh.error)throw fresh.error;if(!active.current||!fresh.data)return;
       const next={...draft,value:{...draft.value,revision:fresh.data.revision}};if(!await persist(next))return;setDraft(next);setConfirmed(false);setMessage(uiText("已讀取最新設定，原輸入保留；請重新確認。"));
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法讀取設定"));}finally{if(active.current)setBusy(false);}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法讀取設定"), 'error');}finally{if(active.current)setBusy(false);}
   }
   async function send(){
     if(busy||unavailable||!draft.pending&&(!confirmed||stale||!catalog.data||catalog.error))return;
@@ -69,11 +70,11 @@ function Manager({viewer,access}:{viewer:Viewer;access:Access}){
     try{
       await adminHttp(viewer,access).requestContract('POST /api/v2/admin/appearance',{body:operation.input,requestId:operation.key,requestScope:viewer.scope});accepted=true;
       if(!active.current)return;const clean=blank();if(!await persist(clean,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))return;
-      setDraft(clean);setConfirmed(false);setMessage(uiText("外觀設定已保存。"));void catalog.refetch();void client.invalidateQueries({queryKey:['appearance']});
+      setDraft(clean);setConfirmed(false);setMessage(uiText("外觀設定已保存。"), 'success');void catalog.refetch();void client.invalidateQueries({queryKey:['appearance']});
       try{const channel=new BroadcastChannel('qgroup:appearance');channel.postMessage('refresh');channel.close();}catch{/* Focus refetch remains available. */}
     }catch(error){if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error));void catalog.refetch();if([401,403].includes(error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});}
-      else setMessage(uiText("尚未確認外觀設定操作結果，請確認原操作結果。"));
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');void catalog.refetch();if([401,403].includes(error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});}
+      else setMessage(uiText("尚未確認外觀設定操作結果，請確認原操作結果。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   const value=draft.value,item=catalog.data?.items.find(x=>x.id===value.id),labels={upload:uiText("上傳壁紙"),config:uiText("設定輪播間隔"),site:uiText("修改網站名稱"),toggle:value.enabled?uiText('啟用壁紙'):uiText('停用壁紙'),move:value.direction===-1?uiText('上移壁紙'):uiText('下移壁紙'),delete:uiText("刪除壁紙")};

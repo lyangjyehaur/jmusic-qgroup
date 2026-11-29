@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { displayError, errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -54,7 +55,7 @@ function Editor({ id, initial, viewer, access }: { id: string; initial: Profile 
   const client = useQueryClient(); const path = '/admin/music/' + id;
   const storageKey = 'qgroup:rebuild:admin-music:v1:' + viewer.scope + ':' + access.scope + ':' + id;
   const [current, setCurrent] = useState(initial), [preview, setPreview] = useState<z.infer<typeof AdminMusicLinkPreview> | null>(null);
-  const [confirmed, setConfirmed] = useState(false), [message, setMessage] = useState('');
+  const [confirmed, setConfirmed] = useState(false), [message, setMessage] = useOperationMessage();
   const [pinDirty, setPinDirty] = useState(!initial || /^[0-9]{4,12}$/.test(initial.legacyKey)), [pinBusy,setPinBusy] = useState(pinDirty);
   const [pinPending,setPinPending] = useState(false);
   const fallback = () => ({ target: current?.owner?.id ?? '', reason: '' });
@@ -71,7 +72,7 @@ function Editor({ id, initial, viewer, access }: { id: string; initial: Profile 
       if(!await persist(draft)||!active.current)return;
       const result = await adminHttp(viewer, access).requestContract('POST /api/v2/admin/music/:id/link-preview', { params: { id }, body: { targetUserId: draft.target.trim() || null } });
       if(active.current){setCurrent(result.profile);setPreview(result);}
-    }catch(error){if(active.current){setMessage(error instanceof Error ? errorText(error) : uiText("無法取得預覽"));failed(error);}}finally{if(active.current)setBusy(false);}
+    }catch(error){if(active.current){setMessage(error instanceof Error ? errorText(error) : uiText("無法取得預覽"), 'error');failed(error);}}finally{if(active.current)setBusy(false);}
   }
   async function save() {
     if (busy || pinDirty || unavailable) return;
@@ -90,8 +91,8 @@ function Editor({ id, initial, viewer, access }: { id: string; initial: Profile 
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'admin-music'] });void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'admin-music-history'] });
       void client.invalidateQueries({ queryKey: ['session'] });void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music'] });announceAccountChange();setMessage(latest ? uiText("關聯操作已完成，請核對目前成分與帳號。") : uiText("原關聯操作已完成；成分目前不存在或已刪除。"));
     }catch(error){if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setPreview(null);setConfirmed(false);setMessage(errorText(error));}
-      else setMessage(uiText("尚未確認關聯結果。原操作已保留，請按「確認關聯結果」安全重試。"));failed(error);
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setPreview(null);setConfirmed(false);setMessage(errorText(error), 'error');}
+      else setMessage(uiText("尚未確認關聯結果。原操作已保留，請按「確認關聯結果」安全重試。"), 'error');failed(error);
     }finally{if(active.current)setBusy(false);}
   }
   function edit(patch: Partial<z.infer<typeof Draft>>) { if(!current||locked||pinDirty)return;record.change({ ...draft, ...patch });setPreview(null);setConfirmed(false); }

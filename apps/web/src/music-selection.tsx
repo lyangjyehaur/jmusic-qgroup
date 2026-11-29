@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
@@ -25,13 +26,12 @@ type DraftValue = z.infer<typeof Draft>;
 function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initial: MusicProfile; entries: CatalogEntry[] }) {
   const http=createWebHttpClient({context:()=>({scope:viewer.scope,csrf:viewer.csrf})});
   const storageKey = 'qgroup:rebuild:music:v1:' + viewer.scope;
-  const [saved,setSaved]=useState(initial),[message,setMessage]=useState('');
+  const [saved,setSaved]=useState(initial),[message,setMessage]=useOperationMessage();
   const [conflict,setConflict]=useState(false),[reviewed,setReviewed]=useState(false);
   const [operation,setOperation]=useState<'save'|'read'|null>(null);
   const [levelEntryId,setLevelEntryId]=useState<string|null>(null);
   const location=useLocation();
   useEffect(()=>setLevelEntryId(null),[location.key]);
-  useEffect(()=>{if(message!==uiText('已保存。'))return;const timer=setTimeout(()=>setMessage(''),4000);return()=>clearTimeout(timer);},[message]);
   const fallback=(profile:MusicProfile):DraftValue=>({profileId:profile?.id??null,musicEpoch:viewer.musicEpoch,revision:profile?.revision??0,selections:profile?.selections??[]});
   const record=useDurableRecord<DraftValue>({key:storageKey,scope:viewer.scope,seed:()=>fallback(saved),parse:raw=>{
     const value=Draft.parse(JSON.parse(raw)),baseline=fallback(initial);
@@ -72,7 +72,7 @@ function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initi
   async function save(){
     if(unavailable||sending||needsRebase)return;
     const parsed=SaveProfile.safeParse({profileId:draft.profileId,musicEpoch:draft.musicEpoch,revision:draft.revision,selections:draft.selections});
-    if(!parsed.success){setMessage(uiText("請至少選擇一個詞條，再保存。"));return;}
+    if(!parsed.success){setMessage(uiText("請至少選擇一個詞條，再保存。"), 'error');return;}
     const pending={...draft,requestKey:draft.requestKey??crypto.randomUUID()};
     if(!begin())return;setOperation('save');if(!await persist(pending)||!mounted.current){if(mounted.current){setSending(false);setOperation(null);}return;}setDraft(pending);setMessage('');let accepted=false;
     try{
@@ -83,11 +83,11 @@ function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initi
       setSaved(latest);setDraft(next);setConflict(false);setReviewed(false);queryClient.setQueryData(['private',viewer.scope,'music',draft.musicEpoch],latest);
       for(const key of ['music-catalog','music-trend'])void queryClient.invalidateQueries({queryKey:[key]});
       for(const key of ['music-trend-members','music-entries','music-entry-members','member-music','profile-card-comparison','music-matches','music-circles','music-comparison','music-share'])void queryClient.invalidateQueries({queryKey:['private',viewer.scope,key]});
-      announceAccountChange();setMessage(latest.revision===result.revision?uiText("已保存。"):uiText("原操作已保存，成分已再次變更；請核對目前選擇。"));
+      announceAccountChange();setMessage(latest.revision===result.revision?uiText("已保存。"):uiText("原操作已保存，成分已再次變更；請核對目前選擇。"), latest.revision===result.revision ? 'success' : 'info');
     }catch(error){
       if(!mounted.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,requestKey:undefined};if(await persist(next))setDraft(next);if(error.code==='REVISION_CONFLICT'){setConflict(true);setMessage('');}else setMessage(errorText(error));}
-      else setMessage(uiText("尚未確認保存結果。操作編號已保留，請按「確認保存結果」安全重試。"));
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,requestKey:undefined};if(await persist(next))setDraft(next);if(error.code==='REVISION_CONFLICT'){setConflict(true);setMessage('');}else setMessage(errorText(error), 'error');}
+      else setMessage(uiText("尚未確認保存結果。操作編號已保留，請按「確認保存結果」安全重試。"), 'error');
     }finally{if(mounted.current){setSending(false);setOperation(null);}}
   }
   async function rebase(){
@@ -98,7 +98,7 @@ function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initi
       if(session.musicEpoch!==draft.musicEpoch||draft.profileId!==null&&(latest?.id??null)!==draft.profileId)throw Error('目前成分已改變，請保全原稿後重新開啟目前成分。');
       const next={...draft,profileId:latest?.id??null,revision:latest?.revision??0};if(!await persist(next,false,uiText('無法保存最新版本資訊，尚未更新草稿；請重試讀取。')))return;
       queryClient.setQueryData(['private',viewer.scope,'music',session.musicEpoch],latest);setSaved(latest);setDraft(next);setConflict(false);setReviewed(true);setMessage(uiText("已讀取最新版本，你的勾選已保留。"));
-    }catch(error){if(mounted.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗，請重試讀取最新版本。"));}finally{if(mounted.current){setSending(false);setOperation(null);}}
+    }catch(error){if(mounted.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗，請重試讀取最新版本。"), 'error');}finally{if(mounted.current){setSending(false);setOperation(null);}}
   }
   function level(entryId:string,value:number){if(!locked)edit({...draft,selections:draft.selections.map(s=>s.entryId===entryId?{...s,level:value}:s)});}
   function remove(entryId:string){if(!locked){edit({...draft,selections:draft.selections.filter(s=>s.entryId!==entryId)});if(levelEntryId===entryId)setLevelEntryId(null);}}
@@ -145,6 +145,5 @@ export function MusicWorkspaceFeedback() {
   return <FeedbackLayer>
     <DraftLeaveConfirmation form={selection.record}/>
     {!musicSaveDockVisible(selection)&&<DraftFeedback form={selection.record} navigation={false} showProgress={false}/>}
-    {!musicSaveDockVisible(selection)&&selection.message && <p className="music-save-result" role="status">{selection.message}</p>}
   </FeedbackLayer>;
 }

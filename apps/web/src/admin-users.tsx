@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { displayError, errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -42,7 +43,7 @@ const Draft = z.object({ note: z.string(), manualQQ: z.string(), revision: z.num
 function UserEditor({ viewer, access, initial }: { viewer: Viewer; access: Access; initial: User }) {
   const client = useQueryClient();
   const storageKey = 'qgroup:rebuild:admin-user:v1:' + viewer.scope + ':' + access.scope + ':' + initial.id;
-  const [user,setUser]=useState(initial),[confirmed,setConfirmed]=useState(false),[message,setMessage]=useState('');
+  const [user,setUser]=useState(initial),[confirmed,setConfirmed]=useState(false),[,setMessage]=useOperationMessage();
   const record=useDurableRecord<z.infer<typeof Draft>>({key:storageKey,scope:viewer.scope,
     seed:()=>({note:user.note,manualQQ:user.manualQQ,revision:user.metadataRevision}),parse:raw=>{const value=Draft.parse(JSON.parse(raw));return !value.pending&&value.note===user.note&&value.manualQQ===user.manualQQ?{...value,revision:user.metadataRevision}:value;},
     dirty:value=>value.note!==user.note||value.manualQQ!==user.manualQQ,pending:value=>!!value.pending});
@@ -72,8 +73,8 @@ function UserEditor({ viewer, access, initial }: { viewer: Viewer; access: Acces
       setMessage(operation.kind==='role'?uiText("管理權限已保存，請核對目前狀態。"):uiText("備註已保存，請核對目前資料。"));
     }catch(error){
       if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error));}
-      else setMessage(uiText("尚未確認修改結果。原操作已保留，請按「確認修改結果」安全重試。"));
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');}
+      else setMessage(uiText("尚未確認修改結果。原操作已保留，請按「確認修改結果」安全重試。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   async function rebase(){
@@ -81,13 +82,13 @@ function UserEditor({ viewer, access, initial }: { viewer: Viewer; access: Acces
     try{
       const latest=await adminReadHttp(viewer).requestContract('GET /api/v2/admin/users/:id',{params:{id:initial.id}}),next={...draft,revision:latest.metadataRevision};
       if(!active.current||!await persist(next))return;setUser(latest);setDraft(next);setConfirmed(false);setMessage(uiText("已取得目前資料，你的備註輸入仍保留；請核對後再保存。"));
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"));}finally{if(active.current)setBusy(false);}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   return <>
     <Surface className="detail auth-panel"><Heading level={2}>{user.nickname || uiText('未設定稱呼')}</Heading><Text>帳號 ID：{user.id}</Text><Text>建立時間：{user.createdAt}</Text><Text role="status">管理權限：{user.isAdmin ? '管理員' : '一般會員'} · 版本 {user.revision}</Text>{user.identities.map((identity, index) => <Text key={index}>{identity.provider}：{identity.displayName} · {identity.unionidBound ? uiText('已取得 UnionID') : '缺少 UnionID'}</Text>)}
     <Checkbox className="consent" disabled={locked || access.currentUserId === user.id} checked={confirmed} onChange={event => setConfirmed(event.target.checked)} label={<><span>確認{user.isAdmin ? '撤銷' : '授予'}此帳號的管理權</span></>} />{access.currentUserId === user.id && <Text>不能撤銷目前登入帳號的管理權，請由其他管理員操作。</Text>}<Button disabled={!confirmed || locked} loading={busy} onClick={() => void save('role')}>{user.isAdmin ? '撤銷管理權' : '授予管理權'}</Button></Surface>
     <Surface className="detail auth-panel"><Heading level={2}>內部備註與人工 QQ</Heading><Text>僅供後台核對；人工 QQ 未經認證，不能用於登入或成分認領。</Text><form className="form-layout" onSubmit={event => { event.preventDefault(); void save('metadata'); }}><Field className="account-field" label={<>人工 QQ</>}><input value={draft.manualQQ} disabled={locked} onChange={event => record.change({ ...draft, manualQQ: event.target.value })} inputMode="numeric" /></Field><Field className="form-span-full" label="內部備註"><textarea id="admin-user-note" value={draft.note} disabled={locked} onChange={event => record.change({ ...draft, note: event.target.value })} rows={5} /></Field><Text>備註最多 1000 字；QQ 可留空，或填 5–12 位數字。</Text><div className="form-actions"><Button type="submit" loading={busy} disabled={locked || !dirty || !SaveAdminMetadata.safeParse({ note: draft.note, manualQQ: draft.manualQQ, revision: draft.revision, confirm: true }).success}>保存備註</Button></div></form></Surface>
-    {message && <Notice>{message}</Notice>}{draft.pending ? <Button disabled={busy || unavailable} onClick={() => void save(draft.pending!.kind)}>確認修改結果</Button> : <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前資料，保留輸入</Button>}
+    {draft.pending ? <Button disabled={busy || unavailable} onClick={() => void save(draft.pending!.kind)}>確認修改結果</Button> : <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前資料，保留輸入</Button>}
     <DraftFeedback form={record}/>
     <Surface className="detail auth-panel"><Heading level={2}>管理角色歷史</Heading>{history.isPending ? <Notice>正在讀取歷史…</Notice> : history.error ? <Failure error={history.error} retry={() => void history.refetch()} /> : history.data.pages[0]!.history.length ? <ol>{history.data.pages.flatMap(page => page.history).map(row => <li key={row.id}>{row.createdAt} · {row.actor} · {row.before ? '管理員' : '一般會員'} → {row.after ? '管理員' : '一般會員'} · 版本 {row.revision}</li>)}</ol> : <Text>尚無角色變更紀錄。</Text>}{history.hasNextPage && <Button variant="secondary" loading={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>較早角色紀錄</Button>}</Surface>
   </>;

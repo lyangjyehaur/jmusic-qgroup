@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState, type SetStateAction } from 'react';
 import { useBlocker, type BlockerFunction } from 'react-router-dom';
@@ -16,7 +17,7 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
     optionsRef = useRef(options), unavailableRef = useRef(true), busyRef = useRef(false);
   optionsRef.current = options;
   const [loading, setLoading] = useState(true), [saving, setSaving] = useState(0), [busy, rawSetBusy] = useState(false),
-    [readError, setReadError] = useState(''), [damagedRaw,setDamagedRaw]=useState<string|null>(null), [storageError, setStorageError] = useState(''), [message, setMessage] = useState(''),
+    [readError, setReadError] = useState(''), [damagedRaw,setDamagedRaw]=useState<string|null>(null), [storageError, setStorageError] = useState(''), [message, setMessage] = useOperationMessage(),
     [needsRestore, setNeedsRestore] = useState(false), [conflict, setConflict] = useState(false), [expired, setExpired] = useState(false),
     [versions, setVersions] = useState<DraftVersion[]>([]), [epoch, setEpoch] = useState(0);
   const unavailable = loading || needsRestore || !!readError;
@@ -98,7 +99,7 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
   async function restoreVersion(id: string) {
     if (busyRef.current || loading || readError) return;
     const version = versions.find(row => row.id === id); if (!version) return;
-    let next: T; try { next = optionsRef.current.parse(version.raw); } catch { setMessage(uiText("這份原稿格式無法讀取，請下載保全檔。")); return; }
+    let next: T; try { next = optionsRef.current.parse(version.raw); } catch { setMessage(uiText("這份原稿格式無法讀取，請下載保全檔。"), 'error'); return; }
     setBusy(true);
     try { if (await persist(next, true)) { replace(next); setNeedsRestore(false); setEpoch(n => n + 1); setMessage(uiText("已載入保全版本；請核對原操作與最新資料。")); await loadVersions(); } }
     finally { if (active.current) setBusy(false); }

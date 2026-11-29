@@ -1,5 +1,6 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Text } from 'yahha-ui';
@@ -18,7 +19,7 @@ import { GitCompareArrows, Search } from 'lucide-react';
 import { Avatar, Field } from './kimi-ui';
 import { KimiPeopleFrame } from './kimi-page-frames';
 import { useDiscoveryDetails } from './discovery-details';
-import { FeedbackLayer } from './feedback-layer';
+
 import { useMusicWorkspace } from './music-selection';
 import { categoryLabel } from './music-category';
 import { ComparedPicks } from './music-match-view';
@@ -64,10 +65,9 @@ export function PersonMusic() {
 }
 function Person({ viewer, id }: { viewer: Member; id: string }) {
   const location = useLocation();
-  const [copyMessage,setCopyMessage]=useState('');
+  const [,setCopyMessage]=useOperationMessage();
   const workspace=useMusicWorkspace();
   const catalog=new Map(workspace.state==='ready'?workspace.selection.entries.map(entry=>[entry.id,entry]):[]);
-  useEffect(()=>{if(!copyMessage)return;const timer=setTimeout(()=>setCopyMessage(''),4000);return()=>clearTimeout(timer);},[copyMessage]);
   const profile = useQuery({ queryKey: ['private', viewer.scope, 'member-music', viewer.musicEpoch, id],
     queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/profiles/:id', { signal, params: { id } }), refetchOnMount: 'always' });
   const fresh=profile.isFetchedAfterMount&&!profile.error?profile.data:undefined;
@@ -79,5 +79,5 @@ function Person({ viewer, id }: { viewer: Member; id: string }) {
   return <section className="person-profile"><section className="profile-summary"><div className="profile-avatar-line"><Avatar user={{name:profile.data.name,avatar:profile.data.name.slice(0,1),avatarUrl:profile.data.avatarUrl,color:"var(--moss)"}} size="xl"/><div><strong className="profile-person-name">{profile.data.name}</strong></div>{comparison.data&&<strong>{comparison.data.stats.matchPercent}%<small>匹配度</small></strong>}</div>
     {profile.data.note&&<blockquote className="match-note">留言：{profile.data.note}</blockquote>}
     <dl className="inline-definitions"><div><dt>稱呼</dt><dd className="copy-value">{profile.data.name}<CopyMusicValue key={profile.data.name} value={profile.data.name} label="名稱" compact/></dd></div>{profile.data.gender&&<div><dt>性別</dt><dd>{({female:uiText('女'),male:uiText('男')} as Record<string,string>)[profile.data.gender]??profile.data.gender}</dd></div>}<div><dt>QQ</dt><dd><ContactValue key={profile.data.contactQQ} number={profile.data.contactQQ} source={profile.data.contactSource} compact/></dd></div></dl></section>
-    <section className="profile-common">{comparison.isPending?<Notice>正在讀取共同喜好…</Notice>:comparison.error?<Failure error={comparison.error} retry={()=>void comparison.refetch()}/>:<ComparedPicks title="共同喜好" picks={comparison.data.shared} shared/>}<Disclosure className="profile-all-picks"  title={<>音樂成分・{profile.data.selections.length} 項</>}>{profile.data.selections.length?<ul>{profile.data.selections.map(selection=><li key={selection.entryId}><span><Link to={musicEntryPath(selection.entryId,new URLSearchParams({from:location.pathname+location.search}).toString())}>{selection.name}</Link>{' · '+level(selection.level)}</span>{catalog.has(selection.entryId)&&<span className="profile-pick-meta">{selection.kind==='sub'&&<span>{categoryLabel(catalog.get(selection.entryId)!.category)}</span>}<span>{catalog.get(selection.entryId)!.count} 人</span></span>}<CopyMusicValue value={selection.name} label="詞條" compact onMessage={setCopyMessage}/></li>)}</ul>:<Text>尚未選擇詞條。</Text>}</Disclosure></section>{copyMessage&&<FeedbackLayer><p className="music-save-result" role="status">{copyMessage}</p></FeedbackLayer>}</section>;
+    <section className="profile-common">{comparison.isPending?<Notice>正在讀取共同喜好…</Notice>:comparison.error?<Failure error={comparison.error} retry={()=>void comparison.refetch()}/>:<ComparedPicks title="共同喜好" picks={comparison.data.shared} shared/>}<Disclosure className="profile-all-picks"  title={<>音樂成分・{profile.data.selections.length} 項</>}>{profile.data.selections.length?<ul>{profile.data.selections.map(selection=><li key={selection.entryId}><span><Link to={musicEntryPath(selection.entryId,new URLSearchParams({from:location.pathname+location.search}).toString())}>{selection.name}</Link>{' · '+level(selection.level)}</span>{catalog.has(selection.entryId)&&<span className="profile-pick-meta">{selection.kind==='sub'&&<span>{categoryLabel(catalog.get(selection.entryId)!.category)}</span>}<span>{catalog.get(selection.entryId)!.count} 人</span></span>}<CopyMusicValue value={selection.name} label="詞條" compact onMessage={setCopyMessage}/></li>)}</ul>:<Text>尚未選擇詞條。</Text>}</Disclosure></section></section>;
 }

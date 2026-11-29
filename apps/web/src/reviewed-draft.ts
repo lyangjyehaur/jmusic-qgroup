@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
@@ -37,7 +38,7 @@ export function useReviewedDraft<T, S, F>(options: {
   const [draft, setDraft] = useState<Draft>(() => ({ value: options.blank(options.initial), dirty: false })),
     [data, setData] = useState(options.initial), [loading, setLoading] = useState(true),
     [needsRestore, setNeedsRestore] = useState(false), [readError, setReadError] = useState(''),
-    [storageError, setStorageError] = useState(''), [message, setMessage] = useState(''),
+    [storageError, setStorageError] = useState(''), [message, setMessage] = useOperationMessage(),
     [busy, setBusy] = useState(false), [saving, setSaving] = useState(0), [epoch, setEpoch] = useState(0),
     [conflict, setConflict] = useState(false), [expired, setExpired] = useState(false), [versions, setVersions] = useState<DraftVersion[]>([]);
   const baseline = useRef(draft.value), currentData = useRef(data);
@@ -128,7 +129,7 @@ export function useReviewedDraft<T, S, F>(options: {
       baseline.current = freshBaseline;
       setData(fresh); setDraft(next); setEpoch(n => n + 1);
       setMessage(uiText("已讀取最新版，原輸入保留；請重新預覽核對。")); options.afterRefresh?.(fresh);
-    } catch (e) { if (active.current) setMessage(e instanceof Error ? errorText(e) : uiText("讀取失敗")); }
+    } catch (e) { if (active.current) setMessage(e instanceof Error ? errorText(e) : uiText("讀取失敗"), 'error'); }
     finally { if (active.current) setBusy(false); }
   }
   async function submit(input?: S) {
@@ -141,7 +142,7 @@ export function useReviewedDraft<T, S, F>(options: {
     try {
       if (!draft.pending && options.beforeSubmit) {
         try { await options.beforeSubmit(); }
-        catch (error) { if (active.current) setMessage(error instanceof Error ? errorText(error) : uiText("尚未送出，請先核對原紀錄。")); return false; }
+        catch (error) { if (active.current) setMessage(error instanceof Error ? errorText(error) : uiText("尚未送出，請先核對原紀錄。"), 'error'); return false; }
       }
       // Archive the editable record atomically before compacting the pending payload.
       // This retains dormant inputs without duplicating active image bytes in pending.
@@ -153,15 +154,15 @@ export function useReviewedDraft<T, S, F>(options: {
       if (!active.current) return false;
       const cleared = { value: options.blank(fresh), dirty: false };
       if (!await persist(cleared, false, uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。"))) throw Error('storage');
-      baseline.current = cleared.value; setDraft(cleared); setData(fresh); setEpoch(n => n + 1); setMessage(uiText("已保存。"));
+      baseline.current = cleared.value; setDraft(cleared); setData(fresh); setEpoch(n => n + 1); setMessage(uiText("已保存。"), 'success');
       options.after?.(fresh, result); return true;
     } catch (e) {
       if (!active.current) return false;
       if (!accepted && e instanceof ApiError && e.status < 500 && e.status !== 429) {
         const fresh = { ...next, pending: undefined };
         if (await persist(fresh, false, uiText("無法保存拒絕結果；原操作仍保留，請重新核對。"))) setDraft(fresh);
-        setEpoch(n => n + 1); setMessage(errorText(e));
-      } else setMessage(uiText("尚未確認操作結果。原操作已保留，請確認原操作結果。"));
+        setEpoch(n => n + 1); setMessage(errorText(e), 'error');
+      } else setMessage(uiText("尚未確認操作結果。原操作已保留，請確認原操作結果。"), 'error');
       return false;
     } finally { submitting.current = false; if (active.current) setBusy(false); }
   }
@@ -189,7 +190,7 @@ export function useReviewedDraft<T, S, F>(options: {
     if (busy || loading || readError) return;
     const version = versions.find(row => row.id === id); if (!version) return;
     let next: Draft;
-    try { next = parse(version.raw); next = { ...next, baseline: next.baseline ?? baseline.current, dirty: !sameValue(next.value, next.baseline ?? baseline.current) }; } catch { setMessage(uiText("這份原稿格式無法讀取，請下載保全檔。")); return; }
+    try { next = parse(version.raw); next = { ...next, baseline: next.baseline ?? baseline.current, dirty: !sameValue(next.value, next.baseline ?? baseline.current) }; } catch { setMessage(uiText("這份原稿格式無法讀取，請下載保全檔。"), 'error'); return; }
     setBusy(true);
     try {
       if (!await persist(next, true)) return;

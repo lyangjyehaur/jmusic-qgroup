@@ -252,7 +252,7 @@ function EntryEditor({
             try {
               void form.submit(inputFor(value));
             } catch {
-              form.setMessage(uiText("請填寫詞條名稱、類型與分類，並重新核對。"));
+              form.setMessage(uiText("請填寫詞條名稱、類型與分類，並重新核對。"), 'error');
             }
           }
         }}

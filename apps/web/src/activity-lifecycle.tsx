@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
@@ -49,7 +50,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
   const parsedPreset=ActivityLifecycleAction.safeParse(search.get('preset')),preset=parsedPreset.success?parsedPreset.data:undefined;
   const follow=search.get('next')==='settlement'&&preset==='finish';
   const client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:lifecycle:v1:'+viewer.scope+':'+initial.id;
-  const [data,setData]=useState(initial),[message,setMessage]=useState(''),[confirm,setConfirm]=useState(false),[completedAction,setCompletedAction]=useState<Action|null>(null);
+  const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[completedAction,setCompletedAction]=useState<Action|null>(null);
   const seed=():DraftValue=>({...empty(data),...(preset?{action:preset,preset,...(follow?{finishThenSettle:true}:{})}:{})});
   // The stored preset is a baseline, not user input. A different route may only
   // replace a clean placeholder; edited or uncertain operations remain intact.
@@ -71,7 +72,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
   },[continuing,settlement.data,settlement.isFetching,busy,record.saving,record.unavailable,record.blocker.state,navigate,data.id]);
   useEffect(()=>{
     if(completedAction&&!busy&&!record.saving&&!record.dirty&&!record.unavailable&&record.blocker.state==='unblocked')
-      void navigate('/activities/'+encodeURIComponent(data.id),{replace:true,state:{activityNotice:completedAction==='cancel'?uiText('活動已取消。'):completedAction==='pause'?uiText('已暫停報名。'):completedAction==='resume'?uiText('已恢復報名。'):labels[completedAction]+uiText('已完成。')}});
+      void navigate('/activities/'+encodeURIComponent(data.id),{replace:true});
   },[completedAction,busy,record.saving,record.dirty,record.unavailable,record.blocker.state,navigate,data.id]);
   const locked=record.locked,stale=draft.revision!==data.revision;
   const choice=data.actions.find(item=>item.action===draft.action),available=!!choice&&!choice.blockedReason&&!data.removed;
@@ -82,27 +83,27 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
   async function rebase(){
     if(locked||!record.begin())return;
     try{const fresh=await latest();if(!active.current)return;const next={...draft,revision:fresh.revision};if(!await persist(next))return;update(fresh);setDraft(next);setConfirm(false);setMessage(uiText("已取得最新狀態；操作與原因仍保留，請重新核對後確認。"));}
-    catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"));}finally{if(active.current)setBusy(false);}
+    catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   async function submit(){
     if(busy||record.unavailable)return;let operation=draft.pending;
     if(!operation){
       if((!direct&&!confirm)||!available||stale)return;
       const parsed=ChangeActivityLifecycle.safeParse({revision:draft.revision,action:draft.action,reason:draft.reason,confirm:true});
-      if(!parsed.success){setMessage(uiText("請選擇操作，原因最多 200 字。"));return;}
-      if(choice?.requiresReason&&!parsed.data.reason){setMessage(uiText("此操作必須填寫原因。"));return;}
+      if(!parsed.success){setMessage(uiText("請選擇操作，原因最多 200 字。"), 'error');return;}
+      if(choice?.requiresReason&&!parsed.data.reason){setMessage(uiText("此操作必須填寫原因。"), 'error');return;}
       operation={key:crypto.randomUUID(),input:parsed.data};
     }
     const pending={...draft,pending:operation};if(!record.begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}setDraft(pending);setMessage('');let accepted=false;
     try{
       const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/lifecycle', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
-      const fresh=await latest();if(!active.current)return;const next={...empty(fresh),...(finishThenSettle&&operation.input.action==='finish'?{continueToSettlement:true}:{})};if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);update(fresh);setConfirm(false);setMessage(result.removed?uiText("活動已移除。"):uiText("活動狀態已保存。"));
+      const fresh=await latest();if(!active.current)return;const next={...empty(fresh),...(finishThenSettle&&operation.input.action==='finish'?{continueToSettlement:true}:{})};if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);update(fresh);setConfirm(false);setMessage(result.removed?uiText("活動已移除。"):direct&&!next.continueToSettlement?(operation.input.action==='cancel'?uiText('活動已取消。'):operation.input.action==='pause'?uiText('已暫停報名。'):operation.input.action==='resume'?uiText('已恢復報名。'):labels[operation.input.action]+uiText('已完成。')):uiText("活動狀態已保存。"), 'success');
       void client.invalidateQueries({queryKey:['activities']});for(const key of ['activity','activity-roster','activity-registration','activity-arrangements','activity-conditions','settlement'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
       if(direct&&!next.continueToSettlement)setCompletedAction(operation.input.action);
     }catch(error){
       if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setMessage(errorText(error));}
-      else setMessage(uiText("尚未確認操作結果。原操作已保留，請按「確認狀態操作結果」安全重試。"));
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setMessage(errorText(error), 'error');}
+      else setMessage(uiText("尚未確認操作結果。原操作已保留，請按「確認狀態操作結果」安全重試。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   const reasonField=<Field label={<>原因{choice?.requiresReason?'（必填）':'（選填）'}</>}><textarea id="lifecycle-reason" rows={3} maxLength={200} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>;

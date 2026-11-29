@@ -431,7 +431,6 @@
 .kimi .poll-detail-header .page-heading { flex: 1; }
 .kimi .poll-detail-header .page-actions { justify-content: flex-end; flex-wrap: wrap; }
 .kimi .poll-detail-header .page-heading h1 { font-size: 26px; line-height: 1.4; }
-.kimi .poll-share-status { position: absolute; right: 0; top: 100%; z-index: 2; padding: 8px 12px; border: 1px solid var(--line); background: var(--paper); font-size: 12px; }
 .kimi .poll-detail-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; }
 .kimi .poll-detail-status > span:last-child { color: var(--muted); font-size: 12px; }
 .kimi .poll-summary-panel { padding: 20px 0; border-block: 1px solid var(--line); }
