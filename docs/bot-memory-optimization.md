@@ -1,6 +1,6 @@
 # Bot 記憶體優化
 
-發布範圍：`bot`。實作來源為 `0a81e69669da573eea4f9a14164cd4cb4ae1f3f3`，目前只完成本機驗證，尚未部署。web、schema、outbox、共用設定與網址契約沒有改動。
+發布範圍：`bot`。實作來源為 `0a81e69669da573eea4f9a14164cd4cb4ae1f3f3`，已於台北時間 2026-11-30 01:48 完成 server2 單邊發布；web、schema、outbox、共用設定與網址契約沒有改動。實際映像與保全結果見[發布紀錄](releases/2026-11-30-bot-memory.md)。
 
 ## 實作
 
@@ -43,4 +43,6 @@ RSS 包含相同的本機模擬平台與測試載入成本，不是 server2 的�
 
 與實際線上 web 映像 `sha256:1aedebbfc0e101f7ca95ddf771778e36cd1b31813a0314593748efdf93e3d4c0` 的 `api/start.mjs`、`api/database.mjs`、`bot/outbox.mjs`、`bot/public.mjs` 和 `bot/maintenance-task.mjs` 逐位元組一致，核對了不變的 API／schema／通知／公開查詢依賴。Linux amd64 在本機模擬執行，不把其 RSS 混入前述 macOS 量測。
 
-正式發布仍須按[發布規則](deployment-policy.md)整合與双推 main、核准完整來源並建置正式映像，再只切換 bot。上述本機結果不代表 server2 已降低記憶體。
+正式發布已按[發布規則](deployment-policy.md)整合與雙推 main、核准完整來源、重新建置 `origin-main` 映像並驗證後，只切換 bot。最終 runtime 的 264 個檔案與演練映像一致，最新正式副本及實際原 web 的 database bundle 混合版本驗證通過。
+
+server2 切換前 Docker stats 為 211.5 MiB，切換後四次閒置觀測為 97.35–103.6 MiB，限制保持 512 MiB；新心跳與通知輪詢正常，web 未重啟。此數值是短期容器用量，快取狀態與切換前不同，不能與本機 RSS 混用，也不代表長期高負載用量。
