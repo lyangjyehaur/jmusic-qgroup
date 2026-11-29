@@ -54,3 +54,11 @@ ANIME_PREVIEW_SEED=artifacts/private/anime-preview-20261129/seed.json \
 ## 尚未包含
 
 外部資料覆蓋率與譯名不同，目前自動歌曲匯入限於同一 Bangumi 作品所關聯且能確認曲目的 OP／ED；其他來源的歷史歌曲可能保留羅馬字。插入曲暫不自動匯入。歌曲的不同語言名稱目前需要人工核對及關聯音樂詞條，尚未提供別名合併、管理員審核或全站番劇搜尋。番劇匹配目前獨立呈現，尚未合併既有成分總分，也不自動寫入活動歌單。正式發布前須依發布與相容性政策另作線上版本組合、刪除／恢復流程及 bot 全功能驗收。
+
+## 私人網路資料出口
+
+正式主機無法直接連線 Bangumi 時，可設定 `REBUILD_ANIME_RELAY_ORIGIN` 與 64 位十六進位的 `REBUILD_ANIME_RELAY_KEY`。只有公開番劇的三個資料來源使用轉發；QQ、bot、登入與其他網站請求不使用它。金鑰放在私有 web 環境檔，不能出現在前端、網址或版控。
+
+`deploy/anime_metadata_relay.py` 及對應 systemd unit 可部署在可連線公開來源的主機，僅監聽既有加密私人網路位址；設定 `QGROUP_METADATA_BIND`、`QGROUP_METADATA_PORT` 與同一 `QGROUP_METADATA_KEY`。要求金鑰，固定來源與允許的方法／路徑，拒絕重新導向，不轉送帳號 Cookie 或 Authorization，回應上限 2 MB、请求上限 8 KB、來源逾時 8 秒、最多四個來源請求。服務另限制 128 MiB、無額外 swap、半個 CPU 及 32 個 task。
+
+作品、歌曲及海報的來源識別仍為原 Bangumi ID 與網址；這個出口不提供任意網址代理，也不改寫 bot 群政策或待送工作。
