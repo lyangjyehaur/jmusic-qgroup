@@ -1,6 +1,6 @@
 # 即時操作提示
 
-發布範圍：`none`。本輪只更新本機前端原型，沒有推送或正式部署；日後此項變更屬 `web`／`frontend`。沒有修改 API、schema、outbox、共用設定語意、bot 指令或深連結契約。番劇模組本身的正式切換限制仍按 `docs/anime-module.md` 與發布政策處理。
+發布範圍：`web`／`frontend`。2026-11-29 隨番劇模組的 `both` 版本組合正式部署，來源 `04e3ddabc0a2f1e66b22fd76c3ebc452b3bf8b7e`；本提示功能未改 API、schema、outbox 或 bot 契約，驗證與實際版本見[發布紀錄](releases/2026-11-29-anime-module.md)。
 
 ## 行為
 
