@@ -178,7 +178,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
         {feedback}
         {editorMode==='search'&&!record.value.editId?<>
           <form className="playlist-search-form" onSubmit={e=>{e.preventDefault();if(term.trim().length>=2)setSearched(term.trim());}}>
-            <Field label="歌名或歌手"><input placeholder="例如：YOASOBI" autoFocus value={term} maxLength={100} disabled={record.locked} onChange={e=>setTerm(e.target.value)}/></Field>
+            <Field label="歌名或歌手"><input placeholder="輸入歌名或歌手" autoFocus value={term} maxLength={100} disabled={record.locked} onChange={e=>setTerm(e.target.value)}/></Field>
             <Button type="submit" variant="secondary" loading={search.isFetching} disabled={record.locked||term.trim().length<2}>搜尋</Button>
           </form>
           {search.error&&<Notice>搜尋暫時無法使用，可重試或自訂輸入。<Button variant="ghost" size="sm" disabled={record.locked} onClick={()=>void search.refetch()}>重試搜尋</Button></Notice>}
