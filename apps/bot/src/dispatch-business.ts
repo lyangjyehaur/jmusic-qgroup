@@ -1,28 +1,36 @@
 import Database from 'better-sqlite3';
-import { dirname, join } from 'node:path';
 import { assertDatabaseUsable, observeBotGroup, readBotPolicy, recordBotIgnore, type DB } from '@qgroup/database';
 import { botContentProblem, botDryRun, botHasUnapprovedLink, botReplyAllowed, type BotPolicyDefaults } from '@qgroup/domain';
 import type { QQBotAPI } from './api';
-import { AbbreviationDelivery, AbbreviationSendBlocked } from './abbreviation-delivery';
-import { AbbreviationLookup, type AbbreviationRequest } from './abbreviations';
+import { AbbreviationSendBlocked } from './send-policy';
+import type { AbbreviationRequest } from './abbreviations';
+import type { BotAbbreviationService } from './dispatch-abbreviations';
 import type { BotDispatchReply } from './dispatch';
 import type { DispatchConfig, DispatchWork } from './dispatch-types';
-import { checkAbort } from './lifecycle';
+import { abortable, checkAbort } from './lifecycle';
 import { createBotObserver, type BotObserver } from './observability';
 import { reference, validPlatformId, validReplyToken } from './protocol';
 import { identityDiagnosticFields,type MessageObservation } from './identity-diagnostics';
 import { readPublicBotReply } from './replies';
-import { BotMaskLoader } from './word-mask';
 /** Worker-thread business service. Never migrate/create a database or infer site identity. */
 export class BotDispatchService {
-  readonly #lookup:AbbreviationLookup;readonly #delivery:AbbreviationDelivery;readonly #observer:BotObserver;
+  readonly #observer:BotObserver;readonly #abbreviationRequest?:AbbreviationRequest;
+  #abbreviations?:BotAbbreviationService;#loading?:Promise<BotAbbreviationService>;#closed=false;
   constructor(readonly config:DispatchConfig,readonly defaults:BotPolicyDefaults={},options:{observer?:BotObserver;abbreviationRequest?:AbbreviationRequest}={}){
     this.#observer=options.observer??createBotObserver();
-    const loader=new BotMaskLoader({extraFile:config.sensitiveWordsFile||undefined}),loadMask=()=>loader.load();
-    this.#lookup=new AbbreviationLookup({loadMask,request:options.abbreviationRequest,observer:this.#observer});
-    this.#delivery=new AbbreviationDelivery(join(dirname(config.database),'bot-abbreviation-results'),{loadMask,pageBytes:config.abbreviationPageBytes,observer:this.#observer});
+    this.#abbreviationRequest=options.abbreviationRequest;
   }
-  close(){this.#lookup.close();}
+  close(){this.#closed=true;this.#abbreviations?.close();}
+  async #abbreviationService(signal:AbortSignal){
+    checkAbort(signal);if(this.#closed)throw Error('Business service closed');
+    // Keep dictionaries and masking code out of the public-query isolate.
+    this.#loading??=import('./dispatch-abbreviations').then(({BotAbbreviationService})=>{
+      if(this.#closed)throw Error('Business service closed');
+      return this.#abbreviations=new BotAbbreviationService(this.config,{observer:this.#observer,request:this.#abbreviationRequest});
+    }).catch(error=>{this.#loading=undefined;throw error;});
+    const service=await abortable(this.#loading,signal);checkAbort(signal);
+    if(this.#closed)throw Error('Business service closed');return service;
+  }
   diagnose(observation:MessageObservation,signal:AbortSignal){
     checkAbort(signal);const fields=identityDiagnosticFields(this.config.database,observation);checkAbort(signal);
     this.#observer.event('message_received',fields);
@@ -56,12 +64,8 @@ export class BotDispatchService {
     const beforeSend=()=>{if(!this.#allowed(group,signal,true))throw new AbbreviationSendBlocked();};
     try {
       if(command==='缩写'){
-        let page=await this.#delivery.continuation(group,argument,signal);
-        if(!page)page={text:await this.#lookup.answer(argument,signal)};
-        checkAbort(signal);
-        // No source/quote previews. The delivery service remasks under latest rules.
-        this.#observer.event('reply_prepared',{command,group_ref:reference(group),text_hash:reference(String(page.text))});
-        beforeSend();await this.#delivery.send(api,group,page,{msgId,eventId,signal,beforeSend});
+        const service=await this.#abbreviationService(signal);
+        await service.reply(request,api,signal,beforeSend);
       }else {
         const reply=readPublicBotReply(this.config.database,command,argument,{baseURL:this.config.baseURL});checkAbort(signal);
         const markdown=this.config.markdownReplies&&reply.markdown&&!botContentProblem(reply.markdown,this.config.allowedLinkHosts)?reply.markdown:undefined;

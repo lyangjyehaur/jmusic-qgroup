@@ -137,6 +137,23 @@ describe('native dispatched replies and current policy',()=>{
     await until(()=>started);s.setPolicy({groups:[]});release(Buffer.from('[{"name":"yyds","trans":["正常释义"]}]'));await work;
     expect(s.calls).toEqual([]);expect(s.rows.some(r=>r.event==='abbreviation_result_storage_failed')).toBe(false);
   });
+  it('keeps public replies independent of abbreviation rules and upstream access',async()=>{
+    const s=setupService(),service=new BotDispatchService({...s.config,sensitiveWordsFile:join(s.root,'missing-words.json')},{},{abbreviationRequest:async()=>{throw Error('Public replies must not query abbreviations');}});
+    cleanup.push(()=>service.close());await service.reply(s.request,s.api,lifetime());expect(s.calls).toHaveLength(1);
+    expect(readdirSync(s.root)).not.toContain('bot-abbreviation-results');
+  });
+  it('cancels the first lazy load without sending or poisoning later abbreviation requests',async()=>{
+    let lookups=0;const s=setupService({abbreviationRequest:async()=>{lookups++;return Buffer.from('[{"name":"yyds","trans":["正常释义"]}]');}});
+    const stop=new AbortController(),request={...s.request,command:'缩写' as const,argument:'yyds'};
+    const work=s.service.reply(request,s.api,stop.signal);stop.abort();await expect(work).rejects.toThrow();
+    expect(lookups).toBe(0);expect(s.calls).toEqual([]);
+    await s.service.reply(request,s.api,lifetime());expect(lookups).toBe(1);expect(s.calls).toHaveLength(1);
+  });
+  it('closes during the first lazy load without creating a live lookup or sending',async()=>{
+    let lookups=0;const s=setupService({abbreviationRequest:async()=>{lookups++;return Buffer.from('[]');}});
+    const work=s.service.reply({...s.request,command:'缩写',argument:'yyds'},s.api,lifetime());s.service.close();
+    await expect(work).rejects.toThrow('Business service closed');expect(lookups).toBe(0);expect(s.calls).toEqual([]);
+  });
   it('checks policy between every abbreviation segment and persists the uncertain cursor before a suppressed segment',async()=>{
     const s=setupService({abbreviationRequest:async()=>Buffer.from(JSON.stringify([{name:'yyds',trans:['正常释义'.repeat(150)]}]))});
     let sends=0;const api:Pick<QQBotAPI,'replyGroup'>={replyGroup:async()=>{

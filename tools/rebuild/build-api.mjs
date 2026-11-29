@@ -1,5 +1,6 @@
 import { build as esbuild } from 'esbuild';
 import { readFileSync } from 'node:fs';
+import { buildBotDispatch } from './build-bot-dispatch.mjs';
 // The archive build stage omits the legacy root tsconfig. Use the same explicit
 // compiler settings in the checkout, archive and image for every runtime entry.
 const build = options => esbuild({ ...options, tsconfig: 'tsconfig.rebuild.json' });
@@ -42,13 +43,7 @@ for (const path of Object.keys(abbreviations.metafile.inputs)) {
   if (path.includes('/testsupport/') || path.endsWith('.test.ts') || path.endsWith('/start.ts') || path.startsWith('qgroup_bot/')) throw new Error(`Invalid dependency in bot abbreviation bundle: ${path}`);
 }
 
-for (const [entry, output] of [['dispatch-service', 'dispatch'], ['dispatch-task', 'dispatch-task']]) {
-  const result = await build({ entryPoints: [`apps/bot/src/${entry}.ts`], outfile: `.rebuild-dist/bot/${output}.mjs`,
-    bundle: true, platform: 'node', format: 'esm', external: Object.keys(pkg.dependencies), metafile: true, logLevel: 'info' });
-  for (const path of Object.keys(result.metafile.inputs)) {
-    if (path.includes('/testsupport/') || path.endsWith('.test.ts') || path.endsWith('/start.ts') || path.startsWith('qgroup_bot/')) throw new Error(`Invalid dependency in bot dispatch bundle: ${path}`);
-  }
-}
+await buildBotDispatch();
 
 for (const [entry, output] of [['runtime-service', 'runtime'], ['maintenance-task', 'maintenance-task'], ['bot-start', 'start']]) {
   const result = await build({ entryPoints: [`apps/bot/src/${entry}.ts`], outfile: `.rebuild-dist/bot/${output}.mjs`,

@@ -17,20 +17,67 @@ function words(value:unknown){
   return [...result].sort();
 }
 class Automaton {
-  readonly edges:Map<string,number>[]=[new Map()];readonly fail:number[]=[0];readonly length:number[]=[0];
+  readonly #offsets:Uint32Array;readonly #labels:Uint32Array;readonly #targets:Uint32Array;readonly #fail:Uint32Array;readonly #length:Uint32Array;
   constructor(values:string[]){
-    for(const word of values){let state=0;const chars=Array.from(word);for(const char of chars){let child=this.edges[state]!.get(char);if(child===undefined){child=this.edges.length;this.edges[state]!.set(char,child);this.edges.push(new Map());this.fail.push(0);this.length.push(0);}state=child;}this.length[state]=chars.length;}
-    const queue=[...this.edges[0]!.values()];for(let index=0;index<queue.length;index++){const state=queue[index]!;for(const [char,child] of this.edges[state]!){let fallback=this.fail[state]!;while(fallback&&!this.edges[fallback]!.has(char))fallback=this.fail[fallback]!;this.fail[child]=this.edges[fallback]!.get(char)??0;this.length[child]=Math.max(this.length[child]!,this.length[this.fail[child]!]!);queue.push(child);}}
+    // words() returns sorted, unique strings. Adjacent words share their trie
+    // prefix, so construction needs no per-state Map or transition lookup.
+    const degrees=[0],lengths=[0],from:number[]=[],labels:number[]=[],targets:number[]=[],path=[0];let previous:string[]=[];
+    for(const word of values){
+      const chars=Array.from(word);let shared=0;
+      while(shared<previous.length&&shared<chars.length&&previous[shared]===chars[shared])shared++;
+      path.length=shared+1;
+      for(let index=shared;index<chars.length;index++){
+        const parent=path.at(-1)!,child=degrees.length;
+        from.push(parent);labels.push(chars[index]!.codePointAt(0)!);targets.push(child);degrees[parent]!++;degrees.push(0);lengths.push(0);path.push(child);
+      }
+      lengths[path.at(-1)!]=chars.length;previous=chars;
+    }
+    this.#offsets=new Uint32Array(degrees.length+1);
+    for(let state=0;state<degrees.length;state++)this.#offsets[state+1]=this.#offsets[state]!+degrees[state]!;
+    this.#labels=new Uint32Array(labels.length);this.#targets=new Uint32Array(targets.length);
+    const next=this.#offsets.slice();
+    for(let edge=0;edge<from.length;edge++){const position=next[from[edge]!]!++;this.#labels[position]=labels[edge]!;this.#targets[position]=targets[edge]!;}
+    // JavaScript sorts strings by UTF-16; transitions use Unicode scalars.
+    // Sort each adjacency range explicitly, including supplementary letters.
+    for(let state=0;state<degrees.length;state++)if(degrees[state]!>1){
+      const start=this.#offsets[state]!,end=this.#offsets[state+1]!;
+      const ordered=Array.from({length:end-start},(_,index)=>[this.#labels[start+index]!,this.#targets[start+index]!] as const).sort((a,b)=>a[0]-b[0]);
+      for(let index=0;index<ordered.length;index++){this.#labels[start+index]=ordered[index]![0];this.#targets[start+index]=ordered[index]![1];}
+    }
+    this.#fail=new Uint32Array(degrees.length);this.#length=Uint32Array.from(lengths);
+    const queue=new Uint32Array(degrees.length);let count=0;
+    for(let edge=0;edge<this.#offsets[1]!;edge++)queue[count++]=this.#targets[edge]!;
+    for(let index=0;index<count;index++){
+      const state=queue[index]!;
+      for(let edge=this.#offsets[state]!;edge<this.#offsets[state+1]!;edge++){
+        const label=this.#labels[edge]!,child=this.#targets[edge]!;let fallback=this.#fail[state]!,target=this.#next(fallback,label);
+        while(fallback&&!target){fallback=this.#fail[fallback]!;target=this.#next(fallback,label);}
+        this.#fail[child]=target;this.#length[child]=Math.max(this.#length[child]!,this.#length[target]!);queue[count++]=child;
+      }
+    }
   }
-  *spans(chars:string[]):Generator<Span>{let state=0;for(let index=0;index<chars.length;index++){const char=chars[index]!;while(state&&!this.edges[state]!.has(char))state=this.fail[state]!;state=this.edges[state]!.get(char)??0;const length=this.length[state]!;if(length)yield [index+1-length,index+1];}}
+  get empty(){return this.#offsets[1]===0;}
+  #next(state:number,label:number){
+    let low=this.#offsets[state]!,high=this.#offsets[state+1]!;
+    while(low<high){const mid=(low+high)>>>1,value=this.#labels[mid]!;if(value<label)low=mid+1;else if(value>label)high=mid;else return this.#targets[mid]!;}
+    return 0;
+  }
+  *spans(chars:string[]):Generator<Span>{
+    let state=0;
+    for(let index=0;index<chars.length;index++){
+      const label=chars[index]!.codePointAt(0)!;let target=this.#next(state,label);
+      while(state&&!target){state=this.#fail[state]!;target=this.#next(state,label);}state=target;
+      const length=this.#length[state]!;if(length)yield [index+1-length,index+1];
+    }
+  }
 }
 function replace(text:string,spans:Span[]){const parts:string[]=[];let position=0;for(const [start,end] of spans){parts.push(text.slice(position,start),ABBREVIATION_REPLACEMENT);position=end;}return parts.join('')+text.slice(position);}
-/** Sparse Aho–Corasick, retaining only the longest suffix per state. */
+/** Compact sparse Aho–Corasick, retaining only the longest suffix per state. */
 export class BotWordMask {
   readonly #denied:Automaton;readonly #allowed:Automaton;
   constructor(denied:unknown,allowed:unknown=[]){this.#denied=new Automaton(words(denied));this.#allowed=new Automaton(words(allowed));}
   #spans(text:string):Span[]{
-    if(!this.#denied.edges[0]!.size)return [];
+    if(this.#denied.empty)return [];
     const {chars,starts,ends}=normalized(text),allowed=[...this.#allowed.spans(chars)].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
     const protectedStarts:number[]=[],protectedEnds:number[]=[];let furthest=0;
     for(const [start,end] of allowed){protectedStarts.push(start);furthest=Math.max(furthest,end);protectedEnds.push(furthest);}

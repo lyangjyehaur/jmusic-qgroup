@@ -30,9 +30,10 @@ describe('native abbreviation extraction, rules and upstream lookup',()=>{
     const cases=[{words:['测试词','fuck','s','ff'],allowed:[],parts:['前測*試\u200b詞后','、','ＦｕＣＫ','\n','前ß后ﬃ🙂']},
       {words:['甲乙','乙丙','乙丙丁'],allowed:[],parts:['前甲乙丙丁后甲乙']},{words:['测试','大测试词'],allowed:['测试词'],parts:['测试词，测试，大测试词']},
       {words:['abcde'],allowed:['abc','cde'],parts:['abcde']},{words:['测试词'],allowed:[],parts:['前测试','、','词后','\n','测试词']},
-      {words:['g水','结尾bb','正文来源'],allowed:[],parts:['slg：水灵根、g\n水、g','、','水']}];
+      {words:['g水','结尾bb','正文来源'],allowed:[],parts:['slg：水灵根、g\n水、g','、','水']},
+      {words:['𠀀中','﨎中','𠀀','中𠀀'],allowed:['𠀀中﨎'],parts:['前﨎中𠀀中﨎后','、','中𠀀']}];
     let state=17;const next=()=>{state=(state*1664525+1013904223)>>>0;return state;};
-    for(let n=0;n<120;n++){const word=(max:number)=>Array.from({length:1+next()%max},()=>String.fromCharCode(97+next()%4)).join('');cases.push({words:Array.from({length:15},()=>word(7)),allowed:Array.from({length:3},()=>word(8)),parts:Array.from({length:8},()=>word(9))});}
+    for(let n=0;n<240;n++){const alphabet=n<120?['a','b','c','d']:['a','b','𠀀','﨎','中'];const word=(max:number)=>Array.from({length:1+next()%max},()=>alphabet[next()%alphabet.length]!).join('');cases.push({words:Array.from({length:15},()=>word(7)),allowed:Array.from({length:3},()=>word(8)),parts:Array.from({length:8},()=>word(9))});}
     const expected=python(`from qgroup_bot.sensitive_words import WordMask\nprint(json.dumps([dict(plain=WordMask(c['words'],c['allowed']).mask(''.join(c['parts'])),parts=WordMask(c['words'],c['allowed']).mask_parts(c['parts'])) for c in values]))`,cases);
     expect(cases.map(c=>{const mask=new BotWordMask(c.words,c.allowed);return {plain:mask.mask(c.parts.join('')),parts:mask.maskParts(c.parts)};})).toEqual(expected);
     const sections=new AbbreviationText(['slg','：','水灵根、g水','\n','aa','：','结尾']);
