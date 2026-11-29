@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { openDatabase, migrateDatabase } from '@qgroup/database';
+import { openDatabase, migrateDatabase, REBUILD_SCHEMA_VERSION } from '@qgroup/database';
 import { createApp } from './app';
 import { fixture } from '../testsupport/fixture';
 import { createAnimeProvider, parseAnimeTheme, type AnimeProvider } from './anime-provider';
@@ -190,6 +190,14 @@ describe('anime module',()=>{
   expect((await s.read('/api/v2/anime/'+entryId)).json().entry).toMatchObject({title:'自訂譯名',sourceId:328609,posterUrl:standard.posterUrl,episodes:12});expect((await s.read()).json().preferences[0].liking).toBe(2);
   expect((await s.write('/api/v2/anime',{command:'import',sourceId:328609,confirm:true})).json()).toMatchObject({id:entryId,duplicate:true});
  });
+ it('adds a second use and newly discovered older tracks without duplicating existing links or changing singing skill IDs',async()=>{
+  let expanded=false;const themed:AnimeProvider={...provider,themes:async sourceId=>({candidate:{sourceId,title:'番劇',originalTitle:'',year:2022,format:'TV'},songs:expanded?[{title:'先發行歌曲',artist:'歌手',version:'',role:'character',sequence:1,note:''},{title:'青春コンプレックス',artist:'結束バンド',version:'',role:'OP',sequence:2,note:''},{title:'青春コンプレックス',artist:'結束バンド',version:'',role:'character',sequence:2,note:''}]:[{title:'青春コンプレックス',artist:'結束バンド',version:'',role:'OP',sequence:1,note:''}],complete:!expanded})};
+  const s=await setup(themed),entryId=await s.add();const song=(await s.read('/api/v2/anime/'+entryId)).json().songs[0];
+  await s.write('/api/v2/me/anime',{command:'skill',songId:song.id,level:'yes',revision:0});expanded=true;
+  const response=await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:'bgm_328609',confirm:true});expect(response.json().sourceComplete).toBe(false);
+  const songs=(await s.read('/api/v2/anime/'+entryId)).json().songs;expect(songs).toHaveLength(3);expect(songs.filter((x:typeof song)=>x.role==='OP')).toEqual([song]);expect(songs.find((x:typeof song)=>x.role==='character'&&x.title===song.title).id).toBe(song.id);
+  expect((await s.read()).json().skills).toEqual([{songId:song.id,level:'yes',revision:1}]);
+ });
  it('handles external downtime without writes and rechecks scope after asynchronous import',async()=>{
   const broken:AnimeProvider={...provider,search:async()=>{throw Error('offline');},subject:async()=>{throw Error('offline');}};
   const s=await setup(broken);expect((await s.read('/api/v2/anime/search?term=test')).json()).toMatchObject({available:false,entries:[]});
@@ -200,7 +208,7 @@ describe('anime module',()=>{
  it('migrates an existing v16 copy additively and leaves all old rows untouched',async()=>{
   const s=await setup(),before=['users','events','attendees','music_entries','music_selections','bot_outbox'].map(t=>s.db.prepare('SELECT * FROM '+t).all());
   s.db.exec('DROP TRIGGER anime_account_erasure;DROP TABLE anime_preferences;DROP TABLE anime_song_skills;DROP TABLE anime_sharing;DROP TABLE anime_related;DROP TABLE anime_themes;DROP TABLE anime_songs;DROP TABLE anime_entries;UPDATE rebuild_schema SET version=16;');
-  migrateDatabase(s.db);expect((s.db.prepare('SELECT version FROM rebuild_schema').get()as{version:number}).version).toBe(17);
+  migrateDatabase(s.db);expect((s.db.prepare('SELECT version FROM rebuild_schema').get()as{version:number}).version).toBe(REBUILD_SCHEMA_VERSION);
   expect(['users','events','attendees','music_entries','music_selections','bot_outbox'].map(t=>s.db.prepare('SELECT * FROM '+t).all())).toEqual(before);expect(s.db.pragma('foreign_key_check')).toEqual([]);
 
  });
@@ -218,7 +226,7 @@ describe('anime metadata provider',()=>{
    else if(path.includes('subject_id=400957'))value={data:[{name:'青春コンプレックス',type:0},{name:'青春コンプレックス-instrumental-',type:0}]};
    else if(path.includes('subject_id=406604'))value={data:[{name:'Distortion!!',type:0},{name:'カラカラ',type:0}]};
    else throw Error('Unexpected request');return new Response(JSON.stringify(value));};
-  const result=await createAnimeProvider(fetcher as typeof fetch).themes('bgm_328609');expect(result).toMatchObject({candidate:{sourceId:'bgm_328609'},songs:[{title:'青春コンプレックス',artist:'結束バンド',role:'OP'}],sourceUrls:['https://bgm.tv/subject/400957']});expect(result.songs).toHaveLength(1);expect(paths).toHaveLength(6);
+  const result=await createAnimeProvider(fetcher as typeof fetch).themes('bgm_328609');expect(result).toMatchObject({candidate:{sourceId:'bgm_328609'},complete:true});expect(result.songs).toEqual(expect.arrayContaining([expect.objectContaining({title:'青春コンプレックス',artist:'結束バンド',role:'OP'}),expect.objectContaining({title:'Distortion!!',role:'other'}),expect.objectContaining({title:'カラカラ',role:'other'})]));expect(result.songs.map(song=>song.title)).not.toContain('結束バンド');expect(result.songs).toHaveLength(4);expect(paths).toHaveLength(6);
  });
  it('confirms tracks despite release-title spacing and retains the original track name and OP order',async()=>{
   const fetcher=async(url:URL|RequestInfo)=>{const path=String(url);let value:unknown;
@@ -229,7 +237,7 @@ describe('anime metadata provider',()=>{
    else if(path.includes('subject_id=4758'))value={data:[{name:'GO!GO!MANIAC',type:0},{name:'GO!GO!MANIAC (Instrumental)',type:0}]};
    else if(path.includes('subject_id=7161'))value={data:[{name:'Utauyo!!MIRACLE',type:0}]};
    else throw Error('Unexpected request');return new Response(JSON.stringify(value));};
-  const result=await createAnimeProvider(fetcher as typeof fetch).themes('bgm_3774');expect(result.songs.map(song=>[song.title,song.sequence])).toEqual([['GO!GO!MANIAC',1],['Utauyo!!MIRACLE',2]]);
+  const result=await createAnimeProvider(fetcher as typeof fetch).themes('bgm_3774');expect(result.songs.filter(song=>song.role==='OP').map(song=>[song.title,song.sequence])).toEqual([['GO!GO!MANIAC',1],['Utauyo!!MIRACLE',2]]);
  });
  it('maps public theme identities, deduplicates performers and rejects mismatched works',async()=>{
   const item={slug:'bocchi_the_rock',title:{romaji:'Bocchi the Rock!',native:'ぼっち・ざ・ろっく！'},year:2022,format:'TV'};

@@ -197,6 +197,7 @@ export const analyticsManifest = {
     "/api/v2/anime/:id/theme-preview",
     "/api/v2/anime/:id/theme-search",
     "/api/v2/anime/matches",
+    "/api/v2/anime/poster",
     "/api/v2/anime/search",
     "/api/v2/appearance",
     "/api/v2/appearance/walls/:id/image",

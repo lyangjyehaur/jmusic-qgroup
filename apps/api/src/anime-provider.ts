@@ -7,7 +7,7 @@ export interface AnimeProvider {
   search(term: string): Promise<Metadata[]>;
   subject(id: number): Promise<{ entry: Metadata; related: z.infer<typeof AnimeRelated>[] }>;
   themeSearch(term: string): Promise<Candidate[]>;
-  themes(id: number | string): Promise<{ candidate: Candidate; songs: z.infer<typeof AnimeSongInput>[]; sourceUrls?: string[] }>;
+  themes(id: number | string): Promise<{ candidate: Candidate; songs: z.infer<typeof AnimeSongInput>[]; sourceUrls?: string[]; complete?: boolean }>;
 }
 const short = (value: string, max: number) => value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 const subjectSchema = z.object({ id: z.number().int().positive(), type: z.literal(2), name: z.string(), name_cn: z.string().default(''), nsfw: z.boolean().default(false), date: z.string().nullable().optional(), platform: z.union([z.string(), z.number()]).optional(), eps: z.number().int().nonnegative().optional(), summary: z.string().default(''), images: z.object({ common: z.string().optional(), medium: z.string().optional() }).nullable().optional(), infobox: z.array(z.object({ key: z.string(), value: z.unknown() })).optional() });
@@ -40,12 +40,27 @@ export function parseAnimeTheme(raw: string, role: 'OP' | 'ED', sequence: number
 }
 export function createAnimeProvider(fetcher: typeof fetch = fetch): AnimeProvider {
   const cache = new Map<string, { at: number; value: unknown }>(), pending = new Map<string, Promise<unknown>>();
+  let nextRequest = 0, cooldown = 0;
+  async function schedule(signal?: AbortSignal) {
+    signal?.throwIfAborted();
+    if (Date.now() < cooldown) throw Error('Metadata source cooling down');
+    const delay = Math.max(0, nextRequest - Date.now()); nextRequest = Math.max(Date.now(), nextRequest) + 300;
+    if (delay) await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => { signal?.removeEventListener('abort', aborted); resolve(); }, delay);
+      function aborted() { clearTimeout(timer); reject(signal!.reason); }
+      signal?.addEventListener('abort', aborted, { once: true });
+    });
+    signal?.throwIfAborted();
+    if (Date.now() < cooldown) throw Error('Metadata source cooling down');
+  }
   async function json(url: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
     const key = url + JSON.stringify(body ?? null), old = cache.get(key);
-    if (old && Date.now() - old.at < 300000) return old.value;
+    if (old && Date.now() - old.at < (body ? 300000 : 86400000)) return old.value;
     if (pending.has(key)) return pending.get(key)!;
     const task = (async () => {
-      const response = await fetcher(url, { method: body ? 'POST' : 'GET', redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(9000)]) : AbortSignal.timeout(9000), headers: { 'User-Agent': 'QGroup/0.1 (https://github.com/lyangjyehaur/jmusic-qgroup)', Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+      await schedule(signal);
+      const response = await fetcher(url, { method: body ? 'POST' : 'GET', redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(9000)]) : AbortSignal.timeout(9000), headers: { 'User-Agent': 'lyangjyehaur/QGroup/0.2 (https://github.com/lyangjyehaur/jmusic-qgroup)', Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+      if (response.status === 429) { const retry = Number(response.headers.get('retry-after')); cooldown = Date.now() + Math.min(300000, Math.max(30000, Number.isFinite(retry) ? retry * 1000 : 30000)); }
       if (!response.ok || Number(response.headers.get('content-length') ?? 0) > 2000000) throw Error('Metadata unavailable');
       const reader = response.body?.getReader(); if (!reader) throw Error('Metadata body missing');
       const chunks: Uint8Array[] = []; let length = 0;
@@ -84,40 +99,72 @@ export function createAnimeProvider(fetcher: typeof fetch = fetch): AnimeProvide
     async themes(id) {
       if (typeof id === 'string' && /^bgm_[1-9][0-9]*$/.test(id)) {
         const subjectId = Number(id.slice(4)); if (subjectId > 2147483647) throw Error('Invalid theme subject');
-        const signal = AbortSignal.timeout(20000);
+        const signal = AbortSignal.timeout(60000);
         const item = metadata(await json('https://api.bgm.tv/v0/subjects/' + subjectId, undefined, signal));
         if (item.sourceId !== subjectId) throw Error('Mismatched theme subject');
         const candidate = AnimeThemeCandidate.parse({ sourceId: id, title: item.title, originalTitle: item.originalTitle, year: item.airDate ? Number(item.airDate.slice(0, 4)) : null, format: item.format });
         const related = z.array(z.object({ id: z.number().int().positive(), type: z.number(), relation: z.string() })).parse(await json('https://api.bgm.tv/v0/subjects/' + subjectId + '/subjects', undefined, signal));
-        const targets = related.filter(value => value.type === 3 && ['片头曲', '片尾曲', '片頭曲', '片尾曲'].includes(value.relation)).slice(0, 12);
-        const found: { song: z.infer<typeof AnimeSongInput>; url: string; date: string; explicit: number | null }[] = [];
-        // Confirm the named track; compilation titles must not become songs.
-        for (let offset = 0; offset < targets.length; offset += 4) {
-          await Promise.all(targets.slice(offset, offset + 4).map(async target => {
+        const musicRelations = related.filter(value => value.type === 3);
+        const targets = musicRelations.slice(0, 100);
+        let complete = musicRelations.length === targets.length;
+        const roles: Record<string, z.infer<typeof AnimeSongInput>['role']> = { '片头曲': 'OP', '片頭曲': 'OP', '片尾曲': 'ED', '插入歌': 'insert', '插入曲': 'insert', '角色歌': 'character', '角色曲': 'character', '印象曲': 'image', '原声集': 'soundtrack', '原聲集': 'soundtrack' };
+        const found: { song: z.infer<typeof AnimeSongInput>; url: string; date: string; explicit: number | null; position: number }[] = [];
+        const key = (name: string) => name.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+        const trackSchema = z.object({ id: z.number().optional(), name: z.string(), type: z.number(), sort: z.number().optional(), disc: z.number().optional(), desc: z.string().optional() });
+        for (let offset = 0; offset < targets.length; offset += 2) {
+          if (signal.aborted) { complete = false; break; }
+          await Promise.all(targets.slice(offset, offset + 2).map(async target => {
             try {
               const music = z.object({ id: z.number().int().positive(), type: z.literal(3), nsfw: z.boolean().default(false), name: z.string(), date: z.string().default(''), total_episodes: z.number().int().optional(), infobox: z.array(z.object({ key: z.string(), value: z.unknown() })).default([]) }).parse(await json('https://api.bgm.tv/v0/subjects/' + target.id, undefined, signal));
-              if (music.id !== target.id || music.nsfw) return;
+              if (music.id !== target.id || music.nsfw) throw Error('Invalid music relation');
               const values = (keys: string[]) => music.infobox.filter(field => keys.includes(field.key)).flatMap(field => typeof field.value === 'string' ? [field.value] : Array.isArray(field.value) ? field.value.flatMap(value => value && typeof value.v === 'string' ? [value.v as string] : []) : []);
-              const single = /single|シングル|单曲|單曲/i.test(values(['版本特性']).join(' '));
-              let confirmed: string | undefined;
+              const artist = short(values(['艺术家', '藝術家', 'アーティスト', '歌手']).join(' / '), 240);
+              const relationRole = roles[target.relation] ?? 'other';
+              const tracks: z.infer<typeof trackSchema>[] = [];
+              let pageOffset = 0;
               try {
-                const tracks = z.object({ data: z.array(z.object({ name: z.string(), type: z.number() })) }).parse(await json('https://api.bgm.tv/v0/episodes?subject_id=' + target.id + '&limit=100', undefined, signal));
-                const key = (name: string) => name.normalize('NFKC').replace(/\s+/g, '');
-                confirmed = tracks.data.find(track => track.type === 0 && key(track.name) === key(music.name))?.name;
-              } catch { if (single && music.total_episodes === 1) confirmed = music.name; }
-              if (!confirmed) return;
-              const role = target.relation.includes('头') || target.relation.includes('頭') ? 'OP' : 'ED';
-              const match = values(['别名', '別名']).join(' ').match(new RegExp(role + '\\s*([1-9][0-9]?)', 'i'));
-              found.push({ song: AnimeSongInput.parse({ title: short(confirmed, 240), artist: short(values(['艺术家', '藝術家', 'アーティスト', '歌手']).join(' / '), 240), version: '', role, sequence: match ? Number(match[1]) : 1, note: '' }), explicit: match ? Number(match[1]) : null, date: music.date, url: 'https://bgm.tv/subject/' + target.id });
-            } catch { /* One missing release must not prevent the other confirmed tracks. */ }
+                for (;;) {
+                  const raw = await json('https://api.bgm.tv/v0/episodes?subject_id=' + target.id + '&limit=100' + (pageOffset ? '&offset=' + pageOffset : ''), undefined, signal);
+                  const page = z.object({ data: z.array(trackSchema), total: z.number().int().nonnegative().optional() }).parse(raw);
+                  tracks.push(...page.data);
+                  if (!page.data.length || page.total !== undefined && pageOffset + page.data.length >= page.total || page.total === undefined && page.data.length < 100) break;
+                  pageOffset += page.data.length;
+                  if (pageOffset >= 1000) { complete = false; break; }
+                }
+              } catch {
+                complete = false;
+                if (/single|シングル|单曲|單曲/i.test(values(['版本特性']).join(' ')) && music.total_episodes === 1) tracks.push({ name: music.name, type: 0 });
+              }
+              const unique = new Set<string>();
+              for (const [position, track] of tracks.entries()) {
+                if (track.type !== 0 || !track.name.trim() || unique.has(key(track.name))) continue;
+                unique.add(key(track.name));
+                const titleTrack = key(track.name) === key(music.name);
+                // OP/ED releases include B-sides: only the matching named track has a confirmed use.
+                const role = (relationRole === 'OP' || relationRole === 'ED' || relationRole === 'insert') && !titleTrack && !/插入|挿入|insert/i.test(track.desc ?? '') ? 'other' : relationRole;
+                const explicit = (role === 'OP' || role === 'ED') && titleTrack ? values(['别名', '別名']).join(' ').match(new RegExp(role + '\s*([1-9][0-9]?)', 'i')) : null;
+                const use = role === 'other' ? '相關專輯曲目' : target.relation;
+                const note = short(use + ' · ' + music.name + (track.disc ? ' · Disc ' + track.disc : '') + ' · Track ' + (track.sort ?? position + 1), 400);
+                found.push({ song: AnimeSongInput.parse({ title: short(track.name, 240), artist, version: '', role, sequence: 1, note }), explicit: explicit ? Number(explicit[1]) : null, date: music.date, position, url: 'https://bgm.tv/subject/' + target.id });
+              }
+            } catch { complete = false; }
           }));
         }
-        found.sort((a, b) => a.song.role.localeCompare(b.song.role) || a.date.localeCompare(b.date) || a.song.title.localeCompare(b.song.title));
-        const sequence = { OP: 0, ED: 0, insert: 0 };
-        for (const value of found) { sequence[value.song.role] = Math.max(sequence[value.song.role], value.explicit ?? 0); value.song.sequence = value.explicit ?? Math.min(100, ++sequence[value.song.role]); }
-        found.sort((a, b) => (a.song.role === 'OP' ? 0 : 1) - (b.song.role === 'OP' ? 0 : 1) || a.song.sequence - b.song.sequence);
-        return { candidate, songs: found.map(value => value.song), sourceUrls: found.map(value => value.url) };
+        const roleOrder = ['OP', 'ED', 'insert', 'character', 'image', 'soundtrack', 'other'];
+        found.sort((a, b) => roleOrder.indexOf(a.song.role) - roleOrder.indexOf(b.song.role) || a.date.localeCompare(b.date) || a.url.localeCompare(b.url) || a.position - b.position);
+        // A song may have several uses; repeated editions of the same use are one association.
+        const seen = new Set<string>();
+        const songs = found.filter(value => { const identity = JSON.stringify([key(value.song.title), key(value.song.artist), value.song.role]); if (seen.has(identity)) return false; seen.add(identity); return true; });
+        const sequences: Record<string, number> = {};
+        for (const value of songs) {
+          sequences[value.song.role] = Math.max(sequences[value.song.role] ?? 0, value.explicit ?? 0);
+          value.song.sequence = value.explicit ?? (sequences[value.song.role] = (sequences[value.song.role] ?? 0) + 1);
+        }
+        if (songs.length > 5000) complete = false;
+        const bounded = songs.slice(0, 5000);
+        return { candidate, songs: bounded.map(value => value.song), sourceUrls: bounded.map(value => value.url), complete };
       }
+
       if (typeof id === 'string') {
         const raw = z.object({ data: z.object({ anime: themeAnimeSchema.extend({ themes: z.array(z.unknown()).max(200) }) }) }).parse(await json('https://rs.animethemes.moe/graphql', { query: 'query($slug: String!) { anime(slug: $slug) { ' + themeFields + ' themes { type sequence song { title { romaji native } staff { role alias artist { name { main native } } } } } } }', variables: { slug: id } }));
         const item = themeCandidate(raw.data.anime);

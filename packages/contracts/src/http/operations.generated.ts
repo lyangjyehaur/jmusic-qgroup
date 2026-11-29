@@ -76,6 +76,7 @@ export const HttpOperations = Object.freeze({
   "GET /api/v2/anime/:id/theme-preview": Object.freeze({ method: "GET", path: "/api/v2/anime/:id/theme-preview", query: contracts.AnimeThemeQuery, params: Object.freeze([pathContracts.AnimePath] as const) } as const),
   "GET /api/v2/anime/:id/theme-search": Object.freeze({ method: "GET", path: "/api/v2/anime/:id/theme-search", query: contracts.AnimeSearchQuery, params: Object.freeze([pathContracts.AnimePath] as const) } as const),
   "GET /api/v2/anime/matches": Object.freeze({ method: "GET", path: "/api/v2/anime/matches", query: null, params: Object.freeze([] as const) } as const),
+  "GET /api/v2/anime/poster": Object.freeze({ method: "GET", path: "/api/v2/anime/poster", query: contracts.AnimePosterQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/anime/search": Object.freeze({ method: "GET", path: "/api/v2/anime/search", query: contracts.AnimeSearchQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/appearance": Object.freeze({ method: "GET", path: "/api/v2/appearance", query: contracts.EmptyHttpQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/appearance/walls/:id/image": Object.freeze({ method: "GET", path: "/api/v2/appearance/walls/:id/image", query: null, params: Object.freeze([pathContracts.WallpaperPath] as const) } as const),

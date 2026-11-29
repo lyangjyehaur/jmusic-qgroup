@@ -50,6 +50,21 @@ class MetadataRelayTest(unittest.TestCase):
             self.assertEqual(request.data, body)
             self.assertNotIn('x-qgroup-metadata-key', {k.lower() for k in request.headers})
             self.assertNotIn('cookie', {k.lower() for k in request.headers})
+    def test_cover_proxy_is_fixed_host_binary_only_and_never_forwards_private_headers(self):
+        with patch.object(relay.urllib.request, 'build_opener') as opener:
+            image = Response(b'public-image-bytes'); image.headers = {'Content-Type': 'image/jpeg'}
+            opener.return_value.open.return_value = image
+            status, body = self.request('/poster/pic/cover/l/aa/bb/123_test.jpg', self.server.metadata_key)
+            self.assertEqual((status, body), (200, b'public-image-bytes'))
+            request = opener.return_value.open.call_args.args[0]
+            self.assertEqual(request.full_url, 'https://lain.bgm.tv/pic/cover/l/aa/bb/123_test.jpg')
+            self.assertNotIn('x-qgroup-metadata-key', {k.lower() for k in request.headers})
+            for path in ['/poster/https://evil.test/a', '/poster/pic/cover/../private', '/poster/pic/cover/a.jpg?source=evil', '/poster/pic/cover/%2e%2e/private']:
+                self.assertEqual(self.request(path, self.server.metadata_key)[0], 400)
+    def test_source_rate_limit_preserves_retry_instruction(self):
+        with patch.object(relay.urllib.request, 'build_opener') as opener:
+            opener.return_value.open.side_effect = urllib.error.HTTPError('https://api.bgm.tv', 429, 'limited', {'Retry-After': '60'}, None)
+            self.assertEqual(self.request('/bangumi/v0/subjects/1', self.server.metadata_key)[0], 429)
     def test_invalid_or_oversized_source_response_is_not_forwarded(self):
         with patch.object(relay.urllib.request, 'build_opener') as opener:
             for raw in [b'not json', b' ' * (relay.LIMIT + 1)]:

@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import { schemaV18 } from './schema-v18';
 
 /** Anime preferences are account-owned. Existing music ranking and outbox contracts stay separate. */
 export const animeSchemaSQL = `
@@ -26,6 +27,10 @@ export function assertAnimeSchema(db: import('./index').DB) {
     reference.exec(animeSchemaSQL);
     const expected = reference.prepare("SELECT name,type,sql FROM sqlite_master WHERE name LIKE 'anime_%' AND sql IS NOT NULL ORDER BY name").all();
     const actual = db.prepare("SELECT name,type,sql FROM sqlite_master WHERE name LIKE 'anime_%' AND sql IS NOT NULL ORDER BY name").all();
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error('Retained anime schema differs; explicit offline review required');
+    if (JSON.stringify(actual) === JSON.stringify(expected)) return 17;
+    reference.exec('CREATE TABLE rebuild_schema(version INTEGER);' + schemaV18);
+    const expanded = reference.prepare("SELECT name,type,sql FROM sqlite_master WHERE name LIKE 'anime_%' AND sql IS NOT NULL ORDER BY name").all();
+    if (JSON.stringify(actual) === JSON.stringify(expanded)) return 18;
+    throw Error('Retained anime schema differs; explicit offline review required');
   } finally { reference.close(); }
 }

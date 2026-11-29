@@ -11,7 +11,7 @@ const common={path:z.string(),size:z.number().int().nonnegative().safe().max(512
 export const HistoryCatalogEntry=z.discriminatedUnion('source',[
   z.object({...common,id:z.string(),source:z.literal('legacy_pair'),sourceStamp:legacyStamp,createdAt:z.null(),schema:z.null()}).strict(),
   z.object({...common,id:z.string(),source:z.literal('legacy_json'),sourceStamp:legacyStamp,createdAt:z.null(),schema:z.null()}).strict(),
-  z.object({...common,id:z.string(),source:z.literal('native'),sourceStamp:nativeStamp,createdAt:z.iso.datetime(),schema:z.union([z.literal(13),z.literal(14),z.literal(15),z.literal(16),z.literal(17)])}).strict(),
+  z.object({...common,id:z.string(),source:z.literal('native'),sourceStamp:nativeStamp,createdAt:z.iso.datetime(),schema:z.union([z.literal(13),z.literal(14),z.literal(15),z.literal(16),z.literal(17),z.literal(18)])}).strict(),
 ]).refine(row=>row.id===(row.source==='legacy_pair'?'legacy-pair-':row.source==='legacy_json'?'legacy-json-':'native-')+row.sourceStamp&&row.path==='histories/'+row.id+'.json');
 export const HistoryCatalogManifest=z.object({version:z.literal(1),kind:z.literal('qgroup-private-rollback-history-catalog'),createdAt:z.iso.datetime(),sourcePackageSha256:sha,checkpointSha256:sha,journalSha256:sha,
   baselineLedger:z.object({...common,path:z.literal('baseline-music.erasures.jsonl')}).strict(),histories:z.array(HistoryCatalogEntry),rollbackEligible:z.literal(false)}).strict().refine(value=>new Set(value.histories.map(row=>row.id)).size===value.histories.length&&JSON.stringify(value.histories.map(row=>row.id))===JSON.stringify(value.histories.map(row=>row.id).sort()));

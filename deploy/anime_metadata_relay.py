@@ -17,6 +17,11 @@ def upstream(method, target):
     value = urllib.parse.urlsplit(target)
     if value.scheme or value.netloc or value.fragment or len(target) > 2048:
         raise ValueError('Invalid metadata path')
+    if method == 'GET' and value.path.startswith('/poster/') and not value.query:
+        path = value.path[len('/poster'):]
+        if re.fullmatch(r'/(?:r/[0-9]+/)?pic/cover/[a-zA-Z0-9_./-]+', path) and not any(part in ('.', '..') for part in path.split('/')):
+            return 'https://lain.bgm.tv' + path
+        raise ValueError('Invalid poster path')
     paths = [
         ('bangumi', 'https://api.bgm.tv', 'GET', r'/v0/subjects/[1-9][0-9]*(?:/subjects)?'),
         ('bangumi', 'https://api.bgm.tv', 'GET', r'/v0/episodes'),
@@ -41,9 +46,11 @@ class Handler(BaseHTTPRequestHandler):
         super().setup()
     def log_message(self, *args):
         pass
-    def answer(self, status, body):
+    def answer(self, status, body, content_type='application/json', retry_after=None):
         self.send_response(status)
-        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Type', content_type)
+        if retry_after is not None:
+            self.send_header('Retry-After', str(retry_after))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Connection', 'close')
@@ -68,17 +75,28 @@ class Handler(BaseHTTPRequestHandler):
             self.answer(503, b'{"error":"busy"}'); return
         try:
             request = urllib.request.Request(url, data=body, method=self.command, headers={
-                'User-Agent': 'QGroup/0.1 (https://github.com/lyangjyehaur/jmusic-qgroup)',
-                'Accept': 'application/json', 'Content-Type': 'application/json',
+                'User-Agent': 'lyangjyehaur/QGroup/0.2 (https://github.com/lyangjyehaur/jmusic-qgroup)',
+                'Accept': 'image/jpeg,image/png,image/webp' if self.path.startswith('/poster/') else 'application/json', 'Content-Type': 'application/json',
             })
             with urllib.request.build_opener(NoRedirect).open(request, timeout=8) as response:
-                if not response.headers.get('Content-Type', '').lower().startswith('application/json'):
+                image = self.path.startswith('/poster/')
+                content_type = response.headers.get('Content-Type', '').split(';')[0].lower()
+                allowed = ['image/jpeg', 'image/png', 'image/webp'] if image else ['application/json']
+                if content_type not in allowed:
                     raise ValueError('Invalid source response')
-                raw = response.read(LIMIT + 1)
-                if len(raw) > LIMIT:
+                limit = 4_000_000 if image else LIMIT
+                raw = response.read(limit + 1)
+                if len(raw) > limit or not raw:
                     raise ValueError('Source response too large')
-                json.loads(raw)
-                self.answer(200, raw)
+                if not image:
+                    json.loads(raw)
+                self.answer(200, raw, content_type)
+        except urllib.error.HTTPError as error:
+            if error.code == 429:
+                retry = error.headers.get('Retry-After', '30')
+                self.answer(429, b'{"error":"source rate limited"}', retry_after=min(300, max(1, int(retry))) if retry.isdigit() else 30)
+            else:
+                self.answer(502, b'{"error":"metadata unavailable"}')
         except (ValueError, OSError, urllib.error.URLError):
             self.answer(502, b'{"error":"metadata unavailable"}')
         finally:

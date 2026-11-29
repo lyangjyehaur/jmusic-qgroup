@@ -33,7 +33,7 @@ function canEdit(db: DB, value: EntryRow, userId?: string) {
 }
 function detail(db: DB, entryId: string, userId?: string) {
   const value = row(db, entryId);
-  const songs = db.prepare(`SELECT s.id,s.title,s.artist,s.version,s.music_entry_id AS musicEntryId,t.role,t.sequence,t.note,t.source_url AS sourceUrl FROM anime_themes t JOIN anime_songs s ON s.id=t.song_id WHERE t.entry_id=? ORDER BY CASE t.role WHEN 'OP' THEN 0 WHEN 'ED' THEN 1 ELSE 2 END,t.sequence,s.title`).all(entryId);
+  const songs = db.prepare(`SELECT s.id,s.title,s.artist,s.version,s.music_entry_id AS musicEntryId,t.role,t.sequence,t.note,t.source_url AS sourceUrl FROM anime_themes t JOIN anime_songs s ON s.id=t.song_id WHERE t.entry_id=? ORDER BY CASE t.role WHEN 'OP' THEN 0 WHEN 'ED' THEN 1 WHEN 'insert' THEN 2 WHEN 'character' THEN 3 WHEN 'image' THEN 4 WHEN 'soundtrack' THEN 5 ELSE 6 END,t.sequence,s.title`).all(entryId);
   const related = db.prepare('SELECT source_id AS sourceId,title,relation FROM anime_related WHERE entry_id=? ORDER BY source_id').all(entryId);
   return AnimeDetail.parse({ entry: entry(value), canEdit: canEdit(db, value, userId), songs, related });
 }
@@ -50,12 +50,13 @@ function receipt(db: DB, request: FastifyRequest, userId: string, signature: str
   const old = db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(userId, key) as { signature: string; response_json: string } | undefined;
   if (old && old.signature !== signature) throw withApiError(new DomainError('ANIME_REQUEST_CHANGED', '這次操作與原請求不同，請重新讀取後再操作。', 409));
   return { old: old ? AnimeResult.parse(JSON.parse(old.response_json)) : undefined,
-    save(result: z.infer<typeof AnimeResult>) { db.prepare('INSERT INTO request_results(user_id,request_key,signature,response_json,response_status,created_at) VALUES(?,?,?,?,?,?)').run(userId, key, signature, JSON.stringify(result), 200, new Date().toISOString()); return AnimeResult.parse(result); } };
+    save(result: z.input<typeof AnimeResult>) { db.prepare('INSERT INTO request_results(user_id,request_key,signature,response_json,response_status,created_at) VALUES(?,?,?,?,?,?)').run(userId, key, signature, JSON.stringify(result), 200, new Date().toISOString()); return AnimeResult.parse(result); } };
 }
 function addSong(db: DB, entryId: string, song: z.infer<typeof import('@qgroup/contracts').AnimeSongInput>, sourceUrl = '') {
   const key = identity(song.title, song.artist, song.version);
   let existing = db.prepare('SELECT id FROM anime_songs WHERE identity_key=?').get(key) as { id: string } | undefined;
   if (!existing) { existing = { id: id('s_') }; db.prepare('INSERT INTO anime_songs(id,identity_key,title,artist,version) VALUES(?,?,?,?,?)').run(existing.id, key, song.title, song.artist, song.version); }
+  if (sourceUrl && db.prepare('SELECT 1 FROM anime_themes WHERE entry_id=? AND song_id=? AND role=?').get(entryId, existing.id, song.role)) return existing.id;
   db.prepare('INSERT OR IGNORE INTO anime_themes(entry_id,song_id,role,sequence,note,source_url) VALUES(?,?,?,?,?,?)').run(entryId, existing.id, song.role, song.sequence, song.note, sourceUrl);
   return existing.id;
 }
@@ -143,7 +144,7 @@ export function registerAnime(app: FastifyInstance, db: DB, security: Security, 
       db.prepare('INSERT INTO anime_entries VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(entryId, data.sourceId, identityKey, data.title, data.originalTitle, JSON.stringify(data.aliases), data.airDate, data.format, data.episodes, data.summary, data.posterUrl, current.id, 0, now().toISOString());
       for (const related of imported?.related ?? []) db.prepare('INSERT OR IGNORE INTO anime_related VALUES(?,?,?,?)').run(entryId, related.sourceId, related.title, related.relation);
       if (importedThemes) addThemes(db, entryId, importedThemes);
-      return replay.save({ id: entryId, revision: 0, duplicate: false });
+      return replay.save({ id: entryId, revision: 0, duplicate: false, sourceComplete: input.command !== 'import' || !!importedThemes && importedThemes.complete !== false });
     }).immediate();
   });
   app.post('/api/v2/anime/:id', async request => {
@@ -189,7 +190,7 @@ export function registerAnime(app: FastifyInstance, db: DB, security: Security, 
         db.prepare('UPDATE anime_songs SET music_entry_id=? WHERE id=?').run(input.musicEntryId, input.songId);
       }
       db.prepare('UPDATE anime_entries SET revision=revision+1 WHERE id=?').run(id);
-      return replay.save({ id, revision: value.revision + 1, duplicate: false });
+      return replay.save({ id, revision: value.revision + 1, duplicate: false, sourceComplete: !['themes','source'].includes(input.command) || !!themes && themes.complete !== false });
     }).immediate();
   });
   app.post('/api/v2/me/anime', async request => {

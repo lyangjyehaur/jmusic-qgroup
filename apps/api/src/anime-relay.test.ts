@@ -20,6 +20,13 @@ describe('private public-metadata relay', () => {
     for (const header of ['cookie', 'authorization']) expect(() => relay('https://api.bgm.tv/v0/subjects/1', { headers: { [header]: 'private' } })).toThrow(/account credentials/);
     expect(called).toBe(false);
   });
+  it('only relays Bangumi cover paths and passes rate-limit responses through', async () => {
+    const calls: string[] = []; const fake = (async (input) => { calls.push(String(input)); return new Response('{}', { status: 429, headers: { 'retry-after': '60' } }); }) as typeof fetch;
+    const relay = animeRelayFetcher(environment, fake);
+    const response = await relay('https://lain.bgm.tv/r/400/pic/cover/l/aa/bb/1_test.jpg');
+    expect(calls).toEqual([environment.REBUILD_ANIME_RELAY_ORIGIN + '/poster/r/400/pic/cover/l/aa/bb/1_test.jpg']); expect(response.status).toBe(429);expect(response.headers.get('retry-after')).toBe('60');
+    for (const source of ['https://lain.bgm.tv/private', 'https://lain.bgm.tv/pic/cover/a.jpg?source=evil']) expect(() => relay(source)).toThrow();
+  });
   it('rejects partial configuration, public plaintext origins and credentials in the origin', () => {
     for (const value of [{ REBUILD_ANIME_RELAY_KEY: key }, { REBUILD_ANIME_RELAY_ORIGIN: 'http://example.test', REBUILD_ANIME_RELAY_KEY: key }, { ...environment, REBUILD_ANIME_RELAY_ORIGIN: 'https://user:secret@example.test' }, { ...environment, REBUILD_ANIME_RELAY_KEY: 'invalid' }]) expect(() => animeRelayFetcher(value)).toThrow();
   });
