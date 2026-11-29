@@ -9,7 +9,8 @@ async function create(context:import('@playwright/test').BrowserContext,title='�
  const result=await context.request.post('/api/v2/anime',{headers:{Origin:origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf,'idempotency-key':crypto.randomUUID()},data:{command:'manual',title,originalTitle:'Test Anime',aliases:['測試別名'],airDate,format:'TV',episodes:12}});expect(result.status(),await result.text()).toBe(200);return(await result.json()).id as string;
 }
 test('manual creation, viewing and song marks persist independently on mobile',async({page,context})=>{
- await login(context);await page.setViewportSize({width:390,height:844});await page.goto('/anime/new');
+ await login(context);await page.setViewportSize({width:390,height:844});await page.route('**/api/v2/anime/search?*',route=>route.fulfill({json:{available:true,entries:[],message:''}}));await page.goto('/anime/new');
+ await expect(page.getByRole('button',{name:'手動新增',exact:true})).toHaveCount(0);await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('測試番劇');await page.getByRole('button',{name:'搜尋',exact:true}).click();
  await page.getByRole('button',{name:'手動新增',exact:true}).click();await page.getByRole('textbox',{name:'名稱',exact:true}).fill('測試番劇');
  await page.getByRole('textbox',{name:'原文名稱',exact:true}).fill('Test Anime');await page.getByRole('spinbutton',{name:'集數',exact:true}).fill('12');
  await page.getByRole('button',{name:'新增番劇',exact:true}).click();await expect(page).toHaveURL(/\/anime\/a_[a-f0-9]{24}$/);
@@ -24,9 +25,20 @@ test('manual creation, viewing and song marks persist independently on mobile',a
 test('public metadata search is reviewed before importing and failed searches offer manual creation',async({page,context})=>{
  await login(context);await page.route('**/api/v2/anime/search?*',route=>route.fulfill({json:{available:true,entries:[{sourceId:328609,title:'孤独摇滚！',originalTitle:'ぼっち・ざ・ろっく！',aliases:[],airDate:'2022-10-08',format:'TV',episodes:12,summary:'',posterUrl:null}],message:''}}));
  await page.goto('/anime/new');await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('孤独');await page.getByRole('button',{name:'搜尋',exact:true}).click();
- await expect(page.getByRole('heading',{name:'孤独摇滚！',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'確認並加入',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'孤独摇滚！',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'確認並加入',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'手動新增',exact:true})).toHaveCount(0);
  await page.unroute('**/api/v2/anime/search?*');await page.route('**/api/v2/anime/search?*',route=>route.fulfill({json:{available:false,entries:[],message:'番劇搜尋暫時無法使用，可以手動新增，稍後再搜尋。'}}));
- await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('別的作品');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'番劇搜尋暫時無法使用'})).toBeVisible();await page.getByRole('button',{name:'手動新增',exact:true}).click();await expect(page.getByRole('textbox',{name:'名稱',exact:true})).toBeVisible();
+ await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('別的作品');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'番劇搜尋暫時無法使用'})).toBeVisible();await page.getByRole('button',{name:'手動新增',exact:true}).click();await expect(page.getByRole('textbox',{name:'名稱',exact:true})).toHaveValue('別的作品');
+});
+test('manual fallback follows the current completed search and preserves a draft without searching again',async({page,context})=>{
+ await login(context);let release!:()=>void;const gate=new Promise<void>(resolve=>release=resolve);
+ await page.route('**/api/v2/anime/search?*',async route=>{if(new URL(route.request().url()).searchParams.get('term')==='新作品'){await gate;return route.abort();}return route.fulfill({json:{available:true,entries:[],message:''}});});
+ try {
+  await page.goto('/anime/new');const search=page.getByRole('searchbox',{name:'番劇名稱',exact:true}),manual=page.getByRole('button',{name:'手動新增',exact:true});await expect(manual).toHaveCount(0);
+  await search.fill('找不到');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'沒有找到番劇'})).toBeVisible();await expect(manual).toBeVisible();
+  await search.fill('新作品');await expect(manual).toHaveCount(0);await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByRole('button',{name:'搜尋',exact:true})).toHaveAttribute('aria-busy','true');await expect(manual).toHaveCount(0);release();await expect(page.getByRole('button',{name:'重新讀取',exact:true})).toBeVisible();await manual.click();await expect(page.getByRole('textbox',{name:'名稱',exact:true})).toHaveValue('新作品');
+  await page.getByRole('textbox',{name:'名稱',exact:true}).fill('手動保留原稿');await page.getByRole('link',{name:'番劇庫',exact:true}).click();await page.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await expect(page).toHaveURL(origin+'/anime');
+  await page.goto('/anime/new');await page.getByRole('button',{name:'恢復本機原稿',exact:true}).click();await expect(page.getByRole('textbox',{name:'名稱',exact:true})).toHaveValue('手動保留原稿');await expect(search).toHaveCount(0);await page.getByRole('button',{name:'捨棄草稿',exact:true}).click();await expect(search).toBeVisible();await expect(manual).toHaveCount(0);
+ } finally {release();}
 });
 test('lost mutation responses preserve the exact operation and retry without duplicate state',async({page,context})=>{
  await login(context);const id=await create(context);await page.goto('/anime/'+id);
