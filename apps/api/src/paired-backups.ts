@@ -5,11 +5,12 @@ import Database from 'better-sqlite3';
 import type { DB } from '@qgroup/database';
 import { migrateDatabase, REBUILD_SCHEMA_VERSION } from '@qgroup/database';
 import { z } from 'zod';
+import { posterRoot,readStoredPoster,posterExtension } from './anime-poster-storage';
 import { readPaymentImage } from './payment-media';
 import { decodeErasureJournal, erasureRequestId, readVerifiedErasureJournal, type ErasureJournal, type StoredIntent } from './erasure-journal';
 
 const idPattern = /^[0-9]{8}-[0-9]{6}-[a-f0-9]{32}$/;
-const filePattern = /^(?:state\.sqlite3|state\.erasures\.jsonl|images\/[a-f0-9]{2}\/[a-f0-9]{64}\.png)$/;
+const filePattern = /^(?:state\.sqlite3|state\.erasures\.jsonl|(?:images\/[a-f0-9]{2}\/[a-f0-9]{64}\.png|anime-posters\/[a-f0-9]{2}\/[a-f0-9]{64}\.(?:jpg|png|webp)))$/;
 const File = z.object({ path: z.string().regex(filePattern), size: z.number().int().nonnegative().safe(), sha256: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
 const common = { id: z.string().regex(idPattern), createdAt: z.iso.datetime(), sequence: z.number().int().positive().safe(), files: z.array(File), restoreEligible: z.literal(false) };
 export const PairedBackupManifest = z.union([
@@ -18,7 +19,7 @@ export const PairedBackupManifest = z.union([
 ]).refine(m => {
   const paths = m.files.map(f => f.path);
   return paths.length === new Set(paths).size && paths.includes('state.sqlite3') && paths.includes('state.erasures.jsonl') &&
-    paths.every(path => !path.startsWith('images/') || path.split('/')[1] === path.split('/')[2]!.slice(0, 2));
+    paths.every(path => !path.startsWith('images/') && !path.startsWith('anime-posters/') || path.split('/')[1] === path.split('/')[2]!.slice(0, 2));
 });
 const Manifest = PairedBackupManifest;
 type Manifest = z.infer<typeof Manifest>;
@@ -69,7 +70,7 @@ export function createPairedBackups(db: DB, journal: ErasureJournal, now: () => 
         for (const child of readdirSync(path, { withFileTypes: true })) {
           const relative = prefix + child.name;
           if (child.isSymbolicLink()) throw new Error('Unsafe backup retention entry');
-          if (child.isDirectory() && (relative === 'images' || /^images\/[a-f0-9]{2}$/.test(relative))) check(join(path, child.name), relative + '/');
+          if (child.isDirectory() && (['images','anime-posters'].includes(relative) || /^(images|anime-posters)\/[a-f0-9]{2}$/.test(relative))) check(join(path, child.name), relative + '/');
           else if (!child.isFile() || !expected.has(relative)) throw new Error('Unclassified backup retention entry');
         }
       }
@@ -107,6 +108,10 @@ export function createPairedBackups(db: DB, journal: ErasureJournal, now: () => 
           save('images/' + image.digest.slice(0, 2) + '/' + image.digest + '.png', raw); sync(prefix);
         }
         if (images.length) sync(join(stage, 'images'));
+        const posters=db.prepare('SELECT digest,size,mime FROM anime_poster_assets ORDER BY digest').all() as {digest:string;size:number;mime:string}[];
+        if(posters.length)mkdirSync(join(stage,'anime-posters'),{mode:0o700});
+        for(const poster of posters){const raw=readStoredPoster(posterRoot(db),poster.digest,poster.mime,poster.size),prefix=join(stage,'anime-posters',poster.digest.slice(0,2));directory(prefix,true);save('anime-posters/'+poster.digest.slice(0,2)+'/'+poster.digest+'.'+posterExtension(poster.mime),raw);sync(prefix);}
+        if(posters.length)sync(join(stage,'anime-posters'));
         const lineageId = (db.prepare('SELECT lineage_id FROM rebuild_storage WHERE id=1').get() as {lineage_id:string}).lineage_id;
         const m = Manifest.parse({ version: 2, lineageId, id, createdAt, sequence, schema: REBUILD_SCHEMA_VERSION, files, restoreEligible: false });
         const encoded = Buffer.from(JSON.stringify(m) + '\n');
@@ -123,14 +128,14 @@ export function createPairedBackups(db: DB, journal: ErasureJournal, now: () => 
 export type PairedBackups = NonNullable<ReturnType<typeof createPairedBackups>>;
 
 function verifiedFile(base: string, file: z.infer<typeof File>) {
-  if (file.path.startsWith('images/')) { directory(join(base, 'images')); directory(join(base, dirname(file.path))); }
+  if (file.path.startsWith('images/') || file.path.startsWith('anime-posters/')) { directory(join(base, file.path.split('/')[0]!)); directory(join(base, dirname(file.path))); }
   const raw = read(join(base, file.path), file.size);
   if (raw.length !== file.size || hash(raw) !== file.sha256) throw new Error('Backup checksum mismatch');
   return raw;
 }
 function assertLayout(base: string, manifest: Manifest) {
   const files = new Set(['manifest.json', ...manifest.files.map(file => file.path)]);
-  const folders = new Set(manifest.files.filter(file => file.path.startsWith('images/')).flatMap(file => ['images', dirname(file.path)]));
+  const folders = new Set(manifest.files.filter(file => file.path.startsWith('images/') || file.path.startsWith('anime-posters/')).flatMap(file => [file.path.split('/')[0]!, dirname(file.path)]));
   function visit(path: string, prefix = '') {
     for (const entry of readdirSync(path, { withFileTypes: true })) {
       const relative = prefix + entry.name;
@@ -174,7 +179,12 @@ export function openPairedBackup(base: string, latest?: StoredIntent[]) {
       return path;
     }).sort();
     if (JSON.stringify(imagePaths) !== JSON.stringify(referenced)) throw new Error('Backup image pairing failure');
+    const posterPaths=m.files.filter(file=>file.path.startsWith('anime-posters/')).map(file=>file.path).sort();
+    const posterRows=copy.prepare('SELECT digest,size,mime FROM anime_poster_assets ORDER BY digest').all() as {digest:string;size:number;mime:string}[];
+    const referencedPosters=posterRows.map(poster=>{const path='anime-posters/'+poster.digest.slice(0,2)+'/'+poster.digest+'.'+posterExtension(poster.mime);if(m.files.find(file=>file.path===path)?.size!==poster.size)throw Error('Backup poster pairing failure');return path;}).sort();
+    if(JSON.stringify(posterPaths)!==JSON.stringify(referencedPosters))throw Error('Backup poster pairing failure');
     return { db: copy, manifest: m, entries, fingerprint: hash(encoded),
+      readPoster(digest:string){const poster=posterRows.find(row=>row.digest===digest);if(!poster)throw Error('Missing backup poster');const path='anime-posters/'+digest.slice(0,2)+'/'+digest+'.'+posterExtension(poster.mime);const file=m.files.find(row=>row.path===path);if(!file)throw Error('Missing backup poster');return verifiedFile(base,file);},
       readImage(digest: string) { const path = 'images/' + digest.slice(0, 2) + '/' + digest + '.png'; const file = m.files.find(f => f.path === path); if (!file) throw new Error('Missing backup image'); return verifiedFile(base, file); },
       assertUnchanged() { directory(base); assertLayout(base, m); if (!read(join(base, 'manifest.json'), 4 * 1024 * 1024).equals(encoded)) throw new Error('Backup manifest changed during recovery'); for (const file of m.files) verifiedFile(base, file); },
     };

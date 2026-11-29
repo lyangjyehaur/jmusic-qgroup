@@ -1,3 +1,4 @@
+import { putStoredPoster } from './anime-poster-storage';
 import Database from 'better-sqlite3';
 import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -44,6 +45,13 @@ function appendErasure(s:ReturnType<typeof setup>,kind:'music'|'account'|'reset'
   s.journal.append(entry);if(!pending)createPrivacy(s.db,s.journal);return entry;
 }
 describe('offline paired recovery candidates',()=>{
+  it('retains local poster originals and references in an isolated recovery candidate',()=>{
+    const s=setup();s.db.exec("INSERT INTO anime_entries VALUES('anime',328609,'bgm:328609','番劇','','[]','','',NULL,'','https://lain.bgm.tv/pic/cover/a.jpg',NULL,0,'now')");
+    const poster=putStoredPoster(s.db,'https://lain.bgm.tv/pic/cover/a.jpg',Buffer.from('original-cover'),'image/jpeg')!;
+    s.input.backup=s.input.checkpoint=s.capture();restorePairedBackup(s.input);
+    expect(readFileSync(join(s.input.destination,'anime-posters',poster.filename)).toString()).toBe('original-cover');
+    const db=candidate(s.input.destination);try{expect(db.prepare('SELECT digest FROM anime_poster_sources').get()).toEqual({digest:poster.digest});}finally{db.close();}
+  });
   it('creates a private blocked candidate, retains all data/images/wallpapers, revokes proofs and preserves raw bot evidence without mutating any inputs',()=>{
     const s=setup(),raw=Buffer.from('synthetic-image'),key=s.db.transaction(()=>putPaymentImage(s.db,raw,new Date(stamp))).immediate();
     s.db.prepare("INSERT INTO user_payment_codes VALUES('code','bob','wechat','合成',?,1,'now')").run(key);

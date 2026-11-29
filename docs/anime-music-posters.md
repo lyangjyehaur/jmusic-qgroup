@@ -16,13 +16,15 @@
 
 參照個人站「瀏覽器只載入本站圖片端點」的做法，新增 `GET /api/v2/anime/poster?source=...`。只接受 HTTPS `lain.bgm.tv` 的 cover 路徑，拒絕其他主機、埠、帳密、查詢與 traversal；來源 URL 為公開海報，不傳送瀏覽器 Cookie／Authorization，也不追隨重新導向。
 
-正式主機可沿用私有 authenticated metadata relay 的固定 `/poster/` 路徑讀取 Bangumi 圖床，無須重用個人站的 PocketBase、imgproxy 設定或金鑰。relay 返回限定 JPEG／PNG／WebP，最多 4 MB；網站使用既有 sharp 解碼，輸入最多一千六百萬像素、解碼五秒，轉成最大 560×800、quality 80 的 WebP，輸出最多 1 MB，移除原圖附帶 metadata。最多兩張圖片並行、六十四張等待／合併項目，WebP 記憶體快取最多 12 MB／64 張，快取一天，支援 ETag／304。代理失敗不切回外部請求，前台顯示佔位圖。
+原圖下載可沿用私人 metadata relay；取得後僅對已在本站番劇庫中的來源保存至 server2 `data/anime-posters/<摘要前兩碼>/<SHA-256>.<jpg|png|webp>`。原圖按摘要去重，資料庫記錄公開來源對應與大小／MIME。容量上限 500 MiB，磁碟剩餘低於 256 MiB 時停止新增，不刪除已有原圖。預覽搜尋圖片只寫入 `.preview` 暫存，完成縮圖後立即移除；不寫永久引用。
 
-API 契約仍保存來源海報網址，前台統一改用本站端點；現有資料不需要重抓或改寫來源 URL。這版是縮圖與快取代理，沒有把第三方圖片當成私人圖片資產或備份資料。
+server2 的獨立 imgproxy 僅監聽 `127.0.0.1:8794`，只允許 `local:///` 來源與 HMAC 簽名。唯讀掛載海報根目錄，不掛載資料庫、私人收款圖片、其他服務設定或 server4 的金鑰。imgproxy 映像固定為 4.0.5 的 digest `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836`。UID 994／GID 992、唯讀 rootfs、128 MiB／無額外 swap、0.5 CPU、64 PID、一個處理併發；原圖最多 4 MB／1600 萬像素、縮圖最大 560×800 WebP quality 80。網站透過本機 HTTP 取得結果，不把簽名服務或金鑰交給瀏覽器。正式設定必須完整提供 `REBUILD_IMGPROXY_ORIGIN`、`REBUILD_IMGPROXY_KEY`、`REBUILD_IMGPROXY_SALT`，本機未設定時才保留 sharp 作隔離測試後備。
+
+瀏覽器沿用本站圖片網址，WebP 快取一天、支援 ETag／304；網站記憶體快取最多 12 MB／64 張，最多兩個處理請求。server4 只在尚未保存時提供原圖出站，縮圖與已有海報讀取不再依賴 server4。資料庫配對備份、離線恢復、正式備份腳本及預覽擷取均包含已引用的原圖並核對摘要；WebP 快取不用備份。正式環境須把新版 `deploy/backup.py` 納入現有 unified 備份 wrapper，不能只更新網站而遺漏海報備份。
 
 ## schema 與恢復
 
-schema 17 → 18 只重建 `anime_themes` 的用途 CHECK，逐列複製既有欄位，不改歌曲／技能表或 bot／outbox。新版保留 v17 paired backup、checkpoint 與歷史投影格式的讀取；歷史檔案不就地改寫。保留 v18 結構的離線副本只在結構與已知 v18 完全相符時繼續遷移。
+schema 17 → 18 新增海報資產／來源兩表，並重建 `anime_themes` 的用途 CHECK，逐列複製既有欄位，不改歌曲／技能表或 bot／outbox。新版保留 v17 paired backup、checkpoint 與歷史投影格式的讀取；歷史檔案不就地改寫。保留 v18 結構的離線副本只在結構與已知 v18 完全相符時繼續遷移。
 
 舊正式映像不能直接開 schema 18；本機驗證不是正式回退批准。正式發布前另需指定實際新舊映像、完成版本組合與資料保全驗證。v18 新用途不能靠刪除資料或只改 schema marker 宣稱相容舊前端；不得覆蓋已有新寫入的正式資料庫。
 
@@ -36,3 +38,12 @@ schema 17 → 18 只重建 `anime_themes` 的用途 CHECK，逐列複製既有�
 - 使用 server4 唯讀取得的實際 Bangumi 公開回應，在此副本更新《孤獨搖滾！》得到 118 個曲目關聯：OP 1、ED 4、插入曲 5、角色曲 21、原聲帶 53、相關曲目 34。一筆發行來源逾時，結果標示部分未完成；沒有補造資料。手機／桌面核對日文曲名、用途篩選、會唱保存、同源 WebP 海報、無直接圖床請求、無 pageerror／橫向溢出。
 
 正式服務、server4 正式 relay、使用中的 5097 預覽與原版網站／bot 未修改；新預覽獨立監聽 5298。私人副本、公開回應截取及截圖不入 Git。
+
+
+## 本機原圖與 imgproxy 驗證
+
+追加驗證包含原圖僅保存詞庫來源、相同 bytes 跨來源去重、容量拒絕、重開資料庫後讀取、checksum 損壞拒絕、配對備份及 Python 伺服器備份保留原圖，以及離線恢復候選的圖片與引用一致。恢復／本機資產／database 41 項測試通過；前輪廣泛回歸共 224 項中僅固定表數預期需從 106 改為 108，更新新增兩表的預期後相關測試通過。
+
+隔離正式副本在 5299 經實際 imgproxy 4.0.5 容器提供 560px WebP，圖片 49,588 bytes、首次來源請求一次、瀏覽器直接圖床請求零次。首次原圖在頁面需要時保存，現有詞庫逐次載入即可補存；尚未實施全庫背景下載。
+
+本機原圖版本追加回歸：database、海報儲存／簽名代理、offline restore 與全部 bot 共 224 項通過；完整建置及存取邊界檢查通過。重啟隔離網站後再次取得 WebP，原圖來源請求為零，確認保存不依賴記憶體快取。

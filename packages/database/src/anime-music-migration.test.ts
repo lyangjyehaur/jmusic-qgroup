@@ -5,7 +5,7 @@ describe('anime music use migration',()=>{
  it('preserves original associations, personal skills, source URLs, IDs and every other table when expanding v17 roles',()=>{
   const db=openDatabase(':memory:');try{
    db.exec("INSERT INTO users VALUES('u','hash','local','2026-11-29');INSERT INTO anime_entries VALUES('a',1,'key','番劇','', '[]','','',NULL,'',NULL,'u',0,'2026-11-29');INSERT INTO anime_songs VALUES('s','song','曲','角色（CV）','',NULL);INSERT INTO anime_song_skills VALUES('u','s','yes',2);");
-   db.exec('DROP TABLE anime_themes;'+animeSchemaSQL.match(/CREATE TABLE anime_themes[^;]+;/)![0]+"INSERT INTO anime_themes VALUES('a','s','ED',1,'集數','https://bgm.tv/subject/1');UPDATE rebuild_schema SET version=17;");
+   db.exec('DROP TABLE anime_poster_sources;DROP TABLE anime_poster_assets;DROP TABLE anime_themes;'+animeSchemaSQL.match(/CREATE TABLE anime_themes[^;]+;/)![0]+"INSERT INTO anime_themes VALUES('a','s','ED',1,'集數','https://bgm.tv/subject/1');UPDATE rebuild_schema SET version=17;");
    const tables=(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name!='rebuild_schema' ORDER BY name").all() as {name:string}[]).map(x=>x.name);
    const before=tables.map(t=>db.prepare('SELECT * FROM "'+t+'"').all());
    migrateDatabase(db);expect(REBUILD_SCHEMA_VERSION).toBe(18);expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:18});expect(tables.map(t=>db.prepare('SELECT * FROM "'+t+'"').all())).toEqual(before);

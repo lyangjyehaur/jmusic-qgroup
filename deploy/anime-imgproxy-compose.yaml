@@ -1,0 +1,45 @@
+# Standalone loopback-only image worker. Does not start or restart web/bot.
+name: qgroup-anime-images
+services:
+  imgproxy:
+    image: darthsim/imgproxy@sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836
+    user: "994:992"
+    network_mode: host
+    environment:
+      IMGPROXY_BIND: "127.0.0.1:8794"
+      IMGPROXY_LOCAL_FILESYSTEM_ROOT: /posters
+      IMGPROXY_ALLOWED_SOURCES: "local:///"
+      IMGPROXY_KEY: ${REBUILD_IMGPROXY_KEY:?Set private signing key}
+      IMGPROXY_SALT: ${REBUILD_IMGPROXY_SALT:?Set private signing salt}
+      IMGPROXY_CONCURRENCY: "1"
+      IMGPROXY_MAX_SRC_RESOLUTION: "16"
+      IMGPROXY_MAX_SRC_FILE_SIZE: "4000000"
+      IMGPROXY_MAX_ANIMATION_FRAMES: "1"
+      IMGPROXY_WORKERS: "1"
+      IMGPROXY_TTL: "86400"
+      IMGPROXY_READ_TIMEOUT: "10"
+      IMGPROXY_WRITE_TIMEOUT: "10"
+      IMGPROXY_PROCESSING_TIMEOUT: "5"
+    volumes:
+      - type: bind
+        source: /var/lib/qgroup-unified/data/anime-posters
+        target: /posters
+        read_only: true
+        bind: {create_host_path: false}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,size=16m"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, imgproxy, health]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
