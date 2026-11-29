@@ -27,6 +27,7 @@ def backup(source,folder):
             assert dst.execute('PRAGMA journal_mode=DELETE').fetchone()[0]=='delete'
             if dst.execute('PRAGMA integrity_check').fetchone()[0]!='ok':raise RuntimeError('Backup integrity check failed')
             assets=dst.execute('SELECT digest,size FROM image_assets').fetchall() if dst.execute("SELECT 1 FROM sqlite_master WHERE name='image_assets'").fetchone() else []
+            posters=dst.execute('SELECT digest,size,mime FROM anime_poster_assets').fetchall() if dst.execute("SELECT 1 FROM sqlite_master WHERE name='anime_poster_assets'").fetchone() else []
         with tarfile.open(archive,'w:gz',compresslevel=1) as bundle:
             for digest,size in assets:
                 if len(digest)!=64 or any(c not in '0123456789abcdef' for c in digest):raise RuntimeError('Invalid asset index')
@@ -35,6 +36,14 @@ def backup(source,folder):
                 if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=digest:raise RuntimeError('Backup image integrity check failed')
                 info=tarfile.TarInfo(str(relative));info.size=len(raw);info.mode=0o600
                 bundle.addfile(info,io.BytesIO(raw))
+            for digest,size,mime in posters:
+                ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}.get(mime)
+                if not ext or len(digest)!=64 or any(c not in '0123456789abcdef' for c in digest):raise RuntimeError('Invalid poster index')
+                relative=Path('anime-posters')/digest[:2]/(digest+'.'+ext);path=source.parent/relative
+                if any(p.is_symlink() for p in [source.parent/'anime-posters',path.parent,path]):raise RuntimeError('Unsafe poster path')
+                raw=path.read_bytes()
+                if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=digest:raise RuntimeError('Backup poster integrity check failed')
+                info=tarfile.TarInfo(str(relative));info.size=len(raw);info.mode=0o640;bundle.addfile(info,io.BytesIO(raw))
         temp.chmod(0o600);archive.chmod(0o600)
         for path in (temp,archive):
             with path.open('rb') as stream:os.fsync(stream.fileno())

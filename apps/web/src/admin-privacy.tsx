@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -35,7 +36,7 @@ const labels: Record<string, string> = { events: uiText("活動"), registrations
 function ReviewForm({ initial, viewer, access }: { initial: Request; viewer: Viewer; access: Access }) {
   const client = useQueryClient();
   const storageKey = 'qgroup:rebuild:admin-privacy:v1:' + viewer.scope + ':' + access.scope + ':' + initial.id;
-  const [request,setRequest]=useState(initial),[confirmed,setConfirmed]=useState(false),[message,setMessage]=useState('');
+  const [request,setRequest]=useState(initial),[confirmed,setConfirmed]=useState(false),[,setMessage]=useOperationMessage();
   const record=useDurableRecord<z.infer<typeof Draft>>({key:storageKey,scope:viewer.scope,
     seed:()=>({note:request.note,revision:request.revision}),parse:raw=>{const value=Draft.parse(JSON.parse(raw));return !value.pending&&value.note===request.note?{...value,revision:request.revision}:value;},
     dirty:value=>value.note!==request.note,pending:value=>!!value.pending});
@@ -57,8 +58,8 @@ function ReviewForm({ initial, viewer, access }: { initial: Request; viewer: Vie
       void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-privacy-queue']});setMessage(uiText("處理說明已保存，請核對目前狀態。"));
     }catch(error){
       if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error));}
-      else setMessage(uiText("尚未確認審核結果。原操作已保留，請按「確認審核結果」安全重試。"));
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');}
+      else setMessage(uiText("尚未確認審核結果。原操作已保留，請按「確認審核結果」安全重試。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   async function rebase(){
@@ -66,13 +67,13 @@ function ReviewForm({ initial, viewer, access }: { initial: Request; viewer: Vie
     try{
       const latest=await adminReadHttp(viewer).requestContract('GET /api/v2/admin/privacy/:id',{params:{id:initial.id}}),next={...draft,revision:latest.revision};
       if(!active.current||!await persist(next))return;setRequest(latest);setDraft(next);setConfirmed(false);setMessage(uiText("已取得目前資料，處理說明仍保留；請核對後再保存。"));
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"));}finally{if(active.current)setBusy(false);}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   return <>
     <Surface className="detail auth-panel"><Heading level={2}>{request.id}</Heading><Text>帳號 ID：{request.userId}</Text><Text>申請時間：{request.createdAt}</Text><Text>更新時間：{request.updatedAt}</Text><Text role="status">申請狀態：{status(request)}</Text>
       {Object.keys(request.sharedRecords).length ? <><Text>以下共享紀錄仍保留。保存說明不會刪除這些紀錄，也不能將申請標為全部完成。</Text><ul>{Object.entries(request.sharedRecords).map(([table, count]) => <li key={table}>{labels[table] ?? table}：{count}</li>)}</ul></> : <Text>目前未檢出仍關聯此帳號的共享紀錄；保存處理說明後可完成申請。</Text>}
       <form className="form-layout" onSubmit={event => { event.preventDefault(); void save(); }}><Field className="form-span-full" label="處理說明"><textarea id="privacy-review-note" rows={5} value={draft.note} disabled={locked} onChange={event => record.change({ ...draft, note: event.target.value })} /></Field><Text>1–1000 字，僅管理員可見。請勿加入新的個人資料。</Text><Checkbox className="consent" checked={confirmed} disabled={locked} onChange={event => setConfirmed(event.target.checked)} label={<><span>確認已核對目前保留範圍與處理說明</span></>} /><div className="form-actions"><Button type="submit" loading={busy} disabled={locked || !SavePrivacyReview.safeParse({ note: draft.note, revision: draft.revision, confirm: confirmed }).success}>保存處理說明</Button></div></form>
-    </Surface>{message && <Notice>{message}</Notice>}
+    </Surface>
     {draft.pending ? <Button disabled={busy || unavailable} onClick={() => void save()}>確認審核結果</Button> : <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前範圍，保留說明</Button>}
     <DraftFeedback form={record}/>
   </>;

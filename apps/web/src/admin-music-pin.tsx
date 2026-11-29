@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,7 +28,7 @@ export function AdminMusicPin({ id, profile, viewer, access, disabled, onDirty, 
   const [pin, setPin] = useState(''), [reason, setReason] = useState(''), [confirm, setConfirm] = useState(false);
   const locked=baseLocked||legacyInvalid!==null,damaged=legacyInvalid??record.damagedRaw;
   useEffect(()=>setDownloaded(false),[damaged]);
-  const [notFound, setNotFound] = useState(false), [message, setMessage] = useState('');
+  const [notFound, setNotFound] = useState(false), [message, setMessage] = useOperationMessage();
   useEffect(()=>{if(pending||record.readError||damaged!==null)setExpanded(true);},[pending,record.readError,damaged]);
   useEffect(()=>{setPin('');setReason('');setConfirm(false);setNotFound(false);},[record.epoch]);
   useEffect(()=>{if(record.expired){setPin('');setReason('');setConfirm(false);}},[record.expired]);
@@ -59,8 +60,8 @@ export function AdminMusicPin({ id, profile, viewer, access, disabled, onDirty, 
       await adminHttp(viewer,access).requestContract('POST /api/v2/admin/music/:id/pin',{params:{id},body:parsed.data,requestId:operation.requestId,requestScope:viewer.scope});accepted=true;
       if(active.current)await completed();
     }catch(error){if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){if(await persist(null))setPending(null);setMessage(errorText(error));}
-      else setMessage(uiText("尚未確認口令重設結果。口令未保存，請先查詢操作結果。"));failed(error);
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){if(await persist(null))setPending(null);setMessage(errorText(error), 'error');}
+      else setMessage(uiText("尚未確認口令重設結果。口令未保存，請先查詢操作結果。"), 'error');failed(error);
     }finally{if(active.current)setBusy(false);}
   }
   async function check() {
@@ -68,14 +69,14 @@ export function AdminMusicPin({ id, profile, viewer, access, disabled, onDirty, 
     try{
       const result=await adminHttp(viewer,access).requestContract('POST /api/v2/admin/music/:id/pin-result',{params:{id},body:pending});if(!active.current)return;
       if(result.status==='completed')await completed();else{setNotFound(true);setMessage(profile ? uiText("尚未查到完成紀錄。可稍後再查，或核對目前版本後重新輸入口令。") : uiText("尚未查到完成紀錄。可稍後再查，或保全操作編號後結束核對。"));}
-    }catch(error){if(active.current){setMessage(error instanceof Error?errorText(error):uiText("仍無法確認口令重設結果，請稍後再查。"));failed(error);}}finally{if(active.current)setBusy(false);}
+    }catch(error){if(active.current){setMessage(error instanceof Error?errorText(error):uiText("仍無法確認口令重設結果，請稍後再查。"), 'error');failed(error);}}finally{if(active.current)setBusy(false);}
   }
   async function restart() {
     if(!profile||legacyInvalid!==null||!notFound||!begin())return;
     try{const latest=await refreshProfile();if(!active.current)return;if(!latest){setMessage(uiText("成分不存在或已刪除，請保全操作編號後結束核對。"));return;}if(!await persist(null))return;setPending(null);setNotFound(false);setConfirm(false);setMessage(uiText("請重新輸入口令並確認；若原操作稍後完成，版本檢查會阻止覆蓋。"));}
-    catch(error){if(active.current){setMessage(error instanceof Error?errorText(error):uiText("無法核對目前版本，請稍後再查。"));failed(error);}}finally{if(active.current)setBusy(false);}
+    catch(error){if(active.current){setMessage(error instanceof Error?errorText(error):uiText("無法核對目前版本，請稍後再查。"), 'error');failed(error);}}finally{if(active.current)setBusy(false);}
   }
-  async function refresh(){if(!profile||disabled||locked||!begin())return;try{const latest=await refreshProfile();if(active.current){setConfirm(false);setMessage(latest ? uiText("已核對目前版本，請重新確認。") : uiText("成分不存在或已刪除，無法重設口令。"));}}catch(error){if(active.current){setMessage(error instanceof Error?errorText(error):uiText("無法核對版本"));failed(error);}}finally{if(active.current)setBusy(false);}}
+  async function refresh(){if(!profile||disabled||locked||!begin())return;try{const latest=await refreshProfile();if(active.current){setConfirm(false);setMessage(latest ? uiText("已核對目前版本，請重新確認。") : uiText("成分不存在或已刪除，無法重設口令。"));}}catch(error){if(active.current){setMessage(error instanceof Error?errorText(error):uiText("無法核對版本"), 'error');failed(error);}}finally{if(active.current)setBusy(false);}}
   async function finishMissing(){
     if(profile||!pending||!notFound||legacyInvalid!==null||!begin())return;
     try{if(!await persist(null,true))return;setPending(null);setNotFound(false);setMessage(uiText("操作編號已保全，可由本機保全版本下載；未重新送出口令。"));await record.refreshVersions();}
@@ -104,7 +105,7 @@ export function AdminMusicPin({ id, profile, viewer, access, disabled, onDirty, 
     <DraftFeedback form={{...record,message:message||record.message,readError:damaged!==null&&!record.conflict&&!record.expired?'':record.readError}} navigation={false}/>
     {damaged!==null&&<div role="alert"><Text>口令操作紀錄格式無法辨識。請先下載保全檔，再清除紀錄；原始內容不會複製到保全版本。</Text>
       <Button disabled={busy||record.loading||record.expired} onClick={()=>{const url=URL.createObjectURL(new Blob([damaged],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='qgroup-pin-operation-recovery.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setDownloaded(true);}}>下載舊操作紀錄</Button>
-      <Button disabled={!downloaded||busy||record.loading||record.conflict||record.expired} onClick={()=>void (async()=>{try{if(legacyInvalid!==null){if(sessionStorage.getItem(storageKey)!==legacyInvalid)throw Error('舊紀錄已有變更，請重新載入後核對。');sessionStorage.removeItem(storageKey);setLegacyInvalid(null);}else{if(!await persist(null))return;await record.recover();}}catch(error){setMessage(error instanceof Error?errorText(error):uiText("無法清除操作紀錄。"));}})()}>清除已下載的舊紀錄</Button>
+      <Button disabled={!downloaded||busy||record.loading||record.conflict||record.expired} onClick={()=>void (async()=>{try{if(legacyInvalid!==null){if(sessionStorage.getItem(storageKey)!==legacyInvalid)throw Error('舊紀錄已有變更，請重新載入後核對。');sessionStorage.removeItem(storageKey);setLegacyInvalid(null);}else{if(!await persist(null))return;await record.recover();}}catch(error){setMessage(error instanceof Error?errorText(error):uiText("無法清除操作紀錄。"), 'error');}})()}>清除已下載的舊紀錄</Button>
     </div>}
     {profile && <><Heading level={3}>口令重設紀錄</Heading>{history.isPending ? <Notice>正在讀取紀錄…</Notice> : history.error ? <Failure error={history.error} retry={() => void history.refetch()} /> : <>
       {history.data.pages.flatMap(page => page.history).map(row => <div key={row.id}><Text>{row.createdAt} · {row.actor}</Text><Text className="preserve-lines">{row.reason}</Text></div>)}

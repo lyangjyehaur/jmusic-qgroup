@@ -12,7 +12,8 @@ export function KimiMusicFrame({tab,children}:{tab:string;children:ReactNode}){
 export function KimiPeopleFrame({tab,children}:{tab:string;children:ReactNode}){
  const navigate=useNavigate(),location=useLocation(),[params,setParams]=useSearchParams();
  function change(value:string){
-  if(value==='circles')navigate('/people/circles');
+  if(value==='anime')navigate('/people/anime');
+  else if(value==='circles')navigate('/people/circles');
   else if(value==='partners')navigate('/people/shouts');
   else if(location.pathname==='/people'){
    const next=new URLSearchParams(params);
@@ -22,7 +23,7 @@ export function KimiPeopleFrame({tab,children}:{tab:string;children:ReactNode}){
  }
  return <div className="kimi page people-page">
   <PageHeader title="同好" actions={<ActionLink to="/me/music" startIcon={<Music2 size={16}/>}>編輯我的成分</ActionLink>}/>
-  <Tabs label="同好功能" value={tab} onChange={change} items={[{value:'recommend',label:uiText('同好推薦')},{value:'search',label:uiText('查詢／比較')},{value:'circles',label:uiText('同好圈子')},{value:'partners',label:uiText('找搭子')}]}/>
+  <Tabs label="同好功能" value={tab} onChange={change} items={[{value:'recommend',label:uiText('同好推薦')},{value:'anime',label:uiText('番劇同好')},{value:'search',label:uiText('查詢／比較')},{value:'circles',label:uiText('同好圈子')},{value:'partners',label:uiText('找搭子')}]}/>
   <EmbeddedPageContext.Provider value><section className="people-settings-panel">{children}</section></EmbeddedPageContext.Provider>
   <div className="people-tools"><ActionLink variant="ghost" to="/tools/room-lab" startIcon={<UsersRound size={16}/>}>自由分房</ActionLink></div>
  </div>;

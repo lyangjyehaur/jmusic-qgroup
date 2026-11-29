@@ -1,4 +1,5 @@
 import { AppSettingsPage, PWAProvider } from './pwa';
+import { OperationToasts } from './operation-toast';
 import { AppearanceProvider,bootstrapAppearance } from './appearance-preferences';
 import { bootstrapBrowserInsets } from './browser-insets';
 import React from 'react';
@@ -105,6 +106,7 @@ const AdminMusicDirectory = lazyPage(() => import('./admin-music').then(module =
 const AdminMusicPage = lazyPage(() => import('./admin-music').then(module => ({ default: module.AdminMusicPage })));
 const GuidePage = lazyPage(() => import('./guide').then(module => ({ default: module.GuidePage })));
 function Missing() { return <EmptyState title="這個入口不存在" action={<Link to="/activities">回到活動</Link>} />; }
+const AnimePage = lazyPage(() => import('./anime').then(module => ({ default: module.AnimePage })));
 const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorElement: <main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的分頁草稿會保留。" action={<a href="/activities">回到活動</a>} /></main>, children: [
   { path: 'time-polls', element: <TimePollsPage /> }, { path: 'time-polls/new', element: <LegacyLocalGuard><NewTimePollPage /></LegacyLocalGuard> }, { path: 'time-polls/:id', element: <TimePollPage /> }, { path: 'time-polls/:id/manage', element: <TimePollPage manage /> },
   { path: 'admin/bot', element: <AdminBotPage /> },
@@ -138,6 +140,8 @@ const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorEleme
     { path: 'registration', element: <ActivityRegistrationPage manage /> },
     { path: 'bot-deliveries', element: <BotDeliveriesPage entity="activity" /> },
   ] },
+  { path: 'me/anime', element: <AnimePage/> }, { path: 'people/anime', element: <AnimePage/> },
+  { path: 'anime', element: <AnimePage/> }, { path: 'anime/new', element: <AnimePage/> }, { path: 'anime/matches', element: <AnimePage/> }, { path: 'anime/:id', element: <AnimePage/> },
   { path: 'contact', element: <ContactPage/> }, { path: 'guide', element: <GuidePage/> }, { path: 'me/activities', element: <Activities mine/> },
   { path: 'activities/:id/access/:token', element: <ActivityAccessPage/> },
   { path: 'activities/new', element: <LegacyLocalGuard><ActivityDraftPage /></LegacyLocalGuard> }, { path: 'activities/:id/edit', element: <LegacyLocalGuard><ActivityDraftPage /></LegacyLocalGuard> }, { path: 'me/activities/drafts', element: <ActivityDraftsPage /> },
@@ -170,4 +174,4 @@ const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorEleme
 ] }]);
 bootstrapBrowserInsets();
 bootstrapAppearance();
-createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={client}><AppearanceProvider><PWAProvider><RouterProvider router={router} /></PWAProvider></AppearanceProvider></QueryClientProvider></React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={client}><AppearanceProvider><OperationToasts/><PWAProvider><RouterProvider router={router} /></PWAProvider></AppearanceProvider></QueryClientProvider></React.StrictMode>);

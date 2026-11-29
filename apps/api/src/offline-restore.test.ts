@@ -1,3 +1,4 @@
+import { putStoredPoster } from './anime-poster-storage';
 import Database from 'better-sqlite3';
 import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -44,13 +45,20 @@ function appendErasure(s:ReturnType<typeof setup>,kind:'music'|'account'|'reset'
   s.journal.append(entry);if(!pending)createPrivacy(s.db,s.journal);return entry;
 }
 describe('offline paired recovery candidates',()=>{
+  it('retains local poster originals and references in an isolated recovery candidate',()=>{
+    const s=setup();s.db.exec("INSERT INTO anime_entries VALUES('anime',328609,'bgm:328609','番劇','','[]','','',NULL,'','https://lain.bgm.tv/pic/cover/a.jpg',NULL,0,'now')");
+    const poster=putStoredPoster(s.db,'https://lain.bgm.tv/pic/cover/a.jpg',Buffer.from('original-cover'),'image/jpeg')!;
+    s.input.backup=s.input.checkpoint=s.capture();restorePairedBackup(s.input);
+    expect(readFileSync(join(s.input.destination,'anime-posters',poster.filename)).toString()).toBe('original-cover');
+    const db=candidate(s.input.destination);try{expect(db.prepare('SELECT digest FROM anime_poster_sources').get()).toEqual({digest:poster.digest});}finally{db.close();}
+  });
   it('creates a private blocked candidate, retains all data/images/wallpapers, revokes proofs and preserves raw bot evidence without mutating any inputs',()=>{
     const s=setup(),raw=Buffer.from('synthetic-image'),key=s.db.transaction(()=>putPaymentImage(s.db,raw,new Date(stamp))).immediate();
     s.db.prepare("INSERT INTO user_payment_codes VALUES('code','bob','wechat','合成',?,1,'now')").run(key);
     const wall=Buffer.from('wall');s.db.prepare("INSERT INTO wallpaper_assets VALUES(?,'image/png',?,?)").run(digest(wall),wall,wall.length);
     s.db.exec("INSERT INTO admin_sessions VALUES('admin-proof','credential','future','before'); INSERT INTO music_legacy_identity VALUES('sessions',9,'{\"token_hash\":\"private-old\"}'); INSERT INTO request_results VALUES('alice','business-request','signature','{}',200,'before')");
     s.input.backup=s.input.checkpoint=s.capture();const prior={backup:walk(s.input.backup),ledger:readFileSync(s.input.latestLedger),evidence:walk(s.evidence)};
-    const result=restorePairedBackup(s.input);expect(result).toEqual({status:'candidate_created',schema:16,recoveryRequired:true,releaseEligible:false});
+    const result=restorePairedBackup(s.input);expect(result).toEqual({status:'candidate_created',schema:18,recoveryRequired:true,releaseEligible:false});
     expect(walk(s.input.backup)).toEqual(prior.backup);expect(readFileSync(s.input.latestLedger)).toEqual(prior.ledger);expect(walk(s.evidence)).toEqual(prior.evidence);
     const db=candidate(s.input.destination);try{
       expect(db.prepare('SELECT count(*) n FROM browser_sessions').get()).toEqual({n:0});expect(db.prepare('SELECT count(*) n FROM admin_sessions').get()).toEqual({n:0});expect(db.prepare("SELECT count(*) n FROM music_legacy_identity WHERE table_name='sessions'").get()).toEqual({n:0});
@@ -116,7 +124,7 @@ print('authorization-blocks-preserved')`,join(s.input.destination,'bot-logs')],{
   });
   it('continues reading v1 archives for historical export, but refuses their unprovable recovery lineage',()=>{
     const s=setup();rewrite(s.input.backup,db=>db.exec('DROP TRIGGER unified_privacy_erasure; DROP TABLE unified_privacy_receipts; DROP TABLE unified_privacy_consents; DROP TRIGGER rebuild_storage_no_insert; DROP TRIGGER rebuild_storage_no_update; DROP TRIGGER rebuild_storage_no_delete; DROP TABLE rebuild_storage; DROP TRIGGER IF EXISTS activity_playlist_account_erasure; DROP TABLE IF EXISTS activity_song_replies; DROP TABLE IF EXISTS activity_songs; DROP TABLE IF EXISTS activity_playlists; UPDATE rebuild_schema SET version=13'),true);
-    const legacy=openPairedBackup(s.input.backup);try{expect(legacy.manifest.version).toBe(1);expect(legacy.db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 16 });}finally{legacy.db.close();}
+    const legacy=openPairedBackup(s.input.backup);try{expect(legacy.manifest.version).toBe(1);expect(legacy.db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 18 });}finally{legacy.db.close();}
     expect(()=>restorePairedBackup(s.input)).toThrow('version 2 storage lineage');expect(existsSync(s.input.destination)).toBe(false);
   });
   it('rejects a different storage lineage or checkpoint order without publishing',()=>{
@@ -136,6 +144,6 @@ print('authorization-blocks-preserved')`,join(s.input.destination,'bot-logs')],{
     const s=setup(),now=new Date(stamp);vi.spyOn(now,'toISOString').mockImplementation(()=>{if(kind==='archive')writeFileSync(join(s.input.backup,'manifest.json'),readFileSync(join(s.input.backup,'manifest.json'),'utf8')+' ');if(kind==='ledger')writeFileSync(s.input.latestLedger,'\n');if(kind==='evidence')writeFileSync(join(s.evidence,'bot-events.jsonl'),'changed');return stamp;});expect(()=>restorePairedBackup(s.input,now)).toThrow('changed');expect(existsSync(s.input.destination)).toBe(false);expect(readdirSync(s.root).filter(name=>name.startsWith('.qgroup-recovery-'))).toEqual([]);
   });
   it('exposes the CLI without printing source records or secrets',()=>{
-    const s=setup(),result=execFileSync(process.execPath,['--import','tsx','tools/rebuild/restore-backup.ts',s.input.backup,s.input.checkpoint,s.input.latestLedger,s.input.botEvidence,s.input.destination,'--quiescent-copy'],{encoding:'utf8'});expect(JSON.parse(result)).toEqual({status:'candidate_created',schema:16,recoveryRequired:true,releaseEligible:false});expect(result).not.toMatch(/alice|bob|claim|private/);
+    const s=setup(),result=execFileSync(process.execPath,['--import','tsx','tools/rebuild/restore-backup.ts',s.input.backup,s.input.checkpoint,s.input.latestLedger,s.input.botEvidence,s.input.destination,'--quiescent-copy'],{encoding:'utf8'});expect(JSON.parse(result)).toEqual({status:'candidate_created',schema:18,recoveryRequired:true,releaseEligible:false});expect(result).not.toMatch(/alice|bob|claim|private/);
   });
 });

@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { activityCategoryLabel } from './activity-categories';
 import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
@@ -50,7 +51,7 @@ function ConditionsContent({viewer,id}:{viewer:Viewer;id:string}){
 }
 function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:Conditions;preferred:string;update:(data:Conditions)=>void}){
   const client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:consent:v1:'+viewer.scope+':'+initial.id;
-  const [data,setData]=useState(initial),[message,setMessage]=useState(''),[confirm,setConfirm]=useState(false);
+  const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false);
   const seed=():DraftValue=>({...original(data),personId:data.people.some(person=>person.id===preferred)?preferred:''});
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed,parse:raw=>{
     const value=Draft.parse(JSON.parse(raw));return !value.personId&&!value.reason&&!value.pending&&value.decision==='accepted'?seed():value;
@@ -63,25 +64,25 @@ function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:
   async function rebase(){
     if(locked||!record.begin())return;
     try{const fresh=await latest();if(!active.current)return;const next={...draft,revision:fresh.revision,conditionsVersion:fresh.current.version};if(!await persist(next))return;setData(fresh);setDraft(next);setConfirm(false);update(fresh);setMessage(uiText("已取得最新安排；選擇與原因仍保留，請重新核對後確認。"));}
-    catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"));}finally{if(active.current)setBusy(false);}
+    catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   async function submit(){
     if(busy||record.unavailable)return;let operation=draft.pending;
     if(!operation){
       if(!confirm||!data.canRespond||!data.people.some(person=>person.id===draft.personId))return;
       const parsed=RespondActivityConditions.safeParse({revision:draft.revision,conditionsVersion:draft.conditionsVersion,decision:draft.decision,reason:draft.reason});
-      if(!parsed.success){setMessage(uiText("暫不同意新安排時請填寫原因（最多 200 字）。"));return;}
+      if(!parsed.success){setMessage(uiText("暫不同意新安排時請填寫原因（最多 200 字）。"), 'error');return;}
       operation={key:crypto.randomUUID(),personId:draft.personId,input:parsed.data};
     }
     const pending={...draft,pending:operation};if(!record.begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}setDraft(pending);setMessage('');let accepted=false;
     try{
       await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendees/:personId/conditions', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
-      const fresh=await latest();if(!active.current)return;const next=original(fresh);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);setData(fresh);setConfirm(false);update(fresh);setMessage(uiText("安排確認已保存。"));
+      const fresh=await latest();if(!active.current)return;const next=original(fresh);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);setData(fresh);setConfirm(false);update(fresh);setMessage(uiText("安排確認已保存。"), 'success');
       void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-roster',data.id]});void client.invalidateQueries({queryKey:['private',viewer.scope,'activity',data.id]});
     }catch(error){
       if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setMessage(errorText(error));}
-      else setMessage(uiText("尚未確認操作結果。原操作已保留，請按「確認安排回覆結果」安全重試。"));
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setMessage(errorText(error), 'error');}
+      else setMessage(uiText("尚未確認操作結果。原操作已保留，請按「確認安排回覆結果」安全重試。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   return <Surface className="detail activity-editor"><Heading level={2}>我的安排確認</Heading>

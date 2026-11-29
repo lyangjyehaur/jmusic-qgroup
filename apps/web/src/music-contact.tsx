@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useState } from 'react';
 import { useDurableRecord } from './durable-record';
@@ -27,7 +28,7 @@ function Loader({ viewer }: { viewer: Member }) {
 function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
   const client = useQueryClient(); const storageKey = `qgroup:rebuild:music:contact:v1:${viewer.scope}:${viewer.musicEpoch}:${initial.profileId}`;
   const fallback = { profileId: initial.profileId, musicEpoch: viewer.musicEpoch, revision: initial.revision, contactQQ: initial.contactQQ };
-  const [saved, setSaved] = useState(initial), [message, setMessage] = useState('');
+  const [saved, setSaved] = useState(initial), [message, setMessage] = useOperationMessage();
   const record = useDurableRecord<z.infer<typeof Draft>>({key:storageKey,scope:viewer.scope,seed:()=>({...fallback,revision:saved.revision,contactQQ:saved.contactQQ}),parse:raw=>{
     const value=Draft.parse(JSON.parse(raw));if(value.profileId!==initial.profileId||value.musicEpoch!==viewer.musicEpoch)throw Error('profile target');return !value.requestKey&&value.contactQQ===saved.contactQQ?{...value,revision:saved.revision}:value;
   },dirty:value=>value.contactQQ!==saved.contactQQ,pending:value=>!!value.requestKey});
@@ -51,11 +52,11 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-comparison'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-share'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-entry-members'] }); announceAccountChange();
-      setMessage(latest.revision === result.revision ? uiText("已保存聯絡 QQ。") : uiText("原操作已保存，聯絡 QQ 已再次變更；請核對目前資料。"));
+      setMessage(latest.revision === result.revision ? uiText("已保存聯絡 QQ。") : uiText("原操作已保存，聯絡 QQ 已再次變更；請核對目前資料。"), latest.revision === result.revision ? 'success' : 'info');
     } catch (error) {
       if(!active.current)return;
-      if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) { const next={...pending,requestKey:undefined};if(await persist(next))setDraft(next); setMessage(errorText(error)); }
-      else setMessage(uiText("尚未確認保存結果。操作編號已保留，請按「確認聯絡 QQ 結果」安全重試。"));
+      if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) { const next={...pending,requestKey:undefined};if(await persist(next))setDraft(next); setMessage(errorText(error), 'error'); }
+      else setMessage(uiText("尚未確認保存結果。操作編號已保留，請按「確認聯絡 QQ 結果」安全重試。"), 'error');
     } finally { if(active.current)setBusy(false); }
   }
   async function rebase() {
@@ -65,7 +66,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
       if(latest.profileId!==draft.profileId)throw Error('目前成分已改變，請保全原稿後重新開啟目前成分。');
       const next={...draft,revision:latest.revision};if(!active.current||!await persist(next))return;setSaved(latest);setDraft(next);
       setMessage(uiText("已取得目前聯絡 QQ；輸入仍保留，請核對後再保存。"));
-    } catch (error) { if(active.current)setMessage(error instanceof Error ? errorText(error) : uiText("讀取失敗")); } finally { if(active.current)setBusy(false); }
+    } catch (error) { if(active.current)setMessage(error instanceof Error ? errorText(error) : uiText("讀取失敗"), 'error'); } finally { if(active.current)setBusy(false); }
   }
   return <>
     <Surface className="detail auth-panel"><Heading level={2}>目前聯絡 QQ</Heading><ContactValue key={saved.contactQQ} number={saved.contactQQ} source={saved.contactQQ ? saved.source : ''} />

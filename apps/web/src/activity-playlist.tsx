@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Copy, Ellipsis, ListMusic, LockKeyhole, Mic2, Music2, Plus, Settings2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -39,7 +40,7 @@ export function ActivityPlaylistSection({eventId,viewer}:{eventId:string;viewer:
 function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
   const client=useQueryClient();
   const record=useDurableRecord({key:'qgroup:rebuild:activity-draft:playlist:v1:'+viewer.scope+':'+data.id,scope:viewer.scope,seed:blank,parse:raw=>Draft.parse(JSON.parse(raw)),dirty:value=>!!value.editId||!!value.song.title||!!value.song.artist||!!value.song.version,pending:value=>!!value.pending});
-  const [message,setMessage]=useState(''),[showAdd,setShowAdd]=useState(false),[term,setTerm]=useState(''),[searched,setSearched]=useState(''),[personId,setPersonId]=useState(''),[filter,setFilter]=useState('all'),[copyFrom,setCopyFrom]=useState('');
+  const [message,setMessage]=useOperationMessage(),[showAdd,setShowAdd]=useState(false),[term,setTerm]=useState(''),[searched,setSearched]=useState(''),[personId,setPersonId]=useState(''),[filter,setFilter]=useState('all'),[copyFrom,setCopyFrom]=useState('');
   const [mode,setMode]=useState('mine'),[editorMode,setEditorMode]=useState('search'),[settingsOpen,setSettingsOpen]=useState(false),[copyOpen,setCopyOpen]=useState(false),[expanded,setExpanded]=useState<string|null>(null);
   const own=data.people.filter(p=>p.canReply),person=own.find(p=>p.id===personId)??own[0];
   const selected=data.songs.filter(s=>s.status==='selected'),proposed=data.songs.filter(s=>s.status==='proposed');
@@ -64,14 +65,14 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
       if(await record.persist(cleared)){record.replace(cleared);if(['add','edit'].includes(pending.input.command)&&!pending.fromSearch)setShowAdd(false);}
       await client.invalidateQueries({queryKey:['private',viewer.scope,'playlist',data.id]});
       if(pending.input.command==='add'&&!data.canManage)setMode('proposals');
-      setMessage(result.duplicate?uiText('這首歌已在歌單中，請直接查看或回覆。'):pending.input.command==='reply'?'':uiText('歌單已保存。'));
+      setMessage(result.duplicate?uiText('這首歌已在歌單中，請直接查看或回覆。'):pending.input.command==='reply'?'':uiText('歌單已保存。'), 'success');
     }catch(error){
       if(!record.active.current)return;
       if(error instanceof ApiError&&[400,403,404,409].includes(error.status)){
         const cleared={...record.value,pending:undefined};if(await record.persist(cleared))record.replace(cleared);
         await client.invalidateQueries({queryKey:['private',viewer.scope,'playlist',data.id]});
       }
-      setMessage(error instanceof Error?errorText(error):uiText('無法保存，請核對後重試。'));
+      setMessage(error instanceof Error?errorText(error):uiText('無法保存，請核對後重試。'), 'error');
     }finally{record.setBusy(false);}
   }
   const action=(input:z.infer<typeof PlaylistCommand>)=>void run(input);
@@ -194,7 +195,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
           <div className="playlist-search-fallback"><Button variant="ghost" disabled={record.locked} onClick={()=>{setEditorMode('manual');setMessage('');}}>找不到歌曲？自訂輸入</Button></div>
         </>:<form onSubmit={e=>{
           e.preventDefault();const song=PlaylistSongInput.safeParse(record.value.song);
-          if(!song.success){setMessage(uiText('請填寫歌名並核對欄位長度。'));return;}
+          if(!song.success){setMessage(uiText('請填寫歌名並核對欄位長度。'), 'error');return;}
           action(record.value.editId?{command:'edit',revision:data.revision,songId:record.value.editId,song:song.data}:{command:'add',revision:data.revision,song:song.data});
         }}>
           {!record.value.editId&&<Button variant="ghost" className="playlist-back-search" disabled={record.locked} onClick={()=>{setEditorMode('search');setMessage('');}}><ArrowLeft size={15}/>返回搜尋</Button>}

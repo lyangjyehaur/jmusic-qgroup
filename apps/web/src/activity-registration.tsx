@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
@@ -53,7 +54,7 @@ function when(value:string,timezone:string|null){
 function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean}){
   const navigate=useNavigate(),inActivity=useActivityAction();
   const [search]=useSearchParams(),client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:registration:v1:'+viewer.scope+':'+initial.id+':'+(manage?'manage':'signup');
-  const [data,setData]=useState(initial),[message,setMessage]=useState(''),[confirm,setConfirm]=useState(false),[partial,setPartial]=useState(false),[preview,setPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
+  const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[partial,setPartial]=useState(false),[preview,setPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
   const [completionMessage,setCompletionMessage]=useState('');
   const seed=():DraftValue=>{
     const next=empty(data);
@@ -86,7 +87,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
     }
   },[initial,data.revision,busy,draft]);
   useEffect(()=>{
-    if(inActivity&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked')void navigate('/activities/'+encodeURIComponent(data.id),{replace:true,state:{activityNotice:completionMessage}});
+    if(inActivity&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked')void navigate('/activities/'+encodeURIComponent(data.id),{replace:true});
   },[inActivity,completionMessage,record.busy,record.saving,record.dirty,record.blocker.state,navigate,data.id]);
   const selected=data.people.find(person=>person.id===draft.personId),availableActions=actions(selected),available=manage?availableActions.includes(draft.action):!data.signupBlocker;
   const reasonRequired=!!selected&&(selected.requiresReason||(draft.action==='withdraw'&&selected.needsWithdrawalRequest)||['approve','reject'].includes(draft.action));
@@ -99,13 +100,13 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
   async function rebase(){
     if(locked||!record.begin())return;
     try{const fresh=await latest();if(!active.current)return;const next={...draft,revision:fresh.revision};if(!await persist(next))return;update(fresh);setDraft(next);setConfirm(false);setPartial(false);setPreview(null);setMessage(quick?uiText('已讀取最新安排，備註已保留；核對後可直接報名。'):uiText("已取得最新名單與安排；輸入仍保留，請重新預覽或核對後確認。"));}
-    catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"));}finally{if(active.current)setBusy(false);}
+    catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   async function makePreview(){
-    if(locked||stale)return;const values=RegistrationValues.safeParse(draft.values);if(!values.success){setMessage(uiText("請填寫 1–20 位參加者；稱呼最多 24 字、備註最多 100 字，本人只能一位。"));return;}
+    if(locked||stale)return;const values=RegistrationValues.safeParse(draft.values);if(!values.success){setMessage(uiText("請填寫 1–20 位參加者；稱呼最多 24 字、備註最多 100 字，本人只能一位。"), 'error');return;}
     if(!record.begin())return;if(!await persist(draft)||!active.current){if(active.current)setBusy(false);return;}setConfirm(false);setPartial(false);setPreview(null);setMessage('');
     try{const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/registration/preview', { params: { id: data.id }, body: {...values.data,revision:draft.revision} });if(active.current)setPreview(result);}
-    catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("預覽失敗"));}finally{if(active.current)setBusy(false);}
+    catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("預覽失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   async function submit(){
     if(busy||record.unavailable)return;let operation=draft.pending;
@@ -114,8 +115,8 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
       if(manage){
         if(!selected)return;
         const input=ChangeRegistration.safeParse({revision:draft.revision,action:draft.action,name:draft.name,note:draft.note,payerKind:draft.payerKind,reason:draft.reason,confirm:true});
-        if(!input.success){setMessage(uiText("請檢查稱呼、備註與原因的長度。"));return;}
-        if(reasonRequired&&!input.data.reason){setMessage(uiText("此操作必須填寫原因。"));return;}
+        if(!input.success){setMessage(uiText("請檢查稱呼、備註與原因的長度。"), 'error');return;}
+        if(reasonRequired&&!input.data.reason){setMessage(uiText("此操作必須填寫原因。"), 'error');return;}
         operation={kind:'person',key:crypto.randomUUID(),personId:selected.id,input:input.data};
       }else{
         if(!preview||(mixed&&!partial))return;
@@ -131,13 +132,13 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
     try{
       if(operation.kind==='signup')await authHttp(viewer).requestContract('POST /api/v2/activities/:id/registration', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });
       else await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendees/:personId/registration', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
-      const fresh=await latest();if(!active.current)return;const next=empty(fresh);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);update(fresh);setConfirm(false);setPartial(false);setPreview(null);setMessage(operation.kind==='signup'?(quick&&fresh.people.some(person=>person.isMe&&person.status==='waiting')?uiText('已加入候補。'):uiText("報名已保存。")):uiText("報名操作已保存。"));
+      const fresh=await latest();if(!active.current)return;const next=empty(fresh);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);update(fresh);setConfirm(false);setPartial(false);setPreview(null);setMessage(operation.kind==='signup'?(quick&&fresh.people.some(person=>person.isMe&&person.status==='waiting')?uiText('已加入候補。'):uiText("報名已保存。")):uiText("報名操作已保存。"), 'success');
       void client.invalidateQueries({queryKey:['activities']});for(const key of ['activity','activity-roster','activity-lifecycle','activity-conditions'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
       if(inActivity)setCompletionMessage(operation.kind==='signup'?uiText('報名已保存。'):uiText('報名操作已保存。'));
     }catch(error){
       if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setPartial(false);setPreview(null);setMessage(errorText(error));}
-      else setMessage(uiText("尚未確認操作結果。原操作已保留，請按「確認報名操作結果」安全重試。"));
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setPartial(false);setPreview(null);setMessage(errorText(error), 'error');}
+      else setMessage(uiText("尚未確認操作結果。原操作已保留，請按「確認報名操作結果」安全重試。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   const selfOnly=draft.values.people.length===1&&draft.values.people[0]!.isSelf&&draft.values.queueMode==='individual'&&draft.values.intent==='registered';
@@ -157,7 +158,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
       if(!active.current)return;
       const input=SubmitRegistration.parse({...values.data,revision:draft.revision,previewToken:allocation.token,conditionsVersion:allocation.conditionsVersion,acceptConditions:true,acceptPartial:false,confirm:true});
       await send({kind:'signup',key:crypto.randomUUID(),input},true);
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('報名失敗，請重試。'));}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('報名失敗，請重試。'), 'error');}
     finally{if(active.current)setBusy(false);}
   }
   const consent=manage?uiText('已核對此人的報名，確認')+labels[draft.action]:uiText('已核對第 ')+data.conditionsVersion+uiText(' 版安排、費用與逐人分配，代表本人及代報者接受安排');

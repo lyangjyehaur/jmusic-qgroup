@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useState } from 'react';
 import { useDurableRecord } from './durable-record';
@@ -29,7 +30,7 @@ function NicknameEditor({ viewer, initial }: { viewer: Viewer; initial: Value })
   const queryClient = useQueryClient();
   const http=createWebHttpClient({context:()=>({scope:viewer.scope,csrf:viewer.csrf})});
   const storageKey = 'qgroup:rebuild:account-profile:v1:' + viewer.scope;
-  const [saved, setSaved] = useState(initial), [message, setMessage] = useState('');
+  const [saved, setSaved] = useState(initial), [message, setMessage] = useOperationMessage();
   const record = useDurableRecord<z.infer<typeof Draft>>({key:storageKey,scope:viewer.scope,seed:()=>saved,
     parse:raw=>{const value=Draft.parse(JSON.parse(raw));return !value.requestKey&&value.nickname===saved.nickname?{...value,revision:saved.revision}:value;},dirty:value=>value.nickname!==saved.nickname,pending:value=>!!value.requestKey});
   const {value:draft,replace:setDraft,busy:sending,setBusy:setSending,active,dirty,locked,persist,begin,unavailable}=record;
@@ -51,13 +52,13 @@ function NicknameEditor({ viewer, initial }: { viewer: Viewer; initial: Value })
       void queryClient.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-trend-members'] });
       void queryClient.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-circles'] });
       void queryClient.invalidateQueries({ queryKey: ['private', viewer.scope, 'accounts'] });
-      setMessage(latest.revision === result.revision ? uiText("已保存稱呼。") : uiText("原操作已保存，目前稱呼已再次變更；請核對目前資料。"));
+      setMessage(latest.revision === result.revision ? uiText("已保存稱呼。") : uiText("原操作已保存，目前稱呼已再次變更；請核對目前資料。"), latest.revision === result.revision ? 'success' : 'info');
     } catch (failure) {
       if(!active.current)return;
       if (!accepted && failure instanceof ApiError && failure.status < 500 && failure.status !== 429) {
         const next={ nickname: pending.nickname, revision: pending.revision };if(await persist(next))setDraft(next);
-        setMessage(errorText(failure));
-      } else setMessage(uiText("尚未確認修改結果。操作編號已保留，請按「確認修改結果」安全重試。"));
+        setMessage(errorText(failure), 'error');
+      } else setMessage(uiText("尚未確認修改結果。操作編號已保留，請按「確認修改結果」安全重試。"), 'error');
     } finally { if(active.current)setSending(false); }
   }
   async function rebase() {
@@ -67,7 +68,7 @@ function NicknameEditor({ viewer, initial }: { viewer: Viewer; initial: Value })
       const next = { nickname: draft.nickname, revision: latest.revision };
       if(!active.current||!await persist(next))return;
       setSaved(latest); setDraft(next); setMessage(uiText("已取得目前稱呼；你的輸入仍保留，請核對後再保存。"));
-    } catch (failure) { if(active.current)setMessage(failure instanceof Error ? errorText(failure) : uiText("讀取失敗")); }
+    } catch (failure) { if(active.current)setMessage(failure instanceof Error ? errorText(failure) : uiText("讀取失敗"), 'error'); }
     finally { if(active.current)setSending(false); }
   }
   return <>

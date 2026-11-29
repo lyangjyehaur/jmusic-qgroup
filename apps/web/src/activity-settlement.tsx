@@ -480,7 +480,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
         form.setMessage('');
       }
     } catch (e) {
-      if (form.active.current) form.setMessage(e instanceof Error ? errorText(e) : uiText("預覽失敗"));
+      if (form.active.current) form.setMessage(e instanceof Error ? errorText(e) : uiText("預覽失敗"), 'error');
     } finally {
       if (form.active.current) form.setBusy(false);
     }
@@ -492,7 +492,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
       const result = await preparePaymentImage(file);
       if (form.active.current) apply(result);
     } catch (e) {
-      if (form.active.current) form.setMessage(e instanceof Error ? errorText(e) : uiText("圖片讀取失敗"));
+      if (form.active.current) form.setMessage(e instanceof Error ? errorText(e) : uiText("圖片讀取失敗"), 'error');
     } finally {
       if (form.active.current) form.setBusy(false);
     }

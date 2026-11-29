@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { Badge, Disclosure, PageHeader, Tabs } from './kimi-ui';
 import { AlertCircle, Bell, ChevronRight } from 'lucide-react';
 import { errorText, uiText } from './language';
@@ -70,7 +71,7 @@ function Inbox({viewer}:{viewer:Member}){
     key:storageKey,scope:viewer.scope,seed:()=>null,parse:raw=>ReadOperation.nullable().parse(JSON.parse(raw)),dirty:value=>!!value,pending:value=>!!value,
   });
   const {value:operation,replace:setOperation,busy,setBusy,active,locked,unavailable,begin,persist}=record;
-  const [message,setMessage]=useState('');
+  const [message,setMessage]=useOperationMessage();
   const localOperations=usePendingOperations(viewer);
   useEffect(()=>{setMessage('');},[record.epoch]);
   const notifications=useInfiniteQuery({queryKey:['private',viewer.scope,'notifications'],initialPageParam:null as string|null,queryFn:({pageParam})=>scopedHttp(viewer).requestContract('GET /api/v2/me/notifications',{query:{before:pageParam||undefined}}),getNextPageParam:last=>last.nextBefore??undefined});
@@ -87,12 +88,12 @@ function Inbox({viewer}:{viewer:Member}){
       setOperation(pending);
       await authHttp(viewer).requestContract('POST /api/v2/me/notifications/read',{body:pending.input,requestId:pending.key,requestScope:viewer.scope});committed=true;
       if(!active.current||!await persist(null,false,uiText("已讀操作已送出，但無法保存本機確認狀態；請保留原操作並核對結果。")))return;
-      setOperation(null);setMessage(uiText("通知已標為已讀；待辦仍按目前狀態計算。"));
+      setOperation(null);setMessage(uiText("通知已標為已讀；待辦仍按目前狀態計算。"), 'success');
       await client.invalidateQueries({queryKey:['private',viewer.scope,'notifications']});void client.invalidateQueries({queryKey:['private',viewer.scope,'notification-count']});
     }catch(error){
       if(!active.current)return;
-      if(!committed&&error instanceof ApiError&&error.status<500&&error.status!==429){if(await persist(null,false,uiText("無法保存拒絕結果；原操作仍保留，請重新核對。")))setOperation(null);setMessage(errorText(error));}
-      else setMessage(uiText("尚未確認已讀結果，原操作已保留，請確認原操作結果。"));
+      if(!committed&&error instanceof ApiError&&error.status<500&&error.status!==429){if(await persist(null,false,uiText("無法保存拒絕結果；原操作仍保留，請重新核對。")))setOperation(null);setMessage(errorText(error), 'error');}
+      else setMessage(uiText("尚未確認已讀結果，原操作已保留，請確認原操作結果。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   return <>{event&&<div className="page-actions"><Link to="/inbox">全部待辦</Link><Link to={'/activities/'+encodeURIComponent(event)}>回到活動</Link></div>}

@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import {
   Children, isValidElement,
   type ButtonHTMLAttributes, type CSSProperties, type ReactElement, type ReactNode,
@@ -305,12 +306,13 @@ export function EmptyState({ title, description, action }: {
   return <YEmptyState title={title} description={description} action={action} motif="paper" className="empty-state" />;
 }
 
-export function SearchInput({ value, onChange, placeholder, autoFocus, label }: {
-  value: string; onChange: (value: string) => void; placeholder: string; autoFocus?: boolean; label?: string;
+export function SearchInput({ value, onChange, placeholder, autoFocus, label, disabled }: {
+  value: string; onChange: (value: string) => void; placeholder: string; autoFocus?: boolean; label?: string; disabled?: boolean;
 }) {
   return <YInput
     label={label ?? placeholder}
     type="search"
+    disabled={disabled}
     value={value}
     onChange={(event) => onChange(event.target.value)}
     onKeyDown={(event) => { if (event.key === 'Escape' && !event.nativeEvent.isComposing && value) { event.preventDefault(); onChange(''); } }}
@@ -318,6 +320,7 @@ export function SearchInput({ value, onChange, placeholder, autoFocus, label }: 
     autoFocus={autoFocus}
     leading={<SearchIcon size="sm" />}
     trailing={value ? <YIconButton
+      disabled={disabled}
       aria-label="清除搜尋"
       variant="ghost"
       size="sm"
@@ -340,11 +343,11 @@ export function SearchInput({ value, onChange, placeholder, autoFocus, label }: 
 }
 
 export function CopyButton({ value, label = uiText('複製') }: { value: string; label?: string }) {
-  const [message, setMessage] = useState('');
+  const [, setMessage] = useOperationMessage();
   return <><YIconButton aria-label={label} variant="ghost" size="sm" className="icon-button" onClick={async () => {
-    try { await navigator.clipboard.writeText(value); setMessage(uiText('已複製。')); }
-    catch { setMessage(uiText('無法自動複製，請手動複製：') + value); }
-  }}><CopyIcon size="sm" /></YIconButton>{message && <span role="status">{message}</span>}</>;
+    try { await navigator.clipboard.writeText(value); setMessage(uiText('已複製。'), 'success'); }
+    catch { setMessage(uiText('無法自動複製，請手動複製：') + value, 'error'); }
+  }}><CopyIcon size="sm" /></YIconButton></>;
 }
 
 export function CheckLine({ checked, children }: { checked: boolean; children: ReactNode }) {

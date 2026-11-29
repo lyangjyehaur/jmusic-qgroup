@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -119,7 +120,7 @@ function Editor({
   const initialSelected=useRef(newDraft().selected);
   const form=useDurableRecord<Draft>({key:storageKey,scope:viewer.scope,seed:newDraft,parse:raw=>parseMusicRoomDraft(raw,fresh.eventId),dirty:d=>!sameDraftValue([...d.selected].sort(),[...(d.baselineSelected??initialSelected.current)].sort())||!!d.rooms.length||!!d.result||Object.values(d.roomNames??{}).some(Boolean)||d.mode!=='rooms'||d.value!=='2'||!!d.sizes||d.sameGender,pending:()=>false});
   const {value:draft,replace:setDraft,busy,setBusy,active,persist,begin}=form;
-  const [message,setMessage]=useState(''),[denied,setDenied]=useState(false),[calculating,setCalculating]=useState(false),
+  const [message,setMessage]=useOperationMessage(),[denied,setDenied]=useState(false),[calculating,setCalculating]=useState(false),
     [search,setSearch]=useState(''),[locatedMember,setLocatedMember]=useState(''),[page,setPage]=useState(1),[lookup,setLookup]=useState(''),[shuffle,setShuffle]=useState(()=>Math.random());
   const checking=useRef(false),generation=useRef(0),controller=useRef<AbortController|undefined>(undefined),source=draft.source;
   const stale=!!readError||source.sourceVersion!==fresh.sourceVersion,locked=form.unavailable||form.busy;
@@ -190,7 +191,7 @@ function Editor({
       if(await persist(next,false,uiText("試算已完成，但無法保存結果；原安排仍保留，請重新計分。"))&&active.current&&generation.current===attempt)setDraft(next);
     } catch (error) {
       if (active.current && generation.current === attempt) { failed(error);
-        setMessage(error instanceof Error ? errorText(error) : uiText("試算失敗，原安排仍保留。")); }
+        setMessage(error instanceof Error ? errorText(error) : uiText("試算失敗，原安排仍保留。"), 'error'); }
     } finally {
       if (active.current && generation.current === attempt) { setBusy(false); setCalculating(false); }
     }
@@ -216,7 +217,7 @@ function Editor({
       setPage(1);
     } catch (error) {
       if (active.current && generation.current === attempt) { failed(error);
-        setMessage(error instanceof Error ? errorText(error) : uiText("查詢失敗")); }
+        setMessage(error instanceof Error ? errorText(error) : uiText("查詢失敗"), 'error'); }
     } finally {
       if (active.current && generation.current === attempt) setBusy(false);
     }
@@ -230,7 +231,7 @@ function Editor({
       const next=result.data,valid=new Set(next.members.filter(m=>m.profileId).map(m=>m.id)),removed=draft.selected.filter(id=>!valid.has(id));
       const value={...draft,source:next,selected:draft.selected.filter(id=>valid.has(id)),result:null};
       if(await persist(value,true)&&active.current&&generation.current===expected){setDraft(value);await form.refreshVersions();setMessage(removed.length?removed.length+uiText(" 位成員已移除或沒有成分，請核對保留的包間安排後重新計分。"):uiText("已核對最新來源；包間輸入保留，請重新計分。"));}
-    }catch(error){if(active.current){failed(error);setMessage(error instanceof Error?errorText(error):uiText("無法核對來源"));}}
+    }catch(error){if(active.current){failed(error);setMessage(error instanceof Error?errorText(error):uiText("無法核對來源"), 'error');}}
     finally{checking.current=false;if(active.current&&generation.current===expected)setBusy(false);}
   }
   async function beforeShare(){const attempt=generation.current;return !locked&&scored&&await persist(draft)&&active.current&&generation.current===attempt;}

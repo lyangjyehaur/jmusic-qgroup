@@ -1,3 +1,4 @@
+import { posterExtension } from './anime-poster-storage';
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, closeSync, existsSync, fstatSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
@@ -147,6 +148,10 @@ export function restorePairedBackup(input: RecoveryInput, now = new Date()) {
       save('images/' + key.slice(0,2) + '/' + key + '.png', latest.readImage(key)); sync(folder);
     }
     if (images.length) sync(join(stage,'images'));
+    const posters=latest.db.prepare('SELECT digest,mime FROM anime_poster_assets ORDER BY digest').all() as {digest:string;mime:string}[];
+    if(posters.length)mkdirSync(join(stage,'anime-posters'),{mode:0o750});
+    for(const poster of posters){const folder=join(stage,'anime-posters',poster.digest.slice(0,2));if(!existsSync(folder))mkdirSync(folder,{mode:0o750});save('anime-posters/'+poster.digest.slice(0,2)+'/'+poster.digest+'.'+posterExtension(poster.mime),latest.readPoster(poster.digest));sync(folder);}
+    if(posters.length)sync(join(stage,'anime-posters'));
     mkdirSync(join(stage,'bot-evidence'),{mode:0o700}); mkdirSync(join(stage,'bot-logs'),{mode:0o700});
     for (const file of evidence) {
       save('bot-evidence/' + file.name,file.bytes);

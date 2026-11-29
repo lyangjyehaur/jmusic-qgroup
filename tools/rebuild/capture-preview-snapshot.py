@@ -94,6 +94,14 @@ try:
         folder = root / 'images' / digest[:2]
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         (folder / (digest + '.png')).write_bytes(raw)
+    if 'anime_poster_assets' in tables:
+        for digest,size,mime in copy.execute('SELECT digest,size,mime FROM anime_poster_assets'):
+            ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}.get(mime)
+            if not ext or len(digest)!=64 or any(c not in '0123456789abcdef' for c in digest):raise RuntimeError('Invalid poster reference')
+            raw=(source.parent/'anime-posters'/digest[:2]/(digest+'.'+ext)).read_bytes()
+            if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=digest:raise RuntimeError('Poster changed or digest differs')
+            folder=root/'anime-posters'/digest[:2];folder.mkdir(mode=0o700,parents=True,exist_ok=True)
+            (folder/(digest+'.'+ext)).write_bytes(raw)
     copy.close()
     (root / 'state.erasures.jsonl').write_bytes(ledger_before)
     release = json.loads(pathlib.Path('/opt/qgroup/release-manifest.json').read_text())

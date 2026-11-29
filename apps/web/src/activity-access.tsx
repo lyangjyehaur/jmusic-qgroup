@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -26,7 +27,7 @@ function Access({viewer,id,token}:{viewer:Member;id:string;token:string}){
   const {value:pending,busy,locked,unavailable,begin,persist,replace,setBusy}=record;
   const active=useRef(true),cancel=useRef(new AbortController());
   useEffect(()=>{active.current=true;cancel.current=new AbortController();return()=>{active.current=false;cancel.current.abort();};},[]);
-  const [confirmed,setConfirmed]=useState(false),[done,setDone]=useState(false),[message,setMessage]=useState(''),[authorityLost,setAuthorityLost]=useState(false);
+  const [confirmed,setConfirmed]=useState(false),[done,setDone]=useState(false),[message,setMessage]=useOperationMessage(),[authorityLost,setAuthorityLost]=useState(false);
   const view=useQuery({queryKey:['private',viewer.scope,'activity-access',id,token],queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/access/:token', { params: { id, token }, signal }),gcTime:0,refetchOnWindowFocus:false});
   useEffect(()=>{setConfirmed(false);},[view.dataUpdatedAt]);
   useEffect(()=>{setConfirmed(false);setDone(false);setMessage('');},[record.epoch]);
@@ -48,8 +49,8 @@ function Access({viewer,id,token}:{viewer:Member;id:string;token:string}){
       if(error instanceof ApiError&&([401,403].includes(error.status)||error.code==='ACCOUNT_CHANGED')){setAuthorityLost(true);return;}
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){
         if(await persist(null,false,uiText("無法保存拒絕結果；原邀請操作仍保留，請重新核對。"))&&active.current)replace(null);
-        setConfirmed(false);setMessage(errorText(error));void view.refetch();
-      }else setMessage(error instanceof Error&&error.message==='原邀請回執的活動不符，請保全紀錄後核對。'?errorText(error):uiText("尚未確認邀請結果，原操作已保留，請確認原邀請操作結果。"));
+        setConfirmed(false);setMessage(errorText(error), 'error');void view.refetch();
+      }else setMessage(error instanceof Error&&error.message==='原邀請回執的活動不符，請保全紀錄後核對。'?errorText(error):uiText("尚未確認邀請結果，原操作已保留，請確認原邀請操作結果。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   if(denied)return <Notice>目前帳號或邀請權限已變更。<Button onClick={()=>window.location.reload()}>重新確認權限</Button></Notice>;

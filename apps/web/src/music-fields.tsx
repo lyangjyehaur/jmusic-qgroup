@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { MusicQQPrompt } from './music-qq-prompt';
 import { errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
@@ -34,7 +35,7 @@ function Loader({ viewer }: { viewer: Member }) {
 }
 function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
   const client = useQueryClient(); const storageKey = 'qgroup:rebuild:music:fields:v1:' + viewer.scope + ':' + viewer.musicEpoch + ':' + initial.profileId;
-  const [saved, setSaved] = useState(initial), [message, setMessage] = useState(''), [comparison, setComparison] = useState(false);
+  const [saved, setSaved] = useState(initial), [message, setMessage] = useOperationMessage(), [comparison, setComparison] = useState(false);
   const isDirty=(value:DraftValue)=>!sameDraftValue({...valueOf(value),revision:0},{...valueOf(draftFor(saved,viewer.musicEpoch)),revision:0});
   const record = useDurableRecord({key:storageKey,scope:viewer.scope,seed:()=>draftFor(saved,viewer.musicEpoch),parse:raw=>{
     const value=Draft.parse(JSON.parse(raw));if(value.profileId!==initial.profileId||value.musicEpoch!==viewer.musicEpoch||value.pending&&(value.pending.input.profileId!==value.profileId||value.pending.input.musicEpoch!==value.musicEpoch))throw Error('profile target');return !value.pending&&!isDirty(value)?draftFor(saved,viewer.musicEpoch):value;
@@ -44,7 +45,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
   function edit(patch: Partial<DraftValue>) { record.change({ ...draft, ...patch }); setMessage(''); }
   async function save() {
     if (busy || unavailable) return;
-    const input = SaveMusicFields.safeParse(valueOf(draft)); if (!input.success) { setMessage(uiText("請檢查欄位內容。")); return; }
+    const input = SaveMusicFields.safeParse(valueOf(draft)); if (!input.success) { setMessage(uiText("請檢查欄位內容。"), 'error'); return; }
     if (!draft.pending && draft.genderChoice === 'custom' && !draft.genderCustom.trim()) { setMessage(uiText("請輸入自訂性別，或選擇不填。")); return; }
     const operation = draft.pending ?? { key: crypto.randomUUID(), input: input.data }; const pending = { ...draft, pending: operation };
     if(!begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}
@@ -63,11 +64,11 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-trend-members'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-entry-members'] });
       void client.invalidateQueries({ queryKey: ['music-catalog'] }); announceAccountChange();
-      setMessage(result.revision === latest.revision ? uiText("成分資料已保存。") : uiText("原操作已保存，資料已再次變更；請核對目前內容。"));
+      setMessage(result.revision === latest.revision ? uiText("成分資料已保存。") : uiText("原操作已保存，資料已再次變更；請核對目前內容。"), result.revision === latest.revision ? 'success' : 'info');
     } catch (error) {
       if(!active.current)return;
-      if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) { const next={...pending,pending:undefined};if(await persist(next))setDraft(next); setMessage(errorText(error)); }
-      else setMessage(uiText("尚未確認成分資料保存結果。原操作已保留，請按「確認成分資料結果」安全重試。"));
+      if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) { const next={...pending,pending:undefined};if(await persist(next))setDraft(next); setMessage(errorText(error), 'error'); }
+      else setMessage(uiText("尚未確認成分資料保存結果。原操作已保留，請按「確認成分資料結果」安全重試。"), 'error');
     } finally { if(active.current)setBusy(false); }
   }
   async function rebase() {
@@ -76,7 +77,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
       const latest = await scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/fields', {});
       if (latest.profileId !== draft.profileId) throw new Error('目前成分已改變，請保留原稿後重新開啟目前成分。');
       const next = { ...draft, revision: latest.revision }; if(!active.current||!await persist(next))return;setDraft(next); setSaved(latest); setComparison(true); setMessage(uiText("已取得目前資料；輸入仍保留，請核對後再保存。"));
-    } catch (error) { if(active.current)setMessage(error instanceof Error ? errorText(error) : uiText("讀取失敗")); } finally { if(active.current)setBusy(false); }
+    } catch (error) { if(active.current)setMessage(error instanceof Error ? errorText(error) : uiText("讀取失敗"), 'error'); } finally { if(active.current)setBusy(false); }
   }
   return <>
     {comparison && <Surface aria-label="目前已保存的成分資料"><h2>目前已保存的成分資料</h2><dl><dt>成分稱呼</dt><dd>{saved.name}</dd><dt>性別</dt><dd>{saved.gender === 'female' ? '女' : saved.gender === 'male' ? '男' : saved.gender || '不填'} · {saved.genderPublic ? '公開' : '不公開'}</dd><dt>私人留言</dt><dd>{saved.note || '未填寫'}</dd></dl></Surface>}

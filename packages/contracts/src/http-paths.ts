@@ -23,3 +23,5 @@ export const PaymentLibraryPath = z.object({ codeId: PaymentCodeId });
 export const PaymentHistoryPath = z.object({ id: z.string().min(1).max(80), version: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER) });
 export const PaymentHistoryKindPath = PaymentHistoryPath.extend({ kind: PaymentKind });
 export const PaymentHistoryReceiptPath = PaymentHistoryPath.extend({ itemId: PaymentCodeId });
+
+export const AnimePath = z.object({ id: z.string().regex(/^a_[a-f0-9]{24}$/) });

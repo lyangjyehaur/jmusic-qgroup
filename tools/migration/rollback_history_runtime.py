@@ -149,7 +149,7 @@ class HistoryCatalog:
                     or row['path'] != 'histories/' + row['id'] + '.json'
                     or (row['source'] != 'native' and (row['createdAt'] is not None or row['schema'] is not None))
                     or (row['source'] == 'native' and (not _timestamp(row['createdAt'])
-                        or type(row['schema']) is not int or row['schema'] not in [13, 14, 15, 16]))):
+                        or type(row['schema']) is not int or row['schema'] not in [13, 14, 15, 16, 17, 18]))):
                 raise ValueError('Catalog namespace differs')
         ledger = manifest['baselineLedger']
         _keys(ledger, ['path', 'size', 'sha256'])

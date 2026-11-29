@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { Text } from 'yahha-ui';
@@ -59,7 +60,7 @@ export function drawRoomShare(canvas: HTMLCanvasElement, input: RoomShare) {
 }
 export function MusicRoomShare({ value, enabled,beforeShare }: { value: RoomShare; enabled: boolean;beforeShare?:()=>Promise<boolean> }) {
   const [confirmed, setConfirmed] = useState(false),[approved,setApproved]=useState(false),
-    [message, setMessage] = useState(''),
+    [, setMessage] = useOperationMessage(),
     [attempt, setAttempt] = useState(0),
     [image, setImage] = useState<{
       url: string;
@@ -148,12 +149,12 @@ export function MusicRoomShare({ value, enabled,beforeShare }: { value: RoomShar
       if (navigator.share && navigator.canShare?.({ files: [ready.file] })) {
         await navigator.share({ files: [ready.file], title: value.title });
       } else if(!await download())return;
-      if (active.current && latest.current === expected) setMessage(uiText("圖片分享已完成；不支援原生分享時已改為下載。"));
+      if (active.current && latest.current === expected) setMessage(uiText("圖片分享已完成；不支援原生分享時已改為下載。"), 'success');
     } catch (failure) {
       if (!active.current || latest.current !== expected) return;
-      if (failure instanceof Error && failure.name === 'AbortError') setMessage(uiText("已取消分享。"));
+      if (failure instanceof Error && failure.name === 'AbortError') setMessage(uiText("已取消分享。"), 'success');
       else {
-        if(await download())setMessage(uiText("分享失敗，已改為下載。"));
+        if(await download())setMessage(uiText("分享失敗，已改為下載。"), 'success');
       }
     }
   }
@@ -198,11 +199,11 @@ export function MusicRoomShare({ value, enabled,beforeShare }: { value: RoomShar
                   await navigator.clipboard.writeText(text);return true;
                 })
                 .then(copied => {
-                  if (copied && active.current && latest.current === signature) setMessage(uiText("已複製分房清單。"));
+                  if (copied && active.current && latest.current === signature) setMessage(uiText("已複製分房清單。"), 'success');
                 })
                 .catch(() => {
                   if (active.current && latest.current === signature)
-                    setMessage(uiText("無法自動複製，請選取分房清單手動複製。"));
+                    setMessage(uiText("無法自動複製，請選取分房清單手動複製。"), 'error');
                 });
             }}
           >
@@ -210,7 +211,7 @@ export function MusicRoomShare({ value, enabled,beforeShare }: { value: RoomShar
           </Button>
         </>
       )}
-      {message && <Text role="status">{message}</Text>}
+
     </section>
   );
 }

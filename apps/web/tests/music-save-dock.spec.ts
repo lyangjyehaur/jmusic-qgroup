@@ -166,10 +166,10 @@ for(const [remoteLevel,label] of [[1,'只聽過幾首'],[2,'聽過一些'],[3,'�
   let fail=true;await page.route('**/api/v2/me/music',async route=>{
     if(route.request().method()==='GET'&&fail){fail=false;return route.fulfill({status:503,json:{code:'UNAVAILABLE',message:'暫時無法讀取'}});}return route.continue();
   });
-  await dock.getByRole('button',{name:'讀取最新版本',exact:true}).click();await expect(dock).toContainText('暫時無法讀取');
+  await dock.getByRole('button',{name:'讀取最新版本',exact:true}).click();await expect(page.locator('.operation-toast')).toContainText('暫時無法讀取');
   await expect(dock.getByRole('button',{name:'讀取最新版本',exact:true})).toBeEnabled();
   await dock.getByRole('button',{name:'讀取最新版本',exact:true}).click();
-  await expect(dock).toContainText('已讀取最新版本，你的勾選已保留。');expect(requests).toHaveLength(1);
+  await expect(page.locator('.operation-toast')).toContainText('已讀取最新版本，你的勾選已保留。');expect(requests).toHaveLength(1);
   await dock.locator(".disclosure-trigger").click();await expect(dock).toContainText('Aimer · 只聽過幾首');await expect(dock).toContainText('動畫歌曲 · '+label);
   await expect(page.getByRole('button',{name:'調整喜歡程度：YOASOBI',exact:true})).toBeEnabled();
   await expectStableLayout(page);

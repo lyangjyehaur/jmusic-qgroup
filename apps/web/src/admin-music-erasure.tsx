@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { DraftLeaveConfirmation } from './draft-navigation';
 import { errorText, uiText } from './language';
 import { useEffect,useRef,useState } from 'react';
@@ -24,7 +25,7 @@ function Manager({viewer,access,path,id,reset}:{viewer:Viewer;access:Access;path
   const [legacyKey]=useState(()=>{try{return Object.keys(sessionStorage).find(key=>key.startsWith('qgroup:rebuild:admin-music-erasure:v1:'+viewer.scope+':')&&key.endsWith(':'+path))??storageKey;}catch{return storageKey;}});
   const record=useErasureLocal<AdminErasureValue>('admin:'+viewer.scope+':'+path,legacyKey,raw=>AdminErasure.parse({...Pending.parse(JSON.parse(raw)),kind:'admin',scope:viewer.scope,authority:legacyKey.split(':')[5],result:null}));
   const pending=record.value,busy=record.busy,readError=record.error,done=record.value?.result;
-  const [word,setWord]=useState(''),[consent,setConsent]=useState(false),[message,setMessage]=useState(''),[notFound,setNotFound]=useState(false);
+  const [word,setWord]=useState(''),[consent,setConsent]=useState(false),[message,setMessage]=useOperationMessage(),[notFound,setNotFound]=useState(false);
   const active=useRef(true);useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
   const preview=useQuery({queryKey:['private',viewer.scope,'admin-music-erasure',access.scope,path],queryFn:({signal})=>reset
     ?adminReadHttp(viewer).requestContract('GET /api/v2/admin/music-reset',{signal})
@@ -33,7 +34,7 @@ function Manager({viewer,access,path,id,reset}:{viewer:Viewer;access:Access;path
   useEffect(()=>{if(!dirty)return;const leave=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};window.addEventListener('beforeunload',leave);return()=>window.removeEventListener('beforeunload',leave);},[dirty]);
   useEffect(()=>{if(preview.error instanceof ApiError&&[401,403].includes(preview.error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});setWord('');setConsent(false);},[preview.data?.revision,preview.error,client,viewer.scope]);
   function failed(error:unknown){
-    if(!active.current)return;setMessage(error instanceof ApiError?errorText(error):uiText("尚未確認刪除結果。操作編號已保留，請先查詢結果。"));
+    if(!active.current)return;setMessage(error instanceof ApiError?errorText(error):uiText("尚未確認刪除結果。操作編號已保留，請先查詢結果。"), 'error');
     if(error instanceof ApiError&&[401,403].includes(error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});
   }
   async function completed(result:z.infer<typeof AdminMusicErasureResult>,original:AdminErasureValue){
@@ -72,7 +73,7 @@ function Manager({viewer,access,path,id,reset}:{viewer:Viewer;access:Access;path
         try{await record.save(null);}catch{/* Preserve original proof on transaction failure. */}
         setWord('');setConsent(false);void preview.refetch();
       }
-      if(!sent&&active.current)setMessage(uiText("無法保存或核對刪除操作編號及回執憑證，尚未送出。")+(error instanceof Error?' '+errorText(error):''));else failed(error);
+      if(!sent&&active.current)setMessage(uiText("無法保存或核對刪除操作編號及回執憑證，尚未送出。")+(error instanceof Error?' '+errorText(error):''), 'error');else failed(error);
     }finally{record.end();}
   }
   async function check(){
@@ -80,12 +81,12 @@ function Manager({viewer,access,path,id,reset}:{viewer:Viewer;access:Access;path
     try{
       const http=await authority(pending,false);if(!active.current)return;
       await completed(await http.requestContract('POST /api/v2/admin/music-erasure/receipt',{body:{requestId:pending.input.requestId,secret:pending.input.secret}}),pending);
-    }catch(error){if(active.current&&error instanceof ApiError&&error.status===404){setNotFound(true);setMessage(uiText("尚未找到完成紀錄。可稍後再查，或以原操作編號重新提交；資料有變更時會拒絕刪除。"));}else if(active.current){failed(error);if(error instanceof z.ZodError)setMessage(uiText("刪除回執不符原操作；原紀錄仍保留，請重新查詢。"));else if(error instanceof Error&&!(error instanceof ApiError))setMessage(errorText(error));}}finally{record.end();}
+    }catch(error){if(active.current&&error instanceof ApiError&&error.status===404){setNotFound(true);setMessage(uiText("尚未找到完成紀錄。可稍後再查，或以原操作編號重新提交；資料有變更時會拒絕刪除。"));}else if(active.current){failed(error);if(error instanceof z.ZodError)setMessage(uiText("刪除回執不符原操作；原紀錄仍保留，請重新查詢。"));else if(error instanceof Error&&!(error instanceof ApiError))setMessage(errorText(error), 'error');}}finally{record.end();}
   }
   async function dismiss(){
     if(!record.begin())return;
     try{await record.save(null);setWord('');setConsent(false);setMessage('');void preview.refetch();}
-    catch{setMessage(uiText("無法清除操作紀錄，原回執仍保留。"));}finally{record.end();}
+    catch{setMessage(uiText("無法清除操作紀錄，原回執仍保留。"), 'error');}finally{record.end();}
   }
   return <>
     <DraftLeaveConfirmation form={{blocker,busy,loading:!record.ready,hasPending:!!pending&&!done,canDiscard:!pending||!!done,leave:async()=>{blocker.proceed?.();},discardAndLeave:async()=>{setWord('');setConsent(false);blocker.proceed?.();}}}/>
@@ -106,6 +107,6 @@ function Manager({viewer,access,path,id,reset}:{viewer:Viewer;access:Access;path
         <Button variant="secondary" disabled={busy||!!pending} onClick={()=>{setWord('');setConsent(false);void preview.refetch();}}>重新核對範圍</Button>
       </Surface>}
     </>}
-    {message&&<><Text role="status">{message}</Text><Button variant="secondary" disabled={busy} onClick={()=>void record.refresh()}>重新讀取原操作</Button></>}
+    {message&&<><Button variant="secondary" disabled={busy} onClick={()=>void record.refresh()}>重新讀取原操作</Button></>}
   </>;
 }

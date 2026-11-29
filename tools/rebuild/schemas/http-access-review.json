@@ -32,7 +32,7 @@
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
     "apps/api/src/admin-users.ts": "7b7f2567326ecd37f0a66a3ddedaf6abd1386dbdb518c39ea2a3773b17833e16",
-    "apps/api/src/app.ts": "e8f6e790dfad0e5666c9a88468cc0c7d65a95941be2edac92d6f600d7c281d6a",
+    "apps/api/src/app.ts": "0c6a1110b8920a016f85c5d73deb02cf4d99b4eb07c82d5aa84330a00ad27f8e",
     "apps/api/src/appearance.ts": "71bac84125105e9c281b631212cb267cbac8c4950ae2804dd5f70d68ebddfa8c",
     "apps/api/src/auth.ts": "c9f5924e4d4a237b5466b184887bb17be571494bf3044e83f22a778547afb84a",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -78,7 +78,7 @@
     "apps/api/src/payment-codes.ts": "c9991b09208e86084cac36292afe2629ef2aa666241b7e513e5d3623b6699f20",
     "apps/api/src/payment-media.ts": "e6a5661767834fab3cb6ae91fe9038896ea76ebcaed3cb52660c57391c3a62f9",
     "apps/api/src/privacy-consent.ts": "f296772294485e7eeefe2dc95b37f304c41aa3d2c0913469b3448316961c2e85",
-    "apps/api/src/privacy.ts": "e855012631b89277cefa0141c0ced024fe13f32b5f53ae028eeca5fcbd00ebe1",
+    "apps/api/src/privacy.ts": "b394865c8dae4cb773fc04eca6f27493a7eacc44301289afeb237105f77878fc",
     "apps/api/src/qq-provider.ts": "150c75798935fae2563e5e163b406b6c789bf251ec8707e3959773c13cf65e0e",
     "apps/api/src/registration-settings.ts": "9859567ac170a0bff569bd3fb9d015efc30ed4f1b877d2ef3ed6cf3e3ec94e1f",
     "apps/api/src/repositories.ts": "563d9bfe38e1adfae6545b8e9cdad50981c4ae46d6dbdf3fa0697ee3de9c22a5",
@@ -99,9 +99,9 @@
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
-    "packages/contracts/src/http-paths.ts": "45a817502a4bde0eeed9e81fca611371fb2f6e1863f1c8c375230ec88aa5bc4b",
+    "packages/contracts/src/http-paths.ts": "6d6d3c397889eb6a8a7f347b0055a6195432819686d97e7c6922b389f46cb9f1",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
-    "packages/contracts/src/index.ts": "83f5382152482d01ef59554fe8b311b4d8460c0994b88f4069a04002ecf22c0c",
+    "packages/contracts/src/index.ts": "fc90f702a2b79c0c2d49da15535ef10541c8de8ed824dbcd847deaa9f8ca19f3",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
@@ -130,7 +130,11 @@
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "apps/api/src/activity-playlist.ts": "5987db29cc86f1c38511915a616b9e0fdfa434eef605d90a4dde7a737f69ef8c",
-    "apps/api/src/activity-formation.ts": "9617e334142a446f42771bf1f886289f113ed73bdb5146936a82ec4058e7eb41"
+    "apps/api/src/activity-formation.ts": "9617e334142a446f42771bf1f886289f113ed73bdb5146936a82ec4058e7eb41",
+    "apps/api/src/anime.ts": "d8d1e92d50a915f8f05febdb3fcc9aafd4eec8df76aef51e130540247df52af1",
+    "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
+    "packages/contracts/src/anime.ts": "0cd4f3a6c40f5fd146ec621b66b08a9eceb6c598fb2751893402f4973f0000ae",
+    "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5"
   },
   "operations": [
     {
@@ -4325,6 +4329,179 @@
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/anime",
+      "file": "apps/api/src/anime.ts",
+      "mode": "optional-scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/anime-provider.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "conditions": [
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests.",
+        "Viewing counts include only opted-in active accounts and qualifying watching/completed/paused records; guests receive null counts. Member reads validate the account scope, and frontend caches must be account-scoped."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/anime/search",
+      "file": "apps/api/src/anime.ts",
+      "mode": "scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/anime-provider.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "conditions": [
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/anime/:id",
+      "file": "apps/api/src/anime.ts",
+      "mode": "optional-scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/anime-provider.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "conditions": [
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/me/anime",
+      "file": "apps/api/src/anime.ts",
+      "mode": "scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/anime-provider.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "conditions": [
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/anime/matches",
+      "file": "apps/api/src/anime.ts",
+      "mode": "scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/anime-provider.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "conditions": [
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/anime/:id/theme-search",
+      "file": "apps/api/src/anime.ts",
+      "mode": "scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/anime-provider.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "conditions": [
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/anime/:id/theme-preview",
+      "file": "apps/api/src/anime.ts",
+      "mode": "scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/anime-provider.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "conditions": [
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/anime",
+      "file": "apps/api/src/anime.ts",
+      "mode": "member-write",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/anime-provider.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "conditions": [
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/anime/:id",
+      "file": "apps/api/src/anime.ts",
+      "mode": "member-write",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/anime-provider.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "conditions": [
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/me/anime",
+      "file": "apps/api/src/anime.ts",
+      "mode": "member-write",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/anime-provider.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "conditions": [
+        "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/anime/poster",
+      "file": "apps/api/src/anime-poster.ts",
+      "mode": "public",
+      "dependencies": [
+        "packages/contracts/src/anime.ts"
+      ],
+      "conditions": [
+        "Fixed HTTPS Bangumi cover source only; no caller headers or redirects; bounded raster decoding and public thumbnail cache."
       ],
       "additionalHeaders": []
     },

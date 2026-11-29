@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { botKindLabels } from './bot-kind-labels';
 import { displayError, errorText, uiText } from './language';
 import { useEffect,useRef,useState } from 'react';
@@ -36,7 +37,7 @@ function DeliveryList({viewer,context,access,record}:{viewer:Viewer;context?:Con
   const [search,setSearch]=useSearchParams(),client=useQueryClient(),root=context?entityPath(context.entity,context.id)+'/bot-deliveries':'/admin/bot/deliveries',
     cache=['private',viewer.scope,context?'bot-deliveries':'admin-bot-deliveries',access?.scope??'',root];
   const pending=record?.value??null,busy=record?.busy??false;
-  const [message,setMessage]=useState(''),[confirmed,setConfirmed]=useState(false),[canResend,setCanResend]=useState(false),[authorityLost,setAuthorityLost]=useState(false);
+  const [,setMessage]=useOperationMessage(),[confirmed,setConfirmed]=useState(false),[canResend,setCanResend]=useState(false),[authorityLost,setAuthorityLost]=useState(false);
   const active=useRef(true),cancel=useRef(new AbortController());
   useEffect(()=>{active.current=true;cancel.current=new AbortController();return()=>{active.current=false;cancel.current.abort();};},[]);
   const before=search.get('before')??'',status=search.get('status')??'',kind=search.get('kind')??'',selected=pending?.id??search.get('delivery')??'';
@@ -78,7 +79,7 @@ function DeliveryList({viewer,context,access,record}:{viewer:Viewer;context?:Con
   async function rejected(error:ApiError){
     if(!record)return;
     if(await record.persist(null,false,uiText("無法保存拒絕結果；原重送操作仍保留，請重新核對。"))&&active.current)record.replace(null);
-    setCanResend(false);setConfirmed(false);setMessage(errorText(error));void review.refetch();
+    setCanResend(false);setConfirmed(false);setMessage(errorText(error), 'error');void review.refetch();
   }
   async function submit(){
     if(denied||!record||!context||!review.data||review.isFetching||!confirmed||pending||!review.data.reviewToken||!record.begin())return;
@@ -88,7 +89,7 @@ function DeliveryList({viewer,context,access,record}:{viewer:Viewer;context?:Con
       await requireLegacyAvailable(viewer.scope,entityPath(context.entity,context.id)+'/bot-deliveries');
       if(!await record.persist(work,false,uiText("無法保存重送操作編號，請先修復瀏覽器儲存後再操作。"))||!active.current)return;
       record.replace(work);const result=await post(work);accepted=true;await completed(work,result);
-    }catch(error){if(active.current){loseAuthority(error);if(!accepted&&error instanceof ApiError&&[400,404,409,422].includes(error.status))await rejected(error);else setMessage(error instanceof Error&&error.message.startsWith('有後續舊看板原稿')?errorText(error):uiText("尚未確認重送結果；請先查回原操作，避免重複建立工作。"));}}
+    }catch(error){if(active.current){loseAuthority(error);if(!accepted&&error instanceof ApiError&&[400,404,409,422].includes(error.status))await rejected(error);else setMessage(error instanceof Error&&error.message.startsWith('有後續舊看板原稿')?errorText(error):uiText("尚未確認重送結果；請先查回原操作，避免重複建立工作。"), 'error');}}
     finally{if(active.current)record.setBusy(false);}
   }
   async function recover(resend=false){
@@ -100,13 +101,13 @@ function DeliveryList({viewer,context,access,record}:{viewer:Viewer;context?:Con
       if(receipt.state==='completed')await completed(pending,receipt.result);
       else if(resend){resubmitted=true;const result=await post(pending);accepted=true;await completed(pending,result);}
       else{setCanResend(true);setMessage(uiText("尚未查到原操作，可使用原編號重送；伺服器會再次核對狀態與權限。"));}
-    }catch(error){if(active.current){loseAuthority(error);setMessage(error instanceof ApiError?errorText(error):error instanceof Error&&error.message==='原重送回執的通知或活動不符，請保全紀錄後核對。'?errorText(error):uiText("仍無法確認原操作結果。"));if(resubmitted&&!accepted&&error instanceof ApiError&&[400,404,409,422].includes(error.status))await rejected(error);}}
+    }catch(error){if(active.current){loseAuthority(error);setMessage(error instanceof ApiError?errorText(error):error instanceof Error&&error.message==='原重送回執的通知或活動不符，請保全紀錄後核對。'?errorText(error):uiText("仍無法確認原操作結果。"), 'error');if(resubmitted&&!accepted&&error instanceof ApiError&&[400,404,409,422].includes(error.status))await rejected(error);}}
     finally{if(active.current)record.setBusy(false);}
   }
   const locked=record?.locked??false;
   if(denied)return <Notice>目前帳號或通知核對權限已變更。<Button onClick={()=>window.location.reload()}>重新確認權限</Button></Notice>;
   return <>
-    {message&&<Notice>{message}</Notice>}
+
     {record&&<DraftFeedback form={record} navigation={false}/>}
     <Surface className="detail auth-panel"><div className="activity-fields"><Field className="account-field" label={<>投遞狀態</>}><Select disabled={locked} value={status} onChange={event=>change({status:event.target.value,before:''})}><option value="">全部狀態</option>{Object.entries(states).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></Field><Field className="account-field" label={<>通知類型</>}><Select disabled={locked} value={kind} onChange={event=>change({kind:event.target.value,before:''})}><option value="">全部類型</option>{Object.entries(botKindLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></Field></div><Button variant="secondary" disabled={busy} onClick={()=>{void list.refetch();if(selected)void review.refetch();}}>更新投遞狀態</Button></Surface>
     {list.isPending?<Notice>正在讀取投遞紀錄…</Notice>:list.error?<Failure error={list.error} retry={()=>void list.refetch()}/>:<><Text>目前發送模式：{modes[list.data.mode]}</Text>{!list.data.entries.length?<Notice>沒有符合條件的群通知紀錄。</Notice>:<ul className="invitation-list">{list.data.entries.map(row=><li key={row.id}><Text>#{row.id} · {botKindLabels[row.kind as keyof typeof botKindLabels]??row.kind} · {row.simulatedAt?'模擬（未送出）':states[row.status]}</Text><Link to={entityPath(row.entity,row.entityId)}>{row.title||row.entityId}</Link><Text>建立：{row.createdAt} · 失敗次數：{row.attempts}</Text>{row.lastError&&<Text className="preserve-lines">{row.lastError}</Text>}<Button variant="secondary" disabled={locked} onClick={()=>change({delivery:row.id})}>核對通知 #{row.id}</Button></li>)}</ul>}<div className="pagination">{before&&<Button disabled={locked} onClick={()=>change({before:''})}>回到最新紀錄</Button>}{list.data.nextBefore&&<Button disabled={locked} onClick={()=>change({before:list.data.nextBefore!})}>較早紀錄</Button>}</div></>}

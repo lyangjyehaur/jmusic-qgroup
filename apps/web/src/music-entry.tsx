@@ -15,7 +15,7 @@ import { KimiSelectionSummary } from './kimi-music-editor';
 import { musicPeopleReturn, musicTrendReturn, musicCircleReturn } from './music-return';
 import { CopyMusicValue } from './music-copy';
 import { useDiscoveryDetails } from './discovery-details';
-import { useContext, useState } from 'react';
+import { useContext } from 'react';
 import { DialogPageContext } from './discovery-dialog';
 
 export function musicEntryPath(id: string, search = '') {
@@ -56,7 +56,6 @@ export function MusicEntryDetails({ entry }: {
   </section>;
 }
 function EntryMembers({ viewer, id, returnTo }: { viewer: Member; id: string; returnTo: string }) {
-  const [copyFeedback,setCopyFeedback]=useState<Record<string,string>>({});
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-entry-members', viewer.musicEpoch, id],
     queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/entries/:id/members',
       { signal, params: { id } }), refetchOnMount: 'always' });
@@ -67,10 +66,9 @@ function EntryMembers({ viewer, id, returnTo }: { viewer: Member; id: string; re
     <Link className="entry-selector-identity" aria-label={member.name} to={'/people/' + encodeURIComponent(member.id) + '?' + new URLSearchParams({ from: returnTo })}><Avatar user={{name:member.name,avatar:member.name.slice(0,1),avatarUrl:member.avatarUrl,color:'var(--moss)'}} size="sm"/><span>{member.name}</span></Link>
     {member.contactQQ&&<Text>QQ {member.contactQQ}</Text>}
     <div className="page-actions entry-selector-copy">
-      <CopyMusicValue key={member.name} value={member.name} label="名稱" compact onMessage={message=>setCopyFeedback(previous=>({...previous,[member.id]:message}))}/>
-      {member.contactQQ&&<CopyMusicValue key={member.contactQQ} value={member.contactQQ} label="QQ" compact onMessage={message=>setCopyFeedback(previous=>({...previous,[member.id]:message}))}/>}
+      <CopyMusicValue key={member.name} value={member.name} label="名稱" compact/>
+      {member.contactQQ&&<CopyMusicValue key={member.contactQQ} value={member.contactQQ} label="QQ" compact/>}
     </div>
-    {copyFeedback[member.id]&&<p className="entry-selector-feedback" role="status">{copyFeedback[member.id]}</p>}
   </li>)}</ul>;
 }
 export function MusicEntryPage() {

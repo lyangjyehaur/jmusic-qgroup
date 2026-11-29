@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect,useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
@@ -18,7 +19,7 @@ export function AdminShoutsPage(){return <><PageIntro title="找搭子管理"/><
 function Shouts({viewer,access}:{viewer:Viewer;access:Access}){
   const client=useQueryClient(),[params,setParams]=useSearchParams(),period=params.get('period')==='history'?'history':'active',raw=params.get('offset'),offset=raw&&/^\d+$/.test(raw)&&Number(raw)<=1000000?Number(raw):0;
   const storageKey='qgroup:rebuild:admin-shouts:v1:'+viewer.scope+':'+access.scope;
-  const [confirmed,setConfirmed]=useState(false),[message,setMessage]=useState('');
+  const [confirmed,setConfirmed]=useState(false),[message,setMessage]=useOperationMessage();
   const record=useDurableRecord<z.infer<typeof Draft>>({key:storageKey,scope:viewer.scope,seed:()=>({id:''}),parse:raw=>Draft.parse(JSON.parse(raw)),
     dirty:value=>!!value.id,pending:value=>!!value.pending,blocking:({currentLocation,nextLocation})=>currentLocation.pathname!==nextLocation.pathname});
   const {value:draft,replace:setDraft,busy,setBusy,active,dirty,locked,unavailable,begin:start,persist}=record;
@@ -34,11 +35,11 @@ function Shouts({viewer,access}:{viewer:Viewer;access:Access}){
     setDraft(pending);setMessage('');let accepted=false;
     try{
       await adminHttp(viewer,access).requestContract('POST /api/v2/admin/shouts/:id/delete',{params:{id:draft.id},body:operation.input,requestId:operation.key,requestScope:viewer.scope});accepted=true;
-      if(!active.current)return;const clear={id:''};if(!await persist(clear,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))return;setDraft(clear);setConfirmed(false);setMessage(uiText("已刪除找搭子內容。"));
+      if(!active.current)return;const clear={id:''};if(!await persist(clear,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))return;setDraft(clear);setConfirmed(false);setMessage(uiText("已刪除找搭子內容。"), 'success');
       void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-shouts']});void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shouts']});void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shout']});announceAccountChange();
     }catch(error){if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error));void target.refetch();if([401,403].includes(error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});}
-      else setMessage(uiText("尚未確認刪除結果。操作編號已保留，請按「確認刪除結果」安全重試。"));
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');void target.refetch();if([401,403].includes(error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});}
+      else setMessage(uiText("尚未確認刪除結果。操作編號已保留，請按「確認刪除結果」安全重試。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   return <>

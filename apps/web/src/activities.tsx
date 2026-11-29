@@ -52,14 +52,12 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
   const activityTabs=<Tabs label="活動內容" value={tab} onChange={value=>navigate(value==='settlement'?base+'/settlement'+(participationBack?'?'+new URLSearchParams({from:participationBack}):''):tabURL(value))} items={[{value:'overview',label:uiText('總覽')},{value:'members',label:uiText('成員')},{value:'rooms',label:uiText('分房')},{value:'songs',label:uiText('歌單')},{value:'settlement',label:uiText('結算')},{value:'manage',label:uiText('管理')}]}/>;
   if(tab==='songs'&&!panel)return <div className="kimi page activity-detail-page playlist-workspace">
     {activityHeader}
-    {typeof location.state?.activityNotice==='string'&&<Notice>{location.state.activityNotice}</Notice>}
     {activityTabs}
     <details className="playlist-event-context"><summary>活動資訊與報名</summary><div>{viewer?.authenticated&&<ActivityDetailStatus key={viewer.scope+':'+id} event={event} viewer={viewer}/>}{activityContext}</div></details>
     {task&&<Notice>此入口不會自動提交報名、確認或款項操作。</Notice>}
     {viewer&&<ActivityPlaylistSection eventId={id} viewer={viewer}/>}
   </div>;
   return <div className="kimi page activity-detail-page">{activityHeader}
-    {typeof location.state?.activityNotice==='string'&&<Notice>{location.state.activityNotice}</Notice>}
     {viewer?.authenticated&&<ActivityDetailStatus key={viewer.scope+':'+id} event={event} viewer={viewer}/>}
     <div className="activity-overview-mount detail-layout"><div className="detail-primary">
     {viewer?.authenticated&&<ActivityManagement event={event} viewer={viewer}/>}

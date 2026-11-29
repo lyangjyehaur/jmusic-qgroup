@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import { LegacyPersonalRecovery } from './legacy-personal-recovery';
 import { LegacyAuthorizationRecovery,legacyAuthorizationDestination } from './legacy-authorization-recovery';
 import { legacyPersonalPath } from '@qgroup/contracts';
@@ -54,7 +55,7 @@ function Guard({viewer,path,children}:{viewer:Member;path:string;children:ReactN
 }
 export function LegacyLocalPage(){return <><PageIntro title="舊看板本機紀錄"/><MemberAccess>{viewer=><Inventory key={viewer.scope} viewer={viewer}/>}</MemberAccess></>;}
 function LegacyDraftCleanup({viewer}:{viewer:Member}){
-  const client=useQueryClient(),active=useRef(false),locked=useRef(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  const client=useQueryClient(),active=useRef(false),locked=useRef(false),[busy,setBusy]=useState(false),[,setMessage]=useOperationMessage();
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
   async function clear(){
     if(locked.current)return;locked.current=true;setBusy(true);setMessage('');
@@ -63,10 +64,10 @@ function LegacyDraftCleanup({viewer}:{viewer:Member}){
       if(!active.current||!fresh.authenticated||fresh.scope!==viewer.scope||await deviceDraftEpoch()!==epoch)throw Error('帳號或本機紀錄已變更，請重新讀取。');
       await discardLegacyDrafts(viewer.scope,()=>active.current);
       if(active.current)await client.invalidateQueries({queryKey:['private',viewer.scope,'legacy-local']});
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('舊版草稿清除未完成，請重試。'));}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('舊版草稿清除未完成，請重試。'), 'error');}
     finally{locked.current=false;if(active.current)setBusy(false);}
   }
-  return <div className="legacy-conversion"><Text>清除此帳號在本瀏覽器的全部舊版草稿，無法復原。新版草稿保留；已送出的原請求仍須核對。</Text><Button disabled={busy} onClick={()=>void clear()}>{busy?'正在清除舊版草稿…':'清除舊版草稿，重新填寫'}</Button>{message&&<Text role="alert">{message}</Text>}</div>;
+  return <div className="legacy-conversion"><Text>清除此帳號在本瀏覽器的全部舊版草稿，無法復原。新版草稿保留；已送出的原請求仍須核對。</Text><Button disabled={busy} onClick={()=>void clear()}>{busy?'正在清除舊版草稿…':'清除舊版草稿，重新填寫'}</Button></div>;
 }
 function Inventory({viewer}:{viewer:Member}){
   const query=useOriginals(viewer);
@@ -81,7 +82,7 @@ function Inventory({viewer}:{viewer:Member}){
   </Surface>;
 }
 function ImportDraft({viewer,inventory}:{viewer:Member;inventory:LegacyInventory}){
-  const [plan,setPlan]=useState<{raw:string;source:ReturnType<typeof decodeLegacyDraft>;epoch:number;deviceEpoch:number}|null>(null),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  const [plan,setPlan]=useState<{raw:string;source:ReturnType<typeof decodeLegacyDraft>;epoch:number;deviceEpoch:number}|null>(null),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[,setMessage]=useOperationMessage();
   const client=useQueryClient(),active=useRef(false),locked=useRef(false),help=useId();
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
   async function validate(deviceEpoch:number){
@@ -97,7 +98,7 @@ function ImportDraft({viewer,inventory}:{viewer:Member;inventory:LegacyInventory
       let raw:string;try{raw=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());}catch{throw Error('保全檔不是有效的 UTF-8，請保留原檔。');}
       const source=decodeLegacyDraft(raw,viewer.scope);await validate(deviceEpoch);
       if(active.current)setPlan({raw,source,epoch:inventory.epoch,deviceEpoch});
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('無法讀取保全檔，請保留原檔。'));}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('無法讀取保全檔，請保留原檔。'), 'error');}
     finally{locked.current=false;if(active.current)setBusy(false);}
   }
   async function restore(){
@@ -107,13 +108,13 @@ function ImportDraft({viewer,inventory}:{viewer:Member;inventory:LegacyInventory
       const result=await importLegacyDraft(viewer.scope,plan.epoch,plan.raw,()=>validate(plan.deviceEpoch),()=>active.current);
       await validate(plan.deviceEpoch);
       if(active.current){setPlan(null);setConfirm(false);setMessage(result.added?uiText('已匯入本機。請核對原結果，再帶入新版表單。'):uiText('這份原稿已在本機，未新增副本。'));await client.invalidateQueries({queryKey:['private',viewer.scope,'legacy-local']});}
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('匯入未完成，請保留原檔並重試。'));}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('匯入未完成，請保留原檔並重試。'), 'error');}
     finally{locked.current=false;if(active.current)setBusy(false);}
   }
   return <div className="legacy-conversion"><Field className="account-field" label={<>舊草稿保全檔</>}><input type="file" accept="application/json,.json" disabled={busy} aria-describedby={help} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void choose(file);}}/></Field>
     <Text id={help}>限此帳號下載的草稿，最多 128 MiB。匯入只保全本機內容，原結果與權限仍須核對。</Text>
     {plan&&<><Heading level={3}>{describeLegacy(plan.source,viewer.scope).label} · 待匯入</Heading><DraftContents data={plan.source.data}/><Checkbox className="checkbox" checked={confirm} disabled={busy} onChange={event=>setConfirm(event.target.checked)} label={<>已核對原稿屬於目前帳號；只匯入本機，不送出</>} /><Button disabled={busy||!confirm} onClick={()=>void restore()}>匯入此舊草稿</Button></>}
-    {message&&<Notice>{message}</Notice>}
+
   </div>;
 }
 function visibleData(value:unknown):ReactNode{
@@ -137,7 +138,7 @@ function DraftContents({data}:{data:Record<string,unknown>}){
   return <div className="legacy-local-data">{['fields','value','dataset','slots','rooms','people','items','custom','paymentCodes','qr','revision','edit'].filter(key=>data[key]!==undefined).map(key=><Disclosure key={key}  title={<>{key==='value'&&data.react===1?'表單內容':label(key)}</>}>{image(data[key])}</Disclosure>)}</div>;
 }
 function Snapshot({viewer,inventory,row}:{viewer:Member;inventory:LegacyInventory;row:LegacySnapshot}){
-  const description=describeLegacy(row.source,viewer.scope),intent=legacyCreateIntent(description),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[receipt,setReceipt]=useState<ReturnType<typeof LegacyRequestReceipt.parse>|null>(null),active=useRef(false),client=useQueryClient();
+  const description=describeLegacy(row.source,viewer.scope),intent=legacyCreateIntent(description),[busy,setBusy]=useState(false),[,setMessage]=useOperationMessage(),[receipt,setReceipt]=useState<ReturnType<typeof LegacyRequestReceipt.parse>|null>(null),active=useRef(false),client=useQueryClient();
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
   async function original(){
     const fresh=await client.fetchQuery({...sessionQuery,staleTime:0});
@@ -150,17 +151,17 @@ function Snapshot({viewer,inventory,row}:{viewer:Member;inventory:LegacyInventor
       const fresh=await original();if(!active.current)return;
       const result=await authHttp(fresh).requestContract('POST /api/v2/me/legacy-requests/check', { body: description.request });
       await original();if(active.current){setReceipt(result);setMessage(result.committed?uiText("原操作已提交。請查看目前資料與權限；不會重送。"):uiText("尚未查到原回執。原 payload 與編號保留，不能據此認定未建立。"));}
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法查詢原結果，請保留原紀錄。"));}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法查詢原結果，請保留原紀錄。"), 'error');}
     finally{if(active.current)setBusy(false);}
   }
   async function download(){
     if(busy||description.kind!=='draft'||hasCredentials(row.source))return;setBusy(true);setMessage('');
     try{await original();if(!active.current)return;const url=URL.createObjectURL(new Blob([row.raw],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='kanban-local-draft-'+row.id.slice(0,12)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);setMessage(uiText("已下載原草稿保全檔；包含本機資料與圖片，請自行保管。"));}
-    catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法下載原稿。"));}finally{if(active.current)setBusy(false);}
+    catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法下載原稿。"), 'error');}finally{if(active.current)setBusy(false);}
   }
   return <><Heading level={3}>{description.label}</Heading><Text>原保存時間：{typeof (row.source as {at?:unknown}).at==='number'?new Date((row.source as {at:number}).at).toLocaleString(displayLocale()):'未記錄'}</Text>
     {description.kind==='unknown'?<Notice>原紀錄已保全，但格式尚未完成映射，不能轉換或重送。</Notice>:description.kind==='request'?<><Text>原編號：{description.request!.requestKey}</Text><Text>方法：{description.request!.method}</Text>{!legacyAuthorizationDestination(description.request!)&&<Button variant="secondary" disabled={busy} onClick={()=>void check()}>核對原請求結果</Button>}</>:hasCredentials(row.source)?<Notice>原稿含授權資料，保留在本機；不能展示或匯出。</Notice>:<><DraftContents data={description.data!}/><Button variant="secondary" disabled={busy} onClick={()=>void download()}>下載此舊草稿</Button></>}
-    {message&&<Notice>{message}</Notice>}{receipt?.target&&<Link to={(receipt.target.kind==='activity'?'/activities/':'/time-polls/')+encodeURIComponent(receipt.target.id)}>查看原{receipt.target.kind==='activity'?'活動':'時間投票'}</Link>}
+    {receipt?.target&&<Link to={(receipt.target.kind==='activity'?'/activities/':'/time-polls/')+encodeURIComponent(receipt.target.id)}>查看原{receipt.target.kind==='activity'?'活動':'時間投票'}</Link>}
     {description.request?.method==='POST'&&description.request.path==='/api/time-polls'&&<LegacyPollCreationRecovery viewer={viewer} inventory={inventory} row={row} request={description.request} validate={original} refresh={()=>client.invalidateQueries({queryKey:['private',viewer.scope,'legacy-local']})}/> }
     {description.request?.method==='POST'&&description.request.path==='/api/events'&&<LegacyActivityCreationRecovery viewer={viewer} inventory={inventory} row={row} request={description.request} validate={original} refresh={()=>client.invalidateQueries({queryKey:['private',viewer.scope,'legacy-local']})}/> }
     {description.request&&<LegacyAuthorizationRecovery input={description.request}/> }

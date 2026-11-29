@@ -1,3 +1,4 @@
+import { AnimeDraft, animeDraftRoute } from './anime-record';
 import { musicRoomDraftTarget,musicRoomLegacyKey,musicRoomLegacyMatches } from './music-room-record';
 import { MusicRecoveryRecord } from './music-recovery-record';
 import { musicShoutDraftTarget } from './music-shout-record';
@@ -60,6 +61,7 @@ function validate(key: string, scope: string) {
   const scopedRoute = !!route && route[2] === scope && routeModes[route[1] as keyof typeof routeModes].test(route[3]!);
   if (!/^[a-f0-9]{64}$/.test(scope) || !(
     key.startsWith(prefix + 'music:entries:v1:' + scope + ':') ||
+    !!animeDraftRoute(key, scope) ||
     key === prefix + 'payment-codes:v1:' + scope ||
     key === prefix + 'account-profile:v1:' + scope ||
     key === prefix + 'privacy-consent:v1:' + scope ||
@@ -93,6 +95,7 @@ export function deviceDraftEpoch() {
   });
 }
 function validateRaw(key: string, raw: string) {
+  if (key.startsWith('qgroup:rebuild:anime-draft:v1:')) AnimeDraft.parse(JSON.parse(raw));
   if(key.startsWith('qgroup:rebuild:privacy-consent:v1:'))parsePrivacyConsent(raw,key.slice('qgroup:rebuild:privacy-consent:v1:'.length));
   // PIN commands and reasons never enter the durable store, including legacy import or archives.
   if(key.startsWith('qgroup:rebuild:music:claim:'))MusicRecoveryRecord.nullable().parse(JSON.parse(raw));
