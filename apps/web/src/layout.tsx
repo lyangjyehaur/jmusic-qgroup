@@ -34,8 +34,8 @@ export function Layout() {
   const rawOutlet=useOutlet();
   const mePanel=/^\/me\/(?:accounts|devices|profile|payment-codes|appearance|privacy|app)(?:\/|$)/.test(location.pathname);
   const musicPanel=/^\/me\/music\/(?:details|contact|recover|entries)(?:\/|$)/.test(location.pathname);
-  const peoplePanel=/^\/people\/(?:circles|shouts)(?:\/|$)/.test(location.pathname);
-  const outlet=mePanel?<KimiMePage activeTab={location.pathname.startsWith('/me/appearance')?'privacy':location.pathname.startsWith('/me/privacy')?'danger':'account'} panel={rawOutlet}/>:musicPanel?<KimiMusicFrame tab={location.pathname.startsWith('/me/music/entries')?'terms':'profile'}>{rawOutlet}</KimiMusicFrame>:peoplePanel?<KimiPeopleFrame tab={location.pathname.startsWith('/people/circles')?'circles':'partners'}>{rawOutlet}</KimiPeopleFrame>:rawOutlet, overlay = !!discoveryDialogKind(location);
+  const peoplePanel=/^\/people\/(?:circles|shouts|anime)(?:\/|$)/.test(location.pathname);
+  const outlet=mePanel?<KimiMePage activeTab={location.pathname.startsWith('/me/appearance')?'privacy':location.pathname.startsWith('/me/privacy')?'danger':'account'} panel={rawOutlet}/>:musicPanel?<KimiMusicFrame tab={location.pathname.startsWith('/me/music/entries')?'terms':'profile'}>{rawOutlet}</KimiMusicFrame>:peoplePanel?<KimiPeopleFrame tab={location.pathname === '/people/anime'?'anime':location.pathname.startsWith('/people/circles')?'circles':'partners'}>{rawOutlet}</KimiPeopleFrame>:rawOutlet, overlay = !!discoveryDialogKind(location);
   const background = useRef<{ location: typeof location; content: ReactNode } | null>(null);
   const discoveryPage = location.pathname === '/music' || location.pathname === '/music/trends' || /^\/music\/entries\/[^/]+$/.test(location.pathname) || ['/people','/me/music','/me/music/share','/search'].includes(location.pathname) || /^\/people\/m_[a-f0-9]{24,40}(?:\/compare)?$/.test(location.pathname);
   const retainable = ['/', '/activities', '/me', '/me/activities', '/admin', '/time-polls'].includes(location.pathname) || /^\/activities\/(?!new$)[^/]+$/.test(location.pathname);

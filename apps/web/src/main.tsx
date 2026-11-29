@@ -139,6 +139,7 @@ const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorEleme
     { path: 'registration', element: <ActivityRegistrationPage manage /> },
     { path: 'bot-deliveries', element: <BotDeliveriesPage entity="activity" /> },
   ] },
+  { path: 'me/anime', element: <AnimePage/> }, { path: 'people/anime', element: <AnimePage/> },
   { path: 'anime', element: <AnimePage/> }, { path: 'anime/new', element: <AnimePage/> }, { path: 'anime/matches', element: <AnimePage/> }, { path: 'anime/:id', element: <AnimePage/> },
   { path: 'contact', element: <ContactPage/> }, { path: 'guide', element: <GuidePage/> }, { path: 'me/activities', element: <Activities mine/> },
   { path: 'activities/:id/access/:token', element: <ActivityAccessPage/> },
