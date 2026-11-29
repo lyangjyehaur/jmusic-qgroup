@@ -207,7 +207,7 @@ describe('anime module',()=>{
  });
  it('migrates an existing v16 copy additively and leaves all old rows untouched',async()=>{
   const s=await setup(),before=['users','events','attendees','music_entries','music_selections','bot_outbox'].map(t=>s.db.prepare('SELECT * FROM '+t).all());
-  s.db.exec('DROP TRIGGER anime_account_erasure;DROP TABLE anime_preferences;DROP TABLE anime_song_skills;DROP TABLE anime_sharing;DROP TABLE anime_related;DROP TABLE anime_themes;DROP TABLE anime_songs;DROP TABLE anime_entries;UPDATE rebuild_schema SET version=16;');
+  s.db.exec('DROP TABLE anime_poster_sources;DROP TABLE anime_poster_assets;DROP TRIGGER anime_account_erasure;DROP TABLE anime_preferences;DROP TABLE anime_song_skills;DROP TABLE anime_sharing;DROP TABLE anime_related;DROP TABLE anime_themes;DROP TABLE anime_songs;DROP TABLE anime_entries;UPDATE rebuild_schema SET version=16;');
   migrateDatabase(s.db);expect((s.db.prepare('SELECT version FROM rebuild_schema').get()as{version:number}).version).toBe(REBUILD_SCHEMA_VERSION);
   expect(['users','events','attendees','music_entries','music_selections','bot_outbox'].map(t=>s.db.prepare('SELECT * FROM '+t).all())).toEqual(before);expect(s.db.pragma('foreign_key_check')).toEqual([]);
 
