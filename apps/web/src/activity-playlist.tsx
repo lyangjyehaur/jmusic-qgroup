@@ -15,7 +15,6 @@ import { errorText, uiText } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import './activity-playlist.css';
-import itunesBadge from './assets/get-it-on-itunes.svg';
 
 const blankSong = () => ({title:'',artist:'',version:'',sourceId:null as string|null,durationMs:null as number|null});
 const Draft = z.object({song:z.object({title:z.string(),artist:z.string(),version:z.string(),sourceId:z.string().nullable(),durationMs:z.number().nullable()}),editId:z.string(),pending:z.object({key:z.string().uuid(),input:PlaylistCommand,fromSearch:z.boolean().optional()}).optional()});
@@ -29,10 +28,6 @@ const normalized=(value:string)=>value.normalize('NFKC').toLowerCase().replace(/
 function SongCover({url}:{url?:string|null}){
   const [failed,setFailed]=useState('');
   return <span className="playlist-cover" aria-hidden="true">{url&&failed!==url?<img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(url)}/>:<Music2 size={22}/>}</span>;
-}
-
-function SongStore({sourceId}:{sourceId?:string|null}){
-  return sourceId&&/^[0-9]{1,20}$/.test(sourceId)?<a className="playlist-store" href={'https://music.apple.com/jp/song/'+sourceId+'?app=itunes'} target="_blank" rel="noopener noreferrer" aria-label="在 iTunes 查看歌曲"><img src={itunesBadge} alt="Get it on iTunes" width="90" height="30"/></a>:null;
 }
 
 export function ActivityPlaylistSection({eventId,viewer}:{eventId:string;viewer:Viewer}){
@@ -116,7 +111,6 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
         <div className="playlist-song-info">
           <Heading level={3}>{song.title}</Heading>
           {(song.artist||song.version||song.durationMs!=null)&&<Text tone="muted">{[song.artist,song.version,duration(song.durationMs)].filter(Boolean).join(' · ')}</Text>}
-          <SongStore sourceId={song.sourceId}/>
           <Button size="sm" variant="ghost" className="playlist-summary" aria-label={'查看 '+song.title+' 的回覆'} aria-expanded={isExpanded} aria-controls={'song-detail-'+song.id} onClick={()=>setExpanded(isExpanded?null:song.id)}>
             {hasReplies||counts.wants?<>{counts.yes>0&&<span>{counts.yes} 人會唱</span>}{counts.partial>0&&<span>{counts.partial} 人會部分</span>}{counts.wants>0&&<span>{counts.wants} 人想唱</span>}{counts.yes+counts.partial+counts.wants===0&&<span>{counts.no} 人不會</span>}</>:<span>尚無會唱回覆</span>}
             <ChevronDown size={13} className={isExpanded?'is-expanded':''}/>
@@ -175,7 +169,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
       {activeMode==='stats'&&<div className="playlist-stats-heading"><span/><div><span>會唱</span><span>部分</span><span>不會</span><span>未填</span><span>想唱</span></div>{data.canManage&&<span/>}</div>}
       {activeMode==='proposals'?<section className="playlist-proposals" aria-label="候選投稿">
         {proposed.length===0?<Notice>暫無投稿。{data.canManage?'報名者投稿後，可在這裡採納。':'投稿歌曲後，等待發起者採納。'}</Notice>:proposed.map(s=><article className="playlist-proposal" key={s.id}>
-          <div className="playlist-proposal-info"><SongCover url={s.sourceId?covers.get(s.sourceId):null}/><div><Heading level={3}>{s.title}</Heading>{(s.artist||s.version)&&<Text tone="muted">{[s.artist,s.version].filter(Boolean).join(' · ')}</Text>}<SongStore sourceId={s.sourceId}/>{s.submittedBy&&<small>投稿：{s.submittedBy}</small>}</div></div>
+          <div className="playlist-proposal-info"><SongCover url={s.sourceId?covers.get(s.sourceId):null}/><div><Heading level={3}>{s.title}</Heading>{(s.artist||s.version)&&<Text tone="muted">{[s.artist,s.version].filter(Boolean).join(' · ')}</Text>}{s.submittedBy&&<small>投稿：{s.submittedBy}</small>}</div></div>
           <div className="playlist-proposal-actions">{data.canManage&&<Button size="sm" disabled={disabled} onClick={()=>action({command:'decide',revision:data.revision,songId:s.id,selected:true})}>採納</Button>}{s.canRemove&&<Button size="sm" variant="ghost" disabled={disabled} onClick={()=>action({command:'remove',revision:data.revision,songId:s.id})}>{data.canManage?'略過':'撤回'}</Button>}</div>
         </article>)}
       </section>:selected.length===0?<Notice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</Notice>:displayed.length===0?<Notice>沒有符合篩選條件的歌曲。</Notice>:<div className={'playlist-songs playlist-mode-'+activeMode}>{displayed.map(s=>songRow(s,selected.indexOf(s)))}</div>}
@@ -196,7 +190,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
             const label=existing?existing.status==='selected'?'已加入':'已投稿':data.canManage?'加入':'投稿';
             return <li key={s.sourceId}><button type="button" className="playlist-search-pick" aria-label={label+' '+s.title+' · '+s.artist} disabled={disabled||!!existing||search.isFetching} onClick={()=>{
               const {artworkUrl:_,...song}=s;void run({command:'add',revision:data.revision,song},false,true);
-            }}><SongCover url={s.artworkUrl}/><span className="playlist-search-info"><strong>{s.title}</strong><span>{s.artist}</span>{duration(s.durationMs)&&<small>{duration(s.durationMs)}</small>}</span><span className="playlist-search-action">{existing?<Check size={16}/>:<Plus size={16}/>}<span>{label}</span></span></button><SongStore sourceId={s.sourceId}/></li>;
+            }}><SongCover url={s.artworkUrl}/><span className="playlist-search-info"><strong>{s.title}</strong><span>{s.artist}</span>{duration(s.durationMs)&&<small>{duration(s.durationMs)}</small>}</span><span className="playlist-search-action">{existing?<Check size={16}/>:<Plus size={16}/>}<span>{label}</span></span></button></li>;
           })}</ul>}
           <div className="playlist-search-fallback"><Button variant="ghost" disabled={record.locked} onClick={()=>{setEditorMode('manual');setMessage('');}}>找不到歌曲？自訂輸入</Button></div>
         </>:<form onSubmit={e=>{
