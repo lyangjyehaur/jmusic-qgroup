@@ -1,6 +1,6 @@
 # QQ 群名同步資格與地點尾綴
 
-本次發布範圍規劃為 `both`：更新 server2 網站公開 API 與群名刷新投影，再更新 server5 獨立群名提醒服務；正式 TypeScript bot、QQ runtime、schema、outbox 與前端功能均不修改。本文先隨功能提交記錄核准規則與發布計畫，實際來源 SHA、產物摘要、切換時間及驗證結果在正式部署後補記；在補記前不得視為已發布。
+本次發布範圍為 `both`：更新 server2 網站公開 API 與群名刷新投影，再更新 server5 獨立群名提醒服務；正式 TypeScript bot、QQ runtime、schema、outbox 與前端功能均未修改。server2 於 2026-12-01 03:32:37、server5 於 03:35:29（Asia/Taipei）完成切換，測試群先單獨讀回通過後才恢復正式群。
 
 ## 核准規則
 
@@ -25,6 +25,27 @@
 - HTTP 契約生成檢查通過：233 個操作均有來源、路徑、查詢、成功回應及人工邊界覆核。三個既有回歸測試仍把操作總數固定為舊值 218／105，與目前 233／113 的實際生成結果不符；本次不擴張範圍修改該既有斷言，也不宣稱完整測試套件全綠。
 - 2026-12-01 03:17:33（Asia/Taipei）從正式 SQLite 唯讀交易擷取 26 場活動的最小一致性投影，只保留群名判斷欄位，置於版控外 0600 私人檔案。依公開 API 語意預覽，目前入選的是今天 14:00、`华宇广场麦颂` 的一場同步活動；預期測試群為 `飯糰、KK、蛋｜今14:00@华宇麦颂`（19 字），正式群為 `雾都日音约K｜今14:00@华宇麦颂`（18 字）。
 
+## 來源與實際版本
+
+功能提交 `8e8913ad00713c9e6e66404aa10bce91ba9fc359`、tree `db76a3397bb2fc962628cbc2b98588d653a80e23` 先快進整合並推送到 git.dan.tw 與 GitHub 的 `main`，兩邊完整 SHA 核對一致。乾淨工作目錄通過 `deploy/check_release_source.py`，只從該提交的 archive 建置 linux/amd64 映像、獨立前端版本綁定與 server5 Python 封包。
+
+| 服務 | 發布前來源／產物 | 發布後來源／產物 |
+| --- | --- | --- |
+| server2 web API | `3abf036e651b455880853ad9792fb3c18ab40b2d`／`sha256:20051cce0b70d52e91c79679246e693a54c850432df70e7d7b68e8a1cb696610` | `8e8913ad00713c9e6e66404aa10bce91ba9fc359`／`sha256:0a22801facb3ebfcba03d166a0b00f3aaf0b0f80447e86c236b4691fbacf9da8` |
+| server2 官方 bot | `0a81e69669da573eea4f9a14164cd4cb4ae1f3f3`／`sha256:29301e6ae7d2a46e86177c2432f6aa567411616b964540f0a823e2add98d3a1c` | 同左，容器未重啟 |
+| server5 群名提醒 | `3abf036e651b455880853ad9792fb3c18ab40b2d` | `8e8913ad00713c9e6e66404aa10bce91ba9fc359`，Python／systemd 固定封包 |
+| server5 QQ runtime | Napuketto CLI 0.15.1／`sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` | 同左，容器未重啟 |
+
+web 映像傳輸 tar SHA-256 為 `1310177906da8de888f8dee450eb1445f1afcc41429bf07c3972a8bb22e223cb`，server5 封包為 `3b06bf1805bdc76fe78515bb2e0d2e623ac00704267594de8e81452137e1595c`。前端程式內容未變，只更新相容 API 綁定；build ID 仍為 `db8b256304f9a7cdd485fb09829d57f22b9601936643cae720ebf3ce6b830f2c`，manifest SHA-256 `029155d3e09ccf58ce8505569cf0e382a36db759df6c45281a2106be039d3fc4`，release 為 `/opt/qgroup-frontend/releases/8e8913ad00713c9e6e66404aa10bce91ba9fc359-029155d3e09ccf58`。
+
+## 正式驗證與觀察
+
+- server2 先切換 web。正式公開 API 回傳 25 筆活動，全部具有真正布林 `bot_enabled`，其中 23 筆為 `true`；API、前端版本綁定與 schema 18 健康。網站、正式資料、刪除紀錄與檢查點保全，沒有 schema 遷移。
+- 切換前後成套備份分別為 `kanban-20261130-193225-717571.complete.json` 與 `kanban-20261130-193237-808102.complete.json`，摘要、SQLite 完整性、圖片、刪除權威及檢查點核對通過。正式官方 bot 的容器 ID、映像、啟動時間、restart count 與健康狀態前後一致。
+- server5 完整備份原配置、unit、狀態與原 release 後，暫時只保留獲授權測試群。03:35:22 實際改名並讀回 `飯糰、KK、蛋｜今14:00@华宇麦颂`，19 字與 `@` 均被 QQ 接受；正式群在此階段沒有變更。
+- 03:35:27 恢復兩群後，正式群實際改名並讀回 `雾都日音约K｜今14:00@华宇麦颂`；測試群為 `unchanged`。兩群持有狀態均未暫停、無 pending 或 error。QQ runtime 的容器、映像、啟動時間及 restart count 保持不變；提醒服務 active、NRestarts=0，記憶體約 16 MiB。
+- server2 啟動通知於 03:32:32 被 server5 收到，約 0.77 秒後處理完成；發送與接收 pending 均為空。03:40:28 的下一輪五分鐘輪詢兩群均為 `unchanged`，沒有重複改名。
+
 ## 回退與觀察
 
-server2 回退只恢復切換前 web 映像與相容前端綁定，不動官方 bot、正式資料庫、刪除權威或檢查點。server5 回退只恢復原提醒 release、unit 與私人配置；保留最新人工暫停／可能已改名狀態，不重播舊改名。正式切換前後須記錄兩邊實際版本、備份與健康狀態；完成後觀察 webhook pending、五分鐘輪詢、重複改名、人工暫停及兩群讀回結果。
+server2 回退只恢復切換前 web 映像 `sha256:20051cce0b70d52e91c79679246e693a54c850432df70e7d7b68e8a1cb696610` 與前端 release `3abf036e651b455880853ad9792fb3c18ab40b2d-03c3cc4a9dddcb74`，不動官方 bot、正式資料庫、刪除權威或檢查點。server5 回退只恢復原提醒 release `3abf036e651b455880853ad9792fb3c18ab40b2d` 與原私人配置；保留最新人工暫停／可能已改名狀態，不重播舊改名。原檔與實際結果保存在 server2 `/opt/qgroup-releases/name-location-20261201-8e8913a` 及 server5 `/data/data1/qq-account-bot/reminder-location-20261201-8e8913a`。
