@@ -35,7 +35,7 @@ export const AnimeEdit = z.discriminatedUnion('command', [
   z.object({ command: z.literal('metadata'), revision, title: text(240).min(1), originalTitle: text(240), aliases: z.array(text(240)).max(32), airDate: z.string().regex(/^(?:\d{4}-\d{2}-\d{2})?$/), format: text(40), episodes: z.number().int().min(0).max(10000).nullable() }).strict(),
   z.object({ command: z.literal('song'), revision, ...songFields }).strict(),
   z.object({ command: z.literal('remove-song'), revision, songId: z.string().min(1).max(80), role: AnimeRole, sequence: z.number().int().min(1).max(10000) }).strict(),
-  z.object({ command: z.literal('themes'), revision, sourceId: AnimeThemeSourceId, confirm: z.literal(true) }).strict(),
+  z.object({ command: z.literal('themes'), revision, sourceId: AnimeThemeSourceId, selectedKeys: z.array(z.string().regex(/^[a-f0-9]{64}$/)).max(5000).default([]), confirm: z.literal(true) }).strict(),
   z.object({ command: z.literal('link-music'), revision, songId: z.string().min(1).max(80), musicEntryId: z.string().min(1).max(80).nullable() }).strict(),
 ]);
 export const SaveMyAnime = z.discriminatedUnion('command', [
@@ -47,7 +47,7 @@ export const AnimeResult = z.object({ id: z.string(), revision, duplicate: z.boo
 export const AnimeThemeQuery = z.object({ sourceId: z.union([z.coerce.number().int().positive().max(2147483647), z.string().max(160).regex(/^[a-z][a-z0-9_]*$/)]) }).strict();
 export const AnimeThemeCandidate = z.object({ sourceId: AnimeThemeSourceId, title: text(240), originalTitle: text(240), year: z.number().int().nullable(), format: text(40) });
 export const AnimeThemeSearch = z.object({ available: z.boolean(), candidates: z.array(AnimeThemeCandidate), message: z.string() });
-export const AnimeThemePreview = z.object({ available: z.boolean(), candidate: AnimeThemeCandidate.nullable(), songs: z.array(AnimeSongInput), message: z.string(), complete: z.boolean().default(true) });
+export const AnimeThemePreview = z.object({ available: z.boolean(), candidate: AnimeThemeCandidate.nullable(), songs: z.array(AnimeSongInput.extend({ selectionKey: z.string().regex(/^[a-f0-9]{64}$/) })), message: z.string(), complete: z.boolean().default(true) });
 export const AnimeMatches = z.object({ shared: z.boolean(), matches: z.array(z.object({
   name: z.string(), musicProfileId: z.string().nullable(),
   anime: z.array(z.object({ id: z.string(), title: z.string(), myStatus: AnimeStatus, theirStatus: AnimeStatus, bothLiked: z.boolean() })),

@@ -4,6 +4,7 @@ import { openDatabase, migrateDatabase, REBUILD_SCHEMA_VERSION } from '@qgroup/d
 import { createApp } from './app';
 import { fixture } from '../testsupport/fixture';
 import { createAnimeProvider, parseAnimeTheme, type AnimeProvider } from './anime-provider';
+import { hash } from './security';
 import { AnimeMetadata } from '@qgroup/contracts';
 
 const origin='https://rebuild.example',cleanups:(()=>Promise<unknown>)[]=[];
@@ -17,16 +18,19 @@ async function setup(custom=provider){
  const alice=await headers('alice'),bob=await headers('bob');
  const read=(path='/api/v2/me/anime',h:Record<string,string>=alice)=>app.inject({url:path,headers:h});
  const write=(path:string,input:unknown,h:Record<string,string>=alice,key=randomUUID())=>app.inject({method:'POST',url:path,headers:{...h,'idempotency-key':key},payload:input as object});
- async function add(){const r=await write('/api/v2/anime',{command:'import',sourceId:328609,confirm:true});expect(r.statusCode,r.body).toBe(200);return r.json().id as string;}
+ async function add(withExistingSong=true){const r=await write('/api/v2/anime',{command:'import',sourceId:328609,confirm:true});expect(r.statusCode,r.body).toBe(200);const entryId=r.json().id as string;
+ // Existing catalog fixtures keep revision zero; fresh import tests opt out.
+ if(withExistingSong){db.prepare('INSERT INTO anime_songs VALUES(?,?,?,?,?,NULL)').run('s_existing',hash(JSON.stringify(['青春コンプレックス','結束バンド',''])),'青春コンプレックス','結束バンド','');db.prepare('INSERT INTO anime_themes VALUES(?,?,?,?,?,?)').run(entryId,'s_existing','OP',1,'eps 1-12','https://bgm.tv/subject/328609');}
+ return entryId;}
  return{db,app,alice,bob,read,write,add};
 }
 describe('anime module',()=>{
  it('imports standard metadata, preserves relations and reuses the same shared entry without preferences',async()=>{
   const s=await setup(),before=['events','attendees','music_selections','bot_outbox'].map(t=>s.db.prepare('SELECT * FROM '+t).all());
-  const entryId=await s.add();expect((await s.read('/api/v2/anime',{})).json().entries[0]).toMatchObject(standard);
+  const entryId=await s.add(false);expect((await s.read('/api/v2/anime',{})).json().entries[0]).toMatchObject(standard);
   const duplicate=await s.write('/api/v2/anime',{command:'import',sourceId:328609,confirm:true},s.bob);expect(duplicate.json()).toMatchObject({id:entryId,duplicate:true});
   expect((await s.read()).json()).toEqual({shared:false,revision:0,preferences:[],skills:[]});
-  expect((await s.read('/api/v2/anime/'+entryId)).json()).toMatchObject({canEdit:true,related:[{sourceId:537409}],songs:[{title:'青春コンプレックス',artist:'結束バンド',sourceUrl:'https://bgm.tv/subject/328609'}]});
+  expect((await s.read('/api/v2/anime/'+entryId)).json()).toMatchObject({canEdit:true,related:[{sourceId:537409}],songs:[]});
   expect((await s.read('/api/v2/anime/'+entryId,s.bob)).json().canEdit).toBe(false);
   expect((await s.read('/api/v2/anime/'+entryId,{})).json().canEdit).toBe(false);
   expect(['events','attendees','music_selections','bot_outbox'].map(t=>s.db.prepare('SELECT * FROM '+t).all())).toEqual(before);
@@ -52,7 +56,7 @@ describe('anime module',()=>{
   const commands={
    metadata:{command:'metadata',title:'管理員修正',originalTitle:standard.originalTitle,aliases:[],airDate:standard.airDate,format:'TV',episodes:12},
    source:{command:'source',sourceId:328609,confirm:true},
-   themes:{command:'themes',sourceId:'bgm_328609',confirm:true},
+   themes:{command:'themes',sourceId:'bgm_328609',selectedKeys:(await s.read('/api/v2/anime/'+entryId+'/theme-preview?sourceId=bgm_328609')).json().songs.map((song:{selectionKey:string})=>song.selectionKey),confirm:true},
    song:{command:'song',title:'管理員補充',artist:'歌手',version:'',role:'insert',sequence:1,note:''},
    'link-music':{command:'link-music',songId:song.id,musicEntryId:'sub-0'},
    'remove-song':{command:'remove-song',songId:song.id,role:'OP',sequence:1},
@@ -81,20 +85,20 @@ describe('anime module',()=>{
   }finally{release();}
  });
  it('uses the selected subject ID for songs and rejects other seasons before contacting the provider',async()=>{
-  const calls:(number|string)[]=[];const s=await setup({...provider,themes:async sourceId=>{calls.push(sourceId);return provider.themes(sourceId);}}),entryId=await s.add();
-  expect(calls).toEqual(['bgm_328609']);
+  const calls:(number|string)[]=[];const s=await setup({...provider,themes:async sourceId=>{calls.push(sourceId);return provider.themes(sourceId);}}),entryId=await s.add(false);
+  expect(calls).toEqual([]);
   expect((await s.read('/api/v2/anime/'+entryId+'/theme-preview?sourceId=bgm_1424')).statusCode).toBe(409);
   expect((await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:'bocchi_the_rock',confirm:true})).statusCode).toBe(409);
   expect((await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:47917,confirm:true})).statusCode).toBe(409);
-  expect(calls).toEqual(['bgm_328609']);expect((await s.read('/api/v2/anime/'+entryId)).json().songs).toHaveLength(1);
+  expect(calls).toEqual([]);expect((await s.read('/api/v2/anime/'+entryId)).json().songs).toHaveLength(0);
  });
  it('keeps the anime when songs are unavailable and rejects mismatched provider responses',async()=>{
-  const s=await setup({...provider,themes:async()=>{throw Error('offline');}}),entryId=await s.add();
+  const s=await setup({...provider,themes:async()=>{throw Error('offline');}}),entryId=await s.add(false);
   expect((await s.read('/api/v2/anime/'+entryId)).json().songs).toEqual([]);
   expect((await s.read('/api/v2/anime/'+entryId+'/theme-preview?sourceId=bgm_328609')).json().available).toBe(false);
-  const wrong=await setup({...provider,themes:async()=>provider.themes('bgm_1424')}),wrongId=await wrong.add();
+  const wrong=await setup({...provider,themes:async()=>provider.themes('bgm_1424')}),wrongId=await wrong.add(false);
   expect((await wrong.read('/api/v2/anime/'+wrongId)).json().songs).toEqual([]);
-  expect((await wrong.write('/api/v2/anime/'+wrongId,{command:'themes',revision:0,sourceId:'bgm_328609',confirm:true})).statusCode).toBe(503);
+  expect((await wrong.write('/api/v2/anime/'+wrongId,{command:'themes',revision:0,sourceId:'bgm_328609',selectedKeys:['a'.repeat(64)],confirm:true})).statusCode).toBe(503);
   expect((await wrong.read('/api/v2/anime/'+wrongId+'/theme-preview?sourceId=bgm_328609')).json().available).toBe(false);
  });
  it('refreshes the same songs without losing manual songs, music links or singing marks',async()=>{
@@ -124,13 +128,13 @@ describe('anime module',()=>{
  it('imports slug-based theme sources, records attribution and rejects unsafe source identifiers',async()=>{
   const s=await setup(),created=await s.write('/api/v2/anime',{command:'manual',title:'手動作品',originalTitle:'',aliases:[],airDate:'',format:'TV',episodes:12}),entryId=created.json().id;
   const preview=await s.read('/api/v2/anime/'+entryId+'/theme-preview?sourceId=bocchi_the_rock');expect(preview.statusCode).toBe(200);expect(preview.json().candidate.sourceId).toBe('bocchi_the_rock');
-  const imported=await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:'bocchi_the_rock',confirm:true});expect(imported.statusCode,imported.body).toBe(200);
+  const imported=await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:'bocchi_the_rock',selectedKeys:preview.json().songs.map((song:{selectionKey:string})=>song.selectionKey),confirm:true});expect(imported.statusCode,imported.body).toBe(200);
   expect((await s.read('/api/v2/anime/'+entryId)).json().songs).toMatchObject([{sourceUrl:'https://animethemes.moe/anime/bocchi_the_rock'}]);
   expect((await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:1,sourceId:'../../bad',confirm:true})).statusCode).toBe(400);
  });
  it('preserves song identity across uses, imported themes, removed links and musical entry deletion',async()=>{
   const s=await setup(),entryId=await s.add();
-  expect((await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:'bgm_328609',confirm:true})).statusCode).toBe(200);
+  expect((await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:'bgm_328609',selectedKeys:(await s.read('/api/v2/anime/'+entryId+'/theme-preview?sourceId=bgm_328609')).json().songs.map((song:{selectionKey:string})=>song.selectionKey),confirm:true})).statusCode).toBe(200);
   const song=(await s.read('/api/v2/anime/'+entryId)).json().songs[0];
   expect((await s.write('/api/v2/me/anime',{command:'skill',songId:song.id,level:'partial',revision:0})).statusCode).toBe(200);
   expect((await s.write('/api/v2/anime/'+entryId,{command:'song',revision:1,title:'青春コンプレックス',artist:'結束バンド',version:'',role:'insert',sequence:1,note:'12'})).statusCode).toBe(200);
@@ -150,7 +154,7 @@ describe('anime module',()=>{
   let matches=(await s.read('/api/v2/anime/matches')).json();expect(matches.matches).toHaveLength(1);expect(matches.matches[0].anime[0].bothLiked).toBe(true);
   expect(Object.keys(matches.matches[0]).sort()).toEqual(['anime','musicProfileId','name','songs']);
   expect((await s.write('/api/v2/me/anime',{command:'watch',entryId,status:'planned',liking:0,progress:null,revision:1},s.bob)).statusCode).toBe(200);expect((await s.read('/api/v2/anime/matches')).json().matches).toEqual([]);
-  expect((await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:'bgm_328609',confirm:true})).statusCode).toBe(200);
+  expect((await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:'bgm_328609',selectedKeys:(await s.read('/api/v2/anime/'+entryId+'/theme-preview?sourceId=bgm_328609')).json().songs.map((song:{selectionKey:string})=>song.selectionKey),confirm:true})).statusCode).toBe(200);
   const songId=(await s.read('/api/v2/anime/'+entryId)).json().songs[0].id;
   for(const[h,level]of[[s.alice,'yes'],[s.bob,'partial']]as const)await s.write('/api/v2/me/anime',{command:'skill',songId,level,revision:0},h);
   matches=(await s.read('/api/v2/anime/matches')).json();expect(matches.matches[0].songs).toHaveLength(1);expect(matches.matches[0].anime).toEqual([]);
@@ -194,7 +198,7 @@ describe('anime module',()=>{
   let expanded=false;const themed:AnimeProvider={...provider,themes:async sourceId=>({candidate:{sourceId,title:'番劇',originalTitle:'',year:2022,format:'TV'},songs:expanded?[{title:'先發行歌曲',artist:'歌手',version:'',role:'character',sequence:1,note:''},{title:'青春コンプレックス',artist:'結束バンド',version:'',role:'OP',sequence:2,note:''},{title:'青春コンプレックス',artist:'結束バンド',version:'',role:'character',sequence:2,note:''}]:[{title:'青春コンプレックス',artist:'結束バンド',version:'',role:'OP',sequence:1,note:''}],complete:!expanded})};
   const s=await setup(themed),entryId=await s.add();const song=(await s.read('/api/v2/anime/'+entryId)).json().songs[0];
   await s.write('/api/v2/me/anime',{command:'skill',songId:song.id,level:'yes',revision:0});expanded=true;
-  const response=await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:'bgm_328609',confirm:true});expect(response.json().sourceComplete).toBe(false);
+  const response=await s.write('/api/v2/anime/'+entryId,{command:'themes',revision:0,sourceId:'bgm_328609',selectedKeys:(await s.read('/api/v2/anime/'+entryId+'/theme-preview?sourceId=bgm_328609')).json().songs.map((song:{selectionKey:string})=>song.selectionKey),confirm:true});expect(response.json().sourceComplete).toBe(false);
   const songs=(await s.read('/api/v2/anime/'+entryId)).json().songs;expect(songs).toHaveLength(3);expect(songs.filter((x:typeof song)=>x.role==='OP')).toEqual([song]);expect(songs.find((x:typeof song)=>x.role==='character'&&x.title===song.title).id).toBe(song.id);
   expect((await s.read()).json().skills).toEqual([{songId:song.id,level:'yes',revision:1}]);
  });
@@ -213,6 +217,44 @@ describe('anime module',()=>{
 
  });
 });
+describe('reviewed anime music selection',()=>{
+ it('never retrieves or imports music during entry creation or metadata refresh',async()=>{
+  let musicCalls=0;const s=await setup({...provider,themes:async sourceId=>{musicCalls++;return provider.themes(sourceId);}}),id=await s.add(false);
+  expect((await s.read('/api/v2/anime/'+id)).json().songs).toEqual([]);
+  expect((await s.write('/api/v2/anime/'+id,{command:'source',sourceId:328609,revision:0,confirm:true})).statusCode).toBe(200);
+  expect(musicCalls).toBe(0);expect(s.db.prepare('SELECT * FROM anime_songs').all()).toEqual([]);
+ });
+ it('only allows creators and administrators to initiate either lookup and rechecks access after responses',async()=>{
+  let calls=0,revoke=false;let s:Awaited<ReturnType<typeof setup>>;
+  s=await setup({...provider,themeSearch:async term=>{calls++;if(revoke)s.db.prepare("UPDATE user_admin_roles SET is_admin=0 WHERE user_id='bob'").run();return provider.themeSearch(term);},themes:async sourceId=>{calls++;if(revoke)s.db.prepare("UPDATE user_admin_roles SET is_admin=0 WHERE user_id='bob'").run();return provider.themes(sourceId);}});
+  const id=await s.add(false),paths=['/api/v2/anime/'+id+'/theme-search?term=test','/api/v2/anime/'+id+'/theme-preview?sourceId=bgm_328609'];
+  for(const path of paths){expect((await s.read(path,s.bob)).statusCode).toBe(403);expect((await s.read(path,{})).statusCode).toBe(401);}expect(calls).toBe(0);
+  for(const path of paths)expect((await s.read(path)).statusCode).toBe(200);
+  for(const path of paths){s.db.prepare("INSERT OR REPLACE INTO user_admin_roles VALUES('bob',1,0,'test')").run();revoke=true;expect((await s.read(path,s.bob)).statusCode).toBe(403);}
+  expect(s.db.prepare('SELECT * FROM anime_songs').all()).toEqual([]);
+ });
+ it('rejects missing or empty selections before contacting a provider, including legacy pending requests',async()=>{
+  let calls=0;const s=await setup({...provider,themes:async sourceId=>{calls++;return provider.themes(sourceId);}}),id=await s.add(false);
+  for(const extra of [{},{selectedKeys:[]}]){const response=await s.write('/api/v2/anime/'+id,{command:'themes',revision:0,sourceId:'bgm_328609',confirm:true,...extra});expect(response.statusCode).toBe(400);expect(response.json().code).toBe('ANIME_SELECTION_REQUIRED');}
+  expect(calls).toBe(0);expect(s.db.prepare('SELECT * FROM anime_themes').all()).toEqual([]);
+ });
+ it('imports only selected uses and retains the reviewed source after upstream results are reordered',async()=>{
+  const songs=[{title:'OP曲',artist:'歌手',version:'',role:'OP' as const,sequence:1,note:'單曲'},{title:'角色曲',artist:'聲優',version:'',role:'character' as const,sequence:1,note:'角色專輯'},{title:'劇伴',artist:'作曲',version:'',role:'soundtrack' as const,sequence:1,note:'OST'}];let order=[0,1,2];
+  const s=await setup({...provider,themes:async sourceId=>({candidate:{sourceId,title:'作品',originalTitle:'',year:2022,format:'TV'},songs:order.map(i=>songs[i]!),sourceUrls:order.map(i=>'https://bgm.tv/subject/'+(100+i)),complete:false})}),id=await s.add(false);
+  const preview=(await s.read('/api/v2/anime/'+id+'/theme-preview?sourceId=bgm_328609')).json();expect(preview.songs.map((x:{role:string})=>x.role)).toEqual(['OP','character','soundtrack']);
+  order=[2,0,1];const input={command:'themes',revision:0,sourceId:'bgm_328609',selectedKeys:[preview.songs[1].selectionKey],confirm:true},key=randomUUID(),response=await s.write('/api/v2/anime/'+id,input,s.alice,key);
+  expect(response.statusCode,response.body).toBe(200);expect(response.json().sourceComplete).toBe(false);expect((await s.write('/api/v2/anime/'+id,input,s.alice,key)).json()).toEqual(response.json());
+  expect((await s.read('/api/v2/anime/'+id)).json().songs).toMatchObject([{title:'角色曲',role:'character',sourceUrl:'https://bgm.tv/subject/101'}]);expect(s.db.prepare('SELECT count(*) n FROM anime_songs').get()).toEqual({n:1});
+ });
+ it('rejects changed or forged candidates atomically while preserving existing songs and personal marks',async()=>{
+  let changed=false;const s=await setup({...provider,themes:async sourceId=>{const result=await provider.themes(sourceId);return{...result,songs:result.songs.map(song=>({...song,note:changed?'changed':song.note}))};}}),id=await s.add();
+  await s.write('/api/v2/me/anime',{command:'skill',songId:'s_existing',level:'yes',revision:0});const before=s.db.prepare('SELECT * FROM anime_themes').all(),personal=s.db.prepare('SELECT * FROM anime_song_skills').all();
+  const preview=(await s.read('/api/v2/anime/'+id+'/theme-preview?sourceId=bgm_328609')).json();changed=true;
+  for(const selectedKeys of [[preview.songs[0].selectionKey],['f'.repeat(64)],[preview.songs[0].selectionKey,'f'.repeat(64)]]){const response=await s.write('/api/v2/anime/'+id,{command:'themes',revision:0,sourceId:'bgm_328609',selectedKeys,confirm:true});expect(response.statusCode,response.body).toBe(409);expect(response.json().code).toBe('ANIME_SELECTION_CHANGED');}
+  expect(s.db.prepare('SELECT * FROM anime_themes').all()).toEqual(before);expect(s.db.prepare('SELECT * FROM anime_song_skills').all()).toEqual(personal);expect(s.db.prepare('SELECT revision FROM anime_entries WHERE id=?').get(id)).toEqual({revision:0});
+ });
+});
+
 describe('anime metadata provider',()=>{
  it('parses theme strings and records episode information separately',()=>{
   expect(parseAnimeTheme('1: "青春コンプレックス" by 結束バンド (eps 1-12)','OP',1)).toMatchObject({title:'青春コンプレックス',artist:'結束バンド',note:'eps 1-12',role:'OP'});

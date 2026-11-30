@@ -68,3 +68,7 @@ ANIME_PREVIEW_SEED=artifacts/private/anime-preview-20261129/seed.json \
 作品、歌曲及海報的來源識別仍為原 Bangumi ID 與網址；這個出口不提供任意網址代理，也不改寫 bot 群政策或待送工作。
 
 若主機防火牆預設阻擋私人網路的 TCP，配套安裝 `anime-metadata-relay-access.service`，在同一私有環境檔設定 `QGROUP_METADATA_INTERFACE` 與 `QGROUP_METADATA_PEER`。規則只允許該介面、單一網站主機、指定私人位址及連接埠，停止 access unit 時移除同一規則；不開放公開代理。配套設定的發布範圍為 `web` 的資料出口，不影響 API／bot 映像或資料契約。
+
+## 待部署的音樂維護調整
+
+[分類勾選與手動檢索](anime-music-selection.md)已完成本機驗證；正式版目前仍使用前述自動匯入流程，此調整尚未部署。
