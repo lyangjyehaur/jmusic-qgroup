@@ -1,6 +1,6 @@
 # QQ 群名活動提醒試運行
 
-發布範圍：`bot`。這是 server5 的獨立 Python 服務，使用 server2 現有 `/api/public/v1/events` 唯讀 API 與 server5 本機 OneBot 11；不修改網站 API、schema、outbox、官方 bot 或現有群政策。首版配置放在伺服器私人檔案，後台設定頁尚未整合。未完成部署前，本文件不代表服務已啟用。
+發布範圍：`bot`。這是 server5 的獨立 Python 服務，使用 server2 現有 `/api/public/v1/events` 唯讀 API 與 server5 本機 OneBot 11；不修改網站 API、schema、outbox、官方 bot 或現有群政策。首版配置放在伺服器私人檔案，後台設定頁尚未整合。2026-11-30 已啟用於使用者確認的測試群與正式群，實際版本與驗證見[發布紀錄](releases/2026-11-30-server5-group-name-reminder.md)。
 
 ## 群名規則
 
@@ -37,7 +37,7 @@ journalctl -u qgroup-group-name-reminder.service --since '1 hour ago' --no-pager
 cat /var/lib/qgroup-group-name-reminder/status.json
 ```
 
-試運行僅列入已獲使用者授權的測試群。配置私人檔案的變更須重新啟動提醒服務，QQ 容器與 server2 服務不跟隨重啟。停用用 `systemctl disable --now qgroup-group-name-reminder.service`；停用保留最後群名，需恢復固定群名時另作明確操作，避免停用誤覆蓋管理員的新名稱。版本回退保留狀態／配置，固定已保存 SHA 後只重啟提醒服務。
+只列入已獲使用者授權並核對的群。配置私人檔案的變更須重新啟動提醒服務，QQ 容器與 server2 服務不跟隨重啟。停用用 `systemctl disable --now qgroup-group-name-reminder.service`；停用保留最後群名，需恢復固定群名時另作明確操作，避免停用誤覆蓋管理員的新名稱。版本回退保留狀態／配置，固定已保存 SHA 後只重啟提醒服務。
 
 ## 驗證範圍
 
