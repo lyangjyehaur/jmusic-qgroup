@@ -1,6 +1,7 @@
 [Unit]
 Description=QQ group activity name reminder
-After=network-online.target docker.service
+After=network-online.target docker.service qgroup-group-name-webhook-access.service
+Requires=qgroup-group-name-webhook-access.service
 Wants=network-online.target
 
 [Service]

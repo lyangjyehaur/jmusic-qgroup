@@ -9,8 +9,13 @@ import argparse
 from dataclasses import dataclass, field
 from datetime import datetime, time as day_time, timedelta, timezone
 import fcntl
+import hashlib
+import hmac
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import ipaddress
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import threading
@@ -40,6 +45,11 @@ def write_json(path, value):
         out.flush()
         os.fsync(out.fileno())
     temporary.replace(path)
+    directory = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 
 @dataclass(frozen=True)
@@ -59,6 +69,10 @@ class Config:
     groups: tuple = ()
     poll_seconds: int = 300
     timezone: str = 'Asia/Shanghai'
+    webhook_host: str = '127.0.0.1'
+    webhook_port: int = 0
+    webhook_secret: str = field(default='', repr=False)
+    webhook_sources: tuple = ('127.0.0.1',)
 
     @classmethod
     def load(cls, path):
@@ -89,7 +103,15 @@ class Config:
                 raise ValueError()
             zone = raw.get('timezone', 'Asia/Shanghai')
             ZoneInfo(zone)
-            return cls(raw['api_url'].rstrip('/'), raw['api_key'], raw['onebot_url'].rstrip('/') + '/', raw['onebot_token'], account, tuple(groups), poll, zone)
+            host, port = raw.get('webhook_host', '127.0.0.1'), raw.get('webhook_port', 0)
+            secret, sources = raw.get('webhook_secret', ''), raw.get('webhook_sources', ['127.0.0.1'])
+            if type(port) is not int or not 0 <= port <= 65535 or ipaddress.ip_address(host).version != 4:
+                raise ValueError()
+            if port and (not re.fullmatch('[a-f0-9]{64}', secret) or not isinstance(sources, list) or not sources):
+                raise ValueError()
+            if any(ipaddress.ip_address(source).version != 4 for source in sources):
+                raise ValueError()
+            return cls(raw['api_url'].rstrip('/'), raw['api_key'], raw['onebot_url'].rstrip('/') + '/', raw['onebot_token'], account, tuple(groups), poll, zone, host, port, secret, tuple(sources))
         except (KeyError, TypeError, ValueError, OSError, AttributeError):
             raise Failure('config_invalid') from None
 
@@ -337,6 +359,106 @@ class Reminder:
         return result
 
 
+class WebhookInbox:
+    """Persist a wake-up before acknowledging it; independent of QQ ownership."""
+    def __init__(self, directory, wake, log):
+        self.path, self.wake, self.log = directory / 'webhook-state.json', wake, log
+        self.lock = threading.Lock()
+        self.state = {'version': 1, 'pending_id': None, 'recent': {}, 'received_at': None, 'processed_at': None}
+        if self.path.exists():
+            try:
+                saved = json.loads(self.path.read_text())
+                if saved['version'] != 1 or not isinstance(saved['recent'], dict):
+                    raise ValueError()
+                self.state = saved
+            except (KeyError, ValueError, OSError):
+                raise Failure('webhook_state_invalid') from None
+
+    def accept(self, identity):
+        with self.lock:
+            if identity in self.state['recent']:
+                return False
+            recent = {**self.state['recent'], identity: time.time()}
+            recent = dict(list(recent.items())[-128:])
+            value = {**self.state, 'pending_id': identity, 'recent': recent, 'received_at': stamp()}
+            write_json(self.path, value)
+            self.state = value
+        self.wake.set()
+        self.log('webhook_received')
+        return True
+
+    def pending(self):
+        with self.lock:
+            return self.state['pending_id']
+
+    def complete(self, identity):
+        if not identity:
+            return
+        with self.lock:
+            value = {**self.state, 'processed_at': stamp()}
+            if value['pending_id'] == identity:
+                value['pending_id'] = None
+            write_json(self.path, value)
+            self.state = value
+
+
+class WebhookServer(HTTPServer):
+    allow_reuse_address = True
+    request_queue_size = 8
+
+    def __init__(self, address, secret, sources, inbox):
+        self.secret, self.sources, self.inbox = secret, sources, inbox
+        super().__init__(address, WebhookHandler)
+
+    def verify_request(self, request, client_address):
+        request.settimeout(3)
+        return client_address[0] in self.sources
+
+
+class WebhookHandler(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_POST(self):
+        try:
+            if self.path != '/activity-changed':
+                return self.respond(404)
+            keys = ('Content-Length', 'X-Reminder-Timestamp', 'X-Reminder-Signature', 'Content-Type')
+            if any(len(self.headers.get_all(key, [])) != 1 for key in keys) or self.headers.get('Transfer-Encoding'):
+                return self.respond(400)
+            length, timestamp, signature, content_type = (self.headers[key] for key in keys)
+            if not re.fullmatch('[0-9]{1,3}', length) or not 1 <= int(length) <= 128 or content_type != 'application/json':
+                return self.respond(400)
+            if not re.fullmatch('[0-9]{10}', timestamp) or abs(time.time() - int(timestamp)) > 60:
+                return self.respond(401)
+            body = self.rfile.read(int(length))
+            expected = hmac.new(self.server.secret.encode(), timestamp.encode() + b'\n' + body, hashlib.sha256).hexdigest()
+            if len(body) != int(length) or not re.fullmatch('[a-f0-9]{64}', signature) or not hmac.compare_digest(expected, signature):
+                return self.respond(401)
+            value = json.loads(body)
+            if set(value) != {'version', 'id'} or type(value['version']) is not int or value['version'] != 1 or not isinstance(value['id'], str) or not re.fullmatch('[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}', value['id']):
+                return self.respond(400)
+            self.server.inbox.accept(value['id'])
+            ack = hmac.new(self.server.secret.encode(), b'ack\n' + timestamp.encode() + b'\n' + body, hashlib.sha256).hexdigest()
+            return self.respond(202, ack)
+        except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+            self.respond(400)
+        except OSError:
+            # Never ACK a wake-up that could not be persisted.
+            try:
+                self.respond(503)
+            except OSError:
+                pass
+
+    def respond(self, status, ack=None):
+        self.send_response(status)
+        self.send_header('Content-Length', '0')
+        self.send_header('Connection', 'close')
+        if ack:
+            self.send_header('X-Reminder-Ack', ack)
+        self.end_headers()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', required=True, type=Path)
@@ -347,21 +469,39 @@ def main():
     args = parser.parse_args()
     if args.resume_group and not args.once:
         parser.error('--resume-group requires --once; stop the service first')
-    worker = None
+    worker, server, server_thread = None, None, None
     try:
         config = Config.load(args.config)
         if args.resume_group and args.resume_group not in {g.group_id for g in config.groups}:
             raise Failure('resume_group_not_configured')
         worker = Reminder(config, args.state_directory)
-        stopped = threading.Event()
+        stopped, wake = threading.Event(), threading.Event()
+        def stop(*_):
+            stopped.set()
+            wake.set()
         for signum in (signal.SIGTERM, signal.SIGINT):
-            signal.signal(signum, lambda *_: stopped.set())
-        failures = 0
+            signal.signal(signum, stop)
+        inbox = None
+        if config.webhook_port and not args.once:
+            inbox = WebhookInbox(args.state_directory, wake, worker.log)
+            server = WebhookServer((config.webhook_host, config.webhook_port), config.webhook_secret, config.webhook_sources, inbox)
+            server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+            server_thread.start()
+            worker.log('webhook_listening')
+        failures, last_started = 0, 0
         worker.log('started', dry_run=args.dry_run, poll_seconds=config.poll_seconds, configured_groups=len(config.groups))
         while not stopped.is_set():
+            if stopped.wait(max(0, 1 - (time.monotonic() - last_started))):
+                break
+            last_started = time.monotonic()
+            wake.clear()
+            pending = inbox.pending() if inbox else None
             delay = config.poll_seconds
             try:
                 result = worker.cycle(dry_run=args.dry_run, resume=args.resume_group)
+                if pending and result['healthy']:
+                    inbox.complete(pending)
+                    worker.log('webhook_processed')
                 failures = failures + 1 if any(g['status'] == 'failed' for g in result['groups']) else 0
                 until_boundary = (moment(result['next_boundary']) - datetime.now(timezone.utc)).total_seconds()
                 if not failures:
@@ -378,13 +518,20 @@ def main():
                     return 1
             if failures:
                 delay = min(3600, config.poll_seconds * 2 ** min(failures - 1, 6))
-            stopped.wait(delay)
+                if inbox and inbox.pending():
+                    delay = min(delay, 30)
+            # A burst of authenticated invalidations coalesces into latest data.
+            wake.wait(max(0.1, delay))
         worker.log('stopped')
         return 0
     except Failure as error:
         print(json.dumps({'event': 'fatal', 'kind': error.kind, 'code': error.code}), flush=True)
         return 1
     finally:
+        if server:
+            server.shutdown()
+            server.server_close()
+            server_thread.join(timeout=4)
         if worker:
             worker.close()
 

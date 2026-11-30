@@ -95,8 +95,9 @@ import { redactRequestURL } from './request-log';
 import { registerPublicAPI } from './public-api';
 import {registerFrontendRelease} from './frontend-release';
 import { finalizeDueActivityFormations } from './activity-formation';
+import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
-export interface AppOptions { animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+export interface AppOptions { groupNameWebhook?: GroupNameWebhookConfig; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
@@ -116,6 +117,14 @@ export function createApp(options: AppOptions) {
   const musicClaims = createMusicClaims(db, now);
   const app = Fastify({ logger: options.logger ? { serializers: { req(request) { return { method: request.method, url: redactRequestURL(request.url), remoteAddress: clientAddress(request) }; } }, redact: ['req.headers.cookie', 'req.headers.authorization'] } : false, bodyLimit: 32768, trustProxy: false });
   app.register(cookie);
+  const groupNameWebhook = options.groupNameWebhook && new GroupNameWebhook(db, options.groupNameWebhook,
+    event => app.log.info({ event: 'group_name_webhook', outcome: event }, 'Group name refresh notification'));
+  if (groupNameWebhook) {
+    app.addHook('onReady', async () => { groupNameWebhook.observe(true); });
+    // Inspect committed data even if a response later failed to serialize.
+    app.addHook('onResponse', async request => { if (['POST','PUT','PATCH','DELETE'].includes(request.method)) groupNameWebhook.observe(); });
+    app.addHook('onClose', async () => { groupNameWebhook.close(); });
+  }
   const analyticsHosts=origin===ANALYTICS_ORIGIN?[ANALYTICS_HOST]:[];
   app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'",...analyticsHosts], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:', 'https://qlogo.cn', 'https://*.qlogo.cn', 'https://*.mzstatic.com', 'https://lain.bgm.tv'], connectSrc: ["'self'",...analyticsHosts], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: null } } });
   // Only routes registered by the static plugin get this exemption. A URL
@@ -129,6 +138,7 @@ export function createApp(options: AppOptions) {
   const finalizeFormations = () => {
     privacy.guard();
     finalizeDueActivityFormations(db,now(),options.activityBot,id=>app.log.error({eventId:id},'Automatic cancellation bot hook failed; business write preserved'));
+    groupNameWebhook?.observe();
   };
   if (options.activityFormationScheduling) {
     let timer: ReturnType<typeof setInterval> | undefined;

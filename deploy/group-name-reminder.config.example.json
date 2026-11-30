@@ -13,5 +13,11 @@
       "initial_name": "測試群",
       "enabled": true
     }
+  ],
+  "webhook_host": "127.0.0.1",
+  "webhook_port": 3002,
+  "webhook_secret": "REPLACE_WITH_SHARED_RANDOM_64_HEX_SECRET",
+  "webhook_sources": [
+    "127.0.0.1"
   ]
 }
