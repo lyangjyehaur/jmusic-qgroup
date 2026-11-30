@@ -41,10 +41,19 @@ raise SystemExit(main())`;
     const input={method:'POST',path:'/api/events',data,requestKey:createHash('sha256').update('create '+data.client_intent).digest('hex')};
     const plan=await app.inject({method:'POST',url:'/api/v2/me/legacy-requests/activity-create/inspect',headers,payload:input});expect(plan.statusCode,plan.body).toBe(200);
     const before=Date.now(),create=await app.inject({method:'POST',url:'/api/v2/me/legacy-requests/activity-create/retry',headers,payload:{...input,confirm:true,recovery_token:plan.json().recovery_token}});expect(create.statusCode,create.body).toBe(200);
-    await expect.poll(()=>groupName,{timeout:4000}).toContain('有活动');expect(Date.now()-before).toBeLessThan(4000);expect(renames).toBe(1);
-    const id=create.json().receipt.target.id,revision=(db.prepare('SELECT revision FROM events WHERE id=?').get(id) as {revision:number}).revision;
+    await new Promise(resolve=>setTimeout(resolve,1000));expect(groupName).toBe('測試群');expect(renames).toBe(0);
+    const id=create.json().receipt.target.id;
+    const sync=async(enabled:boolean)=>{
+      const revision=(db.prepare('SELECT revision FROM events WHERE id=?').get(id) as {revision:number}).revision;
+      const patch={method:'PATCH',path:'/api/events/'+id,data:{action:'bot_sync',base_revision:revision,bot_enabled:enabled},requestKey:createHash('sha256').update('sync '+enabled+' '+revision).digest('hex')};
+      const review=await app.inject({method:'POST',url:'/api/v2/me/legacy-requests/activity/inspect',headers,payload:patch});expect(review.statusCode,review.body).toBe(200);
+      const result=await app.inject({method:'POST',url:'/api/v2/me/legacy-requests/activity/retry',headers,payload:{...patch,confirm:true,recovery_token:review.json().recovery_token}});expect(result.statusCode,result.body).toBe(200);
+    };
+    await sync(true);await expect.poll(()=>groupName,{timeout:4000}).toContain('@合成場地');expect(Date.now()-before).toBeLessThan(5000);expect(renames).toBe(1);
+    await sync(false);await expect.poll(()=>groupName,{timeout:4000}).toBe('測試群');expect(renames).toBe(2);
+    const revision=(db.prepare('SELECT revision FROM events WHERE id=?').get(id) as {revision:number}).revision;
     const cancel=await app.inject({method:'POST',url:`/api/v2/activities/${id}/lifecycle`,headers:{...headers,'idempotency-key':randomUUID()},payload:{revision,action:'cancel',reason:'合成活動取消',confirm:true}});expect(cancel.statusCode,cancel.body).toBe(200);
-    await expect.poll(()=>groupName,{timeout:4000}).toBe('測試群');expect(renames).toBe(2);
+    await new Promise(resolve=>setTimeout(resolve,1000));expect(groupName).toBe('測試群');expect(renames).toBe(2);
     await expect.poll(()=>JSON.parse(readFileSync(join(config.state,'webhook-state.json'),'utf8')).pending_id,{timeout:2000}).toBeNull();
     expect(db.prepare('SELECT count(*) n FROM bot_outbox').get()).toEqual({n:0});
   } finally {

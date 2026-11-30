@@ -257,7 +257,7 @@ describe('native partner public v1 contract', () => {
       return new Date(fixed);
     });
     const first = (await s.get('/events/' + id)).json();
-    expect(first).toMatchObject({ revision: 7, event: { revision: 7, owner_name: '小青' } });
+    expect(first).toMatchObject({ revision: 7, event: { revision: 7, owner_name: '小青', bot_enabled: expect.any(Boolean) } });
     expect(first.participants.find((p: {user_id: string}) => p.user_id === 'alice').name).toBe('小青');
     expect((await s.get('/events/' + id)).json()).toMatchObject({ revision: 8, event: { owner_name: '新稱呼' } });
   });

@@ -56,6 +56,7 @@ function summary(db: DB, event: EventRow, now: Date) {
   const end = new Date(Date.parse(event.starts_at) + (event.duration_hours ?? 0) * 3600000);
   return {
     ...Object.fromEntries(fields.map(key => [key, event[key]])),
+    bot_enabled: !!event.bot_enabled,
     ends_at: event.duration_hours ? new Date(end.getTime() + offset * 60000).toISOString().slice(0, 19) + (zone?.[0] ?? (event.starts_at.endsWith('Z') ? '+00:00' : '')) : null,
     phase: event.lifecycle === 'scheduled' && event.starts_at <= stamp ? 'ongoing' : event.lifecycle,
     estimated_over: ['scheduled', 'ongoing'].includes(event.lifecycle) && event.duration_hours !== null && end.getTime() <= now.getTime(),

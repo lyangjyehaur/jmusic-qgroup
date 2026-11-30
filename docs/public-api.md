@@ -52,6 +52,7 @@
 - `id`、`title`、`category`、`location`、`owner_name`、`url`（站內相對網址 `/?event=...`）。
 - `starts_at`、`ends_at`、`duration_hours`、`timezone`、`deadline`、`withdrawal_deadline`、`actual_started_at`、`actual_ended_at`。時間使用既有 ISO 8601；未填時長則 `ends_at=null`，未知實際時間為 `null`。
 - `status`、`lifecycle`、`phase`、`estimated_over`、`registration_open`、`archived_at`、`formation_state`。
+- `bot_enabled` 為布林值，表示發起者目前是否勾選 QQ 群同步；不代表投遞服務或目標群必然可用。
 - `capacity`（0 為不限）、`remaining_capacity`（不限為 `null`）、`minimum_participants`、`minimum_met`、`counts: {confirmed, waiting, tentative}`。
 - `revision`、`conditions_version`、`created_at`。
 

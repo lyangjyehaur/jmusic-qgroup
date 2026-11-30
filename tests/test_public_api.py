@@ -91,6 +91,7 @@ class PublicAPITests(unittest.TestCase):
         self.assertNotEqual(second_people[0]['attendee_id'], people[0]['attendee_id'])
         self.assertEqual(result['event']['counts'], dict(confirmed=4, waiting=0, tentative=0))
         self.assertIsNone(result['event']['remaining_capacity'])
+        self.assertIs(type(result['event']['bot_enabled']), bool)
 
     def test_guest_is_not_identified_as_manager_and_claim_keeps_attendee_id(self):
         body = dict(people=[dict(name='同行', payer_kind='manager')], base_revision=self.fresh()['revision'])

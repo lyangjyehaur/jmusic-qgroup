@@ -13,6 +13,7 @@ afterEach(async () => { for (const close of cleanups.splice(0).reverse()) await 
 const secret = '1'.repeat(64), origin = 'https://rebuild.example';
 function setup(fetcher?: typeof fetch) {
   const db = openDatabase(':memory:'); fixture(db);
+  db.exec("UPDATE events SET bot_enabled=1 WHERE id IN ('listen','invite','draft')");
   const folder = mkdtempSync(join(tmpdir(), 'qgroup-name-notify-'));
   const config = {url:'http://127.0.0.1:3002/activity-changed', secret, stateFile:join(folder,'pending.json')};
   cleanups.push(() => {db.close();rmSync(folder,{recursive:true,force:true});});
@@ -53,9 +54,9 @@ describe('durable group-name invalidations',()=>{
     await s.notifier.deliver();expect(s.state().pendingId).toBe(pending);s.notifier.close();
     const replacement=new GroupNameWebhook(s.db,s.config,()=>{},async(_url,init)=>acknowledged(init!));cleanups.push(()=>replacement.close());replacement.observe();await replacement.deliver();expect(s.state().pendingId).toBeNull();
   });
-  it('detects cancellation, archival, deletion, publication and duration changes',async()=>{
+  it('detects cancellation, archival, deletion, publication, schedule, location and sync changes',async()=>{
     const s=setup(async(_url,init)=>acknowledged(init!));s.notifier.observe();await s.notifier.deliver();
-    for(const sql of ["UPDATE events SET lifecycle='scheduled' WHERE id='draft'","UPDATE events SET duration_hours=5 WHERE id='listen'","UPDATE events SET lifecycle='cancelled' WHERE id='listen'","UPDATE events SET archived_at='today' WHERE id='listen'","UPDATE events SET status='deleted' WHERE id='listen'"]){s.db.exec(sql);s.notifier.observe();expect(s.state().pendingId).toBeTruthy();await s.notifier.deliver();}
+    for(const sql of ["UPDATE events SET lifecycle='scheduled' WHERE id='draft'","UPDATE events SET duration_hours=5 WHERE id='listen'","UPDATE events SET location='新地點' WHERE id='listen'","UPDATE events SET bot_enabled=0 WHERE id='listen'","UPDATE events SET bot_enabled=1 WHERE id='listen'","UPDATE events SET lifecycle='cancelled' WHERE id='listen'","UPDATE events SET archived_at='today' WHERE id='listen'","UPDATE events SET status='deleted' WHERE id='listen'"]){s.db.exec(sql);s.notifier.observe();expect(s.state().pendingId).toBeTruthy();await s.notifier.deliver();}
   });
   it('observes actual website publication and lifecycle commits with optional official bot disabled',async()=>{
     const bodies:unknown[]=[];
@@ -65,7 +66,7 @@ describe('durable group-name invalidations',()=>{
     const app=createApp({db:s.db,origin,now:()=>new Date('2026-11-17T00:00:00Z'),groupNameWebhook:{...s.config,url:`http://127.0.0.1:${port}/activity-changed`},activityBot:{enabled:false}});cleanups.push(()=>app.close());await app.ready();
     await expect.poll(()=>bodies.length,{timeout:3000}).toBe(1);
     const cookie='kanban_session=fixture-alice',session=(await app.inject({url:'/api/v2/session',headers:{cookie}})).json();const headers={cookie,origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf};
-    const data={title:'測試活動',category:'约K',location:'測試',capacity:8,starts_at:'2026-11-20T18:00:00+08:00',deadline:'2026-11-19T00:00:00Z',client_intent:randomUUID().replaceAll('-',''),bot_enabled:false};
+    const data={title:'測試活動',category:'约K',location:'測試',capacity:8,starts_at:'2026-11-20T18:00:00+08:00',deadline:'2026-11-19T00:00:00Z',client_intent:randomUUID().replaceAll('-',''),bot_enabled:true};
     const input={method:'POST',path:'/api/events',data,requestKey:createHash('sha256').update('create '+data.client_intent).digest('hex')};
     const prepared=(await app.inject({method:'POST',url:'/api/v2/me/legacy-requests/activity-create/inspect',headers,payload:input})).json();
     const create=await app.inject({method:'POST',url:'/api/v2/me/legacy-requests/activity-create/retry',headers,payload:{...input,confirm:true,recovery_token:prepared.recovery_token}});

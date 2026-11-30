@@ -67,6 +67,7 @@ def summary(db, event):
               'lifecycle', 'formation_state', 'actual_started_at', 'actual_ended_at',
               'archived_at', 'revision', 'conditions_version', 'created_at')
     result = {key: event[key] for key in fields}
+    result['bot_enabled'] = bool(event['bot_enabled'])
     counts = {row['status']: row['n'] for row in db.execute(
         'SELECT status,count(*) AS n FROM attendees WHERE event_id=? GROUP BY status', (event['id'],))}
     result.update(

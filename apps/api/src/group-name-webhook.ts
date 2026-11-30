@@ -37,8 +37,8 @@ export class GroupNameWebhook {
   observe(force = false) {
     if (this.closed || this.db.inTransaction) return;
     try {
-      // Same visibility as public v1; no people, titles or credentials.
-      const rows = this.db.prepare("SELECT id,starts_at,duration_hours,lifecycle,status,archived_at FROM events WHERE visibility='public' AND lifecycle!='draft' AND status!='deleted' ORDER BY id").all();
+      // Same eligibility as the group-name worker; no people, titles or credentials.
+      const rows = this.db.prepare("SELECT id,location,starts_at,duration_hours,lifecycle,status,archived_at FROM events WHERE visibility='public' AND lifecycle!='draft' AND status!='deleted' AND bot_enabled=1 ORDER BY id").all();
       const fingerprint = createHash('sha256').update(JSON.stringify(rows)).digest('hex');
       if (force || fingerprint !== this.state.fingerprint) {
         this.state = { ...this.state, fingerprint, pendingId: randomUUID() };
