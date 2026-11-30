@@ -1,0 +1,17 @@
+{
+  "api_url": "https://kanban.danndann.cn/api/public/v1",
+  "api_key": "REPLACE_WITH_PRIVATE_READ_ONLY_API_KEY",
+  "onebot_url": "http://127.0.0.1:3001",
+  "onebot_token": "REPLACE_WITH_PRIVATE_LOCAL_ONEBOT_TOKEN",
+  "account_id": 123456789,
+  "poll_seconds": 300,
+  "timezone": "Asia/Shanghai",
+  "groups": [
+    {
+      "group_id": 987654321,
+      "base_name": "測試群",
+      "initial_name": "測試群",
+      "enabled": true
+    }
+  ]
+}

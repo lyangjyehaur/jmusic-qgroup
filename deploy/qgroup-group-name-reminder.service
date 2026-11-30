@@ -1,0 +1,35 @@
+[Unit]
+Description=QQ group activity name reminder
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=qgroup-group-name-reminder
+StateDirectoryMode=0700
+LoadCredential=config.json:/etc/qgroup-group-name-reminder/config.json
+ExecStart=/usr/bin/python3 /opt/qgroup-group-name-reminder/current/deploy/qq_group_name_reminder.py --config %d/config.json --state-directory /var/lib/qgroup-group-name-reminder
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=35
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=128M
+MemorySwapMax=0
+CPUQuota=10%
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target
