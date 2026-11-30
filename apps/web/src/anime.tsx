@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -27,6 +27,8 @@ type CatalogEntry = z.infer<typeof AnimeCatalog>['entries'][number];
 type Song = z.infer<typeof AnimeSong>;
 type Mine = z.infer<typeof MyAnime>;
 type ImportProgress = { sourceId: number; path: 'create' | 'source'; phase: 'loading' | 'opening'; duplicate?: boolean };
+const CreatedAnimeLookup = z.object({ scope: z.string(), entryId: z.string(), sourceId: z.number().int().positive() });
+type Destination = { path: string; musicLookup?: z.infer<typeof CreatedAnimeLookup> };
 const emptyMine: Mine = { shared: false, revision: 0, preferences: [], skills: [] };
 const preference = (mine: Mine, entryId: string) => mine.preferences.find(value => value.entryId === entryId) ?? { entryId, status: 'unknown' as const, liking: 0, progress: null, revision: 0 };
 function Poster({ entry }: { entry: { title: string; posterUrl: string | null } }) {
@@ -57,7 +59,16 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
   const [showThemes, setShowThemes] = useState(false);
   const [songFilter, setSongFilter] = useState(''), [songRole, setSongRole] = useState('all'), [songLimit, setSongLimit] = useState(40);
   useEffect(() => setSongLimit(40), [entryId, songFilter, songRole]);
-  const [destination, setDestination] = useState<string | null>(null);
+  const [destination, setDestination] = useState<Destination | null>(null);
+  const [createdAnimeLookup] = useState(() => {
+    const parsed = CreatedAnimeLookup.safeParse(location.state?.animeMusicLookup);
+    return parsed.success && parsed.data.scope === viewer.scope && parsed.data.entryId === entryId ? parsed.data : null;
+  });
+  const createdLookupStarted = useRef(false);
+  useEffect(() => {
+    // Consume the creation handoff before loading data; refresh/back must not repeat it.
+    if (createdAnimeLookup) void navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [createdAnimeLookup, location.pathname, location.search, navigate]);
   const [importProgress, setImportProgress] = useState<ImportProgress | null>(null), [importSlow, setImportSlow] = useState(false);
   useEffect(() => {
     setImportSlow(false);
@@ -68,7 +79,7 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
   const [showSourceSearch, setShowSourceSearch] = useState(false);
   const [linkSong, setLinkSong] = useState<string | null>(null);
   const record = useDurableRecord({ key: 'qgroup:rebuild:anime-draft:v1:' + viewer.scope + ':' + (entryId ?? (isNew ? 'new' : 'home')), scope: viewer.scope, seed: blank, parse: raw => Draft.parse(JSON.parse(raw)), dirty: value => !!value.progress || !!value.themeSelection?.keys.length || value.mode !== 'none' && (!!value.fields.title || value.mode === 'metadata'), pending: value => !!value.pending });
-  useEffect(() => { if (destination && !record.dirty && !record.busy && !record.saving) { setDestination(null); void navigate(destination); } }, [destination, record.dirty, record.busy, record.saving, navigate]);
+  useEffect(() => { if (destination && !record.dirty && !record.busy && !record.saving) { setDestination(null); void navigate(destination.path, { state: destination.musicLookup ? { animeMusicLookup: destination.musicLookup } : null }); } }, [destination, record.dirty, record.busy, record.saving, navigate]);
   const http = scopedHttp(viewer.scope);
   const catalog = useQuery({ queryKey: ['private', viewer.scope, 'anime-catalog'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime', { signal }) });
   const own = useQuery({ queryKey: ['private', viewer.scope, 'anime'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/me/anime', { signal }), enabled: viewer.authenticated, staleTime: 0 });
@@ -79,6 +90,11 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
   const themePreview = useQuery({ queryKey: ['private', viewer.scope, 'anime-themes-preview', entryId, themeSource], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime/:id/theme-preview', { params: { id: entryId! }, query: { sourceId: themeSource! }, signal }), enabled: false, retry: false });
   const musicCatalog = useQuery({ queryKey: ['music-catalog'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/music/catalog', { signal }), enabled: !!linkSong });
   const mine = own.data ?? emptyMine, current = detail.data, busy = record.locked || !!importProgress || (viewer.authenticated && (own.isPending || !!own.error));
+  useEffect(() => {
+    if (!createdAnimeLookup || createdLookupStarted.current || !current?.canEdit || current.entry.sourceId !== createdAnimeLookup.sourceId || busy || themePreview.isFetching) return;
+    createdLookupStarted.current = true;
+    setShowThemes(true); void themePreview.refetch();
+  }, [createdAnimeLookup, current?.canEdit, current?.entry.sourceId, busy, themePreview.isFetching, themePreview.refetch]);
   const canAddManually = !!searched && searchTerm.trim() === searched && !search.isFetching && (search.isError || !!search.data && (!search.data.available || !search.data.entries.length));
   async function refresh() {
     await Promise.all([client.invalidateQueries({ queryKey: ['private', viewer.scope, 'anime-catalog'] }), client.invalidateQueries({ queryKey: ['private', viewer.scope, 'anime'] }), client.invalidateQueries({ queryKey: ['private', viewer.scope, 'anime-entry'] }), client.invalidateQueries({ queryKey: ['private', viewer.scope, 'anime-matches'] })]);
@@ -105,7 +121,10 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
       if (!await record.persist(cleared)) return;
       record.replace(cleared); await refresh();
       record.setMessage(result.duplicate ? uiText('番劇已在詞庫中，已開啟現有詞條。') : !result.sourceComplete ? uiText('已保存。部分音樂來源未完成，稍後可再次更新歌曲。') : uiText('已保存。'), result.sourceComplete ? 'success' : 'info');
-      if (pending.path === 'create') { opening = true; setDestination('/anime/' + result.id + (!result.sourceComplete ? '?music=partial' : '')); }
+      if (pending.path === 'create') {
+        opening = true;
+        setDestination({ path: '/anime/' + result.id, musicLookup: pending.input.command === 'import' && !result.duplicate ? { entryId: result.id, scope: viewer.scope, sourceId: pending.input.sourceId } : undefined });
+      }
       if (pending.path === 'entry' && pending.input.command === 'themes') setShowThemes(false);
       if (pending.path === 'entry' && pending.input.command === 'link-music') setLinkSong(null);
       if (pending.path === 'entry' && pending.input.command === 'source') setShowSourceSearch(false);
