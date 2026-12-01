@@ -40,3 +40,13 @@
 ## 回退
 
 回退前先取得同一部署鎖、確認沒有後續發布並新增完整備份；停止 bot 後，恢復保存的 `runtime.env.before` 與 release manifest，web 指回 `sha256:dcea2dee3acf0c2cd6fe1cae36be9ed78b7f2cdba5d13db45f7b5316b6a252e1`，bot 指回 `sha256:8882e2e785f3924ce5650f95fc0db68aaec8219b713fde5e1b6c8cb938ff5980`，前端切回 `releases/5bd82112408e3404cf495799430ea5b76c76d4fd-b468ba320937d91f`。先驗證舊 web 與前端綁定，再啟動唯一 bot 並要求新的健康、READY、ACK 與 poll。schema 與資料契約沒有變更；不得用舊備份覆蓋發布後的正式資料、刪除權威或 checkpoint。
+
+## 空成分檔案判定修正
+
+2026-12-01 14:04（Asia/Taipei）完成純 `web (frontend)` 修正。登入或其他成分相關流程可能先建立沒有任何選擇的空檔案；原新人頁只檢查檔案物件是否存在，因而把空檔案誤判為「成分已保存」。新版改為要求服務端已保存的 `selections` 至少一項；本機尚未保存的草稿不會被當成已完成，既有非空成分則維持原流程。
+
+修正來源為 `2431edda336b752e3f6c9fcb2f007c1bc3d640f9`，已雙推 `main`。正式一致性副本共有 68 個帳號、59 個有效成分檔案，其中 4 個為零選擇空檔案、55 個至少有一項選擇；回歸測試涵蓋 `null`、空檔案及非空檔案。新人元件 4 項、TypeScript 型別與正式前端建置通過。
+
+前端 release 為 `2431edda336b752e3f6c9fcb2f007c1bc3d640f9-0c134aad48dfc1d4`，build ID `8c36e5992f13116b880ac86fc1ab238bb393ce1db8cb9b2fea9c1a15e5abd3c2`，manifest SHA-256 `0c134aad48dfc1d494b70c07696f6ef89cc5d8d719585f6bd77e048c9e501d81`，archive SHA-256 `00e31f85ec1f30effa081a145890afb4ed29d44e27fca3d18eff6ff062e4b80a`。API 保持 `86b705445e98059e579137a26220e1ebb58a287d`；web 與 bot 容器 ID、映像、啟動時間、restart count 均未變且保持 healthy。正式本機與 HTTPS `/welcome` 均為 200，新 `assets/newcomer-DcZ8I7yq.js` 可取。
+
+本次沒有修改資料、schema、outbox、bot 或群設定，也沒有重啟容器，因此沒有建立新的業務資料備份。切換前後指標與 runtime manifest 保留於 `/opt/qgroup-releases/newcomer-empty-profile-fix-20261201-2431edd`。需要回退時只將前端切回 `releases/86b705445e98059e579137a26220e1ebb58a287d-64f4a594e9987fa7`；API、bot 與資料庫不跟隨回退。
