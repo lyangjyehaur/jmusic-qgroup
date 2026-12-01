@@ -98,7 +98,8 @@ export const analyticsManifest = {
     "/time-polls/:id/bot-deliveries",
     "/time-polls/:id/manage",
     "/time-polls/new",
-    "/tools/room-lab"
+    "/tools/room-lab",
+    "/welcome"
   ],
   "operations": [
     "/api/v2/activities",

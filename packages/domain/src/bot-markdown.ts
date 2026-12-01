@@ -107,7 +107,7 @@ export function renderBotWelcome(message:string,site:string,mention='') {
   lines.push(BOT_BLANK,'在活动看板，你可以：',BOT_BLANK,
     '- [查看活动并报名]('+base+'/activities)',
     '- [发起活动]('+base+'/activities/new)',
-    '- [查看群友成分]('+base+'/people)');
+    '- [填写成分后查看群友]('+base+'/welcome)');
   return lines.join('\n');
 }
 export function renderBotWelcomeKeyboard(site:string) {
@@ -119,6 +119,6 @@ export function renderBotWelcomeKeyboard(site:string) {
   return {content:{rows:[
     {buttons:[button('1','查看活动','/activities')]},
     {buttons:[button('2','发起活动','/activities/new')]},
-    {buttons:[button('3','群友成分','/people')]},
+    {buttons:[button('3','填写成分','/welcome')]},
   ]}};
 }

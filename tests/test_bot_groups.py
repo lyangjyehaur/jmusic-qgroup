@@ -185,11 +185,11 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
             '在活动看板，你可以：','\u200b',
             '- [查看活动并报名](https://kanban.danndann.cn/activities)',
             '- [发起活动](https://kanban.danndann.cn/activities/new)',
-            '- [查看群友成分](https://kanban.danndann.cn/people)']))
+            '- [填写成分后查看群友](https://kanban.danndann.cn/welcome)']))
         self.assertEqual(call.kwargs['keyboard'], {'content': {'rows': [
             {'buttons': [{'id': '1', 'render_data': {'label': '查看活动', 'visited_label': '查看活动', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/activities'}}]},
             {'buttons': [{'id': '2', 'render_data': {'label': '发起活动', 'visited_label': '发起活动', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/activities/new'}}]},
-            {'buttons': [{'id': '3', 'render_data': {'label': '群友成分', 'visited_label': '群友成分', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/people'}}]},
+            {'buttons': [{'id': '3', 'render_data': {'label': '填写成分', 'visited_label': '填写成分', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/welcome'}}]},
         ]}})
 
     def test_switching_broadcast_target_invalidates_old_claims_without_replaying_announcements(self):

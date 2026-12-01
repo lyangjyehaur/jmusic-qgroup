@@ -20,7 +20,7 @@ import { FeedbackLayer } from './feedback-layer';
 import { MusicLevelPicker } from './music-level-picker';
 import { sameMusicSelections } from './draft-equality';
 type CatalogEntry = z.infer<typeof MusicCatalog>['entries'][number];
-const isWorkspace = (pathname: string) => pathname === '/search' || pathname === '/music' || pathname === '/music/trends' || pathname === '/me/music' || pathname === '/me/music/share' || /^\/music\/entries\/[^/]+$/.test(pathname) || pathname === '/people' || /^\/people\/m_[a-f0-9]{24,40}(?:\/compare)?$/.test(pathname);
+const isWorkspace = (pathname: string) => pathname === '/welcome' || pathname === '/search' || pathname === '/music' || pathname === '/music/trends' || pathname === '/me/music' || pathname === '/me/music/share' || /^\/music\/entries\/[^/]+$/.test(pathname) || pathname === '/people' || /^\/people\/m_[a-f0-9]{24,40}(?:\/compare)?$/.test(pathname);
 const Draft = z.object({ profileId: z.string().nullable().default(null), musicEpoch: z.number().int().min(0).default(0), revision: z.number().int().min(0), selections: z.array(Selection).max(20), requestKey: z.string().uuid().optional() }).strict();
 type DraftValue = z.infer<typeof Draft>;
 function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initial: MusicProfile; entries: CatalogEntry[] }) {
@@ -45,7 +45,7 @@ function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initi
   blocking:({nextLocation})=>!isWorkspace(nextLocation.pathname)});
   const {value:draft,replace:setDraft,busy:sending,setBusy:setSending,active:mounted,dirty,locked,unavailable,begin,persist}=record;
   const [params]=useSearchParams(),from=params.get('from');
-  const validReturn=from&&/^\/activities\/[^/?#]+(?:#participants)?$/.test(from)?from:musicPeopleReturn(from)??musicTrendReturn(from);
+  const validReturn=from==='/welcome'?from:from&&/^\/activities\/[^/?#]+(?:#participants)?$/.test(from)?from:musicPeopleReturn(from)??musicTrendReturn(from);
   const [returnTo,setReturnTo]=useState(validReturn);
   useEffect(()=>{if(validReturn)setReturnTo(validReturn);},[validReturn]);
   const queryClient=useQueryClient();

@@ -176,7 +176,7 @@ def render_welcome(message, site, mention=''):
     lines += [BLANK, '在活动看板，你可以：', BLANK,
               '- [查看活动并报名](%s/activities)' % base,
               '- [发起活动](%s/activities/new)' % base,
-              '- [查看群友成分](%s/people)' % base]
+              '- [填写成分后查看群友](%s/welcome)' % base]
     return '\n'.join(lines)
 
 
@@ -189,7 +189,7 @@ def render_welcome_keyboard(site):
     return {'content': {'rows': [
         {'buttons': [button('1', '查看活动', '/activities')]},
         {'buttons': [button('2', '发起活动', '/activities/new')]},
-        {'buttons': [button('3', '群友成分', '/people')]},
+        {'buttons': [button('3', '填写成分', '/welcome')]},
     ]}}
 
 

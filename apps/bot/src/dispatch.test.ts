@@ -136,12 +136,12 @@ describe('native dispatched replies and current policy',()=>{
     expect(s.calls[0]!.options?.markdown).toBe([
       '## 👋 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','請先查看群規。','\u200b',
       '在活动看板，你可以：','\u200b','- [查看活动并报名](https://example.test/activities)',
-      '- [发起活动](https://example.test/activities/new)','- [查看群友成分](https://example.test/people)',
+      '- [发起活动](https://example.test/activities/new)','- [填写成分后查看群友](https://example.test/welcome)',
     ].join('\n'));
     expect(s.calls[0]!.options?.keyboard).toEqual({content:{rows:[
       {buttons:[{id:'1',render_data:{label:'查看活动',visited_label:'查看活动',style:1},action:{type:0,permission:{type:2},data:'https://example.test/activities'}}]},
       {buttons:[{id:'2',render_data:{label:'发起活动',visited_label:'发起活动',style:1},action:{type:0,permission:{type:2},data:'https://example.test/activities/new'}}]},
-      {buttons:[{id:'3',render_data:{label:'群友成分',visited_label:'群友成分',style:1},action:{type:0,permission:{type:2},data:'https://example.test/people'}}]},
+      {buttons:[{id:'3',render_data:{label:'填写成分',visited_label:'填写成分',style:1},action:{type:0,permission:{type:2},data:'https://example.test/welcome'}}]},
     ]}});
     s.setPolicy({enabled:true,dry_run:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}]});await s.service.welcome({group:'group',member:'OTHER',timestamp:1785600001},s.api,lifetime());
     s.setPolicy({dry_run:false,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:false}]});

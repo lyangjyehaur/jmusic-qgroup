@@ -105,6 +105,7 @@ const MusicFieldsPage = lazyPage(() => import('./music-fields').then(module => (
 const AdminMusicDirectory = lazyPage(() => import('./admin-music').then(module => ({ default: module.AdminMusicDirectory })));
 const AdminMusicPage = lazyPage(() => import('./admin-music').then(module => ({ default: module.AdminMusicPage })));
 const GuidePage = lazyPage(() => import('./guide').then(module => ({ default: module.GuidePage })));
+const NewcomerPage = lazyPage(() => import('./newcomer').then(module => ({ default: module.NewcomerPage })));
 function Missing() { return <EmptyState title="這個入口不存在" action={<Link to="/activities">回到活動</Link>} />; }
 const AnimePage = lazyPage(() => import('./anime').then(module => ({ default: module.AnimePage })));
 const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorElement: <main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的分頁草稿會保留。" action={<a href="/activities">回到活動</a>} /></main>, children: [
@@ -152,7 +153,7 @@ const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorEleme
   { path: 'activities/:id/invitations/:token', element: <AcceptActivityInvitationPage /> },
 
   { element: <MusicWorkspace />, children: [
-    { path: 'search', element: <SearchPage /> }, { path: 'music', element: <Music /> }, { path: 'music/trends', element: <MusicTrendPage /> }, { path: 'music/entries/:id', element: <MusicEntryPage /> }, { path: 'me/music', element: <MyMusic /> }, { path: 'me/music/share', element: <MusicSharePage /> },
+    { path: 'welcome', element: <NewcomerPage /> }, { path: 'search', element: <SearchPage /> }, { path: 'music', element: <Music /> }, { path: 'music/trends', element: <MusicTrendPage /> }, { path: 'music/entries/:id', element: <MusicEntryPage /> }, { path: 'me/music', element: <MyMusic /> }, { path: 'me/music/share', element: <MusicSharePage /> },
     { path: 'people', element: <People /> }, { path: 'people/:id', element: <PersonMusic /> }, { path: 'people/:id/compare', element: <MusicComparisonPage /> },
   ] }, { path: 'me', element: <MyPage /> },
   { path: 'me/music/entries', element: <MyMusicEntriesPage /> }, { path: 'me/music/entries/new', element: <MusicEntryEditorPage command="create" /> },
