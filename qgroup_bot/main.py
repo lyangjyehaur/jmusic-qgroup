@@ -16,6 +16,7 @@ import re
 import signal
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -148,6 +149,7 @@ class Bot:
         self.seen = {}          # message ids, 10 minutes
         self.seen_fp = {}       # event fingerprints, 30 seconds
         self.seen_interactions = {}   # interaction ids, 10 minutes
+        self.seen_memberships = {}    # hashed member events, 1 hour
         self.session_id = None
         self.bot_id = None
         self.last_seq = None
@@ -330,6 +332,59 @@ class Bot:
         self.seen_interactions[interaction_id] = stamp
         return True
 
+    def remember_membership(self, group_id, member_id, timestamp):
+        """Deduplicate replayed membership events without retaining OpenIDs."""
+        stamp = time.time()
+        for key, value in list(self.seen_memberships.items()):
+            if stamp - value > 3600:
+                self.seen_memberships.pop(key, None)
+        key = hashlib.sha256(json.dumps(
+            [group_id, member_id, timestamp], separators=(',', ':')).encode('utf-8')).hexdigest()
+        if key in self.seen_memberships:
+            return False
+        self.seen_memberships[key] = stamp
+        return True
+
+    def welcome_member(self, group_id, member_id):
+        """Send one active welcome without retaining the member OpenID."""
+        if not bot_groups.valid_id(group_id) or not bot_groups.valid_id(member_id):
+            return
+        with storage.connect(self.config.db) as db:
+            policy = bot_settings.read(db, worker=True)['config']
+        if not bot_groups.welcome_allowed(policy, group_id, self.config.group):
+            obs.event('welcome_skipped', reason='welcome_disabled', group_ref=obs.reference(group_id))
+            return
+        dry_run = self.config.dry_run if policy['dry_run'] is None else policy['dry_run']
+        if dry_run:
+            obs.event('welcome_simulated', group_ref=obs.reference(group_id))
+            return
+        if self.worker._read_authorization_block(group_id):
+            obs.event('welcome_skipped', reason='push_not_authorized', group_ref=obs.reference(group_id))
+            return
+        text = (('<qqbot-at-user id="%s" />\n' % member_id)
+                if policy['welcome_mention'] else '') + policy['welcome_message']
+        if (not text.strip() or len(text) > 4000
+                or any(ord(char) < 32 and char not in '\n\t' for char in text)
+                or md.has_unapproved_link(text, getattr(self.config, 'allowed_link_hosts', ()))):
+            obs.event('welcome_skipped', reason='invalid_content', group_ref=obs.reference(group_id))
+            return
+        with storage.connect(self.config.db) as db:
+            db.execute('BEGIN IMMEDIATE')
+            latest = bot_settings.read(db, worker=True)['config']
+            current_dry = self.config.dry_run if latest['dry_run'] is None else latest['dry_run']
+            if not bot_groups.welcome_allowed(latest, group_id, self.config.group) or current_dry:
+                obs.event('welcome_skipped', reason='policy_changed', group_ref=obs.reference(group_id))
+                return
+            postpone = bot_settings.reserve_send(db, latest, datetime.now(timezone.utc))
+        if postpone:
+            obs.event('welcome_skipped', reason='send_window', group_ref=obs.reference(group_id))
+            return
+        ok, code, _data = self.api.reply_group(group_id, text)
+        obs.event('welcome_sent' if ok else 'welcome_failed', api_code=code,
+                  group_ref=obs.reference(group_id))
+        if not ok:
+            self.worker._record_rejection(code, group_id)
+
     async def poll_loop(self):
         while not self.stopping:
             try:
@@ -390,6 +445,18 @@ class Bot:
             return
         if event_type == 'GROUP_DEL_ROBOT':
             obs.event('group_removed', level=logging.WARNING)
+            return
+        if event_type == 'GROUP_MEMBER_ADD':
+            member_id = payload.get('member_openid')
+            timestamp = payload.get('timestamp')
+            if (not bot_groups.valid_id(member_id) or type(timestamp) is not int or timestamp < 1):
+                obs.event('welcome_ignored', reason='invalid_member_event',
+                          group_ref=obs.reference(group_id))
+                return
+            if not self.remember_membership(group_id, member_id, timestamp):
+                obs.event('welcome_ignored', reason='duplicate', group_ref=obs.reference(group_id))
+                return
+            await asyncio.to_thread(self.welcome_member, group_id, member_id)
             return
         if event_type in ('GROUP_MSG_REJECT', 'GROUP_MSG_RECEIVE', 'C2C_MSG_REJECT', 'C2C_MSG_RECEIVE'):
             obs.event('push_authorization_changed', event_type=event_type,

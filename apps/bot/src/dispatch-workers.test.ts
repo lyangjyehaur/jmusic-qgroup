@@ -127,6 +127,21 @@ describe('isolated bot dispatch workers',()=>{
     s.db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify({...s.policy,dry_run:true}));release();await work;
     expect(posts).toBe(0);expect(s.db.prepare('SELECT reason FROM bot_group_ignores ORDER BY id').all()).toEqual([{reason:'dry_run'}]);
   },10000);
+  it('revalidates a welcome after slow token acquisition before the active platform POST',async()=>{
+    const s=setup();s.policy={...s.policy,enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}]};
+    s.db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify(s.policy));
+    let tokenRequested=false,release!:()=>void,posts=0;const tokenWait=new Promise<void>(resolve=>{release=resolve;});
+    const platform=await localPlatform((request,response)=>{
+      if(request.url==='/app/getAppAccessToken'){tokenRequested=true;void tokenWait.then(()=>response.end('{"access_token":"synthetic","expires_in":7200}'));return;}
+      if(request.url==='/v2/groups/group/messages')posts++;response.end('{}');
+    });cleanup.push(()=>platform.close());
+    const api=new QQBotAPI({...s.config,apiBase:platform.base},{tokenHosts:[platform.base]});cleanup.push(()=>api.close());
+    const workers=new BotDispatchWorkers(s.config,{workerURL,api,maxPerLane:1});cleanup.push(()=>workers.close());
+    const work=workers.welcome({group:'group',member:'member',timestamp:1785600000},new AbortController().signal);
+    await until(()=>tokenRequested,5000);
+    s.db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify({...s.policy,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:false}]}));release();await work;
+    expect(posts).toBe(0);
+  },10000);
   it('ACKs buttons while SQLite is locked, then obeys connection shutdown',async()=>{
     const s=setup();s.db.exec('BEGIN EXCLUSIVE');
     const workers=new BotDispatchWorkers(s.config,{workerURL,api:{replyGroup:async()=>{throw Error('Must not send');}}});

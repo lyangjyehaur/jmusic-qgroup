@@ -36,7 +36,9 @@ def validate(groups):
     seen = set()
     broadcasts = 0
     for group in groups:
-        if not isinstance(group, dict) or set(group) != {'id', 'name', 'replies', 'broadcast'}:
+        if (not isinstance(group, dict) or
+                set(group) not in ({'id', 'name', 'replies', 'broadcast'},
+                                   {'id', 'name', 'replies', 'broadcast', 'welcome'})):
             raise APIError('群组设置字段不完整或含未知字段')
         if not valid_id(group['id']) or group['id'] in seen:
             raise APIError('群组标识格式不正确或重复')
@@ -44,7 +46,8 @@ def validate(groups):
         if (not isinstance(group['name'], str) or len(group['name']) > 60
                 or any(ord(c) < 32 for c in group['name'])):
             raise APIError('群组名称最多 60 字，不能包含控制字符')
-        if type(group['replies']) is not bool or type(group['broadcast']) is not bool:
+        if (type(group['replies']) is not bool or type(group['broadcast']) is not bool
+                or type(group.get('welcome', False)) is not bool):
             raise APIError('群组开关格式不正确')
         broadcasts += int(group['broadcast'])
     if broadcasts > 1:
@@ -54,8 +57,8 @@ def validate(groups):
 def resolve(config, fallback=''):
     groups = config.get('groups')
     if groups is not None:
-        return groups
-    return [dict(id=fallback, name='', replies=True, broadcast=True)] if valid_id(fallback) else []
+        return [dict(group, welcome=group.get('welcome', False)) for group in groups]
+    return [dict(id=fallback, name='', replies=True, broadcast=True, welcome=False)] if valid_id(fallback) else []
 
 
 def reply_allowed(config, group_id, fallback=''):
@@ -64,6 +67,12 @@ def reply_allowed(config, group_id, fallback=''):
 
 def broadcast_target(config, fallback=''):
     return next((g['id'] for g in resolve(config, fallback) if g['broadcast']), '')
+
+
+def welcome_allowed(config, group_id, fallback=''):
+    return bool(config.get('enabled')) and any(
+        group['id'] == group_id and group.get('welcome', False)
+        for group in resolve(config, fallback))
 
 
 def deployment_group(db):
@@ -115,6 +124,7 @@ def view(db, config):
         policy = configured.get(group_id, {})
         groups.append(dict(item, id=group_id, name=policy.get('name', ''),
                            replies=policy.get('replies', False), broadcast=policy.get('broadcast', False),
+                           welcome=policy.get('welcome', False),
                            configured=group_id in configured,
                            reference=hashlib.sha256(group_id.encode()).hexdigest()[:20],
                            deployment_default=group_id == fallback))

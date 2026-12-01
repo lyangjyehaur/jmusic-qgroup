@@ -29,6 +29,8 @@ const policyLabels: Record<keyof BotPolicy, string> = {
   quiet_end: uiText("勿擾結束"),
   timezone: uiText("勿擾時區"),
   min_interval_seconds: uiText("發送間隔"),
+  welcome_message: uiText("入群歡迎訊息"),
+  welcome_mention: uiText("提及新成員"),
   templates: uiText("消息模板"),
   groups: uiText("群政策"),
 };
@@ -72,6 +74,7 @@ const Value = z
             name: z.string(),
             replies: z.boolean(),
             broadcast: z.boolean(),
+            welcome: z.boolean(),
           })
           .strict(),
       )
@@ -81,6 +84,7 @@ const Value = z
 type Value = z.infer<typeof Value>;
 const valueOf = (config: BotPolicy): Value => ({
   ...config,
+  groups: config.groups?.map((group) => ({ ...group, welcome: group.welcome ?? false })) ?? null,
   deadline_hours: String(config.deadline_hours),
   estimated_over_delay_minutes: String(config.estimated_over_delay_minutes),
   min_interval_seconds: String(config.min_interval_seconds),
@@ -412,11 +416,12 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
                       ? null
                       : (catalog.data?.group_status.groups
                           .filter((g) => g.configured)
-                          .map(({ id, name, replies, broadcast }) => ({
+                          .map(({ id, name, replies, broadcast, welcome }) => ({
                             id,
                             name,
                             replies,
                             broadcast,
+                            welcome,
                           })) ?? []),
                   })
                 } label={<>
@@ -457,6 +462,14 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
 
                   <span>允許此群回覆</span>
                 </>} />
+                <Checkbox className="consent" checked={group.welcome} onChange={(e) =>
+                      edit({
+                        groups: groups.map((g, i) => (i === index ? { ...g, welcome: e.target.checked } : g)),
+                      })
+                    } label={<>
+
+                  <span>新成員入群時發送歡迎訊息</span>
+                </>} />
                 <RadioGroup className="broadcast-target" label="主動通知目標" classNames={{legend:'sr-only'}}
                     options={[{value:String(index),label:uiText('主動通知此群')}]} value={group.broadcast?String(index):''}
                     name="broadcast-target" onValueChange={() =>
@@ -483,7 +496,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
                   disabled={!groups || groups.length >= 100}
                   onClick={() =>
                     edit({
-                      groups: [...(groups ?? []), { id: '', name: '', replies: true, broadcast: false }],
+                      groups: [...(groups ?? []), { id: '', name: '', replies: true, broadcast: false, welcome: false }],
                     })
                   }
                 >
@@ -502,6 +515,22 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
                 </Button>
               </div>
             )}
+            <Heading level={2}>入群歡迎訊息</Heading>
+            <Checkbox className="consent" checked={value.welcome_mention} onChange={(e) =>
+                  edit({ welcome_mention: e.target.checked })
+                } label={<>
+
+              <span>提及新成員</span>
+            </>} />
+            <Field className="form-span-full" label="歡迎訊息">
+              <textarea
+                rows={4}
+                maxLength={500}
+                value={value.welcome_message}
+                onChange={(e) => edit({ welcome_message: e.target.value })}
+              />
+            </Field>
+            <Text>須同時啟用主動通知、群歡迎開關與群主的主動發言權限。</Text>
             <Heading level={2}>消息模板</Heading>
             <Field label="模板類型">
               <Select value={kind} onChange={(e) => {
@@ -642,6 +671,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
                             name: group.name,
                             replies: false,
                             broadcast: false,
+                            welcome: false,
                           },
                         ],
                       })

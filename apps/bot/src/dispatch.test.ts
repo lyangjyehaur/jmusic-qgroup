@@ -22,6 +22,7 @@ const event=(type='GROUP_AT_MESSAGE_CREATE',payload:Record<string,unknown>={},id
 async function setupRouting(options:Partial<ConstructorParameters<typeof BotDispatcher>[0]>={}) {
   const calls:unknown[][]=[],rows:LogFields[]=[],business:BotDispatchBusiness={
     observe:async(group,type,reason)=>{calls.push(['observe',group,type,reason]);},
+    welcome:async request=>{calls.push(['welcome',request]);},
     reply:async request=>{calls.push(['reply',request]);},close:async()=>{calls.push(['close']);},
   };
   const dispatch=new BotDispatcher({api:{ackInteraction:async id=>{calls.push(['ack',id]);return ok;}},business,observer:createBotObserver(row=>rows.push(row)),...options});
@@ -96,12 +97,22 @@ print(json.dumps([[bool(mentions_bot(v.get('mentions') or [],'BOT',v.get('conten
     now=60001;await s.dispatch.onDispatch(event('GROUP_MESSAGE_CREATE',{content:'chat'}),lifetime());await s.dispatch.onDispatch(event('GROUP_DEL_ROBOT'),lifetime());await s.dispatch.drain();
     expect(s.calls.map(c=>c[2])).toEqual(['GROUP_MESSAGE_CREATE','GROUP_MESSAGE_CREATE','GROUP_DEL_ROBOT']);
   });
+  it('routes each valid official member-add event once and never logs the member identifier',async()=>{
+    const s=await setupRouting(),payload={group_openid:'group',member_openid:'PRIVATE_MEMBER',timestamp:1785600000};
+    await s.dispatch.onDispatch(event('GROUP_MEMBER_ADD',payload),lifetime());await s.dispatch.onDispatch(event('GROUP_MEMBER_ADD',payload),lifetime());
+    await s.dispatch.onDispatch(event('GROUP_MEMBER_ADD',{...payload,timestamp:'bad'}),lifetime());await s.dispatch.drain();
+    expect(s.calls.filter(c=>c[0]==='welcome')).toEqual([['welcome',{group:'group',member:'PRIVATE_MEMBER',timestamp:1785600000}]]);
+    expect(s.calls.filter(c=>c[0]==='observe').map(c=>[c[2],c[3]])).toEqual([['GROUP_MEMBER_ADD',undefined],['GROUP_MEMBER_ADD','duplicate']]);
+    expect(JSON.stringify(s.rows)).not.toContain('PRIVATE_MEMBER');
+  });
   it('keeps message IDs for ten minutes and quote fingerprints for thirty seconds without collapsing distinct quotes',()=>{
     let now=0;const d=new BotDispatchDedup(()=>now),p={group_openid:'group',content:'<@BOT>',author:{member_openid:'person'},timestamp:'same',message_type:103,msg_elements:[{content:'yyds',msg_idx:'1'}]};
     expect(d.message(p)).toBe('new');expect(d.message({...p,msg_elements:[{msg_idx:'1',content:'yyds'}]})).toBe('duplicate');expect(d.message({...p,msg_elements:[{content:'awsl'}]})).toBe('new');
     now=30001;expect(d.message(p)).toBe('new');expect(d.message({...p,id:'id'})).toBe('duplicate');
     expect(d.message({...p,id:'id',timestamp:'another'})).toBe('new');now=600001;expect(d.message({...p,id:'id',timestamp:'third'})).toBe('duplicate');now=630002;expect(d.message({...p,id:'id'})).toBe('new');
     expect(d.interaction('button')).toBe('new');expect(d.interaction('button')).toBe('duplicate');now+=600001;expect(d.interaction('button')).toBe('new');
+    expect(d.membership('group','person',1)).toBe('new');expect(d.membership('group','person',1)).toBe('duplicate');
+    now+=3600001;expect(d.membership('group','person',1)).toBe('new');
     const tiny=new BotDispatchDedup(()=>now,1);expect(tiny.interaction('a')).toBe('new');expect(tiny.interaction('b')).toBe('full');expect(tiny.interaction('a')).toBe('duplicate');
   });
   it('extracts quoted abbreviations without logging original or quote previews',async()=>{
@@ -116,6 +127,24 @@ print(json.dumps([[bool(mentions_bot(v.get('mentions') or [],'BOT',v.get('conten
   });
 });
 describe('native dispatched replies and current policy',()=>{
+  it('sends an active official welcome only for an enabled group and supports an optional mention',async()=>{
+    const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'請先查看群規。',welcome_mention:true});
+    await s.service.welcome({group:'group',member:'NEW_MEMBER',timestamp:1785600000},s.api,lifetime());
+    expect(s.calls.map(call=>[call.group,call.text,call.options?.msgId,call.options?.eventId])).toEqual([
+      ['group','<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。',undefined,undefined],
+    ]);
+    s.setPolicy({enabled:true,dry_run:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}]});await s.service.welcome({group:'group',member:'OTHER',timestamp:1785600001},s.api,lifetime());
+    s.setPolicy({dry_run:false,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:false}]});
+    await s.service.welcome({group:'group',member:'THIRD',timestamp:1785600002},s.api,lifetime());
+    expect(s.calls).toHaveLength(1);expect(s.rows.some(row=>row.event==='welcome_simulated')).toBe(true);
+  });
+  it('can welcome without a mention and persists an official active-send authorization rejection',async()=>{
+    const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'歡迎加入。',welcome_mention:false});
+    const rejected:BotAPIResult={...ok,ok:false,code:40034105,kind:'authorization'};
+    let requests=0;await s.service.welcome({group:'group',member:'FIRST',timestamp:1785600000},{replyGroup:async(_group,text)=>{requests++;expect(text).toBe('歡迎加入。');return rejected;}},lifetime());
+    await s.service.welcome({group:'group',member:'SECOND',timestamp:1785600001},{replyGroup:async()=>{requests++;return ok;}},lifetime());
+    expect(requests).toBe(1);expect(s.rows.some(row=>row.event==='welcome_skipped'&&row.reason==='push_not_authorized')).toBe(true);
+  });
   it('passes opaque message/event tokens unchanged to the reply API while keeping group paths strict',async()=>{
     const s=setupService(),msgId='ROBOT1.0_'+ 'synthetic/+=:'.repeat(20),eventId='event.reply:'+ 'synthetic/+=.'.repeat(20);
     await s.service.reply({...s.request,msgId},s.api,lifetime());

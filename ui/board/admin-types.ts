@@ -46,6 +46,7 @@ export interface BotGroup {
   name: string;
   replies: boolean;
   broadcast: boolean;
+  welcome: boolean;
   last_seen?: string;
   membership?: string;
   reference?: string;
@@ -66,6 +67,8 @@ export interface BotConfig {
   quiet_end: string;
   timezone: string;
   min_interval_seconds: number;
+  welcome_message: string;
+  welcome_mention: boolean;
   templates: Record<string, string>;
   groups: BotGroup[];
 }

@@ -10,10 +10,12 @@ import { messageObservation,type MessageObservation } from './identity-diagnosti
 export interface BotDispatchReply {
   group: string; command: BotCommand | null; argument: string; msgId?: string; eventId?: string;
 }
+export interface BotWelcomeRequest {group:string;member:string;timestamp:number;}
 /** Implementations must isolate synchronous database/mask work from the gateway. */
 export interface BotDispatchBusiness {
   diagnose?(observation:MessageObservation,signal:AbortSignal):Promise<void>;
   observe(group: string, event: string, reason: string | undefined, signal: AbortSignal): Promise<void>;
+  welcome?(request:BotWelcomeRequest,signal:AbortSignal):Promise<void>;
   reply(request: BotDispatchReply, signal: AbortSignal): Promise<void>;
   close(): Promise<void>;
 }
@@ -44,10 +46,11 @@ function quoteFingerprint(value:unknown) {
 }
 /** Bounded, in-memory dedup; overflow refuses new commands instead of evicting live IDs. */
 export class BotDispatchDedup {
-  readonly #messages:ExpiringSet;readonly #fingerprints:ExpiringSet;readonly #interactions:ExpiringSet;
+  readonly #messages:ExpiringSet;readonly #fingerprints:ExpiringSet;readonly #interactions:ExpiringSet;readonly #memberships:ExpiringSet;
   constructor(readonly now=()=>performance.now(),max=8192){
     if(!Number.isSafeInteger(max)||max<1)throw Error('Invalid dedup capacity');
     this.#messages=new ExpiringSet(600000,max);this.#fingerprints=new ExpiringSet(30000,max);this.#interactions=new ExpiringSet(600000,max);
+    this.#memberships=new ExpiringSet(3600000,max);
   }
   interaction(id:unknown):'new'|'duplicate'|'full' {
     const now=this.now();this.#interactions.prune(now);
@@ -61,6 +64,12 @@ export class BotDispatchDedup {
     if(this.#messages.has(id)||this.#fingerprints.has(fingerprint))return 'duplicate';
     if((id&&this.#messages.full())||this.#fingerprints.full())return 'full';
     this.#messages.add(id,now);this.#fingerprints.add(fingerprint,now);return 'new';
+  }
+  membership(group:string,member:string,timestamp:number):'new'|'duplicate'|'full' {
+    const now=this.now();this.#memberships.prune(now);
+    const key=createHash('sha256').update(JSON.stringify([group,member,timestamp])).digest('hex');
+    if(this.#memberships.has(key))return 'duplicate';if(this.#memberships.full())return 'full';
+    this.#memberships.add(key,now);return 'new';
   }
 }
 /** Accept bounded jobs quickly; their lifetime stays linked to the gateway connection.
@@ -118,6 +127,18 @@ export class BotDispatcher {
       });return;
     }
     if(!validPlatformId(group))return;
+    if(type==='GROUP_MEMBER_ADD'){
+      const member=payload.member_openid,timestamp=payload.timestamp;
+      if(!validPlatformId(member)||!Number.isSafeInteger(timestamp)||Number(timestamp)<1){
+        this.#observer.event('welcome_ignored',{reason:'invalid_member_event',group_ref:reference(group)});return;
+      }
+      const decision=this.#dedup.membership(group,member,Number(timestamp));
+      if(decision!=='new')this.#observer.event('welcome_ignored',{reason:decision,group_ref:reference(group)});
+      this.#start(signal,async lifetime=>{
+        await this.options.business.observe(group,type,decision==='duplicate'?'duplicate':undefined,lifetime);
+        if(decision==='new')await this.options.business.welcome?.({group,member,timestamp:Number(timestamp)},lifetime);
+      });return;
+    }
     const addressed=mentionsThisBot(payload.mentions,this.#botId,payload.content);
     const now=(this.options.now??(()=>performance.now()))(),important=type!=='GROUP_MESSAGE_CREATE'||addressed;
     const observe=important||now-(this.#seen.get(group)??-Infinity)>=60000;

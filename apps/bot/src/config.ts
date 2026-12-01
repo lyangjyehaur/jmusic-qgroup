@@ -91,7 +91,7 @@ export function loadBotConfig(
     batch: number('KANBAN_BOT_BATCH', 10, 1),
     claimTimeout: number('KANBAN_BOT_CLAIM_TIMEOUT', 600, 30),
     setupPanels: env.KANBAN_BOT_SETUP_PANELS === '1',
-    intents: number('KANBAN_BOT_INTENTS', (1 << 25) | (1 << 26), 0),
+    intents: number('KANBAN_BOT_INTENTS', (1 << 24) | (1 << 25) | (1 << 26), 0),
     verboseEvents: env.KANBAN_BOT_VERBOSE === '1',
     logDirectory: env.KANBAN_BOT_LOG_DIR
       ? expand(env.KANBAN_BOT_LOG_DIR)

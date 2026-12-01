@@ -57,7 +57,7 @@ class Config:
         self.batch = self._int('KANBAN_BOT_BATCH', 10, 1)
         self.claim_timeout = self._int('KANBAN_BOT_CLAIM_TIMEOUT', 600, 30)
         self.setup_panels = os.environ.get('KANBAN_BOT_SETUP_PANELS', '0') == '1'
-        self.intents = self._int('KANBAN_BOT_INTENTS', (1 << 25) | (1 << 26), 0)
+        self.intents = self._int('KANBAN_BOT_INTENTS', (1 << 24) | (1 << 25) | (1 << 26), 0)
         self.verbose_events = os.environ.get('KANBAN_BOT_VERBOSE', '0') == '1'
         self.log_dir = Path(os.environ.get('KANBAN_BOT_LOG_DIR') or self.db.parent / 'bot-logs').expanduser()
         self.log_content = os.environ.get('KANBAN_BOT_LOG_CONTENT', '0') == '1'

@@ -17,6 +17,8 @@ export function defaultBotPolicy(defaults: BotPolicyDefaults = {}): BotPolicy {
     quiet_end: '08:00',
     timezone: 'Asia/Taipei',
     min_interval_seconds: 0,
+    welcome_message: '歡迎加入本群。',
+    welcome_mention: true,
     templates: {},
     groups: null,
     ...defaults,
@@ -41,7 +43,9 @@ export function validateBotPolicy(value: unknown): BotPolicy {
 export function resolvedBotGroups(config: Pick<BotPolicy, 'groups'>, fallback = ''): BotGroup[] {
   return (
     config.groups ??
-    (/^[A-Za-z0-9_-]{1,128}$/.test(fallback) ? [{ id: fallback, name: '', replies: true, broadcast: true }] : [])
+    (/^[A-Za-z0-9_-]{1,128}$/.test(fallback)
+      ? [{ id: fallback, name: '', replies: true, broadcast: true, welcome: false }]
+      : [])
   );
 }
 export function botReplyAllowed(config: Pick<BotPolicy, 'groups'>, group: string, fallback = '') {
@@ -49,6 +53,9 @@ export function botReplyAllowed(config: Pick<BotPolicy, 'groups'>, group: string
 }
 export function botBroadcastTarget(config: Pick<BotPolicy, 'groups'>, fallback = '') {
   return resolvedBotGroups(config, fallback).find((g) => g.broadcast)?.id ?? '';
+}
+export function botWelcomeAllowed(config: Pick<BotPolicy, 'enabled' | 'groups'>, group: string, fallback = '') {
+  return config.enabled && resolvedBotGroups(config, fallback).some((item) => item.id === group && item.welcome);
 }
 export function botDryRun(config: Pick<BotPolicy, 'dry_run'>, deployment: boolean) {
   return config.dry_run ?? deployment;

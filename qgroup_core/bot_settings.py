@@ -82,7 +82,9 @@ def defaults(*, worker=False):
         schedule_enabled=os.environ.get('KANBAN_BOT_SCHEDULE', '1') == '1',
         deadline_hours=24, estimated_over_delay_minutes=0,
         quiet_enabled=False, quiet_start='23:00', quiet_end='08:00',
-        timezone='Asia/Taipei', min_interval_seconds=0, templates={}, groups=None)
+        timezone='Asia/Taipei', min_interval_seconds=0,
+        welcome_message='歡迎加入本群。', welcome_mention=True,
+        templates={}, groups=None)
 
 
 def read(db, *, worker=False):
@@ -95,7 +97,7 @@ def read(db, *, worker=False):
 def validate(config):
     if not isinstance(config, dict) or set(config) != set(defaults()):
         raise APIError('机器人设置字段不完整或含未知字段')
-    for key in ('enabled', 'replies_enabled', 'schedule_enabled', 'quiet_enabled'):
+    for key in ('enabled', 'replies_enabled', 'schedule_enabled', 'quiet_enabled', 'welcome_mention'):
         if type(config[key]) is not bool:
             raise APIError('机器人开关格式不正确')
     if config['dry_run'] is not None and type(config['dry_run']) is not bool:
@@ -115,6 +117,10 @@ def validate(config):
             raise APIError('勿扰时间须为 HH:MM')
     if config['quiet_enabled'] and config['quiet_start'] == config['quiet_end']:
         raise APIError('勿扰开始与结束时间不能相同')
+    message = config['welcome_message']
+    if (not isinstance(message, str) or not message.strip() or len(message) > 500
+            or any(ord(char) < 32 and char not in '\n\t' for char in message)):
+        raise APIError('入群歡迎讯息须为 1–500 字，不能包含控制字符')
     try:
         if not isinstance(config['timezone'], str) or len(config['timezone']) > 80:
             raise ValueError()

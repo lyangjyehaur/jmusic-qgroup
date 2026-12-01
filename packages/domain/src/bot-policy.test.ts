@@ -8,6 +8,7 @@ import {
   botDryRun,
   botReplyAllowed,
   botBroadcastTarget,
+  botWelcomeAllowed,
 } from './bot-policy';
 import { BOT_KINDS } from '@qgroup/contracts';
 function python<T>(source: string, input: unknown): T {
@@ -54,13 +55,17 @@ print(json.dumps(result))`,
           { id: 'push', name: '通知', replies: false, broadcast: true },
         ],
       }),
+      defaultBotPolicy({
+        enabled: true,
+        groups: [{ id: 'configured', name: '群', replies: true, broadcast: false, welcome: true }],
+      }),
       defaultBotPolicy({ dry_run: false }),
       defaultBotPolicy({ dry_run: true }),
     ];
     const routing = python(
       `import json,sys
 from qgroup_core import bot_groups
-print(json.dumps([[bot_groups.reply_allowed(c,'legacy','legacy'),bot_groups.reply_allowed(c,'configured','legacy'),bot_groups.broadcast_target(c,'legacy')] for c in json.load(sys.stdin)]))`,
+print(json.dumps([[bot_groups.reply_allowed(c,'legacy','legacy'),bot_groups.reply_allowed(c,'configured','legacy'),bot_groups.broadcast_target(c,'legacy'),bot_groups.welcome_allowed(c,'configured','legacy')] for c in json.load(sys.stdin)]))`,
       configs,
     );
     expect(
@@ -68,9 +73,11 @@ print(json.dumps([[bot_groups.reply_allowed(c,'legacy','legacy'),bot_groups.repl
         botReplyAllowed(c, 'legacy', 'legacy'),
         botReplyAllowed(c, 'configured', 'legacy'),
         botBroadcastTarget(c, 'legacy'),
+        botWelcomeAllowed(c, 'configured', 'legacy'),
       ]),
     ).toEqual(routing);
     expect(configs.map((c) => [botDryRun(c, true), botDryRun(c, false)])).toEqual([
+      [true, false],
       [true, false],
       [true, false],
       [true, false],
@@ -98,6 +105,11 @@ print(json.dumps([[bot_groups.reply_allowed(c,'legacy','legacy'),bot_groups.repl
         { deadline_hours: true },
         { estimated_over_delay_minutes: 1441 },
         { min_interval_seconds: 3601 },
+        { welcome_message: '' },
+        { welcome_message: '   ' },
+        { welcome_message: 'x'.repeat(501) },
+        { welcome_message: 'bad\u0001text' },
+        { welcome_mention: 'yes' },
         { quiet_enabled: true, quiet_start: '08:00', quiet_end: '08:00' },
         { quiet_start: '8:00' },
         { templates: { activity_published: '{title}' } },
@@ -108,6 +120,7 @@ print(json.dumps([[bot_groups.reply_allowed(c,'legacy','legacy'),bot_groups.repl
         { groups: [{ id: 'a', name: 'bad\n', replies: true, broadcast: true }] },
         { groups: [{ id: 'bad/path', name: '', replies: true, broadcast: true }] },
         { groups: [{ id: 'a', name: '', replies: 1, broadcast: true }] },
+        { groups: [{ id: 'a', name: '', replies: true, broadcast: false, welcome: 1 }] },
         {
           groups: [
             { id: 'a', name: '', replies: true, broadcast: true },

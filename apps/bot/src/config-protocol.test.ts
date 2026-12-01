@@ -108,7 +108,7 @@ print(json.dumps(result))`,
       KANBAN_BOT_INTENTS: 'Infinity',
       KANBAN_BOT_POLL_INTERVAL: 'NaN',
     });
-    expect([bad.batch, bad.intents, bad.pollInterval]).toEqual([10, 100663296, 5]);
+    expect([bad.batch, bad.intents, bad.pollInterval]).toEqual([10, 117440512, 5]);
     expect(describeBotConfig(loadBotConfig(environments[1]))).not.toHaveProperty('appSecret');
   });
   it('validates an actual isolated SQLite header and reports errors without exposing credential or path errors', () => {

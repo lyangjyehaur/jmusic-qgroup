@@ -16,8 +16,8 @@ from qgroup_bot.worker import OutboxWorker
 from test_bot_outbox import BotOutboxFixture
 
 
-def group(group_id, *, replies=False, broadcast=False, name=''):
-    return dict(id=group_id, name=name, replies=replies, broadcast=broadcast)
+def group(group_id, *, replies=False, broadcast=False, welcome=False, name=''):
+    return dict(id=group_id, name=name, replies=replies, broadcast=broadcast, welcome=welcome)
 
 
 class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
@@ -136,6 +136,38 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
             for _ in range(125):bot_groups.ignored(db,'NEW','group_not_allowed')
             self.assertEqual(db.execute('SELECT count(*) FROM bot_group_ignores').fetchone()[0],100)
             self.assertEqual(len(bot_groups.view(db,bot_settings.defaults())['ignores']),20)
+
+    def test_official_member_event_sends_configured_welcome_once_without_storing_member(self):
+        instance=self.bot()
+        self.save(enabled=True,dry_run=False,groups=[group('TEST',welcome=True)],
+                  welcome_message='請先查看群規。',welcome_mention=True)
+        event=dict(t='GROUP_MEMBER_ADD',d={'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600000})
+        asyncio.run(instance.handle_dispatch(None,event));asyncio.run(instance.handle_dispatch(None,event))
+        instance.api.reply_group.assert_called_once_with(
+            'TEST','<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。')
+        with storage.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT last_event FROM bot_groups WHERE group_id='TEST'").fetchone()[0],
+                             'GROUP_MEMBER_ADD')
+            self.assertNotIn('NEW_MEMBER',json.dumps(bot_settings.view(db)))
+
+    def test_member_welcome_respects_group_switch_and_simulation(self):
+        instance=self.bot();event=dict(t='GROUP_MEMBER_ADD',d={
+            'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600001})
+        self.save(enabled=True,dry_run=False,groups=[group('TEST')])
+        asyncio.run(instance.handle_dispatch(None,event))
+        self.save(groups=[group('TEST',welcome=True)],dry_run=True)
+        event['d']['timestamp']+=1;asyncio.run(instance.handle_dispatch(None,event))
+        instance.api.reply_group.assert_not_called()
+
+    def test_member_welcome_can_omit_mention_and_remembers_authorization_rejection(self):
+        instance=self.bot();self.save(enabled=True,dry_run=False,
+            groups=[group('TEST',welcome=True)],welcome_message='歡迎加入。',welcome_mention=False)
+        instance.api.reply_group.return_value=(False,40034105,{})
+        event=dict(t='GROUP_MEMBER_ADD',d={
+            'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600002})
+        asyncio.run(instance.handle_dispatch(None,event))
+        event['d']['timestamp']+=1;asyncio.run(instance.handle_dispatch(None,event))
+        instance.api.reply_group.assert_called_once_with('TEST','歡迎加入。')
 
     def test_switching_broadcast_target_invalidates_old_claims_without_replaying_announcements(self):
         self.save(groups=[group('A', broadcast=True)])

@@ -79,6 +79,7 @@ export function botGroupStatus(db: DB, config: BotPolicy, fallback = '') {
       name: configured.get(id)?.name ?? '',
       replies: configured.get(id)?.replies ?? false,
       broadcast: configured.get(id)?.broadcast ?? false,
+      welcome: configured.get(id)?.welcome ?? false,
       configured: configured.has(id),
       reference: createHash('sha256').update(id).digest('hex').slice(0, 20),
       deployment_default: id === deployment,

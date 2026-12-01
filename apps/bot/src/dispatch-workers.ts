@@ -1,7 +1,7 @@
 import { Worker } from 'node:worker_threads';
 import type { BotPolicyDefaults } from '@qgroup/domain';
 import type { QQBotAPI } from './api';
-import type { BotDispatchBusiness, BotDispatchReply } from './dispatch';
+import type { BotDispatchBusiness, BotDispatchReply, BotWelcomeRequest } from './dispatch';
 import type { DispatchConfig, DispatchFromWorker, DispatchToWorker, DispatchWork, DispatchWorkerInput } from './dispatch-types';
 import { checkAbort } from './lifecycle';
 import { AbbreviationSendBlocked } from './send-policy';
@@ -45,11 +45,13 @@ export class BotDispatchWorkers implements BotDispatchBusiness {
     try{
       if(!pending||this.#closed||this.#failed)throw Error('Expired reply');checkAbort(pending.signal);
       const work=pending.work;
-      if(work.kind!=='reply'||work.request.group!==message.group||work.request.msgId!==message.options.msgId||work.request.eventId!==message.options.eventId||!Number.isSafeInteger(message.options.seq)||message.options.seq!<1||message.options.seq!>5)throw Error('Invalid reply request');
+      const reply=work.kind==='reply'&&work.request.group===message.group&&work.request.msgId===message.options.msgId&&work.request.eventId===message.options.eventId;
+      const welcome=work.kind==='welcome'&&work.request.group===message.group&&message.options.msgId===undefined&&message.options.eventId===undefined;
+      if((!reply&&!welcome)||!Number.isSafeInteger(message.options.seq)||message.options.seq!<1||message.options.seq!>5)throw Error('Invalid reply request');
       // Main-thread cancellation gates every actual request, even if worker CPU
       // or a SQLite lock delays processing its cancellation message.
       const result=await this.options.api.replyGroup(message.group,message.text,{...message.options,signal:pending.signal,beforeSend:async()=>{
-        try{await this.#work({kind:'authorize',group:message.group},pending.signal);}
+        try{await this.#work({kind:welcome?'authorize-welcome':'authorize',group:message.group},pending.signal);}
         catch{throw new AbbreviationSendBlocked();}
       }});
       if(!this.#closed&&!this.#failed)this.#send(worker,{type:'send-result',id:message.id,call:message.call,result});
@@ -62,7 +64,7 @@ export class BotDispatchWorkers implements BotDispatchBusiness {
     pending.signal.removeEventListener('abort',pending.abort);this.#pending.delete(id);
     const lane=this.#lane(pending.work);this.#counts[lane]!--;
   }
-  #lane(work:DispatchWork){return work.kind==='diagnose'?3:work.kind==='authorize'?2:work.kind==='reply'&&work.request.command==='缩写'?1:0;}
+  #lane(work:DispatchWork){return work.kind==='diagnose'?3:work.kind==='authorize'||work.kind==='authorize-welcome'?2:work.kind==='reply'&&work.request.command==='缩写'?1:0;}
   async #work(work:DispatchWork,parent:AbortSignal):Promise<void> {
     const signal=AbortSignal.any([parent,this.#stop.signal]);checkAbort(signal);if(this.#closed||this.#failed)return Promise.reject(Error('Business workers unavailable'));
     const lane=this.#lane(work);
@@ -82,6 +84,7 @@ export class BotDispatchWorkers implements BotDispatchBusiness {
   observe(group:string,event:string,reason:string|undefined,signal:AbortSignal){return this.#work({kind:'observe',group,event,reason},signal);}
   diagnose(observation:MessageObservation,signal:AbortSignal){return this.#work({kind:'diagnose',observation},signal);}
   reply(request:BotDispatchReply,signal:AbortSignal){return this.#work({kind:'reply',request},signal);}
+  welcome(request:BotWelcomeRequest,signal:AbortSignal){return this.#work({kind:'welcome',request},signal);}
   async close(){
     if(this.#closed)return;this.#closed=true;this.#stop.abort();
     for(const [id,pending] of this.#pending){pending.reject(new DOMException('Workers closed','AbortError'));this.#release(id);}

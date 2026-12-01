@@ -27,6 +27,7 @@ export const BotGroup = z
     name: z.string().refine((value) => Array.from(value).length <= 60 && !/[\x00-\x1f]/.test(value)),
     replies: z.boolean(),
     broadcast: z.boolean(),
+    welcome: z.boolean().optional(),
   })
   .strict();
 export type BotGroup = z.infer<typeof BotGroup>;
@@ -58,6 +59,13 @@ export const BotPolicy = z
       .max(80)
       .refine((zone) => allowedTimezones.has(zone)),
     min_interval_seconds: z.number().int().min(0).max(3600),
+    welcome_message: z
+      .string()
+      .min(1)
+      .max(500)
+      .refine((value) => !!value.trim() && !/[\x00-\x08\x0b-\x1f]/.test(value))
+      .default('歡迎加入本群。'),
+    welcome_mention: z.boolean().default(true),
     templates: z.record(
       z.string().refine((key) => Object.hasOwn(BOT_KINDS, key.endsWith('@md') ? key.slice(0, -3) : key)),
       z.string(),
@@ -100,6 +108,7 @@ export const BotPolicyView = z.object({
         name: z.string(),
         replies: z.boolean(),
         broadcast: z.boolean(),
+        welcome: z.boolean(),
         configured: z.boolean(),
         reference: z.string(),
         deployment_default: z.boolean(),

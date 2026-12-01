@@ -30,6 +30,8 @@ const configLabels: Record<string, string> = {
   quiet_end: "勿扰结束",
   timezone: "勿扰时区",
   min_interval_seconds: "发送间隔",
+  welcome_message: "入群欢迎消息",
+  welcome_mention: "提及新成员",
   templates: "消息模板",
   groups: "群组设置",
 };
@@ -100,7 +102,7 @@ export function BotSettings({ info: original }: { info: A.BotInfo }) {
           .filter(
             (group) => !previous.groups.some((value) => value.id === group.id),
           )
-          .map((group) => ({ ...group, replies: false, broadcast: false })),
+          .map((group) => ({ ...group, replies: false, broadcast: false, welcome: false })),
       ],
     }));
   };
@@ -155,11 +157,12 @@ export function BotSettings({ info: original }: { info: A.BotInfo }) {
           group.manual ||
           group.configured,
       )
-      .map(({ id, name, replies, broadcast }) => ({
+      .map(({ id, name, replies, broadcast, welcome }) => ({
         id,
         name,
         replies,
         broadcast,
+        welcome,
       })),
     deadline_hours: Number(v.deadline_hours),
     estimated_over_delay_minutes: Number(v.estimated_over_delay_minutes),
@@ -296,6 +299,13 @@ export function BotSettings({ info: original }: { info: A.BotInfo }) {
                     updateGroup(group.id, "replies", event.target.checked)
                   }
                 />
+                <Checkbox
+                  label="新成员入群时发送欢迎消息"
+                  checked={group.welcome}
+                  onChange={(event) =>
+                    updateGroup(group.id, "welcome", event.target.checked)
+                  }
+                />
                 <Fold title="查看群标识">
                   <Text className="receipt-id">{group.id}</Text>
                   <Button
@@ -310,6 +320,7 @@ export function BotSettings({ info: original }: { info: A.BotInfo }) {
                                 name: "",
                                 replies: false,
                                 broadcast: false,
+                                welcome: false,
                                 manual: false,
                                 configured: false,
                               }
@@ -371,6 +382,7 @@ export function BotSettings({ info: original }: { info: A.BotInfo }) {
                           name: "",
                           replies: false,
                           broadcast: false,
+                          welcome: false,
                           manual: true,
                           membership: "unknown",
                         },
@@ -399,6 +411,17 @@ export function BotSettings({ info: original }: { info: A.BotInfo }) {
               条，不保存聊天正文或成员身份。
             </Text>
           </Fold>
+        </Fold>
+        <Fold title="入群欢迎消息">
+          <Check form={fields} name="welcome_mention" label="提及新成员" />
+          <Textarea
+            label="欢迎消息"
+            value={v.welcome_message}
+            rows={4}
+            maxLength={500}
+            onChange={(event) => change("welcome_message", event.target.value)}
+          />
+          <Text size="sm">需同时开启主动通知、群欢迎开关与群主的主动发言权限。</Text>
         </Fold>
         <Heading level={3}>功能开关</Heading>
         <Check
