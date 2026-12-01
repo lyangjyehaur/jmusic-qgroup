@@ -1,6 +1,6 @@
 # 成分歡迎引導
 
-狀態：功能及部署前驗證完成，待整合與正式發布。分支 `codex/welcome-onboarding` 從 `origin/main` 的 `f82d82f` 建立；原工作目錄既有的番劇修改保留於原分支。
+狀態：已整合、雙邊推送，並於 2026-12-02 00:39（Asia/Taipei）正式發布前端與 API。來源 `eda11788071da959faa06b163279a478dc00ecab`；現行 TypeScript bot 保持原版本與容器。詳見[發布與回退紀錄](releases/2026-12-02-welcome-onboarding.md)。原工作目錄既有番劇修改保留於原分支。
 
 發布範圍：`web`，包含 `frontend` 與 `api`。新增 HTTP 契約與引導 API，使用既有成分、番劇及 `account_audit` 資料；schema 仍為 18，沒有遷移、outbox 或投遞語意變更。手冊及簡繁產物依現有工具重新生成。
 
