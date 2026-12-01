@@ -100,3 +100,25 @@ export function renderBotSelection(items:readonly (readonly [string,string,strin
 export function renderBotNoEvents(site:string) {
   return ['## 暂无可查询的活动','目前没有进行中的公开活动，或该分类暂无已发布的公开活动。',BOT_BLANK,'[到网站查看]('+site+'/)'].join('\n');
 }
+export function renderBotWelcome(message:string,site:string,mention='') {
+  const base=site.replace(/\/+$/,''),notice=botPlainText(message),lines=['## 👋 欢迎加入本群'];
+  if(mention)lines.push(mention);
+  if(notice&&!['欢迎加入本群。','歡迎加入本群。'].includes(notice))lines.push(notice);
+  lines.push(BOT_BLANK,'在活动看板，你可以：',BOT_BLANK,
+    '- [查看活动并报名]('+base+'/activities)',
+    '- [发起活动]('+base+'/activities/new)',
+    '- [查看群友成分]('+base+'/people)');
+  return lines.join('\n');
+}
+export function renderBotWelcomeKeyboard(site:string) {
+  const base=site.replace(/\/+$/,'');
+  const button=(id:string,label:string,path:string)=>({
+    id,render_data:{label,visited_label:label,style:1},
+    action:{type:0,permission:{type:2},data:base+path},
+  });
+  return {content:{rows:[
+    {buttons:[button('1','查看活动','/activities')]},
+    {buttons:[button('2','发起活动','/activities/new')]},
+    {buttons:[button('3','群友成分','/people')]},
+  ]}};
+}

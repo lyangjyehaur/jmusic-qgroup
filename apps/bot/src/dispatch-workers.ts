@@ -20,7 +20,7 @@ export class BotDispatchWorkers implements BotDispatchBusiness {
     this.#workers=[];
     try{for(const lane of ['public','abbreviation'] as const){
       // Pick at runtime too: a structurally compatible BotConfig may carry secrets.
-      const isolated:DispatchConfig={database:config.database,group:config.group,dryRun:config.dryRun,markdownReplies:config.markdownReplies,allowedLinkHosts:[...config.allowedLinkHosts],baseURL:config.baseURL,sensitiveWordsFile:config.sensitiveWordsFile,abbreviationPageBytes:config.abbreviationPageBytes,logDirectory:config.logDirectory};
+      const isolated:DispatchConfig={database:config.database,group:config.group,dryRun:config.dryRun,markdownReplies:config.markdownReplies,keyboard:config.keyboard,allowedLinkHosts:[...config.allowedLinkHosts],baseURL:config.baseURL,sensitiveWordsFile:config.sensitiveWordsFile,abbreviationPageBytes:config.abbreviationPageBytes,logDirectory:config.logDirectory};
       const data:DispatchWorkerInput={qgroupDispatch:true,config:isolated,defaults:options.defaults??{},lane};
       const worker=new Worker(options.workerURL??new URL('./dispatch-task.mjs',import.meta.url),{workerData:data,env:{},execArgv:[],resourceLimits:{maxOldGenerationSizeMb:256}});
       this.#workers.push(worker);

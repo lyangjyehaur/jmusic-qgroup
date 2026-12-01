@@ -164,6 +164,35 @@ def render_broadcast(label, title, details, url, *, link_label='打开活动',
     return '\n'.join(lines)
 
 
+def render_welcome(message, site, mention=''):
+    """System-authored newcomer card; the configured message stays plain."""
+    base = str(site).rstrip('/')
+    notice = plain_text(message)
+    lines = ['## 👋 欢迎加入本群']
+    if mention:
+        lines.append(mention)
+    if notice and notice not in ('欢迎加入本群。', '歡迎加入本群。'):
+        lines.append(notice)
+    lines += [BLANK, '在活动看板，你可以：', BLANK,
+              '- [查看活动并报名](%s/activities)' % base,
+              '- [发起活动](%s/activities/new)' % base,
+              '- [查看群友成分](%s/people)' % base]
+    return '\n'.join(lines)
+
+
+def render_welcome_keyboard(site):
+    base = str(site).rstrip('/')
+    def button(button_id, label, path):
+        return {'id': button_id,
+                'render_data': {'label': label, 'visited_label': label, 'style': 1},
+                'action': {'type': 0, 'permission': {'type': 2}, 'data': base + path}}
+    return {'content': {'rows': [
+        {'buttons': [button('1', '查看活动', '/activities')]},
+        {'buttons': [button('2', '发起活动', '/activities/new')]},
+        {'buttons': [button('3', '群友成分', '/people')]},
+    ]}}
+
+
 def render_help(commands, site, shortcuts, prefix='',
                 selection_hint='多场活动点对应链接，或发送 **/名额 2** 选择清单里的第 2 场。'):
     lines = ['## 群聚看板 · 常用指令']

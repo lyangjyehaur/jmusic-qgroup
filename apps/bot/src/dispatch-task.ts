@@ -24,7 +24,7 @@ if(parentPort&&(workerData as Partial<DispatchWorkerInput>|undefined)?.qgroupDis
     const api:Pick<QQBotAPI,'replyGroup'>={replyGroup:async(group,text,options={})=>{
       checkAbort(signal);const call=++nextCall;
       const result=new Promise<BotAPIResult>((resolve,reject)=>calls.set(call,{id,resolve,reject:(blocked)=>reject(blocked?new AbbreviationSendBlocked():Error('Platform request unavailable'))}));
-      send({type:'send',id,call,group,text,options:{msgId:options.msgId,eventId:options.eventId,seq:options.seq,markdown:options.markdown}});
+      send({type:'send',id,call,group,text,options:{msgId:options.msgId,eventId:options.eventId,seq:options.seq,markdown:options.markdown,keyboard:options.keyboard}});
       try{return await abortable(result,signal);}finally{calls.delete(call);}
     }};
     void observer.scope({task_id:id},async()=>{

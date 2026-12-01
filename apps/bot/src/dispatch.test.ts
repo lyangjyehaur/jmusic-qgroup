@@ -32,7 +32,7 @@ function setupService(options:ConstructorParameters<typeof BotDispatchService>[2
   const root=mkdtempSync(join(tmpdir(),'bot-dispatch-service-')),path=join(root,'state.sqlite3'),db=openDatabase(path);fixture(db);
   const policy=defaultBotPolicy({enabled:false,dry_run:false,groups:[{id:'group',name:'',replies:true,broadcast:false}]});
   const setPolicy=(patch:Partial<typeof policy>)=>db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify({...policy,...patch}));setPolicy({});
-  const rows:LogFields[]=[],config=loadBotConfig({KANBAN_DB:path,KANBAN_BOT_DRY_RUN:'0',KANBAN_BOT_BASE_URL:'https://example.test',KANBAN_BOT_MARKDOWN:'1',KANBAN_BOT_ALLOWED_HOSTS:'example.test'});
+  const rows:LogFields[]=[],config=loadBotConfig({KANBAN_DB:path,KANBAN_BOT_DRY_RUN:'0',KANBAN_BOT_BASE_URL:'https://example.test',KANBAN_BOT_MARKDOWN:'1',KANBAN_BOT_KEYBOARD:'1',KANBAN_BOT_ALLOWED_HOSTS:'example.test'});
   const service=new BotDispatchService(config,{}, {observer:createBotObserver(row=>rows.push(row)),...options});
   cleanup.push(()=>{service.close();db.close();rmSync(root,{recursive:true,force:true});});
   const calls:{group:string;text:string;options:Parameters<QQBotAPI['replyGroup']>[2]}[]=[],api:Pick<QQBotAPI,'replyGroup'>={replyGroup:async(group,text,options)=>{calls.push({group,text,options});return ok;}};
@@ -133,6 +133,16 @@ describe('native dispatched replies and current policy',()=>{
     expect(s.calls.map(call=>[call.group,call.text,call.options?.msgId,call.options?.eventId])).toEqual([
       ['group','<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。',undefined,undefined],
     ]);
+    expect(s.calls[0]!.options?.markdown).toBe([
+      '## 👋 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','請先查看群規。','\u200b',
+      '在活动看板，你可以：','\u200b','- [查看活动并报名](https://example.test/activities)',
+      '- [发起活动](https://example.test/activities/new)','- [查看群友成分](https://example.test/people)',
+    ].join('\n'));
+    expect(s.calls[0]!.options?.keyboard).toEqual({content:{rows:[
+      {buttons:[{id:'1',render_data:{label:'查看活动',visited_label:'查看活动',style:1},action:{type:0,permission:{type:2},data:'https://example.test/activities'}}]},
+      {buttons:[{id:'2',render_data:{label:'发起活动',visited_label:'发起活动',style:1},action:{type:0,permission:{type:2},data:'https://example.test/activities/new'}}]},
+      {buttons:[{id:'3',render_data:{label:'群友成分',visited_label:'群友成分',style:1},action:{type:0,permission:{type:2},data:'https://example.test/people'}}]},
+    ]}});
     s.setPolicy({enabled:true,dry_run:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}]});await s.service.welcome({group:'group',member:'OTHER',timestamp:1785600001},s.api,lifetime());
     s.setPolicy({dry_run:false,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:false}]});
     await s.service.welcome({group:'group',member:'THIRD',timestamp:1785600002},s.api,lifetime());

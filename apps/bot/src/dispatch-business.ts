@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import { assertDatabaseUsable, observeBotGroup, readBotPolicy, recordBotIgnore, reserveBotSend, type DB } from '@qgroup/database';
-import { botContentProblem, botDryRun, botHasUnapprovedLink, botReplyAllowed, botWelcomeAllowed, type BotPolicyDefaults } from '@qgroup/domain';
+import { botContentProblem, botDryRun, botHasUnapprovedLink, botReplyAllowed, botWelcomeAllowed, renderBotWelcome, renderBotWelcomeKeyboard, type BotPolicyDefaults } from '@qgroup/domain';
 import type { QQBotAPI } from './api';
 import { AbbreviationSendBlocked } from './send-policy';
 import type { AbbreviationRequest } from './abbreviations';
@@ -71,8 +71,12 @@ export class BotDispatchService {
     if(botDryRun(policy,this.config.dryRun)){this.#observer.event('welcome_simulated',{group_ref:reference(group)});return;}
     try{const block=readBotAuthorizationBlock(this.config.logDirectory,group,this.config.group);if(block){this.#observer.event('welcome_skipped',{reason:'push_not_authorized',group_ref:reference(group)});return;}}
     catch(error){this.#observer.event('group_state_unavailable',{error_type:error instanceof Error?error.name:'UnknownError'});}
-    const text=(policy.welcome_mention?'<qqbot-at-user id="'+member+'" />\n':'')+policy.welcome_message;
+    const mention=policy.welcome_mention?'<qqbot-at-user id="'+member+'" />':'';
+    const text=(mention?mention+'\n':'')+policy.welcome_message;
     const problem=botContentProblem(text,this.config.allowedLinkHosts);if(problem){this.#observer.event('welcome_skipped',{reason:'invalid_content'});return;}
+    const rich=renderBotWelcome(policy.welcome_message,this.config.baseURL,mention);
+    const markdown=this.config.markdownReplies&&!botContentProblem(rich,this.config.allowedLinkHosts)?rich:undefined;
+    const keyboard=this.config.keyboard&&markdown?renderBotWelcomeKeyboard(this.config.baseURL):undefined;
     const reserved=this.#database(false,db=>{
       const latest=readBotPolicy(db,this.defaults).config;
       if(!botWelcomeAllowed(latest,group,this.config.group)||botDryRun(latest,this.config.dryRun))return 'policy';
@@ -80,7 +84,7 @@ export class BotDispatchService {
     });
     if(reserved){this.#observer.event('welcome_skipped',{reason:reserved==='policy'?'policy_changed':'send_window',group_ref:reference(group)});return;}
     try{
-      const result=await api.replyGroup(group,text,{seq:1,signal});
+      const result=await api.replyGroup(group,text,{seq:1,signal,markdown,keyboard});
       this.#observer.event(result.ok?'welcome_sent':'welcome_failed',{api_code:result.code,group_ref:reference(group)});
       if(result.kind==='authorization')recordBotAuthorizationRejection(this.config.logDirectory,group,result.code,new Date(),this.#observer);
     }catch(error){if(error instanceof AbbreviationSendBlocked)return;throw error;}

@@ -144,7 +144,7 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
         event=dict(t='GROUP_MEMBER_ADD',d={'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600000})
         asyncio.run(instance.handle_dispatch(None,event));asyncio.run(instance.handle_dispatch(None,event))
         instance.api.reply_group.assert_called_once_with(
-            'TEST','<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。')
+            'TEST','<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。', markdown=None, keyboard=None)
         with storage.connect(self.path) as db:
             self.assertEqual(db.execute("SELECT last_event FROM bot_groups WHERE group_id='TEST'").fetchone()[0],
                              'GROUP_MEMBER_ADD')
@@ -167,7 +167,30 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
             'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600002})
         asyncio.run(instance.handle_dispatch(None,event))
         event['d']['timestamp']+=1;asyncio.run(instance.handle_dispatch(None,event))
-        instance.api.reply_group.assert_called_once_with('TEST','歡迎加入。')
+        instance.api.reply_group.assert_called_once_with('TEST','歡迎加入。', markdown=None, keyboard=None)
+
+    def test_member_welcome_uses_official_markdown_card_when_enabled(self):
+        instance=self.bot();instance.config.markdown_replies=True;instance.config.keyboard=True
+        instance.config.allowed_link_hosts=('kanban.danndann.cn',)
+        self.save(enabled=True,dry_run=False,groups=[group('TEST',welcome=True)],
+                  welcome_message='欢迎加入本群。',welcome_mention=True)
+        event=dict(t='GROUP_MEMBER_ADD',d={
+            'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600003})
+        with mock.patch.dict(os.environ,{'KANBAN_BOT_BASE_URL':'https://kanban.danndann.cn'}):
+            asyncio.run(instance.handle_dispatch(None,event))
+        call=instance.api.reply_group.call_args
+        self.assertEqual(call.args,('TEST','<qqbot-at-user id="NEW_MEMBER" />\n欢迎加入本群。'))
+        self.assertEqual(call.kwargs['markdown'], '\n'.join([
+            '## 👋 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','\u200b',
+            '在活动看板，你可以：','\u200b',
+            '- [查看活动并报名](https://kanban.danndann.cn/activities)',
+            '- [发起活动](https://kanban.danndann.cn/activities/new)',
+            '- [查看群友成分](https://kanban.danndann.cn/people)']))
+        self.assertEqual(call.kwargs['keyboard'], {'content': {'rows': [
+            {'buttons': [{'id': '1', 'render_data': {'label': '查看活动', 'visited_label': '查看活动', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/activities'}}]},
+            {'buttons': [{'id': '2', 'render_data': {'label': '发起活动', 'visited_label': '发起活动', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/activities/new'}}]},
+            {'buttons': [{'id': '3', 'render_data': {'label': '群友成分', 'visited_label': '群友成分', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/people'}}]},
+        ]}})
 
     def test_switching_broadcast_target_invalidates_old_claims_without_replaying_announcements(self):
         self.save(groups=[group('A', broadcast=True)])

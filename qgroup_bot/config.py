@@ -40,6 +40,7 @@ class Config:
         # words and only system fragments emit Markdown. Outbound links are
         # guarded by allowed_link_hosts.
         self.markdown_replies = os.environ.get('KANBAN_BOT_MARKDOWN', '0') == '1'
+        self.keyboard = os.environ.get('KANBAN_BOT_KEYBOARD', '0') == '1'
         # 2026-08-10 changelog unified the OpenAPI host. The previously
         # verified host remains an explicit fallback until the new one is
         # confirmed from this deployment; see QQBotAPI.gateway().

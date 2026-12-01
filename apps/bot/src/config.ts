@@ -9,6 +9,7 @@ export interface BotConfig {
   sandbox: boolean;
   dryRun: boolean;
   markdownReplies: boolean;
+  keyboard: boolean;
   apiBase: string;
   legacyApiBase: string;
   allowedLinkHosts: string[];
@@ -78,6 +79,7 @@ export function loadBotConfig(
     sandbox,
     dryRun: (env.KANBAN_BOT_DRY_RUN ?? '1') !== '0',
     markdownReplies: env.KANBAN_BOT_MARKDOWN === '1',
+    keyboard: env.KANBAN_BOT_KEYBOARD === '1',
     apiBase:
       text('KANBAN_BOT_API_BASE').replace(/\/+$/, '') ||
       (sandbox ? 'https://sandbox.api.sgroup.qq.com' : 'https://api.bot.qq.com'),

@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from qgroup_core import bot_settings, bot_groups, storage
+from qgroup_core import bot_settings, bot_groups, bot_outbox, storage
 
 from .api import QQBotAPI
 from .config import Config
@@ -361,8 +361,9 @@ class Bot:
         if self.worker._read_authorization_block(group_id):
             obs.event('welcome_skipped', reason='push_not_authorized', group_ref=obs.reference(group_id))
             return
-        text = (('<qqbot-at-user id="%s" />\n' % member_id)
-                if policy['welcome_mention'] else '') + policy['welcome_message']
+        mention = ('<qqbot-at-user id="%s" />' % member_id
+                   if policy['welcome_mention'] else '')
+        text = ((mention + '\n') if mention else '') + policy['welcome_message']
         if (not text.strip() or len(text) > 4000
                 or any(ord(char) < 32 and char not in '\n\t' for char in text)
                 or md.has_unapproved_link(text, getattr(self.config, 'allowed_link_hosts', ()))):
@@ -379,7 +380,14 @@ class Bot:
         if postpone:
             obs.event('welcome_skipped', reason='send_window', group_ref=obs.reference(group_id))
             return
-        ok, code, _data = self.api.reply_group(group_id, text)
+        rich = md.render_welcome(policy['welcome_message'], bot_outbox.base_url(), mention)
+        markdown = (rich if getattr(self.config, 'markdown_replies', False)
+                    and not md.content_problem(
+                        rich, getattr(self.config, 'allowed_link_hosts', ())) else None)
+        keyboard = (md.render_welcome_keyboard(bot_outbox.base_url())
+                    if getattr(self.config, 'keyboard', False) and markdown else None)
+        ok, code, _data = self.api.reply_group(
+            group_id, text, markdown=markdown, keyboard=keyboard)
         obs.event('welcome_sent' if ok else 'welcome_failed', api_code=code,
                   group_ref=obs.reference(group_id))
         if not ok:
