@@ -8,6 +8,10 @@ type NewcomerState =
   | { kind: 'guest'; loginAvailable: boolean }
   | { kind: 'profile'; saved: boolean; dirty: boolean; selectedCount: number };
 
+export function hasSavedMusicSelections(profile: { selections: readonly unknown[] } | null | undefined) {
+  return (profile?.selections.length ?? 0) > 0;
+}
+
 export function NewcomerPage() {
   const session = useSession();
   const workspace = useMusicWorkspace();
@@ -21,7 +25,7 @@ export function NewcomerPage() {
   if (workspace.state !== 'ready') return <Notice>正在確認成分…</Notice>;
   return <NewcomerContent state={{
     kind: 'profile',
-    saved: !!workspace.selection.saved,
+    saved: hasSavedMusicSelections(workspace.selection.saved),
     dirty: workspace.selection.dirty,
     selectedCount: workspace.selection.selected.size,
   }} />;

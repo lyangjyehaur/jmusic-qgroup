@@ -2,13 +2,19 @@ import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { NewcomerContent } from './newcomer';
+import { hasSavedMusicSelections, NewcomerContent } from './newcomer';
 
 function render(state: Parameters<typeof NewcomerContent>[0]['state']) {
   return renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(NewcomerContent, { state })));
 }
 
 describe('newcomer onboarding', () => {
+  it('does not treat an initialized empty profile as saved selections', () => {
+    expect(hasSavedMusicSelections(null)).toBe(false);
+    expect(hasSavedMusicSelections({ selections: [] })).toBe(false);
+    expect(hasSavedMusicSelections({ selections: [{ entryId: 'sub-2', level: 3 }] })).toBe(true);
+  });
+
   it('returns guests to the welcome page after login', () => {
     const html = render({ kind: 'guest', loginAvailable: true });
     expect(html).toContain('登入並繼續');
