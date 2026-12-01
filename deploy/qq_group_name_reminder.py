@@ -197,13 +197,11 @@ def plan_name(events, base_name, now, zone='Asia/Shanghai', max_name_bytes=96):
         if end and end <= now:
             continue
         local_start = start.astimezone(local.tzinfo)
-        if lifecycle == 'ongoing' and start <= now:
+        if start <= now:
             ongoing.append((local_start, event))
             continue
         day = (local_start.date() - today).days
         if day == 0:
-            # A scheduled activity whose start has passed remains a time notice;
-            # only the authoritative lifecycle permits the "ongoing" label.
             today_events.append((local_start, event))
         elif day in future and start > now:
             future[day].append((local_start, event))

@@ -52,13 +52,12 @@ class Plans(unittest.TestCase):
         self.assertEqual(plan_name(events, '群', now).name, '后天有活动｜群')
         self.assertEqual(plan_name([event('2026-12-04T01:00:00+08:00', None)], '群', now).name, '群')
 
-    def test_midnight_uses_explicit_date_then_ongoing_and_restores(self):
+    def test_scheduled_activity_becomes_ongoing_at_planned_start_and_restores_at_end(self):
         e = event('2026-12-01T00:00:00+08:00', '2026-12-01T06:00:00+08:00')
         before = plan_name([e], '群', dt('2026-11-30T23:55:00+08:00'))
         self.assertEqual(before.name, '明00:00@华宇广场麦颂｜群')
         self.assertEqual(before.next_boundary, dt('2026-12-01T00:00:00+08:00'))
-        self.assertEqual(plan_name([e], '群', dt('2026-12-01T00:01:00+08:00')).name, '今00:00@华宇广场麦颂｜群')
-        e['lifecycle'] = 'ongoing'
+        self.assertEqual(plan_name([e], '群', dt('2026-12-01T00:00:00+08:00')).name, '进行中@华宇广场麦颂｜群')
         self.assertEqual(plan_name([e], '群', dt('2026-12-01T00:01:00+08:00')).name, '进行中@华宇广场麦颂｜群')
         self.assertEqual(plan_name([e], '群', dt('2026-12-01T06:00:00+08:00')).name, '群')
 
@@ -73,7 +72,7 @@ class Plans(unittest.TestCase):
         self.assertEqual(plan_name(cases, '群', dt('2026-12-01T10:00:00+08:00')).name, '群')
 
     def test_ongoing_with_unknown_end_requires_explicit_end(self):
-        e = event('2026-11-30T23:00:00+08:00', None, 'ongoing')
+        e = event('2026-11-30T23:00:00+08:00', None)
         self.assertEqual(plan_name([e], '群', dt('2026-12-01T01:00:00+08:00')).reason, 'ongoing')
         e['lifecycle'] = 'ended'
         self.assertEqual(plan_name([e], '群', dt('2026-12-01T01:00:00+08:00')).reason, 'none')
@@ -86,7 +85,7 @@ class Plans(unittest.TestCase):
 
     def test_multiple_ongoing_only_counts_ongoing_and_requires_common_location(self):
         now = dt('2026-12-01T11:00:00+08:00')
-        first = event('2026-12-01T09:00:00+08:00', '2026-12-01T12:00:00+08:00', 'ongoing', location='音乐派')
+        first = event('2026-12-01T09:00:00+08:00', '2026-12-01T12:00:00+08:00', location='音乐派')
         second = event('2026-12-01T10:00:00+08:00', '2026-12-01T13:00:00+08:00', 'ongoing', id='b' * 16, location='音乐派')
         later = event('2026-12-01T19:00:00+08:00', id='c' * 16)
         self.assertEqual(plan_name([first, second, later], '群', now).name, '2场进行中@音乐派｜群')
