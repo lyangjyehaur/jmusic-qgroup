@@ -1,3 +1,4 @@
+import { OnboardingDraft } from './onboarding-record';
 import { AnimeDraft, animeDraftRoute } from './anime-record';
 import { musicRoomDraftTarget,musicRoomLegacyKey,musicRoomLegacyMatches } from './music-room-record';
 import { MusicRecoveryRecord } from './music-recovery-record';
@@ -72,6 +73,7 @@ function validate(key: string, scope: string) {
     !!musicRoomDraftTarget(key, scope) ||
     new RegExp('^qgroup:rebuild:admin-(?:bot|catalog|appearance|shouts):v1:' + scope + ':[a-f0-9]{64}$').test(key) ||
     new RegExp('^qgroup:rebuild:admin-(?:user|privacy|music|music-pin):v1:' + scope + ':[a-f0-9]{64}:[^:]{1,128}$').test(key) ||
+    new RegExp('^qgroup:rebuild:music:welcome:v1:' + scope + ':[0-9]+$').test(key) ||
     key === prefix + 'music:v1:' + scope ||
     key === prefix + 'music:claim:v1:' + scope ||
     new RegExp('^qgroup:rebuild:music:(?:fields|contact):v1:' + scope + ':[0-9]+:[^:]{1,80}$').test(key) ||
@@ -95,6 +97,10 @@ export function deviceDraftEpoch() {
   });
 }
 function validateRaw(key: string, raw: string) {
+  if (key.startsWith('qgroup:rebuild:music:welcome:v1:')) {
+    const value = OnboardingDraft.parse(JSON.parse(raw));
+    if (String(value.musicEpoch) !== key.split(':').at(-1)) throw Error('原稿成分世代不符');
+  }
   if (key.startsWith('qgroup:rebuild:anime-draft:v1:')) AnimeDraft.parse(JSON.parse(raw));
   if(key.startsWith('qgroup:rebuild:privacy-consent:v1:'))parsePrivacyConsent(raw,key.slice('qgroup:rebuild:privacy-consent:v1:'.length));
   // PIN commands and reasons never enter the durable store, including legacy import or archives.

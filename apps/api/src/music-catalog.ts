@@ -147,7 +147,7 @@ export function myMusicEntries(db: DB, userId: string) {
     categories: entryCategories,
   });
 }
-function blankProfile(db: DB, user: { id: string; nickname: string }, stamp: string) {
+export function blankProfile(db: DB, user: { id: string; nickname: string }, stamp: string) {
   if (
     db
       .prepare(

@@ -39,7 +39,8 @@ test('default closure, administrator confirmation and independent registration r
     await page.setViewportSize({ width: 360, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: 'test-results/unified-registration-mobile.png', fullPage: true });
-    await page.getByRole('button', { name: '建立帳號', exact: true }).click(); await expect(page).toHaveURL(baseURL + task);
+    await page.getByRole('button', { name: '建立帳號', exact: true }).click(); await expect(page.getByRole('heading', { name: '成分設定', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '略過設定', exact: true }).click(); await expect(page).toHaveURL(baseURL + task);
     await setting(admin, false);
     await page.goto('/me/accounts'); await expect(page.getByRole('button', { name: '名稱註冊測試（目前帳號）', exact: true })).toBeDisabled();
     const viewer = await (await page.request.get('/api/v2/session')).json();

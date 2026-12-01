@@ -33,7 +33,7 @@ function NameForm({ viewer, returnTo }: { viewer: Viewer; returnTo: string }) {
     setBusy(true); setError('');
     try {
       const done = await authHttp(viewer).requestContract('POST /api/v2/auth/register-name', { body: parsed.data });
-      await changed(done.returnTo);
+      await changed(done.returnTo, false, undefined, true);
     } catch (failure) {
       const unknown = !(failure instanceof ApiError) || failure.status >= 500;
       setUncertain(unknown); setBusy(false);

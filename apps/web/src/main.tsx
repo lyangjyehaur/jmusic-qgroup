@@ -105,8 +105,8 @@ const MusicFieldsPage = lazyPage(() => import('./music-fields').then(module => (
 const AdminMusicDirectory = lazyPage(() => import('./admin-music').then(module => ({ default: module.AdminMusicDirectory })));
 const AdminMusicPage = lazyPage(() => import('./admin-music').then(module => ({ default: module.AdminMusicPage })));
 const GuidePage = lazyPage(() => import('./guide').then(module => ({ default: module.GuidePage })));
-const NewcomerPage = lazyPage(() => import('./newcomer').then(module => ({ default: module.NewcomerPage })));
 function Missing() { return <EmptyState title="這個入口不存在" action={<Link to="/activities">回到活動</Link>} />; }
+const WelcomePage = lazyPage(() => import('./onboarding').then(module => ({ default: module.WelcomePage })));
 const AnimePage = lazyPage(() => import('./anime').then(module => ({ default: module.AnimePage })));
 const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorElement: <main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的分頁草稿會保留。" action={<a href="/activities">回到活動</a>} /></main>, children: [
   { path: 'time-polls', element: <TimePollsPage /> }, { path: 'time-polls/new', element: <LegacyLocalGuard><NewTimePollPage /></LegacyLocalGuard> }, { path: 'time-polls/:id', element: <TimePollPage /> }, { path: 'time-polls/:id/manage', element: <TimePollPage manage /> },
@@ -153,7 +153,7 @@ const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorEleme
   { path: 'activities/:id/invitations/:token', element: <AcceptActivityInvitationPage /> },
 
   { element: <MusicWorkspace />, children: [
-    { path: 'welcome', element: <NewcomerPage /> }, { path: 'search', element: <SearchPage /> }, { path: 'music', element: <Music /> }, { path: 'music/trends', element: <MusicTrendPage /> }, { path: 'music/entries/:id', element: <MusicEntryPage /> }, { path: 'me/music', element: <MyMusic /> }, { path: 'me/music/share', element: <MusicSharePage /> },
+    { path: 'search', element: <SearchPage /> }, { path: 'music', element: <Music /> }, { path: 'music/trends', element: <MusicTrendPage /> }, { path: 'music/entries/:id', element: <MusicEntryPage /> }, { path: 'me/music', element: <MyMusic /> }, { path: 'me/music/share', element: <MusicSharePage /> },
     { path: 'people', element: <People /> }, { path: 'people/:id', element: <PersonMusic /> }, { path: 'people/:id/compare', element: <MusicComparisonPage /> },
   ] }, { path: 'me', element: <MyPage /> },
   { path: 'me/music/entries', element: <MyMusicEntriesPage /> }, { path: 'me/music/entries/new', element: <MusicEntryEditorPage command="create" /> },
@@ -165,6 +165,7 @@ const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorEleme
   { path: 'me/music/recover', element: <MusicRecovery /> },
   { path: 'me/music/details', element: <MusicFieldsPage /> },
   { path: 'admin/music', element: <AdminMusicDirectory /> }, { path: 'admin/music/:id/erase', element: <AdminMusicErasurePage /> }, { path: 'admin/music-reset', element: <AdminMusicErasurePage reset /> }, { path: 'admin/music/:id', element: <AdminMusicPage /> },
+  { path: 'welcome', element: <WelcomePage/> },
   { path: 'login', element: <Login /> }, { path: 'auth/confirm', element: <AuthConfirm /> }, { path: 'me/accounts', element: <Accounts /> }, { path: 'privacy', element: <Privacy /> }, { path: 'me/devices', element: <Devices /> }, { path: 'me/devices/accept', element: <AcceptDevice /> },
   { path: 'register', element: <Registration /> }, { path: 'admin/registration', element: <RegistrationAdmin /> },
   { path: 'me/profile', element: <AccountProfilePage /> },

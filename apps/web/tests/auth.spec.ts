@@ -35,6 +35,8 @@ test('guest completes explicit login, edits music, returns to the activity and r
   }
   await page.screenshot({ path: 'test-results/unified-auth-confirm-desktop.png', fullPage: true });
   await page.getByRole('button', { name: '確認登入', exact: true }).click();
+  await expect(page).toHaveURL(/\/welcome\?returnTo=/);
+  await page.getByRole('button', { name: '略過設定', exact: true }).click();
   await expect(page).toHaveURL(/\/me\/music\?from=%2Factivities%2Flisten/);
   await toggleMusicTerm(page, 'J-POP');
   await page.getByRole('button', { name: '保存我的成分', exact: true }).click();
@@ -63,12 +65,16 @@ test('cancel preserves guest identity and the exact invite task without creating
 });
 test('authorized account switching keeps private music data scoped to each account', async ({ page }) => {
   await authorize(page, 'switch-first'); await page.getByRole('button', { name: '確認登入', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '成分設定', exact: true })).toBeVisible();
+  await page.goto('/me/accounts');
   await expect(page.locator('.account-settings .binding-row').first().getByText('測試帳號 switch-first', { exact: true })).toBeVisible();
   await page.goto('/me/music'); await toggleMusicTerm(page, 'Aimer');
   await page.getByRole('button', { name: '保存我的成分', exact: true }).click(); await expect(page.getByText('已保存。', { exact: true })).toBeVisible();
   await authorize(page, 'switch-second');
   await expect(page.getByText('目前帳號「測試帳號 switch-first」的授權會保留', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: '確認登入', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '成分設定', exact: true })).toBeVisible();
+  await page.goto('/me/accounts');
   await expect(page.locator('.account-settings .binding-row').first().getByText('測試帳號 switch-second', { exact: true })).toBeVisible();
   await page.goto('/me/music'); await expectMusicTerm(page, 'Aimer', false);
   await page.goto('/me/accounts'); await page.getByRole('button', { name: '切換至 測試帳號 switch-first', exact: true }).click();

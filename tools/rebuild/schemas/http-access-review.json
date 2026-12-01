@@ -37,7 +37,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "22ec89563adcb32044f4fcff28087d2141e75f59a856fbf51986d98ad62e8856",
+    "apps/api/src/app.ts": "08409a6ad6889f080f214f82ab2998e05701387bc303a805016dcf55e4ed7991",
     "apps/api/src/appearance.ts": "71bac84125105e9c281b631212cb267cbac8c4950ae2804dd5f70d68ebddfa8c",
     "apps/api/src/auth.ts": "c9f5924e4d4a237b5466b184887bb17be571494bf3044e83f22a778547afb84a",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -60,17 +60,17 @@
     "apps/api/src/legacy-settlement-token.ts": "42b4bc80c469dd5c3cf1a3653ab9b261eeaead8ee9f88dfc4629edb86a8f53a6",
     "apps/api/src/legacy-time-poll-create.ts": "224747ffa752801bf434eb5aa060f15fcaf51632f774c9728ad85f9a0775f75d",
     "apps/api/src/legacy-time-poll.ts": "e867a2b2d1f18da5f333abf7d31224a518cfb2c9c7d9489eed165c648d8e29f4",
-    "apps/api/src/music-catalog.ts": "471e95b6ddce7ccf431076fd8a3373859ee548a09c14d91766a9f4293f6ffc75",
+    "apps/api/src/music-catalog.ts": "dbccf633bfe0e7277d7c0ba7bc9916292248a9d83a95407b5164e1c35ec5273b",
     "apps/api/src/music-circle-jobs.ts": "8af7a3e56c921a14fb7c255596b0a5eee3f03037ebaf3ae74365c824208cc9af",
     "apps/api/src/music-circle-task.ts": "d33f7a6d57e7439167db2f0fc1e5229a31d8051424159570c64003cfa828016b",
     "apps/api/src/music-circles.ts": "697135a514bc1868538f9b73d57a9c61db67c6f3e347bf8a55bd2a5a511fc051",
     "apps/api/src/music-claim.ts": "ac89e7905919dd170019d755f3afd27a6a25cc778746f40ea0e0d5382ac37979",
     "apps/api/src/music-compute-budget.ts": "bad2ab05eaff74baaad4b5ebcd929d98e9229dbec6eccbac6f3d797ceead2223",
-    "apps/api/src/music-contact.ts": "1ecda22b8cc94e78edabf3ce4106895ae3068fdc11931700e859538dce73df5b",
+    "apps/api/src/music-contact.ts": "26f35a259f5c212596ae168f6ce03e843aa20bfae0a5156e3cb591225c56d250",
     "apps/api/src/music-entry-locks.ts": "e966b1fc28e3891a53617669c32424d86ccb35a81791d6995ba2146ebb967854",
     "apps/api/src/music-entry-names.ts": "d8a2e4dbf49460539bcdfee720abf9880e3f1b73853bdce43eb5bd5ea4ad8a86",
     "apps/api/src/music-export.ts": "258a07403d013f957f13a9e82a164b47c7e08b7fae77b17524c0a4475762afd0",
-    "apps/api/src/music-fields.ts": "eedf76ec1b8dab19aa3f8b39e33c853f7e2a6f6bd5b4a2dd22ab6c014b35b759",
+    "apps/api/src/music-fields.ts": "7b4996a0a927f0b1ad9b47fba42a0feee1ca9f82128d1ae5b11da0376766e3c6",
     "apps/api/src/music-identity.ts": "bee3ee3711bcaf140f5a075d2c8df652cf13f40ad406debcb2ffbd579827d93e",
     "apps/api/src/music-match-data.ts": "7583a5b31acf409b066456f5accee301d7017512ddc40f754290dc6c89106b0f",
     "apps/api/src/music-matches.ts": "7baf65339a603ae47dfc4eaabd6beff00b48c49de82bbe68fa21067374fe3b67",
@@ -108,7 +108,7 @@
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
     "packages/contracts/src/http-paths.ts": "6d6d3c397889eb6a8a7f347b0055a6195432819686d97e7c6922b389f46cb9f1",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
-    "packages/contracts/src/index.ts": "fc90f702a2b79c0c2d49da15535ef10541c8de8ed824dbcd847deaa9f8ca19f3",
+    "packages/contracts/src/index.ts": "9bbafe6dc48c184b236fc709a86fcfb31eac71f1335cdd72083c6acb12bd5e63",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
@@ -135,7 +135,8 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "apps/api/src/onboarding.ts": "82eade147bda6aa7a03be097a103dfeb39dcbb0dacadca9dcb16ecd113387965"
   },
   "operations": [
     {
@@ -4520,6 +4521,42 @@
       ],
       "conditions": [
         "Activity access and the same selected/proposed-song visibility as the playlist are checked before resolving public track IDs. No caller-supplied URL or ID list is accepted."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/me/onboarding",
+      "file": "apps/api/src/onboarding.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Account-scoped progress uses existing audit storage. Writes require CSRF, exact idempotency keys, progress revision and music epoch; profile creation is explicit, blocked by active claims, and basic fields/contact update atomically using existing validation. No bot, activity, identity or outbox changes."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/music-catalog.ts",
+        "apps/api/src/music-fields.ts",
+        "apps/api/src/music-contact.ts",
+        "apps/api/src/repositories.ts",
+        "packages/contracts/src/index.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/me/onboarding",
+      "file": "apps/api/src/onboarding.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Account-scoped progress uses existing audit storage. Writes require CSRF, exact idempotency keys, progress revision and music epoch; profile creation is explicit, blocked by active claims, and basic fields/contact update atomically using existing validation. No bot, activity, identity or outbox changes."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/music-catalog.ts",
+        "apps/api/src/music-fields.ts",
+        "apps/api/src/music-contact.ts",
+        "apps/api/src/repositories.ts",
+        "packages/contracts/src/index.ts"
       ],
       "additionalHeaders": []
     }

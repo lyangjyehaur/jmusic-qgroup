@@ -1,3 +1,4 @@
+import { onboardingPath } from './onboarding-path';
 import { errorText, uiText, displayLocale } from './language';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -21,11 +22,11 @@ export function localReturn(value: string | null) { return value?.startsWith('/'
 export function useAccountChange() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  return async (returnTo: string, logout = false, message?: string) => {
+  return async (returnTo: string, logout = false, message?: string, welcome = false) => {
     announceAccountChange(logout);
     const next = await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
     queryClient.removeQueries({ queryKey: ['private'], predicate: query => query.queryKey[1] !== next.scope });
-    navigate(localReturn(returnTo), { replace: true, state: message ? { accountMessage: message } : null });
+    navigate(welcome && returnTo !== '/welcome' && !returnTo.startsWith('/welcome?') && !returnTo.startsWith('/me/music/recover') ? onboardingPath(returnTo) : localReturn(returnTo), { replace: true, state: message ? { accountMessage: message } : null });
   };
 }
 export function Login() {
@@ -74,7 +75,7 @@ export function AuthConfirm() {
     try {
       const done = await authHttp(viewer).requestContract('POST /api/v2/auth/qq/finish', { body: { confirm: true, attemptId: result.attemptId } });
       const message = result.mode === 'bind' && viewer.authenticated && viewer.qq.needsReauth ? done.qqUnionidBound ? uiText('QQ 資料已更新；bot 個人功能仍依實際開放狀態。') : uiText('尚未取得 UnionID；原帳號已保留，可在帳號頁重新授權。') : undefined;
-      await changed(done.returnTo, false, message);
+      await changed(done.returnTo, false, message, result.mode === 'login' && done.newAccount);
     } catch (failure) {
       const unknown = !(failure instanceof ApiError) || failure.status >= 500;
       setUncertain(unknown);

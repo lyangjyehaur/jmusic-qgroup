@@ -1,5 +1,6 @@
 import { uiText } from './language';
 import { z } from 'zod';
+import { OnboardingDraft } from './onboarding-record';
 import { MusicRecoveryRecord } from './music-recovery-record';
 import { musicShoutDraftTarget,parseMusicShoutDraft } from './music-shout-record';
 import { activityAccessDraftRoute, PendingActivityAccess } from './activity-access-record';
@@ -22,6 +23,13 @@ export function pendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>
     if(key===root+'music:claim:v1:'+scope){
       try{const pending=MusicRecoveryRecord.nullable().parse(JSON.parse(storage.getItem(key)??'null'));if(pending)rows.push({id:key,label:uiText("找回成分"),to:'/me/music/recover',damaged:false});}
       catch{rows.push({id:key,label:uiText("找回成分"),to:'/me/music/recover',damaged:true});}
+      continue;
+    }
+    if (new RegExp('^qgroup:rebuild:music:welcome:v1:' + scope + ':[0-9]+$').test(key)) {
+      try {
+        const draft = OnboardingDraft.parse(JSON.parse(storage.getItem(key) ?? 'null'));
+        if (draft.pending) rows.push({ id: key, label: uiText('成分引導'), to: '/welcome', damaged: false, requestKey: draft.pending.key });
+      } catch { rows.push({ id: key, label: uiText('成分引導'), to: '/welcome', damaged: true }); }
       continue;
     }
     const shout=musicShoutDraftTarget(key,scope);

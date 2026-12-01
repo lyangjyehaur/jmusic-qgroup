@@ -1,3 +1,4 @@
+import { registerOnboarding } from './onboarding';
 import { registerAnimePosters } from './anime-poster';
 import { registerAnime } from './anime';
 import type { AnimeProvider } from './anime-provider';
@@ -206,7 +207,8 @@ export function createApp(options: AppOptions) {
     registerMusicCircles(app, db, security, musicComputeBudget, musicQQClient);
     registerMusicShouts(app, db, security, admin, now, musicQQClient);
     registerMusicTrend(app, db, security, now, musicQQClient);
-    registerMusicFields(app, db, security, now);
+    registerOnboarding(app, db, security, now);
+  registerMusicFields(app, db, security, now);
     registerActivityRoster(app, db, security, musicQQClient);
     registerActivityAccess(app, db, security, now);
     registerActivityDrafts(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});

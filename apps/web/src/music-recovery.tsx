@@ -1,7 +1,10 @@
+import { onboardingDraftKey } from './onboarding-record';
+import { openDraft } from './draft-store';
+import { onboardingPath } from './onboarding-path';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useEffect,useRef,useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Checkbox } from './kimi-ui';
@@ -17,9 +20,26 @@ import { useDurableValue } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 export function MusicRecovery() {
   const session = useSession();
-  return <><PageIntro title="找回成分" /><Link className="back" to="/me/music">回到我的成分</Link>{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : <Recovery key={session.data.scope} viewer={session.data} />}</>;
+  const [params] = useSearchParams(), navigate = useNavigate();
+  const from = params.get('from');
+  const [storedWelcome, setStoredWelcome] = useState<string | null>(null);
+  const viewer = session.data?.authenticated ? session.data : null;
+  useEffect(() => {
+    let active = true; setStoredWelcome(null);
+    if (viewer) void openDraft(onboardingDraftKey(viewer.scope, viewer.musicEpoch), viewer.scope).then(record => {
+      if (!record.raw) return;
+      const parsed = z.object({ returnTo: z.string(), viewStep: z.literal('identity') }).safeParse(JSON.parse(record.raw));
+      if (active && parsed.success) setStoredWelcome(onboardingPath(parsed.data.returnTo));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [viewer?.scope, viewer?.musicEpoch]);
+  useEffect(() => {
+    if (!from && storedWelcome) navigate('/me/music/recover?' + new URLSearchParams({ from: storedWelcome }), { replace: true });
+  }, [from, storedWelcome, navigate]);
+  const welcome = from?.startsWith('/welcome?') ? from : storedWelcome;
+  return <><PageIntro title="找回成分" /><Link className="back" to={welcome ?? '/me/music'}>{welcome ? '返回成分引導' : '回到我的成分'}</Link>{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : <Recovery key={session.data.scope} viewer={session.data} welcome={welcome} />}</>;
 }
-function Recovery({ viewer }: { viewer: Viewer }) {
+function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null }) {
   const client = useQueryClient(); const key = 'qgroup:rebuild:music:claim:v1:' + viewer.scope;
   const [legacyInvalid]=useState<string|null>(()=>{try{const raw=sessionStorage.getItem(key);return raw!==null&&!Draft.nullable().safeParse(JSON.parse(raw)).success?raw:null;}catch{try{return sessionStorage.getItem(key);}catch{return null;}}});
   const record=useDurableValue<z.infer<typeof Draft>|null>({key,scope:viewer.scope,seed:()=>null,parse:raw=>Draft.nullable().parse(JSON.parse(raw)),dirty:value=>!!value,pending:value=>!!value});
@@ -78,7 +98,7 @@ function Recovery({ viewer }: { viewer: Viewer }) {
     try{
       if(pending)check(status,pending);
       if(!await persist(operation)||!active.current)return;setPending(operation);
-      const result=await authHttp(viewer).requestContract('POST /api/v2/auth/qq/start',{body:{mode:viewer.authenticated?'bind':'login',confirm:true,musicClaimId:operation.requestId,returnTo:'/me/music/recover',acceptPrivacy:privacy,privacyVersion:viewer.privacyVersion},signal:cancel.current.signal});
+      const result=await authHttp(viewer).requestContract('POST /api/v2/auth/qq/start',{body:{mode:viewer.authenticated?'bind':'login',confirm:true,musicClaimId:operation.requestId,returnTo:welcome ? '/me/music/recover?' + new URLSearchParams({from:welcome}) : '/me/music/recover',acceptPrivacy:privacy,privacyVersion:viewer.privacyVersion},signal:cancel.current.signal});
       if(active.current)window.location.assign(result.authorizeUrl);
     }catch(error){if(active.current){failed(error);setMessage(error instanceof Error?errorText(error):uiText("無法開始 QQ 授權"), 'error');}}finally{if(active.current)setBusy(false);}
   }
@@ -105,7 +125,7 @@ function Recovery({ viewer }: { viewer: Viewer }) {
       <div className="form-actions"><Button type="submit" loading={busy} disabled={busy || !consent || uncertain || !!readError || !!pending?.action || !/^[0-9]{4,12}$/.test(legacyQQ.trim()) || !/^[0-9]{4,6}$/.test(pin.trim())}>驗證原口令</Button></div>
     </form> : status && <>
       <Heading level={2}>{status.name || '原成分'}</Heading><Text>QQ：{status.legacyQQ}</Text>
-      {status.status === 'completed' ? <><Notice>已關聯原成分。</Notice><Link to="/me/music">編輯原成分</Link></> : status.status === 'unavailable' ? <Notice>找回已過期、成分已變更或已有關聯。取消後可重新找回；如有衝突請聯絡管理員。</Notice> : <>
+      {status.status === 'completed' ? <><Notice>已關聯原成分。</Notice><Link to={welcome ?? '/me/music'}>{welcome ? '繼續成分引導' : '編輯原成分'}</Link></> : status.status === 'unavailable' ? <Notice>找回已過期、成分已變更或已有關聯。取消後可重新找回；如有衝突請聯絡管理員。</Notice> : <>
         <Text>有效至 {new Date(status.expiresAt).toLocaleString(displayLocale())}。</Text>
         {status.status === 'pending' ? <>
           <Text>{viewer.authenticated ? `${uiText("接著授權目前帳號「")}${viewer.nickname}${uiText("」的 QQ，不切換或合併帳號。")}` : '接著授權 QQ，確認登入帳號後再核對成分關聯。'}</Text>
@@ -120,7 +140,7 @@ function Recovery({ viewer }: { viewer: Viewer }) {
       {status.status !== 'completed' && !pending?.action && <Button variant="secondary" disabled={busy || uncertain || !!readError || !!pending?.action} onClick={() => void act('cancel')}>取消找回</Button>}
     </>}
     {pending?.action&&!uncertain&&status?.status!=='none'&&<Button disabled={busy||blocked} onClick={()=>void act(pending.action!)}>確認原{pending.action==='finish'?'關聯':'取消'}操作結果</Button>}
-    <Button variant="secondary" disabled={busy} onClick={() => void refresh()}>核對找回狀態</Button>
+    <Button variant="secondary" disabled={busy} onClick={() => void refresh()}>核對找回狀態</Button><Link to="/contact">忘記口令或關聯有誤，聯絡管理員</Link>
 
   </Surface>}</>;
 }

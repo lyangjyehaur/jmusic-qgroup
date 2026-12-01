@@ -34,14 +34,8 @@ function normalize(input: z.infer<typeof SaveMusicFields>, before: Fields): Stor
   if (input.gender !== before.gender && (Array.from(gender).length > 12 || /[\x00-\x1f\x7f<>]/.test(gender))) throw withApiError(new DomainError('MUSIC_GENDER_INVALID', '自訂性別最多 12 字，不可包含控制字元或尖括號'));
   return { name, note, noteAt: before.noteAt, gender, genderPublic: input.gender === before.gender && input.genderPublic === before.genderPublic ? before.genderPublic : !!gender && input.genderPublic };
 }
-export function registerMusicFields(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
-  app.get('/api/v2/me/music/fields', async request => mine(db, security.scopedMember(request).id));
-  app.put('/api/v2/me/music/fields', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => db.transaction(() => {
-    const member = security.memberWrite(request); const input = SaveMusicFields.parse(request.body); const key = z.string().uuid().parse(request.headers['idempotency-key']);
-    const signature = hash('v2:PUT:/api/v2/me/music/fields:' + JSON.stringify(input));
-    const previous = db.prepare('SELECT signature,response_json,response_status FROM request_results WHERE user_id=? AND request_key=?').get(member.id, key) as { signature: string; response_json: string; response_status: number } | undefined;
-    if (previous) { if (previous.signature !== signature) throw withApiError(new DomainError('REQUEST_CONFLICT', '這個操作編號已用於另一份內容', 409)); reply.code(previous.response_status); return JSON.parse(previous.response_json) as Fields; }
-    const before = mine(db, member.id); const epoch = (db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(member.id) as { epoch: number } | undefined)?.epoch ?? 0;
+export function saveMusicFields(db: DB, userId: string, input: z.infer<typeof SaveMusicFields>, now: () => Date): Fields {
+    const before = mine(db, userId); const epoch = (db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(userId) as { epoch: number } | undefined)?.epoch ?? 0;
     if (input.profileId !== before.profileId || input.musicEpoch !== epoch) throw withApiError(new DomainError('PROFILE_ERASED', '成分已刪除、重建或移交，請重新開啟目前成分', 409));
     if (input.revision !== before.revision) throw withApiError(new DomainError('MUSIC_FIELDS_CHANGED', '成分資料已變更；輸入仍保留，請核對目前資料後再保存', 409));
     const next = normalize(input, before);
@@ -56,11 +50,21 @@ export function registerMusicFields(app: FastifyInstance, db: DB, security: Secu
         .run(before.profileId, next.name, next.note, next.noteAt, next.gender, Number(next.genderPublic), before.revision + 1, stamp);
       db.prepare('UPDATE music_profiles SET revision=revision+1,updated_at=? WHERE id=?').run(stamp, before.profileId);
       db.prepare('INSERT INTO music_field_history(profile_id,revision,actor_id,before_json,after_json,created_at) VALUES(?,?,?,?,?,?)')
-        .run(before.profileId, before.revision + 1, member.id, JSON.stringify(before), JSON.stringify({ profileId: before.profileId, ...next, revision: before.revision + 1 }), stamp);
+        .run(before.profileId, before.revision + 1, userId, JSON.stringify(before), JSON.stringify({ profileId: before.profileId, ...next, revision: before.revision + 1 }), stamp);
     }
-    const result = mine(db, member.id);
+    return mine(db, userId);
+}
+export function registerMusicFields(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
+  app.get('/api/v2/me/music/fields', async request => mine(db, security.scopedMember(request).id));
+  app.put('/api/v2/me/music/fields', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => db.transaction(() => {
+    const member = security.memberWrite(request); const input = SaveMusicFields.parse(request.body); const key = z.string().uuid().parse(request.headers['idempotency-key']);
+    const signature = hash('v2:PUT:/api/v2/me/music/fields:' + JSON.stringify(input));
+    const previous = db.prepare('SELECT signature,response_json,response_status FROM request_results WHERE user_id=? AND request_key=?').get(member.id, key) as { signature: string; response_json: string; response_status: number } | undefined;
+    if (previous) { if (previous.signature !== signature) throw withApiError(new DomainError('REQUEST_CONFLICT', '這個操作編號已用於另一份內容', 409)); reply.code(previous.response_status); return JSON.parse(previous.response_json) as Fields; }
+    const stamp = now().toISOString();
+    const result = saveMusicFields(db, member.id, input, now);
     db.prepare('INSERT INTO request_results VALUES(?,?,?,?,200,?)').run(member.id, key, signature, JSON.stringify(result), stamp);
-    db.prepare('INSERT INTO music_profile_receipts VALUES(?,?,?)').run(member.id, key, before.profileId);
+    db.prepare('INSERT INTO music_profile_receipts VALUES(?,?,?)').run(member.id, key, result.profileId);
     return result;
   }).immediate());
 }

@@ -20,7 +20,7 @@ function displayTime(value: string) {
   return Number.isFinite(date.getTime()) ? date.toLocaleString(displayLocale(), { hour12: false }) : uiText('時間未記錄');
 }
 const actionLabels: Record<string, string> = {
-  qq_login: uiText("QQ 登入"), qq_bound: uiText("綁定 QQ"), name_registered: uiText("建立帳號"), nickname_changed: uiText("修改站內稱呼"), account_switched: uiText("切換帳號"), music_claimed: uiText("找回原成分"),
+  music_onboarding: uiText("成分設定進度"), qq_login: uiText("QQ 登入"), qq_bound: uiText("綁定 QQ"), name_registered: uiText("建立帳號"), nickname_changed: uiText("修改站內稱呼"), account_switched: uiText("切換帳號"), music_claimed: uiText("找回原成分"),
   device_link_issued: uiText("產生裝置連結"), device_link_accepted: uiText("接受裝置授權"), device_revoked: uiText("撤銷裝置授權"), device_links_revoked: uiText("撤銷未使用連結"),
 };
 export function Devices() {
