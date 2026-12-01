@@ -1,6 +1,6 @@
 # 官方 bot 新人歡迎消息發布
 
-本次發布範圍為 `both`：網站後台新增每群歡迎開關、歡迎文字與是否提及新人，正式 TypeScript bot 及保留的 Python bot 新增官方 `GROUP_MEMBER_ADD` 事件處理。server2 於 2026-12-01 12:09（Asia/Taipei）完成 web、前端與 bot 切換，schema 18 沒有遷移。
+本次發布範圍為 `both`：網站後台新增每群歡迎開關、歡迎文字與是否提及新人，正式 TypeScript bot 及保留的 Python bot 新增官方 `GROUP_MEMBER_ADD` 事件處理。server2 於 2026-12-01 12:09（Asia/Taipei）完成 web、前端與 bot 切換，12:20 啟用正式群歡迎設定；schema 18 沒有遷移。
 
 ## 行為與相容性
 
@@ -8,6 +8,7 @@
 - 歡迎文字由管理後台設定，可選擇以官方 mention markup 提及新人。事件在記憶體中保留一小時去重；成員 OpenID 不寫入業務資料庫或診斷日誌。
 - 模擬模式只記錄模擬結果，不向 QQ 發送。授權拒絕沿用既有群組封鎖紀錄；設定變更在實際發送前再次檢查。
 - schema、outbox 格式、既有通知、指令、按鈕回呼、限流、勿擾、群設定及網站深連結保持相容。新版 web 與 bot 成套發布，沒有啟動第二個投遞者。
+- 正式設定 revision 7 只對兩個已配置群中的唯一廣播群開啟歡迎；另一群保持關閉。文字為「歡迎加入本群。」，並提及新成員；bot 已回報載入 revision 7。
 
 ## 來源與產物
 
@@ -37,11 +38,12 @@
 
 - 公開 `/api/v2/version`、`/frontend-version.json` 均回報核准 SHA，前端 build ID 正確；web 與 bot healthy、restart count 0。
 - 新 bot 啟動後取得 gateway READY、7 次 heartbeat ACK、53 次通知 poll，沒有 error／fatal 日誌。獨立 owner SQLite 排他鎖有效，只有一個正式 bot 容器運行。
-- schema 18 不變，SQLite 完整性 `ok`、外鍵錯誤 0。bot 設定保持 revision 6 與原摘要；outbox 為 pending 11、sent 186、skipped 12，沒有 `sending` 工作，未修改或重播既有工作。
+- schema 18 不變，SQLite 完整性 `ok`、外鍵錯誤 0。bot 設定先在切換期間保持 revision 6，之後經正式管理 API 保存 revision 7，只變更歡迎文字、mention 與正式廣播群的歡迎開關；outbox 保持 pending 11、sent 186、skipped 12，沒有 `sending` 工作，未修改或重播既有工作。
 - 發布前備份為 `/var/backups/qgroup-unified/kanban-20261201-040710-796078.complete.json`，marker SHA-256 `fae538dfc19bde7bed4523328caf9b5dc7d0cbf6233088676b93ca088d5a8a80`；發布後為 `/var/backups/qgroup-unified/kanban-20261201-041105-210206.complete.json`，marker SHA-256 `936e978d694b43ff8f769a2397368f1032727f70e3b756f92030bec49af4be00`。兩份刪除權威與 checkpoint 摘要一致，備份 timer active。
+- 正式歡迎設定套用後再完成 `/var/backups/qgroup-unified/kanban-20261201-042119-180702.complete.json`，marker SHA-256 `5032323fb1ef81eaddb0d941cca84f79a451f406975d8408e0fdca4b527ad1c5`；刪除權威與 checkpoint 摘要仍與切換前一致。
 - 實際版本組合、前後服務、前端、備份、回退目標及驗證結果已寫入 `/opt/qgroup/release-manifest.json`；私人產物保留於 `/opt/qgroup-releases/bot-welcome-20261201-5bd8211`。
 
-功能已在線等待官方新人事件。尚未發生可供本輪驗收的真人入群，因此不宣稱真實 QQ 歡迎消息已投遞成功。
+功能與正式群設定均已在線等待官方新人事件。尚未發生可供本輪驗收的真人入群，因此不宣稱真實 QQ 歡迎消息已投遞成功。
 
 ## 回退
 
