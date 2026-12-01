@@ -1,6 +1,6 @@
 # 成分歡迎引導
 
-狀態：本機實作與驗收，未推送、未正式部署。分支 `codex/welcome-onboarding` 從 `origin/main` 的 `f82d82f` 建立；原工作目錄既有的番劇修改保留於原分支。
+狀態：功能及部署前驗證完成，待整合與正式發布。分支 `codex/welcome-onboarding` 從 `origin/main` 的 `f82d82f` 建立；原工作目錄既有的番劇修改保留於原分支。
 
 發布範圍：`web`，包含 `frontend` 與 `api`。新增 HTTP 契約與引導 API，使用既有成分、番劇及 `account_audit` 資料；schema 仍為 18，沒有遷移、outbox 或投遞語意變更。手冊及簡繁產物依現有工具重新生成。
 
@@ -29,14 +29,16 @@ QQ 授權會固定返回成分找回入口，因此從引導進入找回時先�
 
 - `npm run build:rebuild`：HTTP 契約與邊界審核、型別、介面語言、analytics、前後端產物通過。
 - API／前端單元測試：11 檔、97 項通過。涵蓋選填空值、原子回滾、精確重試、旧資料保留、跳過與提醒、帳號隔離、scope／CSRF／版本／世代、找回及資料刪除。
-- 瀏覽器回歸：43 項相關回歸及 1 項從引導登入的補充測試通過。引導、QQ 登入、名稱註冊、原稿找回、使用說明通過；含手機版、自建與未送出名稱續填、番劇狀態／喜歡程度、預設不分享、query／hash 保留、舊成分完整找回、收件匣及刪除隔離。
+- 瀏覽器回歸：44 項相關回歸同一批次全部通過。引導、QQ 登入、名稱註冊、原稿找回、使用說明通過；含手機版、自建與未送出名稱續填、番劇狀態／喜歡程度、預設不分享、query／hash 保留、舊成分完整找回、收件匣及刪除隔離。
 - `python3 deploy/build_guide.py` 及 `npm run build:locales` 已執行，保留相應生成產物。
 
-正式資料副本於 **2026-12-01 20:29（Asia/Taipei）** 唯讀擷取，範圍為 **68 個帳號、26 場活動、148 筆報名**，亦包含音樂及番劇資料。manifest／逐檔摘要及刪除紀錄已核對；憑證替換、待送清空、群通知停用。寫入驗收使用另一份隔離副本，新測試身份只在本機存在。新帳號、已填成分、未填成分及 76 部既有番劇的載入驗收通過；手機 360px 無橫向溢位，另檢查桌面版。證據與圖片只存私人忽略目錄。
+正式資料副本於 **2026-12-02 00:13（Asia/Taipei）** 唯讀擷取，範圍為 **68 個帳號、26 場活動、148 筆報名、76 部番劇**。manifest／逐檔摘要與刪除紀錄已核對；憑證替換、待送清空、群通知停用。寫入驗收使用另一份隔離副本，測試身份只在本機存在。新帳號、已填與未填成分、番劇預設不分享、query／hash 返回及手機 360px 版面通過；證據與圖片只存私人忽略目錄。
 
-驗證當時的正式 API／Python bot 均使用來源 `86b705445e98059e579137a26220e1ebb58a287d`，映像 ID `sha256:b5396714d56e4fb7ff7efc262e58ba90875a2bac19477fbf0bb6c56eff338514`。bot 活動視圖相關 Python 原始碼與該提交相同。以正式副本在本次操作前後核對活動、名冊與計數，摘要均為 `19630a0b2558a8d5897bdd04de4589cebc131192799b133bf6b09b8aad61ea56`，待送工作維持為空。沒有真實 QQ 投遞。
+正式 API／TypeScript bot 實際來源均為 `86b705445e98059e579137a26220e1ebb58a287d`，映像 ID `sha256:b5396714d56e4fb7ff7efc262e58ba90875a2bac19477fbf0bb6c56eff338514`。直接匯出正式 bot 的編譯程式，以其全部 25 種公開命令對同一隔離副本產生 675 組查詢；引導操作前後摘要均為 `418ee940069c658161e76b976395705c224d3e0f5c7b36986c0743284f0338ea`，待送工作維持為空。舊版紀錄誤把同一正式映像當作 Python bot，本次已按容器啟動命令與實際程式更正。
 
-既有 Python bot 回歸中 **198／199 項通過**。`test_preview_all_kinds_is_read_only_and_preserves_custom_text` 因 `qgroup_core/bot_settings.py::preview` 的示例活動缺少 `duration_hours` 失敗；該檔案與正式 bot 提交相同，屬既有失敗，未計為通過。此紀錄不代表整套 bot 正式切換驗收核准；正式發布前仍須處理該失敗與政策要求的版本組合核對。
+TypeScript bot／政策／引導測試 164／165 項初次通過，唯一縮寫完整交付測試超過預設 5 秒；同檔以 30 秒上限重跑 12／12 通過，未修改斷言。API／通知生產端另 122 項通過。實際匯出的正式 bot 編譯程式搭配新版資料庫完成原生 smoke，涵蓋公開查詢、回呼、ACK／Resume、排他 ownership、未確認／模擬投遞、縮寫交付及 SIGTERM；只連本機模擬平台。
+
+保留 Python bot 回歸 **199／199 項通過**；修正設定預覽示例活動缺少 `duration_hours`，不改動正式 TypeScript bot。新版新增的契約與錯誤文案不改變 bot 既有依賴的資料庫、設定、投遞及網站入口。
 
 ## 本機資料驗收工具
 
@@ -44,7 +46,7 @@ QQ 授權會固定返回成分找回入口，因此從引導進入找回時先�
 
 ```sh
 npx tsx tools/rebuild/preview-onboarding.ts artifacts/private/<snapshot> 5098
-npx tsx tools/rebuild/verify-onboarding-preview.ts artifacts/private/<working-directory> 5098 <running-bot-full-commit>
+npx tsx tools/rebuild/verify-onboarding-preview.ts artifacts/private/<working-directory> 5098 <running-bot-full-commit> <private-exported-bot-directory>
 ```
 
-預覽只监听 `127.0.0.1`，manifest 檢查後另複製到私人暫存目錄。只開放引導、成分選擇／自建及個人番劇寫入，其餘写入拒絕；驗證工具檢查指定 bot 提交的視圖程式碼，輸出私人證據。停止預覽會移除暫存副本，需保留的證據先另存私人目錄。
+預覽只监听 `127.0.0.1`，manifest 檢查後另複製到私人暫存目錄。只開放引導、成分選擇／自建及個人番劇寫入，其餘写入拒絕；驗證工具核對指定 bot 提交與實際匯出程式的私人 provenance／逐檔摘要，執行其 TypeScript 公開查詢並輸出私人證據。停止預覽會移除暫存副本，需保留的證據先另存私人目錄。

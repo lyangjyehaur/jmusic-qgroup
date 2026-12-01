@@ -206,7 +206,7 @@ def preview(db, data):
     from . import bot_outbox
     start = (datetime.now(ZoneInfo('Asia/Taipei')) + timedelta(days=7)).replace(hour=18, minute=0, second=0, microsecond=0)
     sample = dict(id='preview', title='周末聚餐', visibility='public', bot_enabled=1,
-                  lifecycle='scheduled', status='open', timezone='Asia/Taipei',
+                  lifecycle='scheduled', status='open', timezone='Asia/Taipei', duration_hours=2,
                   starts_at=start.isoformat(), deadline=(start-timedelta(days=1)).isoformat(),
                   location='示例餐厅', fee_policy='按实际消费 AA', description='示例活动说明',
                   minimum_participants=4, conditions_version=2, change_summary='集合时间调整',

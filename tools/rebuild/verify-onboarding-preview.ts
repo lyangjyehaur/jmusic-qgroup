@@ -1,28 +1,35 @@
 import { chromium, expect } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
+import Database from 'better-sqlite3';
 process.umask(0o077);
-const [folder, port = '5098', botCommit, ...extra] = process.argv.slice(2);
-if (!folder || !botCommit || !/^[a-f0-9]{40}$/.test(botCommit) || extra.length || !/^[0-9]{4,5}$/.test(port) || Number(port) > 65535) throw Error('Usage: tsx tools/rebuild/verify-onboarding-preview.ts <private-working-directory> <port> <running-bot-commit>');
+const [folder, port = '5098', botCommit, botFolder, ...extra] = process.argv.slice(2);
+if (!folder || !botFolder || !botCommit || !/^[a-f0-9]{40}$/.test(botCommit) || extra.length || !/^[0-9]{4,5}$/.test(port) || Number(port) > 65535) throw Error('Usage: tsx tools/rebuild/verify-onboarding-preview.ts <private-working-directory> <port> <running-bot-commit> <private-exported-bot-directory>');
 const origin = 'http://127.0.0.1:' + port, root = resolve(folder), database = join(root, 'state.sqlite3');
 const log = JSON.parse(readFileSync(join(root, 'preview-run.json'), 'utf8'));
 if (!log.onboardingOnly) throw Error('Onboarding preview marker required');
-for (const file of ['qgroup_core/bot_views.py', 'qgroup_core/bot_markdown.py', 'qgroup_core/common.py']) {
-  if (!execFileSync('git', ['show', botCommit + ':' + file]).equals(readFileSync(file))) throw Error('Local bot view source differs from the specified running bot commit');
-}
 if (!root.startsWith(resolve('artifacts/private') + '/')) throw Error('Private isolated preview required');
-const checkpoint = () => execFileSync('python3', ['-c', `
-import hashlib,json,sqlite3,sys
-from pathlib import Path
-from qgroup_core import bot_views
-bot_views.now=lambda:'2026-12-01T12:29:26+00:00'
-with sqlite3.connect(Path(sys.argv[1]).as_uri()+'?mode=ro',uri=True) as db:
- db.row_factory=sqlite3.Row
- events=[dict(shareable=bot_views.shareable(e),counts=bot_views.counts(db,e['id']),roster=bot_views.roster_lines(db,e)) for e in db.execute('select * from events order by id')]
- assert db.execute('select count(*) from bot_outbox').fetchone()[0]==0
- print(hashlib.sha256(json.dumps(events,ensure_ascii=False,sort_keys=True).encode()).hexdigest())
-`, database], { encoding: 'utf8' }).trim();
+const botRoot = resolve(botFolder);
+if (!botRoot.startsWith(resolve('artifacts/private') + '/')) throw Error('Private exported bot required');
+const botExport = JSON.parse(readFileSync(join(botRoot, 'bot-export.json'), 'utf8'));
+if (botExport.commit !== botCommit || !botExport.exportedFromRunningContainer || !/^sha256:[a-f0-9]{64}$/.test(botExport.imageId)) throw Error('Running bot provenance required');
+for (const file of botExport.files) {
+ const path = resolve(botRoot, file.path);
+ if (!path.startsWith(botRoot + '/') || createHash('sha256').update(readFileSync(path)).digest('hex') !== file.sha256) throw Error('Exported bot bundle differs');
+}
+const bot = await import(pathToFileURL(join(botRoot, 'bot/public.mjs')).href) as typeof import('../../apps/bot/src/public');
+const checkpoint = () => {
+ const db = new Database(database, { readonly: true, fileMustExist: true });
+ try {
+  if ((db.prepare('SELECT count(*) n FROM bot_outbox').get() as { n: number }).n !== 0) throw Error('Isolated preview contains delivery work');
+  const events = db.prepare('SELECT id FROM events ORDER BY id').all() as { id: string }[];
+  const commands = [...new Set(Object.values(bot.BOT_ALIASES))].filter(command => command !== '缩写');
+  const replies = commands.flatMap(command => ['', ...events.map(event => event.id)].map(argument => bot.answerPublicBotCommand(db, command, argument, { baseURL: origin, now: new Date(log.capturedAt) })));
+  return { digest: createHash('sha256').update(JSON.stringify(replies)).digest('hex'), replies: replies.length };
+ } finally { db.close(); }
+};
 const before = checkpoint();
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const result: Record<string, unknown> = { capturedAt: log.capturedAt, counts: log.counts, verifiedAt: new Date().toISOString() };
@@ -61,8 +68,8 @@ try {
  await page.getByRole('button', { name: '略過設定', exact: true }).click(); await expect(page).toHaveURL(origin + '/activities');
  await expect(page.getByRole('complementary', { name: '成分填寫提醒' })).toHaveCount(0); result.emptyAccount = 'passed';
  if (errors.length) throw Error('Browser errors: ' + JSON.stringify(errors));
- const after = checkpoint(); if (before !== after) throw Error('Python bot activity views changed');
- result.pythonBotCheckpoint = after; result.botSource = botCommit; result.botViewsUnchanged = true;
+ const after = checkpoint(); if (before.digest !== after.digest) throw Error('Running TypeScript bot replies changed');
+ result.typescriptBotCheckpoint = after; result.botSource = botCommit; result.botImageId = botExport.imageId; result.botViewsUnchanged = true;
  writeFileSync(join(root, 'onboarding-verification.json'), JSON.stringify(result, null, 2) + '\n', { mode: 0o600 });
  console.log(JSON.stringify(result)); await context.close();
 } finally { await browser.close(); }
