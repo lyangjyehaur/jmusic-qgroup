@@ -73,8 +73,7 @@ class Config:
     webhook_port: int = 0
     webhook_secret: str = field(default='', repr=False)
     webhook_sources: tuple = ('127.0.0.1',)
-    max_name_chars: int = 20
-    location_aliases: tuple = ()
+    max_name_bytes: int = 96
 
     @classmethod
     def load(cls, path):
@@ -105,22 +104,12 @@ class Config:
                 raise ValueError()
             zone = raw.get('timezone', 'Asia/Shanghai')
             ZoneInfo(zone)
-            max_name_chars = raw.get('max_name_chars', 20)
-            aliases = raw.get('location_aliases', {})
-            if type(max_name_chars) is not int or not 12 <= max_name_chars <= 60 or not isinstance(aliases, dict):
+            max_name_bytes = raw.get('max_name_bytes', 96)
+            if type(max_name_bytes) is not int or not 32 <= max_name_bytes <= 96:
                 raise ValueError()
-            normalized_aliases = {}
-            for source, alias in aliases.items():
-                if not all(isinstance(value, str) and value.strip() and not any(ord(c) < 32 for c in value) for value in (source, alias)):
-                    raise ValueError()
-                key = ' '.join(source.split())
-                value = ' '.join(alias.split())
-                if key in normalized_aliases or any(marker in value for marker in ('@', '｜')):
-                    raise ValueError()
-                normalized_aliases[key] = value
             # Preserve the configured base name and leave enough room for the
-            # longest mandatory no-location single-event suffix.
-            if any(len(g.base_name + '｜今23:59有活动') > max_name_chars or len(g.initial_name) > max_name_chars for g in groups):
+            # longest mandatory no-location single-event prefix.
+            if any(len(('今23:59有活动｜' + g.base_name).encode()) > max_name_bytes or len(g.initial_name.encode()) > max_name_bytes for g in groups):
                 raise ValueError()
             host, port = raw.get('webhook_host', '127.0.0.1'), raw.get('webhook_port', 0)
             secret, sources = raw.get('webhook_secret', ''), raw.get('webhook_sources', ['127.0.0.1'])
@@ -130,7 +119,7 @@ class Config:
                 raise ValueError()
             if any(ipaddress.ip_address(source).version != 4 for source in sources):
                 raise ValueError()
-            return cls(raw['api_url'].rstrip('/'), raw['api_key'], raw['onebot_url'].rstrip('/') + '/', raw['onebot_token'], account, tuple(groups), poll, zone, host, port, secret, tuple(sources), max_name_chars, tuple(normalized_aliases.items()))
+            return cls(raw['api_url'].rstrip('/'), raw['api_key'], raw['onebot_url'].rstrip('/') + '/', raw['onebot_token'], account, tuple(groups), poll, zone, host, port, secret, tuple(sources), max_name_bytes)
         except (KeyError, TypeError, ValueError, OSError, AttributeError):
             raise Failure('config_invalid') from None
 
@@ -152,33 +141,31 @@ class Plan:
     reason: str
 
 
-def location_name(event, location_aliases):
+def location_name(event):
     location = event.get('location')
     if not isinstance(location, str) or not location.strip() or any(ord(c) < 32 for c in location):
         raise Failure('activity_location_invalid')
     location = ' '.join(location.split())
-    aliases = dict(location_aliases)
-    shown = aliases.get(location, location)
-    return None if any(marker in shown for marker in ('@', '｜')) else shown
+    return None if any(marker in location for marker in ('@', '｜')) else location
 
 
-def required_name(base_name, suffix, max_name_chars):
-    name = base_name + suffix
-    if len(name) > max_name_chars:
+def required_name(prefix, base_name, max_name_bytes):
+    name = prefix + '｜' + base_name
+    if len(name.encode()) > max_name_bytes:
         raise Failure('group_name_budget_invalid')
     return name
 
 
-def optional_location(base_name, suffix, fallback, location, max_name_chars):
+def optional_location(prefix, fallback, location, base_name, max_name_bytes):
     if location:
-        candidate = base_name + suffix + '@' + location
-        if len(candidate) <= max_name_chars:
+        candidate = prefix + '@' + location + '｜' + base_name
+        if len(candidate.encode()) <= max_name_bytes:
             return candidate
-    return required_name(base_name, fallback, max_name_chars)
+    return required_name(fallback, base_name, max_name_bytes)
 
 
-def common_location(events, location_aliases):
-    locations = [location_name(event, location_aliases) for _, event in events]
+def common_location(events):
+    locations = [location_name(event) for _, event in events]
     return locations[0] if locations and locations[0] and all(value == locations[0] for value in locations) else None
 
 
@@ -186,7 +173,7 @@ def event_clock(value):
     return value.strftime('%H:%M')
 
 
-def plan_name(events, base_name, now, zone='Asia/Shanghai', max_name_chars=20, location_aliases=()):
+def plan_name(events, base_name, now, zone='Asia/Shanghai', max_name_bytes=96):
     local = now.astimezone(ZoneInfo(zone))
     today = local.date()
     midnight = datetime.combine(today + timedelta(days=1), day_time(), local.tzinfo)
@@ -224,31 +211,31 @@ def plan_name(events, base_name, now, zone='Asia/Shanghai', max_name_chars=20, l
     if ongoing:
         ongoing.sort(key=lambda item: (item[0], item[1].get('id', '')))
         if len(ongoing) == 1:
-            name = optional_location(base_name, '｜进行中', '｜活动进行中', location_name(ongoing[0][1], location_aliases), max_name_chars)
+            name = optional_location('进行中', '活动进行中', location_name(ongoing[0][1]), base_name, max_name_bytes)
         else:
-            suffix = f'｜{len(ongoing)}场进行中'
-            name = optional_location(base_name, suffix, suffix, common_location(ongoing, location_aliases), max_name_chars)
+            prefix = f'{len(ongoing)}场进行中'
+            name = optional_location(prefix, prefix, common_location(ongoing), base_name, max_name_bytes)
         return Plan(name, next_boundary, 'ongoing')
     if today_events:
         today_events.sort(key=lambda item: (item[0], item[1].get('id', '')))
         clock = event_clock(today_events[0][0])
         if len(today_events) == 1:
-            name = optional_location(base_name, f'｜今{clock}', f'｜今{clock}有活动', location_name(today_events[0][1], location_aliases), max_name_chars)
+            name = optional_location(f'今{clock}', f'今{clock}有活动', location_name(today_events[0][1]), base_name, max_name_bytes)
         else:
-            suffix = f'｜今{len(today_events)}场·{clock}起'
-            name = optional_location(base_name, suffix, suffix, common_location(today_events, location_aliases), max_name_chars)
+            prefix = f'今{len(today_events)}场·{clock}起'
+            name = optional_location(prefix, prefix, common_location(today_events), base_name, max_name_bytes)
         return Plan(name, next_boundary, 'today')
     if future[1]:
         tomorrow = sorted(future[1], key=lambda item: (item[0], item[1].get('id', '')))
         clock = event_clock(tomorrow[0][0])
         if len(tomorrow) == 1:
-            name = optional_location(base_name, f'｜明{clock}', f'｜明{clock}有活动', location_name(tomorrow[0][1], location_aliases), max_name_chars)
+            name = optional_location(f'明{clock}', f'明{clock}有活动', location_name(tomorrow[0][1]), base_name, max_name_bytes)
         else:
-            suffix = f'｜明{len(tomorrow)}场·{clock}起'
-            name = optional_location(base_name, suffix, suffix, common_location(tomorrow, location_aliases), max_name_chars)
+            prefix = f'明{len(tomorrow)}场·{clock}起'
+            name = optional_location(prefix, prefix, common_location(tomorrow), base_name, max_name_bytes)
         return Plan(name, next_boundary, 'upcoming')
     if future[2]:
-        return Plan(required_name(base_name, '｜后天有活动', max_name_chars), next_boundary, 'upcoming')
+        return Plan(required_name('后天有活动', base_name, max_name_bytes), next_boundary, 'upcoming')
     return Plan(base_name, next_boundary, 'none')
 
 
@@ -349,7 +336,7 @@ class Reminder:
     def cycle(self, now=None, dry_run=False, resume=None):
         now = now or datetime.now(timezone.utc)
         events = self.api.events()
-        plans = {g.group_id: plan_name(events, g.base_name, now, self.config.timezone, self.config.max_name_chars, self.config.location_aliases) for g in self.config.groups}
+        plans = {g.group_id: plan_name(events, g.base_name, now, self.config.timezone, self.config.max_name_bytes) for g in self.config.groups}
         login, status = self.api.onebot('get_login_info'), self.api.onebot('get_status')
         if not isinstance(login, dict) or str(login.get('user_id')) != str(self.config.account_id):
             raise Failure('wrong_qq_account')

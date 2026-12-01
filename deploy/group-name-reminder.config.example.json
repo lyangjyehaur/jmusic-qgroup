@@ -6,10 +6,7 @@
   "account_id": 123456789,
   "poll_seconds": 300,
   "timezone": "Asia/Shanghai",
-  "max_name_chars": 20,
-  "location_aliases": {
-    "重慶市江北區觀音橋某商場某樓某店": "觀音橋某店"
-  },
+  "max_name_bytes": 96,
   "groups": [
     {
       "group_id": 987654321,

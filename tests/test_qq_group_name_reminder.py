@@ -18,54 +18,55 @@ def event(start='2026-12-01T14:00:00+08:00', end='2026-12-01T19:00:00+08:00', li
 
 
 class Plans(unittest.TestCase):
-    def test_single_today_uses_alias_when_it_fits_and_omits_long_location(self):
+    def test_single_today_uses_complete_location_when_it_fits_and_omits_it_by_utf8_bytes(self):
         now = dt('2026-12-01T10:00:00+08:00')
-        self.assertEqual(plan_name([event()], '飯糰、KK、蛋', now).name, '飯糰、KK、蛋｜今14:00有活动')
-        aliases = (('华宇广场麦颂', '华宇麦颂'),)
-        self.assertEqual(plan_name([event()], '飯糰、KK、蛋', now, location_aliases=aliases).name, '飯糰、KK、蛋｜今14:00@华宇麦颂')
-        long = event('2026-12-01T14:30:00+08:00', location='重庆市江北区观音桥商圈华宇广场麦颂')
-        self.assertEqual(plan_name([long], '飯糰、KK、蛋', now).name, '飯糰、KK、蛋｜今14:30有活动')
+        expected = '今14:00@华宇广场麦颂｜雾都日音约K'
+        self.assertEqual(len(expected.encode()), 46)
+        self.assertEqual(plan_name([event()], '雾都日音约K', now, max_name_bytes=46).name, expected)
+        self.assertEqual(plan_name([event()], '雾都日音约K', now, max_name_bytes=45).name, '今14:00有活动｜雾都日音约K')
+        long = event('2026-12-01T14:30:00+08:00', location='重庆市江北区观音桥商圈华宇广场麦颂超长分店地址三十号包间')
+        self.assertEqual(plan_name([long], '飯糰、KK、蛋', now).name, '今14:30有活动｜飯糰、KK、蛋')
 
     def test_multiple_today_counts_events_and_only_shows_a_common_fitting_location(self):
         now = dt('2026-12-01T10:00:00+08:00')
         events = [event(location='音乐派'), event('2026-12-01T19:00:00+08:00', '2026-12-01T23:00:00+08:00', id='b' * 16, location='音乐派')]
-        self.assertEqual(plan_name(events, '群', now).name, '群｜今2场·14:00起@音乐派')
-        self.assertEqual(plan_name(events, '飯糰、KK、蛋', now).name, '飯糰、KK、蛋｜今2场·14:00起')
+        self.assertEqual(plan_name(events, '群', now).name, '今2场·14:00起@音乐派｜群')
+        self.assertEqual(plan_name(events, '飯糰、KK、蛋', now).name, '今2场·14:00起@音乐派｜飯糰、KK、蛋')
         different = [events[0], {**events[1], 'location': '华宇广场麦颂'}]
-        self.assertEqual(plan_name(different, '群', now).name, '群｜今2场·14:00起')
+        self.assertEqual(plan_name(different, '群', now).name, '今2场·14:00起｜群')
         same_time = [events[0], {**events[0], 'id': 'c' * 16}]
-        self.assertEqual(plan_name(same_time, '群', now).name, '群｜今2场·14:00起@音乐派')
+        self.assertEqual(plan_name(same_time, '群', now).name, '今2场·14:00起@音乐派｜群')
 
     def test_disabled_events_do_not_affect_name_count_or_boundaries(self):
         now = dt('2026-12-01T10:00:00+08:00')
         enabled = event()
         disabled = event('2026-12-01T11:00:00+08:00', id='b' * 16, bot_enabled=False)
         plan = plan_name([disabled, enabled], '群', now)
-        self.assertEqual(plan.name, '群｜今14:00@华宇广场麦颂')
+        self.assertEqual(plan.name, '今14:00@华宇广场麦颂｜群')
         self.assertEqual(plan.next_boundary, dt('2026-12-01T14:00:00+08:00'))
         self.assertEqual(plan_name([disabled], '群', now).name, '群')
 
     def test_three_calendar_days_not_rolling_72_hours(self):
         events = [event('2026-12-03T23:30:00+08:00', '2026-12-04T01:00:00+08:00')]
         now = dt('2026-12-01T23:00:00+08:00')
-        self.assertEqual(plan_name(events, '群', now).name, '群｜后天有活动')
+        self.assertEqual(plan_name(events, '群', now).name, '后天有活动｜群')
         self.assertEqual(plan_name([event('2026-12-04T01:00:00+08:00', None)], '群', now).name, '群')
 
     def test_midnight_uses_explicit_date_then_ongoing_and_restores(self):
         e = event('2026-12-01T00:00:00+08:00', '2026-12-01T06:00:00+08:00')
         before = plan_name([e], '群', dt('2026-11-30T23:55:00+08:00'))
-        self.assertEqual(before.name, '群｜明00:00@华宇广场麦颂')
+        self.assertEqual(before.name, '明00:00@华宇广场麦颂｜群')
         self.assertEqual(before.next_boundary, dt('2026-12-01T00:00:00+08:00'))
-        self.assertEqual(plan_name([e], '群', dt('2026-12-01T00:01:00+08:00')).name, '群｜今00:00@华宇广场麦颂')
+        self.assertEqual(plan_name([e], '群', dt('2026-12-01T00:01:00+08:00')).name, '今00:00@华宇广场麦颂｜群')
         e['lifecycle'] = 'ongoing'
-        self.assertEqual(plan_name([e], '群', dt('2026-12-01T00:01:00+08:00')).name, '群｜进行中@华宇广场麦颂')
+        self.assertEqual(plan_name([e], '群', dt('2026-12-01T00:01:00+08:00')).name, '进行中@华宇广场麦颂｜群')
         self.assertEqual(plan_name([e], '群', dt('2026-12-01T06:00:00+08:00')).name, '群')
 
     def test_overnight_activity_survives_midnight_and_new_year(self):
         e = event('2026-12-31T23:00:00+08:00', '2027-01-01T06:00:00+08:00', 'ongoing')
-        self.assertEqual(plan_name([e], '群', dt('2027-01-01T02:00:00+08:00')).name, '群｜进行中@华宇广场麦颂')
+        self.assertEqual(plan_name([e], '群', dt('2027-01-01T02:00:00+08:00')).name, '进行中@华宇广场麦颂｜群')
         midnight = event('2027-01-01T00:00:00+08:00', '2027-01-01T03:00:00+08:00')
-        self.assertEqual(plan_name([midnight], '群', dt('2026-12-31T22:00:00+08:00')).name, '群｜明00:00@华宇广场麦颂')
+        self.assertEqual(plan_name([midnight], '群', dt('2026-12-31T22:00:00+08:00')).name, '明00:00@华宇广场麦颂｜群')
 
     def test_expired_states_cancelled_archived_and_ended_do_not_remind(self):
         cases = [event('2026-11-29T12:00:00+08:00', '2026-11-29T17:00:00+08:00', 'ongoing'), event(status='cancelled'), event(archived_at='2026-11-30'), event(lifecycle='ended')]
@@ -81,22 +82,22 @@ class Plans(unittest.TestCase):
         running = event('2026-12-01T10:00:00+08:00', '2026-12-01T12:00:00+08:00', 'ongoing')
         later = event()
         self.assertEqual(plan_name([running, later], '群', dt('2026-12-01T11:00:00+08:00')).reason, 'ongoing')
-        self.assertEqual(plan_name([running, later], '群', dt('2026-12-01T12:00:00+08:00')).name, '群｜今14:00@华宇广场麦颂')
+        self.assertEqual(plan_name([running, later], '群', dt('2026-12-01T12:00:00+08:00')).name, '今14:00@华宇广场麦颂｜群')
 
     def test_multiple_ongoing_only_counts_ongoing_and_requires_common_location(self):
         now = dt('2026-12-01T11:00:00+08:00')
         first = event('2026-12-01T09:00:00+08:00', '2026-12-01T12:00:00+08:00', 'ongoing', location='音乐派')
         second = event('2026-12-01T10:00:00+08:00', '2026-12-01T13:00:00+08:00', 'ongoing', id='b' * 16, location='音乐派')
         later = event('2026-12-01T19:00:00+08:00', id='c' * 16)
-        self.assertEqual(plan_name([first, second, later], '群', now).name, '群｜2场进行中@音乐派')
+        self.assertEqual(plan_name([first, second, later], '群', now).name, '2场进行中@音乐派｜群')
         second['location'] = '华宇广场麦颂'
-        self.assertEqual(plan_name([first, second, later], '群', now).name, '群｜2场进行中')
+        self.assertEqual(plan_name([first, second, later], '群', now).name, '2场进行中｜群')
 
     def test_tomorrow_is_detailed_before_day_after_and_beijing_timezone_is_used(self):
         events = [event('2026-12-02T06:00:00+00:00', '2026-12-02T11:00:00+00:00'), event('2026-12-03T04:00:00+00:00', None)]
-        self.assertEqual(plan_name(events, '群', dt('2026-12-01T10:00:00+08:00')).name, '群｜明14:00@华宇广场麦颂')
-        self.assertEqual(plan_name([events[1]], '群', dt('2026-12-01T10:00:00+08:00')).name, '群｜后天有活动')
-        self.assertEqual(plan_name([event('2026-12-01T06:00:00+00:00', None)], '群', dt('2026-12-01T10:00:00+08:00')).name, '群｜今14:00@华宇广场麦颂')
+        self.assertEqual(plan_name(events, '群', dt('2026-12-01T10:00:00+08:00')).name, '明14:00@华宇广场麦颂｜群')
+        self.assertEqual(plan_name([events[1]], '群', dt('2026-12-01T10:00:00+08:00')).name, '后天有活动｜群')
+        self.assertEqual(plan_name([event('2026-12-01T06:00:00+00:00', None)], '群', dt('2026-12-01T10:00:00+08:00')).name, '今14:00@华宇广场麦颂｜群')
 
     def test_bad_active_time_aborts_plan_instead_of_restoring_name(self):
         with self.assertRaises(Failure):
@@ -119,20 +120,19 @@ class Configuration(unittest.TestCase):
             path.chmod(0o600)
             return Config.load(path)
 
-    def test_loads_name_budget_and_normalized_location_aliases(self):
-        config = self.load(self.value(max_name_chars=20, location_aliases={' 完整  地點 ': ' 短  稱 '}))
-        self.assertEqual(config.max_name_chars, 20)
-        self.assertEqual(config.location_aliases, (('完整 地點', '短 稱'),))
+    def test_loads_utf8_byte_budget(self):
+        config = self.load(self.value(max_name_bytes=96))
+        self.assertEqual(config.max_name_bytes, 96)
 
     def test_rejects_base_that_leaves_no_location_budget(self):
         with self.assertRaises(Failure) as raised:
-            self.load(self.value(groups=[{'group_id': 222, 'base_name': '固定群名真的非常非常長'}]))
+            self.load(self.value(max_name_bytes=32, groups=[{'group_id': 222, 'base_name': '固定群名很长'}]))
         self.assertEqual(raised.exception.kind, 'config_invalid')
 
-    def test_rejects_alias_with_group_name_delimiters(self):
-        for alias in ('地點@分店', '地點｜分店'):
+    def test_rejects_invalid_byte_budget(self):
+        for budget in (31, 97, True):
             with self.assertRaises(Failure) as raised:
-                self.load(self.value(location_aliases={'完整地點': alias}))
+                self.load(self.value(max_name_bytes=budget))
             self.assertEqual(raised.exception.kind, 'config_invalid')
 
 
@@ -188,7 +188,7 @@ class Reconciliation(unittest.TestCase):
         self.worker.close()
         self.worker = self.make_worker()
         self.worker.cycle(self.now)
-        self.assertEqual(self.api.writes, [{'group_id': 222, 'group_name': '群｜今14:00@华宇广场麦颂'}])
+        self.assertEqual(self.api.writes, [{'group_id': 222, 'group_name': '今14:00@华宇广场麦颂｜群'}])
 
     def test_source_failure_keeps_current_name_and_does_not_write(self):
         self.worker.cycle(self.now)
@@ -196,7 +196,7 @@ class Reconciliation(unittest.TestCase):
         with self.assertRaises(Failure):
             self.worker.cycle(self.now)
         self.assertEqual(len(self.api.writes), 1)
-        self.assertEqual(self.api.current, '群｜今14:00@华宇广场麦颂')
+        self.assertEqual(self.api.current, '今14:00@华宇广场麦颂｜群')
 
     def test_manual_override_and_manual_restore_pause_until_explicit_resume(self):
         self.worker.cycle(self.now)
@@ -223,7 +223,7 @@ class Reconciliation(unittest.TestCase):
         self.api.fail_after_rename = False
         self.api.activities = []
         self.worker.cycle(self.now)
-        self.assertEqual([p['group_name'] for p in self.api.writes], ['群｜今14:00@华宇广场麦颂', '群'])
+        self.assertEqual([p['group_name'] for p in self.api.writes], ['今14:00@华宇广场麦颂｜群', '群'])
 
     def test_wrong_account_and_dry_run_never_change_group(self):
         self.api.account_id = 333
