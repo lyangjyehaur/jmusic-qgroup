@@ -13,13 +13,13 @@ async function seed(context: BrowserContext, user = 'alice') {
 const name = (page: Page) => page.getByLabel('成分稱呼',{exact:true});
 const note = (page: Page) => page.getByLabel('私人留言',{exact:true});
 const save = (page: Page) => page.getByRole('button',{name:'保存成分資料',exact:true}).click();
-test('music fields share one flow with selections and member cards while the account nickname stays independent', async ({page,context}) => {
+test('music fields share one flow with selections and member cards and updates the account nickname', async ({page,context}) => {
   const {profile} = await seed(context); await page.goto('/me/music'); await page.getByRole('tab',{name:'成分資料',exact:true}).click();
-  await name(page).fill('我的成分稱呼'); await note(page).fill('私人留言內容'); await chooseOption(page,'性別','custom'); await page.getByLabel('自訂性別',{exact:true}).fill('非二元'); await page.getByLabel('在成分卡公開性別',{exact:true}).check(); await save(page);
-  await expect(page.getByText('成分資料已保存。',{exact:true})).toBeVisible(); await expect(page.locator('.viewer')).toHaveText('小青');
+  await name(page).fill('我的成分稱呼'); await note(page).fill('私人留言內容'); await chooseOption(page,'性別','female'); await expect(page.getByLabel('自訂性別',{exact:true})).toHaveCount(0); await page.getByLabel('在成分卡公開性別',{exact:true}).check(); await save(page);
+  await expect(page.getByText('成分資料已保存。',{exact:true})).toBeVisible(); await expect(page.locator('.viewer')).toHaveText('我的成分稱呼');
   await page.setViewportSize({width:360,height:800}); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await page.screenshot({path:'test-results/unified-fields-mobile.png',fullPage:true});
   await page.getByRole('link',{name:'回到我的成分',exact:true}).click(); await expectMusicTerm(page,'Aimer',true);
-  await page.goto('/people/'+profile.id); await expect(page.getByRole('heading',{name:'我的成分稱呼',exact:true})).toBeVisible(); await expect(page.locator('.profile-summary .inline-definitions')).toContainText('非二元'); await expect(page.getByText('私人留言內容',{exact:true})).toHaveCount(0);
+  await page.goto('/people/'+profile.id); await expect(page.getByRole('heading',{name:'我的成分稱呼',exact:true})).toBeVisible(); await expect(page.locator('.profile-summary .inline-definitions')).toContainText('女'); await expect(page.getByText('私人留言內容',{exact:true})).toHaveCount(0);
   await page.goto('/me/music/details'); await expectControlValue(note(page), '私人留言內容'); await note(page).fill(''); await save(page); await expect(page.getByText('成分資料已保存。',{exact:true})).toBeVisible();
 });
 test('an unknown successful write keeps its exact operation through reload and fetches newer fields after retry', async ({page,context}) => {
@@ -30,13 +30,13 @@ test('an unknown successful write keeps its exact operation through reload and f
   page.on('dialog',dialog=>void dialog.accept());await page.reload();await page.getByRole('button',{name:'確認成分資料結果',exact:true}).click();
   await expect(page.getByText('原操作已保存，資料已再次變更；請核對目前內容。',{exact:true})).toBeVisible();await expectControlValue(name(page), '後來的稱呼');await expectControlValue(note(page), '後來留言');expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);expect(bodies[0]).toEqual(bodies[1]);
 });
-test('conflicts preserve inputs until an explicit read, including custom gender and private notes',async({page,context,browser})=>{
+test('conflicts preserve inputs until an explicit read, including optional gender and private notes',async({page,context,browser})=>{
   await seed(context);const remote=await browser.newContext({baseURL:origin});await login(remote);
   try{
-    await page.goto('/me/music/details');await name(page).fill('本機稱呼');await note(page).fill('本機留言');await chooseOption(page,'性別','custom');await page.getByLabel('自訂性別',{exact:true}).fill('本機性別');
+    await page.goto('/me/music/details');await name(page).fill('本機稱呼');await note(page).fill('本機留言');await chooseOption(page,'性別','male');
     const other=await remote.newPage();await other.goto('/me/music/details');await name(other).fill('遠端稱呼');await save(other);await expect(other.getByText('成分資料已保存。',{exact:true})).toBeVisible();
     await save(page);await expect(page.getByText('成分資料已變更；輸入仍保留，請核對目前資料後再保存',{exact:true})).toBeVisible();await expectControlValue(name(page), '本機稱呼');await expectControlValue(note(page), '本機留言');
-    await page.getByRole('button',{name:'核對目前成分資料，保留輸入',exact:true}).click();await expect(page.getByText('已取得目前資料；輸入仍保留，請核對後再保存。',{exact:true})).toBeVisible();await expect(page.getByLabel('目前已保存的成分資料').getByText('遠端稱呼',{exact:true})).toBeVisible();await expectControlValue(page.getByLabel('自訂性別',{exact:true}), '本機性別');await save(page);await expect(page.getByText('成分資料已保存。',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'核對目前成分資料，保留輸入',exact:true}).click();await expect(page.getByText('已取得目前資料；輸入仍保留，請核對後再保存。',{exact:true})).toBeVisible();await expect(page.getByLabel('目前已保存的成分資料').getByText('遠端稱呼',{exact:true})).toBeVisible();await expectControlValue(page.getByLabel('性別',{exact:true}), 'male');await save(page);await expect(page.getByText('成分資料已保存。',{exact:true})).toBeVisible();
   }finally{await remote.close();}
 });
 test('account switches reject the old field draft and restore only that account’s input',async({page,context})=>{

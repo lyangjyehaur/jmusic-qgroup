@@ -4,7 +4,7 @@
   "permissionBindingsComplete": false,
   "sourcePins": {
     "apps/api/src/account-devices.ts": "782382e464384e71eb38c1f5223b4ffeb89066e803589987109bb3e73ed793ee",
-    "apps/api/src/account-profile.ts": "c100034d12e88bbf3a12e5385ff7ec83ee2456b29d1887d3244ad21938ec4588",
+    "apps/api/src/account-profile.ts": "0e36f9136ebfe97c82ef703f454132e3c71f7aaa3f593b449aafeddaa2bdbedc",
     "apps/api/src/activity-access.ts": "470811af82ce784174e5f50012780cfbec31be28a7cd0412d3467972a493ad5f",
     "apps/api/src/activity-arrangements.ts": "f7d1c04033300a965bdc34cc85b69c148605efb4c866aa50cb3242edf4e1cdd4",
     "apps/api/src/activity-attendance.ts": "64846b35de166ddf8ab0f674f348f2e98b4a8096829116f34e08a66ef28f4604",
@@ -37,7 +37,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "08409a6ad6889f080f214f82ab2998e05701387bc303a805016dcf55e4ed7991",
+    "apps/api/src/app.ts": "256cd0b497b3efa3f3f2055b229606a0fb474e0dd672612918191690cc68318e",
     "apps/api/src/appearance.ts": "71bac84125105e9c281b631212cb267cbac8c4950ae2804dd5f70d68ebddfa8c",
     "apps/api/src/auth.ts": "c9f5924e4d4a237b5466b184887bb17be571494bf3044e83f22a778547afb84a",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -70,7 +70,7 @@
     "apps/api/src/music-entry-locks.ts": "e966b1fc28e3891a53617669c32424d86ccb35a81791d6995ba2146ebb967854",
     "apps/api/src/music-entry-names.ts": "d8a2e4dbf49460539bcdfee720abf9880e3f1b73853bdce43eb5bd5ea4ad8a86",
     "apps/api/src/music-export.ts": "258a07403d013f957f13a9e82a164b47c7e08b7fae77b17524c0a4475762afd0",
-    "apps/api/src/music-fields.ts": "7b4996a0a927f0b1ad9b47fba42a0feee1ca9f82128d1ae5b11da0376766e3c6",
+    "apps/api/src/music-fields.ts": "77199ebd02bb0a83ce8fe45ed343fd21ed5c698ca0fd33874d9c5eb71a80ca29",
     "apps/api/src/music-identity.ts": "bee3ee3711bcaf140f5a075d2c8df652cf13f40ad406debcb2ffbd579827d93e",
     "apps/api/src/music-match-data.ts": "7583a5b31acf409b066456f5accee301d7017512ddc40f754290dc6c89106b0f",
     "apps/api/src/music-matches.ts": "7baf65339a603ae47dfc4eaabd6beff00b48c49de82bbe68fa21067374fe3b67",
@@ -136,7 +136,8 @@
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
-    "apps/api/src/onboarding.ts": "82eade147bda6aa7a03be097a103dfeb39dcbb0dacadca9dcb16ecd113387965"
+    "apps/api/src/onboarding.ts": "5e48b3ffb4d08c282804e6e324560b5249617b21e3460b690ef9005543b78f33",
+    "apps/api/src/account-nickname.ts": "b0cfebdd3b250d801c65a7d231066f5e2628fd4d8e772bac249f73865eddb1ba"
   },
   "operations": [
     {
@@ -1676,7 +1677,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/account-nickname.ts"
       ],
       "additionalHeaders": []
     },
@@ -1857,7 +1859,9 @@
       "conditions": [],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/account-nickname.ts",
+        "apps/api/src/music-fields.ts"
       ],
       "additionalHeaders": []
     },
@@ -1925,7 +1929,8 @@
         "apps/api/src/music-compute-budget.ts",
         "packages/database/src/music-source-order.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/account-nickname.ts"
       ],
       "additionalHeaders": []
     },
@@ -2182,7 +2187,8 @@
         "packages/database/src/music-source-order.ts",
         "apps/api/src/music-entry-names.ts",
         "packages/domain/src/music-labels.ts",
-        "packages/domain/src/music-kana.ts"
+        "packages/domain/src/music-kana.ts",
+        "apps/api/src/account-nickname.ts"
       ],
       "conditions": [
         "Current device scope is required for every result group.",
@@ -3604,7 +3610,9 @@
         "apps/api/src/payment-codes.ts",
         "apps/api/src/payment-media.ts",
         "packages/contracts/src/legacy-personal.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/account-nickname.ts",
+        "apps/api/src/music-fields.ts"
       ],
       "additionalHeaders": []
     },
@@ -3624,7 +3632,9 @@
         "apps/api/src/payment-codes.ts",
         "apps/api/src/payment-media.ts",
         "packages/contracts/src/legacy-personal.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/account-nickname.ts",
+        "apps/api/src/music-fields.ts"
       ],
       "additionalHeaders": []
     },
@@ -4274,7 +4284,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/account-nickname.ts"
       ],
       "additionalHeaders": []
     },
@@ -4285,7 +4296,9 @@
       "conditions": [],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/account-nickname.ts",
+        "apps/api/src/music-fields.ts"
       ],
       "additionalHeaders": []
     },
@@ -4538,7 +4551,8 @@
         "apps/api/src/music-fields.ts",
         "apps/api/src/music-contact.ts",
         "apps/api/src/repositories.ts",
-        "packages/contracts/src/index.ts"
+        "packages/contracts/src/index.ts",
+        "apps/api/src/account-nickname.ts"
       ],
       "additionalHeaders": []
     },
@@ -4556,7 +4570,8 @@
         "apps/api/src/music-fields.ts",
         "apps/api/src/music-contact.ts",
         "apps/api/src/repositories.ts",
-        "packages/contracts/src/index.ts"
+        "packages/contracts/src/index.ts",
+        "apps/api/src/account-nickname.ts"
       ],
       "additionalHeaders": []
     }

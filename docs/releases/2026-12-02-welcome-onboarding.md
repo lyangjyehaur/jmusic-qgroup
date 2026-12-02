@@ -71,3 +71,5 @@ schema、原有成分欄位及 outbox 相容；新增進度僅寫既有 `account
 部署鎖內只原子切換前端；API 來源與映像仍為 `eda11788071da959faa06b163279a478dc00ecab`／`sha256:af6abf59b9f322c2e7c83bb3cbfba9d4c3b02405e74f799c6ad590b48393a864`，bot 仍為 `86b705445e98059e579137a26220e1ebb58a287d`／`sha256:b5396714d56e4fb7ff7efc262e58ba90875a2bac19477fbf0bb6c56eff338514`。兩容器 ID、啟動時間與 restart count 前後完全相同，均 healthy；schema 18、設定與 outbox 未改。公開前端／API 版本及 `assets/onboarding-DUyEpC52.js` 原始 bytes 摘要核對通過，bot 保持新鮮 ACK／poll。
 
 沒有重啟服務或寫入業務資料，因此未新增業務資料備份。發布包、驗證與原前端指標／runtime manifest 保留於 `/opt/qgroup-releases/welcome-basics-hints-20261202-81bbf49`。回退只使用核准前端工具將指標切回 `releases/eda11788071da959faa06b163279a478dc00ecab-4621e3c3ef6369ef`，manifest 摘要 `4621e3c3ef6369efead3b8d355ee63c69fac3e8923d740a3ef9478d9ead9b323`，相容 API SHA 仍為 `eda11788071da959faa06b163279a478dc00ecab`；API、bot 與資料不跟隨回退。
+
+08:56 版的「修改不影響活動名冊」提示與分離稱呼行為已由[稱呼同步修正](2026-12-02-profile-nickname.md)接續處理；本段保留當時發布內容。

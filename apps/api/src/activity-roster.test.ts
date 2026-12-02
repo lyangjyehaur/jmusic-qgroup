@@ -44,7 +44,7 @@ describe('activity roster and attendee music',()=>{
   it('returns actionable viewer and target states after field changes, erasure or account closure without exposing private fields',async()=>{
     const s=await setup();const bob=await s.profile(s.bob);
     expect((await s.music('managed-listen')).json()).toEqual({state:'viewer_unlinked'});await s.profile();
-    const response=await s.app.inject({method:'PUT',url:'/api/v2/me/music/fields',headers:{...s.bob,'idempotency-key':randomUUID()},payload:{profileId:bob.id,musicEpoch:0,revision:0,name:'獨立成分稱呼',note:'私密留言',gender:'私密性別',genderPublic:false}});expect(response.statusCode).toBe(200);
+    const response=await s.app.inject({method:'PUT',url:'/api/v2/me/music/fields',headers:{...s.bob,'idempotency-key':randomUUID()},payload:{profileId:bob.id,musicEpoch:0,revision:0,name:'獨立成分稱呼',note:'私密留言',gender:'female',genderPublic:false}});expect(response.statusCode).toBe(200);
     expect((await s.music('managed-listen')).json().name).toBe('獨立成分稱呼');expect((await s.music('managed-listen')).body).not.toMatch(/私密|note|gender/);
     s.db.prepare("INSERT INTO privacy_requests VALUES('closed','bob','shared_review','before','before','')").run();expect((await s.music('managed-listen')).json()).toEqual({state:'unlinked'});expect((await s.get('listen/roster',s.alice)).json().participants).toHaveLength(3);
     s.db.prepare("UPDATE music_profiles SET user_id=NULL,erased_at='erased' WHERE user_id='alice'").run();expect((await s.music('self-listen')).json()).toEqual({state:'viewer_unlinked'});

@@ -14,7 +14,7 @@ import { MusicFields, SaveMusicFields } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
 import { authHttp } from './auth';
-import { announceAccountChange } from './account-session';
+import { refreshProfileName } from './profile-name-cache';
 import { MusicMemberAccess, type Member } from './member-access';
 import { Failure, Notice, PageIntro } from './shared';
 type Fields = z.infer<typeof MusicFields>;
@@ -46,7 +46,6 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
   async function save() {
     if (busy || unavailable) return;
     const input = SaveMusicFields.safeParse(valueOf(draft)); if (!input.success) { setMessage(uiText("請檢查欄位內容。"), 'error'); return; }
-    if (!draft.pending && draft.genderChoice === 'custom' && !draft.genderCustom.trim()) { setMessage(uiText("請輸入自訂性別，或選擇不填。")); return; }
     const operation = draft.pending ?? { key: crypto.randomUUID(), input: input.data }; const pending = { ...draft, pending: operation };
     if(!begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}
     setDraft(pending);setMessage('');let accepted=false;
@@ -63,7 +62,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-share'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-trend-members'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-entry-members'] });
-      void client.invalidateQueries({ queryKey: ['music-catalog'] }); announceAccountChange();
+      void client.invalidateQueries({ queryKey: ['music-catalog'] }); refreshProfileName(client, viewer.scope);
       setMessage(result.revision === latest.revision ? uiText("成分資料已保存。") : uiText("原操作已保存，資料已再次變更；請核對目前內容。"), result.revision === latest.revision ? 'success' : 'info');
     } catch (error) {
       if(!active.current)return;
@@ -82,9 +81,8 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
   return <>
     {comparison && <Surface aria-label="目前已保存的成分資料"><h2>目前已保存的成分資料</h2><dl><dt>成分稱呼</dt><dd>{saved.name}</dd><dt>性別</dt><dd>{saved.gender === 'female' ? '女' : saved.gender === 'male' ? '男' : saved.gender || '不填'} · {saved.genderPublic ? '公開' : '不公開'}</dd><dt>私人留言</dt><dd>{saved.note || '未填寫'}</dd></dl></Surface>}
     <div className="settings-grid music-profile-settings"><section className="form-section"><div className="section-heading"><div><h2>我的 QQ</h2></div></div><MusicQQPrompt viewer={viewer} showNumber/><div className="settings-navigation"><Link to="/me/music/contact">聯絡 QQ</Link></div></section><Surface className="form-section"><div className="section-heading"><span>資料</span><div><h2>資料與可見性</h2></div></div><form className="form-layout" onSubmit={event => { event.preventDefault(); void save(); }}>
-      <Field label="成分稱呼"><input value={draft.name} maxLength={Math.max(32, initial.name.length)} disabled={locked} onChange={event => edit({ name: event.target.value })} aria-describedby="music-name-help" /></Field><Text id="music-name-help">1–16 字。可與帳號稱呼不同；修改不影響活動名冊或帳務。</Text>
-      <Field label="性別"><Select id="music-gender" value={draft.genderChoice} disabled={locked} onChange={event => { const choice = GenderChoice.parse(event.target.value); edit({ genderChoice: choice, genderPublic: choice ? draft.genderPublic : false }); }}><option value="">不填</option><option value="female">女</option><option value="male">男</option><option value="custom">自訂</option></Select></Field>
-      {draft.genderChoice === 'custom' && <Field label="自訂性別"><input value={draft.genderCustom} maxLength={Math.max(24, initial.gender.length)} disabled={locked} onChange={event => edit({ genderCustom: event.target.value })} /></Field>}
+      <Field label="成分稱呼"><input value={draft.name} maxLength={Math.max(48, initial.name.length)} disabled={locked} onChange={event => edit({ name: event.target.value })} aria-describedby="music-name-help" /></Field><Text id="music-name-help">1–24 字。修改會同步站內稱呼與活動名冊，不必重新報名。</Text>
+      <Field label="性別"><Select id="music-gender" value={draft.genderChoice === 'custom' ? '' : draft.genderChoice} disabled={locked} onChange={event => { const choice = GenderChoice.parse(event.target.value); edit({ genderChoice: choice, genderPublic: choice ? draft.genderPublic : false }); }}><option value="">不填</option><option value="female">女</option><option value="male">男</option></Select></Field>
       <Checkbox className="consent" checked={draft.genderPublic} disabled={locked || !draft.genderChoice} onChange={event => edit({ genderPublic: event.target.checked })} label={<><span>在成分卡公開性別</span></>} /><Text>未公開的性別不會提供給其他成分會員。</Text>
       <Field className="form-span-full" label="私人留言"><textarea id="music-private-note" rows={3} maxLength={Math.max(280, initial.note.length)} value={draft.note} disabled={locked} onChange={event => edit({ note: event.target.value })} aria-describedby="music-note-help" /></Field><Text id="music-note-help">最多 140 字，可清空。成分會員的所選排序推薦首位可顯示你的留言；成分卡與比較頁僅對預設排序將你列為首位的會員顯示。資料較少的推薦不顯示留言。</Text>
       <div className="form-actions">{dirty && !draft.pending && <Button type="button" variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前成分資料，保留輸入</Button>}<Button type="submit" loading={busy} disabled={!dirty || unavailable}>{draft.pending ? '確認成分資料結果' : '保存成分資料'}</Button></div>

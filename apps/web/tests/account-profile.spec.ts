@@ -21,7 +21,7 @@ async function authorize(page: Page, button = '前往 QQ 授權綁定') {
 test('changing a nickname updates other tabs while preserving the account, music and QQ nickname', async ({ page, context }) => {
   await fakeQQ(page, 'avatar-source'); let avatarRequests = 0;
   await page.route('https://q1.qlogo.cn/**', async route => { avatarRequests++; await route.abort(); });
-  await page.goto('/login?returnTo=%2Fme%2Faccounts'); await authorize(page, '前往 QQ 登入');
+  await page.goto('/login?returnTo=%2Fme%2Faccounts'); await authorize(page, '前往 QQ 登入'); await page.goto('/me/accounts');
   await expect(page.getByRole('img', { name: 'QQ 頭像無法載入', exact: true })).toBeVisible();
   await page.goto('/me/music'); await toggleMusicTerm(page,'Aimer');
   await page.getByRole('button', { name: '保存我的成分', exact: true }).click(); await expect(page.getByText('已保存。', { exact: true })).toBeVisible();

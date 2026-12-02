@@ -44,8 +44,8 @@ it('creates a profile only on explicit basics confirmation, accepts optional bla
 it('rolls back new profiles and field changes on a contact collision or receipt failure', async () => {
   const s = await setup();
   s.db.exec("INSERT INTO music_profiles(id,user_id,revision,updated_at) VALUES('other','bob',0,'before');INSERT INTO music_profile_contacts VALUES('other','123456','self_reported',0,'before');");
-  const collision = await s.write({ ...s.basics, contactQQ: '123456', gender: 'female' });
-  expect(collision.statusCode).toBe(409); expect(collision.json().code).toBe('CONTACT_IN_USE'); expect(getProfile(s.db, 'alice')).toBeNull();
+  const collision = await s.write({ ...s.basics, name: '不能部分改名', contactQQ: '123456', gender: 'female' });
+  expect(collision.statusCode).toBe(409); expect(collision.json().code).toBe('CONTACT_IN_USE'); expect(getProfile(s.db, 'alice')).toBeNull(); expect(s.db.prepare("SELECT nickname FROM users WHERE id='alice'").get()).toEqual({ nickname: '小青' });
   for (const table of ['account_audit', 'request_results', 'music_profile_receipts']) {
     s.db.exec(`CREATE TRIGGER fail_welcome BEFORE INSERT ON ${table} BEGIN SELECT RAISE(ABORT,'synthetic failure'); END`);
     expect((await s.write(s.basics)).statusCode).toBe(500); expect(getProfile(s.db, 'alice')).toBeNull(); s.db.exec('DROP TRIGGER fail_welcome');
@@ -86,4 +86,20 @@ it('only saved selections satisfy basic completion, while optional data never do
   const state = complete.json();
   const selected = await s.app.inject({ method: 'PUT', url: '/api/v2/me/music', headers: { ...s.headers, 'idempotency-key': randomUUID() }, payload: { profileId: state.profile.id, musicEpoch: 0, revision: state.profile.revision, selections: [{ entryId: 'sub-2', level: 3 }] } }); expect(selected.statusCode).toBe(200);
   expect(await s.read()).toMatchObject({ status: 'completed' });
+});
+
+it('welcome basics renames the current roster without changing any registration or payment record', async () => {
+  const s = await setup(); const { nicknameFixture } = await import('../testsupport/nickname-fixture'); nicknameFixture(s.db);
+  const frozen = ['attendees', 'roster_parties', 'finance_entries', 'settlements'];
+  const before = frozen.map(table => s.db.prepare('SELECT * FROM ' + table).all());
+  const key = randomUUID(), input = { ...s.basics, name: '歡迎頁新暱稱', gender: 'female' };
+  const result = await s.write(input, key); expect(result.statusCode, result.body).toBe(200);
+  expect((await s.write(input, key)).json()).toEqual(result.json());
+  expect((await s.app.inject({ url: '/api/v2/activities/listen/roster', headers: s.headers })).json().participants).toEqual(expect.arrayContaining([
+    expect.objectContaining({ id: 'self-listen', name: '歡迎頁新暱稱', status: 'confirmed' }),
+    expect.objectContaining({ id: 'managed-listen', name: '小白', status: 'waiting' }),
+  ]));
+  expect((await s.app.inject({ url: '/api/v2/me/profile', headers: s.headers })).json().nickname).toBe('歡迎頁新暱稱');
+  expect(frozen.map(table => s.db.prepare('SELECT * FROM ' + table).all())).toEqual(before);
+  expect(s.db.prepare('SELECT count(*) n FROM event_audit').get()).toEqual({ n: 5 });
 });

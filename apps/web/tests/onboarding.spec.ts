@@ -82,8 +82,8 @@ test('existing saved music skips initial steps and the optional anime step works
 });
 test('optional gender remains private and the mobile wizard stays within the viewport', async ({ page, context }) => {
   await login(context); await page.setViewportSize({ width: 360, height: 800 }); await page.goto('/welcome');
-  await page.getByRole('button', { name: '首次填寫成分', exact: true }).click(); await chooseOption(page, '性別（選填）', 'custom');
-  await page.getByLabel('自訂性別', { exact: true }).fill('自訂'); await expectControlValue(page.getByLabel('成分稱呼', { exact: true }), '小青');
+  await page.getByRole('button', { name: '首次填寫成分', exact: true }).click(); await chooseOption(page, '性別（選填）', 'female');
+  await expect(page.getByLabel('自訂性別', { exact: true })).toHaveCount(0); await expectControlValue(page.getByLabel('成分稱呼', { exact: true }), '小青');
   await page.getByRole('button', { name: '保存並選擇領域', exact: true }).click(); await expect(page.getByRole('heading', { name: '選擇領域', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/onboarding-synthetic-mobile.png', fullPage: true });

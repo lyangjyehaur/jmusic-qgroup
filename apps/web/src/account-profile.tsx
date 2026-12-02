@@ -12,7 +12,7 @@ import { AccountProfile, SaveNickname, type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
 import { loginLink } from './auth';
-import { announceAccountChange } from './account-session';
+import { refreshProfileName } from './profile-name-cache';
 import { Failure, Notice, PageIntro, sessionQuery } from './shared';
 
 const Draft = z.object({ nickname: z.string().max(200), revision: z.number().int().min(0), requestKey: z.string().uuid().optional() }).strict();
@@ -47,11 +47,7 @@ function NicknameEditor({ viewer, initial }: { viewer: Viewer; initial: Value })
       if(!active.current)return;if(!await persist(latest,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');
       setSaved(latest); setDraft(latest);
       queryClient.setQueryData(['private', viewer.scope, 'account-profile'], latest);
-      announceAccountChange();
-      void queryClient.invalidateQueries({ queryKey: ['session'] });
-      void queryClient.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-trend-members'] });
-      void queryClient.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-circles'] });
-      void queryClient.invalidateQueries({ queryKey: ['private', viewer.scope, 'accounts'] });
+      refreshProfileName(queryClient, viewer.scope);
       setMessage(latest.revision === result.revision ? uiText("已保存稱呼。") : uiText("原操作已保存，目前稱呼已再次變更；請核對目前資料。"), latest.revision === result.revision ? 'success' : 'info');
     } catch (failure) {
       if(!active.current)return;
@@ -74,7 +70,7 @@ function NicknameEditor({ viewer, initial }: { viewer: Viewer; initial: Value })
   return <>
     <Surface className="detail auth-panel"><form className="form-layout" onSubmit={event => { event.preventDefault(); void save(); }}>
       <Text>目前稱呼：{saved.nickname}</Text><Field label="站內稱呼"><input value={draft.nickname} maxLength={48} autoComplete="nickname" disabled={locked} onChange={event => { record.change({ ...draft, nickname: event.target.value }); setMessage(''); }} aria-describedby="nickname-help" /></Field>
-      <Text id="nickname-help">1–24 字。修改會更新名冊顯示，不更換帳號，也不修改 QQ 暱稱、付款歸屬或既有帳單。</Text>
+      <Text id="nickname-help">1–24 字。修改會同步成分稱呼與活動名冊，不更換帳號，也不修改 QQ 暱稱、付款歸屬或既有帳單。</Text>
       <div className="form-actions">{dirty && !draft.requestKey && <Button type="button" variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前稱呼，保留輸入</Button>}<Button type="submit" loading={sending} disabled={!dirty || unavailable || !SaveNickname.safeParse({ nickname: draft.nickname, revision: draft.revision }).success}>{draft.requestKey ? '確認修改結果' : '保存稱呼'}</Button></div>
 
     </form>

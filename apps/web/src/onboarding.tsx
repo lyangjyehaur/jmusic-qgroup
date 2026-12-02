@@ -1,4 +1,5 @@
 import { onboardingQuery } from './onboarding-reminder';
+import { refreshProfileName } from './profile-name-cache';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -58,7 +59,6 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
   const [params] = useSearchParams(), navigate = useNavigate(), client = useQueryClient();
   const requestedReturn = params.get('returnTo'), [saved, setSaved] = useState(initial), [message, setMessage] = useState('');
   const [step, setStepState] = useState<State['step']>(initial.step), [search, setSearch] = useState(''), [creating, setCreating] = useState(false), [newName, setNewName] = useState(''), [newCategory, setNewCategory] = useState('其他');
-  const [genderChoice, setGenderChoice] = useState('');
   const [animeSearch, setAnimeSearch] = useState('');
   const heading = useRef<HTMLHeadingElement>(null), [visibleChoices, setVisibleChoices] = useState(36);
   useEffect(() => { heading.current?.focus(); }, [step]);
@@ -85,7 +85,7 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
   const draft = record.value, locked = record.locked || serverChanged;
   const current = useRef(draft); current.current = draft;
   function replace(value: Value) { current.current = value; record.replace(value); }
-  useEffect(() => { if (!record.loading) { setGenderChoice(['', 'female', 'male'].includes(draft.gender) ? draft.gender : 'custom'); setStepState(draft.viewStep); setCreating(!!draft.entryDraft); setNewName(draft.entryDraft?.name ?? ''); setNewCategory(draft.entryDraft?.category ?? '其他'); } }, [record.loading, record.epoch]);
+  useEffect(() => { if (!record.loading) { setStepState(draft.viewStep); setCreating(!!draft.entryDraft); setNewName(draft.entryDraft?.name ?? ''); setNewCategory(draft.entryDraft?.category ?? '其他'); } }, [record.loading, record.epoch]);
   function setStep(value: State['step']) { record.change({ ...draft, viewStep: value, entryDraft: null }); setStepState(value); setSearch(''); setCreating(false); }
   useEffect(() => {
     if (initial.revision === saved.revision && initial.profile?.revision === saved.profile?.revision) return;
@@ -146,6 +146,7 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
       client.setQueryData(onboardingQuery(viewer).queryKey, next);
       void client.invalidateQueries({ queryKey: ['music-catalog'] });
       for (const key of ['music', 'music-fields', 'music-contact', 'music-entries', 'member-music', 'music-share', 'music-matches', 'music-circles', 'anime']) void client.invalidateQueries({ queryKey: ['private', viewer.scope, key] });
+      if (pending.kind === 'onboarding' && pending.input.command === 'basics') refreshProfileName(client, viewer.scope);
       setMessage(uiText('已保存。')); return true;
     } catch (error) {
       if (!record.active.current) return false;
@@ -198,12 +199,11 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
     <nav aria-label="成分設定進度"><ol className="onboarding-steps">{steps.slice(0, 4).map((value, index) => <li key={value} aria-current={step === value ? 'step' : undefined} className={index < currentIndex ? 'done' : ''}><span>{index + 1}</span>{stepNames[value]}</li>)}</ol></nav>
     <section className="onboarding-panel" aria-labelledby="onboarding-title"><h2 id="onboarding-title" tabIndex={-1} ref={heading}>{stepNames[step]}</h2>
       {step === 'identity' && <><p>{saved.profile ? '目前已關聯成分：' + (saved.fields?.name ?? viewer.nickname) + '。' : '以前填過成分，可以先找回並關聯原資料。'}</p><div className="onboarding-actions"><Link className="button button-primary" to={'/me/music/recover?' + new URLSearchParams({ from: onboardingPath(returnTo) })} onClick={async event => { event.preventDefault(); if (await record.canLeave()) { leaving.current = true; void navigate('/me/music/recover?' + new URLSearchParams({ from: onboardingPath(returnTo) })); } }}>找回舊成分</Link><Button variant="secondary" disabled={locked} onClick={() => void command({ command: 'progress', step: 'basics' })}>{saved.profile ? '沿用目前成分' : '首次填寫成分'}</Button></div><Link to="/contact">忘記口令或關聯有誤，聯絡管理員</Link></>}
-      {step === 'basics' && <form className="form-layout" onSubmit={event => { event.preventDefault(); if (genderChoice === 'custom' && !draft.gender.trim()) { setMessage(uiText('請輸入自訂性別，或選擇不填。')); return; } void command({ command: 'basics', profileId: draft.profileId, fieldsRevision: draft.fieldsRevision, contactRevision: draft.contactRevision, name: draft.name, gender: draft.gender, genderPublic: draft.genderPublic, contactQQ: draft.contactQQ, confirm: true } as Omit<Extract<z.infer<typeof OnboardingCommand>, { command: 'basics' }>, 'revision' | 'musicEpoch'>); }}>
-        <Field label="成分稱呼"><input autoComplete="nickname" value={draft.name} disabled={locked} onChange={event => edit({ name: event.target.value })}/></Field><p className="field-hint">QQ 暱稱與群名片不一致時，可填寫群友熟悉的暱稱，方便辨識；修改不影響活動名冊。</p>
+      {step === 'basics' && <form className="form-layout" onSubmit={event => { event.preventDefault(); void command({ command: 'basics', profileId: draft.profileId, fieldsRevision: draft.fieldsRevision, contactRevision: draft.contactRevision, name: draft.name, gender: draft.gender, genderPublic: draft.genderPublic, contactQQ: draft.contactQQ, confirm: true } as Omit<Extract<z.infer<typeof OnboardingCommand>, { command: 'basics' }>, 'revision' | 'musicEpoch'>); }}>
+        <Field label="成分稱呼"><input autoComplete="nickname" value={draft.name} disabled={locked} onChange={event => edit({ name: event.target.value })}/></Field><p className="field-hint">QQ 暱稱與群名片不一致時，可填寫群友熟悉的暱稱，方便辨識；修改會同步站內稱呼與活動名冊，不必重新報名。</p>
         <Field label="聯絡 QQ（選填）"><input inputMode="numeric" value={draft.contactQQ} maxLength={24} disabled={locked || saved.contact?.source === 'legacy'} onChange={event => edit({ contactQQ: event.target.value })}/></Field><p className="field-hint">填寫後同好可用 QQ 查詢與比較成分；此欄位不驗證登入身份。{saved.contact?.source === 'legacy' && uiText('舊 QQ 須由管理員更正。')}</p>
-        <Field label="性別（選填）"><Select aria-label="性別（選填）" value={genderChoice} disabled={locked} onChange={event => { setGenderChoice(event.target.value); edit({ gender: event.target.value === 'custom' ? '' : event.target.value, genderPublic: event.target.value ? draft.genderPublic : false }); }}><option value="">不填</option><option value="female">女</option><option value="male">男</option><option value="custom">自訂</option></Select></Field>
+        <Field label="性別（選填）"><Select aria-label="性別（選填）" value={['', 'female', 'male'].includes(draft.gender) ? draft.gender : ''} disabled={locked} onChange={event => edit({ gender: event.target.value, genderPublic: event.target.value ? draft.genderPublic : false })}><option value="">不填</option><option value="female">女</option><option value="male">男</option></Select></Field>
         <p className="field-hint">性別可作為分房安排的參考，也可以不填。</p>
-        {genderChoice === 'custom' && <Field label="自訂性別"><input value={draft.gender} disabled={locked} onChange={event => edit({ gender: event.target.value })}/></Field>}
         <Checkbox checked={draft.genderPublic} disabled={locked || !draft.gender} onChange={event => edit({ genderPublic: event.target.checked })} label="在成分卡公開性別"/>
         <p className="field-hint">未公開的性別不會提供給其他成分會員。</p>
         {!saved.profile && <p className="field-hint">繼續會建立新成分；如有舊資料，請先找回。</p>}

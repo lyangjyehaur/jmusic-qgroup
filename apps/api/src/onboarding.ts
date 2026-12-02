@@ -30,7 +30,7 @@ export function onboardingState(db: DB, userId: string): State {
     reminder: current?.reminder ?? 'enabled', reminderAfter: current?.reminderAfter ?? null,
   });
 }
-export function registerOnboarding(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
+export function registerOnboarding(app: FastifyInstance, db: DB, security: Security, now: () => Date, botEnabledDefault = false) {
   app.get('/api/v2/me/onboarding', async request => onboardingState(db, security.scopedMember(request).id));
   app.post('/api/v2/me/onboarding', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => db.transaction(() => {
     const member = security.memberWrite(request), input = OnboardingCommand.parse(request.body);
@@ -54,7 +54,7 @@ export function registerOnboarding(app: FastifyInstance, db: DB, security: Secur
       if (!before.profile && (input.fieldsRevision || input.contactRevision)) throw withApiError(new DomainError('ONBOARDING_CHANGED', '成分資料版本不符，請重新核對', 409));
       const profileId = before.profile?.id ?? blankProfile(db, member, stamp);
       const fields = profileFields(db, profileId);
-      saveMusicFields(db, member.id, { profileId, musicEpoch: input.musicEpoch, revision: input.fieldsRevision, name: input.name, note: fields.note, gender: input.gender, genderPublic: input.genderPublic }, now);
+      saveMusicFields(db, member.id, { profileId, musicEpoch: input.musicEpoch, revision: input.fieldsRevision, name: input.name, note: fields.note, gender: input.gender, genderPublic: input.genderPublic }, now, botEnabledDefault, (details, message) => request.log.error(details, message));
       saveMusicContact(db, member.id, { profileId, musicEpoch: input.musicEpoch, revision: input.contactRevision, contactQQ: input.contactQQ }, now);
       next.basicsDone = true; next.status = 'in_progress'; next.step = 'main';
     } else if (input.command === 'progress') {

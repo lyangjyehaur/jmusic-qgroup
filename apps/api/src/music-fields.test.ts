@@ -28,33 +28,36 @@ async function setup() {
   const card = (headers = bob.headers) => app.inject({ url: '/api/v2/music/profiles/' + alice.profile.id, headers });
   return { db, app, alice, bob, save, get, card };
 }
-describe('independent music fields', () => {
-  it('normalizes a separate music name, private note and public gender, preserves activity identity and the Python bot view', async () => {
-    const s = await setup(); const tables = ['users','attendees','events','roster_parties','finance_entries','settlements','bot_outbox','bot_settings','browser_sessions','external_identities','qq_accounts','account_audit','music_selections'];
+describe('music fields with synchronized nickname', () => {
+  it('synchronizes music and roster names while preserving attendance and financial facts', async () => {
+    const s = await setup(); const tables = ['attendees','roster_parties','finance_entries','settlements','bot_settings','browser_sessions','external_identities','qq_accounts','music_selections'];
     const before = tables.map(table => s.db.prepare('SELECT * FROM ' + table).all());
     const folder = mkdtempSync(join(tmpdir(), 'qgroup-fields-bot-')); const path = join(folder, 'synthetic.sqlite3');
     try {
-      await s.db.backup(path); const probe = () => JSON.parse(execFileSync('python3', ['tools/rebuild/probe-auth-bot.py', path], { encoding: 'utf8' })); const oldBot = probe();
+      await s.db.backup(path); const probe = (nickname = '小青') => JSON.parse(execFileSync('python3', ['tools/rebuild/probe-auth-bot.py', path, nickname], { encoding: 'utf8' })); const oldBot = probe();
       const response = await s.save({ ...s.alice.input, name: '  成分\n稱呼 ', note: ' 私人\n  留言 ', gender: ' FEMALE ', genderPublic: true });
       expect(response.statusCode, response.body).toBe(200); expect(response.json()).toEqual({ profileId: s.alice.profile.id, revision: 1, name: '成分 稱呼', note: '私人 留言', noteAt: 1794902400.123, gender: 'female', genderPublic: true });
       expect((await s.card()).json()).toMatchObject({ name: '成分 稱呼', gender: 'female', note: '' }); expect((await s.card()).body).not.toMatch(/私人|genderPublic|noteAt|revision/);
       expect(tables.map(table => s.db.prepare('SELECT * FROM ' + table).all())).toEqual(before);
-      await s.db.backup(path); expect(probe()).toEqual(oldBot);
+      expect(s.db.prepare("SELECT nickname FROM users WHERE id='alice'").get()).toEqual({ nickname: '成分 稱呼' });
+      expect((await s.app.inject({ url: '/api/v2/activities/listen/roster', headers: s.alice.headers })).json().participants).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'self-listen', name: '成分 稱呼', status: 'confirmed' }), expect.objectContaining({ id: 'managed-listen', name: '小白', status: 'waiting' })]));
+      expect(s.db.prepare("SELECT count(*) n FROM event_audit WHERE action='nickname_changed'").get()).toEqual({ n: 5 });
+      await s.db.backup(path); expect(probe('成分 稱呼')).not.toEqual(oldBot);
       expect(s.db.prepare('SELECT revision FROM music_profiles WHERE id=?').get(s.alice.profile.id)).toEqual({ revision: 2 });
-      const second = await s.save({ ...s.alice.input, revision: 1, name: '成分 稱呼', gender: '自訂', genderPublic: false }); expect(second.json()).toMatchObject({ note: '', noteAt: 0, gender: '自訂', genderPublic: false });
-      expect((await s.card()).json().gender).toBe(''); expect((await s.card(s.alice.headers)).json().gender).toBe('自訂');
+      const second = await s.save({ ...s.alice.input, revision: 1, name: '成分 稱呼', gender: 'male', genderPublic: false }); expect(second.json()).toMatchObject({ note: '', noteAt: 0, gender: 'male', genderPublic: false });
+      expect((await s.card()).json().gender).toBe(''); expect((await s.card(s.alice.headers)).json().gender).toBe('male');
     } finally { rmSync(folder, { recursive: true, force: true }); }
   });
   it('preserves imported oversized fields verbatim on unrelated edits and enforces codepoint limits only on changed fields', async () => {
-    const s = await setup(); const old = { name: '舊'.repeat(20), note: '原'.repeat(150), gender: '非公開'.repeat(5) };
+    const s = await setup(); const old = { name: '舊'.repeat(30), note: '原'.repeat(150), gender: '非公開'.repeat(5) };
     s.db.prepare('UPDATE music_profile_fields SET name=?,note=?,note_at=12.25,gender=?,gender_public=1 WHERE profile_id=?').run(old.name, old.note, old.gender, s.alice.profile.id);
     expect((await s.get()).json()).toMatchObject({ ...old, noteAt: 12.25 });
     expect((await s.save({ ...s.alice.input, ...old, genderPublic: false })).json()).toMatchObject({ ...old, noteAt: 12.25, revision: 1, genderPublic: false });
     const input = { ...s.alice.input, ...old, revision: 1, genderPublic: false };
-    for (const change of [{ name: '🟢'.repeat(17) }, { name: '\u200b\ufeff' }, { name: 'bad\u0001' }, { note: '🟢'.repeat(141) }, { gender: '<bad>' }, { gender: '🟢'.repeat(13) }]) expect((await s.save({ ...input, ...change })).statusCode).toBe(400);
+    for (const change of [{ name: '🟢'.repeat(25) }, { name: '\u200b\ufeff' }, { name: 'bad\u0001' }, { note: '🟢'.repeat(141) }, { gender: '<bad>' }, { gender: '🟢'.repeat(13) }]) expect((await s.save({ ...input, ...change })).statusCode).toBe(400);
     expect((await s.get()).json()).toMatchObject({ ...old, revision: 1 });
-    const valid = await s.save({ ...input, name: '🟢'.repeat(16), note: '🟢'.repeat(140), gender: '🟢'.repeat(12), genderPublic: true }); expect(valid.statusCode, valid.body).toBe(200);
-    const clear = await s.save({ ...input, name: '🟢'.repeat(16), note: '🟢'.repeat(140), revision: 2, gender: '', genderPublic: true }); expect(clear.json()).toMatchObject({ gender: '', genderPublic: false });
+    const valid = await s.save({ ...input, name: '🟢'.repeat(24), note: '🟢'.repeat(140), gender: 'female', genderPublic: true }); expect(valid.statusCode, valid.body).toBe(200);
+    const clear = await s.save({ ...input, name: '🟢'.repeat(24), note: '🟢'.repeat(140), revision: 2, gender: '', genderPublic: true }); expect(clear.json()).toMatchObject({ gender: '', genderPublic: false });
   });
   it('reserves live Unicode-equivalent names and serializes concurrent name and revision collisions', async () => {
     const s = await setup(); expect((await s.save({ ...s.alice.input, name: 'Ｓtraße' })).statusCode).toBe(200);
@@ -76,11 +79,11 @@ describe('independent music fields', () => {
     expect(() => s.db.exec('DELETE FROM music_field_history')).toThrow('append-only'); expect(() => s.db.exec("UPDATE music_field_history SET after_json='{}'")).toThrow('append-only');
   });
   it('rolls back canonical fields, selection revision, history and receipts when any transactional write fails', async () => {
-    const s = await setup(); const tables = ['music_profile_fields','music_profiles','music_field_history','music_profile_receipts','request_results'];
+    const s = await setup(); const tables = ['users','events','event_audit','account_audit','bot_outbox','music_profile_fields','music_profiles','music_field_history','music_profile_receipts','request_results'];
     const before = tables.map(table => s.db.prepare('SELECT * FROM ' + table).all());
-    for (const target of ['music_field_history','request_results','music_profile_receipts']) {
+    for (const target of ['event_audit','account_audit','music_field_history','request_results','music_profile_receipts']) {
       s.db.exec(`CREATE TRIGGER fail_fields BEFORE INSERT ON ${target} BEGIN SELECT RAISE(ABORT,'synthetic private failure'); END`);
-      const response = await s.save({ ...s.alice.input, note: '不可部分保存' }); expect(response.statusCode).toBe(500); expect(response.body).not.toContain('synthetic private');
+      const response = await s.save({ ...s.alice.input, name: '不可部分保存', note: '不可部分保存' }); expect(response.statusCode).toBe(500); expect(response.body).not.toContain('synthetic private');
       expect(tables.map(table => s.db.prepare('SELECT * FROM ' + table).all())).toEqual(before); s.db.exec('DROP TRIGGER fail_fields');
     }
   });
@@ -103,7 +106,7 @@ describe('independent music fields', () => {
     s.db.prepare('DELETE FROM browser_sessions WHERE token_hash=?').run(hash('fixture-alice')); expect((await s.save({ ...s.alice.input, note: '私人' }, s.alice.headers, key)).statusCode).toBe(401);
   });
   it('erases field history and linked private receipts and rejects old drafts after recreation', async () => {
-    const s = await setup(); const key = randomUUID(); const input = { ...s.alice.input, note: '刪除私人留言', gender: '私密性別' }; expect((await s.save(input, s.alice.headers, key)).statusCode).toBe(200);
+    const s = await setup(); const key = randomUUID(); const input = { ...s.alice.input, note: '刪除私人留言', gender: 'female' }; expect((await s.save(input, s.alice.headers, key)).statusCode).toBe(200);
     const profile = (await s.app.inject({ url: '/api/v2/me/music', headers: s.alice.headers })).json();
     const erase = await s.app.inject({ method: 'POST', url: '/api/v2/me/privacy/erase', headers: s.alice.headers, payload: { target: 'music', profileId: profile.id, profileRevision: profile.revision, requestId: randomUUID(), secret: 'a'.repeat(64), confirm: true } }); expect(erase.statusCode).toBe(200);
     for (const table of ['music_profile_fields','music_field_history']) expect(s.db.prepare('SELECT * FROM ' + table + ' WHERE profile_id=?').all(profile.id)).toEqual([]);
@@ -120,4 +123,34 @@ describe('independent music fields', () => {
     expect(s.db.prepare('SELECT note FROM music_profile_fields WHERE profile_id=?').get(profile.id)).toEqual({ note: '保留成分' });
     expect(s.db.prepare('SELECT user_id FROM music_profiles WHERE id=?').get(profile.id)).toEqual({ user_id: null });
   });
+  it('shares both name entry points, fences stale cross-page drafts and keeps exact retry receipts', async () => {
+    const s = await setup(), key = randomUUID();
+    const headers = { ...s.alice.headers, 'idempotency-key': randomUUID() };
+    const account = () => s.app.inject({ url: '/api/v2/me/profile', headers });
+    const change = (nickname: string, revision: number) => s.app.inject({ method: 'PUT', url: '/api/v2/me/profile', headers: { ...headers, 'idempotency-key': randomUUID() }, payload: { nickname, revision } });
+    const frozen = ['attendees', 'roster_parties', 'finance_entries', 'settlements'];
+    const before = frozen.map(table => s.db.prepare('SELECT * FROM ' + table).all());
+    const first = await s.save({ ...s.alice.input, name: '第一稱呼' }, s.alice.headers, key);
+    expect(first.statusCode).toBe(200);
+    const profile = (await account()).json(); expect(profile.nickname).toBe('第一稱呼');
+    expect((await change('過期稱呼', 0)).json().code).toBe('PROFILE_CHANGED');
+    const second = await change('🟢'.repeat(24), profile.revision); expect(second.statusCode, second.body).toBe(200);
+    expect((await s.get()).json()).toMatchObject({ name: '🟢'.repeat(24), revision: 2 });
+    expect((await s.save({ ...s.alice.input, revision: 1, name: '過期成分' })).json().code).toBe('MUSIC_FIELDS_CHANGED');
+    expect((await s.save({ ...s.alice.input, name: '第一稱呼' }, s.alice.headers, key)).json()).toEqual(first.json());
+    expect((await account()).json().nickname).toBe('🟢'.repeat(24));
+    expect((await change('小白', second.json().revision)).json().code).toBe('MUSIC_NAME_IN_USE');
+    expect(frozen.map(table => s.db.prepare('SELECT * FROM ' + table).all())).toEqual(before);
+    expect((await s.app.inject({ url: '/api/v2/activities/listen/roster', headers })).json().participants).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'self-listen', name: '🟢'.repeat(24), status: 'confirmed' }),
+      expect.objectContaining({ id: 'managed-listen', name: '小白', managerName: '🟢'.repeat(24), status: 'waiting' }),
+    ]));
+  });
+  it('preserves imported custom gender on unrelated saves but only accepts blank, male or female for new values', async () => {
+    const s = await setup(); s.db.prepare('UPDATE music_profile_fields SET gender=? WHERE profile_id=?').run('舊自訂', s.alice.profile.id);
+    expect((await s.save({ ...s.alice.input, gender: '新自訂' })).json().code).toBe('MUSIC_GENDER_INVALID');
+    expect((await s.save({ ...s.alice.input, gender: '舊自訂', note: '保留旧資料' })).json()).toMatchObject({ gender: '舊自訂', revision: 1 });
+    expect((await s.save({ ...s.alice.input, revision: 1, gender: '', genderPublic: true })).json()).toMatchObject({ gender: '', genderPublic: false });
+  });
+
 });
