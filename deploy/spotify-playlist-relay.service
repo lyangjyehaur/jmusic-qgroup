@@ -1,7 +1,7 @@
 [Unit]
 Description=QGroup private Spotify playlist GET relay
-After=network-online.target zerotier-one.service
-Requires=zerotier-one.service
+After=network-online.target zerotier-one.service qgroup-spotify-relay-access.service
+Requires=zerotier-one.service qgroup-spotify-relay-access.service
 
 [Service]
 Type=simple
