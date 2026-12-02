@@ -4,7 +4,7 @@
 
 看板與成分的單一產品重構規劃及歷史驗收見 [重構文件入口](docs/unified-rebuild/README.md)，包含現有功能保留矩陣、統一操作流程、React／TSX 與 TypeScript 架構，以及資料遷移／驗收計畫。
 
-開發中的[個人歌單](docs/personal-songs.md)讓本人維護會唱的歌曲、程度與版本，入口為「我的 → 我的歌單」。涉及 schema 19，發布範圍 `both`；尚未正式上線。
+[個人歌單](docs/personal-songs.md)讓本人維護會唱的歌曲、程度與版本，入口為「我的 → 我的歌單」。2026-12-02 已與發起者確認、缺席統計修正一併上線；schema 19，發布範圍 `both`，詳見[發布紀錄](docs/releases/2026-12-02-personal-songs-activity-rules.md)。
 
 原始碼倉庫：[git.dan.tw/dan/jmusic-qgroup](https://git.dan.tw/dan/jmusic-qgroup)（公開）與 [GitHub lyangjyehaur/jmusic-qgroup](https://github.com/lyangjyehaur/jmusic-qgroup)（公開），主分支為 `main`。兩邊保存相同提交及完整 main 歷史，提交 SHA、作者和時間不變。推送原始碼不會自動部署，線上更新仍按下方 server2 部署與保全流程進行。資料庫、使用者上傳圖片、伺服器環境設定及本機管理憑證不納入 Git。
 
