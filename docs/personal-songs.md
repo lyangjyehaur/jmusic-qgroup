@@ -1,6 +1,6 @@
 # 個人歌單
 
-日期：2026-12-02（Asia/Taipei）。開發分支：`codex/personal-song-list`，基於 `origin/main` 的 `b8ae09a1bb8807f231f708a33512b1cdd7cb99e2`。尚未正式發布。
+日期：2026-12-02（Asia/Taipei）。開發分支：`codex/personal-song-list`，基於 `origin/main` 的 `b8ae09a1bb8807f231f708a33512b1cdd7cb99e2`。已於 2026-12-02 16:47（Asia/Taipei）正式發布，來源 `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`；詳見[發布紀錄](releases/2026-12-02-personal-songs-activity-rules.md)。
 
 發布範圍：**`both`**。功能包含前端、API 與共用資料庫 schema 19；schema 18 的 bot 維護任務要求其編譯時的 schema 版本，不能直接搭配 schema 19。正式發布同時包含[活動確認與參與統計修正](activity-confirmation-participation.md)，切換結果另記於 `docs/releases/`。本機測試未連接正式寫入或投遞端。
 
@@ -54,7 +54,7 @@ schema 19 新增 `personal_song_libraries`（本人 revision）及 `personal_son
 
 廣泛回歸首次為 249 檔、4346 項，4141 通過、205 失敗；上述後續重跑處理所有已知失敗。這是完整首次執行加受影響檔案的後續驗證，沒有宣稱修正後重新執行全部 4346 項。建置 smoke 原有固定 schema 16 預期也改為核對實際編譯的 schema 版本。
 
-正式發布仍須先整合、雙遠端推送並核對 main，指定完整 SHA 通過發布來源檢查，在乾淨目錄建置，驗證實際 web／bot 映像組合、遷移及回退，再依 [發布與相容性規則](deployment-policy.md) 操作。本機 bot 查詢與模擬測試不等於正式 QQ 投遞或全 B01–B15 的版本組合驗收。
+本次已完成 main 整合與雙推、完整 SHA 來源檢查、乾淨封存與建置、實際映像驗證、遷移及回退演練，並按 [發布與相容性規則](deployment-policy.md) 正式切換。本機 bot 查詢與模擬測試不等於正式 QQ 投遞或全 B01–B15 的版本組合驗收。
 
 ## 發布前最終回歸
 
