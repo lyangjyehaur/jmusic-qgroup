@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '@qgroup/database';
 import { LegacyRequestCheck,LegacyPersonalRetry,decodeLegacyPersonal } from '@qgroup/contracts';
-import { DomainError } from '@qgroup/domain';
+import { DomainError,musicText } from '@qgroup/domain';
 import { withApiError } from './error-display';
 import { hash,type Security } from './security';
 import { originalRequestSignature } from './legacy-local';
@@ -20,7 +20,7 @@ export function registerLegacyPersonal(app:FastifyInstance,db:DB,security:Securi
    if(old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符；原請求保留',409));
    let result:Record<string,unknown>|undefined;try{result=JSON.parse(old.response_json);}catch{}
    let valid=!!result&&typeof result==='object'&&!Array.isArray(result);
-   if(command.kind==='profile')valid=valid&&old.response_status===200&&result!.nickname===command.nickname&&result!.draft_scope===user.scope;
+   if(command.kind==='profile')valid=valid&&old.response_status===200&&(result!.nickname===command.nickname||result!.nickname===musicText(command.nickname))&&result!.draft_scope===user.scope;
    else if(command.kind==='code-create'){
     valid=valid&&old.response_status===201&&typeof result!.id==='string'&&result!.kind===command.code.kind&&result!.name===command.code.name&&typeof result!.created_at==='string';
     if(valid){const owned=ownedPaymentCode(db,user.id,result!.id as string,true),code=command.code,raw='image' in code?paymentImage(code.image):existingPaymentCodes(db,code.source.event_id,code.source.version).find(c=>c.meta.kind===code.source.kind)?.raw;valid=!!raw&&owned.kind===command.code.kind&&owned.name===command.code.name&&owned.digest===imageDigest(raw)&&result!.url==='/api/payment-codes/'+owned.id+'/image';}
@@ -49,7 +49,7 @@ export function registerLegacyPersonal(app:FastifyInstance,db:DB,security:Securi
   const {confirm,recovery_token,...input}=LegacyPersonalRetry.parse(request.body);void confirm;const s=inspect(request,input);if(s.old)return committed(s);const p=prepare(s);
   if(p.view.recovery_token!==recovery_token)throw withApiError(new DomainError('LEGACY_PERSONAL_REVIEW_CHANGED','稱呼、消息或收款碼已變更；請重新核對',409));
   const time=now(),stamp=legacyStamp(time);let result:unknown,status=200;
-  if(s.command.kind==='profile'){saveAccountNickname(db,s.user,s.command.nickname,()=>time,botEnabledDefault,(details,message)=>app.log.error(details,message));result={nickname:s.command.nickname,draft_scope:s.user.scope};}
+  if(s.command.kind==='profile'){const saved=saveAccountNickname(db,s.user,s.command.nickname,()=>time,botEnabledDefault,(details,message)=>app.log.error(details,message));result={nickname:saved.nickname,draft_scope:s.user.scope};}
   else if(s.command.kind==='notifications'){markNotificationsRead(db,s.user.id,s.command.ids,stamp);result={ok:true};}
   else if(p.code){const code=createPaymentCode(db,s.user,p.code,()=>time);result={...code,url:'/api/payment-codes/'+code.id+'/image'};status=201;}
   else if(p.archive){archivePaymentCode(db,p.archive,stamp);result={ok:true};}
