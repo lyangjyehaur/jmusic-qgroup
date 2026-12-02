@@ -82,7 +82,7 @@ function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initi
       if(!mounted.current)return;const next=fallback(latest);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');
       setSaved(latest);setDraft(next);setConflict(false);setReviewed(false);queryClient.setQueryData(['private',viewer.scope,'music',draft.musicEpoch],latest);
       for(const key of ['music-catalog','music-trend'])void queryClient.invalidateQueries({queryKey:[key]});
-      for(const key of ['music-trend-members','music-entries','music-entry-members','member-music','profile-card-comparison','music-matches','music-circles','music-comparison','music-share'])void queryClient.invalidateQueries({queryKey:['private',viewer.scope,key]});
+      for(const key of ['onboarding','music-trend-members','music-entries','music-entry-members','member-music','profile-card-comparison','music-matches','music-circles','music-comparison','music-share'])void queryClient.invalidateQueries({queryKey:['private',viewer.scope,key]});
       announceAccountChange();setMessage(latest.revision===result.revision?uiText("已保存。"):uiText("原操作已保存，成分已再次變更；請核對目前選擇。"), latest.revision===result.revision ? 'success' : 'info');
     }catch(error){
       if(!mounted.current)return;

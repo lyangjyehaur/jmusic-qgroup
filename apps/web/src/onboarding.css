@@ -36,8 +36,16 @@
 .onboarding-create{margin-top:20px;padding:20px;border:1px solid var(--app-line);border-radius:12px}
 .onboarding-bottom{margin-top:24px;justify-content:space-between}
 .onboarding-exit{display:flex;justify-content:space-between;gap:12px;margin-top:16px;flex-wrap:wrap}
-.onboarding-reminder{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 16px;margin-bottom:20px;border:1px solid var(--app-line);border-radius:12px;background:var(--app-surface)}
-.onboarding-reminder p{margin:0}
+.onboarding-reminder{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;min-width:0;padding:14px 16px;margin-bottom:20px;border:1px solid var(--app-line);border-radius:12px;background:var(--app-soft)}
+.onboarding-reminder p{margin:0;font-size:14px;line-height:1.6}
+.onboarding-reminder-content{display:flex;align-items:center;gap:10px;min-width:0}
+.onboarding-reminder-content>svg{flex:none;color:var(--app-accent)}
+.onboarding-reminder-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.onboarding-reminder .onboarding-reminder-actions>.button{height:auto;min-height:40px;padding:8px 12px;font-size:13px;line-height:1.5;white-space:nowrap;box-shadow:none}
+.onboarding-reminder .onboarding-reminder-actions>.button-text{color:var(--app-muted)}
+.onboarding-reminder .onboarding-reminder-actions>.button-text:hover{color:var(--app-ink)}
+.onboarding-reminder-error{flex-basis:100%;min-width:0;color:var(--app-error);overflow-wrap:anywhere}
+@media(max-width:640px){.onboarding-reminder{gap:12px;padding:14px}.onboarding-reminder-content,.onboarding-reminder-actions{width:100%}.onboarding-reminder-actions{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px}.onboarding-reminder .onboarding-reminder-actions>.button{padding-inline:8px}}
 .onboarding-anime-list{display:flex;flex-direction:column;gap:12px;margin-block:20px}
 .onboarding-anime-row{display:grid;grid-template-columns:minmax(0,1fr) 140px 120px;gap:12px;align-items:center}
 .onboarding-anime-row a{overflow-wrap:anywhere}

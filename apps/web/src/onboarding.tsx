@@ -22,6 +22,7 @@ import { categoryLabel } from './music-category';
 import { MusicTranslation } from './music-name-display';
 import { errorText, uiText } from './language';
 import { onboardingPath, onboardingReturn } from './onboarding-path';
+import { announceAccountChange } from './account-session';
 import { createMusicSearchRank } from '@qgroup/domain';
 import { OnboardingDraft as Draft, OnboardingOperation as Operation, onboardingDraftKey, type OnboardingValue } from './onboarding-record';
 import './onboarding.css';
@@ -160,6 +161,7 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
       void client.invalidateQueries({ queryKey: ['music-catalog'] });
       for (const key of ['music', 'music-fields', 'music-contact', 'music-entries', 'member-music', 'music-share', 'music-matches', 'music-circles', 'anime']) void client.invalidateQueries({ queryKey: ['private', viewer.scope, key] });
       if (pending.kind === 'onboarding' && pending.input.command === 'basics') refreshProfileName(client, viewer.scope);
+      else if (pending.kind === 'selections' || pending.kind === 'onboarding') announceAccountChange();
       setMessage(uiText('已保存。')); return true;
     } catch (error) {
       if (!record.active.current) return false;

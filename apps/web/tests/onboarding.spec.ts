@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 import { durableRows } from './draft-helpers';
-import { chooseOption, expectControlValue } from './kimi-controls';
+import { chooseOption, expectControlValue, toggleMusicTerm } from './kimi-controls';
 import type { BrowserContext, Page } from '@playwright/test';
 const baseURL = `http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`;
 async function login(context: BrowserContext, user = 'alice') {
@@ -79,6 +79,56 @@ test('skip and dismissal hide activity reminders while a new account still gets 
   await reminder.getByRole('button', { name: '不再提醒', exact: true }).click(); await expect(reminder).toHaveCount(0); await page.reload(); await expect(reminder).toHaveCount(0);
   await page.goto('/welcome'); await page.getByRole('button', { name: '略過設定', exact: true }).click(); await expect(page).toHaveURL(/\/activities$/); await expect(reminder).toHaveCount(0);
   await context.clearCookies(); await login(context, 'bob'); await page.reload(); await expect(reminder).toBeVisible();
+});
+test('saved terms hide reminders while an unfinished wizard still resumes its next step', async ({ page, context }) => {
+  await login(context); await page.goto('/welcome'); await basics(page);
+  const other = await context.newPage(); await other.goto('/activities');
+  await expect(other.getByRole('complementary', { name: '成分填寫提醒' })).toBeVisible();
+  await page.getByRole('button', { name: 'J-POP', exact: true }).click();
+  await page.getByRole('button', { name: '保存並選擇細分', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '選擇細分', exact: true })).toBeVisible();
+  await expect(other.getByRole('complementary', { name: '成分填寫提醒' })).toHaveCount(0); await other.close();
+  const viewer = await (await context.request.get('/api/v2/session')).json();
+  const state = await (await context.request.get('/api/v2/me/onboarding', { headers: { 'X-Account-Scope': viewer.scope } })).json();
+  expect(state).toMatchObject({ status: 'in_progress', step: 'sub', profile: { selections: [{ entryId: 'main-0', level: 3 }] } });
+  for (const path of ['/activities', '/activities/listen']) {
+    await page.goto(path); await expect(page.getByRole('complementary', { name: '成分填寫提醒' })).toHaveCount(0);
+  }
+  await page.goto('/welcome'); await expect(page.getByRole('heading', { name: '選擇細分', exact: true })).toBeVisible();
+});
+test('saving in the normal editor clears cached reminders on this tab and another activity tab', async ({ page, context }) => {
+  await login(context); await page.goto('/welcome'); await basics(page); await page.goto('/activities');
+  const reminder = page.getByRole('complementary', { name: '成分填寫提醒' }); await expect(reminder).toBeVisible();
+  const other = await context.newPage(); await other.goto('/activities/listen');
+  await expect(other.getByRole('complementary', { name: '成分填寫提醒' })).toBeVisible();
+  await page.locator('a[href="/music"]').first().click();
+  await page.getByRole('link', { name: /^我的成分/ }).first().click();
+  await toggleMusicTerm(page, 'Aimer');
+  await page.getByRole('button', { name: '保存我的成分', exact: true }).click();
+  await expect(page.getByText('已保存。', { exact: true })).toBeVisible();
+  await expect(other.getByRole('complementary', { name: '成分填寫提醒' })).toHaveCount(0);
+  await page.locator('a[href="/activities"]').first().click();
+  await expect(reminder).toHaveCount(0); await page.reload(); await expect(reminder).toHaveCount(0);
+  await other.close();
+});
+test('reminder actions and errors fit mobile and desktop layouts', async ({ page, context }) => {
+  await login(context); await page.goto('/activities');
+  const reminder = page.getByRole('complementary', { name: '成分填寫提醒' }); await expect(reminder).toBeVisible();
+  await page.route('**/api/v2/me/onboarding', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 503, contentType: 'application/json', json: { code: 'UNAVAILABLE', message: '暫時無法保存提醒設定，請重試。' } }) : route.continue());
+  await reminder.getByRole('button', { name: '稍後提醒', exact: true }).click();
+  await expect(reminder.getByRole('alert')).toBeVisible();
+  for (const width of [360, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await reminder.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      return [...element.querySelectorAll('a,button,[role="alert"]')].every(child => {
+        const box = child.getBoundingClientRect(); return box.left >= bounds.left && box.right <= bounds.right && child.scrollWidth <= child.clientWidth && (child.getAttribute('role') === 'alert' || box.height >= 40);
+      });
+    })).toBe(true);
+  }
+  await reminder.getByRole('link', { name: '開始填寫成分', exact: true }).focus();
+  await expect(reminder.getByRole('link', { name: '開始填寫成分', exact: true })).toBeFocused();
 });
 test('existing saved music skips initial steps and the optional anime step works without enabling sharing', async ({ page, context }) => {
   await login(context);
