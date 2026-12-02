@@ -1,6 +1,6 @@
 # server5 公開歌單解析
 
-變更範圍 `web`（server5 獨立解析 API）；本文件建立時尚未正式發布。網站、bot、SQLite、outbox 與 server2 既有服務沒有變更，網站匯入介面尚未接入。
+變更範圍 `web`（server5 獨立解析 API，server4 Spotify 私人轉送）；解析 API 已部署，轉送調整的實際版本與驗證結果以發布紀錄為準。網站、bot、SQLite、outbox 與 server2 既有服務沒有變更，網站匯入介面尚未接入。
 
 服務接收公開歌單 HTTPS 連結，回傳歌名、歌手、專輯／版本、來源 URL、封面與時長；提供網易雲、QQ 音樂、Spotify、Apple Music 四個 adapter。不接收帳號 cookies、密碼或使用者 token，不下載音訊，不使用資料庫。
 
@@ -25,6 +25,12 @@
 - 僅允許明確平台主機與歌單格式；短連結重新導向逐跳驗證，不接受任意 URL、私人 IP、附帶帳密或自訂端口。不記錄請求完整 URL、歌曲或金鑰。
 
 ## 建置與發布
+
+server5 的 Spotify 出網使用 server4 獨立服務 `qgroup-spotify-relay.service`。只綁 server4 ZeroTier `192.168.192.136:8797`，只接受 server5 `192.168.192.31` 與本機的連線；`GET /health` 提供來源，`POST /v1/get` 要求獨立 Bearer 金鑰。POST 是內部轉送封裝，上游只有 HTTPS GET：固定 playlist embed 路徑及 `fetchPlaylist` persisted query，驗證 playlist ID、分頁與固定 hash，不接受 cookies、任意主機、寫入 API 或重新導向。Spotify 匿名短效 token 只傳給 pathfinder，上游 TLS 正常驗證。
+
+server4 不使用資料庫或快取，最多 4 個處理連線／2 個上游請求，body 12 KiB／5 秒，上游 8 MiB／25 秒，128 MiB 記憶體、無 swap、50% CPU、16 tasks，DynamicUser 與唯讀系統。金鑰使用 `LoadCredential` 讀取 `/etc/qgroup-spotify-relay/relay-token`；runtime.env 僅含來源版本、綁定地址及允許來源 IP。不修改既有 anime metadata relay。
+
+server5 私人 parser.env 新增 `SPOTIFY_RELAY_URL=http://192.168.192.136:8797` 與獨立 `SPOTIFY_RELAY_TOKEN`，保留原有 `PLAYLIST_PARSER_TOKEN`。轉送金鑰只進入 Spotify 解析子程序，服務金鑰仍排除。沒有設定轉送時維持原本 SpotifyScraper 直連。轉送失敗回傳平台錯誤，最多一次短暫重試，仍受 parser 75 秒期限約束。
 
 先從最新 main 建立功能分支、驗證、雙遠端整合 main。乾淨工作目錄執行 `python3 deploy/check_release_source.py --commit <完整 SHA>`，只從核准 SHA archive 在乾淨暫存目錄建置一次 linux/amd64，指定 `--build-arg SOURCE_COMMIT=<完整 SHA>` 與 `deploy/playlist_parser/Dockerfile`。基底映像固定 digest，所有 runtime wheels 固定版本與 SHA-256。
 

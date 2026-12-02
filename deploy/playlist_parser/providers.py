@@ -7,6 +7,7 @@ web-player bootstrap is adapted from apple-music-scraper (MIT). See NOTICE.
 import base64
 import hashlib
 import json
+import os
 import re
 import time
 from dataclasses import dataclass
@@ -211,8 +212,15 @@ def qqmusic(ref, limit, session):
 
 def spotify(ref, limit, session):
     from spotify_scraper import SpotifyClient
-    with SpotifyClient() as client:
-        playlist = client.get_playlist(ref.id, max_tracks=limit)
+    from .spotify_transport import RelayTransport
+    endpoint = os.environ.get("SPOTIFY_RELAY_URL", "")
+    transport = RelayTransport(endpoint, os.environ.get("SPOTIFY_RELAY_TOKEN", "")) if endpoint else None
+    try:
+        with SpotifyClient(transport=transport) as client:
+            playlist = client.get_playlist(ref.id, max_tracks=limit)
+    finally:
+        if transport:
+            transport.close()
     tracks = []
     for entry in playlist.tracks:
         t = entry.track
