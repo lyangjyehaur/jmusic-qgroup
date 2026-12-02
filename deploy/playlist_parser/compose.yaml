@@ -1,0 +1,26 @@
+name: qgroup-playlist-parser
+services:
+  parser:
+    image: ${PLAYLIST_PARSER_IMAGE:?Set the approved immutable image ID}
+    env_file:
+      - path: ${PLAYLIST_PARSER_ENV_FILE:?Set the private credential file}
+        required: true
+    ports:
+      - "127.0.0.1:8796:8796"
+      - "${PLAYLIST_PARSER_PRIVATE_IP:?Set the approved private network IP}:8796:8796"
+    init: true
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1
+    pids_limit: 64
+    stop_grace_period: 10s
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
