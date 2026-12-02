@@ -54,7 +54,7 @@
     "apps/api/src/legacy-invitations.ts": "1bfff722c864f7ae798937fa7c3874608b0cc42d55a09ee762d7d8e3c06ee2ab",
     "apps/api/src/legacy-local.ts": "a65e2ccf033d34f81f57754b413e777793eb519d42498d862bca2346f7c05fcb",
     "apps/api/src/legacy-participants.ts": "10b25ddddd7a0ab047fdac0b47d57f0cb744a014d1b1864b73717062bf3c1e1b",
-    "apps/api/src/legacy-personal.ts": "ed5a2a7890cd3477794401171b3fd61f3a4f45ecca99cba87251c78dd45bba4e",
+    "apps/api/src/legacy-personal.ts": "56651a0336d91ccaac62df6640415739d2a7386e5392a1af201f814f71b3f2b6",
     "apps/api/src/legacy-registration.ts": "db30dfc64c7bc19fdd1ce9b141c13b7b9d034d75dac82e249aee59ee42921d43",
     "apps/api/src/legacy-rooms.ts": "771678f15cf49a637ee5797880e3c90d67f857a4d27b1e6a2d81b72463a6e6d6",
     "apps/api/src/legacy-settlement-token.ts": "42b4bc80c469dd5c3cf1a3653ab9b261eeaead8ee9f88dfc4629edb86a8f53a6",

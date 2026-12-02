@@ -79,10 +79,10 @@ print(json.dumps({t:[{k:wire(v) for k,v in dict(r).items()} for r in db.execute(
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
-it('legacy nickname recovery synchronizes active music and returns the stored normalized name in its exact receipt',async()=>{
+it('legacy nickname recovery synchronizes active music while preserving the original wire receipt for rollback compatibility',async()=>{
  const s=await setup();s.db.exec("INSERT INTO music_profiles(id,user_id,revision,updated_at) VALUES('profile','alice',0,'before');INSERT INTO music_profile_fields VALUES('profile','小青','私人留言',0,'',0,0,'before');");
  await complete(s,s.input('/api/profile',{nickname:'新   稱呼'}));
  expect(s.db.prepare("SELECT nickname FROM users WHERE id='alice'").get()).toEqual({nickname:'新 稱呼'});
  expect(s.db.prepare("SELECT name,note,revision FROM music_profile_fields WHERE profile_id='profile'").get()).toEqual({name:'新 稱呼',note:'私人留言',revision:1});
- expect(s.db.prepare('SELECT response_json FROM request_results').get()).toEqual({response_json:JSON.stringify({nickname:'新 稱呼',draft_scope:s.alice['x-account-scope']})});
+ expect(s.db.prepare('SELECT response_json FROM request_results').get()).toEqual({response_json:JSON.stringify({nickname:'新   稱呼',draft_scope:s.alice['x-account-scope']})});
 });
