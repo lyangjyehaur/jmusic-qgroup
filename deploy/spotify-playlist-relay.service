@@ -1,0 +1,35 @@
+[Unit]
+Description=QGroup private Spotify playlist GET relay
+After=network-online.target zerotier-one.service
+Requires=zerotier-one.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+UMask=0077
+EnvironmentFile=/etc/qgroup-spotify-relay/runtime.env
+LoadCredential=relay-token:/etc/qgroup-spotify-relay/relay-token
+WorkingDirectory=/opt/qgroup-spotify-relay/current/deploy
+ExecStart=/usr/bin/python3 -m playlist_parser.spotify_relay
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6
+MemoryMax=128M
+MemorySwapMax=0
+CPUQuota=50%
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target
