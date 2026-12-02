@@ -1,6 +1,7 @@
 import { onboardingQuery } from './onboarding-reminder';
 import { refreshProfileName } from './profile-name-cache';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Check, Plus } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -18,6 +19,7 @@ import { DraftFeedback } from './draft-feedback';
 import { DraftLeaveConfirmation } from './draft-navigation';
 import { sameMusicSelections } from './draft-equality';
 import { categoryLabel } from './music-category';
+import { MusicTranslation } from './music-name-display';
 import { errorText, uiText } from './language';
 import { onboardingPath, onboardingReturn } from './onboarding-path';
 import { createMusicSearchRank } from '@qgroup/domain';
@@ -60,7 +62,7 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
   const requestedReturn = params.get('returnTo'), [saved, setSaved] = useState(initial), [message, setMessage] = useState('');
   const [step, setStepState] = useState<State['step']>(initial.step), [search, setSearch] = useState(''), [creating, setCreating] = useState(false), [newName, setNewName] = useState(''), [newCategory, setNewCategory] = useState('其他');
   const [animeSearch, setAnimeSearch] = useState('');
-  const heading = useRef<HTMLHeadingElement>(null), [visibleChoices, setVisibleChoices] = useState(36);
+  const heading = useRef<HTMLHeadingElement>(null), [visibleChoices, setVisibleChoices] = useState(36), choiceId = useId(), choiceFocus = useRef<string | null>(null);
   useEffect(() => { heading.current?.focus(); }, [step]);
   useEffect(() => setVisibleChoices(36), [step, search]);
   const [serverChanged, setServerChanged] = useState(false);
@@ -83,6 +85,12 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
     },
     dirty, pending: value => !!value.pending });
   const draft = record.value, locked = record.locked || serverChanged;
+  useEffect(() => {
+    if (!choiceFocus.current) return;
+    const button = document.getElementById(choiceId + '-' + choiceFocus.current);
+    choiceFocus.current = null;
+    (button ?? heading.current)?.focus();
+  }, [draft.selections, choiceId]);
   const current = useRef(draft); current.current = draft;
   function replace(value: Value) { current.current = value; record.replace(value); }
   useEffect(() => { if (!record.loading) { setStepState(draft.viewStep); setCreating(!!draft.entryDraft); setNewName(draft.entryDraft?.name ?? ''); setNewCategory(draft.entryDraft?.category ?? '其他'); } }, [record.loading, record.epoch]);
@@ -99,14 +107,19 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
   const kind = step === 'main' ? 'main' : 'sub', selected = new Map(draft.selections.map(row => [row.entryId, row.level]));
   const mainCount = entries.filter(entry => entry.kind === 'main' && selected.has(entry.id)).length, subCount = entries.filter(entry => entry.kind === 'sub' && selected.has(entry.id)).length;
   const matches = entries.filter(entry => entry.kind === kind && (!search.trim() || Number.isFinite(rank(entry.id, search)))).sort((a, b) => search.trim() ? rank(a.id, search) - rank(b.id, search) : b.count - a.count);
+  const choices = matches.filter(entry => !selected.has(entry.id));
+  const chosen = draft.selections.flatMap(row => {
+    const entry = entries.find(entry => entry.id === row.entryId && entry.kind === kind);
+    return entry ? [entry] : [];
+  });
   const similar = entries.filter(entry => newName.trim() && Number.isFinite(rank(entry.id, newName))).slice(0, 5);
   const returnTo = onboardingReturn(requestedReturn ?? draft.returnTo);
   function edit(patch: Partial<Value>) { record.change({ ...draft, ...patch, returnTo }); setMessage(''); }
-  function toggle(id: string) {
+  function toggle(id: string, keyboard: boolean) {
     if (locked) return;
-    if (selected.has(id)) edit({ selections: draft.selections.filter(row => row.entryId !== id) });
+    if (selected.has(id)) { choiceFocus.current = keyboard ? id : null; edit({ selections: draft.selections.filter(row => row.entryId !== id) }); }
     else if ((kind === 'main' ? mainCount >= 5 : subCount >= 15) || selected.size >= 20) setMessage(uiText('領域最多 5 項、細分最多 15 項，合計最多 20 項。'));
-    else edit({ selections: [...draft.selections, { entryId: id, level: 3 }] });
+    else { choiceFocus.current = keyboard ? id : null; edit({ selections: [...draft.selections, { entryId: id, level: 3 }] }); }
   }
   async function run(operation: z.infer<typeof Operation>, patch?: (value: Value, next: State, result: unknown) => Value) {
     if (!record.begin()) return false;
@@ -195,6 +208,16 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
     await leaveToOriginal();
   }
   const currentIndex = steps.indexOf(step);
+  function choice(entry: z.infer<typeof MusicCatalog>['entries'][number]) {
+    const active = selected.has(entry.id);
+    return <div className={'onboarding-choice' + (active ? ' selected' : '')} key={entry.id}>
+      <Button id={choiceId + '-' + entry.id} className="onboarding-choice-toggle" variant="ghost" aria-label={entry.name} aria-pressed={active} disabled={locked} onClick={event => toggle(entry.id, event.detail === 0)}>
+        <span className="onboarding-choice-mark" aria-hidden="true">{active ? <Check size={14}/> : <Plus size={14}/>}</span>
+        <span className="onboarding-choice-copy"><strong>{entry.name}</strong><MusicTranslation entry={entry}/>{entry.kind === 'sub' && <small>{categoryLabel(entry.category)}</small>}</span>
+      </Button>
+      {active && <div className="onboarding-choice-level"><span>喜歡程度</span><Select aria-label={entry.name + '喜歡程度'} value={selected.get(entry.id)} disabled={locked} onChange={event => edit({ selections: draft.selections.map(row => row.entryId === entry.id ? { ...row, level: Number(event.target.value) } : row) })}><option value="4">本命</option><option value="3">常聽</option><option value="2">聽過一些</option><option value="1">只聽過幾首</option></Select></div>}
+    </div>;
+  }
   return <div className="kimi page onboarding-page"><PageHeader title="成分設定"/>
     <nav aria-label="成分設定進度"><ol className="onboarding-steps">{steps.slice(0, 4).map((value, index) => <li key={value} aria-current={step === value ? 'step' : undefined} className={index < currentIndex ? 'done' : ''}><span>{index + 1}</span>{stepNames[value]}</li>)}</ol></nav>
     <section className="onboarding-panel" aria-labelledby="onboarding-title"><h2 id="onboarding-title" tabIndex={-1} ref={heading}>{stepNames[step]}</h2>
@@ -212,10 +235,11 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
       {(step === 'main' || step === 'sub') && <>
         <p className="field-hint">{step === 'main' ? `已選 ${mainCount}／5 個領域` : `已選 ${subCount}／15 個細分`}，合計 {selected.size}／20 項。可少選或略過。</p>
         <SearchInput label={step === 'main' ? '搜尋領域' : '搜尋細分'} value={search} onChange={setSearch} placeholder="搜尋原名、譯名或別名" disabled={locked}/>
-        <div className="onboarding-choices">{matches.slice(0, visibleChoices).map(entry => <div className={'onboarding-choice' + (selected.has(entry.id) ? ' selected' : '')} key={entry.id}><Button variant={selected.has(entry.id) ? 'primary' : 'secondary'} aria-pressed={selected.has(entry.id)} disabled={locked} onClick={() => toggle(entry.id)}>{entry.name}</Button>{entry.kind === 'sub' && <small>{categoryLabel(entry.category)}</small>}{selected.has(entry.id) && <Select aria-label={entry.name + '喜歡程度'} value={selected.get(entry.id)} disabled={locked} onChange={event => edit({ selections: draft.selections.map(row => row.entryId === entry.id ? { ...row, level: Number(event.target.value) } : row) })}><option value="4">本命</option><option value="3">常聽</option><option value="2">聽過一些</option><option value="1">只聽過幾首</option></Select>}</div>)}</div>
-        {matches.length > visibleChoices && <Button variant="secondary" disabled={locked} onClick={() => setVisibleChoices(value => value + 36)}>顯示更多（剩餘 {matches.length - visibleChoices} 項）</Button>}
+        {chosen.length > 0 && <section className="onboarding-selected" aria-label={step === 'main' ? '已選領域' : '已選細分'}><h3>{step === 'main' ? '已選領域' : '已選細分'}<span>{chosen.length}</span></h3><div className="onboarding-selected-choices">{chosen.map(choice)}</div></section>}
+        <div className="onboarding-choices">{choices.slice(0, visibleChoices).map(choice)}</div>
+        <div className="onboarding-catalog-actions">{choices.length > visibleChoices && <Button variant="secondary" disabled={locked} onClick={() => setVisibleChoices(value => value + 36)}>顯示更多（剩餘 {choices.length - visibleChoices} 項）</Button>}
         {!matches.length && <p>沒有符合的詞條，可以換個名稱搜尋或自行新增。</p>}
-        <Button variant="secondary" disabled={locked} onClick={() => { setCreating(true); setNewName(search); edit({ entryDraft: { kind, name: search, category: newCategory } }); }}>新增{step === 'main' ? '領域' : '細分'}</Button>
+        <Button variant="secondary" disabled={locked} onClick={() => { setCreating(true); setNewName(search); edit({ entryDraft: { kind, name: search, category: newCategory } }); }}><Plus size={15} aria-hidden="true"/>新增{step === 'main' ? '領域' : '細分'}</Button></div>
         {creating && <form className="onboarding-create form-layout" onSubmit={event => { event.preventDefault(); if (!mine.data) return; if ((kind === 'main' ? mainCount >= 5 : subCount >= 15) || selected.size >= 20) { setMessage(uiText('選擇已達上限，請先移除一項再新增。')); return; } void run({ kind: 'entry', input: { command: 'create', profileId: draft.profileId, musicEpoch: viewer.musicEpoch, name: newName, kind, category: kind === 'main' ? '领域' : newCategory, confirm: true } }); }}>
           <Field label={step === 'main' ? '新領域名稱' : '新細分名稱'}><input value={newName} disabled={locked} onChange={event => { setNewName(event.target.value); edit({ entryDraft: { kind, name: event.target.value, category: newCategory } }); }} maxLength={48}/></Field>
           {kind === 'sub' && <Field label="細分類別"><Select aria-label="細分類別" value={newCategory} disabled={locked} onChange={event => { setNewCategory(event.target.value); edit({ entryDraft: { kind, name: newName, category: event.target.value } }); }}>{mine.data?.categories.map(category => <option key={category} value={category}>{categoryLabel(category)}</option>)}</Select></Field>}

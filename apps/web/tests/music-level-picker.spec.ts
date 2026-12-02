@@ -49,7 +49,7 @@ test('member cards copy an individual term through floating feedback without cha
  await login(context);await context.grantPermissions(['clipboard-read','clipboard-write']);await page.goto('/me/music');await toggleMusicTerm(page,'J-POP');await page.getByRole('button',{name:'保存我的成分',exact:true}).click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
  await page.goto('/music/entries/sub-2');await page.locator('.entry-selector-list').getByRole('link',{name:'舊成分 10001',exact:true}).click();await page.locator('.profile-all-picks .disclosure-trigger').click();
  const row=page.locator('.profile-all-picks li').filter({has:page.getByRole('link',{name:'Aimer',exact:true})});const before=await row.boundingBox();await row.getByRole('button',{name:'複製詞條',exact:true}).click();
- await expect(page.getByText('已複製詞條。',{exact:true})).toBeVisible();expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe('Aimer');const after=await row.boundingBox();expect(after!.y).toBe(before!.y);await expect(page.locator('.person-profile .feedback-layer')).toHaveCSS('position','absolute');
+ await expect(page.getByText('已複製詞條。',{exact:true})).toBeVisible();expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe('Aimer');const after=await row.boundingBox();expect(after!.y).toBe(before!.y);await expect(page.getByRole('dialog',{name:'舊成分 10001',exact:true}).locator('.operation-toast-host')).toHaveCSS('position','absolute');
 });
 
  test.describe('recommendation term shortcuts',()=>{

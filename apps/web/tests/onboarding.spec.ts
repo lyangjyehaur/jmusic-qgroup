@@ -39,6 +39,23 @@ test('custom terms are added inline without losing choices and input survives a 
   await expect(page.getByRole('button', { name: '本機自建樂隊', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '保存基礎成分', exact: true }).click(); await expect(page.getByText('已保存 2 項成分。', { exact: true })).toBeVisible();
 });
+test('chosen terms remain editable during search and keyboard focus follows selection at both widths', async ({ page, context }) => {
+  await login(context); await page.goto('/welcome'); await basics(page);
+  let writes = 0; page.on('request', request => { if (request.method() === 'PUT' && request.url().endsWith('/me/music')) writes++; });
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const term = page.getByRole('button', { name: 'J-POP', exact: true });
+    await term.focus(); await page.keyboard.press('Enter');
+    await expect(term).toHaveAttribute('aria-pressed', 'true'); await expect(term).toBeFocused();
+    await page.getByLabel('搜尋領域', { exact: true }).fill('沒有符合的詞條');
+    await expect(term).toBeVisible(); await chooseOption(page, 'J-POP喜歡程度', '4');
+    await page.getByLabel('搜尋領域', { exact: true }).fill('');
+    await term.focus(); await page.keyboard.press('Enter');
+    await expect(term).toHaveAttribute('aria-pressed', 'false'); await expect(term).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  expect(writes).toBe(0);
+});
 test('lost basics responses remain on the step and retry the original operation after reload', async ({ page, context }) => {
   await login(context); await page.goto('/welcome'); await page.getByRole('button', { name: '首次填寫成分', exact: true }).click();
   const keys: string[] = []; let failed = false;
