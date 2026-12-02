@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dialog, Text } from 'yahha-ui';
 import { Check, Music2, Plus } from 'lucide-react';
 import { z } from 'zod';
-import { PersonalSongCommand, PersonalSongs, PlaylistSongInput } from '@qgroup/contracts';
+import { PersonalSongCommand, PersonalSongs, PlaylistSongInput, blankPlaylistImport } from '@qgroup/contracts';
 import { Button, Field, PageHeader, Select } from './kimi-ui';
 import { MemberAccess, type Member } from './member-access';
 import { authHttp } from './auth';
@@ -16,6 +16,7 @@ import { DraftFeedback } from './draft-feedback';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { PersonalSongsDraft, blankPersonalSongsDraft, personalSongsDirty } from './personal-songs-record';
+import { PlaylistImportDialog } from './playlist-import';
 import './activity-playlist.css';
 import './personal-songs.css';
 
@@ -38,10 +39,11 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
   const client = useQueryClient(), queryKey = ['private', viewer.scope, 'personal-songs'];
   const record = useDurableRecord({ key: 'qgroup:rebuild:personal-songs:v1:' + viewer.scope, scope: viewer.scope, seed: blankPersonalSongsDraft,
     parse: raw => PersonalSongsDraft.parse(JSON.parse(raw)), dirty: personalSongsDirty, pending: value => !!value.pending });
-  const [message, setMessage] = useOperationMessage(), [showEditor, setShowEditor] = useState(false), [manual, setManual] = useState(false);
+  const [message, setMessage] = useOperationMessage(), [showEditor, setShowEditor] = useState(false), [showImport, setShowImport] = useState(false), [manual, setManual] = useState(false);
   const [term, setTerm] = useState(''), [searched, setSearched] = useState(''), [filter, setFilter] = useState('all'), [localSearch, setLocalSearch] = useState('');
   const [removing, setRemoving] = useState<Data['songs'][number] | null>(null);
-  useEffect(() => { if (!record.loading && personalSongsDirty(record.value) && !record.value.pending?.fromSearch) { setShowEditor(true); setManual(true); } }, [record.loading, record.epoch]);
+  useEffect(() => { if (!record.loading && record.value.import) setShowImport(true);
+    else if (!record.loading && personalSongsDirty(record.value) && !record.value.pending?.fromSearch) { setShowEditor(true); setManual(true); } }, [record.loading, record.epoch]);
   const search = useQuery({ queryKey: ['private', viewer.scope, 'personal-song-search', searched], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs/search', { query: { term: searched } }), enabled: !!searched, staleTime: 3600000 });
   const sourceIds = [...new Set(data.songs.flatMap(song => song.sourceId ? [song.sourceId] : []))].sort();
   const artwork = useQuery({ queryKey: ['private', viewer.scope, 'personal-song-artwork', sourceIds], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs/artwork', {}), enabled: sourceIds.length > 0, staleTime: 3600000 });
@@ -65,11 +67,12 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
       if (!record.active.current) return;
       client.setQueryData(queryKey, latest);
       const clearEditor = ['add', 'edit'].includes(pending.input.command) && !pending.fromSearch;
-      const next = clearEditor ? blankPersonalSongsDraft() : { ...record.value, pending: undefined };
+      const next = pending.input.command === 'import' ? { ...record.value, import: undefined, pending: undefined } : clearEditor ? { ...blankPersonalSongsDraft(), import: record.value.import } : { ...record.value, pending: undefined };
       if (!await record.persist(next, false, uiText('操作已送出，但無法保存確認狀態；原操作仍保留。'))) return;
       record.replace(next); setRemoving(null);
       if (clearEditor) setShowEditor(false);
-      setMessage(result.duplicate ? uiText('這首歌已在你的歌單中，會唱程度維持原設定。') : latest.revision !== result.revision ? uiText('原操作已保存，歌單已有其他更新，請核對目前資料。') : uiText('歌單已保存。'), 'success');
+      if (pending.input.command === 'import') setShowImport(false);
+      setMessage(pending.input.command === 'import' ? uiText('已匯入 ') + result.added + uiText(' 首，略過重複 ') + result.duplicates + uiText(' 首。') : result.duplicate ? uiText('這首歌已在你的歌單中，會唱程度維持原設定。') : latest.revision !== result.revision ? uiText('原操作已保存，歌單已有其他更新，請核對目前資料。') : uiText('歌單已保存。'), 'success');
     } catch (error) {
       if (!record.active.current) return;
       if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) {
@@ -94,16 +97,16 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
   function openEditor(song?: Data['songs'][number]) {
     if (song) {
       const { id, level, ...fields } = song;
-      record.change({ song: fields, editId: id, level, revision: data.revision });
+      record.change({ ...record.value, song: fields, editId: id, level, revision: data.revision });
     }
     setShowEditor(true); setManual(!!song || personalSongsDirty(record.value)); setMessage('');
   }
   const displayed = data.songs.filter(song => (filter === 'all' || song.level === filter) && normalized([song.title, song.artist, song.version].join(' ')).includes(normalized(localSearch)));
   const feedback = <><DraftFeedback placement="inline" form={{ ...record, message: message || record.message }}/>{record.value.pending && <Notice>上次操作的結果尚未確認。<Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!.input, false, true)}>核對／重試原操作</Button></Notice>}</>;
   return <>
-    <div className="personal-songs-toolbar"><Text tone="muted">僅本人可查看 · {data.songs.length} / {data.limit} 首</Text><Button disabled={locked} onClick={() => openEditor()}><Plus size={16}/>新增歌曲</Button></div>
-    {!showEditor && feedback}
-    {personalSongsDirty(record.value) && !showEditor && !record.value.pending && <Button variant="secondary" disabled={locked} onClick={() => openEditor()}>繼續編輯草稿</Button>}
+    <div className="personal-songs-toolbar"><Text tone="muted">僅本人可查看 · {data.songs.length} / {data.limit} 首</Text><div className="personal-songs-toolbar-actions"><Button variant="secondary" disabled={locked} onClick={() => { if (!record.value.import) record.change({ ...record.value, import: blankPlaylistImport(data.revision) }); setShowImport(true); setMessage(''); }}>匯入歌單</Button><Button disabled={locked} onClick={() => openEditor()}><Plus size={16}/>新增歌曲</Button></div></div>
+    {!showEditor && !showImport && feedback}
+    {(!!record.value.editId || !!record.value.song.title || !!record.value.song.artist || !!record.value.song.version) && !showEditor && !record.value.pending && <Button variant="secondary" disabled={locked} onClick={() => openEditor()}>繼續編輯草稿</Button>}
     {data.songs.length > 0 && <div className="personal-songs-filters"><Field label="搜尋我的歌單"><input type="search" value={localSearch} onChange={event => setLocalSearch(event.target.value)}/></Field><Select aria-label="篩選會唱程度" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">全部歌曲</option><option value="yes">會唱</option><option value="partial">會部分</option></Select></div>}
     {!data.songs.length ? <Notice>尚未加入歌曲，請搜尋歌曲或自訂輸入。</Notice> : !displayed.length ? <Notice>沒有符合篩選條件的歌曲。</Notice> : <ul className="personal-song-list">{displayed.map(song => <li key={song.id}>
       <Cover url={song.sourceId ? covers.get(song.sourceId) : null}/><div className="playlist-song-info"><h3>{song.title}</h3>{(song.artist || song.version) && <Text tone="muted">{[song.artist, song.version].filter(Boolean).join(' · ')}</Text>}</div>
@@ -131,10 +134,15 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
           {!record.value.editId && <Button variant="ghost" disabled={locked} onClick={() => setManual(false)}>返回搜尋</Button>}
           <div className="playlist-song-fields"><Field label="歌名" required><input autoFocus value={record.value.song.title} maxLength={160} disabled={locked} onChange={event => record.change({ ...record.value, song: { ...record.value.song, title: event.target.value } })}/></Field><Field label="歌手"><input value={record.value.song.artist} maxLength={160} disabled={locked} onChange={event => record.change({ ...record.value, song: { ...record.value.song, artist: event.target.value } })}/></Field><Field label="版本／點歌編號"><input value={record.value.song.version} maxLength={100} disabled={locked} onChange={event => record.change({ ...record.value, song: { ...record.value.song, version: event.target.value } })}/></Field><Field label="會唱程度"><Select value={record.value.level} disabled={locked} onChange={event => record.change({ ...record.value, level: event.target.value as 'yes' | 'partial' })}><option value="yes">會唱</option><option value="partial">會部分</option></Select></Field></div>
           {record.value.revision !== null && record.value.revision !== data.revision && <Notice>歌單已有其他更新；請先核對目前歌單，再保存你的輸入。</Notice>}
-          <div className="playlist-editor-actions"><Button variant="ghost" disabled={locked} onClick={() => { record.change(blankPersonalSongsDraft()); setShowEditor(false); }}>取消編輯</Button>{record.value.revision !== null && record.value.revision !== data.revision && <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前歌單，保留輸入</Button>}<Button type="submit" loading={record.busy} disabled={locked || !record.value.song.title.trim()}>{record.value.editId ? '保存修改' : '加入歌單'}</Button></div>
+          <div className="playlist-editor-actions"><Button variant="ghost" disabled={locked} onClick={() => { record.change({ ...blankPersonalSongsDraft(), import: record.value.import }); setShowEditor(false); }}>取消編輯</Button>{record.value.revision !== null && record.value.revision !== data.revision && <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前歌單，保留輸入</Button>}<Button type="submit" loading={record.busy} disabled={locked || !record.value.song.title.trim()}>{record.value.editId ? '保存修改' : '加入歌單'}</Button></div>
         </form>}
       </>}
     </Dialog>
+    <PlaylistImportDialog open={showImport} onOpenChange={setShowImport} draft={record.value.import ?? blankPlaylistImport(data.revision)}
+      onChange={draft => record.change({ ...record.value, import: draft })} existing={data.songs} limit={data.limit} revision={data.revision} locked={locked} feedback={feedback}
+      level={record.value.level} onLevelChange={level => record.change({ ...record.value, level })}
+      parse={async url => { if (!record.begin()) throw Error(uiText('請先處理目前的歌單操作。')); try { return await authHttp(viewer).requestContract('POST /api/v2/me/songs/parse', { body: { url }, requestScope: viewer.scope }); } finally { if (record.active.current) record.setBusy(false); } }}
+      submit={(songs, revision) => void run({ command: 'import', revision, songs, level: record.value.level })}/>
     <Dialog open={!!removing} title="移除歌曲" closeLabel="取消移除" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={open => { if (!open) setRemoving(null); }}><Text>從我的歌單移除「{removing?.title}」？</Text><div className="playlist-editor-actions"><Button variant="ghost" disabled={locked} onClick={() => setRemoving(null)}>取消</Button><Button disabled={locked || !removing} onClick={() => removing && void run({ command: 'remove', revision: data.revision, songId: removing.id })}>確認移除</Button></div></Dialog>
   </>;
 }

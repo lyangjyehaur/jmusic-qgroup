@@ -1,11 +1,11 @@
 import { useOperationMessage } from './operation-message';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Copy, Ellipsis, ListMusic, LockKeyhole, Mic2, Music2, Plus, Settings2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Dialog, Heading, Text } from 'yahha-ui';
 import { z } from 'zod';
-import { PlaylistCommand, PlaylistSongInput, SongLevel, type Viewer, type ActivityPlaylist } from '@qgroup/contracts';
+import { PlaylistCommand, PlaylistSongInput, SongLevel, PlaylistImportDraft, blankPlaylistImport, type Viewer, type ActivityPlaylist } from '@qgroup/contracts';
 import { Badge, Button, Field, PopupMenu, RadioGroup, Select, Tabs } from './kimi-ui';
 import { scopedHttp } from './http';
 import { authHttp, loginLink } from './auth';
@@ -14,10 +14,11 @@ import { Failure, Notice } from './shared';
 import { errorText, uiText } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
+import { PlaylistImportDialog } from './playlist-import';
 import './activity-playlist.css';
 
 const blankSong = () => ({title:'',artist:'',version:'',sourceId:null as string|null,durationMs:null as number|null});
-const Draft = z.object({song:z.object({title:z.string(),artist:z.string(),version:z.string(),sourceId:z.string().nullable(),durationMs:z.number().nullable()}),editId:z.string(),pending:z.object({key:z.string().uuid(),input:PlaylistCommand,fromSearch:z.boolean().optional()}).optional()});
+const Draft = z.object({import:PlaylistImportDraft.optional(),song:z.object({title:z.string(),artist:z.string(),version:z.string(),sourceId:z.string().nullable(),durationMs:z.number().nullable()}),editId:z.string(),pending:z.object({key:z.string().uuid(),input:PlaylistCommand,fromSearch:z.boolean().optional()}).optional()});
 type DraftValue=z.infer<typeof Draft>;
 const blank=():DraftValue=>({song:blankSong(),editId:''});
 const levels:Record<z.infer<typeof SongLevel>,string>={unknown:uiText('未填'),yes:uiText('會唱'),partial:uiText('會部分'),no:uiText('不會')};
@@ -39,9 +40,10 @@ export function ActivityPlaylistSection({eventId,viewer}:{eventId:string;viewer:
 
 function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
   const client=useQueryClient();
-  const record=useDurableRecord({key:'qgroup:rebuild:activity-draft:playlist:v1:'+viewer.scope+':'+data.id,scope:viewer.scope,seed:blank,parse:raw=>Draft.parse(JSON.parse(raw)),dirty:value=>!!value.editId||!!value.song.title||!!value.song.artist||!!value.song.version,pending:value=>!!value.pending});
+  const record=useDurableRecord({key:'qgroup:rebuild:activity-draft:playlist:v1:'+viewer.scope+':'+data.id,scope:viewer.scope,seed:blank,parse:raw=>Draft.parse(JSON.parse(raw)),dirty:value=>!!value.editId||!!value.song.title||!!value.song.artist||!!value.song.version||!!value.import?.url||!!value.import?.preview,pending:value=>!!value.pending});
   const [message,setMessage]=useOperationMessage(),[showAdd,setShowAdd]=useState(false),[term,setTerm]=useState(''),[searched,setSearched]=useState(''),[personId,setPersonId]=useState(''),[filter,setFilter]=useState('all'),[copyFrom,setCopyFrom]=useState('');
-  const [mode,setMode]=useState('mine'),[editorMode,setEditorMode]=useState('search'),[settingsOpen,setSettingsOpen]=useState(false),[copyOpen,setCopyOpen]=useState(false),[expanded,setExpanded]=useState<string|null>(null);
+  const [mode,setMode]=useState('mine'),[editorMode,setEditorMode]=useState('search'),[settingsOpen,setSettingsOpen]=useState(false),[copyOpen,setCopyOpen]=useState(false),[showImport,setShowImport]=useState(false),[expanded,setExpanded]=useState<string|null>(null);
+  useEffect(()=>{if(!record.loading&&record.value.import)setShowImport(true);},[record.loading,record.epoch]);
   const own=data.people.filter(p=>p.canReply),person=own.find(p=>p.id===personId)??own[0];
   const selected=data.songs.filter(s=>s.status==='selected'),proposed=data.songs.filter(s=>s.status==='proposed');
   const blocked=!!data.blocker||data.locked||!data.enabled;
@@ -50,7 +52,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
   const artwork=useQuery({queryKey:['private',viewer.scope,'playlist-artwork',data.id,sourceIds],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/playlist/artwork',{params:{id:data.id}}),enabled:sourceIds.length>0,staleTime:3600000,retry:false});
   const covers=new Map(artwork.data?.songs.map(s=>[s.sourceId,s.artworkUrl]));
   for(const song of search.data?.songs??[])if(song.sourceId&&song.artworkUrl)covers.set(song.sourceId,song.artworkUrl);
-  function edit(song:DraftValue['song'],editId=''){record.change({song,editId});setShowAdd(true);setEditorMode('manual');setMessage('');}
+  function edit(song:DraftValue['song'],editId=''){record.change({...record.value,song,editId});setShowAdd(true);setEditorMode('manual');setMessage('');}
   async function run(input:z.infer<typeof PlaylistCommand>,retry=false,fromSearch=false){
     if(!record.begin())return;
     setMessage('');
@@ -61,11 +63,11 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
       if(!retry){if(!await record.persist(next))return;record.replace(next);}
       const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/playlist',{params:{id:data.id},body:pending.input,requestId:pending.key,requestScope:viewer.scope});
       if(!record.active.current)return;
-      const cleared=['add','edit'].includes(pending.input.command)&&!pending.fromSearch?blank():{...record.value,pending:undefined};
-      if(await record.persist(cleared)){record.replace(cleared);if(['add','edit'].includes(pending.input.command)&&!pending.fromSearch)setShowAdd(false);}
+      const cleared=pending.input.command==='import'?{...record.value,import:undefined,pending:undefined}:['add','edit'].includes(pending.input.command)&&!pending.fromSearch?{...blank(),import:record.value.import}:{...record.value,pending:undefined};
+      if(await record.persist(cleared)){record.replace(cleared);if(['add','edit'].includes(pending.input.command)&&!pending.fromSearch)setShowAdd(false);if(pending.input.command==='import')setShowImport(false);}
       await client.invalidateQueries({queryKey:['private',viewer.scope,'playlist',data.id]});
-      if(pending.input.command==='add'&&!data.canManage)setMode('proposals');
-      setMessage(result.duplicate?uiText('這首歌已在歌單中，請直接查看或回覆。'):pending.input.command==='reply'?'':uiText('歌單已保存。'), 'success');
+      if(['add','import'].includes(pending.input.command)&&!data.canManage)setMode('proposals');
+      setMessage(pending.input.command==='import'?uiText('已匯入 ')+result.added+uiText(' 首，略過重複 ')+result.duplicates+uiText(' 首。'):result.duplicate?uiText('這首歌已在歌單中，請直接查看或回覆。'):pending.input.command==='reply'?'':uiText('歌單已保存。'), 'success');
     }catch(error){
       if(!record.active.current)return;
       if(error instanceof ApiError&&[400,403,404,409].includes(error.status)){
@@ -143,10 +145,11 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
       <div className="playlist-header-actions">
         {data.canManage&&<Button variant="ghost" aria-label="歌單設定" onClick={()=>setSettingsOpen(true)}><Settings2 size={18}/></Button>}
         {!data.enabled&&data.canManage&&<Button disabled={record.locked||!!data.blocker} onClick={()=>action({command:'settings',revision:data.revision,enabled:true,locked:data.locked})}>啟用歌單</Button>}
+        {data.enabled&&(data.canManage||data.canSuggest)&&<Button variant="secondary" disabled={disabled} onClick={()=>{if(!record.value.import)record.change({...record.value,import:blankPlaylistImport(data.revision)});setShowImport(true);setMessage('');}}>匯入歌單</Button>}
         {data.enabled&&(data.canManage||data.canSuggest)&&<Button disabled={disabled} onClick={openEditor}><Plus size={17}/>{dirty?'繼續草稿':data.canManage?'新增歌曲':'投稿歌曲'}</Button>}
       </div>
     </header>
-    {!showAdd&&feedback}
+    {!showAdd&&!showImport&&feedback}
     {data.blocker&&<Notice>{data.blocker}</Notice>}
     {data.enabled&&data.locked&&!data.blocker&&<Notice>歌單已鎖定，暫停投稿與回覆。</Notice>}
     {!data.enabled?<Notice>這場活動尚未啟用歌單。</Notice>:<>
@@ -205,10 +208,14 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
             <Field label="版本／點歌編號" hint="選填，例如 TV size 或 JOYSOUND 編號"><input value={record.value.song.version} maxLength={100} disabled={record.locked} onChange={e=>record.change({...record.value,song:{...record.value.song,version:e.target.value}})}/></Field>
           </div>
           {record.value.editId&&<Text tone="muted">修正會保留回覆；換歌請移除後新增。</Text>}
-          <div className="playlist-editor-actions"><Button variant="ghost" disabled={record.locked} onClick={()=>{record.change(blank());setShowAdd(false);}}>取消</Button><Button type="submit" disabled={disabled||!record.value.song.title.trim()} loading={record.busy}>{record.value.editId?'儲存修正':data.canManage?'加入歌單':'送出投稿'}</Button></div>
+          <div className="playlist-editor-actions"><Button variant="ghost" disabled={record.locked} onClick={()=>{record.change({...blank(),import:record.value.import});setShowAdd(false);}}>取消</Button><Button type="submit" disabled={disabled||!record.value.song.title.trim()} loading={record.busy}>{record.value.editId?'儲存修正':data.canManage?'加入歌單':'送出投稿'}</Button></div>
         </form>}
       </>}
     </Dialog>
+    <PlaylistImportDialog open={showImport} onOpenChange={setShowImport} draft={record.value.import??blankPlaylistImport(data.revision)}
+      onChange={draft=>record.change({...record.value,import:draft})} existing={data.songs} limit={200} revision={data.revision} locked={disabled} feedback={feedback} candidate={!data.canManage}
+      parse={async url=>{if(!record.begin())throw Error(uiText('請先處理目前的歌單操作。'));try{return await authHttp(viewer).requestContract('POST /api/v2/activities/:id/playlist/parse',{params:{id:data.id},body:{url},requestScope:viewer.scope});}finally{if(record.active.current)record.setBusy(false);}}}
+      submit={(songs,revision)=>action({command:'import',revision,songs})}/>
     <Dialog open={settingsOpen} title="歌單設定" closeLabel="關閉歌單設定" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={setSettingsOpen}>
       <div className="playlist-setting-row"><div><strong>投稿與回覆</strong><Text tone="muted">鎖定後保留歌單，暫停修改。</Text></div><Button variant="secondary" disabled={record.locked||!!data.blocker||!data.enabled} onClick={()=>{setSettingsOpen(false);action({command:'settings',revision:data.revision,enabled:true,locked:!data.locked});}}>{data.locked?'解鎖歌單':'鎖定歌單'}</Button></div>
       <div className="playlist-setting-row"><div><strong>複製其他活動的歌單</strong><Text tone="muted">僅複製歌曲，不帶入回覆。</Text></div><Button variant="secondary" disabled={disabled} onClick={()=>{setSettingsOpen(false);setCopyOpen(true);}}><Copy size={15}/>複製</Button></div>

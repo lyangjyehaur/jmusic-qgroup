@@ -10,6 +10,7 @@ import { animeRelayFetcher } from './anime-relay';
 import { LegacyHistoryConfig } from './legacy-music-history';
 import {createRetainedErasureJournal} from './retained-erasure-journal';
 import {retainedErasureConfig} from './retained-erasure-config';
+import { createPlaylistParser } from './playlist-parser';
 import {groupNameWebhookConfig} from './group-name-webhook';
 
 const version=runtimeInfo('web');
@@ -30,7 +31,7 @@ let retained:Awaited<ReturnType<typeof createRetainedErasureJournal>>|undefined;
 let app:ReturnType<typeof createApp>;
 try {
 retained=authorityConfig?await createRetainedErasureJournal(db,authorityConfig):undefined;
-app = createApp({ db, origin, groupNameWebhook,runtimeInfo:version, legacyHistory, erasureJournal:retained, qq: qqProvider(origin), animeProvider: createAnimeProvider(animeRelayFetcher(process.env)), animePosterFetcher: animeRelayFetcher(process.env), animePosterTransform:posterTransform, logger: true, musicTrendSampling: true, activityFormationScheduling: true, adminCredentialHash: () => process.env.REBUILD_ADMIN_KEY_HASH ?? '', botEnabledDefault: process.env.REBUILD_BOT_ENABLED === '1',
+app = createApp({ playlistParser: createPlaylistParser(process.env), db, origin, groupNameWebhook,runtimeInfo:version, legacyHistory, erasureJournal:retained, qq: qqProvider(origin), animeProvider: createAnimeProvider(animeRelayFetcher(process.env)), animePosterFetcher: animeRelayFetcher(process.env), animePosterTransform:posterTransform, logger: true, musicTrendSampling: true, activityFormationScheduling: true, adminCredentialHash: () => process.env.REBUILD_ADMIN_KEY_HASH ?? '', botEnabledDefault: process.env.REBUILD_BOT_ENABLED === '1',
   activityBot:{enabled:process.env.REBUILD_BOT_ENABLED==='1',scheduleEnabled:process.env.REBUILD_BOT_SCHEDULE!=='0',keyboard:process.env.REBUILD_BOT_KEYBOARD==='1',personalQueue:process.env.REBUILD_BOT_PERSONAL_QUEUE==='1',baseURL:process.env.REBUILD_BOT_BASE_URL??origin,...(process.env.REBUILD_BOT_BROADCAST_KINDS?.trim()?{broadcastKinds:process.env.REBUILD_BOT_BROADCAST_KINDS.split(',').map(kind=>kind.trim()).filter(Boolean)}:{})},
   ...(frontendRoot?{frontendRoot}:existsSync(staticRoot)?{staticRoot}:{}) });
 } catch(error) {db.close();await retained?.close();throw error;}
