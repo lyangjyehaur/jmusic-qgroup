@@ -1,0 +1,23 @@
+Playlist parser third-party notices
+
+NetEase eapi request framing in providers.py is adapted from
+NeteaseCloudMusicApiEnhanced/api-enhanced, commit
+23d9e9d7ee5dfeccfc3b15916ccd9da1f76d3ea4 (MIT).
+License: licenses/netease.txt.
+
+Apple public web-player token bootstrap in providers.py is adapted from
+omkarcloud/apple-music-scraper, commit
+f7606f84e63b4d07249c8531eb2b68fe20ca23c3 (MIT).
+The adapter has been reduced to playlist metadata, bounded serial paging,
+in-memory tokens and restricted redirects.
+License: licenses/apple.txt.
+
+SpotifyScraper 3.9.2 is installed as a pinned Python distribution (MIT).
+Its license is included by the distribution and in licenses/spotify.txt.
+No optional browser, login, CLI, download or MCP extras are installed.
+
+The QQ adapter sends public web API requests directly. QQMusicApi and
+jsososo/QQMusicApi GPL packages are not included or copied into this service.
+
+All remaining Python distributions retain their respective installed
+license files under /usr/local/lib/python3.12/site-packages.

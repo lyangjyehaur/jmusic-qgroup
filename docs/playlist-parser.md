@@ -1,0 +1,39 @@
+# server5 公開歌單解析
+
+變更範圍 `web`（server5 獨立解析 API）；本文件建立時尚未正式發布。網站、bot、SQLite、outbox 與 server2 既有服務沒有變更，網站匯入介面尚未接入。
+
+服務接收公開歌單 HTTPS 連結，回傳歌名、歌手、專輯／版本、來源 URL、封面與時長；提供網易雲、QQ 音樂、Spotify、Apple Music 四個 adapter。不接收帳號 cookies、密碼或使用者 token，不下載音訊，不使用資料庫。
+
+## API
+
+- `GET /health`：健康、完整來源 commit、處理／排隊數及快取用量。
+- `GET /v1/platforms`：支援平台、歌曲上限與逾時。
+- `POST /v1/parse`：JSON `{"url":"https://music.163.com/playlist?id=3778678","limit":500}`。
+
+除了 health 外，所有請求都須帶 `Authorization: Bearer <服務金鑰>`。金鑰只存在私人 0600 環境檔，不送到使用者瀏覽器。正式只綁定 localhost 與核准的加密私人網路 IP，不公開監聽；整合時由 server2 後端呼叫。
+
+回應包含 `platform`、`playlistId`、`name`、`url`、`artwork`、`total`、`returned`、`complete`、`limit`、`tracks`、`warnings`、`fetchedAt`、`cached`。`tracks` 每筆含 `id`、`name`、`artists`、`album`、`url`、`artwork`、`durationMs`、`available`，保留來源順序及重複項目。本人確認後才由網站寫入原有歌單；解析服務不持有本站身份或寫入端。
+
+`complete=false` 表示數量上限、來源缺漏、未知總數或未取得完整資料，不可將它顯示為完整匯入。平台可讀取性與登入要求仍可能變動。HTTP 401 是服務授權失敗；404 是來源歌單不可見；422 是連結／參數錯誤；429 是本機排隊滿或逾時；502 是平台限制或格式變動；504 是解析超時。
+
+## 資源與隔離
+
+- 單一 API 程序、最多一個解析 subprocess，最多 8 個等待請求。解析 subprocess 最長 75 秒，等待最多 30 秒，請求 body 最多 4096 bytes／5 秒，平台單次回應最多 8 MiB。
+- 預設 500 首、最多 2000 首。快取只在記憶體保留 15 分鐘，上限 128 筆／8 MiB，重啟清除；程序完成或逾時立即回收。
+- 容器非 root、唯讀 rootfs、64 MiB tmpfs、512 MiB 記憶體／無額外 swap、1 CPU、64 PID；沒有本站資料、圖片、憑證或 QQ 掛載。
+- 四個 adapter 都先使用 HTTP；SpotifyScraper 只安裝 core，不安裝 browser、登入、下載或 MCP extras。第三方授權與來源见 `deploy/playlist_parser/NOTICE`。
+- 僅允許明確平台主機與歌單格式；短連結重新導向逐跳驗證，不接受任意 URL、私人 IP、附帶帳密或自訂端口。不記錄請求完整 URL、歌曲或金鑰。
+
+## 建置與發布
+
+先從最新 main 建立功能分支、驗證、雙遠端整合 main。乾淨工作目錄執行 `python3 deploy/check_release_source.py --commit <完整 SHA>`，只從核准 SHA archive 在乾淨暫存目錄建置一次 linux/amd64，指定 `--build-arg SOURCE_COMMIT=<完整 SHA>` 與 `deploy/playlist_parser/Dockerfile`。基底映像固定 digest，所有 runtime wheels 固定版本與 SHA-256。
+
+在本機驗證實際映像、四平台公開歌單、授權、錯誤、快取、資源與正常停止後，傳到 server5 再核對 archive SHA-256、image ID、OCI 來源、架構與 UID。私人 release 目錄保存來源、逐檔摘要、映像與 Compose；首次產生獨立服務金鑰，後续保全原金鑰。
+
+Compose 输入：`PLAYLIST_PARSER_IMAGE` 為實際不可變 image ID，`PLAYLIST_PARSER_ENV_FILE` 為私人 env 路徑，`PLAYLIST_PARSER_PRIVATE_IP` 為已核准私人地址。使用該 release 的 Compose，僅啟動 parser，核對 localhost／私人網路健康、匿名拒絕、公開歌單完整性與已有服務前後 image／StartedAt／restart count。
+
+回退只使用已保存並驗證的 parser 映像／來源與私人 env，保留現有服務金鑰；不改動 server2 或 QQ runtime。初次部署若無歷史版本則停止新增 parser。快取可清除，沒有資料庫迁移或業務資料回退。
+
+## 驗證
+
+`python -m pytest tests/playlist_parser -q`（需 runtime lock 中的套件與 pytest）；測試使用最小隔離 fixture，不連接正式資料庫或 QQ。效果驗收另使用即時公开歌單：網易雲熱歌榜、QQ 公開歌單、Spotify Today’s Top Hits／Chill Hits、Apple Music Today’s Hits／2000s Hits Essentials；保存擷取時間與數量於私人證據。這些是音樂平台公開資料，不是本站個人歌單資料副本。
