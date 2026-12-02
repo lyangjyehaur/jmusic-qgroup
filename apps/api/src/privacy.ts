@@ -66,6 +66,8 @@ export function replayMusicErasure(db: DB, profileId: string, userId: string | n
 }
 function closeAccount(db: DB, userId: string, requestId: string, createdAt: string): Result['status'] {
   if (!db.prepare('SELECT 1 FROM users WHERE id=?').get(userId)) return 'completed';
+  // Replayed closures must erase private repertoires even when the closure already exists.
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_song_libraries'").get()) db.prepare('DELETE FROM personal_song_libraries WHERE user_id=?').run(userId);
   // Replayed closures also remove anime records restored from an older business snapshot.
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='anime_entries'").get()) {
     for (const table of ['anime_preferences', 'anime_song_skills', 'anime_sharing']) db.prepare('DELETE FROM ' + table + ' WHERE user_id=?').run(userId);

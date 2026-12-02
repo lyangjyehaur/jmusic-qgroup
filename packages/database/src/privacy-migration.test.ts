@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { openDatabase } from './index';
+import { openDatabase, REBUILD_SCHEMA_VERSION } from './index';
 import { legacySchema } from './legacy-schema';
 import { schemaV1 } from './schema-v1';
 function seedVersionOne(path: string) {
@@ -36,7 +36,7 @@ describe('version 1 → privacy migration', () => {
       expect(() => upgraded.prepare('DELETE FROM music_profile_audit').run()).toThrow('append-only');
       upgraded.prepare('UPDATE music_profiles SET user_id=NULL').run();
       expect(upgraded.pragma('foreign_key_check')).toEqual([]); upgraded.close();
-      const reopened = openDatabase(path); expect(reopened.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 18 });
+      const reopened = openDatabase(path); expect(reopened.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: REBUILD_SCHEMA_VERSION });
       expect(reopened.prepare('SELECT user_id FROM music_profiles').get()).toEqual({ user_id: null });
       expect(reopened.prepare('SELECT * FROM music_profile_receipts').all()).toHaveLength(1); reopened.close();
     } finally { rmSync(dir, { recursive: true, force: true }); }

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openDatabase, type DB } from '@qgroup/database';
+import { openDatabase, REBUILD_SCHEMA_VERSION, type DB } from '@qgroup/database';
 import { legacySchema } from '../../../packages/database/src/legacy-schema';
 import { importSnapshot } from '../../../tools/migration/import-snapshot';
 import * as boardVerification from '../../../tools/migration/board-reconciliation';
@@ -456,7 +456,8 @@ describe('offline paired snapshot import', () => {
       const tables = old.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[];
       for (const { name } of tables) expect(db.prepare('SELECT * FROM "' + name + '" ORDER BY rowid').all(), name).toEqual(old.prepare('SELECT * FROM "' + name + '" ORDER BY rowid').all());
       expect(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='attendees'").get()).toEqual({ seq: 9000 });
-      expect(db.prepare("SELECT sql FROM sqlite_master WHERE type='trigger' AND name NOT LIKE 'music_%' AND name NOT LIKE 'appearance_%' AND name NOT LIKE 'rebuild_storage_%' AND name NOT LIKE 'unified_privacy_%' ORDER BY name").all()).toEqual(old.prepare("SELECT sql FROM sqlite_master WHERE type='trigger' ORDER BY name").all());
+      const originalTriggers = old.prepare("SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name").all() as { name: string; sql: string }[];
+      expect(originalTriggers.map(trigger => db.prepare("SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name=?").get(trigger.name))).toEqual(originalTriggers);
       expect(db.prepare('SELECT count(*) n FROM migration_map WHERE source=?').get('board')).toMatchObject({ n: expect.any(Number) });
       expect(db.prepare('SELECT user_id FROM music_profiles WHERE id=?').get(profileId('10001'))).toEqual({ user_id: 'alice' });
       expect(db.prepare('SELECT user_id FROM music_profiles WHERE id=?').get(profileId(native))).toEqual({ user_id: 'bob' });
@@ -588,7 +589,7 @@ describe('offline paired snapshot import', () => {
     await expect(importSnapshot(s.source, s.destination, stamp)).rejects.toThrow('Referenced board image is missing'); expect(existsSync(s.destination)).toBe(false);
     mkdirSync(join(s.source, 'images', image.slice(0, 2))); writeFileSync(join(s.source, path), bytes);
     const output = execFileSync(process.execPath, ['--import', 'tsx', 'tools/migration/import-snapshot.ts', s.source, s.destination], { encoding: 'utf8' }); const result = JSON.parse(output);
-    expect(Object.keys(result).sort()).toEqual(['releaseEligible', 'schema', 'sourceDigest', 'status']); expect(result).toMatchObject({ status: 'imported', schema: 15, releaseEligible: false }); expect(output).not.toMatch(/alice|bob|pin|private|QQ|10001/);
+    expect(Object.keys(result).sort()).toEqual(['releaseEligible', 'schema', 'sourceDigest', 'status']); expect(result).toMatchObject({ status: 'imported', schema: REBUILD_SCHEMA_VERSION, releaseEligible: false }); expect(output).not.toMatch(/alice|bob|pin|private|QQ|10001/);
     expect(readFileSync(join(s.destination, path))).toEqual(bytes);
     const second = JSON.parse(execFileSync(process.execPath, ['--import', 'tsx', 'tools/migration/import-snapshot.ts', s.source, s.destination], { encoding: 'utf8' })); expect(second.status).toBe('already_imported');
   });

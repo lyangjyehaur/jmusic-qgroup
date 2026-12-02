@@ -45,9 +45,15 @@ def revise(db,before,after,user,reason):
     db.execute('UPDATE events SET conditions_version=?,change_summary=? WHERE id=?',(version,summary,after['id']))
     updated=db.execute('SELECT * FROM events WHERE id=?',(after['id'],)).fetchone()
     publish(db,updated,user,summary+('：'+reason if reason else ''))
-    # Existing agreements remain intact. No automatic withdrawal, acceptance, or new fee liability.
-    affected=db.execute("SELECT DISTINCT manager_id FROM attendees WHERE event_id=? AND status IN ('confirmed','waiting','tentative')",(after['id'],)).fetchall()
+    # Other participants retain their earlier agreements until they respond.
     db.execute("UPDATE attendees SET confirmation_state='pending' WHERE event_id=? AND status IN ('confirmed','waiting','tentative')",(after['id'],))
+    if user['id']==after['owner_id']:
+        own=db.execute("SELECT id FROM attendees WHERE event_id=? AND user_id=? AND status IN ('confirmed','waiting','tentative')",(after['id'],after['owner_id'])).fetchall()
+        for person in own:
+            db.execute("UPDATE attendees SET confirmation_state='accepted',accepted_conditions_version=?,updated_at=? WHERE id=?",(version,now(),person['id']))
+            db.execute("""INSERT INTO attendee_consents(attendee_id,event_id,version,decision,actor_id,actor_name,reason,created_at)
+                VALUES(?,?,?,'accepted',?,?,?,?)""",(person['id'],after['id'],version,user['id'],user['nickname'],'发起者修改安排时接受新版安排',now()))
+    affected=db.execute("SELECT DISTINCT manager_id FROM attendees WHERE event_id=? AND status IN ('confirmed','waiting','tentative') AND confirmation_state='pending'",(after['id'],)).fetchall()
     for manager in affected:
         audit.notify(db,manager[0],after['id'],'conditions_changed',after['title']+'：'+summary+'，请确认本人及代报名单的安排')
     return changed

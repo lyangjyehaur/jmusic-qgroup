@@ -3,7 +3,7 @@ import Database from 'better-sqlite3';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openDatabase } from './index';
+import { openDatabase, REBUILD_SCHEMA_VERSION } from './index';
 
 const added = ['music_legacy_erasures', 'music_documents', 'music_legacy_identity', 'music_entry_details', 'music_legacy_profiles', 'migration_map', 'migration_runs'];
 function versionTwo(path: string) {
@@ -21,7 +21,7 @@ describe('schema 2 → import migration', () => {
       const migrated = openDatabase(path);
       for (const row of schema) expect(migrated.prepare('SELECT name,sql FROM sqlite_master WHERE name=?').get(row.name)).toEqual(row);
       expect(migrated.prepare('SELECT * FROM music_selections').all()).toEqual(choices); expect(migrated.pragma('foreign_key_check')).toEqual([]); migrated.close();
-      const next = openDatabase(path); expect(next.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 18 }); expect(next.prepare('SELECT * FROM music_profiles').all()).toHaveLength(1); next.close();
+      const next = openDatabase(path); expect(next.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: REBUILD_SCHEMA_VERSION }); expect(next.prepare('SELECT * FROM music_profiles').all()).toHaveLength(1); next.close();
     } finally { rmSync(folder, { recursive: true, force: true }); }
   });
   it('rolls back the whole version migration on DDL collision, leaving old data and marker intact', () => {

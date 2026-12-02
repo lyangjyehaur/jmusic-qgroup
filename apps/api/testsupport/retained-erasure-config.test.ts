@@ -43,6 +43,6 @@ it('builds the exact image rehearsal fixture with a portable checkpoint and refu
  const database=join(root,'data','unified.sqlite3'),authority=join(root,'authority'),checkpoint=join(root,'checkpoint','unified.sqlite3');
  const run=()=>spawnSync(process.execPath,['--import','tsx','--input-type=module','-e',local,database,authority,join(root,'checkpoint')],{env:{PATH:process.env.PATH},encoding:'utf8',timeout:10000});
  const prepared=run();expect(prepared.status,prepared.stderr).toBe(0);const result=JSON.parse(prepared.stdout),view=readRollbackErasureAuthority(authority,result.manifestSha256);expect(view.head.sequence).toBe(0);expect(view.manifest.checkpointSha256).toBe(result.checkpointSha256);view.assertUnchanged();
- const bytes=readFileSync(checkpoint),memory=new Database(bytes);try{expect(memory.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:17});expect(memory.prepare('SELECT recovery_required FROM rebuild_storage WHERE id=1').get()).toEqual({recovery_required:0});}finally{memory.close();}
+ const bytes=readFileSync(checkpoint),memory=new Database(bytes);try{expect(memory.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:19});expect(memory.prepare('SELECT recovery_required FROM rebuild_storage WHERE id=1').get()).toEqual({recovery_required:0});}finally{memory.close();}
  const original=readFileSync(database),again=run();expect(again.status).toBe(1);expect(again.stderr).toContain('private and empty');expect(readFileSync(database)).toEqual(original);expect(readFileSync(checkpoint)).toEqual(bytes);
 });

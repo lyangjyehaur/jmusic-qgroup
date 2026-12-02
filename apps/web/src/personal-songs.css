@@ -1,0 +1,19 @@
+.personal-songs-toolbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin:20px 0; }
+.personal-songs-filters { display:flex; align-items:flex-end; gap:16px; margin-bottom:20px; }
+.personal-songs-filters > :first-child { flex:1; min-width:0; }
+.personal-songs-filters > .select-wrap { width:140px; }
+.personal-song-list { list-style:none; padding:0; margin:0; }
+.personal-song-list > li { display:flex; align-items:center; gap:16px; padding:20px 0; border-bottom:1px solid var(--app-line); }
+.personal-song-list .playlist-song-info { flex:1; }
+.personal-song-actions { display:flex; align-items:center; gap:8px; }
+.personal-song-actions > .select-wrap { width:112px; }
+@media(max-width:600px) {
+  .personal-songs-toolbar { gap:8px; }
+  .personal-songs-filters { gap:8px; }
+  .personal-songs-filters > .select-wrap { width:150px; }
+  .personal-song-list > li { flex-wrap:wrap; gap:10px; padding:16px 0; }
+  .personal-song-list .playlist-song-info { width:calc(100% - 70px); flex:auto; }
+  .personal-song-actions { width:100%; justify-content:flex-end; }
+  .personal-song-actions > .select-wrap { margin-right:auto; }
+  .personal-songs-editor .playlist-editor-actions { flex-wrap:wrap; }
+}

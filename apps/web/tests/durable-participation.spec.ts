@@ -34,7 +34,7 @@ async function prepare(page:Page,family:Family,id:string,person:string){
   if(family==='attendance'){await selectControl(page.locator('#attendance-person'), person);await selectControl(page.locator('#attendance-state'), 'present');}
   if(family==='onsite'){await selectControl(page.locator('#attendance-mode'), 'onsite');await page.locator('#attendance-reason').fill('現場核對並保留原隊序');}
   if(family==='manage')await selectControl(page.locator('#registration-person'), person);
-  if(family==='signup')await page.locator(".registration-person .disclosure-trigger").click();
+  if(family==='signup'){await selectControl(page.locator('#signup-person-0'),'guest');await page.locator('#signup-name-0').fill('本機同行驗收');}
   await page.locator(flow.field).fill('原稿內容');
   if(family==='signup')await page.getByRole('button',{name:'預覽逐人分配',exact:true}).click();
   if(family==='onsite')await page.getByLabel(/^已與現場參加者核對並接受第/).check();

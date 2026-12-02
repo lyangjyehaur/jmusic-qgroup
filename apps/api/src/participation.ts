@@ -25,7 +25,7 @@ function collection(db: DB, now: Date, viewerId?: string) {
     AND e.lifecycle IN ('scheduled','ongoing','ended')
     AND (e.actual_started_at IS NOT NULL OR e.formation_state IN ('confirmed','formed') OR (SELECT count(*) FROM attendees a WHERE a.event_id=e.id AND a.status='confirmed')>=e.minimum_participants)
     AND ${viewerId ? `(e.visibility='public' OR e.owner_id=? OR EXISTS(SELECT 1 FROM event_access x WHERE x.event_id=e.id AND x.user_id=?))
-    AND EXISTS(SELECT 1 FROM attendees a WHERE a.event_id=e.id AND a.status='confirmed' AND a.user_id=?)` : "e.visibility='public'"}`).all(...(viewerId ? [viewerId, viewerId, viewerId] : [])) as Event[];
+    AND EXISTS(SELECT 1 FROM attendees a WHERE a.event_id=e.id AND a.status='confirmed' AND a.attendance!='absent' AND a.user_id=?)` : "e.visibility='public'"}`).all(...(viewerId ? [viewerId, viewerId, viewerId] : [])) as Event[];
   const events = rows.filter(e => { const state = activityState(e, now); return periodDate(e.starts_at) !== null && Date.parse(e.starts_at) <= now.getTime() && (state.phase === 'ended' || state.estimatedOver); })
     .map(e => ({ id: e.id, title: e.title, category: e.category, startsAt: e.starts_at, timezone: e.timezone, estimatedOver: activityState(e, now).estimatedOver, archived: !!e.archived_at, visibility: e.visibility }))
     .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt) || a.id.localeCompare(b.id));
@@ -47,7 +47,7 @@ function members(db: DB, events: Record[], qqClientId?: string) {
     u.nickname AS name,ep.avatar_url FROM attendees a LEFT JOIN users u ON u.id=a.user_id JOIN events e ON e.id=a.event_id
     LEFT JOIN external_identities ei ON ei.user_id=u.id AND ei.provider='qq' AND ei.client_id=?
     LEFT JOIN external_profiles ep ON ep.user_id=ei.user_id AND ep.provider=ei.provider AND ep.client_id=ei.client_id
-    WHERE a.status='confirmed' AND e.visibility='public' AND e.status!='deleted' AND e.lifecycle IN ('scheduled','ongoing','ended')`).all(qqClientId ?? '') as Person[];
+    WHERE a.status='confirmed' AND a.attendance!='absent' AND e.visibility='public' AND e.status!='deleted' AND e.lifecycle IN ('scheduled','ongoing','ended')`).all(qqClientId ?? '') as Person[];
   for (const person of people) {
     if (!eligible.has(person.event_id)) continue;
     if (!person.user_id) { unclaimedCount++; continue; }

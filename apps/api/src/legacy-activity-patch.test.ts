@@ -44,7 +44,11 @@ it('preserves omitted original edit defaults, null zone, Python strip and curren
  const i=s.edit({title:'\u0085\u001c\ufeff\u001f',location:'\ufeff'}),r=await s.send(await s.prepared(i),'retry');expect(r.statusCode,r.body).toBe(200);expect(eventRow(s.db,'listen')).toMatchObject({title:'\ufeff',location:'\ufeff',description:'',duration_hours:3,timezone:null,fee_policy:'原費用',draft_join_owner:0,minimum_participants:2});
 });
 it('preserves title branch precedence and original action audit instead of executing lifecycle',async()=>{const s=await setup(),i=s.edit({action:'start'});expect((await s.send(await s.prepared(i),'retry')).statusCode).toBe(200);expect(eventRow(s.db,'listen')!.lifecycle).toBe('scheduled');expect(s.db.prepare("SELECT action FROM event_audit WHERE event_id='listen' ORDER BY version DESC LIMIT 1").get()).toEqual({action:'event_start'});});
-it('keeps prior consent and marks active people pending for important published edits',async()=>{const s=await setup(),before=s.db.prepare("SELECT accepted_conditions_version FROM attendees WHERE event_id='listen'").all(),version=eventRow(s.db,'listen')!.conditions_version;const r=await s.send(await s.prepared(s.edit()),'retry');expect(r.statusCode).toBe(200);expect(eventRow(s.db,'listen')!.conditions_version).toBe(version+1);expect(s.db.prepare("SELECT accepted_conditions_version FROM attendees WHERE event_id='listen'").all()).toEqual(before);expect(s.db.prepare("SELECT DISTINCT confirmation_state FROM attendees WHERE event_id='listen'").all()).toEqual([{confirmation_state:'pending'}]);});
+it('accepts the editing owner and retains others prior consent when recovering an important published edit',async()=>{
+ const s=await setup(),version=eventRow(s.db,'listen')!.conditions_version;
+ const r=await s.send(await s.prepared(s.edit()),'retry');expect(r.statusCode).toBe(200);expect(eventRow(s.db,'listen')!.conditions_version).toBe(version+1);
+ expect(s.db.prepare("SELECT user_id,accepted_conditions_version,confirmation_state FROM attendees WHERE event_id='listen' ORDER BY seq").all()).toEqual([{user_id:'alice',accepted_conditions_version:version+1,confirmation_state:'accepted'},{user_id:'bob',accepted_conditions_version:version,confirmation_state:'pending'}]);
+});
 it('requires reason, rejects capacity below roster, past new time and owner-only settings without writes',async()=>{const s=await setup(),before=s.snapshot();for(const i of [s.edit({reason:''}),s.edit({capacity:1}),s.edit({starts_at:'2020-01-01T00:00:00Z',deadline:'2019-01-01T00:00:00Z'}),s.input({action:'cancel'}),s.edit({timezone:' Asia/Taipei '}),s.edit({reason:null})])expect((await s.send(i)).statusCode).toBeGreaterThanOrEqual(400);expect(s.snapshot()).toEqual(before);});
 it('draft edits preserve initial conditions version and publication forces owner signup with BOM content',async()=>{
  const s=await setup(true);
@@ -91,6 +95,18 @@ print(json.dumps({t:[dict(r) for r in db.execute('SELECT * FROM '+t+' WHERE '+('
     const started=old.event_audit.filter((row:Record<string,unknown>)=>row.action==='event_start');expect(started).toHaveLength(1);
     const snapshot=JSON.parse(started[0].after_json);expect(snapshot.event).toMatchObject({registration_open:0,status:'closed'});
     started[0].after_json=JSON.stringify({...snapshot,event:{...snapshot.event,registration_open:1,status:'open'}});
+   }
+   if(!c.data.action){
+    // This release intentionally accepts the editing owner. Keep the immutable
+    // baseline comparison for every other field and participant.
+    const actual=rows(s.db),prior=old.attendees.find((p:Record<string,unknown>)=>p.user_id==='alice');
+    expect(prior).toMatchObject({confirmation_state:'pending',accepted_conditions_version:1});
+    expect(actual.attendees!.find(p=>p.user_id==='alice')).toMatchObject({confirmation_state:'accepted',accepted_conditions_version:2,updated_at:'2026-11-17T00:00:00+00:00'});
+    const accepted={confirmation_state:'accepted',accepted_conditions_version:2,updated_at:'2026-11-17T00:00:00+00:00'};Object.assign(prior,accepted);
+    const consent={attendee_id:prior.id,event_id:'listen',version:2,decision:'accepted',actor_id:'alice',actor_name:'小青',reason:'发起者修改安排时接受新版安排',created_at:'2026-11-17T00:00:00+00:00'};
+    expect(actual.attendee_consents).toHaveLength(1);expect(actual.attendee_consents![0]).toMatchObject(consent);old.attendee_consents.push(consent);
+    const audit=old.event_audit.find((row:Record<string,unknown>)=>row.action==='event_updated'),after=JSON.parse(audit.after_json);Object.assign(after.participants.find((p:Record<string,unknown>)=>p.id===prior.id),accepted);audit.after_json=JSON.stringify(after);
+    expect(actual.notifications!.filter(n=>n.kind==='conditions_changed').map(n=>n.user_id)).toEqual(['bob']);old.notifications=old.notifications.filter((n:Record<string,unknown>)=>n.kind!=='conditions_changed'||n.user_id!=='alice');
    }
    expect(normalize(rows(s.db))).toEqual(normalize(old));
   }

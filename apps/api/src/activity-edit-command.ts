@@ -38,8 +38,15 @@ export function executeActivityEdit(db:DB,plan:ReturnType<typeof prepareActivity
     const summary=changed.map(field=>labels[field]).join('、')+'已变更',version=event.conditions_version+1;
     db.prepare('UPDATE events SET conditions_version=?,change_summary=? WHERE id=?').run(version,summary,id);
     db.prepare('INSERT INTO event_conditions(event_id,version,snapshot_json,summary,actor_name,created_at) VALUES(?,?,?,?,?,?)').run(id,version,JSON.stringify(arrangementSnapshot(eventRow(db,id)!)),summary+(reason?'：'+reason:''),user.nickname,stamp);
-    const managers=db.prepare("SELECT DISTINCT manager_id FROM attendees WHERE event_id=? AND status IN ('confirmed','waiting','tentative')").all(id) as {manager_id:string}[];
     db.prepare("UPDATE attendees SET confirmation_state='pending' WHERE event_id=? AND status IN ('confirmed','waiting','tentative')").run(id);
+    if(user.id===event.owner_id){
+      const own=db.prepare("SELECT id FROM attendees WHERE event_id=? AND user_id=? AND status IN ('confirmed','waiting','tentative')").all(id,event.owner_id) as {id:string}[];
+      for(const person of own){
+        db.prepare("UPDATE attendees SET confirmation_state='accepted',accepted_conditions_version=?,updated_at=? WHERE id=?").run(version,stamp,person.id);
+        db.prepare("INSERT INTO attendee_consents(attendee_id,event_id,version,decision,actor_id,actor_name,reason,created_at) VALUES(?,?,?,'accepted',?,?,?,?)").run(person.id,id,version,user.id,user.nickname,'发起者修改安排时接受新版安排',stamp);
+      }
+    }
+    const managers=db.prepare("SELECT DISTINCT manager_id FROM attendees WHERE event_id=? AND status IN ('confirmed','waiting','tentative') AND confirmation_state='pending'").all(id) as {manager_id:string}[];
     for(const manager of managers){
       db.prepare("INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,'conditions_changed',?,?)").run(manager.manager_id,id,v.title+'：'+summary+'，请确认本人及代报名单的安排',stamp);
       hook(()=>bot.broadcast(eventRow(db,id)!,'conditions_changed'));
