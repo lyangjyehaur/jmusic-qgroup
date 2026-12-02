@@ -1,12 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '@qgroup/database';
-import { PersonalSongCommand, PersonalSongs, PlaylistSearchQuery } from '@qgroup/contracts';
+import { PersonalSongCommand, PersonalSongs, PlaylistSearchQuery, PlaylistParseInput } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { withApiError } from './error-display';
 import { hash, type Security } from './security';
 import { createSongArtwork, createSongSearch } from './activity-playlist';
+import { createPlaylistParser } from './playlist-parser';
 
 const limit = 500;
 const normalized = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -18,7 +19,7 @@ export function personalSongs(db: DB, userId: string): z.infer<typeof PersonalSo
   return { revision, limit, songs: rows.map(row => ({ id: row.id, title: row.title, artist: row.artist, version: row.version, sourceId: row.source_id, durationMs: row.duration_ms, level: row.level })) };
 }
 
-export function registerPersonalSongs(app: FastifyInstance, db: DB, security: Security, now: () => Date, search = createSongSearch(), artwork = createSongArtwork()) {
+export function registerPersonalSongs(app: FastifyInstance, db: DB, security: Security, now: () => Date, search = createSongSearch(), artwork = createSongArtwork(), parse = createPlaylistParser()) {
   app.get('/api/v2/me/songs', async request => personalSongs(db, security.scopedMember(request).id));
   app.get('/api/v2/me/songs/search', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async request => {
     security.scopedMember(request);
@@ -32,7 +33,13 @@ export function registerPersonalSongs(app: FastifyInstance, db: DB, security: Se
     for (let start = 0; start < ids.length; start += 200) songs.push(...(await artwork(ids.slice(start, start + 200))).songs);
     return { songs };
   });
-  app.post('/api/v2/me/songs', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async request => db.transaction(() => {
+  app.post('/api/v2/me/songs/parse', { bodyLimit: 4096, config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async request => {
+    const user = security.memberWrite(request), input = PlaylistParseInput.parse(request.body);
+    const preview = await parse(input.url);
+    if (security.memberWrite(request).id !== user.id) throw withApiError(new DomainError('ACCOUNT_CHANGED', '帳號已變更', 409));
+    return preview;
+  });
+  app.post('/api/v2/me/songs', { bodyLimit: 1048576, config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async request => db.transaction(() => {
     // Verify the current account before replaying any previously committed receipt.
     const user = security.memberWrite(request);
     const input = PersonalSongCommand.parse(request.body);
@@ -46,16 +53,21 @@ export function registerPersonalSongs(app: FastifyInstance, db: DB, security: Se
     const current = personalSongs(db, user.id);
     if (input.revision !== current.revision) throw withApiError(new DomainError('PERSONAL_SONGS_CHANGED', '個人歌單已有更新，請核對目前歌單後再保存', 409));
     const stamp = now().toISOString();
-    let songId: string, duplicate = false, changed = true;
-    if (input.command === 'add') {
-      const existing = db.prepare('SELECT id FROM personal_songs WHERE user_id=? AND match_key=?').get(user.id, matchKey(input.song)) as { id: string } | undefined;
-      if (existing) { songId = existing.id; duplicate = true; changed = false; }
-      else {
-        if (current.songs.length >= limit) throw withApiError(new DomainError('PERSONAL_SONGS_LIMIT', '個人歌單最多 500 首，請先移除不需要的歌曲', 409));
-        songId = randomUUID();
+    let songId: string, duplicate = false, changed = true, added = 0, duplicates = 0;
+    if (input.command === 'add' || input.command === 'import') {
+      const list = input.command === 'add' ? [input.song] : input.songs;
+      const existing = new Map(current.songs.map(song => [matchKey(song), song.id]));
+      songId = '';
+      for (const song of list) {
+        const match = matchKey(song), found = existing.get(match);
+        if (found) { songId = found; duplicates++; continue; }
+        if (existing.size >= limit) throw withApiError(new DomainError('PERSONAL_SONGS_LIMIT', '個人歌單最多 500 首，請先移除不需要的歌曲', 409));
+        songId = randomUUID(); added++;
         db.prepare('INSERT OR IGNORE INTO personal_song_libraries(user_id) VALUES(?)').run(user.id);
-        db.prepare('INSERT INTO personal_songs VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(songId, user.id, input.song.title, input.song.artist, input.song.version, input.song.sourceId, input.song.durationMs, matchKey(input.song), input.level, stamp, stamp);
+        db.prepare('INSERT INTO personal_songs VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(songId, user.id, song.title, song.artist, song.version, song.sourceId, song.durationMs, match, input.level, stamp, stamp);
+        existing.set(match, songId);
       }
+      duplicate = duplicates > 0; changed = added > 0;
     } else {
       songId = input.songId;
       const target = current.songs.find(song => song.id === songId);
@@ -72,7 +84,7 @@ export function registerPersonalSongs(app: FastifyInstance, db: DB, security: Se
       }
     }
     if (changed) db.prepare('UPDATE personal_song_libraries SET revision=revision+1 WHERE user_id=?').run(user.id);
-    const result = { revision: current.revision + Number(changed), songId, duplicate };
+    const result = { revision: current.revision + Number(changed), songId, duplicate, ...(input.command === 'import' ? { added, duplicates } : {}) };
     db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(user.id, key, signature, JSON.stringify(result), 200, stamp);
     return result;
   }).immediate());

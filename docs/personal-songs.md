@@ -4,6 +4,8 @@
 
 發布範圍：**`both`**。功能包含前端、API 與共用資料庫 schema 19；schema 18 的 bot 維護任務要求其編譯時的 schema 版本，不能直接搭配 schema 19。正式發布同時包含[活動確認與參與統計修正](activity-confirmation-participation.md)，切換結果另記於 `docs/releases/`。本機測試未連接正式寫入或投遞端。
 
+歌單連結匯入的後續整合見[個人與活動歌單匯入](playlist-import.md)。
+
 ## 本人操作
 
 從「我的」常用功能或設定進入 `/me/songs`，維護自己能唱的歌曲。歌單僅本人可查看與修改，不以同名帳號共享，也不依賴是否已填成分或報名活動。

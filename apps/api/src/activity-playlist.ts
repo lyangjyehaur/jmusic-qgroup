@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '@qgroup/database';
-import { ActivityPlaylist, PlaylistCommand, PlaylistResult, PlaylistSearchQuery, PlaylistSongInput, SongArtworkURL } from '@qgroup/contracts';
+import { ActivityPlaylist, PlaylistCommand, PlaylistResult, PlaylistSearchQuery, PlaylistSongInput, SongArtworkURL, PlaylistParseInput } from '@qgroup/contracts';
 import { ActivityPath } from '@qgroup/contracts/http-paths';
 import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
@@ -10,6 +10,7 @@ import { hash, type Security } from './security';
 import { requireActivityAccess } from './activity-access';
 import { activityViewer } from './activity-roster';
 import { eventRow, eventScopes } from './activity-arrangements';
+import { createPlaylistParser } from './playlist-parser';
 
 type Settings = { enabled: number; locked: number; revision: number };
 type Person = { id: string; name: string; status: 'confirmed'|'waiting'|'tentative'; user_id: string|null; manager_id: string };
@@ -86,7 +87,7 @@ export function createSongArtwork(fetcher: typeof fetch=fetch) {
     return {songs:ids.map(sourceId=>({sourceId,artworkUrl:cache.get(sourceId)?.url??null}))};
   };
 }
-export function registerActivityPlaylist(app: FastifyInstance,db: DB,security: Security,now:()=>Date,search=createSongSearch(),artwork=createSongArtwork()) {
+export function registerActivityPlaylist(app: FastifyInstance,db: DB,security: Security,now:()=>Date,search=createSongSearch(),artwork=createSongArtwork(),parse=createPlaylistParser()) {
   app.get('/api/v2/activities/:id/playlist',async request=>{
     const {id}=ActivityPath.parse(request.params);return db.transaction(()=>view(db,id,activityViewer(security,request)))();
   });
@@ -98,7 +99,20 @@ export function registerActivityPlaylist(app: FastifyInstance,db: DB,security: S
     const visible=db.transaction(()=>view(db,id,userId))();
     return artwork(visible.songs.flatMap(song=>song.sourceId?[song.sourceId]:[]));
   });
-  app.post('/api/v2/activities/:id/playlist',{config:{rateLimit:{max:90,timeWindow:'1 minute'}}},async request=>{
+  app.post('/api/v2/activities/:id/playlist/parse',{bodyLimit:4096,config:{rateLimit:{max:5,timeWindow:'1 minute'}}},async request=>{
+    const {id}=ActivityPath.parse(request.params),input=PlaylistParseInput.parse(request.body);
+    const check=()=>{
+      const user=security.memberWrite(request),current=view(db,id,user.id);
+      if(!current.canManage&&!current.canSuggest)throw withApiError(new DomainError('PLAYLIST_PERMISSION','報名後才能投稿歌曲',403));
+      if(current.blocker)throw withApiError(new DomainError('PLAYLIST_CLOSED',eventRow(db,id)!.archived_at?'活動已歸檔':'活動已結束或取消，歌單保留供查看',409));
+      if(!current.enabled||current.locked)throw withApiError(new DomainError('PLAYLIST_LOCKED',current.locked?'歌單已鎖定，請由發起者解鎖':'歌單尚未開啟',409));
+      return user.id;
+    };
+    const userId=check(),preview=await parse(input.url);
+    if(check()!==userId)throw withApiError(new DomainError('ACCOUNT_CHANGED','帳號已變更',409));
+    return preview;
+  });
+  app.post('/api/v2/activities/:id/playlist',{bodyLimit:1048576,config:{rateLimit:{max:90,timeWindow:'1 minute'}}},async request=>{
     const {id}=ActivityPath.parse(request.params),input=PlaylistCommand.parse(request.body);
     return db.transaction(()=>{
       const user=security.memberWrite(request);requireActivityAccess(db,id,user.id);
@@ -110,7 +124,7 @@ export function registerActivityPlaylist(app: FastifyInstance,db: DB,security: S
       const target='songId' in input?db.prepare('SELECT * FROM activity_songs WHERE event_id=? AND id=?').get(id,input.songId) as Song|undefined:undefined;
       if(input.command==='reply'){
         const person=members.find(p=>p.id===input.attendeeId);if(!person||!canReply(person,user.id))throw withApiError(new DomainError('PLAYLIST_PERMISSION','只能填寫本人或尚未認領同行的回覆',403));
-      }else if(input.command==='add'){
+      }else if(input.command==='add'||input.command==='import'){
         if(!manage&&!members.some(p=>canReply(p,user.id)))throw withApiError(new DomainError('PLAYLIST_PERMISSION','報名後才能投稿歌曲',403));
       }else if(input.command==='remove'){
         if(!manage&&(!target||(target.status!=='proposed'&&!(old&&old.signature===signature&&target.status==='removed'))||target.submitted_by!==user.id))throw withApiError(new DomainError('PLAYLIST_PERMISSION','只能撤回自己的候選投稿',403));
@@ -120,19 +134,21 @@ export function registerActivityPlaylist(app: FastifyInstance,db: DB,security: S
       if(input.command!=='settings'&&(!config.enabled||config.locked))throw withApiError(new DomainError('PLAYLIST_LOCKED',config.locked?'歌單已鎖定，請由發起者解鎖':'歌單尚未開啟',409));
       if(input.command!=='reply'&&config.revision!==input.revision)throw withApiError(new DomainError('PLAYLIST_CHANGED','歌單已有更新，請核對最新內容後再保存',409));
       if('songId' in input&&(!target||target.status==='removed'))throw withApiError(new DomainError('SONG_NOT_FOUND','歌曲已移除，請重新讀取歌單',404));
-      const stamp=now().toISOString();let songId: string|null=target?.id??null,duplicate=false,changed=true;
+      const stamp=now().toISOString();let songId: string|null=target?.id??null,duplicate=false,changed=true,added=0,duplicates=0;
       db.prepare('INSERT OR IGNORE INTO activity_playlists(event_id) VALUES(?)').run(id);
       function add(song:z.infer<typeof PlaylistSongInput>,status:'selected'|'proposed') {
         const existing=songs(db,id).find(s=>normalized(s.title)===normalized(song.title)&&normalized(s.artist)===normalized(song.artist)&&normalized(s.version)===normalized(song.version));
-        if(existing){duplicate=true;return existing.id;}
+        if(existing){duplicate=true;duplicates++;return existing.id;}
         if(songs(db,id).length>=200)throw withApiError(new DomainError('PLAYLIST_LIMIT','每場最多 200 首，請先移除不需要的歌曲',400));
         const created=randomUUID(),position=(db.prepare('SELECT COALESCE(max(position),0)+1 n FROM activity_songs WHERE event_id=?').get(id) as {n:number}).n;
         db.prepare('INSERT INTO activity_songs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(created,id,song.title,song.artist,song.version,song.sourceId,song.durationMs,status,position,user.id,stamp,stamp);
+        added++;
         return created;
       }
       switch(input.command){
         case 'settings':changed=config.enabled!==Number(input.enabled)||config.locked!==Number(input.locked);db.prepare('UPDATE activity_playlists SET enabled=?,locked=? WHERE event_id=?').run(Number(input.enabled),Number(input.locked),id);break;
         case 'add':songId=add(input.song,manage?'selected':'proposed');changed=!duplicate;break;
+        case 'import':for(const song of input.songs)songId=add(song,manage?'selected':'proposed');changed=added>0;break;
         case 'edit':{
           const song=input.song;
           if(song.sourceId&&target!.source_id&&song.sourceId!==target!.source_id)throw withApiError(new DomainError('SONG_IDENTITY_CHANGED','更換歌曲請移除後新增',400));
@@ -159,7 +175,7 @@ export function registerActivityPlaylist(app: FastifyInstance,db: DB,security: S
         }
       }
       if(changed)db.prepare('UPDATE activity_playlists SET revision=revision+1 WHERE event_id=?').run(id);
-      const result={id,revision:settings(db,id).revision,songId,duplicate};
+      const result={id,revision:settings(db,id).revision,songId,duplicate,...(input.command==='import'?{added,duplicates}:{})};
       db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(user.id,key,signature,JSON.stringify(result),200,stamp);return result;
     }).immediate();
   });

@@ -56,6 +56,7 @@ import { registerAccountDevices } from './account-devices';
 import { registerRegistrationSettings } from './registration-settings';
 import { registerAccountProfile } from './account-profile';
 import { registerPersonalSongs } from './personal-songs';
+import { createPlaylistParser, type PlaylistParser } from './playlist-parser';
 import { createPrivacy, registerPrivacy } from './privacy';
 import { registerPrivacyConsent } from './privacy-consent';
 import type { ErasureJournal } from './erasure-journal';
@@ -99,7 +100,7 @@ import {registerFrontendRelease} from './frontend-release';
 import { finalizeDueActivityFormations } from './activity-formation';
 import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
-export interface AppOptions { groupNameWebhook?: GroupNameWebhookConfig; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+export interface AppOptions { playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
@@ -117,6 +118,7 @@ export function createApp(options: AppOptions) {
     catch { throw withApiError(new DomainError('BACKUP_REQUIRED', '操作尚未執行：無法完成配對備份，請維運人員檢查儲存空間、圖片與刪除紀錄', 503)); }
   });
   const musicClaims = createMusicClaims(db, now);
+  const playlistParser = options.playlistParser ?? createPlaylistParser();
   const app = Fastify({ logger: options.logger ? { serializers: { req(request) { return { method: request.method, url: redactRequestURL(request.url), remoteAddress: clientAddress(request) }; } }, redact: ['req.headers.cookie', 'req.headers.authorization'] } : false, bodyLimit: 32768, trustProxy: false });
   app.register(cookie);
   const groupNameWebhook = options.groupNameWebhook && new GroupNameWebhook(db, options.groupNameWebhook,
@@ -198,7 +200,7 @@ export function createApp(options: AppOptions) {
     registerAdminMusicPins(app, db, admin, now);
     registerAdminMusicErasure(app, db, admin, now, privacy);
     registerAccountProfile(app, db, security, now, options.botEnabledDefault);
-    registerPersonalSongs(app, db, security, now);
+    registerPersonalSongs(app, db, security, now, undefined, undefined, playlistParser);
     registerPrivacy(app, db, security, now, privacy);
     registerPrivacyConsent(app, db, security, now);
     const musicQQClient = options.qq?.clientId ?? options.qqProfileClientId;
@@ -225,7 +227,7 @@ export function createApp(options: AppOptions) {
     registerSettlements(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerTimePolls(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerActivityRooms(app, db, security);
-    registerActivityPlaylist(app, db, security, now);
+    registerActivityPlaylist(app, db, security, now, undefined, undefined, playlistParser);
     registerAnimePosters(app, options.animePosterFetcher, {db,transform:options.animePosterTransform});
     registerAnime(app, db, security, now, options.animeProvider);
     registerMusicCatalog(app, db, security, now, musicQQClient);

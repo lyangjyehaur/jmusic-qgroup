@@ -19,7 +19,7 @@
     "apps/api/src/activity-invitations.ts": "ff8ba015825ac30d0b5396341a876c44d0f09e2c80149cd3e4f8e44d8b422337",
     "apps/api/src/activity-lifecycle.ts": "635b2482311c3a012f4e5cc01a966668a0a44142f24e879f50b0318ff67f6c5d",
     "apps/api/src/activity-management.ts": "5b3bed1f16bb1effe701e7c188e8864bfd99f3ae7bc0c299635d5186afa83df9",
-    "apps/api/src/activity-playlist.ts": "5987db29cc86f1c38511915a616b9e0fdfa434eef605d90a4dde7a737f69ef8c",
+    "apps/api/src/activity-playlist.ts": "46637b3c9360a6f9d734c1c861b1dadbf9b8160030318e0aeb5e96fbb9da76f1",
     "apps/api/src/activity-publish.ts": "5f34518b170e64bc5b0a2762f4c4c744905f3b1b3c9c5b1de257baf80a6817a5",
     "apps/api/src/activity-registration.ts": "50bddc306cf9759bae4aa36afaf1811933a2feb08d781e198cc99c0f1b9f6f95",
     "apps/api/src/activity-room-overview.ts": "89db01d5d1608162b449f49c9cb91ec29b34a1e574fd6bbb97020359d7305d69",
@@ -37,7 +37,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "ac83e223e97b0ef306d6889f49fbe21b93c9e2e5c3c434f7a0dbfa03d0be56b9",
+    "apps/api/src/app.ts": "820bc6d64c531ad9dc94d43a7c174d11c28394925de916eb6c3a7f159c711cad",
     "apps/api/src/appearance.ts": "71bac84125105e9c281b631212cb267cbac8c4950ae2804dd5f70d68ebddfa8c",
     "apps/api/src/auth.ts": "c9f5924e4d4a237b5466b184887bb17be571494bf3044e83f22a778547afb84a",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -108,7 +108,7 @@
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
     "packages/contracts/src/http-paths.ts": "6d6d3c397889eb6a8a7f347b0055a6195432819686d97e7c6922b389f46cb9f1",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
-    "packages/contracts/src/index.ts": "b68b9dfce4fea4e4d5d12cabad9864d218a6c27a1bd9d39e899e6903a59091df",
+    "packages/contracts/src/index.ts": "57db58dade5720a7779d960d3ca879c837635b73a4ccbbf783d62ed1d1284ca0",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
@@ -138,7 +138,8 @@
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "apps/api/src/onboarding.ts": "5e48b3ffb4d08c282804e6e324560b5249617b21e3460b690ef9005543b78f33",
     "apps/api/src/account-nickname.ts": "b0cfebdd3b250d801c65a7d231066f5e2628fd4d8e772bac249f73865eddb1ba",
-    "apps/api/src/personal-songs.ts": "470ab8d6b67686b192cba8675b5f8094b5b008ff478f266981c7792625809664"
+    "apps/api/src/personal-songs.ts": "c583f7abdf46771f48892314d41b1254a94617267367473d41383bc26d7c917e",
+    "apps/api/src/playlist-parser.ts": "f6828dc3f7fba70de4b4811b08a89c481643e035be3468ebdbc0eaa5279e40b5"
   },
   "operations": [
     {
@@ -4635,6 +4636,33 @@
         "packages/contracts/src/index.ts"
       ],
       "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/me/songs/parse",
+      "file": "apps/api/src/personal-songs.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires current active member, account scope, same-site Origin and CSRF before parsing and again after the asynchronous response. Only the public playlist URL is forwarded; parsing performs no business writes."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/playlist-parser.ts"
+      ]
+    },
+    {
+      "id": "POST /api/v2/activities/:id/playlist/parse",
+      "file": "apps/api/src/activity-playlist.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires current active member, account scope, same-site Origin and CSRF; activity visibility and current manager or registered participant authority; enabled, unlocked, active playlist. Rechecks after parsing. Does not write songs or replies."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/playlist-parser.ts"
+      ]
     }
   ],
   "requireAllOperations": true,

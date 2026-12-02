@@ -11,6 +11,7 @@ const revision = z.number().int().min(0);
 export const PlaylistCommand = z.discriminatedUnion('command', [
   z.object({ command: z.literal('settings'), revision, enabled: z.boolean(), locked: z.boolean() }).strict(),
   z.object({ command: z.literal('add'), revision, song: PlaylistSongInput }).strict(),
+  z.object({ command: z.literal('import'), revision, songs: z.array(PlaylistSongInput).min(1).max(200) }).strict(),
   z.object({ command: z.literal('edit'), revision, songId: z.string().min(1), song: PlaylistSongInput }).strict(),
   z.object({ command: z.literal('decide'), revision, songId: z.string().min(1), selected: z.boolean() }).strict(),
   z.object({ command: z.literal('remove'), revision, songId: z.string().min(1) }).strict(),
@@ -18,7 +19,7 @@ export const PlaylistCommand = z.discriminatedUnion('command', [
   z.object({ command: z.literal('reply'), songId: z.string().min(1), attendeeId: z.string().min(1), revision, level: SongLevel, wants: z.boolean() }).strict(),
   z.object({ command: z.literal('copy'), revision, sourceEventId: z.string().min(1).max(80) }).strict(),
 ]);
-export const PlaylistResult = z.object({ id: z.string(), revision, songId: z.string().nullable(), duplicate: z.boolean() });
+export const PlaylistResult = z.object({ id: z.string(), revision, songId: z.string().nullable(), duplicate: z.boolean(), added: revision.optional(), duplicates: revision.optional() });
 export const PlaylistSearchQuery = z.object({ term: z.string().trim().min(2).max(100) }).strict();
 // Artwork is optional display metadata; it never becomes part of a song write.
 export const SongArtworkURL = z.string().max(2048).regex(/^https:\/\/is[1-9][0-9]*-ssl\.mzstatic\.com\/image\/[^\s?#]+$/);
