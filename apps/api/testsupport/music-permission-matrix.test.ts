@@ -140,6 +140,17 @@ describe('music authoring remains owned by the current account', () => {
     expect(r.statusCode, r.body).toBe(status);
     if (status !== 200) { expect(r.json().code).not.toBe('INVALID_INPUT'); expect(snapshot(s.db)).toEqual(before); return; }
     const allowed = new Set(['music_profiles', 'music_profile_fields', 'music_profile_contacts', 'music_legacy_profiles', 'music_selections', 'music_field_history', 'music_contact_history', 'music_profile_audit', 'request_results', 'music_profile_receipts']);
+    if (kind === 'fields') {
+      // Profile name edits also synchronize the current account nickname.
+      allowed.add('users'); allowed.add('account_audit');
+      expect(s.db.prepare('SELECT * FROM users ORDER BY rowid').all()).toEqual(before.users!.map(row => {
+        const user = row as { id: string; nickname: string };
+        return user.id === 'alice' ? { ...user, nickname: 'OWNER_NAME' } : user;
+      }));
+      expect(s.db.prepare('SELECT user_id,action,details_json,created_at FROM account_audit ORDER BY id').all()).toEqual([
+        { user_id: 'alice', action: 'nickname_changed', details_json: JSON.stringify({ before: '小青', after: 'OWNER_NAME' }), created_at: new Date(stamp).toISOString() },
+      ]);
+    }
     const unchanged = (rows: Record<string, unknown>) => Object.fromEntries(Object.entries(rows).filter(([name]) => !allowed.has(name)));
     expect(unchanged(snapshot(s.db))).toEqual(unchanged(before));
     const saved = snapshot(s.db); expect((await s.write(c.url, c.payload, a, key)).json()).toEqual(r.json());

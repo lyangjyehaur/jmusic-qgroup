@@ -55,6 +55,7 @@ import { registerAuth } from './auth';
 import { registerAccountDevices } from './account-devices';
 import { registerRegistrationSettings } from './registration-settings';
 import { registerAccountProfile } from './account-profile';
+import { registerPersonalSongs } from './personal-songs';
 import { createPrivacy, registerPrivacy } from './privacy';
 import { registerPrivacyConsent } from './privacy-consent';
 import type { ErasureJournal } from './erasure-journal';
@@ -197,6 +198,7 @@ export function createApp(options: AppOptions) {
     registerAdminMusicPins(app, db, admin, now);
     registerAdminMusicErasure(app, db, admin, now, privacy);
     registerAccountProfile(app, db, security, now, options.botEnabledDefault);
+    registerPersonalSongs(app, db, security, now);
     registerPrivacy(app, db, security, now, privacy);
     registerPrivacyConsent(app, db, security, now);
     const musicQQClient = options.qq?.clientId ?? options.qqProfileClientId;

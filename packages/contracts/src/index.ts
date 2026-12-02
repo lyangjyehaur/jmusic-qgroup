@@ -207,3 +207,5 @@ export const OnboardingCommand = z.discriminatedUnion('command', [
   z.object({ ...target, command: z.literal('finish') }).strict(),
   z.object({ ...target, command: z.literal('reminder'), reminder: z.enum(['enabled', 'snoozed', 'dismissed']) }).strict(),
 ]);
+
+export * from './personal-songs';

@@ -40,7 +40,7 @@ it('preserves complete raw capture/native history, colliding namespaces, unknown
   const state=s.freeze(),config=s.config(),before=s.db.serialize(),raw=retained(s.root),result=projectRollbackHistory(state,config);
   expect(result.report).toMatchObject({rollbackEligible:false,legacyPairs:1,legacyJson:1,nativeBackups:1});expect(result.projections.map(row=>row.id)).toEqual(['legacy-json-'+s.stamp,'legacy-pair-'+s.stamp,'native-'+archive.id]);
   for(const projection of result.projections){expect(projection.data.members).toHaveProperty('10002.pinHash','LATEST-PIN');expect(projection.data.members).toHaveProperty('10002.boardUserId','');expect(projection.data.settings).toEqual({});expect(JSON.stringify(projection.data)).not.toMatch(/HISTORICAL-PIN|HISTORICAL-ADMIN|private-claim|fixture-alice/);}
-  expect(result.projections[0]).toMatchObject({createdAt:null,schema:null});expect(result.projections[2]).toMatchObject({createdAt:'2026-11-18T01:02:03.000Z',schema:18});
+  expect(result.projections[0]).toMatchObject({createdAt:null,schema:null});expect(result.projections[2]).toMatchObject({createdAt:'2026-11-18T01:02:03.000Z',schema:19});
   expect(result.sources.captureFiles.find(file=>file.path.endsWith('.images.tar.gz'))?.bytes).toEqual(Buffer.from('synthetic-private-image-archive'));
   expect(result.sources.native[0]!.files.find(file=>file.path.startsWith('images/'))?.bytes).toEqual(image);
   expect(result.sources.captureFiles.find(file=>file.path===s.pair+'/data.json')?.bytes.toString()).toContain('HISTORICAL-PIN');

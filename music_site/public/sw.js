@@ -1,4 +1,4 @@
-const CACHE = 'qgroup-music-react-83c0d738410b';
+const CACHE = 'qgroup-music-react-a28e430cec1a';
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,7 +9,7 @@ const ASSETS = [
   "./icon.svg",
   "./ui/music-admin.mjs",
   "./ui/music.mjs",
-  "./ui/shared-UWQSU4OW.mjs",
+  "./ui/shared-YSNMR2N2.mjs",
   "./ui/static.mjs"
 ];
 

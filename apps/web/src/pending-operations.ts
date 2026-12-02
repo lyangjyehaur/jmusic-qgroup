@@ -1,4 +1,5 @@
 import { uiText } from './language';
+import { PersonalSongsDraft, personalSongsDirty } from './personal-songs-record';
 import { z } from 'zod';
 import { OnboardingDraft } from './onboarding-record';
 import { MusicRecoveryRecord } from './music-recovery-record';
@@ -30,6 +31,11 @@ export function pendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>
         const draft = OnboardingDraft.parse(JSON.parse(storage.getItem(key) ?? 'null'));
         if (draft.pending) rows.push({ id: key, label: uiText('成分引導'), to: '/welcome', damaged: false, requestKey: draft.pending.key });
       } catch { rows.push({ id: key, label: uiText('成分引導'), to: '/welcome', damaged: true }); }
+      continue;
+    }
+    if(key===root+'personal-songs:v1:'+scope){
+      try{const draft=PersonalSongsDraft.parse(JSON.parse(storage.getItem(key)??'{}'));if(personalSongsDirty(draft))rows.push({id:key,label:uiText('我的歌單'),to:'/me/songs',damaged:false,...(draft.pending?{requestKey:draft.pending.key}:{})});}
+      catch{rows.push({id:key,label:uiText('我的歌單'),to:'/me/songs',damaged:true});}
       continue;
     }
     const shout=musicShoutDraftTarget(key,scope);

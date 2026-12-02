@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Dialog, Text } from 'yahha-ui';
+import { Check, Music2, Plus } from 'lucide-react';
+import { z } from 'zod';
+import { PersonalSongCommand, PersonalSongs, PlaylistSongInput } from '@qgroup/contracts';
+import { Button, Field, PageHeader, Select } from './kimi-ui';
+import { MemberAccess, type Member } from './member-access';
+import { authHttp } from './auth';
+import { scopedHttp } from './http';
+import { ApiError } from './api';
+import { Failure, Notice } from './shared';
+import { useDurableRecord } from './durable-record';
+import { DraftFeedback } from './draft-feedback';
+import { useOperationMessage } from './operation-message';
+import { errorText, uiText } from './language';
+import { PersonalSongsDraft, blankPersonalSongsDraft, personalSongsDirty } from './personal-songs-record';
+import './activity-playlist.css';
+import './personal-songs.css';
+
+type Data = z.infer<typeof PersonalSongs>;
+const normalized = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+function Cover({ url }: { url?: string | null }) {
+  const [failed, setFailed] = useState('');
+  return <span className="playlist-cover" aria-hidden="true">{url && failed !== url ? <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(url)}/> : <Music2 size={22}/>}</span>;
+}
+export function PersonalSongsPage() {
+  return <div className="kimi page personal-songs-page"><PageHeader title="我的歌單"/><Link className="back" to="/me">回到我的</Link><MemberAccess>{viewer => <Loader key={viewer.scope} viewer={viewer}/>}</MemberAccess></div>;
+}
+function Loader({ viewer }: { viewer: Member }) {
+  const query = useQuery({ queryKey: ['private', viewer.scope, 'personal-songs'], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs', {}), refetchOnMount: 'always' });
+  if (query.isPending) return <Notice>正在讀取歌單…</Notice>;
+  if (query.error && !query.data) return <Failure error={query.error} retry={() => void query.refetch()}/>;
+  return <>{query.error && <Failure error={query.error} retry={() => void query.refetch()}/>}<Library data={query.data!} viewer={viewer}/></>;
+}
+function Library({ data, viewer }: { data: Data; viewer: Member }) {
+  const client = useQueryClient(), queryKey = ['private', viewer.scope, 'personal-songs'];
+  const record = useDurableRecord({ key: 'qgroup:rebuild:personal-songs:v1:' + viewer.scope, scope: viewer.scope, seed: blankPersonalSongsDraft,
+    parse: raw => PersonalSongsDraft.parse(JSON.parse(raw)), dirty: personalSongsDirty, pending: value => !!value.pending });
+  const [message, setMessage] = useOperationMessage(), [showEditor, setShowEditor] = useState(false), [manual, setManual] = useState(false);
+  const [term, setTerm] = useState(''), [searched, setSearched] = useState(''), [filter, setFilter] = useState('all'), [localSearch, setLocalSearch] = useState('');
+  const [removing, setRemoving] = useState<Data['songs'][number] | null>(null);
+  useEffect(() => { if (!record.loading && personalSongsDirty(record.value) && !record.value.pending?.fromSearch) { setShowEditor(true); setManual(true); } }, [record.loading, record.epoch]);
+  const search = useQuery({ queryKey: ['private', viewer.scope, 'personal-song-search', searched], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs/search', { query: { term: searched } }), enabled: !!searched, staleTime: 3600000 });
+  const sourceIds = [...new Set(data.songs.flatMap(song => song.sourceId ? [song.sourceId] : []))].sort();
+  const artwork = useQuery({ queryKey: ['private', viewer.scope, 'personal-song-artwork', sourceIds], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs/artwork', {}), enabled: sourceIds.length > 0, staleTime: 3600000 });
+  const covers = new Map(artwork.data?.songs.map(song => [song.sourceId, song.artworkUrl]));
+  for (const song of search.data?.songs ?? []) if (song.sourceId && song.artworkUrl) covers.set(song.sourceId, song.artworkUrl);
+  const locked = record.locked;
+  async function run(input: z.infer<typeof PersonalSongCommand>, fromSearch = false, retry = false) {
+    if (!record.begin()) return;
+    const pending = retry ? record.value.pending : { key: crypto.randomUUID(), input, ...(fromSearch ? { fromSearch: true } : {}) };
+    if (!pending) { record.setBusy(false); return; }
+    setMessage(''); let accepted = false;
+    try {
+      if (!retry) {
+        const next = { ...record.value, pending };
+        if (!await record.persist(next) || !record.active.current) return;
+        record.replace(next);
+      }
+      const result = await authHttp(viewer).requestContract('POST /api/v2/me/songs', { body: pending.input, requestId: pending.key, requestScope: viewer.scope });
+      accepted = true;
+      const latest = await scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs', {});
+      if (!record.active.current) return;
+      client.setQueryData(queryKey, latest);
+      const clearEditor = ['add', 'edit'].includes(pending.input.command) && !pending.fromSearch;
+      const next = clearEditor ? blankPersonalSongsDraft() : { ...record.value, pending: undefined };
+      if (!await record.persist(next, false, uiText('操作已送出，但無法保存確認狀態；原操作仍保留。'))) return;
+      record.replace(next); setRemoving(null);
+      if (clearEditor) setShowEditor(false);
+      setMessage(result.duplicate ? uiText('這首歌已在你的歌單中，會唱程度維持原設定。') : latest.revision !== result.revision ? uiText('原操作已保存，歌單已有其他更新，請核對目前資料。') : uiText('歌單已保存。'), 'success');
+    } catch (error) {
+      if (!record.active.current) return;
+      if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) {
+        const next = { ...record.value, pending: undefined };
+        if (await record.persist(next)) record.replace(next);
+        setMessage(errorText(error), 'error');
+        void client.invalidateQueries({ queryKey });
+      } else setMessage(uiText('尚未確認歌單操作結果，原操作已保留，請核對／重試。'), 'error');
+    } finally { if (record.active.current) record.setBusy(false); }
+  }
+  async function rebase() {
+    if (record.value.pending || !record.begin()) return;
+    try {
+      const latest = await scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs', {});
+      if (!record.active.current) return;
+      client.setQueryData(queryKey, latest);
+      const next = { ...record.value, revision: latest.revision };
+      if (await record.persist(next)) { record.replace(next); setMessage(uiText('已取得目前歌單，你的輸入仍保留，請核對後再保存。')); }
+    } catch (error) { if (record.active.current && error instanceof Error) setMessage(errorText(error), 'error'); }
+    finally { if (record.active.current) record.setBusy(false); }
+  }
+  function openEditor(song?: Data['songs'][number]) {
+    if (song) {
+      const { id, level, ...fields } = song;
+      record.change({ song: fields, editId: id, level, revision: data.revision });
+    }
+    setShowEditor(true); setManual(!!song || personalSongsDirty(record.value)); setMessage('');
+  }
+  const displayed = data.songs.filter(song => (filter === 'all' || song.level === filter) && normalized([song.title, song.artist, song.version].join(' ')).includes(normalized(localSearch)));
+  const feedback = <><DraftFeedback placement="inline" form={{ ...record, message: message || record.message }}/>{record.value.pending && <Notice>上次操作的結果尚未確認。<Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!.input, false, true)}>核對／重試原操作</Button></Notice>}</>;
+  return <>
+    <div className="personal-songs-toolbar"><Text tone="muted">僅本人可查看 · {data.songs.length} / {data.limit} 首</Text><Button disabled={locked} onClick={() => openEditor()}><Plus size={16}/>新增歌曲</Button></div>
+    {!showEditor && feedback}
+    {personalSongsDirty(record.value) && !showEditor && !record.value.pending && <Button variant="secondary" disabled={locked} onClick={() => openEditor()}>繼續編輯草稿</Button>}
+    {data.songs.length > 0 && <div className="personal-songs-filters"><Field label="搜尋我的歌單"><input type="search" value={localSearch} onChange={event => setLocalSearch(event.target.value)}/></Field><Select aria-label="篩選會唱程度" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">全部歌曲</option><option value="yes">會唱</option><option value="partial">會部分</option></Select></div>}
+    {!data.songs.length ? <Notice>尚未加入歌曲，請搜尋歌曲或自訂輸入。</Notice> : !displayed.length ? <Notice>沒有符合篩選條件的歌曲。</Notice> : <ul className="personal-song-list">{displayed.map(song => <li key={song.id}>
+      <Cover url={song.sourceId ? covers.get(song.sourceId) : null}/><div className="playlist-song-info"><h3>{song.title}</h3>{(song.artist || song.version) && <Text tone="muted">{[song.artist, song.version].filter(Boolean).join(' · ')}</Text>}</div>
+      <div className="personal-song-actions"><Select aria-label={uiText('會唱程度：') + song.title} value={song.level} disabled={locked} onChange={event => void run({ command: 'level', revision: data.revision, songId: song.id, level: event.target.value as 'yes' | 'partial' })}><option value="yes">會唱</option><option value="partial">會部分</option></Select><Button size="sm" variant="ghost" disabled={locked || personalSongsDirty(record.value)} onClick={() => openEditor(song)}>修改</Button><Button size="sm" variant="ghost" disabled={locked} onClick={() => setRemoving(song)}>移除</Button></div>
+    </li>)}</ul>}
+    <Dialog open={showEditor} title={record.value.editId ? '修改歌曲' : '新增歌曲'} closeLabel="關閉歌曲編輯" className="kimi yj-dialog playlist-editor-dialog personal-songs-editor" disablePointerDismissal onOpenChange={setShowEditor}>
+      {showEditor && <>{feedback}
+        {!manual && !record.value.editId ? <>
+          <Text tone="muted">搜尋來源：iTunes 日本商店</Text>
+          <form className="playlist-search-form" onSubmit={event => { event.preventDefault(); if (term.trim().length >= 2) setSearched(term.trim()); }}><Field label="歌名或歌手"><input autoFocus value={term} maxLength={100} disabled={locked} onChange={event => setTerm(event.target.value)}/></Field><Button type="submit" variant="secondary" loading={search.isFetching} disabled={locked || term.trim().length < 2}>搜尋</Button></form>
+          <Field label="新增歌曲的會唱程度"><Select value={record.value.level} disabled={locked} onChange={event => record.change({ ...record.value, level: event.target.value as 'yes' | 'partial' })}><option value="yes">會唱</option><option value="partial">會部分</option></Select></Field>
+          {(search.error || search.data?.available === false) && <Notice>搜尋暫時無法使用，可重試或自訂輸入。<Button variant="ghost" disabled={locked} onClick={() => void search.refetch()}>重試搜尋</Button></Notice>}
+          {search.data?.available && !search.data.songs.length && <Notice>查無歌曲。</Notice>}
+          {!!search.data?.songs.length && <ul className="playlist-search-results">{search.data.songs.map(song => {
+            const exists = data.songs.some(saved => [saved.title, saved.artist, saved.version].map(normalized).join('\u0000') === [song.title, song.artist, song.version].map(normalized).join('\u0000'));
+            return <li key={song.sourceId}><button className="playlist-search-pick" type="button" aria-label={(exists ? uiText('已加入 ') : uiText('加入 ')) + song.title + ' · ' + song.artist} disabled={locked || exists || search.isFetching} onClick={() => { const { artworkUrl: _, ...fields } = song; void run({ command: 'add', revision: data.revision, song: fields, level: record.value.level }, true); }}><Cover url={song.artworkUrl}/><span className="playlist-search-info"><strong>{song.title}</strong><span>{song.artist}</span></span><span className="playlist-search-action">{exists ? <Check size={16}/> : <Plus size={16}/>}<span>{exists ? '已加入' : '加入'}</span></span></button></li>;
+          })}</ul>}
+          <div className="playlist-search-fallback"><Button variant="ghost" disabled={locked} onClick={() => { setManual(true); record.change({ ...record.value, revision: record.value.revision ?? data.revision }); }}>找不到歌曲？自訂輸入</Button></div>
+        </> : <form onSubmit={event => {
+          event.preventDefault(); const parsed = PlaylistSongInput.safeParse(record.value.song);
+          if (!parsed.success) { setMessage(uiText('請填寫歌名並核對欄位長度。'), 'error'); return; }
+          const common = { revision: record.value.revision ?? data.revision, song: parsed.data, level: record.value.level };
+          void run(record.value.editId ? { command: 'edit', songId: record.value.editId, ...common } : { command: 'add', ...common });
+        }}>
+          {!record.value.editId && <Button variant="ghost" disabled={locked} onClick={() => setManual(false)}>返回搜尋</Button>}
+          <div className="playlist-song-fields"><Field label="歌名" required><input autoFocus value={record.value.song.title} maxLength={160} disabled={locked} onChange={event => record.change({ ...record.value, song: { ...record.value.song, title: event.target.value } })}/></Field><Field label="歌手"><input value={record.value.song.artist} maxLength={160} disabled={locked} onChange={event => record.change({ ...record.value, song: { ...record.value.song, artist: event.target.value } })}/></Field><Field label="版本／點歌編號"><input value={record.value.song.version} maxLength={100} disabled={locked} onChange={event => record.change({ ...record.value, song: { ...record.value.song, version: event.target.value } })}/></Field><Field label="會唱程度"><Select value={record.value.level} disabled={locked} onChange={event => record.change({ ...record.value, level: event.target.value as 'yes' | 'partial' })}><option value="yes">會唱</option><option value="partial">會部分</option></Select></Field></div>
+          {record.value.revision !== null && record.value.revision !== data.revision && <Notice>歌單已有其他更新；請先核對目前歌單，再保存你的輸入。</Notice>}
+          <div className="playlist-editor-actions"><Button variant="ghost" disabled={locked} onClick={() => { record.change(blankPersonalSongsDraft()); setShowEditor(false); }}>取消編輯</Button>{record.value.revision !== null && record.value.revision !== data.revision && <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前歌單，保留輸入</Button>}<Button type="submit" loading={record.busy} disabled={locked || !record.value.song.title.trim()}>{record.value.editId ? '保存修改' : '加入歌單'}</Button></div>
+        </form>}
+      </>}
+    </Dialog>
+    <Dialog open={!!removing} title="移除歌曲" closeLabel="取消移除" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={open => { if (!open) setRemoving(null); }}><Text>從我的歌單移除「{removing?.title}」？</Text><div className="playlist-editor-actions"><Button variant="ghost" disabled={locked} onClick={() => setRemoving(null)}>取消</Button><Button disabled={locked || !removing} onClick={() => removing && void run({ command: 'remove', revision: data.revision, songId: removing.id })}>確認移除</Button></div></Dialog>
+  </>;
+}

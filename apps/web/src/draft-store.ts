@@ -65,6 +65,7 @@ function validate(key: string, scope: string) {
     !!animeDraftRoute(key, scope) ||
     key === prefix + 'payment-codes:v1:' + scope ||
     key === prefix + 'account-profile:v1:' + scope ||
+    key === prefix + 'personal-songs:v1:' + scope ||
     key === prefix + 'privacy-consent:v1:' + scope ||
     key === prefix + 'notifications-read:v1:' + scope ||
     !!botDeliveryDraftRoute(key, scope) ||

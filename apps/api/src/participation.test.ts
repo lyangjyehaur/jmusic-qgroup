@@ -24,8 +24,8 @@ test('counts confirmed people once per activity, retains unclaimed guests, and r
   const s = await setup();
   s.db.exec("UPDATE attendees SET attendance='absent' WHERE id='stats-dinner-bob'; UPDATE events SET archived_at='before' WHERE id='stats-dinner'; INSERT INTO settlements(event_id,total_cents,headcount,note,updated_at) VALUES('stats-karaoke',100,3,'','before');");
   const before = state(s.db), result = await s.overview();
-  expect(result).toMatchObject({ activityCount: 3, participationCount: 10, memberCount: 4, unclaimedCount: 1 });
-  expect(result.members[0]).toMatchObject({ name: '小青', count: 3 }); expect(result.members.find(m => m.name === '小白')?.count).toBe(2);
+  expect(result).toMatchObject({ activityCount: 3, participationCount: 9, memberCount: 4, unclaimedCount: 1 });
+  expect(result.members[0]).toMatchObject({ name: '小青', count: 3 }); expect(result.members.find(m => m.name === '小白')?.count).toBe(1);
   expect((await s.mine()).count).toBe(3); expect((await s.mine()).records.find(r => r.id === 'stats-dinner')?.archived).toBe(true);
   expect(state(s.db)).toEqual(before);
   expect(JSON.stringify(result)).not.toMatch(/fixture-|stats-chen|stats-yu|user_id|manager_id|QQ/);
@@ -124,4 +124,24 @@ test('rejects malformed filters, stale scopes and unauthenticated personal reads
   expect((await s.app.inject('/api/v2/me/participation')).statusCode).toBe(401);
   expect((await s.app.inject({ url: '/api/v2/me/participation', headers: { cookie: s.headers.cookie } })).statusCode).toBe(409);
   expect((await s.app.inject({ url: '/api/v2/me/participation', headers: { ...s.headers, 'x-account-scope': 'wrong' } })).statusCode).toBe(409);
+});
+
+test('excludes absent members and guests from totals and records without changing formation; correcting attendance restores counts', async () => {
+  const s=await setup(),aliceId=hash('qgroup-participation-member:alice');
+  s.db.exec("UPDATE events SET minimum_participants=4 WHERE id='stats-walk'; UPDATE attendees SET attendance='absent' WHERE id IN ('stats-walk-alice','stats-guest')");
+  expect(await s.overview()).toMatchObject({activityCount:3,participationCount:8,memberCount:4,unclaimedCount:0});
+  expect((await s.mine()).count).toBe(2);expect((await s.mine()).records.map(r=>r.id)).not.toContain('stats-walk');
+  const detail=ParticipationRecords.parse((await s.app.inject('/api/v2/activities/participation/members/'+aliceId)).json());
+  expect(detail.count).toBe(2);expect(detail.lastParticipatedAt).toBe('2026-11-12T10:00:00+00:00');
+  s.db.exec("UPDATE attendees SET user_id='bob' WHERE id='stats-guest'");
+  expect(await s.overview()).toMatchObject({participationCount:8,unclaimedCount:0});
+  expect((await s.overview()).members.find(m=>m.id===hash('qgroup-participation-member:bob'))?.count).toBe(2);
+  for(const attendance of ['unknown','present','late','left']){
+    s.db.prepare("UPDATE attendees SET attendance=? WHERE id IN ('stats-walk-alice','stats-guest')").run(attendance);
+    expect(await s.overview()).toMatchObject({activityCount:3,participationCount:10,unclaimedCount:0});
+    expect((await s.mine()).count).toBe(3);
+  }
+  s.db.exec("UPDATE attendees SET attendance='absent' WHERE user_id='alice'");
+  expect(await s.mine()).toMatchObject({count:0,lastParticipatedAt:null,records:[],periods:[],categories:[]});
+  expect((await s.app.inject('/api/v2/activities/participation/members/'+aliceId)).statusCode).toBe(404);
 });

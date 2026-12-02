@@ -22,6 +22,6 @@ it.each([16,15,14])('keeps the immutable v%s checkpoint while validating the pla
     const dependencies={acquireLock:(path:string)=>acquireInheritedAuthorityLock(path,'python3',['-c',"import fcntl,sys\nfcntl.flock(3,fcntl.LOCK_EX|fcntl.LOCK_NB)\nprint('locked',flush=True)\nsys.stdin.read()"])};
     if(version>=15){const journal=await createRetainedErasureJournal(db,config,dependencies);try{expect(journal.read()).toEqual([]);journal.assertReadable!();}finally{await journal.close();}}
     else await expect(createRetainedErasureJournal(db,config,dependencies)).rejects.toThrow('Retained checkpoint lineage requires review');
-    expect(readFileSync(checkpoint)).toEqual(bytes);expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:18});
+    expect(readFileSync(checkpoint)).toEqual(bytes);expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:19});
   } finally {db.close();}
 });

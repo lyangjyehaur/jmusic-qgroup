@@ -61,6 +61,33 @@ describe('published arrangements and per-person consent',()=>{
     expect(s.db.prepare("SELECT status,confirmation_state,accepted_conditions_version FROM attendees WHERE id='managed-listen'").get()).toEqual({status:'confirmed',confirmation_state:'pending',accepted_conditions_version:1});
     const read=await s.app.inject({url:'/api/v2/activities/listen/conditions',headers:s.alice});expect(ActivityConditions.parse(read.json()).people).toHaveLength(2);expect(read.body).not.toContain('recipient_user_id');
   });
+  it('accepts only the editing owner, preserves companions and dedupes automatic consent',async()=>{
+    const s=await setup(),key=randomUUID(),data=s.input({location:'新地點',capacity:3});
+    expect((await s.edit(data,s.alice,key)).statusCode).toBe(200);
+    const own=s.db.prepare("SELECT status,confirmation_state,accepted_conditions_version FROM attendees WHERE id='self-listen'").get();
+    expect(own).toEqual({status:'confirmed',confirmation_state:'accepted',accepted_conditions_version:2});
+    expect(s.db.prepare("SELECT confirmation_state,accepted_conditions_version FROM attendees WHERE id='managed-listen'").get()).toEqual({confirmation_state:'pending',accepted_conditions_version:1});
+    expect(s.db.prepare("SELECT version,decision,actor_id,reason FROM attendee_consents WHERE attendee_id='self-listen'").all()).toEqual([{version:2,decision:'accepted',actor_id:'alice',reason:'发起者修改安排时接受新版安排'}]);
+    const before=state(s.db);expect((await s.edit(data,s.alice,key)).statusCode).toBe(200);expect(state(s.db)).toEqual(before);
+    expect((await s.respond()).statusCode).toBe(200);expect(state(s.db)).toEqual(before);
+    expect((await s.edit(s.input({location:'再換地點'}))).statusCode).toBe(200);
+    expect(s.db.prepare("SELECT accepted_conditions_version FROM attendees WHERE id='self-listen'").get()).toEqual({accepted_conditions_version:3});
+    expect(s.db.prepare("SELECT version FROM attendee_consents WHERE attendee_id='self-listen' ORDER BY id").all()).toEqual([{version:2},{version:3}]);
+  });
+  it('does not notify an owner with no pending companions or reactivate an inactive owner',async()=>{
+    const s=await setup();s.db.exec("UPDATE attendees SET manager_id='bob' WHERE id='managed-listen'");
+    expect((await s.edit()).statusCode).toBe(200);
+    expect(s.db.prepare("SELECT user_id FROM notifications WHERE event_id='listen' AND kind='conditions_changed'").all()).toEqual([{user_id:'bob'}]);
+    s.db.exec("UPDATE attendees SET status='withdrawn' WHERE id='self-listen'");
+    expect((await s.edit(s.input({location:'另一地點'}))).statusCode).toBe(200);
+    expect(s.db.prepare("SELECT status,confirmation_state,accepted_conditions_version FROM attendees WHERE id='self-listen'").get()).toEqual({status:'withdrawn',confirmation_state:'accepted',accepted_conditions_version:2});
+  });
+  it('requires owner and other participants to reconfirm when a schedule assistant edits',async()=>{
+    const s=await setup();s.db.exec(`INSERT INTO event_roles VALUES('schedule','listen','bob','["schedule"]','before')`);
+    expect((await s.edit(s.input({location:'協辦新地點'}),s.bob)).statusCode).toBe(200);
+    expect(s.db.prepare("SELECT confirmation_state,accepted_conditions_version FROM attendees WHERE event_id='listen' AND status IN ('confirmed','waiting','tentative')").all()).toEqual([{confirmation_state:'pending',accepted_conditions_version:1},{confirmation_state:'pending',accepted_conditions_version:1}]);
+    expect(s.db.prepare("SELECT 1 FROM attendee_consents WHERE event_id='listen'").get()).toBeUndefined();
+  });
   it('matches original explicit decline/accept, keeps roster and money, and dedupes repeated decisions',async()=>{
     const s=await setup();await s.edit();
     await differential(s,"conditions.respond(db,event,user,'managed-listen',dict(conditions_version=event['conditions_version'],decision='declined',reason='無法接受新費用'))",async()=>{expect((await s.respond('managed-listen',{decision:'declined',reason:'無法接受新費用'})).statusCode).toBe(200);});
@@ -93,9 +120,9 @@ describe('published arrangements and per-person consent',()=>{
     const owner=(await s.app.inject({url:'/api/v2/activities/listen/conditions',headers:s.alice})).json();expect(owner.people.map((p:{id:string})=>p.id)).not.toContain('self-listen');
   });
   it('rolls back condition history, roster states, notices, bot work, audit and receipts when a necessary write fails',async()=>{
-    const s=await setup(),before=state(s.db);s.db.exec("CREATE TRIGGER synthetic_notice BEFORE INSERT ON notifications BEGIN SELECT RAISE(ABORT,'synthetic'); END;");expect((await s.edit()).statusCode).toBe(500);expect(state(s.db)).toEqual(before);
+    const s=await setup(),before=state(s.db);s.db.exec("CREATE TRIGGER owner_consent BEFORE INSERT ON attendee_consents BEGIN SELECT RAISE(ABORT,'synthetic'); END;");expect((await s.edit()).statusCode).toBe(500);expect(state(s.db)).toEqual(before);s.db.exec('DROP TRIGGER owner_consent');s.db.exec("CREATE TRIGGER synthetic_notice BEFORE INSERT ON notifications BEGIN SELECT RAISE(ABORT,'synthetic'); END;");expect((await s.edit()).statusCode).toBe(500);expect(state(s.db)).toEqual(before);
     s.db.exec("DROP TRIGGER synthetic_notice; CREATE TRIGGER synthetic_result BEFORE INSERT ON request_results BEGIN SELECT RAISE(ABORT,'synthetic'); END;");expect((await s.edit()).statusCode).toBe(500);expect(state(s.db)).toEqual(before);s.db.exec('DROP TRIGGER synthetic_result');await s.edit();
-    const revised=state(s.db);s.db.exec("CREATE TRIGGER synthetic_consent BEFORE INSERT ON attendee_consents BEGIN SELECT RAISE(ABORT,'synthetic'); END;");expect((await s.respond()).statusCode).toBe(500);expect(state(s.db)).toEqual(revised);
+    const revised=state(s.db);s.db.exec("CREATE TRIGGER synthetic_consent BEFORE INSERT ON attendee_consents BEGIN SELECT RAISE(ABORT,'synthetic'); END;");expect((await s.respond('managed-listen')).statusCode).toBe(500);expect(state(s.db)).toEqual(revised);
   });
   it('preserves arrangements when optional bot fails and blocks actual terminal/archive/settlement changes without guessing from planned time',async()=>{
     const s=await setup();s.db.exec("CREATE TRIGGER synthetic_bot BEFORE INSERT ON bot_outbox BEGIN SELECT RAISE(ABORT,'synthetic'); END;");expect((await s.edit()).statusCode).toBe(200);expect(s.db.prepare('SELECT * FROM bot_outbox').all()).toEqual([]);s.db.exec('DROP TRIGGER synthetic_bot');

@@ -85,6 +85,7 @@ const AcceptDevice = lazyPage(() => import('./devices').then(module => ({ defaul
 const Privacy = lazyPage(() => import('./privacy').then(module => ({ default: module.Privacy })));
 const Registration = lazyPage(() => import('./registration').then(module => ({ default: module.Registration })));
 const RegistrationAdmin = lazyPage(() => import('./registration').then(module => ({ default: module.RegistrationAdmin })));
+const PersonalSongsPage = lazyPage(() => import('./personal-songs').then(module => ({ default: module.PersonalSongsPage })));
 const AccountProfilePage = lazyPage(() => import('./account-profile').then(module => ({ default: module.AccountProfilePage })));
 const PaymentCodesPage = lazyPage(() => import('./payment-codes').then(module => ({ default: module.PaymentCodesPage })));
 const SettlementImagesPage = lazyPage(() => import('./settlement-images').then(module => ({ default: module.SettlementImagesPage })));
@@ -168,6 +169,7 @@ const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorEleme
   { path: 'welcome', element: <WelcomePage/> },
   { path: 'login', element: <Login /> }, { path: 'auth/confirm', element: <AuthConfirm /> }, { path: 'me/accounts', element: <Accounts /> }, { path: 'privacy', element: <Privacy /> }, { path: 'me/devices', element: <Devices /> }, { path: 'me/devices/accept', element: <AcceptDevice /> },
   { path: 'register', element: <Registration /> }, { path: 'admin/registration', element: <RegistrationAdmin /> },
+  { path: 'me/songs', element: <PersonalSongsPage /> },
   { path: 'me/profile', element: <AccountProfilePage /> },
   { path: 'me/payment-codes', element: <PaymentCodesPage /> },
   { path: 'me/privacy', element: <MyPrivacy /> },

@@ -18,6 +18,7 @@ const settingGroups = [
   { title: '帳號與資料', items: [
     { to: '/me/accounts', label: '帳號與 QQ 綁定', icon: KeyRound },
     { to: '/me/profile', label: '站內稱呼', icon: UserRound },
+    { to: '/me/songs', label: '我的歌單', icon: Music2 },
     { to: '/me/devices', label: '登入裝置', icon: Smartphone },
     { to: '/me/payment-codes', label: '我的收款碼', icon: QrCode },
   ] },
@@ -108,7 +109,7 @@ export function KimiMePage({ activeTab, panel }: { activeTab?: string; panel?: R
         </section>}
         <div className="me-overview-side">{authenticated && <ParticipationSummary scope={viewer!.scope}/>}
           <section className="me-section me-shortcuts"><div className="section-title-row"><h2>常用功能</h2><Link className="text-link" to="/me?tab=settings">全部設定<ChevronRight size={14} aria-hidden="true"/></Link></div>
-            <div className="me-link-list"><Link to="/me/payment-codes"><QrCode size={18} aria-hidden="true"/><span>我的收款碼</span><ChevronRight size={16} aria-hidden="true"/></Link><Link aria-label="帳號" to="/me/accounts"><KeyRound size={18} aria-hidden="true"/><span>帳號與 QQ 綁定</span><ChevronRight size={16} aria-hidden="true"/></Link><Link to="/inbox"><Bell size={18} aria-hidden="true"/><span>收件匣</span><ChevronRight size={16} aria-hidden="true"/></Link></div>
+            <div className="me-link-list"><Link to="/me/songs"><Music2 size={18} aria-hidden="true"/><span>我的歌單</span><ChevronRight size={16} aria-hidden="true"/></Link><Link to="/me/payment-codes"><QrCode size={18} aria-hidden="true"/><span>我的收款碼</span><ChevronRight size={16} aria-hidden="true"/></Link><Link aria-label="帳號" to="/me/accounts"><KeyRound size={18} aria-hidden="true"/><span>帳號與 QQ 綁定</span><ChevronRight size={16} aria-hidden="true"/></Link><Link to="/inbox"><Bell size={18} aria-hidden="true"/><span>收件匣</span><ChevronRight size={16} aria-hidden="true"/></Link></div>
           </section>
         </div>
       </div>}

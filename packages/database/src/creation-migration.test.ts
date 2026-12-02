@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { openDatabase } from './index';
+import { openDatabase, REBUILD_SCHEMA_VERSION } from './index';
 import { fixture } from '../../../apps/api/testsupport/fixture';
 import { nicknameFixture } from '../../../apps/api/testsupport/nickname-fixture';
 function versionNine(path: string) {
@@ -29,7 +29,7 @@ describe('schema 9 → immutable native music creation provenance', () => {
       const probe = () => JSON.parse(execFileSync('python3', ['tools/rebuild/probe-auth-bot.py', path], { encoding: 'utf8' }));
       const bot = probe(); old.close();
       const db = openDatabase(path);
-      expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 18 });
+      expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: REBUILD_SCHEMA_VERSION });
       expect(tables.map(({ name }) => db.prepare('SELECT * FROM "' + name + '" ORDER BY rowid').all())).toEqual(snapshot);
       for (const row of ddl) expect(db.prepare('SELECT name,sql FROM sqlite_master WHERE name=?').get(row.name)).toEqual(row);
       expect(db.prepare('SELECT * FROM music_profile_creation ORDER BY profile_id').all()).toEqual([

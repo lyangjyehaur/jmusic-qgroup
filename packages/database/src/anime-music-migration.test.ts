@@ -8,7 +8,7 @@ describe('anime music use migration',()=>{
    db.exec('DROP TABLE anime_poster_sources;DROP TABLE anime_poster_assets;DROP TABLE anime_themes;'+animeSchemaSQL.match(/CREATE TABLE anime_themes[^;]+;/)![0]+"INSERT INTO anime_themes VALUES('a','s','ED',1,'集數','https://bgm.tv/subject/1');UPDATE rebuild_schema SET version=17;");
    const tables=(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name!='rebuild_schema' ORDER BY name").all() as {name:string}[]).map(x=>x.name);
    const before=tables.map(t=>db.prepare('SELECT * FROM "'+t+'"').all());
-   migrateDatabase(db);expect(REBUILD_SCHEMA_VERSION).toBe(18);expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:18});expect(tables.map(t=>db.prepare('SELECT * FROM "'+t+'"').all())).toEqual(before);
+   migrateDatabase(db);expect(REBUILD_SCHEMA_VERSION).toBe(19);expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: REBUILD_SCHEMA_VERSION });expect(tables.map(t=>db.prepare('SELECT * FROM "'+t+'"').all())).toEqual(before);
    for(const role of ['character','image','soundtrack','other','insert'])db.prepare('INSERT INTO anime_themes VALUES(?,?,?,?,?,?)').run('a','s',role,1,'','https://bgm.tv/subject/1');
    expect(db.prepare('SELECT * FROM anime_song_skills').get()).toEqual({user_id:'u',song_id:'s',level:'yes',revision:2});expect(db.pragma('foreign_key_check')).toEqual([]);
    db.exec("INSERT INTO privacy_requests(id,user_id,status,created_at,updated_at) VALUES('request','u','completed','now','now')");
