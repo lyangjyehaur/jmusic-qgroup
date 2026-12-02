@@ -86,3 +86,10 @@ it('legacy nickname recovery synchronizes active music while preserving the orig
  expect(s.db.prepare("SELECT name,note,revision FROM music_profile_fields WHERE profile_id='profile'").get()).toEqual({name:'新 稱呼',note:'私人留言',revision:1});
  expect(s.db.prepare('SELECT response_json FROM request_results').get()).toEqual({response_json:JSON.stringify({nickname:'新   稱呼',draft_scope:s.alice['x-account-scope']})});
 });
+
+it('recognizes an existing normalized nickname receipt without replaying the operation or changing the current nickname',async()=>{
+ const s=await setup(),input=s.input('/api/profile',{nickname:'舊   原稿'});
+ const response={nickname:'舊 原稿',draft_scope:s.alice['x-account-scope']};
+ s.db.prepare('INSERT INTO request_results VALUES(?,?,?,?,200,?)').run('alice',input.requestKey,originalRequestSignature(input.method,input.path,input.data),JSON.stringify(response),stamp);
+ const before=s.snapshot();expect((await s.send(input)).json()).toEqual({state:'committed',route:'/me/profile'});expect(s.snapshot()).toEqual(before);
+});
