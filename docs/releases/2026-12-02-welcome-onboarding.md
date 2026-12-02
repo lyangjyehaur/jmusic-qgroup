@@ -57,3 +57,17 @@ B01–B15 的保全依據：
 取得同一部署鎖、核對沒有後續發布並先做新成套備份。只停止 web，恢復本次保存的 `runtime.env.before`、release manifest 與前端 activation／指標；web 指回 `sha256:b5396714d56e4fb7ff7efc262e58ba90875a2bac19477fbf0bb6c56eff338514`，前端指回 `releases/2431edda336b752e3f6c9fcb2f007c1bc3d640f9-0c134aad48dfc1d4`，再只重建 web 並驗證 API／前端绑定與健康。bot 保持原映像、容器與啟動時間。
 
 schema、原有成分欄位及 outbox 相容；新增進度僅寫既有 `account_audit`，舊 API 不讀取該進度。回退保留發布後所有業務資料，不覆蓋正式資料庫、刪除權威或 checkpoint。
+
+## 基本資料用途說明
+
+2026-12-02 08:56（Asia/Taipei）完成 `web (frontend)` 更新。成分稱呼旁補充：QQ 暱稱與群名片不一致時，可填寫群友熟悉的暱稱以便辨識，修改不影響活動名冊。性別旁說明可作為分房安排參考、仍可不填，保留未公開性別不提供給其他成分會員的提示。手冊及簡繁產物同步更新。
+
+來源 `81bbf494c9ffae2012d9bb3d0b16b22e2337fdbc`、tree `2383332cb6be55ffe8b7329b156abfc43ac435e8` 已整合並雙推 `main`，核對兩端 SHA。前端工具通過來源檢查，從該提交的乾淨 archive 建置；後端輸入指紋與實際 API `eda11788071da959faa06b163279a478dc00ecab` 完全相同。
+
+前端 release 為 `81bbf494c9ffae2012d9bb3d0b16b22e2337fdbc-cd1c33658276f7ad`，build ID `de456d26e2b8af91844d59aa6006d8a68711a4ee4d739439edabd9cd3b1b1d28`，manifest SHA-256 `cd1c33658276f7adb5982ca298347a15010e09a714b1fa0969cc41b2660355dd`，archive SHA-256 `5a41510c3419d71736f937d6598a2921b08a0ebfe86bd3591f6195a76fca40ce`，保存於 `/opt/qgroup-frontend/releases/81bbf494c9ffae2012d9bb3d0b16b22e2337fdbc-cd1c33658276f7ad`。
+
+語言回歸 4 項與正式前端建置／型別／HTTP 邊界檢查通過。最新正式副本於 08:40（Asia/Taipei）擷取，含 68 個帳號、26 場活動、148 筆報名；清除憑證與待送、停用投遞、核對 manifest 與刪除紀錄後，以另一份隔離副本確認繁／簡中文欄位提示、預設不公開、360px 手機换行及零頁面錯誤。初次雙語檢查誤把同一隔離帳號的已保存步驟當作首次入口，改為按該帳號實際基本資料步驟驗證後兩種語言均通過。
+
+部署鎖內只原子切換前端；API 來源與映像仍為 `eda11788071da959faa06b163279a478dc00ecab`／`sha256:af6abf59b9f322c2e7c83bb3cbfba9d4c3b02405e74f799c6ad590b48393a864`，bot 仍為 `86b705445e98059e579137a26220e1ebb58a287d`／`sha256:b5396714d56e4fb7ff7efc262e58ba90875a2bac19477fbf0bb6c56eff338514`。兩容器 ID、啟動時間與 restart count 前後完全相同，均 healthy；schema 18、設定與 outbox 未改。公開前端／API 版本及 `assets/onboarding-DUyEpC52.js` 原始 bytes 摘要核對通過，bot 保持新鮮 ACK／poll。
+
+沒有重啟服務或寫入業務資料，因此未新增業務資料備份。發布包、驗證與原前端指標／runtime manifest 保留於 `/opt/qgroup-releases/welcome-basics-hints-20261202-81bbf49`。回退只使用核准前端工具將指標切回 `releases/eda11788071da959faa06b163279a478dc00ecab-4621e3c3ef6369ef`，manifest 摘要 `4621e3c3ef6369efead3b8d355ee63c69fac3e8923d740a3ef9478d9ead9b323`，相容 API SHA 仍為 `eda11788071da959faa06b163279a478dc00ecab`；API、bot 與資料不跟隨回退。
