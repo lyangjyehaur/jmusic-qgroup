@@ -28,9 +28,11 @@
 
 server5 的 Spotify 出網使用 server4 獨立服務 `qgroup-spotify-relay.service`。只綁 server4 ZeroTier `192.168.192.136:8797`，只接受 server5 `192.168.192.31` 與本機的連線；`GET /health` 提供來源，`POST /v1/get` 要求獨立 Bearer 金鑰。POST 是內部轉送封裝，上游只有 HTTPS GET：固定 playlist embed 路徑及 `fetchPlaylist` persisted query，驗證 playlist ID、分頁與固定 hash，不接受 cookies、任意主機、寫入 API 或重新導向。Spotify 匿名短效 token 只傳給 pathfinder，上游 TLS 正常驗證。
 
-server4 不使用資料庫或快取，最多 4 個處理連線／2 個上游請求，body 12 KiB／5 秒，上游 8 MiB／25 秒，128 MiB 記憶體、無 swap、50% CPU、16 tasks，DynamicUser 與唯讀系統。金鑰使用 `LoadCredential` 讀取 `/etc/qgroup-spotify-relay/relay-token`；runtime.env 僅含來源版本、綁定地址及允許來源 IP。不修改既有 anime metadata relay。
+server4 不使用資料庫或快取，最多 4 個處理連線／2 個上游請求，body 12 KiB／5 秒，上游 8 MiB／25 秒，128 MiB 記憶體、無 swap、50% CPU、16 tasks，DynamicUser 與唯讀系統。金鑰使用 `LoadCredential` 讀取 `/etc/qgroup-spotify-relay/relay-token`；runtime.env 僅含來源版本、綁定地址及允許來源 IP。`qgroup-spotify-relay-access.service` 只允許指定 ZeroTier interface 上的 server5 `/32` 到 server4 私人地址 TCP 8797，停用時刪除同一條帶註解的規則；runtime.env 須指定 `SPOTIFY_RELAY_INTERFACE=ztr4nsuinc`、`SPOTIFY_RELAY_PEER=192.168.192.31`。不修改既有 anime metadata relay。
 
-server5 私人 parser.env 新增 `SPOTIFY_RELAY_URL=http://192.168.192.136:8797` 與獨立 `SPOTIFY_RELAY_TOKEN`，保留原有 `PLAYLIST_PARSER_TOKEN`。轉送金鑰只進入 Spotify 解析子程序，服務金鑰仍排除。沒有設定轉送時維持原本 SpotifyScraper 直連。轉送失敗回傳平台錯誤，最多一次短暫重試，仍受 parser 75 秒期限約束。
+server5 私人 parser.env 新增 `SPOTIFY_RELAY_URL=http://192.168.192.136:8797` 與獨立 `SPOTIFY_RELAY_TOKEN`，保留原有 `PLAYLIST_PARSER_TOKEN`。轉送金鑰供解析子程序讀取，parser 服務金鑰仍排除。沒有設定轉送時維持原本 SpotifyScraper 直連。轉送失敗回傳平台錯誤，最多一次短暫重試，仍受 parser 75 秒期限約束。
+
+server4 的 `current` 指向核准 release 的 `source` 目錄，供 systemd 的 `WorkingDirectory=/opt/qgroup-spotify-relay/current/deploy` 使用；server5 的 `current` 則指向 release 目錄，Compose 放在其 `source/deploy/playlist_parser/`。更新 server4 時保全金鑰與原服務檔案，只啟動新的 access unit、切換核准來源並重啟 Spotify relay；不重啟 server5 parser。
 
 先從最新 main 建立功能分支、驗證、雙遠端整合 main。乾淨工作目錄執行 `python3 deploy/check_release_source.py --commit <完整 SHA>`，只從核准 SHA archive 在乾淨暫存目錄建置一次 linux/amd64，指定 `--build-arg SOURCE_COMMIT=<完整 SHA>` 與 `deploy/playlist_parser/Dockerfile`。基底映像固定 digest，所有 runtime wheels 固定版本與 SHA-256。
 

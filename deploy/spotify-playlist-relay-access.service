@@ -1,0 +1,22 @@
+[Unit]
+Description=QGroup private Spotify relay network access
+After=network-online.target zerotier-one.service 1panel-core.service 1panel-agent.service
+Before=qgroup-spotify-relay.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/etc/qgroup-spotify-relay/runtime.env
+ExecStartPre=-/usr/sbin/iptables -w -D INPUT -i ${SPOTIFY_RELAY_INTERFACE} -s ${SPOTIFY_RELAY_PEER}/32 -d ${SPOTIFY_RELAY_BIND}/32 -p tcp --dport 8797 -m comment --comment qgroup-spotify-relay -j ACCEPT
+ExecStart=/usr/sbin/iptables -w -I INPUT 1 -i ${SPOTIFY_RELAY_INTERFACE} -s ${SPOTIFY_RELAY_PEER}/32 -d ${SPOTIFY_RELAY_BIND}/32 -p tcp --dport 8797 -m comment --comment qgroup-spotify-relay -j ACCEPT
+ExecStop=/usr/sbin/iptables -w -D INPUT -i ${SPOTIFY_RELAY_INTERFACE} -s ${SPOTIFY_RELAY_PEER}/32 -d ${SPOTIFY_RELAY_BIND}/32 -p tcp --dport 8797 -m comment --comment qgroup-spotify-relay -j ACCEPT
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+MemoryMax=32M
+MemorySwapMax=0
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target
