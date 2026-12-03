@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-網站／解析及直接依賴最後核對：2026-12-03 11:17–11:22（Asia/Taipei），以容器、systemd、版本 API 與 release manifest 唯讀核對；其他版本來源沿用同日 08:49–08:50 已核對快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
+網站／官方 bot 最後核對：2026-12-03 13:31:53（Asia/Taipei），以容器、健康／版本 API、門檻設定及 release manifest 核對；解析及直接依賴沿用同日 11:17–11:22 快照，其他版本來源沿用同日 08:49–08:50 已核對快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
 
-本次文件變更範圍為 `none`，記錄已完成的[歌單解析穩定性發布](releases/2026-12-03-playlist-resilience.md)。服務位置沒有調整；此次發布切換網站 API、前端及 parser，bot 與轉送服務保持原版本。文件同步不再次部署或重啟服務。本文是維護索引；完整發布、資料保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
+本次文件變更範圍為 `none`，記錄已完成並啟用的[成分門檻發布](releases/2026-12-03-music-access.md)。服務位置沒有調整；此次只切換網站 API 與前端，bot、parser 與轉送服務保持原版本。文件同步不再次部署或重啟服務。本文是維護索引；完整發布、資料保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
 
 ## 主機分工
 
@@ -83,9 +83,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變映像 ID 或指標 |
 | --- | --- | --- |
-| server2 web API | `49b17e49867409a09eac98793c846b69aef2873f`，manifest schema 19 | `sha256:67b0131e869b6f71d39b4514a2c96ace45836f6873a6653e290b917f1c41cea8` |
+| server2 web API | `b22b140e3398e7c0e639f34cc83ea46ee10027d8`，manifest schema 19；成分門檻已開啟 | `sha256:86b3e69d317bd87556546f2d2febb44bb8b4ae7ff7186f310a10c4a8d8c6ab32` |
 | server2 官方 bot | `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，未更新或重啟 | `sha256:0dc8572b05f779aa44bcada26c626bc66bd3c72fe6dda5fae7d7014137bea80b` |
-| server2 前端 | source／相容 API `49b17e49867409a09eac98793c846b69aef2873f` | `releases/49b17e49867409a09eac98793c846b69aef2873f-23cde084c9032f2e` |
+| server2 前端 | source／相容 API `b22b140e3398e7c0e639f34cc83ea46ee10027d8` | `releases/b22b140e3398e7c0e639f34cc83ea46ee10027d8-342fc1a34bbc4ae7` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -93,7 +93,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次 web、官方 bot、imgproxy、QQ runtime、parser 均 running／healthy；Spotify 轉送與群名提醒均 active／running，番劇轉送版本沿用前次核對。這是運行狀態核對，平台功能驗收另看各發布紀錄。server5 同機 Hindsight 先前已有自行重啟異常，屬另一工作負載，不因本文件變更處理。
+本次 web、官方 bot 均 running／healthy，bot 容器與啟動時間未變，連線／ACK 正常。imgproxy、QQ runtime、parser 與轉送／群名提醒的運行狀態沿用前次核對，番劇轉送版本沿用更早快照。這是運行狀態核對，平台功能驗收另看各發布紀錄。server5 同機 Hindsight 先前已有自行重啟異常，屬另一工作負載，不因本文件變更處理。
 
 ## 先查什麼
 
