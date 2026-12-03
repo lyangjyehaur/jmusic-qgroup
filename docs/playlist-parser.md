@@ -1,6 +1,6 @@
 # server5 公開歌單解析
 
-變更範圍 `web`（server5 獨立解析 API，server4 Spotify 私人轉送）；兩項服務均已部署，四平台即時公開歌單驗證通過，版本與量測見[發布紀錄](releases/2026-12-02-playlist-parser.md)。網站、bot、SQLite、outbox 與 server2 既有服務沒有變更，網站整合的後續進度見[個人與活動歌單匯入](playlist-import.md)。
+解析服務發布範圍 `web`（server5 獨立解析 API，server4 Spotify 私人轉送）；兩項服務均已部署，四平台即時公開歌單驗證通過，版本與量測見[發布紀錄](releases/2026-12-02-playlist-parser.md)。2026-12-03 網站已接入[個人與活動歌單匯入](playlist-import.md)，另按 `web`（frontend／api）發布，見[整合發布紀錄](releases/2026-12-03-playlist-import.md)；本次整合未重啟 parser、Spotify relay 或 bot，schema 與 outbox 保留。
 
 服務接收公開歌單 HTTPS 連結，回傳歌名、歌手、專輯／版本、來源 URL、封面與時長；提供網易雲、QQ 音樂、Spotify、Apple Music 四個 adapter。不接收帳號 cookies、密碼或使用者 token，不下載音訊，不使用資料庫。
 

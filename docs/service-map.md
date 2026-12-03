@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-最後核對：2026-12-02 20:31–20:35（Asia/Taipei），以三台主機的容器、systemd、部署指標、版本 API 與 release manifest 唯讀核對。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
+最後核對：2026-12-03 08:49–08:50（Asia/Taipei），以三台主機的容器、systemd、部署指標、版本 API 與 release manifest 唯讀核對。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
 
-本次文件變更範圍為 `none`。服務位置沒有調整，也沒有新增、停用或重啟服務。本文是維護索引；完整發布、資料保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
+本次文件變更範圍為 `none`，記錄已完成的[歌單匯入網站發布](releases/2026-12-03-playlist-import.md)。服務位置沒有調整；此次發布只切換網站 API 與前端，bot、parser 與轉送服務保持原版本。文件同步不再次部署或重啟服務。本文是維護索引；完整發布、資料保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
 
 ## 主機分工
 
@@ -30,19 +30,19 @@ flowchart LR
   reminder -->|公開活動唯讀 API| web
   reminder --> account[server5 QQ 帳號 runtime]
   account --> groups[QQ 群名]
-  web -. 尚未接入匯入介面 .-> parser[server5 歌單解析]
+  web -->|公開歌單解析| parser[server5 歌單解析]
   parser --> music[網易雲／QQ 音樂／Apple Music]
   parser --> spotify[server4 Spotify 轉送]
   spotify --> spotifyup[Spotify 公開歌單資料]
 ```
 
-官方 bot 與 QQ 帳號 runtime 是不同的連線、身份與投遞方式。官方 bot 使用本站 outbox；群名提醒讀取公開活動並透過本機 OneBot 改群名。歌單解析 API 已部署並驗證四平台，網站匯入介面仍未接入，不能把虛線視為現有網站功能。
+官方 bot 與 QQ 帳號 runtime 是不同的連線、身份與投遞方式。官方 bot 使用本站 outbox；群名提醒讀取公開活動並透過本機 OneBot 改群名。個人與活動歌單匯入已接入 server5 parser；server2 只轉送公開歌單網址，金鑰留在私人服務環境，不交給瀏覽器。
 
 ## 服務清單
 
 | 主機／服務 | 管理名稱 | 入口與依賴 | 記憶體限制 |
 | --- | --- | --- | --- |
-| server2 網站 | Docker `qgroup-unified-web-1` | `127.0.0.1:8791`；共用業務 SQLite、前端父目錄、imgproxy、番劇轉送、群名刷新接收端 | 512 MiB |
+| server2 網站 | Docker `qgroup-unified-web-1` | `127.0.0.1:8791`；共用業務 SQLite、前端父目錄、imgproxy、番劇轉送、群名刷新接收端、server5 歌單解析 | 512 MiB |
 | server2 官方 bot | Docker `qgroup-unified-bot-1` | 無 HTTP 入口；共用 SQLite／outbox、QQ 官方 API | 512 MiB |
 | server2 番劇圖片處理 | Docker `qgroup-anime-images-imgproxy-1` | `127.0.0.1:8794`；HMAC 簽名、本機原圖唯讀掛載 | 128 MiB |
 | server4 番劇資料出口 | systemd `qgroup-anime-metadata.service` | 私人 `192.168.192.136:8793`；固定公開來源、服務金鑰、本機 SQLite 快取 | 128 MiB |
@@ -64,7 +64,7 @@ flowchart LR
 
 | 主機／服務 | 運行與版本入口 | 私人配置／憑證入口 | 持久資料 |
 | --- | --- | --- | --- |
-| server2 web／官方 bot | `/opt/qgroup/release-manifest.json`；Compose 在 `/opt/qgroup-releases/frontend-bootstrap-20261125-b65e93b/source/deploy/`；編排環境 `/opt/qgroup-releases/unified-20261125-54107b8/runtime.env` | 同目錄 `web.env`、`bot.env`；實際引用以 runtime.env 的 `QGROUP_WEB_ENV_FILE`／`QGROUP_BOT_ENV_FILE` 為準 | 宿主 `/var/lib/qgroup-unified/data` 掛到容器 `/var/lib/qgroup`，含 `kanban.sqlite3`、圖片與 bot 狀態 |
+| server2 web／官方 bot | `/opt/qgroup/release-manifest.json`；Compose 在 `/opt/qgroup-releases/frontend-bootstrap-20261125-b65e93b/source/deploy/`；編排環境 `/opt/qgroup-releases/unified-20261125-54107b8/runtime.env` | web／bot 環境檔由 runtime.env 的 `QGROUP_WEB_ENV_FILE`／`QGROUP_BOT_ENV_FILE` 分別引用；web 另含私人 parser origin／token | 宿主 `/var/lib/qgroup-unified/data` 掛到容器 `/var/lib/qgroup`，含 `kanban.sqlite3`、圖片與 bot 狀態 |
 | server2 前端 | `/opt/qgroup-frontend/current` 指向 `releases/<commit>-<manifest摘要前16位>`；唯讀掛載父目錄到 web | 無瀏覽器服務金鑰 | 不可變靜態 releases、manifest 與 activation receipt |
 | server2 刪除保全 | release manifest 的 authority／checkpoint 紀錄 | 獨立保全配置 | `/var/lib/qgroup-erasure`、`/var/lib/qgroup-checkpoint`；恢復業務資料不得回退最新刪除權威 |
 | server2 imgproxy | `/opt/qgroup-releases/anime-imgproxy-20261129-463969d/anime-imgproxy-compose.yaml` | 同目錄 `imgproxy.env` | 唯讀原圖 `/var/lib/qgroup-unified/data/anime-posters` |
@@ -83,8 +83,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變映像 ID 或指標 |
 | --- | --- | --- |
-| server2 web／官方 bot | `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，manifest schema 19 | `sha256:0dc8572b05f779aa44bcada26c626bc66bd3c72fe6dda5fae7d7014137bea80b` |
-| server2 前端 | source／相容 API `05c57a6505f30e4727ac37efe47aaa4c2ae2c077` | `releases/05c57a6505f30e4727ac37efe47aaa4c2ae2c077-6f5ae65258f51df3` |
+| server2 web API | `39c5265e9eed83024afec80e2dcf42a8ef6312bd`，manifest schema 19 | `sha256:2a476b5d9cd60516a140cf0f95f3798106ec07106a5377696c319dde6af5189f` |
+| server2 官方 bot | `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，未更新或重啟 | `sha256:0dc8572b05f779aa44bcada26c626bc66bd3c72fe6dda5fae7d7014137bea80b` |
+| server2 前端 | source／相容 API `39c5265e9eed83024afec80e2dcf42a8ef6312bd` | `releases/39c5265e9eed83024afec80e2dcf42a8ef6312bd-f9c8b13c40fe59af` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -124,7 +125,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | 番劇縮圖失敗 | server2 imgproxy、本機原圖與簽名配置 | 海報縮圖請求；原圖與業務資料不應因此刪除 |
 | 群名未跟活動變化 | server5 群名提醒、webhook access、server2 公開 API、OneBot、人工暫停狀態 | 群名刷新；官方 bot 是另一條投遞鏈路 |
 | 只有 Spotify 解析失敗 | server5 到 server4 私人網路、Spotify relay／access、平台回應 | Spotify 解析；其他三平台不依賴此轉送 |
-| 四平台解析 API 不可用 | server5 parser 健康、服務授權、排隊與 deadline | 獨立解析 API；目前網站匯入尚未接入 |
+| 四平台解析或網站預覽失敗 | server2 web 的 parser 配置、server2 到 server5 私人網路、parser 健康、服務授權、排隊與 deadline | 個人與活動歌單匯入；已保存歌曲保留，仍可搜尋／自訂 |
 | 備份缺少成功憑據 | server2 backup timer／service、`.complete.json` 與配套檔案 | 成套恢復能力；不要只拿單份 SQLite 當完整備份 |
 
 ## 更新、停用與回退入口
