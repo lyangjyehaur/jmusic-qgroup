@@ -1,0 +1,35 @@
+/* One keyboard focus treatment for native controls, Yahha components and
+   portals. Validation still owns border colors; focus always identifies the
+   control receiving keyboard input. */
+:root :is(.kimi, .kimi-shell) :focus-visible,
+:root :is(.kimi, .kimi-shell):focus-visible,
+:root .yj-select-popup :focus-visible {
+  outline: var(--app-focus-width) solid var(--app-focus-ring);
+  outline-offset: var(--app-focus-offset);
+}
+/* The visible wrapper owns focus when the native input is hidden or shares
+   a search field with a trailing action. */
+:root .kimi .appearance-option:has(input:focus-visible),
+:root .kimi .yj-search-wrap:has(.yj-search-trailing):has(input:focus-visible) {
+  outline: var(--app-focus-width) solid var(--app-focus-ring);
+  outline-offset: var(--app-focus-offset);
+}
+:root .kimi .appearance-option input:focus-visible,
+:root .kimi .yj-search-wrap:has(.yj-search-trailing) input:focus-visible { outline: none; }
+/* Keep focus inside scrollable lists and disclosure edges so the full ring
+   remains visible. The color and width still use the shared tokens. */
+:root .kimi :is(.yj-tabs-list .tab, .disclosure-trigger):focus-visible,
+:root .yj-select-popup .yj-option:focus-visible {
+  outline-offset: calc(-1 * var(--app-focus-offset));
+  box-shadow: none;
+}
+/* Stretched card links show focus around the complete clickable row. */
+:root .kimi :is(.activity-card-link, .poll-card-link):focus-visible { outline: none; }
+.kimi .activity-row:has(.activity-card-link:focus-visible),
+.kimi .poll-card-link:focus-visible::after {
+  outline: var(--app-focus-width) solid var(--app-focus-ring);
+  outline-offset: var(--app-focus-offset);
+}
+@media (forced-colors: active) {
+  :root { --app-focus-ring: Highlight; }
+}

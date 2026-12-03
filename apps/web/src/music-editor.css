@@ -16,8 +16,8 @@
 .kimi .selection-term-name a:hover{text-decoration:underline}
 .kimi .selection-term-name .music-translation{font-size:12px;line-height:1.5}
 .kimi .selection-term-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
-.kimi .selection-term-meta small{width:auto;font-size:11px;line-height:1.5}
-.kimi .selection-row .yj-trigger{min-height:44px;font-size:12px;white-space:nowrap}
+.kimi .selection-term-meta small{width:auto;font-size:var(--app-font-meta);line-height:1.5}
+.kimi .selection-row .yj-trigger{min-height:44px;font-size:var(--app-font-meta);white-space:nowrap}
 .kimi .selection-row .yj-value{white-space:nowrap}
 .kimi .selection-row .remove-selection{width:40px;min-width:40px;height:44px;min-height:44px;border-radius:8px}
 .kimi .selection-groups>.empty-group{margin:0;padding:20px 0;font-size:13px}
@@ -36,4 +36,4 @@
  .kimi .quick-add-results>.button{flex-wrap:wrap}
  .kimi .quick-add-results>.button>small{margin-inline-start:22px}
 }
-@media(max-width:360px){.kimi .selection-row,.kimi .selection-inline-choices .selection-row{grid-template-columns:minmax(0,1fr) 116px 28px;gap:6px}.kimi .selection-row .remove-selection{width:28px;min-width:28px}.kimi .selection-row .yj-trigger{padding-inline:8px;font-size:11px}}
+@media(max-width:360px){.kimi .selection-row,.kimi .selection-inline-choices .selection-row{grid-template-columns:minmax(0,1fr) 116px 28px;gap:6px}.kimi .selection-row .remove-selection{width:28px;min-width:28px}.kimi .selection-row .yj-trigger{padding-inline:8px;font-size:var(--app-font-meta)}}

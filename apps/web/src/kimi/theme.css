@@ -1,24 +1,24 @@
 /* Runtime colors for prototype regions as well as Yahha's portal containers.
-   Keep the supplied prototype source intact; semantic statuses stay independent
-   of the selected accent. Each accent has matching paper and surface tones. */
+   Semantic statuses stay independent of the selected accent. Each accent has
+   matching paper and surface tones. */
 :root {
   --app-bg: #faf4f6; --app-surface: #fffafb; --app-field: #ffffff;
-  --app-ink: #30272d; --app-muted: #786a73; --app-line: #e4d9df; --app-sidebar: #f3eaf0;
+  --app-ink: #30272d; --app-muted: #756770; --app-line: #e4d9df; --app-sidebar: #f3eaf0;
   --app-shadow: rgb(58 35 48 / 8%);
 }
 :root[data-preset=gunju] {
   --app-bg: #f3f5f0; --app-surface: #fafcf8; --app-field: #ffffff;
-  --app-ink: #252e27; --app-muted: #637064; --app-line: #dce3d7; --app-sidebar: #eaf0e5;
+  --app-ink: #252e27; --app-muted: #606d61; --app-line: #dce3d7; --app-sidebar: #eaf0e5;
   --app-shadow: rgb(36 53 37 / 8%);
 }
 :root[data-preset=blue] {
   --app-bg: #f2f6fa; --app-surface: #fafcff; --app-field: #ffffff;
-  --app-ink: #28313a; --app-muted: #627080; --app-line: #d9e2eb; --app-sidebar: #e8eff6;
+  --app-ink: #28313a; --app-muted: #5f6d7d; --app-line: #d9e2eb; --app-sidebar: #e8eff6;
   --app-shadow: rgb(33 52 73 / 8%);
 }
 :root[data-preset=yellow] {
   --app-bg: #faf7ef; --app-surface: #fffdf7; --app-field: #ffffff;
-  --app-ink: #342f25; --app-muted: #756d5d; --app-line: #e7e0d0; --app-sidebar: #f3eddf;
+  --app-ink: #342f25; --app-muted: #726a5a; --app-line: #e7e0d0; --app-sidebar: #f3eddf;
   --app-shadow: rgb(65 53 26 / 8%);
 }
 :root[data-theme=dark] {
@@ -48,7 +48,10 @@
      values must resolve to the same token instead of the library's plum ink. */
   --yahha-ink: var(--app-ink);
   --yahha-muted: var(--app-muted);
-  --yahha-focus: var(--app-focus);
+  --yahha-focus: var(--app-focus-ring);
+  --yahha-focus-width: var(--app-focus-width);
+  --yahha-focus-offset: var(--app-focus-offset);
+  --yahha-focus-offset-outer: var(--app-focus-offset);
   --yahha-surface: var(--app-surface);
   --yahha-field-background: var(--app-field);
   --yahha-control-border-width: 1px;
@@ -58,13 +61,18 @@
    coloured outline on every control. */
 :root {
   --app-panel-tint: color-mix(in srgb, var(--app-soft) 38%, var(--app-surface));
-  --app-control-line: color-mix(in srgb, var(--app-line) 76%, var(--app-ink));
+  --app-control-line: color-mix(in srgb, var(--app-line) 50%, var(--app-ink));
+  --app-focus-ring: var(--app-accent);
+  --app-focus: var(--app-focus-ring);
+  --app-focus-width: 2px;
+  --app-focus-offset: 3px;
+  --app-font-meta: 14px;
+  --app-font-compact: 12px;
 }
 :root[data-theme] .kimi :is(.activity-overview, .overview-stats, .next-step-panel, .music-search-area, .activity-participation) { background: var(--app-panel-tint); }
 :root[data-theme] .kimi :is(.music-search-area, .music-search-area .search-input) { border-color: var(--app-control-line); }
-/* Field wrappers get a neutral outline; select triggers and links keep the
-   accent contour as their text/icon colour. */
-.kimi :is(.yj-field, .search-input) { --yahha-contour: var(--app-control-line); }
+/* Neutral control borders are distinct from decorative paper separators. */
+.kimi :is(.yj-field, .search-input, .select-wrap, .yj-checkbox, .yj-radio-group, .yj-switch) { --yahha-contour: var(--app-control-line); }
 /* Status banners should read like the other restrained panels: a light preset
    tint instead of the saturated --app-soft fill, and a rule that follows the
    active preset. Error / payment / unread states keep their semantic tones. */
@@ -100,7 +108,7 @@
 :where(.kimi, .kimi-shell) ::selection { color: var(--ink); background: var(--moss-soft); }
 .kimi :is(input, textarea)::placeholder { color: var(--muted); }
 .kimi :is(.field-label, .activity-description, .term-detail-main > p, .next-step-copy p, .profile-summary blockquote) { color: var(--muted); }
-.kimi :is(.field input, .field textarea, .money-input input) { border-color: var(--line); }
+.kimi :is(.field input, .field textarea, .money-input input) { border-color: var(--app-control-line); }
 .kimi :is(.field input, .field textarea, .money-input input):focus {
   border-color: var(--moss); box-shadow: 0 0 0 3px color-mix(in srgb, var(--moss) 12%, transparent);
 }

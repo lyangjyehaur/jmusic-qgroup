@@ -149,7 +149,7 @@
   .playlist-stats-heading { display:none; }
   .playlist-stats-heading > div { display:none; }
   .playlist-stat-values { grid-column:2/-1; grid-template-columns:repeat(5,minmax(0,1fr)); width:100%; padding-top:6px; }
-  .playlist-stat-values small { position:static; width:auto; height:auto; overflow:visible; clip-path:none; display:block; font-size:11px; color:var(--app-muted); font-weight:400; }
+  .playlist-stat-values small { position:static; width:auto; height:auto; overflow:visible; clip-path:none; display:block; font-size:var(--app-font-meta); color:var(--app-muted); font-weight:400; }
   .playlist-proposal { gap:8px; padding:16px 0; }
   .playlist-proposal-actions { gap:4px; }
   .playlist-search-form { gap:8px; }

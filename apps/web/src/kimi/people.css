@@ -22,18 +22,18 @@
 .kimi .person-identity .person-heading { display:grid; min-width:0; gap:4px; font-size:14px; line-height:1.4; }
 .kimi .person-heading strong { color:var(--ink); font-size:15px; overflow-wrap:anywhere; }
 .kimi .person-heading small { font-size:12px; font-weight:400; color:var(--muted); }
-.kimi .recommend-rank { font-variant-numeric:tabular-nums; font-size:11px; }
+.kimi .recommend-rank { font-variant-numeric:tabular-nums; font-size: var(--app-font-meta); }
 .kimi .match-card .match-score strong { font-size:26px; color:var(--moss); font-variant-numeric:tabular-nums; }
-.kimi .match-card .match-score > span { font-size:11px; }
+.kimi .match-card .match-score > span { font-size: var(--app-font-meta); }
 .kimi .match-card .common-summary { margin:14px 0 8px; gap:6px 10px; min-height:28px; font-size:12px; }
 .kimi .match-card .common-summary > span { margin-right:0; }
-.kimi .match-card .common-summary .badge { font-size:11px; }
+.kimi .match-card .common-summary .badge { font-size: var(--app-font-meta); }
 .kimi .common-terms { min-height:0; }
 .kimi .common-terms > div { display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:0 10px; align-items:center; padding:5px 0; min-height:54px; }
 .kimi .common-terms > div > a { display:flex; align-items:center; min-height:44px; font-size:14px; line-height:1.5; }
 .kimi .common-terms > div > .music-term-choice { grid-column:2; grid-row:1 / 3; width:44px; height:44px; min-height:44px; padding:0; justify-self:end; }
 .kimi .common-terms > div > span { grid-column:1; margin:0 0 4px; flex-wrap:wrap; gap:4px 8px; }
-.kimi .common-terms em { font-size:11px; }
+.kimi .common-terms em { font-size: var(--app-font-meta); }
 .kimi .match-card > footer { margin-top:14px; }
 .kimi .match-card > footer > div { flex-wrap:wrap; gap:8px; }
 .kimi .profile-extras { margin-top:12px; padding-top:0; font-size:13px; }
@@ -108,7 +108,7 @@
 .kimi .profile-avatar-line { flex-wrap:wrap; align-items:start; }
 .kimi .profile-avatar-line > .avatar { width:48px; height:48px; flex:none; font-size:18px; }
 .kimi .profile-avatar-line .copy-value { font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
-.kimi .profile-avatar-line > strong small { font-size:11px; }
+.kimi .profile-avatar-line > strong small { font-size: var(--app-font-meta); }
 .kimi .profile-summary .inline-definitions { margin:20px 0 0; display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
 .kimi .profile-summary .inline-definitions > div { grid-template-columns:76px minmax(0,1fr); align-items:start; gap:12px; padding-block:12px; }
 .kimi .inline-definitions dt { font-size:12px; margin-bottom:4px; color:var(--muted); }

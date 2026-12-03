@@ -15,7 +15,7 @@
 .kimi .activity-list-header { padding:0 16px 0 80px; grid-template-columns:minmax(0,1fr) 168px 112px; gap:14px; border:0; }
 .kimi .activity-row { position:relative; padding:18px 16px; grid-template-columns:50px minmax(0,1fr) 294px; gap:14px; border:1px solid var(--line-soft); border-radius:var(--yahha-radius-panel); background:var(--paper); align-items:center; }
 .kimi .activity-card-link::after { content:""; position:absolute; inset:0; border-radius:inherit; }
-.kimi .activity-row:has(.activity-card-link:focus-visible) { outline:2px solid var(--app-focus); outline-offset:3px; }
+.kimi .activity-row:has(.activity-card-link:focus-visible) { outline:var(--app-focus-width) solid var(--app-focus-ring); outline-offset:var(--app-focus-offset); }
 .kimi .activity-card-link:focus-visible { outline:none; }
 .kimi .activity-row .my-registration a { position:relative; z-index:1; }
 .kimi .activity-row:last-child { border-bottom:1px solid var(--line-soft); }
@@ -40,7 +40,7 @@
 .kimi .activity-progress .activity-status { justify-self:end; }
 .kimi .activity-capacity { display:grid; gap:3px; margin:0; min-width:0; }
 .kimi .activity-capacity > span { flex-wrap:wrap; }
-.kimi .activity-capacity small { font-size:11px; color:var(--muted); }
+.kimi .activity-capacity small { font-size: var(--app-font-meta); color:var(--muted); }
 .kimi .activity-capacity .formation-ready { color:var(--moss); }
 .kimi .me-activity-list .activity-progress { display:none; }
 .kimi .me-activity-list .activity-row { padding:14px 12px; grid-template-columns:42px minmax(0,1fr); }
@@ -66,9 +66,9 @@
 @media(max-width:768px) {
   .kimi .activity-row { grid-template-columns:40px minmax(0,1fr); padding:14px 12px; gap:10px; }
   .kimi .me-activity-list .activity-row { grid-template-columns:36px minmax(0,1fr); }
-  .kimi .activity-meta { font-size:11px; margin-top:6px; }
+  .kimi .activity-meta { font-size: var(--app-font-meta); margin-top:6px; }
   .kimi .activity-date strong { font-size:23px; }
-  .kimi .activity-date span { font-size:11px; }
+  .kimi .activity-date span { font-size: var(--app-font-meta); }
   .kimi.activity-detail-page .page-header h1 { font-size:24px; }
 }
 html[data-density=compact] .kimi .activity-row { min-height:0; padding-block:12px; }

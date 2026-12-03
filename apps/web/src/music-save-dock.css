@@ -8,7 +8,7 @@
 }
 .music-save-dock[hidden] { display: none !important; }
 .music-save-summary { display: grid; gap: 4px; min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
-.music-save-summary > span { color: var(--app-muted); font-size: 11px; }
+.music-save-summary > span { color: var(--app-muted); font-size:var(--app-font-meta); }
 .music-save-summary p { margin: 0; }
 .music-save-feedback { grid-column: 1 / -1; display: grid; gap: 8px; font-size: 12px; }
 .music-save-feedback:empty { display: none; }

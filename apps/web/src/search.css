@@ -29,7 +29,7 @@
 .kimi .search-result-copy .music-translation { margin:0; font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
 .kimi .search-result-meta { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 12px; color:var(--muted); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
 .kimi .global-result > .search-result-kind { flex:none; }
-.kimi .search-result-kind > .badge { font-size:10px; color:var(--muted); background:transparent; border-color:var(--line); }
+.kimi .search-result-kind > .badge { font-size:var(--app-font-meta); color:var(--muted); background:transparent; border-color:var(--line); }
 .kimi .search-result-arrow { flex:none; color:var(--muted); }
 .kimi .search-empty { margin:0; padding:14px 4px; color:var(--muted); font-size:13px; }
 .kimi .search-access { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; padding-block:4px; }

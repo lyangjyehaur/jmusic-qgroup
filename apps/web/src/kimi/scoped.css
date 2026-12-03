@@ -10,7 +10,7 @@
   --paper-strong: #ffffff;
   --ink: #252923;
   --muted: #72776d;
-  --faint: #9a9e95;
+  --faint: var(--app-muted);
   --line: #dedfd7;
   --line-soft: #e9e9e2;
   --moss: #355441;
@@ -49,7 +49,7 @@
 :where(.kimi) small { font-size: 12px; }
 :where(.kimi) svg { flex: 0 0 auto; }
 :where(.kimi) ::selection, :where(.kimi)::selection { color: var(--moss-dark); background: #dce7da; }
-:where(.kimi) :focus-visible, :where(.kimi):focus-visible { outline: 2px solid #56735e; outline-offset: 2px; }
+:where(.kimi) :focus-visible, :where(.kimi):focus-visible { outline: var(--app-focus-width) solid var(--app-focus-ring); outline-offset: var(--app-focus-offset); }
 
 :where(.kimi-shell) .app-shell, :where(.kimi-shell).app-shell { min-height: 100vh; }
 :where(.kimi-shell) .sidebar, :where(.kimi-shell).sidebar { position: fixed; inset: 0 auto 0 0; z-index: 30; width: var(--sidebar-width); padding: 24px 16px 16px; display: flex; flex-direction: column; background: #eeede7; border-right: 1px solid var(--line); }
@@ -69,13 +69,13 @@
 :where(.kimi-shell) .sidebar-account > span, :where(.kimi-shell).sidebar-account > span { display: grid; min-width: 0; flex: 1; }
 :where(.kimi-shell) .sidebar-account strong, :where(.kimi-shell).sidebar-account strong, :where(.kimi-shell) .sidebar-account small, :where(.kimi-shell).sidebar-account small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :where(.kimi-shell) .sidebar-account strong, :where(.kimi-shell).sidebar-account strong { font-size: 13px; }
-:where(.kimi-shell) .sidebar-account small, :where(.kimi-shell).sidebar-account small { color: var(--muted); font-size: 10px; }
+:where(.kimi-shell) .sidebar-account small, :where(.kimi-shell).sidebar-account small { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi-shell) .main-column, :where(.kimi-shell).main-column { min-height: 100vh; margin-left: var(--sidebar-width); }
 :where(.kimi-shell) .topbar, :where(.kimi-shell).topbar { position: sticky; top: 0; z-index: 25; height: var(--topbar-height); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; background: rgba(245,244,239,.98); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
 :where(.kimi-shell) .global-search, :where(.kimi-shell).global-search { width: 320px; height: 36px; padding: 0 10px; display: flex; align-items: center; gap: 8px; color: var(--muted); background: #eeede8; border: 1px solid transparent; border-radius: 6px; text-align: left; }
 :where(.kimi-shell) .global-search:hover, :where(.kimi-shell).global-search:hover { border-color: #c9ccc2; }
 :where(.kimi-shell) .global-search > span, :where(.kimi-shell).global-search > span { flex: 1; font-size: 13px; }
-:where(.kimi-shell) .global-search kbd, :where(.kimi-shell).global-search kbd { display: flex; align-items: center; gap: 2px; padding: 1px 5px; color: #858a80; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; font-family: inherit; font-size: 10px; }
+:where(.kimi-shell) .global-search kbd, :where(.kimi-shell).global-search kbd { display: flex; align-items: center; gap: 2px; padding: 1px 5px; color: #858a80; background: var(--paper); border: 1px solid var(--line); border-radius: 3px; font-family: inherit; font-size: var(--app-font-compact); }
 :where(.kimi-shell) .topbar-actions, :where(.kimi-shell).topbar-actions { display: flex; align-items: center; gap: 8px; }
 :where(.kimi-shell) .top-account, :where(.kimi-shell).top-account { height: 40px; padding: 0 5px; display: flex; align-items: center; gap: 8px; background: transparent; border: 0; border-radius: 5px; }
 :where(.kimi-shell) .top-account:hover, :where(.kimi-shell).top-account:hover { background: #ebeae4; }
@@ -85,7 +85,7 @@
 :where(.kimi-shell) .account-menu a, :where(.kimi-shell).account-menu a, :where(.kimi-shell) .account-menu button, :where(.kimi-shell).account-menu button { display: block; width: 100%; padding: 9px 10px; text-align: left; background: transparent; border: 0; border-radius: 4px; font-size: 13px; }
 :where(.kimi-shell) .account-menu a:hover, :where(.kimi-shell).account-menu a:hover, :where(.kimi-shell) .account-menu button:hover, :where(.kimi-shell).account-menu button:hover { background: var(--bg); }
 :where(.kimi-shell) .account-summary, :where(.kimi-shell).account-summary { display: grid; padding: 8px 10px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line-soft); }
-:where(.kimi-shell) .account-summary span, :where(.kimi-shell).account-summary span { color: var(--muted); font-size: 11px; }
+:where(.kimi-shell) .account-summary span, :where(.kimi-shell).account-summary span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi-shell) .mobile-brand, :where(.kimi-shell).mobile-brand, :where(.kimi-shell) .mobile-dock, :where(.kimi-shell).mobile-dock, :where(.kimi-shell) .mobile-search-button, :where(.kimi-shell).mobile-search-button { display: none; }
 :where(.kimi-shell) .main-content, :where(.kimi-shell).main-content { width: 100%; }
 :where(.kimi) .page, :where(.kimi).page { width: min(1180px, 100%); margin: 0 auto; padding: 32px; }
@@ -97,7 +97,7 @@
 :where(.kimi) .back-link, :where(.kimi).back-link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--muted); font-size: 13px; white-space: nowrap; }
 :where(.kimi) .back-link:hover, :where(.kimi).back-link:hover { color: var(--moss); }
 :where(.kimi) .page-heading > .back-link, :where(.kimi).page-heading > .back-link { margin-top: 1px; padding-right: 18px; border-right: 1px solid var(--line); }
-:where(.kimi) .detail-back-row, :where(.kimi).detail-back-row { margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; color: var(--faint); font-size: 11px; }
+:where(.kimi) .detail-back-row, :where(.kimi).detail-back-row { margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; color: var(--faint); font-size: var(--app-font-meta); }
 
 /* 按鈕外觀交給 Yahha UI，這裡只保留版面尺寸與間距 */
 :where(.kimi) .button, :where(.kimi).button { min-height: 38px; padding: 0 15px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 500; font-size: 13px; line-height: 1.2; white-space: nowrap; }
@@ -106,7 +106,7 @@
 :where(.kimi) .button-text, :where(.kimi).button-text { min-height: 30px; padding: 0 4px; }
 :where(.kimi) .icon-button, :where(.kimi).icon-button { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 /* 標記形狀沿用元件庫，狀態語義色以較高特異性覆寫 */
-:where(.kimi) .badge, :where(.kimi).badge { width: fit-content; min-height: 22px; padding: 2px 7px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 11px; font-weight: 500; line-height: 1.3; white-space: nowrap; }
+:where(.kimi) .badge, :where(.kimi).badge { width: fit-content; min-height: 22px; padding: 2px 7px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: var(--app-font-meta); font-weight: 500; line-height: 1.3; white-space: nowrap; }
 :where(.kimi) .badge.badge-green, :where(.kimi).badge.badge-green { color: var(--moss); background: var(--moss-soft); border-color: #b7cdb5; }
 :where(.kimi) .badge.badge-amber, :where(.kimi).badge.badge-amber { color: var(--amber); background: var(--amber-soft); border-color: #ded0a8; }
 :where(.kimi) .badge.badge-red, :where(.kimi).badge.badge-red { color: var(--red); background: var(--red-soft); border-color: #d9b3ae; }
@@ -114,7 +114,7 @@
 :where(.kimi) .badge.badge-outline, :where(.kimi).badge.badge-outline { background: transparent; border-color: var(--line); }
 :where(.kimi) .badge-dot, :where(.kimi).badge-dot { width: 5px; height: 5px; background: currentColor; border-radius: 50%; }
 :where(.kimi) .avatar, :where(.kimi).avatar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; color: #fff; background: var(--avatar-color); font-weight: 500; line-height: 1; }
-:where(.kimi) .avatar-sm, :where(.kimi).avatar-sm { width: 30px; height: 30px; font-size: 11px; }
+:where(.kimi) .avatar-sm, :where(.kimi).avatar-sm { width: 30px; height: 30px; font-size: var(--app-font-compact); }
 :where(.kimi) .avatar-md, :where(.kimi).avatar-md { width: 38px; height: 38px; font-size: 13px; }
 :where(.kimi) .avatar-lg, :where(.kimi).avatar-lg { width: 48px; height: 48px; font-size: 16px; }
 :where(.kimi) .avatar-xl, :where(.kimi).avatar-xl { width: 64px; height: 64px; font-size: 21px; }
@@ -125,7 +125,7 @@
 :where(.kimi) .yj-tabs-list, :where(.kimi).yj-tabs-list { display: flex; align-items: center; gap: 24px; min-height: 42px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 :where(.kimi) .yj-tabs-list::-webkit-scrollbar, :where(.kimi).yj-tabs-list::-webkit-scrollbar { display: none; }
 :where(.kimi) .tab, :where(.kimi).tab { position: relative; min-height: 42px; display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; color: var(--muted); font-size: 13px; font-weight: 500; }
-:where(.kimi) .tab .tab-count, :where(.kimi).tab .tab-count { min-width: 18px; padding: 0 4px; color: var(--faint); background: #e9e9e3; border-radius: 3px; font-size: 10px; text-align: center; }
+:where(.kimi) .tab .tab-count, :where(.kimi).tab .tab-count { min-width: 18px; padding: 0 4px; color: var(--faint); background: #e9e9e3; border-radius: 3px; font-size: var(--app-font-meta); text-align: center; }
 :where(.kimi) .tab[data-active], :where(.kimi).tab[data-active] { color: var(--ink); font-weight: 600; }
 :where(.kimi) .tab[data-active] .tab-count, :where(.kimi).tab[data-active] .tab-count { color: var(--moss); background: var(--moss-soft); }
 :where(.kimi) .yj-tabs-panel, :where(.kimi).yj-tabs-panel { padding: 24px 0 0; }
@@ -148,8 +148,8 @@
 :where(.kimi) .select-wrap, :where(.kimi).select-wrap { position: relative; display: block; min-width: 0; }
 :where(.kimi) .field, :where(.kimi).field { display: grid; align-content: start; gap: 6px; min-width: 0; }
 :where(.kimi) .field-label, :where(.kimi).field-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #555c51; font-size: 12px; font-weight: 500; }
-:where(.kimi) .required, :where(.kimi).required { color: var(--rust); font-size: 10px; font-weight: 400; }
-:where(.kimi) .field-hint, :where(.kimi).field-hint { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
+:where(.kimi) .required, :where(.kimi).required { color: var(--rust); font-size: var(--app-font-meta); font-weight: 400; }
+:where(.kimi) .field-hint, :where(.kimi).field-hint { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .field-error, :where(.kimi).field-error { color: var(--red); }
 :where(.kimi) .search-input, :where(.kimi).search-input { min-width: 0; }
 :where(.kimi) .yj-search-wrap, :where(.kimi).yj-search-wrap { min-height: 40px; }
@@ -193,7 +193,7 @@
 :where(.kimi) .global-result small, :where(.kimi).global-result small { color: var(--muted); }
 :where(.kimi) .search-empty, :where(.kimi).search-empty { padding: 24px 0; text-align: center; }
 :where(.kimi) .search-suggestions, :where(.kimi).search-suggestions { padding-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
-:where(.kimi) .search-suggestions > span, :where(.kimi).search-suggestions > span { width: 100%; color: var(--muted); font-size: 11px; }
+:where(.kimi) .search-suggestions > span, :where(.kimi).search-suggestions > span { width: 100%; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .search-suggestions a, :where(.kimi).search-suggestions a { padding: 6px 10px; color: var(--moss); background: var(--moss-soft); border-radius: 4px; font-size: 12px; }
 :where(.kimi) .toast-host, :where(.kimi).toast-host { position: fixed; z-index: 200; right: 24px; bottom: 24px; display: grid; gap: 8px; pointer-events: none; }
 :where(.kimi) .toast, :where(.kimi).toast { max-width: 390px; min-height: 46px; padding: 11px 14px; display: flex; align-items: center; gap: 16px; color: #f7f8f4; background: #2d3d31; border: 1px solid #536456; border-radius: 7px; box-shadow: var(--shadow); text-align: left; font-size: 13px; pointer-events: auto; animation: toast-in .2s ease-out; }
@@ -213,26 +213,26 @@
 :where(.kimi) .filter-row, :where(.kimi).filter-row { display: flex; align-items: center; gap: 8px; }
 :where(.kimi) .filter-row .search-input, :where(.kimi).filter-row .search-input { width: 240px; }
 :where(.kimi) .filter-row .select-wrap, :where(.kimi).filter-row .select-wrap { width: 132px; }
-:where(.kimi) .activity-list-header, :where(.kimi).activity-list-header { min-height: 32px; padding: 0 16px 0 86px; display: grid; grid-template-columns: minmax(0,1fr) 105px 110px 24px; gap: 16px; align-items: center; color: var(--faint); border-bottom: 1px solid var(--line); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+:where(.kimi) .activity-list-header, :where(.kimi).activity-list-header { min-height: 32px; padding: 0 16px 0 86px; display: grid; grid-template-columns: minmax(0,1fr) 105px 110px 24px; gap: 16px; align-items: center; color: var(--faint); border-bottom: 1px solid var(--line); font-size: var(--app-font-meta); text-transform: uppercase; letter-spacing: .08em; }
 :where(.kimi) .activity-list, :where(.kimi).activity-list { border-bottom: 1px solid var(--line); }
 :where(.kimi) .activity-row, :where(.kimi).activity-row { position: relative; min-height: 122px; padding: 20px 12px 20px 0; display: grid; grid-template-columns: 58px minmax(0, 1fr) 105px 110px 24px; gap: 16px; align-items: center; border-bottom: 1px solid var(--line-soft); transition: background .15s; }
 :where(.kimi) .activity-row:last-child, :where(.kimi).activity-row:last-child { border-bottom: 0; }
 :where(.kimi) .activity-row:hover, :where(.kimi).activity-row:hover { background: rgba(255,255,255,.48); }
 :where(.kimi) .activity-date, :where(.kimi).activity-date { align-self: start; padding-top: 3px; display: grid; justify-items: center; border-right: 1px solid var(--line); }
 :where(.kimi) .activity-date strong, :where(.kimi).activity-date strong { font-size: 27px; line-height: 1.1; font-weight: 500; }
-:where(.kimi) .activity-date span, :where(.kimi).activity-date span { color: var(--muted); font-size: 11px; }
+:where(.kimi) .activity-date span, :where(.kimi).activity-date span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .activity-main, :where(.kimi).activity-main { min-width: 0; }
 :where(.kimi) .activity-title-line, :where(.kimi).activity-title-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 :where(.kimi) .activity-title-line > a, :where(.kimi).activity-title-line > a { font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
 :where(.kimi) .activity-title-line > a:hover, :where(.kimi).activity-title-line > a:hover { color: var(--moss); text-decoration: underline; text-underline-offset: 3px; }
-:where(.kimi) .activity-meta, :where(.kimi).activity-meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 11px; }
+:where(.kimi) .activity-meta, :where(.kimi).activity-meta { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .activity-meta > span, :where(.kimi).activity-meta > span { display: inline-flex; align-items: center; gap: 5px; }
-:where(.kimi) .my-registration, :where(.kimi).my-registration { margin-top: 9px; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+:where(.kimi) .my-registration, :where(.kimi).my-registration { margin-top: 9px; display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .my-registration > a, :where(.kimi).my-registration > a { color: var(--moss); text-decoration: underline; }
 :where(.kimi) .activity-capacity, :where(.kimi).activity-capacity { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
 :where(.kimi) .activity-capacity > span, :where(.kimi).activity-capacity > span { display: flex; align-items: center; gap: 4px; }
 :where(.kimi) .activity-capacity strong, :where(.kimi).activity-capacity strong { color: var(--ink); font-size: 17px; }
-:where(.kimi) .activity-capacity small, :where(.kimi).activity-capacity small, :where(.kimi) .activity-status small, :where(.kimi).activity-status small { color: var(--faint); font-size: 10px; }
+:where(.kimi) .activity-capacity small, :where(.kimi).activity-capacity small, :where(.kimi) .activity-status small, :where(.kimi).activity-status small { color: var(--faint); font-size: var(--app-font-meta); }
 :where(.kimi) .activity-status, :where(.kimi).activity-status { display: grid; justify-items: start; gap: 5px; }
 :where(.kimi) .row-arrow, :where(.kimi).row-arrow { color: var(--faint); }
 :where(.kimi) .activity-row:hover .row-arrow, :where(.kimi).activity-row:hover .row-arrow { color: var(--moss); }
@@ -243,7 +243,7 @@
 :where(.kimi) .activity-form, :where(.kimi).activity-form { display: grid; gap: 24px; }
 :where(.kimi) .form-section, :where(.kimi).form-section { padding: 24px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
 :where(.kimi) .section-heading, :where(.kimi).section-heading { margin-bottom: 24px; display: flex; gap: 12px; }
-:where(.kimi) .section-heading > span, :where(.kimi).section-heading > span { min-width: 31px; height: 24px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; color: var(--moss); background: var(--moss-soft); border-radius: 3px; font-size: 10px; font-weight: 600; letter-spacing: .04em; }
+:where(.kimi) .section-heading > span, :where(.kimi).section-heading > span { min-width: 31px; height: 24px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; color: var(--moss); background: var(--moss-soft); border-radius: 3px; font-size: var(--app-font-meta); font-weight: 600; letter-spacing: .04em; }
 :where(.kimi) .section-heading p, :where(.kimi).section-heading p { margin-top: 2px; color: var(--muted); font-size: 12px; }
 :where(.kimi) .advanced-section, :where(.kimi).advanced-section { padding: 0 20px; background: transparent; border: 1px solid var(--line); border-radius: 8px; }
 :where(.kimi) .advanced-toggle, :where(.kimi).advanced-toggle { width: 100%; min-height: 58px; padding: 0; display: flex; align-items: center; justify-content: space-between; background: transparent; border: 0; }
@@ -253,7 +253,7 @@
 :where(.kimi) .advanced-toggle small, :where(.kimi).advanced-toggle small { color: var(--muted); }
 :where(.kimi) .advanced-content, :where(.kimi).advanced-content { padding: 4px 0 20px; border-top: 1px solid var(--line-soft); }
 :where(.kimi) .sync-preview, :where(.kimi).sync-preview { padding: 12px; display: flex; align-items: center; gap: 8px; background: var(--bg); }
-:where(.kimi) .sync-preview p, :where(.kimi).sync-preview p { margin-left: auto; color: var(--muted); font-size: 11px; }
+:where(.kimi) .sync-preview p, :where(.kimi).sync-preview p { margin-left: auto; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .sticky-save-bar, :where(.kimi).sticky-save-bar { position: sticky; z-index: 15; bottom: 0; min-height: 72px; margin: 0 -8px -32px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: rgba(245,244,239,.96); border-top: 1px solid var(--line); backdrop-filter: blur(10px); }
 :where(.kimi) .sticky-save-bar > div:last-child, :where(.kimi).sticky-save-bar > div:last-child { display: flex; gap: 8px; }
 :where(.kimi) .save-state, :where(.kimi).save-state { display: grid; grid-template-columns: 8px auto; align-items: center; column-gap: 7px; color: var(--muted); font-size: 12px; flex: none; min-width: max-content; }
@@ -282,12 +282,12 @@
 :where(.kimi) .event-facts > div, :where(.kimi).event-facts > div { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 :where(.kimi) .event-facts > div > svg, :where(.kimi).event-facts > div > svg { margin-top: 2px; color: var(--moss); }
 :where(.kimi) .event-facts > div > span, :where(.kimi).event-facts > div > span { min-width: 0; }
-:where(.kimi) .event-facts small, :where(.kimi).event-facts small { display: block; margin-bottom: 4px; color: var(--muted); font-size: 10px; }
+:where(.kimi) .event-facts small, :where(.kimi).event-facts small { display: block; margin-bottom: 4px; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .event-facts strong, :where(.kimi).event-facts strong { display: block; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
-:where(.kimi) .event-facts p, :where(.kimi).event-facts p { margin-top: 3px; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
-:where(.kimi) .event-facts a, :where(.kimi).event-facts a { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; color: var(--moss); font-size: 11px; }
+:where(.kimi) .event-facts p, :where(.kimi).event-facts p { margin-top: 3px; color: var(--muted); font-size: var(--app-font-meta); overflow-wrap: anywhere; }
+:where(.kimi) .event-facts a, :where(.kimi).event-facts a { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; color: var(--moss); font-size: var(--app-font-meta); }
 :where(.kimi) .next-step-panel, :where(.kimi).next-step-panel { margin: 24px 0; padding: 20px 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #e9eee6; border-left: 3px solid var(--moss); }
-:where(.kimi) .next-step-copy small, :where(.kimi).next-step-copy small { color: var(--moss); font-size: 10px; font-weight: 600; letter-spacing: .08em; }
+:where(.kimi) .next-step-copy small, :where(.kimi).next-step-copy small { color: var(--moss); font-size: var(--app-font-meta); font-weight: 600; letter-spacing: .08em; }
 :where(.kimi) .next-step-copy h2, :where(.kimi).next-step-copy h2 { margin-top: 3px; font-size: 17px; }
 :where(.kimi) .next-step-copy p, :where(.kimi).next-step-copy p { margin-top: 4px; color: #626b5d; font-size: 12px; }
 :where(.kimi) .next-step-actions, :where(.kimi).next-step-actions { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
@@ -295,7 +295,7 @@
 :where(.kimi) .tab-stack, :where(.kimi).tab-stack { padding-top: 8px; }
 :where(.kimi) .plain-section, :where(.kimi).plain-section { padding: 24px 0; border-bottom: 1px solid var(--line); }
 :where(.kimi) .activity-description, :where(.kimi).activity-description { margin-top: 14px; color: #555c52; white-space: pre-line; line-height: 1.8; }
-:where(.kimi) .confirmation-row, :where(.kimi).confirmation-row { margin-top: 16px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); background: #efefe9; font-size: 11px; }
+:where(.kimi) .confirmation-row, :where(.kimi).confirmation-row { margin-top: 16px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); background: #efefe9; font-size: var(--app-font-meta); }
 :where(.kimi) .participant-list, :where(.kimi).participant-list { margin-top: 10px; }
 :where(.kimi) .participant-row, :where(.kimi).participant-row { min-height: 64px; padding: 10px 0; display: grid; grid-template-columns: 38px minmax(150px,1fr) auto 96px auto; align-items: center; gap: 10px; border-bottom: 1px solid var(--line-soft); }
 :where(.kimi) .participant-row:last-child, :where(.kimi).participant-row:last-child { border-bottom: 0; }
@@ -303,17 +303,17 @@
 :where(.kimi) .participant-name > div, :where(.kimi).participant-name > div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 :where(.kimi) .participant-name a, :where(.kimi).participant-name a, :where(.kimi) .participant-name strong, :where(.kimi).participant-name strong { font-weight: 500; overflow-wrap: anywhere; }
 :where(.kimi) .participant-name a:hover, :where(.kimi).participant-name a:hover { color: var(--moss); }
-:where(.kimi) .participant-name > span, :where(.kimi).participant-name > span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
-:where(.kimi) .attendance-cell, :where(.kimi).attendance-cell { color: var(--muted); font-size: 11px; }
-:where(.kimi) .attendance-cell .select-wrap select, :where(.kimi).attendance-cell .select-wrap select { min-height: 32px; padding: 4px 24px 4px 7px; font-size: 11px; }
+:where(.kimi) .participant-name > span, :where(.kimi).participant-name > span { display: block; margin-top: 2px; color: var(--muted); font-size: var(--app-font-meta); overflow-wrap: anywhere; }
+:where(.kimi) .attendance-cell, :where(.kimi).attendance-cell { color: var(--muted); font-size: var(--app-font-meta); }
+:where(.kimi) .attendance-cell .select-wrap select, :where(.kimi).attendance-cell .select-wrap select { min-height: 32px; padding: 4px 24px 4px 7px; font-size: var(--app-font-meta); }
 :where(.kimi) .participant-actions, :where(.kimi).participant-actions { display: flex; justify-content: flex-end; }
 :where(.kimi) .split-overview, :where(.kimi).split-overview { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 :where(.kimi) .room-mini-grid, :where(.kimi).room-mini-grid { margin-top: 14px; display: flex; gap: 8px; }
 :where(.kimi) .room-mini-grid > div, :where(.kimi).room-mini-grid > div { min-width: 90px; padding: 10px 12px; display: grid; background: var(--paper); border: 1px solid var(--line); }
-:where(.kimi) .room-mini-grid span, :where(.kimi).room-mini-grid span { color: var(--muted); font-size: 11px; }
+:where(.kimi) .room-mini-grid span, :where(.kimi).room-mini-grid span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .my-fee, :where(.kimi).my-fee { margin-top: 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 :where(.kimi) .my-fee > strong, :where(.kimi).my-fee > strong { font-size: 24px; }
-:where(.kimi) .my-fee p, :where(.kimi).my-fee p { width: 100%; color: var(--muted); font-size: 11px; }
+:where(.kimi) .my-fee p, :where(.kimi).my-fee p { width: 100%; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .tab-panel, :where(.kimi).tab-panel { padding: 24px 0; }
 :where(.kimi) .detail-aside, :where(.kimi).detail-aside { display: grid; gap: 16px; }
 :where(.kimi) .detail-aside > section, :where(.kimi).detail-aside > section { padding: 18px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
@@ -321,24 +321,24 @@
 :where(.kimi) .side-definitions, :where(.kimi).side-definitions { margin: 0; }
 :where(.kimi) .side-definitions > div, :where(.kimi).side-definitions > div { padding: 8px 0; display: grid; gap: 2px; border-bottom: 1px solid var(--line-soft); }
 :where(.kimi) .side-definitions > div:last-child, :where(.kimi).side-definitions > div:last-child { border: 0; }
-:where(.kimi) .side-definitions dt, :where(.kimi).side-definitions dt { color: var(--muted); font-size: 10px; }
-:where(.kimi) .side-definitions dd, :where(.kimi).side-definitions dd { margin: 0; font-size: 11px; overflow-wrap: anywhere; }
+:where(.kimi) .side-definitions dt, :where(.kimi).side-definitions dt { color: var(--muted); font-size: var(--app-font-meta); }
+:where(.kimi) .side-definitions dd, :where(.kimi).side-definitions dd { margin: 0; font-size: var(--app-font-meta); overflow-wrap: anywhere; }
 :where(.kimi) .companion-row, :where(.kimi).companion-row { padding: 8px 0; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
 :where(.kimi) .detail-aside .text-link, :where(.kimi).detail-aside .text-link { margin-top: 10px; }
 :where(.kimi) .detail-aside .aside-note, :where(.kimi).detail-aside .aside-note { display: flex; gap: 8px; color: var(--muted); background: transparent; border-style: dashed; }
-:where(.kimi) .aside-note p, :where(.kimi).aside-note p { font-size: 11px; }
+:where(.kimi) .aside-note p, :where(.kimi).aside-note p { font-size: var(--app-font-meta); }
 :where(.kimi) .aside-note svg, :where(.kimi).aside-note svg { margin-top: 2px; }
 :where(.kimi) .room-cards, :where(.kimi).room-cards { margin-top: 18px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 :where(.kimi) .room-card, :where(.kimi).room-card { padding: 16px; display: flex; flex-wrap: wrap; gap: 7px; background: var(--paper); border: 1px solid var(--line); }
 :where(.kimi) .room-card header, :where(.kimi).room-card header { width: 100%; margin-bottom: 5px; display: flex; justify-content: space-between; }
 :where(.kimi) .room-card header span, :where(.kimi).room-card header span { color: var(--muted); }
-:where(.kimi) .room-card > span, :where(.kimi).room-card > span { padding: 4px 7px; background: var(--bg); border-radius: 3px; font-size: 11px; }
+:where(.kimi) .room-card > span, :where(.kimi).room-card > span { padding: 4px 7px; background: var(--bg); border-radius: 3px; font-size: var(--app-font-meta); }
 :where(.kimi) .responsive-table, :where(.kimi).responsive-table { max-width: 100%; margin-top: 16px; overflow-x: auto; border: 1px solid var(--line); }
 :where(.kimi) table { width: 100%; border-collapse: collapse; font-size: 12px; }
-:where(.kimi) th { padding: 10px 12px; color: var(--muted); background: #efefe9; font-size: 10px; font-weight: 500; text-align: left; white-space: nowrap; }
+:where(.kimi) th { padding: 10px 12px; color: var(--muted); background: #efefe9; font-size: var(--app-font-meta); font-weight: 500; text-align: left; white-space: nowrap; }
 :where(.kimi) td { min-width: 90px; padding: 12px; border-top: 1px solid var(--line-soft); vertical-align: middle; }
 :where(.kimi) td > strong, :where(.kimi) td > small { display: block; }
-:where(.kimi) td > small { color: var(--muted); font-size: 10px; }
+:where(.kimi) td > small { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .history-list, :where(.kimi).history-list { margin: 18px 0 0; padding: 0; list-style: none; }
 :where(.kimi) .history-list li, :where(.kimi).history-list li { position: relative; min-height: 58px; padding: 0 0 18px 22px; display: flex; gap: 10px; }
 :where(.kimi) .history-list li::before, :where(.kimi).history-list li::before { content: ''; position: absolute; top: 10px; bottom: -4px; left: 4px; width: 1px; background: var(--line); }
@@ -391,16 +391,16 @@
 :where(.kimi) .music-filters, :where(.kimi).music-filters { margin-top: 12px; display: flex; align-items: center; gap: 8px; }
 :where(.kimi) .music-filters .select-wrap, :where(.kimi).music-filters .select-wrap { width: 160px; }
 :where(.kimi) .music-filters .select-wrap select, :where(.kimi).music-filters .select-wrap select { min-height: 34px; padding-top: 5px; padding-bottom: 5px; background: rgba(255,255,255,.7); }
-:where(.kimi) .music-filters > span, :where(.kimi).music-filters > span { margin-left: auto; color: var(--muted); font-size: 11px; }
+:where(.kimi) .music-filters > span, :where(.kimi).music-filters > span { margin-left: auto; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .explorer-tabs, :where(.kimi).explorer-tabs { margin: 16px 0 4px; }
 :where(.kimi) .term-list, :where(.kimi).term-list { border-bottom: 1px solid var(--line); }
 :where(.kimi) .term-row, :where(.kimi).term-row { min-height: 72px; padding: 12px 4px; display: grid; grid-template-columns: 36px minmax(190px,1.5fr) minmax(140px,.8fr) 86px 70px 20px; align-items: center; gap: 12px; border-bottom: 1px solid var(--line-soft); }
-:where(.kimi) .term-rank, :where(.kimi).term-rank { color: var(--faint); font-size: 11px; text-align: center; }
+:where(.kimi) .term-rank, :where(.kimi).term-rank { color: var(--faint); font-size: var(--app-font-meta); text-align: center; }
 :where(.kimi) .term-name, :where(.kimi).term-name { min-width: 0; display: grid; }
 :where(.kimi) .term-name > a, :where(.kimi).term-name > a { width: fit-content; max-width: 100%; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 :where(.kimi) .term-name > a:hover, :where(.kimi).term-name > a:hover { color: var(--moss); }
-:where(.kimi) .term-name > span, :where(.kimi).term-name > span { color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:where(.kimi) .term-category, :where(.kimi).term-category { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+:where(.kimi) .term-name > span, :where(.kimi).term-name > span { color: var(--muted); font-size: var(--app-font-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(.kimi) .term-category, :where(.kimi).term-category { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .term-users, :where(.kimi).term-users { display: flex; align-items: center; gap: 4px; color: var(--muted); }
 :where(.kimi) .term-users strong, :where(.kimi).term-users strong { color: var(--ink); }
 :where(.kimi) .term-users small, :where(.kimi).term-users small { color: var(--moss); }
@@ -409,7 +409,7 @@
 :where(.kimi) .domain-heading, :where(.kimi).domain-heading { padding: 18px 20px 18px 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 :where(.kimi) .domain-heading > div, :where(.kimi).domain-heading > div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 :where(.kimi) .domain-heading h2, :where(.kimi).domain-heading h2 { width: 100%; }
-:where(.kimi) .domain-heading span, :where(.kimi).domain-heading span { color: var(--muted); font-size: 11px; }
+:where(.kimi) .domain-heading span, :where(.kimi).domain-heading span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .domain-children, :where(.kimi).domain-children { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-left: 1px solid var(--line); }
 :where(.kimi) .domain-children a, :where(.kimi).domain-children a { min-height: 52px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line-soft); }
 :where(.kimi) .domain-children a:nth-child(odd), :where(.kimi).domain-children a:nth-child(odd) { border-right: 1px solid var(--line-soft); }
@@ -417,7 +417,7 @@
 :where(.kimi) .domain-children span, :where(.kimi).domain-children span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 :where(.kimi) .domain-children small, :where(.kimi).domain-children small { color: var(--muted); }
 :where(.kimi) .domain-children svg, :where(.kimi).domain-children svg { color: var(--faint); }
-:where(.kimi) .bubble-legend, :where(.kimi).bubble-legend { padding: 14px 0; display: flex; align-items: center; gap: 16px; color: var(--muted); font-size: 11px; }
+:where(.kimi) .bubble-legend, :where(.kimi).bubble-legend { padding: 14px 0; display: flex; align-items: center; gap: 16px; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .bubble-legend > span, :where(.kimi).bubble-legend > span { display: flex; align-items: center; gap: 5px; }
 :where(.kimi) .bubble-legend i, :where(.kimi).bubble-legend i { width: 10px; height: 10px; background: #d9dfd5; border: 1px solid #a5b09f; border-radius: 50%; }
 :where(.kimi) .bubble-legend i.bubble-domain, :where(.kimi).bubble-legend i.bubble-domain { background: var(--moss); }
@@ -426,7 +426,7 @@
 :where(.kimi) .term-bubble, :where(.kimi).term-bubble { width: var(--bubble-size); height: var(--bubble-size); padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #46503f; background: #e2e7dc; border: 1px solid #c7d0c0; border-radius: 50%; text-align: center; transition: transform .15s, background .15s; }
 :where(.kimi) .term-bubble:hover, :where(.kimi).term-bubble:hover { z-index: 1; background: #d5dfcf; transform: scale(1.05); }
 :where(.kimi) .term-bubble.domain, :where(.kimi).term-bubble.domain { color: #fff; background: var(--moss); border-color: var(--moss); }
-:where(.kimi) .term-bubble span, :where(.kimi).term-bubble span { max-width: 100%; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+:where(.kimi) .term-bubble span, :where(.kimi).term-bubble span { max-width: 100%; font-size: var(--app-font-meta); line-height: 1.35; overflow-wrap: anywhere; }
 :where(.kimi) .term-bubble small, :where(.kimi).term-bubble small { opacity: .7; }
 :where(.kimi) .term-detail, :where(.kimi).term-detail { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(190px,.8fr); gap: 28px; }
 :where(.kimi) .term-detail-main > p, :where(.kimi).term-detail-main > p { color: #555c52; line-height: 1.8; }
@@ -434,7 +434,7 @@
 :where(.kimi) .inline-definitions > div, :where(.kimi).inline-definitions > div { padding: 9px 0; display: grid; grid-template-columns: 100px minmax(0,1fr); gap: 12px; border-bottom: 1px solid var(--line-soft); }
 :where(.kimi) .inline-definitions dt, :where(.kimi).inline-definitions dt { color: var(--muted); }
 :where(.kimi) .inline-definitions dd, :where(.kimi).inline-definitions dd { margin: 0; overflow-wrap: anywhere; }
-:where(.kimi) .unsaved-label, :where(.kimi).unsaved-label { margin-left: 6px; color: var(--rust); font-size: 10px; }
+:where(.kimi) .unsaved-label, :where(.kimi).unsaved-label { margin-left: 6px; color: var(--rust); font-size: var(--app-font-meta); }
 :where(.kimi) .term-detail-main section, :where(.kimi).term-detail-main section { margin-top: 22px; }
 :where(.kimi) .selected-user-list, :where(.kimi).selected-user-list { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 :where(.kimi) .selected-user-list a, :where(.kimi).selected-user-list a { padding: 6px; display: flex; align-items: center; gap: 7px; border: 1px solid var(--line-soft); }
@@ -450,7 +450,7 @@
 :where(.kimi) .selection-toolbar, :where(.kimi).selection-toolbar { min-height: 54px; display: flex; justify-content: space-between; gap: 16px; }
 :where(.kimi) .selection-toolbar p, :where(.kimi).selection-toolbar p { color: var(--muted); font-size: 12px; }
 :where(.kimi) .selection-limits, :where(.kimi).selection-limits { display: flex; gap: 8px; }
-:where(.kimi) .selection-limits span, :where(.kimi).selection-limits span { padding: 4px 8px; color: var(--muted); background: #ecece6; border-radius: 4px; font-size: 11px; }
+:where(.kimi) .selection-limits span, :where(.kimi).selection-limits span { padding: 4px 8px; color: var(--muted); background: #ecece6; border-radius: 4px; font-size: var(--app-font-meta); }
 :where(.kimi) .selection-limits strong, :where(.kimi).selection-limits strong { color: var(--ink); }
 :where(.kimi) .selection-limits .at-limit, :where(.kimi).selection-limits .at-limit { color: var(--rust); background: var(--rust-soft); }
 :where(.kimi) .quick-add, :where(.kimi).quick-add { position: relative; margin: 14px 0 20px; }
@@ -461,15 +461,15 @@
 :where(.kimi) .quick-add-results small, :where(.kimi).quick-add-results small { color: var(--muted); }
 :where(.kimi) .familiarity-group, :where(.kimi).familiarity-group { margin-bottom: 20px; }
 :where(.kimi) .familiarity-group > header, :where(.kimi).familiarity-group > header { min-height: 34px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
-:where(.kimi) .familiarity-group > header span, :where(.kimi).familiarity-group > header span { color: var(--muted); font-size: 11px; }
+:where(.kimi) .familiarity-group > header span, :where(.kimi).familiarity-group > header span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .selection-row, :where(.kimi).selection-row { min-height: 58px; display: grid; grid-template-columns: minmax(0,1fr) 150px 30px; align-items: center; gap: 10px; border-bottom: 1px solid var(--line-soft); }
 :where(.kimi) .selection-term, :where(.kimi).selection-term { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 :where(.kimi) .selection-term a, :where(.kimi).selection-term a { font-weight: 500; overflow-wrap: anywhere; }
 :where(.kimi) .selection-term small, :where(.kimi).selection-term small { color: var(--muted); }
-:where(.kimi) .selection-row .select-wrap select, :where(.kimi).selection-row .select-wrap select { min-height: 32px; padding-top: 4px; padding-bottom: 4px; font-size: 11px; }
+:where(.kimi) .selection-row .select-wrap select, :where(.kimi).selection-row .select-wrap select { min-height: 32px; padding-top: 4px; padding-bottom: 4px; font-size: var(--app-font-meta); }
 :where(.kimi) .remove-selection, :where(.kimi).remove-selection { width: 30px; height: 30px; display: grid; place-items: center; color: var(--faint); background: transparent; border: 0; }
 :where(.kimi) .remove-selection:hover, :where(.kimi).remove-selection:hover { color: var(--red); background: var(--red-soft); }
-:where(.kimi) .empty-group, :where(.kimi).empty-group { padding: 13px 0; color: var(--faint); font-size: 11px; }
+:where(.kimi) .empty-group, :where(.kimi).empty-group { padding: 13px 0; color: var(--faint); font-size: var(--app-font-meta); }
 :where(.kimi) .selection-summary, :where(.kimi).selection-summary { position: sticky; top: calc(var(--topbar-height) + 24px); padding: 20px; background: var(--paper); border: 1px solid var(--line); }
 :where(.kimi) .summary-count, :where(.kimi).summary-count { display: flex; align-items: baseline; gap: 5px; }
 :where(.kimi) .summary-count strong, :where(.kimi).summary-count strong { color: var(--moss); font-size: 34px; line-height: 1.2; }
@@ -481,10 +481,10 @@
 :where(.kimi) .selection-summary dt, :where(.kimi).selection-summary dt { color: var(--muted); }
 :where(.kimi) .selection-summary dd, :where(.kimi).selection-summary dd { margin: 0; }
 :where(.kimi) .selection-preview-tags, :where(.kimi).selection-preview-tags { margin: 16px 0; display: flex; flex-wrap: wrap; gap: 5px; }
-:where(.kimi) .selection-preview-tags span, :where(.kimi).selection-preview-tags span { padding: 3px 6px; background: var(--bg); font-size: 10px; }
+:where(.kimi) .selection-preview-tags span, :where(.kimi).selection-preview-tags span { padding: 3px 6px; background: var(--bg); font-size: var(--app-font-meta); }
 :where(.kimi) .selection-preview-tags small, :where(.kimi).selection-preview-tags small { color: var(--muted); }
 :where(.kimi) .selection-summary > .button, :where(.kimi).selection-summary > .button { width: 100%; margin-top: 5px; }
-:where(.kimi) .selection-summary > p, :where(.kimi).selection-summary > p { margin-top: 12px; color: var(--muted); font-size: 10px; }
+:where(.kimi) .selection-summary > p, :where(.kimi).selection-summary > p { margin-top: 12px; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .mobile-selection-save, :where(.kimi).mobile-selection-save { display: none; }
 :where(.kimi) .profile-music-grid, :where(.kimi).profile-music-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 :where(.kimi) .profile-music-grid .inline-alert, :where(.kimi).profile-music-grid .inline-alert { margin-top: 18px; }
@@ -503,10 +503,10 @@
 :where(.kimi) .music-card-preview h2, :where(.kimi).music-card-preview h2 { margin-top: 4px; font-size: 26px; }
 :where(.kimi) .music-card-preview p, :where(.kimi).music-card-preview p { margin-top: 6px; color: #ccd5ca; }
 :where(.kimi) .music-card-terms, :where(.kimi).music-card-terms { display: flex; flex-wrap: wrap; gap: 7px; }
-:where(.kimi) .music-card-terms > span, :where(.kimi).music-card-terms > span { padding: 5px 8px; display: grid; color: #e2e9df; border: 1px solid #627565; font-size: 11px; }
+:where(.kimi) .music-card-terms > span, :where(.kimi).music-card-terms > span { padding: 5px 8px; display: grid; color: #e2e9df; border: 1px solid #627565; font-size: var(--app-font-meta); }
 :where(.kimi) .music-card-terms > span.favorite, :where(.kimi).music-card-terms > span.favorite { color: #fff; background: #6c7950; border-color: #87936e; }
 :where(.kimi) .music-card-terms small, :where(.kimi).music-card-terms small { opacity: .7; font-size: 8px; }
-:where(.kimi) .music-card-preview footer, :where(.kimi).music-card-preview footer { margin-top: auto; color: #a9b7a8; font-size: 10px; }
+:where(.kimi) .music-card-preview footer, :where(.kimi).music-card-preview footer { margin-top: auto; color: #a9b7a8; font-size: var(--app-font-meta); }
 :where(.kimi) .share-layout > aside, :where(.kimi).share-layout > aside { display: grid; gap: 12px; }
 :where(.kimi) .share-layout > aside p, :where(.kimi).share-layout > aside p { color: var(--muted); }
 :where(.kimi) .trend-list, :where(.kimi).trend-list { margin-top: 16px; }
@@ -519,10 +519,10 @@
 :where(.kimi) .recommend-toolbar p, :where(.kimi).recommend-toolbar p { color: var(--muted); font-size: 12px; }
 :where(.kimi) .recommend-toolbar .select-wrap, :where(.kimi).recommend-toolbar .select-wrap { width: 200px; }
 :where(.kimi) .sort-rules, :where(.kimi).sort-rules { margin: 16px 0 20px; background: #efefe9; border: 1px solid var(--line); }
-:where(.kimi) .sort-rules .disclosure-trigger, :where(.kimi).sort-rules .disclosure-trigger { min-height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 7px; color: var(--muted); cursor: pointer; font-size: 11px; list-style: none; }
+:where(.kimi) .sort-rules .disclosure-trigger, :where(.kimi).sort-rules .disclosure-trigger { min-height: 40px; padding: 0 12px; display: flex; align-items: center; gap: 7px; color: var(--muted); cursor: pointer; font-size: var(--app-font-meta); list-style: none; }
 :where(.kimi) .sort-rules .disclosure-trigger svg:last-child, :where(.kimi).sort-rules .disclosure-trigger svg:last-child { margin-left: auto; }
 :where(.kimi) .sort-rules[data-open] .disclosure-trigger svg:last-child, :where(.kimi).sort-rules[data-open] .disclosure-trigger svg:last-child { transform: rotate(180deg); }
-:where(.kimi) .sort-rules > .disclosure-item > .disclosure-panel > div > div, :where(.kimi).sort-rules > .disclosure-item > .disclosure-panel > div > div { padding: 4px 18px 14px 32px; color: var(--muted); font-size: 11px; }
+:where(.kimi) .sort-rules > .disclosure-item > .disclosure-panel > div > div, :where(.kimi).sort-rules > .disclosure-item > .disclosure-panel > div > div { padding: 4px 18px 14px 32px; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .sort-rules ol, :where(.kimi).sort-rules ol { margin: 0; padding-left: 16px; }
 :where(.kimi) .sort-rules p, :where(.kimi).sort-rules p { margin-top: 8px; }
 :where(.kimi) .people-grid, :where(.kimi).people-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
@@ -531,13 +531,13 @@
 :where(.kimi) .person-identity, :where(.kimi).person-identity { min-width: 0; display: flex; align-items: center; gap: 10px; }
 :where(.kimi) .person-identity > div, :where(.kimi).person-identity > div { min-width: 0; display: grid; }
 :where(.kimi) .person-identity a, :where(.kimi).person-identity a { font-weight: 600; overflow-wrap: anywhere; }
-:where(.kimi) .person-identity span:not(.avatar):not(.recommend-rank), :where(.kimi).person-identity span:not(.avatar):not(.recommend-rank) { color: var(--muted); font-size: 10px; }
-:where(.kimi) .recommend-rank, :where(.kimi).recommend-rank { color: #a6aa9f; font-size: 10px; }
+:where(.kimi) .person-identity span:not(.avatar):not(.recommend-rank), :where(.kimi).person-identity span:not(.avatar):not(.recommend-rank) { color: var(--muted); font-size: var(--app-font-meta); }
+:where(.kimi) .recommend-rank, :where(.kimi).recommend-rank { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .match-score, :where(.kimi).match-score { display: grid; justify-items: end; flex: 0 0 auto; }
 :where(.kimi) .match-score strong, :where(.kimi).match-score strong { color: var(--moss); font-size: 26px; line-height: 1; }
 :where(.kimi) .match-score strong small, :where(.kimi).match-score strong small { font-size: 12px; }
 :where(.kimi) .match-score span, :where(.kimi).match-score span { margin-top: 4px; color: var(--muted); font-size: 9px; }
-:where(.kimi) .common-summary, :where(.kimi).common-summary { min-height: 32px; margin: 16px 0 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; color: var(--muted); font-size: 11px; }
+:where(.kimi) .common-summary, :where(.kimi).common-summary { min-height: 32px; margin: 16px 0 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .common-summary > span, :where(.kimi).common-summary > span { margin-right: auto; }
 :where(.kimi) .common-summary strong, :where(.kimi).common-summary strong { color: var(--ink); }
 :where(.kimi) .common-terms, :where(.kimi).common-terms { min-height: 150px; }
@@ -558,7 +558,7 @@
 :where(.kimi) .sparse-list a, :where(.kimi).sparse-list a { min-width: 0; padding: 10px; display: flex; align-items: center; gap: 9px; background: rgba(255,255,255,.45); border: 1px solid var(--line-soft); }
 :where(.kimi) .sparse-list a > span:not(.avatar), :where(.kimi).sparse-list a > span:not(.avatar) { min-width: 0; display: grid; flex: 1; }
 :where(.kimi) .sparse-list strong, :where(.kimi).sparse-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:where(.kimi) .sparse-list small, :where(.kimi).sparse-list small { color: var(--muted); font-size: 10px; }
+:where(.kimi) .sparse-list small, :where(.kimi).sparse-list small { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .people-search-panel, :where(.kimi).people-search-panel { max-width: 780px; margin: 0 auto; }
 :where(.kimi) .people-search-box, :where(.kimi).people-search-box { padding: 24px; background: var(--paper); border: 1px solid var(--line); }
 :where(.kimi) .people-search-box p, :where(.kimi).people-search-box p { margin: 4px 0 16px; color: var(--muted); }
@@ -588,7 +588,7 @@
 :where(.kimi) .profile-avatar-line > strong, :where(.kimi).profile-avatar-line > strong { display: grid; color: var(--moss); font-size: 23px; text-align: right; }
 :where(.kimi) .profile-avatar-line > strong small, :where(.kimi).profile-avatar-line > strong small { color: var(--muted); font-size: 9px; }
 :where(.kimi) .profile-summary blockquote, :where(.kimi).profile-summary blockquote { margin: 18px 0; padding: 12px 14px; color: #596152; background: var(--moss-soft); border-left: 2px solid var(--moss); }
-:where(.kimi) .profile-common > div, :where(.kimi).profile-common > div { padding: 9px 0; display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 8px; border-bottom: 1px solid var(--line-soft); font-size: 11px; }
+:where(.kimi) .profile-common > div, :where(.kimi).profile-common > div { padding: 9px 0; display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 8px; border-bottom: 1px solid var(--line-soft); font-size: var(--app-font-meta); }
 :where(.kimi) .profile-common > div > span, :where(.kimi).profile-common > div > span { color: var(--muted); }
 :where(.kimi) .compare-header, :where(.kimi).compare-header { padding: 20px 24px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; background: var(--paper); border: 1px solid var(--line); }
 :where(.kimi) .compare-header > div:not(.compare-match), :where(.kimi).compare-header > div:not(.compare-match) { display: flex; align-items: center; gap: 10px; }
@@ -597,7 +597,7 @@
 :where(.kimi) .compare-header small, :where(.kimi).compare-header small { color: var(--muted); }
 :where(.kimi) .compare-match, :where(.kimi).compare-match { display: grid; justify-items: center; color: var(--moss); }
 :where(.kimi) .compare-match strong, :where(.kimi).compare-match strong { font-size: 25px; }
-:where(.kimi) .compare-match span, :where(.kimi).compare-match span { color: var(--muted); font-size: 10px; }
+:where(.kimi) .compare-match span, :where(.kimi).compare-match span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .compare-summary, :where(.kimi).compare-summary { min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 22px; color: var(--muted); }
 :where(.kimi) .compare-summary strong, :where(.kimi).compare-summary strong { color: var(--ink); }
 :where(.kimi) .compare-summary i, :where(.kimi).compare-summary i { width: 1px; height: 16px; background: var(--line); }
@@ -610,7 +610,7 @@
 :where(.kimi) .compare-column article > div, :where(.kimi).compare-column article > div { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
 :where(.kimi) .compare-column article > div > span, :where(.kimi).compare-column article > div > span { padding: 4px 6px; display: grid; background: var(--bg); }
 :where(.kimi) .compare-column em, :where(.kimi).compare-column em { color: var(--muted); font-size: 8px; font-style: normal; }
-:where(.kimi) .compare-column article > div strong, :where(.kimi).compare-column article > div strong { font-size: 10px; }
+:where(.kimi) .compare-column article > div strong, :where(.kimi).compare-column article > div strong { font-size: var(--app-font-meta); }
 :where(.kimi) .empty-compare, :where(.kimi).empty-compare { padding: 24px; color: var(--faint); text-align: center; }
 :where(.kimi) .full-composition, :where(.kimi).full-composition { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
 :where(.kimi) .full-composition-grid, :where(.kimi).full-composition-grid { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
@@ -621,7 +621,7 @@
 /* 分房、投票、帳本 */
 :where(.kimi) .trial-notice, :where(.kimi).trial-notice { margin-bottom: 24px; padding: 14px 16px; display: flex; align-items: flex-start; gap: 10px; background: var(--amber-soft); border-left: 3px solid var(--amber); }
 :where(.kimi) .trial-notice > div, :where(.kimi).trial-notice > div { flex: 1; }
-:where(.kimi) .trial-notice p, :where(.kimi).trial-notice p { color: #756c55; font-size: 11px; }
+:where(.kimi) .trial-notice p, :where(.kimi).trial-notice p { color: #756c55; font-size: var(--app-font-meta); }
 :where(.kimi) .room-workspace, :where(.kimi).room-workspace { display: grid; grid-template-columns: 250px minmax(0,1fr); gap: 28px; align-items: start; }
 :where(.kimi) .room-controls, :where(.kimi).room-controls { display: grid; gap: 20px; }
 :where(.kimi) .room-controls > section, :where(.kimi).room-controls > section { padding: 18px; background: var(--paper); border: 1px solid var(--line); }
@@ -636,7 +636,7 @@
 :where(.kimi) .trial-room-grid, :where(.kimi).trial-room-grid { margin-top: 16px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 :where(.kimi) .trial-room, :where(.kimi).trial-room { min-width: 0; background: var(--paper); border: 1px solid var(--line); }
 :where(.kimi) .trial-room > header, :where(.kimi).trial-room > header { padding: 14px 16px; display: flex; justify-content: space-between; background: #eef0e9; border-bottom: 1px solid var(--line); }
-:where(.kimi) .trial-room > header > div:first-child span, :where(.kimi).trial-room > header > div:first-child span { color: var(--muted); font-size: 11px; }
+:where(.kimi) .trial-room > header > div:first-child span, :where(.kimi).trial-room > header > div:first-child span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .room-score, :where(.kimi).room-score { display: grid; justify-items: end; }
 :where(.kimi) .room-score strong, :where(.kimi).room-score strong { color: var(--moss); font-size: 20px; line-height: 1.2; }
 :where(.kimi) .room-score span, :where(.kimi).room-score span { color: var(--muted); font-size: 9px; }
@@ -644,10 +644,10 @@
 :where(.kimi) .room-members > div, :where(.kimi).room-members > div { min-height: 48px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line-soft); }
 :where(.kimi) .room-members > div > span:not(.avatar):not(.select-wrap), :where(.kimi).room-members > div > span:not(.avatar):not(.select-wrap) { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 :where(.kimi) .room-members .select-wrap, :where(.kimi).room-members .select-wrap { width: 100px; }
-:where(.kimi) .room-members .select-wrap select, :where(.kimi).room-members .select-wrap select { min-height: 30px; padding: 3px 22px 3px 6px; font-size: 10px; }
-:where(.kimi) .room-warning, :where(.kimi).room-warning { padding: 8px 14px; color: var(--red); background: var(--red-soft); font-size: 11px; }
+:where(.kimi) .room-members .select-wrap select, :where(.kimi).room-members .select-wrap select { min-height: 30px; padding: 3px 22px 3px 6px; font-size: var(--app-font-meta); }
+:where(.kimi) .room-warning, :where(.kimi).room-warning { padding: 8px 14px; color: var(--red); background: var(--red-soft); font-size: var(--app-font-meta); }
 :where(.kimi) .adopt-bar, :where(.kimi).adopt-bar { margin-top: 18px; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--moss-soft); }
-:where(.kimi) .adopt-bar > div, :where(.kimi).adopt-bar > div { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+:where(.kimi) .adopt-bar > div, :where(.kimi).adopt-bar > div { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .adopt-preview > div, :where(.kimi).adopt-preview > div { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
 :where(.kimi) .adopt-preview p, :where(.kimi).adopt-preview p { color: var(--muted); }
 :where(.kimi) .adopt-preview + .inline-alert, :where(.kimi).adopt-preview + .inline-alert { margin-top: 18px; }
@@ -662,42 +662,42 @@
 :where(.kimi) .vote-option-title, :where(.kimi).vote-option-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 :where(.kimi) .vote-option-title h3, :where(.kimi).vote-option-title h3 { margin-top: 5px; font-size: 16px; }
 :where(.kimi) .vote-option-title > strong, :where(.kimi).vote-option-title > strong { color: var(--moss); font-size: 21px; }
-:where(.kimi) .vote-option-title > strong small, :where(.kimi).vote-option-title > strong small { color: var(--muted); font-size: 10px; }
+:where(.kimi) .vote-option-title > strong small, :where(.kimi).vote-option-title > strong small { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .vote-stats, :where(.kimi).vote-stats { height: 26px; margin: 16px 0; display: flex; gap: 3px; }
-:where(.kimi) .vote-stats > span, :where(.kimi).vote-stats > span { position: relative; height: 100%; padding: 3px 7px; flex: 0 0 max(var(--vote-width), 58px); color: var(--moss); background: #dfe8dc; font-size: 10px; overflow: hidden; white-space: nowrap; }
+:where(.kimi) .vote-stats > span, :where(.kimi).vote-stats > span { position: relative; height: 100%; padding: 3px 7px; flex: 0 0 max(var(--vote-width), 58px); color: var(--moss); background: #dfe8dc; font-size: var(--app-font-meta); overflow: hidden; white-space: nowrap; }
 :where(.kimi) .vote-stats > span:nth-child(2), :where(.kimi).vote-stats > span:nth-child(2) { color: var(--amber); background: var(--amber-soft); }
 :where(.kimi) .vote-stats > span:nth-child(3), :where(.kimi).vote-stats > span:nth-child(3) { color: var(--red); background: var(--red-soft); }
 :where(.kimi) .vote-avatars, :where(.kimi).vote-avatars { display: flex; flex-wrap: wrap; gap: 6px; }
-:where(.kimi) .vote-avatars > span, :where(.kimi).vote-avatars > span { width: 34px; height: 34px; display: grid; place-items: center; color: #fff; background: #758574; border-radius: 50%; font-size: 10px; }
+:where(.kimi) .vote-avatars > span, :where(.kimi).vote-avatars > span { width: 34px; height: 34px; display: grid; place-items: center; color: #fff; background: #758574; border-radius: 50%; font-size: var(--app-font-compact); }
 :where(.kimi) .vote-avatars > span small, :where(.kimi).vote-avatars > span small { display: none; }
 :where(.kimi) .vote-avatars > span.vote-可能, :where(.kimi).vote-avatars > span.vote-可能 { background: #a38c5d; }
 :where(.kimi) .vote-avatars > span.vote-不行, :where(.kimi).vote-avatars > span.vote-不行 { background: #9c716b; }
 :where(.kimi) .my-vote, :where(.kimi).my-vote { margin-top: 16px; padding-top: 12px; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line-soft); }
-:where(.kimi) .my-vote > span, :where(.kimi).my-vote > span { color: var(--muted); font-size: 11px; }
+:where(.kimi) .my-vote > span, :where(.kimi).my-vote > span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .my-vote > div, :where(.kimi).my-vote > div { display: flex; gap: 4px; }
-:where(.kimi) .my-vote > div button, :where(.kimi).my-vote > div button { min-width: 54px; min-height: 32px; background: transparent; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; }
+:where(.kimi) .my-vote > div button, :where(.kimi).my-vote > div button { min-width: 54px; min-height: 32px; background: transparent; border: 1px solid var(--line); border-radius: 4px; font-size: var(--app-font-meta); }
 :where(.kimi) .my-vote > div button.selected, :where(.kimi).my-vote > div button.selected { color: #fff; background: var(--moss); border-color: var(--moss); }
 :where(.kimi) .my-vote > div button.vote-button-可能.selected, :where(.kimi).my-vote > div button.vote-button-可能.selected { background: var(--amber); border-color: var(--amber); }
 :where(.kimi) .my-vote > div button.vote-button-不行.selected, :where(.kimi).my-vote > div button.vote-button-不行.selected { background: var(--red); border-color: var(--red); }
 :where(.kimi) .my-vote > .button, :where(.kimi).my-vote > .button { margin-left: auto; }
-:where(.kimi) .payment-notice, :where(.kimi).payment-notice { margin-bottom: 20px; padding: 10px 12px; display: flex; gap: 8px; color: #79524a; background: var(--rust-soft); border-left: 3px solid var(--rust); font-size: 11px; }
+:where(.kimi) .payment-notice, :where(.kimi).payment-notice { margin-bottom: 20px; padding: 10px 12px; display: flex; gap: 8px; color: #79524a; background: var(--rust-soft); border-left: 3px solid var(--rust); font-size: var(--app-font-meta); }
 :where(.kimi) .my-bill-summary, :where(.kimi).my-bill-summary { padding: 22px; display: grid; grid-template-columns: 180px minmax(0,1fr) auto; align-items: center; gap: 24px; color: #f4f6f0; background: var(--moss); }
 :where(.kimi) .my-bill-summary > div:first-child, :where(.kimi).my-bill-summary > div:first-child { display: grid; }
 :where(.kimi) .my-bill-summary > div:first-child small, :where(.kimi).my-bill-summary > div:first-child small, :where(.kimi) .my-bill-summary > div:first-child span, :where(.kimi).my-bill-summary > div:first-child span { color: #c7d2c6; }
 :where(.kimi) .my-bill-summary > div:first-child strong, :where(.kimi).my-bill-summary > div:first-child strong { font-size: 34px; line-height: 1.25; }
-:where(.kimi) .my-bill-summary > div:nth-child(2) p, :where(.kimi).my-bill-summary > div:nth-child(2) p { margin-top: 6px; color: #c7d2c6; font-size: 11px; }
+:where(.kimi) .my-bill-summary > div:nth-child(2) p, :where(.kimi).my-bill-summary > div:nth-child(2) p { margin-top: 6px; color: #c7d2c6; font-size: var(--app-font-meta); }
 :where(.kimi) .my-bill-summary .badge, :where(.kimi).my-bill-summary .badge { color: #e7eee3; background: #4b6552; }
 :where(.kimi) .my-bill-summary > .button, :where(.kimi).my-bill-summary > .button { color: var(--moss); background: #fff; }
 :where(.kimi) .ledger-totals, :where(.kimi).ledger-totals { margin: 16px 0 24px; display: grid; grid-template-columns: repeat(4,1fr); border: 1px solid var(--line); }
 :where(.kimi) .ledger-totals > div, :where(.kimi).ledger-totals > div { padding: 12px 16px; display: grid; border-right: 1px solid var(--line); }
 :where(.kimi) .ledger-totals > div:last-child, :where(.kimi).ledger-totals > div:last-child { border: 0; }
-:where(.kimi) .ledger-totals span, :where(.kimi).ledger-totals span { color: var(--muted); font-size: 10px; }
+:where(.kimi) .ledger-totals span, :where(.kimi).ledger-totals span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .ledger-totals strong, :where(.kimi).ledger-totals strong { font-size: 19px; }
 :where(.kimi) .ledger-entry-list, :where(.kimi).ledger-entry-list { margin-top: 14px; }
 :where(.kimi) .ledger-entry-list article, :where(.kimi).ledger-entry-list article { padding: 12px 0; display: grid; grid-template-columns: 82px minmax(0,1fr) 80px auto; align-items: center; gap: 12px; border-bottom: 1px solid var(--line-soft); }
-:where(.kimi) .ledger-type, :where(.kimi).ledger-type { padding: 4px 7px; color: var(--moss); background: var(--moss-soft); text-align: center; font-size: 10px; }
+:where(.kimi) .ledger-type, :where(.kimi).ledger-type { padding: 4px 7px; color: var(--moss); background: var(--moss-soft); text-align: center; font-size: var(--app-font-meta); }
 :where(.kimi) .ledger-type.pending, :where(.kimi).ledger-type.pending { color: var(--amber); background: var(--amber-soft); }
-:where(.kimi) .ledger-entry-list article > div p, :where(.kimi).ledger-entry-list article > div p { color: var(--muted); font-size: 11px; }
+:where(.kimi) .ledger-entry-list article > div p, :where(.kimi).ledger-entry-list article > div p { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .ledger-entry-list article > div small, :where(.kimi).ledger-entry-list article > div small { color: var(--faint); }
 :where(.kimi) .ledger-entry-list article > strong, :where(.kimi).ledger-entry-list article > strong { text-align: right; }
 :where(.kimi) .fee-item, :where(.kimi).fee-item { min-height: 70px; display: grid; grid-template-columns: 24px minmax(0,1fr) 90px auto; align-items: center; gap: 12px; border-bottom: 1px solid var(--line-soft); }
@@ -706,7 +706,7 @@
 :where(.kimi) .ledger-action-grid, :where(.kimi).ledger-action-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
 :where(.kimi) .ledger-action-grid button, :where(.kimi).ledger-action-grid button { min-height: 100px; padding: 16px; display: grid; grid-template-columns: 1fr auto; text-align: left; background: var(--paper); border: 1px solid var(--line); }
 :where(.kimi) .ledger-action-grid button:hover, :where(.kimi).ledger-action-grid button:hover { border-color: #a6b0a2; }
-:where(.kimi) .ledger-action-grid button > span, :where(.kimi).ledger-action-grid button > span { grid-column: 1 / -1; color: var(--muted); font-size: 11px; }
+:where(.kimi) .ledger-action-grid button > span, :where(.kimi).ledger-action-grid button > span { grid-column: 1 / -1; color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .ledger-action-grid button > svg, :where(.kimi).ledger-action-grid button > svg { grid-column: 2; grid-row: 1; }
 :where(.kimi) .fake-qr, :where(.kimi).fake-qr { width: 216px; height: 216px; margin: 0 auto 20px; padding: 16px; display: grid; grid-template-columns: repeat(9,1fr); gap: 2px; background: #fff; border: 1px solid var(--line); }
 :where(.kimi) .fake-qr i, :where(.kimi).fake-qr i { background: transparent; }
@@ -716,11 +716,11 @@
 :where(.kimi) .profile-banner, :where(.kimi).profile-banner { margin-bottom: 24px; padding: 20px 24px; display: flex; align-items: center; gap: 16px; background: var(--paper); border: 1px solid var(--line); }
 :where(.kimi) .profile-banner > div:nth-child(2), :where(.kimi).profile-banner > div:nth-child(2) { min-width: 0; }
 :where(.kimi) .profile-banner > div:nth-child(2) p, :where(.kimi).profile-banner > div:nth-child(2) p { color: var(--muted); }
-:where(.kimi) .profile-banner > div:nth-child(2) span, :where(.kimi).profile-banner > div:nth-child(2) span { color: var(--faint); font-size: 11px; }
+:where(.kimi) .profile-banner > div:nth-child(2) span, :where(.kimi).profile-banner > div:nth-child(2) span { color: var(--faint); font-size: var(--app-font-meta); }
 :where(.kimi) .profile-numbers, :where(.kimi).profile-numbers { margin-left: auto; display: flex; gap: 28px; }
 :where(.kimi) .profile-numbers a, :where(.kimi).profile-numbers a { display: grid; justify-items: center; }
 :where(.kimi) .profile-numbers strong, :where(.kimi).profile-numbers strong { font-size: 23px; }
-:where(.kimi) .profile-numbers span, :where(.kimi).profile-numbers span { color: var(--muted); font-size: 10px; }
+:where(.kimi) .profile-numbers span, :where(.kimi).profile-numbers span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .me-grid, :where(.kimi).me-grid { display: grid; grid-template-columns: minmax(0,1fr) 280px; gap: 28px; }
 :where(.kimi) .me-activity-list, :where(.kimi).me-activity-list { margin-top: 12px; }
 :where(.kimi) .me-activity-list > a, :where(.kimi).me-activity-list > a { min-height: 68px; display: grid; grid-template-columns: 44px minmax(0,1fr) auto 18px; align-items: center; gap: 12px; border-bottom: 1px solid var(--line-soft); }
@@ -742,7 +742,7 @@
 :where(.kimi) .settings-grid .form-section > .field, :where(.kimi).settings-grid .form-section > .field { margin-bottom: 12px; }
 :where(.kimi) .binding-row, :where(.kimi).binding-row { margin-top: 20px; padding-top: 16px; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line-soft); }
 :where(.kimi) .binding-row > div, :where(.kimi).binding-row > div { min-width: 0; display: grid; flex: 1; }
-:where(.kimi) .binding-row span, :where(.kimi).binding-row span { color: var(--muted); font-size: 11px; }
+:where(.kimi) .binding-row span, :where(.kimi).binding-row span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .account-switch-list, :where(.kimi).account-switch-list { display: grid; gap: 5px; }
 :where(.kimi) .account-switch-list button, :where(.kimi).account-switch-list button { min-height: 58px; padding: 8px; display: flex; align-items: center; gap: 9px; text-align: left; background: transparent; border: 1px solid transparent; }
 :where(.kimi) .account-switch-list button.active, :where(.kimi).account-switch-list button.active { background: var(--moss-soft); border-color: #c6d1c3; }
@@ -774,7 +774,7 @@
 :where(.kimi) .admin-page, :where(.kimi).admin-page { max-width: 1280px; }
 :where(.kimi) .admin-workspace, :where(.kimi).admin-workspace { min-width: 0; padding: 20px; background: var(--paper); border: 1px solid var(--line); }
 :where(.kimi) .admin-toolbar, :where(.kimi).admin-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-:where(.kimi) .admin-toolbar p, :where(.kimi).admin-toolbar p { color: var(--muted); font-size: 11px; }
+:where(.kimi) .admin-toolbar p, :where(.kimi).admin-toolbar p { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .table-user, :where(.kimi).table-user { display: flex; align-items: center; gap: 7px; min-width: 140px; }
 :where(.kimi) .admin-content-grid, :where(.kimi).admin-content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
 :where(.kimi) .admin-content-row, :where(.kimi).admin-content-row { min-height: 62px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line-soft); }
@@ -788,23 +788,23 @@
 :where(.kimi) .bot-main, :where(.kimi).bot-main { display: grid; gap: 16px; }
 :where(.kimi) .bot-status, :where(.kimi).bot-status { padding: 18px; display: flex; align-items: flex-start; gap: 12px; color: #f1f4ee; background: var(--moss); }
 :where(.kimi) .bot-status > div, :where(.kimi).bot-status > div { flex: 1; }
-:where(.kimi) .bot-status p, :where(.kimi).bot-status p { color: #cad5c9; font-size: 11px; }
+:where(.kimi) .bot-status p, :where(.kimi).bot-status p { color: #cad5c9; font-size: var(--app-font-meta); }
 :where(.kimi) .bot-status .badge, :where(.kimi).bot-status .badge { color: #f2e8d1; background: #665f42; }
 :where(.kimi) .bot-settings, :where(.kimi).bot-settings, :where(.kimi) .bot-preview, :where(.kimi).bot-preview, :where(.kimi) .command-reference, :where(.kimi).command-reference, :where(.kimi) .delivery-panel, :where(.kimi).delivery-panel { padding: 20px; background: var(--paper); border: 1px solid var(--line); }
 :where(.kimi) .bot-settings .switch-row, :where(.kimi).bot-settings .switch-row { border-bottom: 1px solid var(--line-soft); }
 :where(.kimi) .qq-message, :where(.kimi).qq-message { margin: 14px 0; padding: 14px; background: #edf0e9; border: 1px solid #d9dfd4; border-radius: 3px 10px 10px 10px; }
 :where(.kimi) .qq-message p, :where(.kimi).qq-message p { margin: 6px 0; color: #5c6457; }
-:where(.kimi) .qq-message a, :where(.kimi).qq-message a { display: inline-flex; align-items: center; gap: 4px; color: var(--moss); font-size: 11px; text-decoration: underline; }
+:where(.kimi) .qq-message a, :where(.kimi).qq-message a { display: inline-flex; align-items: center; gap: 4px; color: var(--moss); font-size: var(--app-font-meta); text-decoration: underline; }
 :where(.kimi) .command-reference > div, :where(.kimi).command-reference > div { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 :where(.kimi) .command-reference a, :where(.kimi).command-reference a { min-height: 36px; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; background: var(--bg); }
-:where(.kimi) .command-reference code, :where(.kimi).command-reference code { font-family: inherit; font-size: 11px; }
+:where(.kimi) .command-reference code, :where(.kimi).command-reference code { font-family: inherit; font-size: var(--app-font-meta); }
 :where(.kimi) .delivery-panel, :where(.kimi).delivery-panel { display: grid; gap: 14px; }
 :where(.kimi) .delivery-item, :where(.kimi).delivery-item { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 :where(.kimi) .delivery-item > div:first-child, :where(.kimi).delivery-item > div:first-child { display: flex; align-items: center; justify-content: space-between; }
 :where(.kimi) .delivery-item > div:first-child small, :where(.kimi).delivery-item > div:first-child small { color: var(--muted); }
 :where(.kimi) .delivery-item > strong, :where(.kimi).delivery-item > strong { display: block; margin-top: 8px; font-size: 12px; }
-:where(.kimi) .delivery-item pre, :where(.kimi).delivery-item pre { margin: 8px 0; color: var(--muted); white-space: pre-wrap; word-break: break-word; font: 11px/1.6 'Noto Sans TC', sans-serif; }
-:where(.kimi) .delivery-error, :where(.kimi).delivery-error { display: flex; align-items: center; gap: 5px; color: var(--red); font-size: 11px; }
+:where(.kimi) .delivery-item pre, :where(.kimi).delivery-item pre { margin: 8px 0; color: var(--muted); white-space: pre-wrap; word-break: break-word; font: var(--app-font-meta)/1.6 'Noto Sans TC', sans-serif; }
+:where(.kimi) .delivery-error, :where(.kimi).delivery-error { display: flex; align-items: center; gap: 5px; color: var(--red); font-size: var(--app-font-meta); }
 :where(.kimi) .delivery-item .button, :where(.kimi).delivery-item .button { margin-top: 8px; }
 
 @media (max-width: 1100px) {
@@ -864,7 +864,7 @@
   :where(.kimi-shell) .mobile-search-button, :where(.kimi-shell).mobile-search-button { display: inline-flex; }
   :where(.kimi-shell) .topbar-actions, :where(.kimi-shell).topbar-actions { margin-left: auto; }
   :where(.kimi-shell) .mobile-dock, :where(.kimi-shell).mobile-dock { position: fixed; z-index: 40; right: 0; bottom: 0; left: 0; min-height: calc(62px + env(safe-area-inset-bottom)); padding: 5px 8px env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(4,1fr); background: rgba(253,252,249,.97); border-top: 1px solid var(--line); backdrop-filter: blur(14px); }
-  :where(.kimi-shell) .dock-item, :where(.kimi-shell).dock-item { position: relative; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); font-size: 10px; }
+  :where(.kimi-shell) .dock-item, :where(.kimi-shell).dock-item { position: relative; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); font-size: var(--app-font-meta); }
   :where(.kimi-shell) .dock-item.active, :where(.kimi-shell).dock-item.active { color: var(--moss); }
   :where(.kimi-shell) .dock-item.active::before, :where(.kimi-shell).dock-item.active::before { content: ''; position: absolute; top: -5px; width: 24px; height: 2px; background: var(--moss); }
   :where(.kimi-shell) .main-content, :where(.kimi-shell).main-content { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
@@ -919,7 +919,7 @@
   :where(.kimi) .sync-preview p, :where(.kimi).sync-preview p { width: 100%; margin-left: 0; }
   :where(.kimi) .sticky-save-bar, :where(.kimi).sticky-save-bar { bottom: calc(62px + env(safe-area-inset-bottom)); min-height: 70px; margin: 0 -16px -28px; padding: 10px 16px; }
   :where(.kimi) .save-state small, :where(.kimi).save-state small { display: none; }
-  :where(.kimi) .save-state, :where(.kimi).save-state { font-size: 10px; }
+  :where(.kimi) .save-state, :where(.kimi).save-state { font-size: var(--app-font-meta); }
   :where(.kimi) .sticky-save-bar .button, :where(.kimi).sticky-save-bar .button { padding: 0 11px; font-size: 12px; }
   :where(.kimi) .review-list > div, :where(.kimi).review-list > div { grid-template-columns: 82px minmax(0,1fr); }
   :where(.kimi) .detail-back-row, :where(.kimi).detail-back-row { margin-bottom: 8px; }
@@ -942,7 +942,7 @@
   :where(.kimi) .confirmation-row, :where(.kimi).confirmation-row { align-items: flex-start; flex-direction: column; }
   :where(.kimi) .room-cards, :where(.kimi).room-cards { grid-template-columns: 1fr; }
   :where(.kimi) .companion-input, :where(.kimi).companion-input { grid-template-columns: minmax(0,1fr) 110px 36px; }
-  :where(.kimi) .companion-input .field-label, :where(.kimi).companion-input .field-label { font-size: 10px; }
+  :where(.kimi) .companion-input .field-label, :where(.kimi).companion-input .field-label { font-size: var(--app-font-meta); }
   :where(.kimi) .allocation-list > div, :where(.kimi).allocation-list > div { grid-template-columns: minmax(0,1fr) auto; }
   :where(.kimi) .allocation-list > div > strong, :where(.kimi).allocation-list > div > strong { grid-column: 2; }
   :where(.kimi) .music-stats, :where(.kimi).music-stats { gap: 10px; flex-wrap: wrap; }
@@ -991,7 +991,7 @@
   :where(.kimi) .compare-header > div:not(.compare-match), :where(.kimi).compare-header > div:not(.compare-match) { align-items: flex-start; flex-direction: column; }
   :where(.kimi) .compare-header > div:last-child, :where(.kimi).compare-header > div:last-child { align-items: flex-end; }
   :where(.kimi) .compare-match, :where(.kimi).compare-match { grid-column: 1 / -1; grid-row: 2; padding-top: 12px; border-top: 1px solid var(--line); }
-  :where(.kimi) .compare-summary, :where(.kimi).compare-summary { gap: 12px; font-size: 11px; }
+  :where(.kimi) .compare-summary, :where(.kimi).compare-summary { gap: 12px; font-size: var(--app-font-meta); }
   :where(.kimi) .compare-columns, :where(.kimi).compare-columns { grid-template-columns: 1fr; }
   :where(.kimi) .compare-column:first-child, :where(.kimi).compare-column:first-child { grid-column: auto; }
   :where(.kimi) .full-composition-grid, :where(.kimi).full-composition-grid { grid-template-columns: 1fr; }
@@ -1039,7 +1039,7 @@
 @media (max-width: 390px) {
   :where(.kimi) .page, :where(.kimi).page { padding-right: 14px; padding-left: 14px; }
   :where(.kimi) .activity-overview, :where(.kimi).activity-overview { gap: 10px; }
-  :where(.kimi) .activity-overview span, :where(.kimi).activity-overview span { font-size: 10px; }
+  :where(.kimi) .activity-overview span, :where(.kimi).activity-overview span { font-size: var(--app-font-meta); }
   :where(.kimi) .next-step-actions, :where(.kimi).next-step-actions { flex-direction: column; }
   :where(.kimi) .selection-limits, :where(.kimi).selection-limits { width: 100%; }
   :where(.kimi) .selection-row, :where(.kimi).selection-row { grid-template-columns: minmax(0,1fr) 100px 28px; gap: 5px; }
@@ -1120,7 +1120,7 @@ html[data-density='compact'] :where(.kimi, .kimi-shell) .participant-row, html[d
 :where(.kimi) .yj-label, :where(.kimi).yj-label { font-size: 12px; }
 :where(.kimi) .yj-trigger, :where(.kimi).yj-trigger { font-size: 13px; }
 :where(.kimi) .yj-value, :where(.kimi).yj-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:where(.kimi) .attendance-cell .yj-trigger, :where(.kimi).attendance-cell .yj-trigger, :where(.kimi) .selection-row .yj-trigger, :where(.kimi).selection-row .yj-trigger, :where(.kimi) .room-members .yj-trigger, :where(.kimi).room-members .yj-trigger { min-height: 32px; padding: 3px 8px; font-size: 11px; }
+:where(.kimi) .attendance-cell .yj-trigger, :where(.kimi).attendance-cell .yj-trigger, :where(.kimi) .selection-row .yj-trigger, :where(.kimi).selection-row .yj-trigger, :where(.kimi) .room-members .yj-trigger, :where(.kimi).room-members .yj-trigger { min-height: 32px; padding: 3px 8px; font-size: var(--app-font-meta); }
 :where(.kimi) .music-filters .yj-trigger, :where(.kimi).music-filters .yj-trigger { min-height: 34px; padding-top: 5px; padding-bottom: 5px; font-size: 12px; }
 :where(.kimi) .yj-search-leading, :where(.kimi).yj-search-leading { color: var(--muted); }
 :where(.kimi) .yj-search-trailing, :where(.kimi).yj-search-trailing { display: inline-flex; align-items: center; }
@@ -1149,11 +1149,11 @@ html[data-density='compact'] :where(.kimi, .kimi-shell) .participant-row, html[d
 :where(.kimi) .ui-kit-card, :where(.kimi).ui-kit-card { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 :where(.kimi) .ui-kit-card > h3, :where(.kimi).ui-kit-card > h3 { margin-top: 9px; font-size: 15px; }
 :where(.kimi) .ui-kit-card > p, :where(.kimi).ui-kit-card > p { margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.7; }
-:where(.kimi) .ui-kit-tag, :where(.kimi).ui-kit-tag { display: inline-block; padding: 1px 7px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; font-size: 10px; }
+:where(.kimi) .ui-kit-tag, :where(.kimi).ui-kit-tag { display: inline-block; padding: 1px 7px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; font-size: var(--app-font-compact); }
 :where(.kimi) .ui-kit-tag.used, :where(.kimi).ui-kit-tag.used { color: var(--moss); background: var(--moss-soft); border-color: #b7cdb5; }
 :where(.kimi) .ui-kit-demo, :where(.kimi).ui-kit-demo { margin-top: 14px; padding-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-top: 1px dashed var(--line); }
 :where(.kimi) .ui-kit-demo > *, :where(.kimi).ui-kit-demo > * { min-width: 0; }
-:where(.kimi) .ui-kit-note, :where(.kimi).ui-kit-note { margin-top: 12px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+:where(.kimi) .ui-kit-note, :where(.kimi).ui-kit-note { margin-top: 12px; color: var(--muted); font-size: var(--app-font-meta); line-height: 1.6; }
 :where(.kimi) .ui-kit-stack, :where(.kimi).ui-kit-stack { display: grid; gap: 10px; width: 100%; }
 
 @media (max-width: 768px) {
