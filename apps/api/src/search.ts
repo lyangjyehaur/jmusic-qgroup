@@ -7,6 +7,7 @@ import { getActivity, getProfile } from './repositories';
 import { musicCatalog } from './music-catalog';
 import { musicNameJoins, musicNameSQL } from './music-fields';
 import type { Security } from './security';
+import { canBrowseWithMusic } from './music-access';
 
 function page<T>(items: T[], number: number) {
   const start = (number - 1) * 10;
@@ -18,7 +19,8 @@ export function registerSearch(app: FastifyInstance, db: DB, security: Security,
   app.get('/api/v2/search', { exposeHeadRoute: false }, async request => db.transaction(() => {
     const device = security.scoped(request), query = SearchQuery.parse(request.query), userId = device.kind === 'member' ? device.id : null;
     const key = musicEntryKey(query.q), number = (group: string) => query.group === group ? query.page : 1;
-    const activities = (db.prepare("SELECT id,title,location,category FROM events WHERE status!='deleted' ORDER BY starts_at DESC,id").all() as { id: string; title: string; location: string; category: string }[]).filter(row => {
+    const permitted = canBrowseWithMusic(db, userId);
+    const activities = (permitted ? db.prepare("SELECT id,title,location,category FROM events WHERE status!='deleted' ORDER BY starts_at DESC,id").all() as { id: string; title: string; location: string; category: string }[] : []).filter(row => {
       try { requireActivityAccess(db, row.id, userId); }
       catch (error) { if (error instanceof DomainError && error.code === 'NOT_FOUND') return false; throw error; }
       return [row.title, row.location, row.category].some(value => musicEntryKey(value).includes(key));
@@ -26,7 +28,7 @@ export function registerSearch(app: FastifyInstance, db: DB, security: Security,
     const activityPage = page(activities, number('activities'));
     const entries = musicCatalog(db, now()).entries, rank = createMusicSearchRank(entries);
     const music = entries.filter(entry => Number.isFinite(rank(entry.id, query.q))).sort((a,b)=>rank(a.id,query.q)-rank(b.id,query.q)).map(({ id, name, kind, category, names, translations }) => ({ id, name, kind, category, ...(names?{names,translations}:{}) }));
-    const access = device.kind !== 'member' ? 'login_required' : !getProfile(db, device.id) ? 'music_required' : 'ready';
+    const access = device.kind !== 'member' ? 'login_required' : !permitted || !getProfile(db, device.id) ? 'music_required' : 'ready';
     // Check the viewer's music qualification before reading any member names.
     const profiles = access === 'ready' ? db.prepare(`SELECT p.id,${musicNameSQL} name FROM music_profiles p ${musicNameJoins}
       WHERE ${musicProfileActiveSQL('p')} ORDER BY name,p.id`).all() as { id: string; name: string }[] : [];

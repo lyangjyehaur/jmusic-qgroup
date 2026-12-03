@@ -55,6 +55,7 @@ import { createSecurity, hash } from './security';
 import { registerAuth } from './auth';
 import { registerAccountDevices } from './account-devices';
 import { registerRegistrationSettings } from './registration-settings';
+import { registerMusicAccess } from './music-access';
 import { registerAccountProfile } from './account-profile';
 import { registerPersonalSongs } from './personal-songs';
 import { createPlaylistParser, type PlaylistParser } from './playlist-parser';
@@ -192,6 +193,7 @@ export function createApp(options: AppOptions) {
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     registerRegistrationSettings(app, db, admin, now);
+    registerMusicAccess(app, db, security, admin, now);
     registerAdminUsers(app, db, admin, now);
     registerAdminOperations(app, db, admin);
     registerAppearance(app, db, admin, now);

@@ -15,6 +15,8 @@ import { activityDisplayDate } from './activity-summary';
 import { categoryLabel } from './music-category';
 import { loginLink } from './auth';
 import './search.css';
+import { musicAccessQuery } from './music-access';
+import { onboardingPath } from './onboarding-path';
 
 const labels = { all: uiText('全部'), activities: uiText('活動'), music: uiText('音樂詞條'), people: uiText('同好') } as const;
 function searchPath(q: string, group: keyof typeof labels = 'all', page = 1) {
@@ -31,6 +33,7 @@ function SearchContent() {
   const location = useLocation();
   const [params, setParams] = useSearchParams(), parsed = SearchQuery.safeParse(searchParameters(params));
   const session = useSession(), viewer = session.data;
+  const access = useQuery(musicAccessQuery(viewer));
   const [draft, setDraft] = useState(params.get('q') ?? '');
   // The keyed route child restores the submitted URL value on browser Back.
   const query = parsed.success ? parsed.data : null;
@@ -55,7 +58,7 @@ function SearchContent() {
             <header className="search-group-header"><Heading level={2}>活動 <span className="search-result-count">{result.data.activities.total}</span></Heading>
               {query.group === 'all' && result.data.activities.hasMore && <Link className="search-more" state={location.state} to={searchPath(query.q, 'activities')}>查看所有活動結果<ChevronRight size={14} aria-hidden="true"/></Link>}
             </header>
-            {result.data.activities.items.length ? <ul>{result.data.activities.items.map(item => <li key={item.id}>
+            {access.data?.enabled && !access.data.ready ? <div className="search-access"><p className="search-empty" role="status">保存成分後可搜尋與查看活動。</p><ActionLink variant="secondary" to={viewer?.authenticated ? onboardingPath(back) : loginLink(onboardingPath(back))}>填寫成分</ActionLink></div> : result.data.activities.items.length ? <ul>{result.data.activities.items.map(item => <li key={item.id}>
               <Link className="global-result" aria-label={item.title} to={target('/activities/' + encodeURIComponent(item.id) + (item.phase === 'draft' ? '/edit' : ''))}>
                 <span className="search-result-icon" aria-hidden="true"><CalendarDays size={18}/></span>
                 <span className="search-result-copy"><strong>{item.title}</strong><span className="search-result-meta"><span>{activityDisplayDate(item.startsAt, item.timezone)}</span>{item.location && <span>{item.location}</span>}</span></span>

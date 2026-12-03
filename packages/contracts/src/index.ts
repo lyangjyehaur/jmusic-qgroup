@@ -83,6 +83,7 @@ export const RegisterName = z.object({
   confirm: z.literal(true), acceptPrivacy: z.literal(true), privacyVersion: z.literal(PRIVACY_VERSION), returnTo: z.string().max(4096).default('/'),
 }).strict();
 export const RegistrationSettings = z.object({ enabled: z.boolean(), revision: z.number().int().min(0), adminCsrf: z.string() });
+export const MusicAccess = z.object({ enabled: z.boolean(), revision: z.number().int().min(0), ready: z.boolean() }).strict();
 export const UpdateRegistrationSettings = z.object({ enabled: z.boolean(), revision: z.number().int().min(0), confirm: z.literal(true) }).strict();
 export const QQStatus = z.discriminatedUnion('status', [
   z.object({ status: z.enum(['expired', 'pending', 'exchanging', 'failed', 'used']), returnTo: z.string().default('/') }),

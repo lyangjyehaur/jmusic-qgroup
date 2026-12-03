@@ -876,6 +876,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "备注或人工 QQ 已被修改，请核对目前版本",
     "備註或人工 QQ 已被修改，請核對目前版本"
   ],
+  "[\"MUSIC_ACCESS_REQUIRED\",\"請先填寫並保存至少一個成分詞條，再查看活動或報名。\"]": [
+    "请先填写并保存至少一个成分词条，再查看活动或报名。",
+    "請先填寫並保存至少一個成分詞條，再查看活動或報名。"
+  ],
   "[\"MUSIC_CLAIM_PENDING\",\"正在找回成分；請先完成或取消找回，再建立新成分\"]": [
     "正在找回成分；请先完成或取消找回，再建立新成分",
     "正在找回成分；請先完成或取消找回，再建立新成分"
@@ -1547,6 +1551,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
   "[\"SESSION_EXPIRED\",\"工作階段已失效，請重新整理\"]": [
     "工作阶段已失效，请重新整理",
     "工作階段已失效，請重新整理"
+  ],
+  "[\"SETTINGS_CHANGED\",\"成分門檻已被修改，請重新讀取後確認。\"]": [
+    "成分门槛已被修改，请重新读取后确认。",
+    "成分門檻已被修改，請重新讀取後確認。"
   ],
   "[\"SETTINGS_CHANGED\",\"註冊設定已被修改，請重新讀取後確認\"]": [
     "注册设定已被修改，请重新读取后确认",

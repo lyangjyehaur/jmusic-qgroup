@@ -1,4 +1,5 @@
 import { onboardingQuery } from './onboarding-reminder';
+import { musicAccessQuery } from './music-access';
 import { refreshProfileName } from './profile-name-cache';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, Plus } from 'lucide-react';
@@ -45,6 +46,7 @@ export function WelcomePage() {
 }
 function Loader({ viewer }: { viewer: Member }) {
   const state = useQuery(onboardingQuery(viewer));
+  const access = useQuery(musicAccessQuery(viewer));
   const editorDraft = useQuery({ queryKey: ['private', viewer.scope, 'onboarding-editor-draft', viewer.musicEpoch], queryFn: async () => {
     const row = await openDraft('qgroup:rebuild:music:v1:' + viewer.scope, viewer.scope);
     if (!row.raw) return false;
@@ -54,11 +56,11 @@ function Loader({ viewer }: { viewer: Member }) {
     } catch { return true; }
   }, enabled: !!state.data });
   const catalog = useQuery({ queryKey: ['music-catalog'], queryFn: () => createWebHttpClient().requestContract('GET /api/v2/music/catalog', {}) });
-  if (state.isPending || catalog.isPending) return <Notice>正在讀取成分引導…</Notice>;
-  if (state.error || catalog.error) return <Failure error={state.error ?? catalog.error!} retry={() => { void state.refetch(); void catalog.refetch(); }}/>;
-  return <>{editorDraft.data && <Notice>一般編輯頁仍有成分原稿或待確認操作。<Link to="/me/music">回編輯頁核對</Link></Notice>}<Wizard viewer={viewer} initial={state.data} entries={catalog.data.entries}/></>;
+  if (state.isPending || catalog.isPending || access.isPending) return <Notice>正在讀取成分引導…</Notice>;
+  if (state.error || catalog.error || access.error) return <Failure error={state.error ?? catalog.error ?? access.error!} retry={() => { void state.refetch(); void catalog.refetch(); void access.refetch(); }}/>;
+  return <>{editorDraft.data && <Notice>一般編輯頁仍有成分原稿或待確認操作。<Link to="/me/music">回編輯頁核對</Link></Notice>}<Wizard viewer={viewer} initial={state.data} entries={catalog.data.entries} required={access.data.enabled}/></>;
 }
-function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; entries: z.infer<typeof MusicCatalog>['entries'] }) {
+function Wizard({ viewer, initial, entries, required }: { viewer: Member; initial: State; entries: z.infer<typeof MusicCatalog>['entries']; required: boolean }) {
   const [params] = useSearchParams(), navigate = useNavigate(), client = useQueryClient();
   const requestedReturn = params.get('returnTo'), [saved, setSaved] = useState(initial), [message, setMessage] = useState('');
   const [step, setStepState] = useState<State['step']>(initial.step), [search, setSearch] = useState(''), [creating, setCreating] = useState(false), [newName, setNewName] = useState(''), [newCategory, setNewCategory] = useState('其他');
@@ -177,6 +179,7 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
     return run({ kind: 'onboarding', input: OnboardingCommand.parse({ ...input, revision: currentState.current.revision, musicEpoch: viewer.musicEpoch }) });
   }
   async function progress(nextStep: State['step']) {
+    if (required && nextStep === 'complete' && !draft.selections.length) { setMessage(uiText('請至少選擇一個領域或細分詞條，再保存成分。')); return; }
     if (record.locked || serverChanged) return;
     let value = current.current;
     const baseline = draftFor(currentState.current, viewer.nickname, returnTo);
@@ -206,6 +209,7 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
     leaving.current = true; navigate(returnTo, { replace: true });
   }
   async function finish() {
+    if (required && !saved.profile?.selections.length) { setMessage(uiText('請先保存至少一個成分詞條，再返回原頁面。')); return; }
     if (!await command({ command: 'finish' })) return;
     await leaveToOriginal();
   }
@@ -221,6 +225,7 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
     </div>;
   }
   return <div className="kimi page onboarding-page"><PageHeader title="成分設定"/>
+    {required && <Notice>保存至少一個領域或細分詞條後，即可返回原頁面查看與報名。QQ、性別及番劇記錄均為選填。</Notice>}
     <nav aria-label="成分設定進度"><ol className="onboarding-steps">{steps.slice(0, 4).map((value, index) => <li key={value} aria-current={step === value ? 'step' : undefined} className={index < currentIndex ? 'done' : ''}><span>{index + 1}</span>{stepNames[value]}</li>)}</ol></nav>
     <section className="onboarding-panel" aria-labelledby="onboarding-title"><h2 id="onboarding-title" tabIndex={-1} ref={heading}>{stepNames[step]}</h2>
       {step === 'identity' && <><p>{saved.profile ? '目前已關聯成分：' + (saved.fields?.name ?? viewer.nickname) + '。' : '以前填過成分，可以先找回並關聯原資料。'}</p><div className="onboarding-actions"><Link className="button button-primary" to={'/me/music/recover?' + new URLSearchParams({ from: onboardingPath(returnTo) })} onClick={async event => { event.preventDefault(); if (await record.canLeave()) { leaving.current = true; void navigate('/me/music/recover?' + new URLSearchParams({ from: onboardingPath(returnTo) })); } }}>找回舊成分</Link><Button variant="secondary" disabled={locked} onClick={() => void command({ command: 'progress', step: 'basics' })}>{saved.profile ? '沿用目前成分' : '首次填寫成分'}</Button></div><Link to="/contact">忘記口令或關聯有誤，聯絡管理員</Link></>}
@@ -235,7 +240,7 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
         <div className="onboarding-actions"><Button variant="secondary" type="button" disabled={locked} onClick={() => setStep('identity')}>上一步</Button><Button type="submit" disabled={locked}>保存並選擇領域</Button></div>
       </form>}
       {(step === 'main' || step === 'sub') && <>
-        <p className="field-hint">{step === 'main' ? `已選 ${mainCount}／5 個領域` : `已選 ${subCount}／15 個細分`}，合計 {selected.size}／20 項。可少選或略過。</p>
+        <p className="field-hint">{step === 'main' ? `已選 ${mainCount}／5 個領域` : `已選 ${subCount}／15 個細分`}，合計 {selected.size}／20 項。{required ? '領域與細分合計至少選一項。' : '可少選或略過。'}</p>
         <SearchInput label={step === 'main' ? '搜尋領域' : '搜尋細分'} value={search} onChange={setSearch} placeholder="搜尋原名、譯名或別名" disabled={locked}/>
         {chosen.length > 0 && <section className="onboarding-selected" aria-label={step === 'main' ? '已選領域' : '已選細分'}><h3>{step === 'main' ? '已選領域' : '已選細分'}<span>{chosen.length}</span></h3><div className="onboarding-selected-choices">{chosen.map(choice)}</div></section>}
         <div className="onboarding-choices">{choices.slice(0, visibleChoices).map(choice)}</div>
@@ -250,10 +255,10 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
           <p className="field-hint">{mine.data ? `已自建 ${mine.data.createdCounts[kind]}／${mine.data.limits[kind]} 項；新詞條會加入共用詞庫及你的選擇。` : '正在核對自建額度…'}</p>
           <div className="onboarding-actions"><Button type="button" variant="secondary" disabled={record.busy} onClick={() => { setCreating(false); edit({ entryDraft: null }); }}>取消新增</Button><Button type="submit" disabled={locked || !newName.trim() || !mine.data || mine.data.createdCounts[kind] >= mine.data.limits[kind]}>新增並選取</Button></div>
         </form>}
-        <div className="onboarding-actions onboarding-bottom"><Button variant="secondary" disabled={locked} onClick={() => { setSearch(''); setCreating(false); setStep(step === 'main' ? 'basics' : 'main'); }}>上一步</Button><Button disabled={locked} onClick={() => { setSearch(''); void progress(step === 'main' ? 'sub' : 'complete'); }}>{step === 'main' ? mainCount ? '保存並選擇細分' : '略過領域，選擇細分' : subCount ? '保存基礎成分' : '略過細分，完成基礎設定'}</Button></div>
+        <div className="onboarding-actions onboarding-bottom"><Button variant="secondary" disabled={locked} onClick={() => { setSearch(''); setCreating(false); setStep(step === 'main' ? 'basics' : 'main'); }}>上一步</Button><Button disabled={locked} onClick={() => { setSearch(''); void progress(step === 'main' ? 'sub' : 'complete'); }}>{step === 'main' ? mainCount ? '保存並選擇細分' : '略過領域，選擇細分' : subCount ? '保存基礎成分' : required && !selected.size ? '選擇詞條後完成' : '略過細分，完成基礎設定'}</Button></div>
         {record.dirty && <Button variant="text" disabled={locked} onClick={() => edit({ selections: saved.profile?.selections ?? [] })}>還原已保存的選擇</Button>}
       </>}
-      {step === 'complete' && <><p>{saved.profile?.selections.length ? `已保存 ${saved.profile.selections.length} 項成分。` : '目前未選擇詞條，可以稍後再填。'}</p><div className="onboarding-actions"><Button variant="secondary" disabled={locked} onClick={() => setStep(saved.basicsDone ? 'main' : saved.profile ? 'basics' : 'identity')}>繼續編輯成分</Button><Button variant="secondary" disabled={locked} onClick={() => void command({ command: 'progress', step: 'anime' })}>繼續填番劇（選填）</Button><Button disabled={locked} onClick={() => void finish()}>完成並返回</Button></div></>}
+      {step === 'complete' && <><p>{saved.profile?.selections.length ? `已保存 ${saved.profile.selections.length} 項成分。` : required ? '尚未保存成分，請繼續編輯並至少選擇一個詞條。' : '目前未選擇詞條，可以稍後再填。'}</p><div className="onboarding-actions"><Button variant="secondary" disabled={locked} onClick={() => setStep(saved.basicsDone ? 'main' : saved.profile ? 'basics' : 'identity')}>繼續編輯成分</Button><Button variant="secondary" disabled={locked || required && !saved.profile?.selections.length} onClick={() => void command({ command: 'progress', step: 'anime' })}>繼續填番劇（選填）</Button><Button disabled={locked || required && !saved.profile?.selections.length} onClick={() => void finish()}>完成並返回</Button></div></>}
       {step === 'anime' && <>
         <p className="field-hint">先標記想看、正在看或看過的作品；進度與會唱歌曲可稍後補充。</p>
         <SearchInput label="搜尋番劇" value={animeSearch} onChange={setAnimeSearch} placeholder="搜尋番劇名稱或別名" disabled={locked}/>
@@ -264,14 +269,14 @@ function Wizard({ viewer, initial, entries }: { viewer: Member; initial: State; 
             return <div key={entry.id} className="onboarding-anime-row"><Link to={'/anime/' + entry.id}>{entry.title}</Link><Select aria-label={entry.title + '觀看狀態'} disabled={locked} value={preference.status} onChange={event => void run({ kind: 'anime', input: SaveMyAnime.parse({ ...preference, command: 'watch', status: event.target.value }) })}><option value="unknown">未標記</option><option value="planned">想看</option><option value="watching">正在看</option><option value="completed">看過</option><option value="paused">擱置</option><option value="dropped">棄番</option></Select><Select aria-label={entry.title + '喜歡程度'} disabled={locked} value={preference.liking} onChange={event => void run({ kind: 'anime', input: { ...preference, command: 'watch', liking: Number(event.target.value) } })}><option value="0">未評價</option><option value="1">普通</option><option value="2">喜歡</option><option value="3">很喜歡</option></Select></div>;
           })}</div>{!animeCatalog.data.entries.length && <p>番劇庫尚無作品，可以搜尋公開資料或手動新增。</p>}
         </>}
-        <div className="onboarding-actions"><Link className="button button-secondary" to="/anime/new">找不到作品，新增番劇</Link><Link to="/me/anime">補充觀看進度與會唱歌曲</Link><Button disabled={locked} onClick={() => void finish()}>完成並返回</Button></div>
+        <div className="onboarding-actions"><Link className="button button-secondary" to="/anime/new">找不到作品，新增番劇</Link><Link to="/me/anime">補充觀看進度與會唱歌曲</Link><Button disabled={locked || required && !saved.profile?.selections.length} onClick={() => void finish()}>完成並返回</Button></div>
       </>}
       {serverChanged && <><Notice>資料已在其他頁面或裝置更新，請先核對。</Notice><Button variant="secondary" disabled={record.busy || !!draft.pending} onClick={() => void rebase()}>核對最新資料，保留輸入</Button></>}
       {draft.pending && <Button loading={record.busy} disabled={record.unavailable} onClick={() => void run(draft.pending!)}>確認原操作結果</Button>}
       {message && <p role="status" aria-live="polite">{message}</p>}
       <DraftFeedback form={record} navigation={false}/><DraftLeaveConfirmation form={record}/>
     </section>
-    {step !== 'complete' && step !== 'anime' && <div className="onboarding-exit"><Button variant="text" disabled={locked} onClick={async () => { if (await command({ command: 'reminder', reminder: 'snoozed' })) await leaveToOriginal(); }}>稍後填寫，返回原頁面</Button><Button variant="text" disabled={locked} onClick={() => void finish()}>略過設定</Button></div>}
+    {!required && step !== 'complete' && step !== 'anime' && <div className="onboarding-exit"><Button variant="text" disabled={locked} onClick={async () => { if (await command({ command: 'reminder', reminder: 'snoozed' })) await leaveToOriginal(); }}>稍後填寫，返回原頁面</Button><Button variant="text" disabled={locked} onClick={() => void finish()}>略過設定</Button></div>}
   </div>;
 }
 

@@ -9,6 +9,7 @@ import { blankProfile } from './music-catalog';
 import { profileFields, saveMusicFields } from './music-fields';
 import { musicContact, saveMusicContact } from './music-contact';
 import { hash, type Security } from './security';
+import { requireSavedMusic } from './music-access';
 
 type State = z.infer<typeof Onboarding>;
 const Stored = Onboarding.omit({ revision: true, profile: true, fields: true, contact: true }).extend({ version: z.literal(1), profileId: z.string().nullable() }).strict();
@@ -58,10 +59,12 @@ export function registerOnboarding(app: FastifyInstance, db: DB, security: Secur
       saveMusicContact(db, member.id, { profileId, musicEpoch: input.musicEpoch, revision: input.contactRevision, contactQQ: input.contactQQ }, now);
       next.basicsDone = true; next.status = 'in_progress'; next.step = 'main';
     } else if (input.command === 'progress') {
+      if (input.step === 'complete' || input.step === 'anime') requireSavedMusic(db, member.id);
       next.step = input.step;
       if (input.step === 'complete' || input.step === 'anime') next.status = before.profile?.selections.length ? 'completed' : 'skipped';
       else next.status = 'in_progress';
     } else if (input.command === 'finish') {
+      requireSavedMusic(db, member.id);
       next.status = before.profile?.selections.length ? 'completed' : 'skipped'; next.step = 'complete';
     } else {
       next.reminder = input.reminder;

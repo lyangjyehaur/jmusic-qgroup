@@ -37,7 +37,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "43a684c081d03e50e3bd97d970da7e5da494af5b81173587d2e2043f15a4fd91",
+    "apps/api/src/app.ts": "ee8ae6b55af58b2ab295ccb77bb6858ca442abf01469a7f5d3afcc10ebb0633b",
     "apps/api/src/appearance.ts": "71bac84125105e9c281b631212cb267cbac8c4950ae2804dd5f70d68ebddfa8c",
     "apps/api/src/auth.ts": "c9f5924e4d4a237b5466b184887bb17be571494bf3044e83f22a778547afb84a",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -89,7 +89,7 @@
     "apps/api/src/registration-settings.ts": "9859567ac170a0bff569bd3fb9d015efc30ed4f1b877d2ef3ed6cf3e3ec94e1f",
     "apps/api/src/repositories.ts": "563d9bfe38e1adfae6545b8e9cdad50981c4ae46d6dbdf3fa0697ee3de9c22a5",
     "apps/api/src/room-plan-command.ts": "70f540303955a965f9be4227064012954a77768372d42d19bdeb7eb66e281210",
-    "apps/api/src/search.ts": "f69833ffc7ee15bb8380e399acd790e0e760ecff75d835133b5b2d0fb9cb2b29",
+    "apps/api/src/search.ts": "855ba0bbee2f73f6fa76b639fc1ec76b056fa5ab321843b70023ae1518a52770",
     "apps/api/src/security.ts": "c932d7b550e85a0cd10e6a43f7f15b30d37786ca9fb5a4e618688cd25dd3e088",
     "apps/api/src/settlement-calculation.ts": "48dee4867e0fd53875bd6b60033b95dfbee8bbc801fd858443add540ccf19afe",
     "apps/api/src/settlement-command.ts": "b58a88734b4c1fa4a1726f56d5c775372045f5a516ba6aab926d35961c4d9613",
@@ -108,7 +108,7 @@
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
     "packages/contracts/src/http-paths.ts": "6d6d3c397889eb6a8a7f347b0055a6195432819686d97e7c6922b389f46cb9f1",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
-    "packages/contracts/src/index.ts": "57db58dade5720a7779d960d3ca879c837635b73a4ccbbf783d62ed1d1284ca0",
+    "packages/contracts/src/index.ts": "c32106a47f0fdde96ecfcc1cf72e7263805cd8d574274f27a066b9032929586a",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
@@ -136,10 +136,11 @@
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
-    "apps/api/src/onboarding.ts": "5e48b3ffb4d08c282804e6e324560b5249617b21e3460b690ef9005543b78f33",
+    "apps/api/src/onboarding.ts": "d4119ffeba5bd51bd57a249abfb2636eb7ffadcb83b76cb5ee59ff30c7442e51",
     "apps/api/src/account-nickname.ts": "b0cfebdd3b250d801c65a7d231066f5e2628fd4d8e772bac249f73865eddb1ba",
     "apps/api/src/personal-songs.ts": "c583f7abdf46771f48892314d41b1254a94617267367473d41383bc26d7c917e",
-    "apps/api/src/playlist-parser.ts": "135187108c0f6b49e2fd333ad6abba7547f696805a03e0aa129f966f1c0651be"
+    "apps/api/src/playlist-parser.ts": "135187108c0f6b49e2fd333ad6abba7547f696805a03e0aa129f966f1c0651be",
+    "apps/api/src/music-access.ts": "f541ebee1c6eb8881fafad645e0a44888b214e2abeaa88b2692813e7efc30e9f"
   },
   "operations": [
     {
@@ -169,7 +170,8 @@
         "Without x-account-scope return only public events and no private mine/registration counts.",
         "With scope validate the current device; scope mismatches fail before returning personalized counts.",
         "Filters apply to the authorized collection before pagination; summary and per-event registration disclose only the current member.",
-        "Historical activities below the configured confirmed-roster minimum have an unformed browse classification; cancelled activities retain cancellation state, and archived filtering remains available. The classification does not write lifecycle, finance or bot records."
+        "Historical activities below the configured confirmed-roster minimum have an unformed browse classification; cancelled activities retain cancellation state, and archived filtering remains available. The classification does not write lifecycle, finance or bot records.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "packages/contracts/package.json",
@@ -183,7 +185,8 @@
         "apps/api/src/repositories.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/finance-context.ts",
-        "packages/contracts/src/http-queries.ts"
+        "packages/contracts/src/http-queries.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -194,7 +197,8 @@
       "conditions": [
         "Without x-account-scope use the anonymous public view, even when a session cookie exists.",
         "With scope validate the current device; visitors retain the anonymous view.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -204,7 +208,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -213,7 +218,8 @@
       "file": "apps/api/src/activity-access.ts",
       "mode": "public",
       "conditions": [
-        "The token must identify a currently valid invitation; preview does not grant access or consume it."
+        "The token must identify a currently valid invitation; preview does not grant access or consume it.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -223,7 +229,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -232,7 +239,8 @@
       "file": "apps/api/src/activity-management.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -243,7 +251,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -252,7 +261,8 @@
       "file": "apps/api/src/activity-attendance.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Attendance management scope is required; onsite additions also require roster management scope."
+        "Attendance management scope is required; onsite additions also require roster management scope.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -262,7 +272,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -271,7 +282,8 @@
       "file": "apps/api/src/activity-roster.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity access is required; matching a name, contact QQ or manager identity does not grant music ownership."
+        "Activity access is required; matching a name, contact QQ or manager identity does not grant music ownership.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -281,7 +293,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -291,7 +304,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Activity delivery access requires owner scope or settlement scope limited to settlement_updated; poll delivery access requires the poll owner.",
-        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery."
+        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -302,7 +316,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -312,7 +327,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Activity delivery access requires owner scope or settlement scope limited to settlement_updated; poll delivery access requires the poll owner.",
-        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery."
+        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -323,7 +339,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -332,7 +349,8 @@
       "file": "apps/api/src/activity-claims.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -342,7 +360,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -352,7 +371,8 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
-        "A supplied nonempty scope is validated; visitors retain the anonymous projection."
+        "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -363,7 +383,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -373,7 +394,8 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
-        "A supplied nonempty scope is validated; visitors retain the anonymous projection."
+        "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -385,7 +407,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -393,7 +416,9 @@
       "id": "GET /api/v2/activities/:id/copy-source",
       "file": "apps/api/src/activity-access.ts",
       "mode": "scoped-member",
-      "conditions": [],
+      "conditions": [
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
+      ],
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
@@ -402,7 +427,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -411,7 +437,8 @@
       "file": "apps/api/src/activity-delegation.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -421,7 +448,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -432,7 +460,8 @@
       "conditions": [
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
-        "A recipient-bound invitation requires the intended member; anonymous and other members are rejected for that invitation."
+        "A recipient-bound invitation requires the intended member; anonymous and other members are rejected for that invitation.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -443,7 +472,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -452,7 +482,8 @@
       "file": "apps/api/src/activity-drafts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -465,7 +496,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -476,7 +508,8 @@
       "conditions": [
         "A valid member or visitor session, or a nonempty account scope header, requires current device scope validation.",
         "Only requests without a valid session and without a nonempty scope use the anonymous projection.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -486,7 +519,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -496,7 +530,8 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
-        "A supplied nonempty scope is validated; visitors retain the anonymous projection."
+        "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -507,7 +542,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -516,7 +552,8 @@
       "file": "apps/api/src/activity-invitations.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -526,7 +563,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -535,7 +573,8 @@
       "file": "apps/api/src/activity-invitations.ts",
       "mode": "public",
       "conditions": [
-        "The token must identify a currently valid invitation; preview does not grant access or consume it."
+        "The token must identify a currently valid invitation; preview does not grant access or consume it.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -545,7 +584,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -554,7 +594,8 @@
       "file": "apps/api/src/activity-lifecycle.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -564,7 +605,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -575,7 +617,8 @@
       "conditions": [
         "A valid member or visitor session, or a nonempty account scope header, requires current device scope validation.",
         "Only requests without a valid session and without a nonempty scope use the anonymous projection.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -585,7 +628,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -594,7 +638,8 @@
       "file": "apps/api/src/activity-registration.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -604,7 +649,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -613,7 +659,8 @@
       "file": "apps/api/src/settlements.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks."
+        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -625,7 +672,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -636,7 +684,8 @@
       "conditions": [
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
-        "Current room reads validate only the preserved room and frozen-name projection of original/native bills; editor financial validation remains unchanged. Actual rooms, including explicit empty arrays, take precedence over the plan."
+        "Current room reads validate only the preserved room and frozen-name projection of original/native bills; editor financial validation remains unchanged. Actual rooms, including explicit empty arrays, take precedence over the plan.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -649,7 +698,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -660,7 +710,8 @@
       "conditions": [
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
-        "Current room reads validate only the preserved room and frozen-name projection of original/native bills; editor financial validation remains unchanged. Actual rooms, including explicit empty arrays, take precedence over the plan."
+        "Current room reads validate only the preserved room and frozen-name projection of original/native bills; editor financial validation remains unchanged. Actual rooms, including explicit empty arrays, take precedence over the plan.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -673,7 +724,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -684,7 +736,8 @@
       "conditions": [
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
-        "Current room reads validate only the preserved room and frozen-name projection of original/native bills; editor financial validation remains unchanged. Actual rooms, including explicit empty arrays, take precedence over the plan."
+        "Current room reads validate only the preserved room and frozen-name projection of original/native bills; editor financial validation remains unchanged. Actual rooms, including explicit empty arrays, take precedence over the plan.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -697,7 +750,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -708,7 +762,8 @@
       "conditions": [
         "Without x-account-scope use the anonymous public view, even when a session cookie exists.",
         "With scope validate the current device; visitors retain the anonymous view.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -718,7 +773,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -729,7 +785,8 @@
       "conditions": [
         "A valid member or visitor session, or a nonempty account scope header, requires current device scope validation.",
         "Only requests without a valid session and without a nonempty scope use the anonymous projection.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -741,7 +798,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -752,7 +810,8 @@
       "conditions": [
         "A valid member or visitor session, or a nonempty account scope header, requires current device scope validation.",
         "Only requests without a valid session and without a nonempty scope use the anonymous projection.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -762,7 +821,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -771,7 +831,8 @@
       "file": "apps/api/src/settlements.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks."
+        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -783,7 +844,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -794,7 +856,8 @@
       "conditions": [
         "A valid member or visitor session, or a nonempty account scope header, requires current device scope validation.",
         "Only requests without a valid session and without a nonempty scope use the anonymous projection.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -806,7 +869,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -817,7 +881,8 @@
       "conditions": [
         "A valid member or visitor session, or a nonempty account scope header, requires current device scope validation.",
         "Only requests without a valid session and without a nonempty scope use the anonymous projection.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -829,7 +894,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -840,7 +906,8 @@
       "conditions": [
         "A valid member or visitor session, or a nonempty account scope header, requires current device scope validation.",
         "Only requests without a valid session and without a nonempty scope use the anonymous projection.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -850,7 +917,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -861,7 +929,8 @@
       "conditions": [
         "A valid member or visitor session, or a nonempty account scope header, requires current device scope validation.",
         "Only requests without a valid session and without a nonempty scope use the anonymous projection.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -871,7 +940,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -882,7 +952,8 @@
       "conditions": [
         "A valid member or visitor session, or a nonempty account scope header, requires current device scope validation.",
         "Only requests without a valid session and without a nonempty scope use the anonymous projection.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -892,7 +963,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -903,7 +975,8 @@
       "conditions": [
         "A valid member or visitor session, or a nonempty account scope header, requires current device scope validation.",
         "Only requests without a valid session and without a nonempty scope use the anonymous projection.",
-        "Activity visibility and access remain server domain checks."
+        "Activity visibility and access remain server domain checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -913,7 +986,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -923,7 +997,8 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
-        "A supplied nonempty scope is validated; visitors retain the anonymous projection."
+        "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -934,7 +1009,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -943,7 +1019,8 @@
       "file": "apps/api/src/activity-drafts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -956,7 +1033,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -965,7 +1043,8 @@
       "file": "apps/api/src/activity-lifecycle.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -975,7 +1054,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -984,7 +1064,8 @@
       "file": "apps/api/src/activity-management.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -995,7 +1076,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -1006,7 +1088,8 @@
       "conditions": [
         "Public results contain public activities only; personal results require confirmed user_id and current activity visibility access.",
         "Stored avatars require the configured QQ app and a current identity binding, and pass safeAvatar URL validation; guest and erased identities are never exposed.",
-        "Eligible activities require the full confirmed roster to meet the configured minimum; waiting, tentative and withdrawn registrations do not satisfy formation. This read does not change activity or bot state."
+        "Eligible activities require the full confirmed roster to meet the configured minimum; waiting, tentative and withdrawn registrations do not satisfy formation. This read does not change activity or bot state.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "additionalHeaders": [],
       "dependencies": [
@@ -1014,7 +1097,8 @@
         "packages/domain/src/index.ts",
         "packages/contracts/src/participation.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ]
     },
     {
@@ -1023,14 +1107,16 @@
       "mode": "public",
       "conditions": [
         "Public results contain public activities only; personal results require confirmed user_id and current activity visibility access.",
-        "Eligible activities require the full confirmed roster to meet the configured minimum; waiting, tentative and withdrawn registrations do not satisfy formation. This read does not change activity or bot state."
+        "Eligible activities require the full confirmed roster to meet the configured minimum; waiting, tentative and withdrawn registrations do not satisfy formation. This read does not change activity or bot state.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "additionalHeaders": [],
       "dependencies": [
         "apps/api/src/security.ts",
         "packages/domain/src/index.ts",
         "packages/contracts/src/participation.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/music-access.ts"
       ]
     },
     {
@@ -1038,7 +1124,8 @@
       "file": "apps/api/src/activity-registration.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -1048,7 +1135,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -1558,7 +1646,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Search and status filters apply after existing participation and activity access checks, before pagination; counts use the same scoped membership rule.",
-        "Historical activities below the configured confirmed-roster minimum have an unformed browse classification; cancelled activities retain cancellation state, and archived filtering remains available. The classification does not write lifecycle, finance or bot records."
+        "Historical activities below the configured confirmed-roster minimum have an unformed browse classification; cancelled activities retain cancellation state, and archived filtering remains available. The classification does not write lifecycle, finance or bot records.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -1571,7 +1660,8 @@
         "apps/api/src/repositories.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/finance-context.ts",
-        "packages/contracts/src/http-queries.ts"
+        "packages/contracts/src/http-queries.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -1760,14 +1850,16 @@
       "mode": "scoped-member",
       "conditions": [
         "Public results contain public activities only; personal results require confirmed user_id and current activity visibility access.",
-        "Eligible activities require the full confirmed roster to meet the configured minimum; waiting, tentative and withdrawn registrations do not satisfy formation. This read does not change activity or bot state."
+        "Eligible activities require the full confirmed roster to meet the configured minimum; waiting, tentative and withdrawn registrations do not satisfy formation. This read does not change activity or bot state.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "additionalHeaders": [],
       "dependencies": [
         "apps/api/src/security.ts",
         "packages/domain/src/index.ts",
         "packages/contracts/src/participation.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/music-access.ts"
       ]
     },
     {
@@ -1916,7 +2008,8 @@
         "Only active profile names, selections and term projections enter the worker; credentials, DB handles, contact QQ, gender and notes are excluded.",
         "Changes to ownership, membership, names, selections or terms invalidate the completed result; worker output does not confer access.",
         "Circles and rooms share two worker slots per API instance; saturation rejects before the full music projection, after scope and active-profile checks. A disconnected client cancels its worker.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -1932,7 +2025,8 @@
         "packages/database/src/music-source-order.ts",
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/account-nickname.ts"
+        "apps/api/src/account-nickname.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -1968,7 +2062,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Current music profile ownership and operation-specific access remain server checks; display names and contact QQ do not grant ownership.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -1985,7 +2080,8 @@
         "packages/domain/src/music-kana.ts",
         "apps/api/src/music-entry-locks.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -1995,7 +2091,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Current music profile ownership and operation-specific access remain server checks; display names and contact QQ do not grant ownership.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2007,7 +2104,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2017,7 +2115,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Current music profile ownership and operation-specific access remain server checks; display names and contact QQ do not grant ownership.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2029,7 +2128,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2039,7 +2139,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Current music profile ownership and operation-specific access remain server checks; display names and contact QQ do not grant ownership.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2051,7 +2152,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2083,7 +2185,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Current music profile ownership and operation-specific access remain server checks; display names and contact QQ do not grant ownership.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2095,7 +2198,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2105,7 +2209,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Current music profile ownership and operation-specific access remain server checks; display names and contact QQ do not grant ownership.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2117,7 +2222,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2127,7 +2233,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Current music profile ownership and operation-specific access remain server checks; display names and contact QQ do not grant ownership.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2139,7 +2246,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2161,14 +2269,16 @@
       "mode": "scoped-member",
       "conditions": [
         "Current music profile ownership and operation-specific access remain server checks; display names and contact QQ do not grant ownership.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "packages/database/src/music-source-order.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2190,13 +2300,15 @@
         "apps/api/src/music-entry-names.ts",
         "packages/domain/src/music-labels.ts",
         "packages/domain/src/music-kana.ts",
-        "apps/api/src/account-nickname.ts"
+        "apps/api/src/account-nickname.ts",
+        "apps/api/src/music-access.ts"
       ],
       "conditions": [
         "Current device scope is required for every result group.",
         "Activity results and totals use current detail visibility; administration does not replace an invitation or draft duty.",
         "Music names and aliases remain public; original name/pinyin/kana search normalization is preserved.",
-        "Member names are searched only after current saved-music qualification. Contacts, identity values, private notes and gender are excluded from matching and projections."
+        "Member names are searched only after current saved-music qualification. Contacts, identity values, private notes and gender are excluded from matching and projections.",
+        "Required mode omits activities and people for unqualified viewers; catalog search remains available for filling."
       ],
       "additionalHeaders": []
     },
@@ -2218,7 +2330,8 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "scoped-device",
       "conditions": [
-        "A visitor device is permitted; an absent or stale scope is rejected."
+        "A visitor device is permitted; an absent or stale scope is rejected.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -2232,7 +2345,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2241,7 +2355,8 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "scoped-device",
       "conditions": [
-        "A visitor device is permitted; an absent or stale scope is rejected."
+        "A visitor device is permitted; an absent or stale scope is rejected.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -2255,7 +2370,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2265,7 +2381,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Activity delivery access requires owner scope or settlement scope limited to settlement_updated; poll delivery access requires the poll owner.",
-        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery."
+        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2276,7 +2393,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2286,7 +2404,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Activity delivery access requires owner scope or settlement scope limited to settlement_updated; poll delivery access requires the poll owner.",
-        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery."
+        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2297,7 +2416,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2306,7 +2426,8 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Current poll owner is required before receipt replay; uncommitted operations additionally validate arrangement/vote revisions and domain constraints."
+        "Current poll owner is required before receipt replay; uncommitted operations additionally validate arrangement/vote revisions and domain constraints.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -2321,7 +2442,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2344,7 +2466,9 @@
       "id": "POST /api/v2/activities/:id/access/:token/accept",
       "file": "apps/api/src/activity-access.ts",
       "mode": "member-write",
-      "conditions": [],
+      "conditions": [
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
+      ],
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
@@ -2353,7 +2477,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2362,7 +2487,8 @@
       "file": "apps/api/src/activity-attendance.ts",
       "mode": "member-write",
       "conditions": [
-        "Attendance management scope is required; onsite additions also require roster management scope."
+        "Attendance management scope is required; onsite additions also require roster management scope.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2372,7 +2498,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2381,7 +2508,8 @@
       "file": "apps/api/src/activity-management.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2392,7 +2520,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2401,7 +2530,8 @@
       "file": "apps/api/src/activity-registration.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2411,7 +2541,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2421,7 +2552,8 @@
       "mode": "member-write",
       "conditions": [
         "Activity delivery access requires owner scope or settlement scope limited to settlement_updated; poll delivery access requires the poll owner.",
-        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery."
+        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2432,7 +2564,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2441,7 +2574,8 @@
       "file": "apps/api/src/activity-claims.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2451,7 +2585,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2460,7 +2595,8 @@
       "file": "apps/api/src/activity-claims.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2470,7 +2606,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2479,7 +2616,8 @@
       "file": "apps/api/src/activity-claims.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2489,7 +2627,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2498,7 +2637,8 @@
       "file": "apps/api/src/activity-delegation.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2508,7 +2648,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2517,7 +2658,8 @@
       "file": "apps/api/src/activity-delegation.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2527,7 +2669,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2536,7 +2679,8 @@
       "file": "apps/api/src/activity-delegation.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2546,7 +2690,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2555,7 +2700,8 @@
       "file": "apps/api/src/activity-delegation.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2565,7 +2711,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2574,7 +2721,8 @@
       "file": "apps/api/src/activity-drafts.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -2587,7 +2735,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2596,7 +2745,8 @@
       "file": "apps/api/src/activity-drafts.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -2609,7 +2759,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2618,7 +2769,8 @@
       "file": "apps/api/src/finance.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks."
+        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2628,7 +2780,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2637,7 +2790,8 @@
       "file": "apps/api/src/finance.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks."
+        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2647,7 +2801,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2656,7 +2811,8 @@
       "file": "apps/api/src/finance.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks."
+        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2666,7 +2822,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2675,7 +2832,8 @@
       "file": "apps/api/src/activity-invitations.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2685,7 +2843,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2694,7 +2853,8 @@
       "file": "apps/api/src/activity-invitations.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2704,7 +2864,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2713,7 +2874,8 @@
       "file": "apps/api/src/activity-lifecycle.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2723,7 +2885,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2732,7 +2895,8 @@
       "file": "apps/api/src/activity-attendance.ts",
       "mode": "member-write",
       "conditions": [
-        "Attendance management scope is required; onsite additions also require roster management scope."
+        "Attendance management scope is required; onsite additions also require roster management scope.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2742,7 +2906,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2751,7 +2916,8 @@
       "file": "apps/api/src/activity-registration.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2761,7 +2927,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2770,7 +2937,8 @@
       "file": "apps/api/src/activity-registration.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2780,7 +2948,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2789,7 +2958,8 @@
       "file": "apps/api/src/settlements.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks."
+        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2802,7 +2972,8 @@
         "apps/api/src/room-plan-command.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2811,7 +2982,8 @@
       "file": "apps/api/src/settlements.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks."
+        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2826,7 +2998,8 @@
         "packages/contracts/src/settlements.ts",
         "apps/api/src/settlement-calculation.ts",
         "apps/api/src/settlement-notice.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2835,7 +3008,8 @@
       "file": "apps/api/src/settlements.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks."
+        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2850,7 +3024,8 @@
         "apps/api/src/settlement-calculation.ts",
         "apps/api/src/settlement-command.ts",
         "apps/api/src/settlement-notice.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -2860,7 +3035,8 @@
       "mode": "member-write",
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
-        "Optional direct publication requires explicit confirmation and arrangement acceptance; creator is the owner and joins with accepted conditions in the same transaction."
+        "Optional direct publication requires explicit confirmation and arrangement acceptance; creator is the owner and joins with accepted conditions in the same transaction.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -2873,7 +3049,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3378,7 +3555,8 @@
       "file": "apps/api/src/legacy-activity-create.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member, account scope, origin and CSRF are required inside the transaction. Exact original signature and receipt are checked before current access and destination; deleted or inaccessible activities cannot be acknowledged. Canonical aliases block recreation; existing destinations do not invent original commitment. Retry revalidates original values, nickname, policy and review token, then saves activity, roster, conditions, audit and original keys atomically. Bot hook failure is optional and isolated."
+        "Current member, account scope, origin and CSRF are required inside the transaction. Exact original signature and receipt are checked before current access and destination; deleted or inaccessible activities cannot be acknowledged. Canonical aliases block recreation; existing destinations do not invent original commitment. Retry revalidates original values, nickname, policy and review token, then saves activity, roster, conditions, audit and original keys atomically. Bot hook failure is optional and isolated.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -3393,7 +3571,8 @@
         "packages/contracts/package.json",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/legacy-activity-create.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3402,7 +3581,8 @@
       "file": "apps/api/src/legacy-activity-create.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member, account scope, origin and CSRF are required inside the transaction. Exact original signature and receipt are checked before current access and destination; deleted or inaccessible activities cannot be acknowledged. Canonical aliases block recreation; existing destinations do not invent original commitment. Retry revalidates original values, nickname, policy and review token, then saves activity, roster, conditions, audit and original keys atomically. Bot hook failure is optional and isolated."
+        "Current member, account scope, origin and CSRF are required inside the transaction. Exact original signature and receipt are checked before current access and destination; deleted or inaccessible activities cannot be acknowledged. Canonical aliases block recreation; existing destinations do not invent original commitment. Retry revalidates original values, nickname, policy and review token, then saves activity, roster, conditions, audit and original keys atomically. Bot hook failure is optional and isolated.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -3417,7 +3597,8 @@
         "packages/contracts/package.json",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/legacy-activity-create.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3426,7 +3607,8 @@
       "file": "apps/api/src/legacy-activity-patch.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, origin and device CSRF are mandatory. Original method/path/key/body signature must match. Current event access and original action authority apply before receipt acknowledgement. New execution is fenced by reviewed event, roster, policy and retry payload; preparation is read-only."
+        "Current member scope, origin and device CSRF are mandatory. Original method/path/key/body signature must match. Current event access and original action authority apply before receipt acknowledgement. New execution is fenced by reviewed event, roster, policy and retry payload; preparation is read-only.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3440,7 +3622,8 @@
         "apps/api/src/bot-delivery-command.ts",
         "packages/contracts/src/legacy-activity-patch.ts",
         "packages/contracts/src/activity-arrangements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3449,7 +3632,8 @@
       "file": "apps/api/src/legacy-activity-patch.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, origin and device CSRF are mandatory. Original method/path/key/body signature must match. Current event access and original action authority apply before receipt acknowledgement. New execution is fenced by reviewed event, roster, policy and retry payload; preparation is read-only."
+        "Current member scope, origin and device CSRF are mandatory. Original method/path/key/body signature must match. Current event access and original action authority apply before receipt acknowledgement. New execution is fenced by reviewed event, roster, policy and retry payload; preparation is read-only.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3463,7 +3647,8 @@
         "apps/api/src/bot-delivery-command.ts",
         "packages/contracts/src/legacy-activity-patch.ts",
         "packages/contracts/src/activity-arrangements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3511,7 +3696,8 @@
       "file": "apps/api/src/legacy-invitations.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, origin and CSRF required. Current roster/owner authority or exact accepted-person/token proof precedes receipt acknowledgement. Private activity acceptance uses pending recipient token. Original method/path/key/body/revision/agreement/responsibility retained. Review fences event, people, roles, invitations, owner identity and bot policy."
+        "Current member scope, origin and CSRF required. Current roster/owner authority or exact accepted-person/token proof precedes receipt acknowledgement. Private activity acceptance uses pending recipient token. Original method/path/key/body/revision/agreement/responsibility retained. Review fences event, people, roles, invitations, owner identity and bot policy.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3524,7 +3710,8 @@
         "apps/api/src/activity-invitations.ts",
         "apps/api/src/activity-delegation.ts",
         "packages/contracts/src/legacy-invitations.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3533,7 +3720,8 @@
       "file": "apps/api/src/legacy-invitations.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, origin and CSRF required. Current roster/owner authority or exact accepted-person/token proof precedes receipt acknowledgement. Private activity acceptance uses pending recipient token. Original method/path/key/body/revision/agreement/responsibility retained. Review fences event, people, roles, invitations, owner identity and bot policy."
+        "Current member scope, origin and CSRF required. Current roster/owner authority or exact accepted-person/token proof precedes receipt acknowledgement. Private activity acceptance uses pending recipient token. Original method/path/key/body/revision/agreement/responsibility retained. Review fences event, people, roles, invitations, owner identity and bot policy.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3546,7 +3734,8 @@
         "apps/api/src/activity-invitations.ts",
         "apps/api/src/activity-delegation.ts",
         "packages/contracts/src/legacy-invitations.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3555,7 +3744,8 @@
       "file": "apps/api/src/legacy-participants.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, origin and CSRF required. Current claim management or attendance/roster scope precedes receipt acknowledgement; exact approved actor-scoped receipt may survive management transfer. Original request receipt requires token requester ownership, grants no access. New private claim requests require active token and current issuer authority. Original revision, identity/payment/person/onsite confirmations retained. Review fences event, people, claims, payment origins and bot policy."
+        "Current member scope, origin and CSRF required. Current claim management or attendance/roster scope precedes receipt acknowledgement; exact approved actor-scoped receipt may survive management transfer. Original request receipt requires token requester ownership, grants no access. New private claim requests require active token and current issuer authority. Original revision, identity/payment/person/onsite confirmations retained. Review fences event, people, claims, payment origins and bot policy.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3569,7 +3759,8 @@
         "apps/api/src/activity-claims.ts",
         "apps/api/src/activity-attendance.ts",
         "packages/contracts/src/legacy-participants.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3578,7 +3769,8 @@
       "file": "apps/api/src/legacy-participants.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, origin and CSRF required. Current claim management or attendance/roster scope precedes receipt acknowledgement; exact approved actor-scoped receipt may survive management transfer. Original request receipt requires token requester ownership, grants no access. New private claim requests require active token and current issuer authority. Original revision, identity/payment/person/onsite confirmations retained. Review fences event, people, claims, payment origins and bot policy."
+        "Current member scope, origin and CSRF required. Current claim management or attendance/roster scope precedes receipt acknowledgement; exact approved actor-scoped receipt may survive management transfer. Original request receipt requires token requester ownership, grants no access. New private claim requests require active token and current issuer authority. Original revision, identity/payment/person/onsite confirmations retained. Review fences event, people, claims, payment origins and bot policy.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3592,7 +3784,8 @@
         "apps/api/src/activity-claims.ts",
         "apps/api/src/activity-attendance.ts",
         "packages/contracts/src/legacy-participants.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3645,7 +3838,8 @@
       "file": "apps/api/src/legacy-registration.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, origin and CSRF required. Current event access, person management, consent manager and withdrawal decision scope precede original receipt acknowledgement. Preserve original method/path/key/body; revision, original preview and agreement requirements precede new writes. Review includes full roster, payer origin and bot policy."
+        "Current member scope, origin and CSRF required. Current event access, person management, consent manager and withdrawal decision scope precede original receipt acknowledgement. Preserve original method/path/key/body; revision, original preview and agreement requirements precede new writes. Review includes full roster, payer origin and bot policy.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3658,7 +3852,8 @@
         "apps/api/src/activity-publish.ts",
         "apps/api/src/activity-bot.ts",
         "packages/contracts/src/legacy-registration.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3667,7 +3862,8 @@
       "file": "apps/api/src/legacy-registration.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, origin and CSRF required. Current event access, person management, consent manager and withdrawal decision scope precede original receipt acknowledgement. Preserve original method/path/key/body; revision, original preview and agreement requirements precede new writes. Review includes full roster, payer origin and bot policy."
+        "Current member scope, origin and CSRF required. Current event access, person management, consent manager and withdrawal decision scope precede original receipt acknowledgement. Preserve original method/path/key/body; revision, original preview and agreement requirements precede new writes. Review includes full roster, payer origin and bot policy.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3680,7 +3876,8 @@
         "apps/api/src/activity-publish.ts",
         "apps/api/src/activity-bot.ts",
         "packages/contracts/src/legacy-registration.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3785,7 +3982,8 @@
       "conditions": [
         "Revalidate active member, origin, CSRF and scope in the transaction; exact original receipts require current poll ownership before revealing only the destination.",
         "A same-intent alias is an existing draft destination, not proof of original commitment; foreign, deleted, corrupt or other-operation aliases block duplicate creation.",
-        "Pure preparation preserves original body/key/signature and validates current candidates/policy. Retry requires explicit confirmation and unchanged review; necessary writes, original receipt and separate alias are atomic; optional bot hook has an isolated savepoint."
+        "Pure preparation preserves original body/key/signature and validates current candidates/policy. Retry requires explicit confirmation and unchanged review; necessary writes, original receipt and separate alias are atomic; optional bot hook has an isolated savepoint.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3798,7 +3996,8 @@
         "packages/contracts/src/create-intents.ts",
         "packages/contracts/src/legacy-time-poll-create.ts",
         "packages/contracts/src/legacy-values.ts",
-        "packages/contracts/src/time-polls.ts"
+        "packages/contracts/src/time-polls.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3809,7 +4008,8 @@
       "conditions": [
         "Revalidate active member, origin, CSRF and scope in the transaction; exact original receipts require current poll ownership before revealing only the destination.",
         "A same-intent alias is an existing draft destination, not proof of original commitment; foreign, deleted, corrupt or other-operation aliases block duplicate creation.",
-        "Pure preparation preserves original body/key/signature and validates current candidates/policy. Retry requires explicit confirmation and unchanged review; necessary writes, original receipt and separate alias are atomic; optional bot hook has an isolated savepoint."
+        "Pure preparation preserves original body/key/signature and validates current candidates/policy. Retry requires explicit confirmation and unchanged review; necessary writes, original receipt and separate alias are atomic; optional bot hook has an isolated savepoint.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3822,7 +4022,8 @@
         "packages/contracts/src/create-intents.ts",
         "packages/contracts/src/legacy-time-poll-create.ts",
         "packages/contracts/src/legacy-values.ts",
-        "packages/contracts/src/time-polls.ts"
+        "packages/contracts/src/time-polls.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3832,7 +4033,8 @@
       "mode": "member-write",
       "conditions": [
         "Revalidate the active member, origin, CSRF and account scope inside the transaction. Management receipt replay requires current poll owner; deleted vote receipt replay also requires owner.",
-        "Preserve the exact original method, path, payload, revision and operation key. Matching receipts precede domain expiry/revision checks and return only a destination; uncommitted recovery requires explicit confirmation and unchanged current review."
+        "Preserve the exact original method, path, payload, revision and operation key. Matching receipts precede domain expiry/revision checks and return only a destination; uncommitted recovery requires explicit confirmation and unchanged current review.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -3844,7 +4046,8 @@
         "apps/api/src/time-poll-context.ts",
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/legacy-time-poll.ts",
-        "packages/contracts/src/time-polls.ts"
+        "packages/contracts/src/time-polls.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -3854,7 +4057,8 @@
       "mode": "member-write",
       "conditions": [
         "Revalidate the active member, origin, CSRF and account scope inside the transaction. Management receipt replay requires current poll owner; deleted vote receipt replay also requires owner.",
-        "Preserve the exact original method, path, payload, revision and operation key. Matching receipts precede domain expiry/revision checks and return only a destination; uncommitted recovery requires explicit confirmation and unchanged current review."
+        "Preserve the exact original method, path, payload, revision and operation key. Matching receipts precede domain expiry/revision checks and return only a destination; uncommitted recovery requires explicit confirmation and unchanged current review.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -3866,7 +4070,8 @@
         "apps/api/src/time-poll-context.ts",
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/legacy-time-poll.ts",
-        "packages/contracts/src/time-polls.ts"
+        "packages/contracts/src/time-polls.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -4024,7 +4229,8 @@
       "mode": "member-write",
       "conditions": [
         "Current music profile ownership and operation-specific access remain server checks; display names and contact QQ do not grant ownership.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -4036,7 +4242,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -4046,7 +4253,8 @@
       "mode": "member-write",
       "conditions": [
         "Current music profile ownership and operation-specific access remain server checks; display names and contact QQ do not grant ownership.",
-        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars."
+        "Optional avatars use active linked identities in the configured QQ application, validated by safeAvatar, after existing authorization. Self-reported QQ never determines an avatar; public aggregates and circle worker input exclude avatars.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -4058,7 +4266,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -4106,7 +4315,9 @@
       "id": "POST /api/v2/time-polls",
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
-      "conditions": [],
+      "conditions": [
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
+      ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
         "apps/api/src/app.ts",
@@ -4122,7 +4333,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -4132,7 +4344,8 @@
       "mode": "member-write",
       "conditions": [
         "Activity delivery access requires owner scope or settlement scope limited to settlement_updated; poll delivery access requires the poll owner.",
-        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery."
+        "Receipt lookup rechecks current entity authority; retries also require an unchanged review token and an eligible original delivery.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -4143,7 +4356,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -4152,7 +4366,8 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current poll owner is required before receipt replay; uncommitted operations additionally validate arrangement/vote revisions and domain constraints."
+        "Current poll owner is required before receipt replay; uncommitted operations additionally validate arrangement/vote revisions and domain constraints.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -4167,7 +4382,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -4176,7 +4392,8 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token."
+        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -4191,7 +4408,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -4200,7 +4418,8 @@
       "file": "apps/api/src/activity-management.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -4211,7 +4430,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -4220,7 +4440,8 @@
       "file": "apps/api/src/activity-drafts.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access."
+        "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -4233,7 +4454,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -4312,10 +4534,12 @@
         "apps/api/src/security.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/activity-roster.ts"
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/music-access.ts"
       ],
       "conditions": [
-        "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay."
+        "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "additionalHeaders": []
     },
@@ -4327,10 +4551,12 @@
         "apps/api/src/security.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/activity-roster.ts"
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/music-access.ts"
       ],
       "conditions": [
-        "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay."
+        "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "additionalHeaders": []
     },
@@ -4342,10 +4568,12 @@
         "apps/api/src/security.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/activity-roster.ts"
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/music-access.ts"
       ],
       "conditions": [
-        "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay."
+        "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "additionalHeaders": []
     },
@@ -4532,10 +4760,12 @@
         "apps/api/src/security.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/activity-roster.ts"
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/music-access.ts"
       ],
       "conditions": [
-        "Activity access and the same selected/proposed-song visibility as the playlist are checked before resolving public track IDs. No caller-supplied URL or ID list is accepted."
+        "Activity access and the same selected/proposed-song visibility as the playlist are checked before resolving public track IDs. No caller-supplied URL or ID list is accepted.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "additionalHeaders": []
     },
@@ -4563,7 +4793,8 @@
       "file": "apps/api/src/onboarding.ts",
       "mode": "member-write",
       "conditions": [
-        "Account-scoped progress uses existing audit storage. Writes require CSRF, exact idempotency keys, progress revision and music epoch; profile creation is explicit, blocked by active claims, and basic fields/contact update atomically using existing validation. No bot, activity, identity or outbox changes."
+        "Account-scoped progress uses existing audit storage. Writes require CSRF, exact idempotency keys, progress revision and music epoch; profile creation is explicit, blocked by active claims, and basic fields/contact update atomically using existing validation. No bot, activity, identity or outbox changes.",
+        "Required mode rejects finishing without saved selections; reminders never confer access."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -4573,7 +4804,8 @@
         "apps/api/src/music-contact.ts",
         "apps/api/src/repositories.ts",
         "packages/contracts/src/index.ts",
-        "apps/api/src/account-nickname.ts"
+        "apps/api/src/account-nickname.ts",
+        "apps/api/src/music-access.ts"
       ],
       "additionalHeaders": []
     },
@@ -4655,13 +4887,54 @@
       "file": "apps/api/src/activity-playlist.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires current active member, account scope, same-site Origin and CSRF; activity visibility and current manager or registered participant authority; enabled, unlocked, active playlist. Rechecks after parsing. Does not write songs or replies."
+        "Requires current active member, account scope, same-site Origin and CSRF; activity visibility and current manager or registered participant authority; enabled, unlocked, active playlist. Rechecks after parsing. Does not write songs or replies.",
+        "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "additionalHeaders": [],
       "dependencies": [
         "apps/api/src/security.ts",
         "apps/api/src/activity-access.ts",
-        "apps/api/src/playlist-parser.ts"
+        "apps/api/src/playlist-parser.ts",
+        "apps/api/src/music-access.ts"
+      ]
+    },
+    {
+      "id": "GET /api/v2/music-access",
+      "file": "apps/api/src/music-access.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Anonymous requests return only the switch and ready=false; a member cookie requires the current account scope."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts"
+      ]
+    },
+    {
+      "id": "GET /api/v2/admin/music-access",
+      "file": "apps/api/src/music-access.ts",
+      "mode": "administrator-read",
+      "conditions": [
+        "Current account administrator or rescue authority."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts"
+      ]
+    },
+    {
+      "id": "POST /api/v2/admin/music-access",
+      "file": "apps/api/src/music-access.ts",
+      "mode": "administrator-write",
+      "conditions": [
+        "Current administrator authority, explicit confirmation and current setting revision; append-only audit."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts"
       ]
     }
   ],
