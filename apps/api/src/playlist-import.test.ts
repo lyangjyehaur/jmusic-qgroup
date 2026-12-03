@@ -96,10 +96,45 @@ describe('playlist parsing and atomic import', () => {
 const environment = { REBUILD_PLAYLIST_PARSER_ORIGIN: 'http://192.168.1.10:8796', REBUILD_PLAYLIST_PARSER_TOKEN: 'x'.repeat(64) };
 const raw = { platform: 'netease', name: '公開', total: 2, returned: 2, complete: true, warnings: [], tracks: [{ id: '42', name: '歌曲一', artists: ['歌手一', '歌手二'], durationMs: 123000 }, { id: '43', name: '歌曲二', artists: [], durationMs: null }] };
 describe('bounded private parser client', () => {
+  it.each([
+    ['upstream_rate_limited', 'PLAYLIST_PARSE_LIMITED'], ['upstream_blocked', 'PLAYLIST_PARSE_BLOCKED'],
+    ['upstream_changed', 'PLAYLIST_PARSE_CHANGED'], ['relay_protocol', 'PLAYLIST_PARSE_CHANGED'],
+    ['relay_auth', 'PLAYLIST_PARSE_CONFIGURATION'], ['relay_upstream', 'PLAYLIST_PARSE_RELAY'],
+    ['relay_unavailable', 'PLAYLIST_PARSE_RELAY'], ['relay_timeout', 'PLAYLIST_PARSE_RELAY'],
+    ['upstream_timeout', 'PLAYLIST_PARSE_TIMEOUT'], ['upstream_too_large', 'PLAYLIST_PARSE_TOO_LARGE'],
+  ])('correlates %s with safe actionable errors on both import endpoints', async (serviceCode, code) => {
+    const records: Record<string, string | number>[] = [], sent: string[] = [];
+    const parser = createPlaylistParser(environment, async (_url, init) => {
+      sent.push(new Headers(init?.headers).get('X-Playlist-Diagnostic-Id')!);
+      return new Response(JSON.stringify({ error: { code: serviceCode, message: 'PRIVATE-TOKEN https://private.test' } }), { status: 502 });
+    }, record => records.push(record));
+    const s = await setup(parser), tables = ['personal_songs', 'activity_songs', 'activity_song_replies', 'bot_outbox', 'request_results'];
+    const before = tables.map(t => s.db.prepare('SELECT * FROM ' + t).all());
+    for (const path of [s.personal, s.activity]) {
+      const response = await s.post({ url }, path + '/parse');
+      expect(response.statusCode).toBeGreaterThanOrEqual(500); expect(response.json()).toMatchObject({ code });
+      expect(response.headers['x-playlist-diagnostic-id']).toBe(sent.at(-1));
+      expect(response.body).not.toMatch(/PRIVATE-TOKEN|private\.test/);
+    }
+    expect(tables.map(t => s.db.prepare('SELECT * FROM ' + t).all())).toEqual(before);
+    expect(records.map(r => r.requestId)).toEqual(sent); expect(records.every(r => r.outcome === code && r.serviceCode === serviceCode)).toBe(true);
+    expect(JSON.stringify(records)).not.toContain(environment.REBUILD_PLAYLIST_PARSER_TOKEN); expect(JSON.stringify(records)).not.toContain(url);
+  });
+  it('masks unknown and oversized error bodies and recovers from network failure without automatic replay', async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    fetcher.mockRejectedValueOnce(new TypeError('fetch failed PRIVATE-TOKEN'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { code: 'PRIVATE-TOKEN', message: 'secret' } }), { status: 502 }))
+      .mockResolvedValueOnce(new Response('x'.repeat(9000), { status: 502 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(raw)));
+    const parser = createPlaylistParser(environment, fetcher, () => {});
+    await expect(parser(url)).rejects.toMatchObject({ code: 'PLAYLIST_PARSE_CONNECTION' }); expect(fetcher).toHaveBeenCalledTimes(1);
+    for (let n = 0; n < 2; n++) await expect(parser(url)).rejects.toMatchObject({ code: 'PLAYLIST_PARSE_FAILED' });
+    expect((await parser(url)).complete).toBe(true); expect(fetcher).toHaveBeenCalledTimes(4);
+  });
   it('uses only a configured origin, never iTunes IDs, and marks incomplete or invalid track metadata accurately', async () => {
     const fetcher = vi.fn(async () => new Response(JSON.stringify(raw)));
     const result = await createPlaylistParser(environment, fetcher)(url);
-    expect(fetcher.mock.calls[0]).toEqual([environment.REBUILD_PLAYLIST_PARSER_ORIGIN + '/v1/parse', expect.objectContaining({ redirect: 'error', body: JSON.stringify({ url, limit: 500 }), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + environment.REBUILD_PLAYLIST_PARSER_TOKEN } })]);
+    expect(fetcher.mock.calls[0]).toEqual([environment.REBUILD_PLAYLIST_PARSER_ORIGIN + '/v1/parse', expect.objectContaining({ redirect: 'error', body: JSON.stringify({ url, limit: 500 }), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + environment.REBUILD_PLAYLIST_PARSER_TOKEN, 'X-Playlist-Diagnostic-Id': expect.stringMatching(/^[a-f0-9-]{36}$/) } })]);
     expect(result.songs[0]).toMatchObject({ title: '歌曲一', artist: '歌手一 / 歌手二', sourceId: null, version: '', durationMs: 123000 }); expect(result.complete).toBe(true);
     const partial = await createPlaylistParser(environment, async () => new Response(JSON.stringify({ ...raw, total: 5, tracks: [raw.tracks[0], { ...raw.tracks[1], name: '' }] })))(url);
     expect(partial).toMatchObject({ complete: false, skipped: 1, returned: 2 }); expect(partial.songs).toHaveLength(1);
@@ -109,7 +144,7 @@ describe('bounded private parser client', () => {
     expect(() => createPlaylistParser({ ...environment, REBUILD_PLAYLIST_PARSER_ORIGIN: 'http://public.example' })).toThrow();
     expect(() => createPlaylistParser({ REBUILD_PLAYLIST_PARSER_TOKEN: 'x'.repeat(64) })).toThrow();
     for (const data of ['x'.repeat(4 * 1024 * 1024 + 1), JSON.stringify({ ...raw, returned: 3 }), '{}']) await expect(createPlaylistParser(environment, async () => new Response(data))(url)).rejects.toMatchObject({ code: 'PLAYLIST_PARSE_FAILED' });
-    for (const [status, code] of [[422, 'PLAYLIST_PARSE_LINK'], [404, 'PLAYLIST_PARSE_NOT_FOUND'], [429, 'PLAYLIST_PARSE_BUSY'], [504, 'PLAYLIST_PARSE_TIMEOUT'], [401, 'PLAYLIST_PARSE_FAILED'], [502, 'PLAYLIST_PARSE_FAILED']] as const) await expect(createPlaylistParser(environment, async () => new Response('private details', { status }))(url)).rejects.toMatchObject({ code });
+    for (const [status, code] of [[422, 'PLAYLIST_PARSE_LINK'], [404, 'PLAYLIST_PARSE_NOT_FOUND'], [429, 'PLAYLIST_PARSE_BUSY'], [504, 'PLAYLIST_PARSE_TIMEOUT'], [401, 'PLAYLIST_PARSE_CONFIGURATION'], [502, 'PLAYLIST_PARSE_FAILED']] as const) await expect(createPlaylistParser(environment, async () => new Response('private details', { status }))(url)).rejects.toMatchObject({ code });
   });
   it('bounds concurrent requests and releases capacity after failure', async () => {
     let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });

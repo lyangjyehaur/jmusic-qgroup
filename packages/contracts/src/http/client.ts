@@ -26,7 +26,7 @@ export class HttpScopeChangedError extends Error {
 }
 export class HttpApiError extends Error {
  readonly name='HttpApiError';
- constructor(readonly status:number,readonly code:string,message:string,readonly messageDisplay?:{hans:string;hant:string}){super(message);}
+ constructor(readonly status:number,readonly code:string,message:string,readonly messageDisplay?:{hans:string;hant:string},readonly diagnosticId?:string){super(message);}
 }
 export class HttpProtocolError extends Error {
  readonly name='HttpProtocolError';
@@ -80,7 +80,9 @@ export function createHttpClient(options:{fetch?:typeof fetch;context?:()=>HttpC
   if(!result.ok){
    let value:unknown;try{value=await result.json();}catch(error){throw new HttpProtocolError(result.status,'unreadable-json',{cause:error});}
    const failure=ApiFailure.safeParse(value);if(!failure.success)throw new HttpProtocolError(result.status);
-   throw new HttpApiError(result.status,failure.data.code,failure.data.message,failure.data.messageDisplay);
+   const diagnostic=result.headers.get('x-playlist-diagnostic-id');
+   const diagnosticId=diagnostic&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(diagnostic)?diagnostic:undefined;
+   throw new HttpApiError(result.status,failure.data.code,failure.data.message,failure.data.messageDisplay,diagnosticId);
   }
   return result;
  }

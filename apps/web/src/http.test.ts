@@ -3,6 +3,12 @@ import { z } from 'zod';
 import { AccountProfile, BotDeliveryResult, BotDeliveryReceipt, Ok, Profile } from '@qgroup/contracts';
 import { HttpProtocolError } from '@qgroup/contracts/http';
 import { createWebHttpClient } from './http';
+
+it('preserves the validated playlist diagnostic header across the UI error boundary',async()=>{
+ const diagnostic='11111111-1111-4111-8111-111111111111';
+ const http=createWebHttpClient({fetch:async()=>new Response(JSON.stringify({code:'PLAYLIST_PARSE_CONNECTION',message:'請重試'}),{status:503,headers:{'X-Playlist-Diagnostic-Id':diagnostic}})});
+ await expect(http.requestContract('POST /api/v2/me/songs/parse',{body:{url:'https://music.163.com/playlist?id=3778678'}})).rejects.toMatchObject({code:'PLAYLIST_PARSE_CONNECTION',diagnosticId:diagnostic});
+});
 import { ApiError } from './api';
 import { errorText } from './language';
 import { analyticsRequest } from './analytics';

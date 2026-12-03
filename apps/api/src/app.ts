@@ -3,6 +3,7 @@ import { registerAnimePosters } from './anime-poster';
 import { registerAnime } from './anime';
 import type { AnimeProvider } from './anime-provider';
 import { registerActivityPlaylist } from './activity-playlist';
+import { playlistDiagnosticId } from './playlist-parser';
 import { MyActivitiesQuery } from '@qgroup/contracts';
 import { registerLegacyPersonal } from './legacy-personal';
 import { registerLegacyParticipants } from './legacy-participants';
@@ -176,6 +177,8 @@ export function createApp(options: AppOptions) {
       privacy.guard();
     });
     app.setErrorHandler((error, request, reply) => {
+      const diagnosticId = error instanceof Error ? playlistDiagnosticId(error) : undefined;
+      if (diagnosticId) reply.header('X-Playlist-Diagnostic-Id', diagnosticId);
       if (error instanceof DomainError) return reply.code(error.status).send(apiFailure(error));
       if (error instanceof z.ZodError) return reply.code(400).send(apiFailure(withApiError(new DomainError('INVALID_INPUT','輸入格式不符，請檢查欄位與確認項目'))));
       if (error instanceof Error && 'statusCode' in error && typeof error.statusCode === 'number' && error.statusCode < 500) return reply.code(error.statusCode).send(apiFailure(withApiError(new DomainError('INVALID_REQUEST',error.statusCode === 429 ? '操作太頻繁，請稍後再試' : '請求格式不符'))));

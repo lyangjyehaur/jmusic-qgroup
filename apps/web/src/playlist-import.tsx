@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Dialog, Text } from 'yahha-ui';
 import { z } from 'zod';
+import { ApiError } from './api-errors';
 import { PlaylistImportDraft, PlaylistParsePreview, PlaylistSongInput, PublicPlaylistURL } from '@qgroup/contracts';
 import { Button, Field, Select } from './kimi-ui';
 import { errorText, uiText } from './language';
@@ -17,6 +18,7 @@ export function PlaylistImportDialog({ open, onOpenChange, draft, onChange, pars
   level?: 'yes' | 'partial'; onLevelChange?: (level: 'yes' | 'partial') => void; candidate?: boolean;
 }) {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+  const [diagnosticId, setDiagnosticId] = useState<string | undefined>();
   const active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const preview = draft.preview, seen = new Set(existing.map(matchKey));
@@ -31,22 +33,23 @@ export function PlaylistImportDialog({ open, onOpenChange, draft, onChange, pars
     if (disabled) return;
     const input = PublicPlaylistURL.safeParse(draft.url);
     if (!input.success) { setMessage(uiText('請貼上網易雲、QQ 音樂、Spotify 或 Apple Music 的 HTTPS 公開歌單連結。')); return; }
-    setBusy(true); setMessage('');
+    setBusy(true); setMessage(''); setDiagnosticId(undefined);
     try {
       const result = await parse(input.data);
       if (active.current) onChange({ url: input.data, preview: result, selected: result.songs.map((_, index) => index), revision });
-    } catch (error) { if (active.current) setMessage(error instanceof Error ? errorText(error) : uiText('無法解析歌單，請稍後重試。')); }
+    } catch (error) { if (active.current) { setMessage(error instanceof Error ? errorText(error) : uiText('無法解析歌單，請稍後重試。')); setDiagnosticId(error instanceof ApiError ? error.diagnosticId : undefined); } }
     finally { if (active.current) setBusy(false); }
   }
   return <Dialog open={open} title="匯入歌單" closeLabel="關閉歌單匯入" className="kimi yj-dialog playlist-import-dialog" disablePointerDismissal onOpenChange={value => { if (!busy) onOpenChange(value); }}>
     {open && <>{feedback}
       <Text tone="muted">支援網易雲、QQ 音樂、Spotify、Apple Music 公開歌單。</Text>
       <form className="playlist-import-link" onSubmit={event => { event.preventDefault(); void resolve(); }}>
-        <Field label="公開歌單連結"><input autoFocus type="text" inputMode="url" value={draft.url} maxLength={2048} disabled={disabled} onChange={event => { onChange({ ...draft, url: event.target.value, preview: null, selected: [] }); setMessage(''); }}/></Field>
-        <Button type="submit" variant="secondary" disabled={disabled || !draft.url.trim()} loading={busy}>解析歌單</Button>
+        <Field label="公開歌單連結"><input autoFocus type="text" inputMode="url" value={draft.url} maxLength={2048} disabled={disabled} onChange={event => { onChange({ ...draft, url: event.target.value, preview: null, selected: [] }); setMessage(''); setDiagnosticId(undefined); }}/></Field>
+        <Button type="submit" variant="secondary" disabled={disabled || !draft.url.trim()} loading={busy}>{message ? '重新解析' : '解析歌單'}</Button>
       </form>
       {busy && <Notice>正在解析歌單，可能需要約一分鐘。</Notice>}
       {message && <Notice>{message}</Notice>}
+      {message && diagnosticId && <Text tone="muted">排查碼：{diagnosticId} · 聯絡管理者時請一併提供。</Text>}
       {preview && <>
         {preview.name && <h3>{preview.name}</h3>}
         <Text tone="muted">取得 {preview.returned} / {preview.total ?? '未知'} 首{preview.skipped > 0 && <> · {preview.skipped} 首資料無法匯入</>}</Text>

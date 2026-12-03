@@ -16,6 +16,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from curl_cffi import requests
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad
+from .errors import ParseError
 
 MAX_RESPONSE = 8 * 1024 * 1024
 HOSTS = {
@@ -25,12 +26,6 @@ HOSTS = {
     "music.apple.com", "geo.music.apple.com",
 }
 SHORT_HOSTS = {"163cn.tv", "163cn.com", "url.cn", "u.y.qq.com", "spotify.link", "geo.music.apple.com"}
-
-
-class ParseError(Exception):
-    def __init__(self, code, message, status=422):
-        self.code, self.message, self.status = code, message, status
-        super().__init__(message)
 
 
 @dataclass(frozen=True)
@@ -84,23 +79,44 @@ def parse_ref(url):
 
 
 def request(session, method, url, *, allow_not_found=False, **kwargs):
-    response = session.request(method, url, timeout=(8, 20), allow_redirects=False,
-                               stream=True, **kwargs)
-    try:
-        body = bytearray()
-        for chunk in response.iter_content():
-            body.extend(chunk)
-            if len(body) > MAX_RESPONSE:
-                raise ParseError("upstream_too_large", "平台回應超過大小限制。", 502)
-        if response.status_code in {401, 403, 429}:
-            raise ParseError("upstream_blocked", "平台要求登入或暫時限制讀取，請稍後重試。", 502)
-        if response.status_code == 404 and not allow_not_found:
-            raise ParseError("playlist_not_found", "歌單不存在或未公開。", 404)
-        if response.status_code >= 400 and not (response.status_code == 404 and allow_not_found):
-            raise ParseError("upstream_error", "音樂平台暫時無法讀取。", 502)
-        return response.status_code, dict(response.headers), bytes(body)
-    finally:
-        response.close()
+    # All calls are metadata reads, including the NetEase eapi POST. Retry at
+    # most once for transient transport/5xx failures, never for a login barrier.
+    for attempt in range(2):
+        response = None
+        try:
+            response = session.request(method, url, timeout=(5, 12), allow_redirects=False,
+                                       stream=True, **kwargs)
+            body = bytearray()
+            for chunk in response.iter_content():
+                body.extend(chunk)
+                if len(body) > MAX_RESPONSE:
+                    raise ParseError("upstream_too_large", status=502)
+            status = response.status_code
+            if status == 429:
+                raise ParseError("upstream_rate_limited", status=502)
+            if status in {401, 403}:
+                raise ParseError("upstream_blocked", status=502)
+            if status == 404 and not allow_not_found:
+                raise ParseError("playlist_not_found", status=404)
+            if status >= 400 and not (status == 404 and allow_not_found):
+                if status < 500:
+                    raise ParseError("upstream_changed", status=502)
+                raise ParseError("upstream_error", status=502)
+            return status, dict(response.headers), bytes(body)
+        except requests.exceptions.Timeout:
+            error = ParseError("upstream_timeout", status=504)
+        except requests.exceptions.RequestException:
+            error = ParseError("upstream_connection", status=502)
+        except ParseError as exc:
+            if exc.code != "upstream_error":
+                raise
+            error = exc
+        finally:
+            if response is not None:
+                response.close()
+        if attempt:
+            raise error from None
+        time.sleep(0.4)
 
 
 def json_request(session, method, url, **kwargs):
@@ -139,10 +155,8 @@ def finish(ref, name, tracks, total, limit, *, exhausted=None, artwork="", metho
     except (ValueError, TypeError):
         total = None
     tracks = tracks[:limit]
-    complete = exhausted if exhausted is not None else total is not None and len(tracks) == total
-    if total is not None and len(tracks) < total:
-        complete = False
-    if any(not t["name"] for t in tracks):
+    complete = exhausted is not False and total is not None and len(tracks) == total
+    if any(not t["name"] or not t["available"] for t in tracks):
         complete = False
     warnings = []
     if not complete:
@@ -218,6 +232,10 @@ def spotify(ref, limit, session):
     try:
         with SpotifyClient(transport=transport) as client:
             playlist = client.get_playlist(ref.id, max_tracks=limit)
+    except Exception:
+        if transport and transport.last_error:
+            raise transport.last_error from None
+        raise ParseError("upstream_error", status=502) from None
     finally:
         if transport:
             transport.close()
@@ -259,7 +277,7 @@ def apple_token(session):
     raise ParseError("upstream_changed", "Apple Music 公開網頁授權格式改變，暫時無法解析。", 502)
 
 
-def apple(ref, limit, session):
+def apple_api(ref, limit, session):
     headers = {"Authorization": "Bearer " + apple_token(session), "Origin": "https://music.apple.com",
                "Referer": "https://music.apple.com/"}
     base = f"/v1/catalog/{ref.country}/playlists/{ref.id}"
@@ -293,6 +311,84 @@ def apple(ref, limit, session):
         total = len(records)
     return finish(ref, attr.get("name"), tracks, total, limit, exhausted=not next_path and len(records) <= limit,
                   artwork=(attr.get("artwork") or {}).get("url", "").replace("{w}", "300").replace("{h}", "300"))
+
+
+def apple_web(ref, limit, session):
+    """Fallback reads only the exact playlist's server-rendered track section."""
+    url = ref.url
+    for attempt in range(4):
+        status, headers, body = request(session, "GET", url)
+        if status not in {301, 302, 303, 307, 308}:
+            break
+        location = next((v for k, v in headers.items() if k.lower() == "location"), "")
+        try:
+            target_url = urljoin(url, location)
+            target = parse_ref(target_url)
+        except ParseError:
+            raise ParseError("upstream_blocked", status=502) from None
+        if target.platform != "apple" or target.id != ref.id or target.country != ref.country:
+            raise ParseError("upstream_blocked", status=502)
+        url = target_url
+    else:
+        raise ParseError("upstream_changed", status=502)
+    match = re.search(rb'<script\b[^>]*\bid\s*=\s*["\']serialized-server-data["\'][^>]*>(.*?)</script\s*>', body, re.S | re.I)
+    if not match:
+        raise ParseError("upstream_changed", status=502)
+    try:
+        entries = json.loads(match[1])["data"]
+        pages = [entry.get("data") for entry in entries if isinstance(entry, dict)]
+        selected = None
+        for page in pages:
+            if not isinstance(page, dict):
+                continue
+            try:
+                canonical = parse_ref(page.get("canonicalURL", ""))
+            except ParseError:
+                continue
+            if canonical.platform == "apple" and canonical.id == ref.id and canonical.country == ref.country:
+                selected = page
+                break
+        if not selected:
+            raise ParseError("playlist_not_found", status=404)
+        sections = selected["sections"]
+        def matches(descriptor):
+            return isinstance(descriptor, dict) and descriptor.get("kind") == "playlist" and descriptor.get("identifiers", {}).get("storeAdamID") == ref.id
+        header = next(item for section in sections if section.get("itemKind") == "containerDetailHeaderLockup"
+                      for item in section.get("items", []) if matches(item.get("contentDescriptor")))
+        rows = [item for section in sections if section.get("itemKind") == "trackLockup" and
+                (section.get("id") == "track-list - " + ref.id or matches(section.get("containerContentDescriptor")))
+                for item in section.get("items", [])]
+        tracks = []
+        for row in rows[:limit]:
+            descriptor = row.get("contentDescriptor") or {}
+            ident = descriptor.get("identifiers", {}).get("storeAdamID", "")
+            valid = descriptor.get("kind") == "song" and bool(re.fullmatch(r"[0-9]{1,20}", str(ident))) and not row.get("isDisabled")
+            tracks.append(song(ident, row.get("title") if valid else "", [row.get("artistName")],
+                               duration_ms=row.get("duration"), available=valid))
+        total = header.get("trackCount")
+        # Unknown totals, disabled tracks and page-only subsets stay partial.
+        result = finish(ref, header.get("title"), tracks, total, limit, method="apple-web-fallback")
+        result["warnings"].insert(0, "Apple Music 曲目接口暫時無法讀取，已改用公開網頁資料；請核對歌曲數量。")
+        return result
+    except ParseError:
+        raise
+    except (ValueError, TypeError, KeyError, StopIteration, AttributeError):
+        raise ParseError("upstream_changed", status=502) from None
+
+
+def apple(ref, limit, session):
+    try:
+        return apple_api(ref, limit, session)
+    except ParseError as primary:
+        if primary.code in {"upstream_too_large", "playlist_not_found", "upstream_rate_limited"}:
+            raise
+        try:
+            result = apple_web(ref, limit, session)
+            result["fallbackReason"] = primary.code
+            return result
+        except ParseError:
+            # Preserve the primary failure's actionable category.
+            raise primary from None
 
 
 def parse(url, limit=500):

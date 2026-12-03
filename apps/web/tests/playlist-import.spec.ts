@@ -7,6 +7,26 @@ test.use({ rosterExamples: true });
 const playlistURL = 'https://music.163.com/playlist?id=3778678';
 const songs = [{ title: '來源歌曲一', artist: '原文アーティスト', version: '', sourceId: null, durationMs: 123000 }, { title: '來源歌曲二', artist: '另一位歌手', version: '', sourceId: null, durationMs: null }, { title: '來源歌曲一', artist: '原文アーティスト', version: '', sourceId: null, durationMs: 123000 }];
 const preview = { platform: 'netease', name: '公開來源歌單', total: 5, returned: 3, complete: false, skipped: 0, warnings: [], songs };
+for (const destination of ['personal', 'activity']) test(`shows actionable parser failures and recovers without writes for ${destination}`, async ({page,context}) => {
+  await login(context); await page.setViewportSize({width:390,height:844});
+  if(destination==='activity') {
+    const identity=await (await context.request.get('/api/v2/session')).json();
+    expect((await context.request.post('/api/v2/activities/listen/playlist',{headers:{origin:baseURL,'x-account-scope':identity.scope,'x-csrf-token':identity.csrf,'idempotency-key':crypto.randomUUID()},data:{command:'settings',revision:0,enabled:true,locked:false}})).ok()).toBe(true);
+  }
+  const endpoint=destination==='personal'?'/api/v2/me/songs':'/api/v2/activities/listen/playlist';
+  let parses=0,writes=0; const diagnostic='11111111-1111-4111-8111-111111111111';
+  await page.route('**'+endpoint+'/parse',route=>{parses++;return parses===1?route.fulfill({status:503,headers:{'X-Playlist-Diagnostic-Id':diagnostic},json:{code:'PLAYLIST_PARSE_CONNECTION',message:'暫時連不上解析服務，請稍後重試；仍可搜尋或自訂歌曲。'}}):route.fulfill({json:preview});});
+  page.on('request',request=>{if(request.url().endsWith(endpoint)&&request.method()==='POST')writes++;});
+  await page.goto(destination==='personal'?'/me/songs':'/activities/listen?view=songs');await page.getByRole('button',{name:'匯入歌單',exact:true}).click();
+  await page.getByLabel('公開歌單連結').fill(playlistURL);await page.getByRole('button',{name:'解析歌單',exact:true}).click();
+  await expect(page.getByText('暫時連不上解析服務，請稍後重試；仍可搜尋或自訂歌曲。',{exact:true})).toBeVisible();
+  await expect(page.getByText('排查碼：'+diagnostic+' · 聯絡管理者時請一併提供。',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('公開歌單連結')).toHaveValue(playlistURL);expect(parses).toBe(1);expect(writes).toBe(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole('button',{name:'重新解析',exact:true}).click();await expect(page.getByText('公開來源歌單',{exact:true})).toBeVisible();
+  await expect(page.getByText('排查碼：'+diagnostic+' · 聯絡管理者時請一併提供。',{exact:true})).toHaveCount(0);
+  expect(parses).toBe(2);expect(writes).toBe(0);
+});
 async function login(context: BrowserContext, user = 'alice') { await context.addCookies([{ name: 'kanban_session', value: 'fixture-' + user, url: baseURL, httpOnly: true, sameSite: 'Lax' }]); }
 async function parse(page: Page, path = '/me/songs') {
   await page.route('**/songs/parse', route => route.fulfill({ json: preview }));

@@ -3,6 +3,13 @@ import { z } from 'zod';
 import { createHttpClient,HttpApiError,HttpOperations,HttpProtocolError,HttpScopeChangedError,type HttpInput } from './client';
 import { Confirm,Ok,PRIVACY_VERSION,RegisterName } from '../index';
 
+it.each(['11111111-1111-4111-8111-111111111111', 'private-token', '11111111-1111-1111-8111-111111111111', 'https://private.test'])('accepts only a UUIDv4 diagnostic header: %s',async diagnostic=>{
+ let count=0;const client=createHttpClient({fetch:async()=>{count++;return new Response(JSON.stringify({code:'PLAYLIST_PARSE_CONNECTION',message:'請稍後重試',privateDiagnostic:'secret'}),{status:503,headers:{'X-Playlist-Diagnostic-Id':diagnostic}});}});
+ let failure:unknown;try{await client.request('POST /api/v2/me/songs/parse',{body:{url:'https://music.163.com/playlist?id=3778678'}},Ok);}catch(error){failure=error;}
+ expect(failure).toBeInstanceOf(HttpApiError);expect(failure).toMatchObject({diagnosticId:diagnostic==='11111111-1111-4111-8111-111111111111'?diagnostic:undefined});
+ expect(failure).not.toHaveProperty('privateDiagnostic');expect(count).toBe(1);
+});
+
 it('uses a fixed operation with normalized shared body, current context and a durable caller request ID',async()=>{
  let scope='a'.repeat(64);const calls:{url:string;init:RequestInit}[]=[];
  const client=createHttpClient({context:()=>({scope,csrf:'b'.repeat(64),adminCsrf:'c'.repeat(64)}),fetch:async(url,init)=>{calls.push({url:String(url),init:init!});return new Response('{"ok":true}');}});

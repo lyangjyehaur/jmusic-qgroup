@@ -37,7 +37,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "820bc6d64c531ad9dc94d43a7c174d11c28394925de916eb6c3a7f159c711cad",
+    "apps/api/src/app.ts": "43a684c081d03e50e3bd97d970da7e5da494af5b81173587d2e2043f15a4fd91",
     "apps/api/src/appearance.ts": "71bac84125105e9c281b631212cb267cbac8c4950ae2804dd5f70d68ebddfa8c",
     "apps/api/src/auth.ts": "c9f5924e4d4a237b5466b184887bb17be571494bf3044e83f22a778547afb84a",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -139,7 +139,7 @@
     "apps/api/src/onboarding.ts": "5e48b3ffb4d08c282804e6e324560b5249617b21e3460b690ef9005543b78f33",
     "apps/api/src/account-nickname.ts": "b0cfebdd3b250d801c65a7d231066f5e2628fd4d8e772bac249f73865eddb1ba",
     "apps/api/src/personal-songs.ts": "c583f7abdf46771f48892314d41b1254a94617267367473d41383bc26d7c917e",
-    "apps/api/src/playlist-parser.ts": "f6828dc3f7fba70de4b4811b08a89c481643e035be3468ebdbc0eaa5279e40b5"
+    "apps/api/src/playlist-parser.ts": "135187108c0f6b49e2fd333ad6abba7547f696805a03e0aa129f966f1c0651be"
   },
   "operations": [
     {

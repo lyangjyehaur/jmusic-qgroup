@@ -28,7 +28,7 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
     } catch (error) {
       if (started) analyticsRequest(operation.path, operation.method, response?.status ?? 0,
         error instanceof HttpApiError ? 'rejected' : response ? 'parse_error' : 'network_error');
-      if (error instanceof HttpApiError) throw apiFailureError(error.status, error);
+      if (error instanceof HttpApiError) throw apiFailureError(error.status, error, error.diagnosticId);
       if (error instanceof HttpScopeChangedError) throw displayError(new ApiError(409, error.code, error.message), '操作身分已變更，請核對原操作結果再繼續。');
       if (error instanceof Error) {
         if (!started) throw displayError(error, '操作資料無法驗證，請核對原操作後再繼續。');
