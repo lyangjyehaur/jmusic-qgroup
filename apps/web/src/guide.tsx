@@ -7,7 +7,7 @@ export function GuidePage(){
   return <InformationPage title="使用說明"><Surface className="information-document guide">
     <Disclosure id="section-1" open={hash === "#section-1" || undefined} className="guide-section" headingLevel={2}  title={<>帳號與入口</>}><div>
       <p>「活動」處理安排、報名、出席與費用；「音樂」編輯成分與詞庫；「同好」查看推薦、圈子與找搭子；「我的」管理帳號、收件匣及個人設定。共用同一個帳號。</p>
-      <p>詞庫可以直接瀏覽；管理員開啟成分門檻後，須登入並保存至少一個成分詞條，才能查看活動、報名及同好資料。依頁面引導填寫或找回舊成分，完成後返回原任務。使用 QQ 登入時，先閱讀資料用途，在 QQ 官方頁授權，再回本站確認登入、綁定或切換。QQ 同稱呼與站內同稱呼均不代表同一帳號。</p>
+      <p>為減少無關人員打擾、維持日音交流與活動秩序，查看與報名前須先填寫成分。詞庫可以直接瀏覽；管理員開啟成分門檻後，須登入並保存至少一個成分詞條，才能查看活動、報名及同好資料。依頁面引導填寫或找回舊成分，完成後返回原任務。使用 QQ 登入時，先閱讀資料用途，在 QQ 官方頁授權，再回本站確認登入、綁定或切換。QQ 同稱呼與站內同稱呼均不代表同一帳號。</p>
       <p>只有管理員開放時才能只填稱呼註冊；這類帳號須綁定 QQ 或使用裝置授權才能在別的瀏覽器找回。若原來有成分，先完成「找回成分」，避免另建資料。</p>
       <p><Link to="/login">登入</Link> · <Link to="/me">我的</Link> · <Link to="/me/music/recover">找回成分</Link></p>
     </div></Disclosure>

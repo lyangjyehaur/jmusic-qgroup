@@ -29,6 +29,7 @@ export function MusicAccessBoundary({ children }: { children: ReactNode }) {
   const returnTo = location.pathname + location.search + location.hash, welcome = onboardingPath(returnTo);
   return <div className="kimi page onboarding-page"><PageHeader title="先填寫成分"/>
     <section className="onboarding-panel" aria-label="成分門檻引導">
+      <p>為減少無關人員打擾、維持日音交流與活動秩序，請先填寫成分。</p>
       <p>保存至少一個成分詞條後，才能查看活動、報名及同好資料。</p>
       <ol className="onboarding-steps" aria-label="填寫步驟"><li><span>1</span>登入帳號</li><li><span>2</span>選擇成分詞條</li><li><span>3</span>保存並返回原頁面</li></ol>
       <div className="onboarding-actions"><ActionLink variant="primary" to={session.data.authenticated ? welcome : loginLink(welcome)}>{session.data.authenticated ? '開始填寫成分' : '登入並填寫成分'}</ActionLink>

@@ -225,7 +225,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
     </div>;
   }
   return <div className="kimi page onboarding-page"><PageHeader title="成分設定"/>
-    {required && <Notice>保存至少一個領域或細分詞條後，即可返回原頁面查看與報名。QQ、性別及番劇記錄均為選填。</Notice>}
+    {required && <Notice>為減少無關人員打擾、維持日音交流與活動秩序，請先填寫成分。保存至少一個領域或細分詞條後，即可返回原頁面查看與報名。QQ、性別及番劇記錄均為選填。</Notice>}
     <nav aria-label="成分設定進度"><ol className="onboarding-steps">{steps.slice(0, 4).map((value, index) => <li key={value} aria-current={step === value ? 'step' : undefined} className={index < currentIndex ? 'done' : ''}><span>{index + 1}</span>{stepNames[value]}</li>)}</ol></nav>
     <section className="onboarding-panel" aria-labelledby="onboarding-title"><h2 id="onboarding-title" tabIndex={-1} ref={heading}>{stepNames[step]}</h2>
       {step === 'identity' && <><p>{saved.profile ? '目前已關聯成分：' + (saved.fields?.name ?? viewer.nickname) + '。' : '以前填過成分，可以先找回並關聯原資料。'}</p><div className="onboarding-actions"><Link className="button button-primary" to={'/me/music/recover?' + new URLSearchParams({ from: onboardingPath(returnTo) })} onClick={async event => { event.preventDefault(); if (await record.canLeave()) { leaving.current = true; void navigate('/me/music/recover?' + new URLSearchParams({ from: onboardingPath(returnTo) })); } }}>找回舊成分</Link><Button variant="secondary" disabled={locked} onClick={() => void command({ command: 'progress', step: 'basics' })}>{saved.profile ? '沿用目前成分' : '首次填寫成分'}</Button></div><Link to="/contact">忘記口令或關聯有誤，聯絡管理員</Link></>}
