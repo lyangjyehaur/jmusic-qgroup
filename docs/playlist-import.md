@@ -29,7 +29,7 @@ server2 web 由私人環境設定 `REBUILD_PLAYLIST_PARSER_ORIGIN` 與 `REBUILD_
 
 每個解析入口每 IP 每分鐘 5 次，兩處共用最多 3 個尚未完成的服務請求；請求 4 KiB、回應 4 MiB、110 秒期限（包含服務排隊）。解析服務原有併發、快取與限制見[解析指南](playlist-parser.md)。服務或平台不可用時保留輸入，仍可搜尋／自訂歌曲。
 
-穩定性改版提供平台限流、授權、格式變更、連線、逾時與 Spotify 出口等固定錯誤文案，兩個匯入視窗皆顯示 UUID 排查碼及「重新解析」。詳細對照及管理命令見[故障排查](playlist-parser-troubleshooting.md)；本段改版尚待正式發布，歷史驗證數字以原發布紀錄為準。
+2026-12-03 [穩定性改版](releases/2026-12-03-playlist-resilience.md)已發布，提供平台限流、授權、格式變更、連線、逾時與 Spotify 出口等固定錯誤文案，兩個匯入視窗皆顯示 UUID 排查碼及「重新解析」。詳細對照及管理命令見[故障排查](playlist-parser-troubleshooting.md)；下方歷史驗證數字以原匯入發布紀錄為準。
 
 ## 驗證
 

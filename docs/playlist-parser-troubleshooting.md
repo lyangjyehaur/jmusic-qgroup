@@ -1,6 +1,6 @@
 # 歌單解析故障排查
 
-適用於個人及活動歌單。穩定性改版發布範圍為 `web`（server5 parser、server2 api／frontend）；尚待正式發布，完成後以發布紀錄為準。故障不保存歌曲，保留輸入並提供「重新解析」。管理者依排查碼關聯 server2 與 server5 日誌，不需要使用者提供登入憑證。
+適用於個人及活動歌單。穩定性改版已於 2026-12-03 按 `web`（server5 parser、server2 api／frontend）正式發布，見[發布紀錄](releases/2026-12-03-playlist-resilience.md)。故障不保存歌曲，保留輸入並提供「重新解析」。管理者依排查碼關聯 server2 與 server5 日誌，不需要使用者提供登入憑證。
 
 ## 先判斷故障位置
 

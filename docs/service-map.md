@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-最後核對：2026-12-03 08:49–08:50（Asia/Taipei），以三台主機的容器、systemd、部署指標、版本 API 與 release manifest 唯讀核對。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
+網站／解析及直接依賴最後核對：2026-12-03 11:17–11:22（Asia/Taipei），以容器、systemd、版本 API 與 release manifest 唯讀核對；其他版本來源沿用同日 08:49–08:50 已核對快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
 
-本次文件變更範圍為 `none`，記錄已完成的[歌單匯入網站發布](releases/2026-12-03-playlist-import.md)。服務位置沒有調整；此次發布只切換網站 API 與前端，bot、parser 與轉送服務保持原版本。文件同步不再次部署或重啟服務。本文是維護索引；完整發布、資料保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
+本次文件變更範圍為 `none`，記錄已完成的[歌單解析穩定性發布](releases/2026-12-03-playlist-resilience.md)。服務位置沒有調整；此次發布切換網站 API、前端及 parser，bot 與轉送服務保持原版本。文件同步不再次部署或重啟服務。本文是維護索引；完整發布、資料保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
 
 ## 主機分工
 
@@ -51,7 +51,7 @@ flowchart LR
 | server5 群名提醒 | systemd `qgroup-group-name-reminder.service` | 私人刷新接收埠 `3002`；server2 公開活動 API、HMAC 刷新、OneBot；另有定期輪詢 | 128 MiB |
 | server5 歌單解析 | Docker `qgroup-playlist-parser-parser-1` | `127.0.0.1:8796`、私人 `192.168.192.31:8796`；服務金鑰、三平台直連與 server4 Spotify 轉送 | 512 MiB |
 
-上述數字是設定上限，不是實際常駐用量。最近一次解析驗收量測見[歌單解析發布紀錄](releases/2026-12-02-playlist-parser.md)。私人接收端的允許來源與金鑰保存在各自私人配置；不對公網提供通用代理。
+上述數字是設定上限，不是實際常駐用量。最近一次解析驗收量測見[穩定性發布紀錄](releases/2026-12-03-playlist-resilience.md)。私人接收端的允許來源與金鑰保存在各自私人配置；不對公網提供通用代理。
 
 | 主機 | 非常駐配套單元 | 用途 |
 | --- | --- | --- |
@@ -83,17 +83,17 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變映像 ID 或指標 |
 | --- | --- | --- |
-| server2 web API | `39c5265e9eed83024afec80e2dcf42a8ef6312bd`，manifest schema 19 | `sha256:2a476b5d9cd60516a140cf0f95f3798106ec07106a5377696c319dde6af5189f` |
+| server2 web API | `49b17e49867409a09eac98793c846b69aef2873f`，manifest schema 19 | `sha256:67b0131e869b6f71d39b4514a2c96ace45836f6873a6653e290b917f1c41cea8` |
 | server2 官方 bot | `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，未更新或重啟 | `sha256:0dc8572b05f779aa44bcada26c626bc66bd3c72fe6dda5fae7d7014137bea80b` |
-| server2 前端 | source／相容 API `39c5265e9eed83024afec80e2dcf42a8ef6312bd` | `releases/39c5265e9eed83024afec80e2dcf42a8ef6312bd-f9c8b13c40fe59af` |
+| server2 前端 | source／相容 API `49b17e49867409a09eac98793c846b69aef2873f` | `releases/49b17e49867409a09eac98793c846b69aef2873f-23cde084c9032f2e` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
 | server5 群名提醒 | `9f5981e40e6eedcd99fab03b5405735bf4017478` | `current → releases/<上述SHA>` |
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
-| server5 歌單解析 | `cc21877c2e26526221ad1d60ba9b619d0ebcc8a2` | `sha256:cfe36ef53a95814e16a81b46f320e3b530aa61407c301cba0d7ff6c629e44b56` |
+| server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次 web、官方 bot、imgproxy、QQ runtime、parser 均 running／healthy；兩個轉送與群名提醒均 active／running。這是運行狀態核對，平台功能驗收另看各發布紀錄。server5 同機 Hindsight 先前已有自行重啟異常，屬另一工作負載，不因本文件變更處理。
+本次 web、官方 bot、imgproxy、QQ runtime、parser 均 running／healthy；Spotify 轉送與群名提醒均 active／running，番劇轉送版本沿用前次核對。這是運行狀態核對，平台功能驗收另看各發布紀錄。server5 同機 Hindsight 先前已有自行重啟異常，屬另一工作負載，不因本文件變更處理。
 
 ## 先查什麼
 
@@ -115,7 +115,7 @@ ssh server5 'readlink -f /opt/qgroup-group-name-reminder/current'
 ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 ```
 
-需要日誌時使用 `docker logs --since 10m <上表容器名稱>` 或 `journalctl -u <上表unit> --since "10 min ago" --no-pager`。不要列印完整 Docker inspect、Compose config 或私人 env／config 原文。parser 受保護 API 的匿名 401 是正常授權拒絕；health 成功只證明 API 可連，不能取代真實歌單解析驗證。
+需要日誌時使用 `docker logs --since 10m <上表容器名稱>` 或 `journalctl -u <上表unit> --since "10 min ago" --no-pager`。不要列印完整 Docker inspect、Compose config 或私人 env／config 原文。parser 受保護 API 的匿名 401 是正常授權拒絕；health 成功只證明 API 可連，不能取代真實歌單解析驗證。網站排查碼、平台錯誤對照及不列印金鑰的診斷命令見[故障排查](playlist-parser-troubleshooting.md)。
 
 | 問題 | 優先檢查 | 影響範圍 |
 | --- | --- | --- |
@@ -136,7 +136,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | server2 前端 | [前端獨立發布](frontend-release.md) | immutable 靜態包、manifest、activation receipt 與相容 API；純前端切換不重啟 API／bot |
 | server2 imgproxy | [海報指南](anime-music-posters.md)、[基礎發布紀錄](releases/2026-11-29-server2-anime-imgproxy.md) | 原圖目錄、私人簽名配置、固定上游映像；僅操作其獨立 Compose |
 | server4 番劇轉送 | [番劇模組資料出口](anime-module.md#私人網路資料出口)、[快取轉送紀錄](releases/2026-11-29-anime-cached-proxy.md) | 原 unit／current、金鑰、access；公開快取不等同本站業務資料 |
-| server4 Spotify／server5 parser | [解析服務指南](playlist-parser.md)、[實際發布與回退](releases/2026-12-02-playlist-parser.md) | 兩個 manifest、固定來源／映像、私人金鑰與網路規則；舊 parser 的 Spotify 直連仍有已知出網問題，不能稱為四平台完整回退 |
+| server4 Spotify／server5 parser | [解析服務指南](playlist-parser.md)、[實際發布與回退](releases/2026-12-03-playlist-resilience.md)、[故障排查](playlist-parser-troubleshooting.md) | 兩個 manifest、固定來源／映像、私人金鑰與網路規則；舊 parser 的 Spotify 直連仍有已知出網問題，不能稱為四平台完整回退 |
 | server5 群名提醒 | [群名提醒指南](bot-group-name-reminder.md)、[即時刷新紀錄](releases/2026-12-01-group-name-webhook.md) | 持有／人工暫停與去重狀態、私人群配置；停用不自動恢復或覆蓋群名，不重播舊改名 |
 | server5 QQ runtime | 原 `/data/data1/qq-account-bot` 私人 Compose／部署紀錄 | QQ 登入資料、固定映像、本機端口；帳號連線切換須另行安排，不跟著 parser 或提醒程式更新 |
 

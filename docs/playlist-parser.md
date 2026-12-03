@@ -1,14 +1,16 @@
 # server5 公開歌單解析
 
-解析服務發布範圍 `web`（server5 獨立解析 API，server4 Spotify 私人轉送）；兩項服務均已部署，四平台即時公開歌單驗證通過，版本與量測見[發布紀錄](releases/2026-12-02-playlist-parser.md)。2026-12-03 網站已接入[個人與活動歌單匯入](playlist-import.md)，另按 `web`（frontend／api）發布，見[整合發布紀錄](releases/2026-12-03-playlist-import.md)；本次整合未重啟 parser、Spotify relay 或 bot，schema 與 outbox 保留。
+解析服務發布範圍 `web`（server5 獨立解析 API，server4 Spotify 私人轉送）；兩項服務均已部署，四平台即時公開歌單驗證通過，版本與量測見[發布紀錄](releases/2026-12-02-playlist-parser.md)。2026-12-03 網站已接入[個人與活動歌單匯入](playlist-import.md)，另按 `web`（frontend／api）發布，見[整合發布紀錄](releases/2026-12-03-playlist-import.md)；首次網站整合時未重啟 parser、Spotify relay 或 bot，schema 與 outbox 保留。
 
 服務接收公開歌單 HTTPS 連結，回傳歌名、歌手、專輯／版本、來源 URL、封面與時長；提供網易雲、QQ 音樂、Spotify、Apple Music 四個 adapter。不接收帳號 cookies、密碼或使用者 token，不下載音訊，不使用資料庫。
+
+目前 parser／網站來源為 `49b17e49867409a09eac98793c846b69aef2873f`，已加入有限重試、短效部分結果快取、Apple 網頁備援、安全診斷及兩個匯入入口的排查碼，見[穩定性發布紀錄](releases/2026-12-03-playlist-resilience.md)。server4 轉送仍使用原版本，沒有重啟。
 
 ## API
 
 - `GET /health`：健康、完整來源 commit、處理／排隊數及快取用量。
 - `GET /v1/platforms`：支援平台、歌曲上限與逾時。
-- `GET /v1/diagnostics`：授權後取得本次啟動各平台結果、耗時、快取／備援與最近失敗；穩定性改版發布後可用，見[排查指南](playlist-parser-troubleshooting.md)。
+- `GET /v1/diagnostics`：授權後取得本次啟動各平台結果、耗時、快取／備援與最近失敗，見[排查指南](playlist-parser-troubleshooting.md)。
 - `POST /v1/parse`：JSON `{"url":"https://music.163.com/playlist?id=3778678","limit":500}`。
 
 除了 health 外，所有請求都須帶 `Authorization: Bearer <服務金鑰>`。金鑰只存在私人 0600 環境檔，不送到使用者瀏覽器。正式只綁定 localhost 與核准的加密私人網路 IP，不公開監聽；整合時由 server2 後端呼叫。
@@ -20,7 +22,7 @@
 ## 資源與隔離
 
 - 單一 API 程序、最多一個解析 subprocess，最多 8 個等待請求。解析 subprocess 最長 75 秒，等待最多 30 秒，請求 body 最多 4096 bytes／5 秒，平台單次回應最多 8 MiB。
-- 預設 500 首、最多 2000 首。完整結果快取 15 分鐘，穩定性改版將部分／Apple 網頁備援結果縮短至 60 秒；上限 128 筆／8 MiB，重啟清除；程序完成或逾時立即回收。
+- 預設 500 首、最多 2000 首。完整結果快取 15 分鐘，部分／Apple 網頁備援結果快取 60 秒；上限 128 筆／8 MiB，重啟清除；程序完成或逾時立即回收。
 - 容器非 root、唯讀 rootfs、64 MiB tmpfs、512 MiB 記憶體／無額外 swap、1 CPU、64 PID；沒有本站資料、圖片、憑證或 QQ 掛載。
 - 四個 adapter 都先使用 HTTP；SpotifyScraper 只安裝 core，不安裝 browser、登入、下載或 MCP extras。第三方授權與來源见 `deploy/playlist_parser/NOTICE`。
 - 僅允許明確平台主機與歌單格式；短連結重新導向逐跳驗證，不接受任意 URL、私人 IP、附帶帳密或自訂端口。不記錄請求完整 URL、歌曲或金鑰。
