@@ -49,7 +49,7 @@ test('creates date/exact polls with durable incomplete drafts and dynamic candid
 }) => {
   await login(context);
   await page.goto('/activities');
-  await page.getByRole('tab', { name: '時間投票', exact: true }).click();
+  await page.getByRole('link', { name: '時間投票', exact: true }).click();
   await page.getByRole('link', { name: '發起時間投票', exact: true }).click();
   await definition(page);
   await page.getByRole('button', { name: '新增候選', exact: true }).click();
@@ -422,7 +422,7 @@ for (const width of [789, 390]) test(`poll list keeps one browse navigation and 
   await page.goto('/time-polls');
   const list=page.getByRole('region',{name:'時間投票列表',exact:true});
   await expect(list.locator('.time-poll-row').first()).toBeVisible();
-  await expect(page.getByRole('tablist',{name:'活動篩選',exact:true})).toHaveCount(1);
+  await expect(page.getByRole('navigation',{name:'活動篩選',exact:true})).toHaveCount(1);
   await expect(page.getByLabel('投票範圍',{exact:true})).toBeVisible();
   await expect(page.locator('.event-grid')).toHaveCount(0);
   await expect(list).not.toContainText('Asia/');
@@ -432,15 +432,15 @@ for (const width of [789, 390]) test(`poll list keeps one browse navigation and 
     const list=document.querySelector('.time-poll-list')!.getBoundingClientRect();
     const row=document.querySelector('.time-poll-row')!.getBoundingClientRect();
     const tabs=document.querySelector<HTMLElement>('.activity-browse-tabs .yj-tabs-list')!;
-    const frame=tabs.getBoundingClientRect(),selected=tabs.querySelector('[aria-selected="true"]')!.getBoundingClientRect();
-    const tabTops=Array.from(tabs.querySelectorAll('[role="tab"]'),tab=>tab.getBoundingClientRect().top);
+    const frame=tabs.getBoundingClientRect(),selected=tabs.querySelector('[aria-current="page"]')!.getBoundingClientRect();
+    const tabTops=Array.from(tabs.querySelectorAll('a.tab'),tab=>tab.getBoundingClientRect().top);
     return {tabsOverflow:tabs.scrollWidth>tabs.clientWidth,tabsScroll:getComputedStyle(tabs).overflowX,selectedVisible:selected.left>=frame.left-1&&selected.right<=frame.right+1,tabRows:Math.max(...tabTops)-Math.min(...tabTops),headerHeight:header.height,left:Math.abs(header.left-list.left),width:Math.abs(header.width-list.width),row:Math.abs(row.width-list.width),gap:list.top-toolbar.bottom,overflow:document.documentElement.scrollWidth>innerWidth};
   });
   // The fifth participation tab intentionally uses one horizontally scrollable row.
   if(geometry.tabsOverflow)expect(geometry.tabsScroll).toBe('auto');expect(geometry.selectedVisible).toBe(true);expect(geometry.tabRows).toBeLessThanOrEqual(1);expect(geometry.headerHeight).toBeLessThanOrEqual(64);expect(geometry.left).toBeLessThanOrEqual(1);expect(geometry.width).toBeLessThanOrEqual(1);expect(geometry.row).toBeLessThanOrEqual(2);expect(geometry.gap).toBeGreaterThanOrEqual(16);expect(geometry.overflow).toBe(false);
   await page.screenshot({path:`artifacts/private/poll-layout-20261125/polls-${width}.png`,fullPage:true});
   await chooseOption(page,'投票範圍',{label:'往期投票'});await expect(page).toHaveURL('/time-polls?period=history');
-  await expect(page.getByRole('tab',{name:'時間投票',exact:true})).toHaveAttribute('aria-selected','true');expect(writes).toBe(0);
+  await expect(page.getByRole('link',{name:'時間投票',exact:true})).toHaveAttribute('aria-current', 'page');expect(writes).toBe(0);
 });
 
 for (const width of [1440,789,390]) test(`poll detail and management retain usable layouts at ${width}px`,async({page,context})=>{

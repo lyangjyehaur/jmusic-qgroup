@@ -30,7 +30,7 @@ import {
   type ButtonProps as YahhaButtonProps,
 } from 'yahha-ui';
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { uiText, displayLocale } from './language';
 type User = { name: string; avatar: string; color: string; avatarUrl?:string };
 
@@ -253,11 +253,14 @@ export function Field({ label, hint, error, required, children, className }: {
   </div>;
 }
 
-/** 同一區域切換內容面板；原型頁面自行渲染面板，這裡只使用元件庫的標籤列與選中狀態。 */
-export function Tabs({ items, value, onChange, label = uiText('切換內容') }: {
+/** Content stays inside the selected panel. Hidden panels retain their ARIA
+ * targets without mounting other views or starting their requests. */
+export function Tabs({ items, value, onChange, children, listClassName, label = uiText('切換內容') }: {
   items: { value: string; label: string; count?: number }[];
   value: string;
   onChange: (value: string) => void;
+  children: ReactNode;
+  listClassName?: string;
   label?: string;
 }) {
   return <YTabs
@@ -265,14 +268,35 @@ export function Tabs({ items, value, onChange, label = uiText('切換內容') }:
     value={value}
     onValueChange={(next) => { if (next) onChange(next); }}
     appearance="default"
+    keepMounted
     items={items.map((item) => ({
       value: item.value,
       label: <>{item.label}{item.count !== undefined && <span className="tab-count">{item.count}</span>}</>,
-      content: null,
+      content: item.value === value ? children : null,
     }))}
     className="tabs"
-    classNames={{ list: 'yj-tabs-list', tab: 'tab', panel: 'yj-tabs-panel' }}
+    classNames={{ list: cn('yj-tabs-list', listClassName), tab: 'tab', panel: 'yj-tabs-panel' }}
   />;
+}
+
+/** URL destinations are links, so browser history and opening another tab
+ * work without pretending that an external page is an empty tab panel. */
+export function TabNavigation({ items, value, onChange, label }: {
+  items: { value: string; label: string; to: string; count?: number }[];
+  value: string;
+  onChange?: (value: string) => void;
+  label: string;
+}) {
+  return <nav className="tabs tab-navigation" aria-label={label}><div className="yj-tabs-list">
+    {items.map(item => <Link key={item.value} className="tab" to={item.to}
+      aria-current={item.value === value ? 'page' : undefined} data-active={item.value === value ? '' : undefined}
+      onClick={event => {
+        if (!onChange || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault(); onChange(item.value);
+      }}>
+      {item.label}{item.count !== undefined && <span className="tab-count">{item.count}</span>}
+    </Link>)}
+  </div></nav>;
 }
 
 export function PageHeader({ title, description, actions, back }: {

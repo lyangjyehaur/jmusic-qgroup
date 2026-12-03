@@ -11,7 +11,7 @@ const detail = (page: Page) => page.getByRole('region', { name: '找搭子內容
 test('guests and accounts without saved music use the shared gate without reading private shouts', async ({ page, context }) => {
   let reads = 0, writes = 0;
   page.on('request', request => { if (request.url().includes('/api/v2/music/shouts')) reads++; if (request.url().includes('/api/') && request.method() === 'POST') writes++; });
-  await page.goto('/people'); await page.getByRole('tab', { name: '找搭子', exact: true }).click();
+  await page.goto('/people'); await page.getByRole('link', { name: '找搭子', exact: true }).click();
   await expect(page.getByRole('link', { name: '登入', exact: true })).toBeVisible();
   await login(context, 'auth-owner'); await refresh(page); await expect(page.getByRole('link', { name: '保存成分', exact: true })).toBeVisible();
   expect(reads).toBe(0); expect(writes).toBe(0);
@@ -52,8 +52,8 @@ test('details, author profiles, clipboard fallbacks and all history pages preser
 });
 test('drafts survive explicit navigation and reload; Unicode limits, publication and cooldown stay consistent', async ({ page, context }) => {
   await login(context); await page.goto('/people/shouts'); await page.getByRole('textbox', { name: '找搭子內容', exact: true }).fill('草稿保留');
-  await page.getByRole('tab', { name: '同好推薦', exact: true }).click(); await expect(page.getByText('尚未提交的修改', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '保留原稿並離開', exact: true }).click(); await page.getByRole('tab', { name: '找搭子', exact: true }).click();
+  await page.getByRole('link', { name: '同好推薦', exact: true }).click(); await expect(page.getByText('尚未提交的修改', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: '保留原稿並離開', exact: true }).click(); await page.getByRole('link', { name: '找搭子', exact: true }).click();
   await expectControlValue(page.getByRole('textbox', { name: '找搭子內容', exact: true }), '草稿保留'); await page.getByRole('button',{name:'恢復本機原稿',exact:true}).click(); page.on('dialog', dialog => void dialog.accept()); await page.reload();
   await expectControlValue(page.getByRole('textbox', { name: '找搭子內容', exact: true }), '草稿保留'); await page.getByRole('button',{name:'恢復本機原稿',exact:true}).click();
   await page.getByRole('textbox', { name: '找搭子內容', exact: true }).fill('\u0085\u001c'); await expect(page.getByRole('button', { name: '發布找搭子', exact: true })).toBeDisabled();

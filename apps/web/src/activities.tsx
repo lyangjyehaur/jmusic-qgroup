@@ -21,7 +21,7 @@ import { participationReturn } from './participation-return';
 import { activityListStatus } from '@qgroup/contracts';
 import { ActivityNumbers } from './activity-numbers';
 import { InterfaceIcon } from './interface-icons';
-import { Badge, PageHeader, Tabs, PopupMenu } from './kimi-ui';
+import { Badge, PageHeader, TabNavigation, PopupMenu } from './kimi-ui';
 const phaseLabel: Record<string, string> = { draft: uiText("草稿"), scheduled: uiText("即將開始"), ongoing: uiText("進行中"), ended: uiText("已結束"), cancelled: uiText("已取消") };
 export { KimiActivitiesPage as Activities } from './kimi-activities';
 export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; activeTab?: string } = {}) {
@@ -49,7 +49,7 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
     {viewer&&<ActivityParticipation key={viewer.scope+':'+id} event={event} viewer={viewer}/>}
     {event.estimatedOver && <Notice>預定時間已過，實際結束狀態尚未確認。</Notice>}
 </>;
-  const activityTabs=<Tabs label="活動內容" value={tab} onChange={value=>navigate(value==='settlement'?base+'/settlement'+(participationBack?'?'+new URLSearchParams({from:participationBack}):''):tabURL(value))} items={[{value:'overview',label:uiText('總覽')},{value:'members',label:uiText('成員')},{value:'rooms',label:uiText('分房')},{value:'songs',label:uiText('歌單')},{value:'settlement',label:uiText('結算')},{value:'manage',label:uiText('管理')}]}/>;
+  const activityTabs=<TabNavigation label="活動內容" value={tab} onChange={value=>navigate(value==='settlement'?base+'/settlement'+(participationBack?'?'+new URLSearchParams({from:participationBack}):''):tabURL(value))} items={[{value:'overview',label:uiText('總覽')},{value:'members',label:uiText('成員')},{value:'rooms',label:uiText('分房')},{value:'songs',label:uiText('歌單')},{value:'settlement',label:uiText('結算')},{value:'manage',label:uiText('管理')}].map(item=>({...item,to:item.value==='settlement'?base+'/settlement'+(participationBack?'?'+new URLSearchParams({from:participationBack}):''):tabURL(item.value)}))}/>;
   if(tab==='songs'&&!panel)return <div className="kimi page activity-detail-page playlist-workspace">
     {activityHeader}
     {activityTabs}

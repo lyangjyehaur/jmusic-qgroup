@@ -128,8 +128,12 @@
 :where(.kimi) .tab .tab-count, :where(.kimi).tab .tab-count { min-width: 18px; padding: 0 4px; color: var(--faint); background: #e9e9e3; border-radius: 3px; font-size: 10px; text-align: center; }
 :where(.kimi) .tab[data-active], :where(.kimi).tab[data-active] { color: var(--ink); font-weight: 600; }
 :where(.kimi) .tab[data-active] .tab-count, :where(.kimi).tab[data-active] .tab-count { color: var(--moss); background: var(--moss-soft); }
-/* 原型頁面自行渲染內容，隱藏元件庫的空面板 */
-:where(.kimi) .yj-tabs-panel, :where(.kimi).yj-tabs-panel { display: none !important; }
+:where(.kimi) .yj-tabs-panel, :where(.kimi).yj-tabs-panel { padding: 24px 0 0; }
+:where(.kimi) .yj-tabs-panel[hidden], :where(.kimi).yj-tabs-panel[hidden] { display: none; }
+:where(.kimi) .tab-navigation .tab, :where(.kimi).tab-navigation .tab { padding: 0 8px; border: 0; background: transparent; text-decoration: none; }
+:where(.kimi) .tab-navigation .tab::after, :where(.kimi).tab-navigation .tab::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 32px; height: 2px; background: var(--moss); transform: translateX(-50%); opacity: 0; }
+:where(.kimi) .tab-navigation .tab[data-active], :where(.kimi).tab-navigation .tab[data-active] { background: var(--moss-soft); }
+:where(.kimi) .tab-navigation .tab[data-active]::after, :where(.kimi).tab-navigation .tab[data-active]::after { opacity: 1; }
 :where(.kimi) .muted, :where(.kimi).muted { color: var(--muted); }
 :where(.kimi) .text-link, :where(.kimi).text-link { display: inline-flex; align-items: center; gap: 5px; color: var(--moss); background: transparent; border: 0; font-size: 12px; }
 :where(.kimi) .text-link:hover, :where(.kimi).text-link:hover { text-decoration: underline; }

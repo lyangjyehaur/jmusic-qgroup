@@ -49,20 +49,22 @@ test('search and term dialogs restore the mounted activity, including the member
   await expect(page).toHaveURL('/activities/listen?view=members#participants');
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('.activity-overview-mount')).toHaveAttribute('data-retained', 'yes');
-  await expect(page.getByRole('tab', { name: '成員', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('link', { name: '成員', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('activity tabs keep existing management and settlement destinations accessible', async ({ page, context }) => {
   await login(context); await page.goto('/activities/listen');
-  await page.getByRole('tab', { name: '分房', exact: true }).click();
+  await page.getByRole('link', { name: '分房', exact: true }).click();
   await expect(page.locator('#rooms')).toBeVisible();
   await expect(page.getByRole('link', { name: '自由分房試算', exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: '管理', exact: true }).click();
-  for (const name of ['管理報名','補報名邀請','代報認領','現場出席','管理分工','群通知紀錄']) await expect(page.locator('.activity-tools').getByRole('link', { name, exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: '結算', exact: true }).click();
+  await page.getByRole('link', { name: '管理', exact: true }).click();
+  for (const name of ['管理報名','補報名邀請','代報認領','現場出席']) await expect(page.locator('.activity-tools').getByRole('link', { name, exact: true })).toBeVisible();
+  await page.locator('.activity-advanced .disclosure-trigger').click();
+  for (const name of ['管理分工','群通知紀錄']) await expect(page.locator('.activity-tools').getByRole('link', { name, exact: true })).toBeVisible();
+  await page.getByRole('link', { name: '結算', exact: true }).click();
   await expect(page).toHaveURL('/activities/listen/settlement');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('tab', { name: '結算', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('link', { name: '結算', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: '週末一起聽日系音樂', exact: true })).toBeVisible();
 });
 
@@ -84,7 +86,7 @@ test('search from a saved local authoring draft avoids duplicate controllers and
 test('personal and music subpages preserve their frame, native URLs and return tabs',async({page,context})=>{
  await login(context);await page.goto('/me');await page.getByRole('tab',{name:'設定',exact:true}).click();await page.getByRole('navigation',{name:'我的設定',exact:true}).getByRole('link',{name:'帳號與 QQ 綁定',exact:true}).click();await expect(page).toHaveURL('/me/accounts');await expect(page.getByRole('region',{name:'我的資料',exact:true})).toHaveCount(0);await expect(page.getByRole('tab',{name:'設定',exact:true})).toHaveAttribute('aria-selected','true');
  await page.getByRole('navigation',{name:'我的設定',exact:true}).getByRole('link',{name:'外觀',exact:true}).click();await expect(page).toHaveURL('/me/appearance');await expect(page.getByLabel('主題',{exact:true})).toBeVisible();await page.getByRole('tab',{name:'總覽',exact:true}).click();await expect(page).toHaveURL('/me');
- await page.goto('/me/music');await page.getByRole('tab',{name:'成分資料',exact:true}).click();await expect(page).toHaveURL('/me/music/details');await expect(page.getByRole('tab',{name:'成分資料',exact:true})).toHaveAttribute('aria-selected','true');await expect(page.getByRole('link',{name:'回到我的成分',exact:true})).toBeVisible();
+ await page.goto('/me/music');await page.getByRole('link',{name:'成分資料',exact:true}).click();await expect(page).toHaveURL('/me/music/details');await expect(page.getByRole('link',{name:'成分資料',exact:true})).toHaveAttribute('aria-current','page');await expect(page.getByRole('link',{name:'回到我的成分',exact:true})).toBeVisible();
 });
 
 for (const width of [789, 390]) test(`activity browsing owns polls and hides administration at ${width}px`, async ({ page, context }) => {
@@ -94,14 +96,14 @@ for (const width of [789, 390]) test(`activity browsing owns polls and hides adm
   await expect(page.locator('.sidebar a[href="/time-polls"]')).toHaveCount(0);
   const date = page.locator('.activity-row .activity-meta').first();
   await expect(date).toContainText('2099'); await expect(date).not.toContainText('GMT'); await expect(date).not.toContainText('Asia/');
-  await page.getByRole('tab', { name: '時間投票', exact: true }).click();
+  await page.getByRole('link', { name: '時間投票', exact: true }).click();
   await expect(page).toHaveURL('/time-polls');
-  await expect(page.getByRole('tab', { name: '時間投票', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('link', { name: '時間投票', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator(width > 768 ? '.side-nav a[href="/activities"]' : '.mobile-dock a[href="/activities"]')).toHaveClass(/active/);
   await expect(page.getByRole('link', { name: '發起時間投票', exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: '往期與歸檔', exact: true }).click();
+  await page.getByRole('link', { name: '往期與歸檔', exact: true }).click();
   await expect(page).toHaveURL('/activities?period=history');
-  await page.getByRole('tab', { name: '近期活動', exact: true }).click();
+  await page.getByRole('link', { name: '近期活動', exact: true }).click();
   await expect(page).toHaveURL('/activities');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   for (const path of ['/me', '/me/accounts', '/guide']) {
@@ -122,9 +124,9 @@ test('elapsed activities use historical labels and leave the personal current li
  await page.route('**/api/v2/activities/listen',route=>route.fulfill({json:elapsed}));
  await page.goto('/activities');await expect(page.getByRole('region',{name:'活動列表',exact:true})).not.toContainText(event.title);
  await expect(page.locator('.activity-overview')).toContainText('0');
- await page.getByRole('tab',{name:'往期與歸檔',exact:true}).click();
+ await page.getByRole('link',{name:'往期與歸檔',exact:true}).click();
  const list=page.getByRole('region',{name:'活動列表',exact:true});await expect(list).toContainText(event.title);await expect(list).toContainText('已過預定時間');await expect(list).not.toContainText('進行中');
  await list.getByRole('link',{name:event.title,exact:true}).click();await expect(page.locator('.status-strip')).toContainText('已過預定時間');
- await page.getByRole('tab',{name:'結算',exact:true}).click();await expect(page).toHaveURL('/activities/listen/settlement');await expect(page.getByRole('tab',{name:'結算',exact:true})).toHaveAttribute('aria-selected','true');
+ await page.getByRole('link',{name:'結算',exact:true}).click();await expect(page).toHaveURL('/activities/listen/settlement');await expect(page.getByRole('link',{name:'結算',exact:true})).toHaveAttribute('aria-current','page');
  await page.goto('/me');await expect(page.getByText('目前沒有與你相關的近期活動。',{exact:true})).toBeVisible();await expect(page.locator('.me-activity-list')).toHaveCount(0);await expect(page.getByRole('link',{name:'全部活動',exact:true})).toBeVisible();
 });

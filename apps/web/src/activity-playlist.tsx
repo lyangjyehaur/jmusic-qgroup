@@ -155,10 +155,8 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
     {!data.enabled?<Notice>這場活動尚未啟用歌單。</Notice>:<>
       {!viewer.authenticated&&<Notice><Link to={loginLink('/activities/'+encodeURIComponent(data.id)+'?view=songs')}>登入</Link>並報名後可投稿與填寫會唱程度。</Notice>}
       {viewer.authenticated&&!own.length&&!data.canManage&&<Notice>本人或同行報名後可投稿與填寫回覆。</Notice>}
-      <div className="playlist-view-bar">
-        <Tabs label="歌單檢視" value={activeMode} onChange={value=>{setMode(value);setFilter('all');}}
-          items={[...(person?[{value:'mine',label:uiText('我的回覆')}]:[]),{value:'stats',label:uiText('回覆統計')},...(data.canSuggest||data.canManage||proposed.length?[{value:'proposals',label:uiText('候選投稿'),count:proposed.length}]:[])]}/>
-      </div>
+        <Tabs listClassName="playlist-view-bar" label="歌單檢視" value={activeMode} onChange={value=>{setMode(value);setFilter('all');}}
+          items={[...(person?[{value:'mine',label:uiText('我的回覆')}]:[]),{value:'stats',label:uiText('回覆統計')},...(data.canSuggest||data.canManage||proposed.length?[{value:'proposals',label:uiText('候選投稿'),count:proposed.length}]:[])]}>
       {activeMode!=='proposals'&&<div className="playlist-controls-bar">
       {activeMode==='mine'&&person&&<div className="playlist-person-bar">
         {own.length>1?<Select aria-label="替誰填寫" value={person.id} disabled={record.locked} onChange={e=>setPersonId(e.target.value)}>{own.map(p=><option key={p.id} value={p.id}>{p.name}{p.status==='waiting'?'（候補）':p.status==='tentative'?'（待確認）':''}</option>)}</Select>:<span>{person.name}{person.status==='waiting'?'（候補）':person.status==='tentative'?'（待確認）':''}</span>}
@@ -175,7 +173,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
           <div className="playlist-proposal-info"><SongCover url={s.sourceId?covers.get(s.sourceId):null}/><div><Heading level={3}>{s.title}</Heading>{(s.artist||s.version)&&<Text tone="muted">{[s.artist,s.version].filter(Boolean).join(' · ')}</Text>}{s.submittedBy&&<small>投稿：{s.submittedBy}</small>}</div></div>
           <div className="playlist-proposal-actions">{data.canManage&&<Button size="sm" disabled={disabled} onClick={()=>action({command:'decide',revision:data.revision,songId:s.id,selected:true})}>採納</Button>}{s.canRemove&&<Button size="sm" variant="ghost" disabled={disabled} onClick={()=>action({command:'remove',revision:data.revision,songId:s.id})}>{data.canManage?'略過':'撤回'}</Button>}</div>
         </article>)}
-      </section>:selected.length===0?<Notice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</Notice>:displayed.length===0?<Notice>沒有符合篩選條件的歌曲。</Notice>:<div className={'playlist-songs playlist-mode-'+activeMode}>{displayed.map(s=>songRow(s,selected.indexOf(s)))}</div>}
+      </section>:selected.length===0?<Notice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</Notice>:displayed.length===0?<Notice>沒有符合篩選條件的歌曲。</Notice>:<div className={'playlist-songs playlist-mode-'+activeMode}>{displayed.map(s=>songRow(s,selected.indexOf(s)))}</div>}</Tabs>
     </>}
     <Dialog open={showAdd} title={editorTitle} closeLabel="關閉歌曲編輯" className="kimi yj-dialog playlist-editor-dialog" disablePointerDismissal onOpenChange={setShowAdd}>
       {showAdd&&<>

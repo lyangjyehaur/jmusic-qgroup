@@ -79,9 +79,9 @@ export function KimiMePage({ activeTab, panel }: { activeTab?: string; panel?: R
           <Link to="/me?tab=drafts"><strong>{draftCount}</strong><span>活動草稿</span></Link>
         </div>{profile.error && <Failure error={profile.error} retry={() => void profile.refetch()}/>}<MusicQQPrompt viewer={viewer!}/></>}
       </section>}
-      <div className="me-tabs"><Tabs label="我的功能" value={tab} onChange={switchTab} items={[
+      <Tabs listClassName="me-tabs" label="我的功能" value={tab} onChange={switchTab} items={[
         { value: 'overview', label: uiText('總覽') }, { value: 'drafts', label: uiText('活動草稿') }, { value: 'settings', label: uiText('設定') },
-      ]}/></div>
+      ]}>
       {panel ? <div className="me-settings-layout"><SettingsLinks compact/><div className="me-settings-content">
         <Link className="me-settings-back" to="/me?tab=settings"><ArrowLeft size={16} aria-hidden="true"/>全部設定</Link>
         <EmbeddedPageContext.Provider value><section className="me-settings-panel">{panel}</section></EmbeddedPageContext.Provider>
@@ -112,7 +112,7 @@ export function KimiMePage({ activeTab, panel }: { activeTab?: string; panel?: R
             <div className="me-link-list"><Link to="/me/songs"><Music2 size={18} aria-hidden="true"/><span>我的歌單</span><ChevronRight size={16} aria-hidden="true"/></Link><Link to="/me/payment-codes"><QrCode size={18} aria-hidden="true"/><span>我的收款碼</span><ChevronRight size={16} aria-hidden="true"/></Link><Link aria-label="帳號" to="/me/accounts"><KeyRound size={18} aria-hidden="true"/><span>帳號與 QQ 綁定</span><ChevronRight size={16} aria-hidden="true"/></Link><Link to="/inbox"><Bell size={18} aria-hidden="true"/><span>收件匣</span><ChevronRight size={16} aria-hidden="true"/></Link></div>
           </section>
         </div>
-      </div>}
+      </div>}</Tabs>
     </>}
   </div>;
 }

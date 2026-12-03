@@ -93,7 +93,7 @@ test('copies names and QQ without exposing internal IDs, with explicit recovery 
   await expect(native).not.toContainText(profile.id);
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw Error('synthetic denied'); } } }));
   await native.getByRole('button', { name: '複製名稱', exact: true }).click();
-  await expect(native.getByText('無法自動複製，請選取名稱手動複製。', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '無法自動複製，請選取名稱手動複製。' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/unified-music-entry-mobile.png', fullPage: true });
   await native.getByRole('link', { name: longName, exact: true }).click();
@@ -129,7 +129,7 @@ test('refreshes selector names and cleared self-reported contacts when returning
   await page.goto('/music?entry=sub-2');
   await expect(page.getByText('QQ 234567', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: '編輯我的成分', exact: true }).click();
-  await page.getByRole('tab', { name: '成分資料', exact: true }).click();
+  await page.getByRole('link', { name: '成分資料', exact: true }).click();
   await page.getByLabel('成分稱呼', { exact: true }).fill('目前成分名稱');
   await page.getByRole('button', { name: '保存成分資料', exact: true }).click();
   await expect(page.getByText('成分資料已保存。', { exact: true })).toBeVisible();

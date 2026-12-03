@@ -28,11 +28,11 @@ test('keeps independent source ranking caps, Chinese ordering and full-library a
   await sub.getByRole('button', { name: '展開細分前 20 名', exact: true }).click();
   await expect(sub.getByRole('listitem')).toHaveCount(20);
   await sub.getByRole('button', { name: '查看完整細分詞庫', exact: true }).click();
-  await expect(page.getByRole('tab',{name:'完整詞庫',exact:true})).toHaveAttribute('aria-selected','true');
+  await expect(page.getByRole('link',{name:'完整詞庫',exact:true})).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveURL(/explorer=all/);
   await expect(sub.getByRole('listitem')).toHaveCount(41);
   await page.reload(); await expect(main.getByRole('listitem')).toHaveCount(31); await expect(sub.getByRole('listitem')).toHaveCount(41);
-  await page.getByRole('tab', { name: '熱門排行', exact: true }).click();
+  await page.getByRole('link', { name: '熱門排行', exact: true }).click();
   await expect(sub.getByRole('listitem')).toHaveCount(20);
   await main.getByRole('button', { name: '收合領域排行', exact: true }).click();
   await expect(main.getByRole('listitem')).toHaveCount(10); await expect(sub.getByRole('listitem')).toHaveCount(20);
@@ -45,7 +45,7 @@ test('searches and filters the entire catalog independently of popular caps and 
   await expect(sub.getByRole('listitem')).toHaveCount(25);
   await search.press('Escape'); await expect(sub.getByRole('listitem')).toHaveCount(41);
   await page.getByRole('combobox',{name:'詞庫類型',exact:true}).click(); await page.getByRole('option',{name:'全部類型',exact:true}).click(); await expect(sub.getByRole('listitem')).toHaveCount(10);
-  await page.getByRole('tab', { name: '完整詞庫', exact: true }).click();
+  await page.getByRole('link', { name: '完整詞庫', exact: true }).click();
   await search.fill('yrsk'); await expect(sub.getByRole('link', { name: 'ヨルシカ', exact: true })).toBeVisible();
   await search.press('Escape'); await expect(sub.getByRole('listitem')).toHaveCount(41);
 });
@@ -58,7 +58,7 @@ test('keeps both bubble views independent, includes terms beyond rank caps and o
   await expect(main.locator('svg a')).toHaveCount(31); await page.reload(); await expect(sub.locator('svg a')).toHaveCount(41);
   await sub.getByRole('button', { name: '細分清單', exact: true }).click();
   await expect(main.locator('svg a')).toHaveCount(31); await expect(sub.getByRole('listitem')).toHaveCount(41);
-  await page.getByRole('tab', { name: '完整詞庫', exact: true }).click(); await expect(sub.getByRole('listitem')).toHaveCount(41);
+  await page.getByRole('link', { name: '完整詞庫', exact: true }).click(); await expect(sub.getByRole('listitem')).toHaveCount(41);
 });
 test('legacy bubble links open the merged complete library and retain independent views through tab switches',async({page})=>{
   await largeCatalog(page);await page.goto('/music?explorer=bubbles');
@@ -67,10 +67,10 @@ test('legacy bubble links open the merged complete library and retain independen
   await expect(main.locator('svg a')).toHaveCount(31);await expect(sub.locator('svg a')).toHaveCount(41);
   await main.getByRole('button',{name:'領域清單',exact:true}).click();await expect(main.getByRole('listitem')).toHaveCount(31);await expect(sub.locator('svg a')).toHaveCount(41);
   await page.reload();await expect(main.getByRole('listitem')).toHaveCount(31);await expect(sub.locator('svg a')).toHaveCount(41);
-  await expect(page.locator('.music-browse-tabs').getByRole('tab')).toHaveText(['熱門排行','完整詞庫','音樂趨勢']);
+  await expect(page.locator('.music-browse-tabs').getByRole('link')).toHaveText(['熱門排行','完整詞庫','音樂趨勢']);
   await expect(page).toHaveURL(/explorer=all/);
-  await page.getByRole('tab',{name:'熱門排行',exact:true}).click();await expect(sub.getByRole('listitem')).toHaveCount(10);
-  await page.getByRole('tab',{name:'完整詞庫',exact:true}).click();
+  await page.getByRole('link',{name:'熱門排行',exact:true}).click();await expect(sub.getByRole('listitem')).toHaveCount(10);
+  await page.getByRole('link',{name:'完整詞庫',exact:true}).click();
   await expect(main.getByRole('listitem')).toHaveCount(31);await expect(sub.locator('svg a')).toHaveCount(41);
 });
 test('create term lives in the page header and mobile charts stack while wide charts sit side by side',async({page})=>{

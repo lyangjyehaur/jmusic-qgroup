@@ -98,7 +98,7 @@ function Inbox({viewer}:{viewer:Member}){
   }
   return <>{event&&<div className="page-actions"><Link to="/inbox">全部待辦</Link><Link to={'/activities/'+encodeURIComponent(event)}>回到活動</Link></div>}
     {localOperations.hasPending&&localOperations.content}
-    <Tabs label="收件匣內容" value={tab} onChange={setTab} items={[{value:'all',label:uiText('全部')},{value:'unread',label:uiText('未讀'),count:notifications.data?.pages[0]?.unreadCount},{value:'todo',label:uiText('待辦'),count:todos.data?.todos.length}]}/>
+    <Tabs label="收件匣內容" value={tab} onChange={setTab} items={[{value:'all',label:uiText('全部')},{value:'unread',label:uiText('未讀'),count:notifications.data?.pages[0]?.unreadCount},{value:'todo',label:uiText('待辦'),count:todos.data?.todos.length}]}>
     <Surface hidden={tab==='unread'} role="region" className="plain-section inbox-section" aria-label="目前待辦"><Heading level={2}>目前待辦{todos.data?.eventTitle?' · '+todos.data.eventTitle:''}</Heading>{todos.isPending?<Notice>正在核對待辦…</Notice>:todos.error?<Failure error={todos.error} retry={()=>void todos.refetch()}/>:todos.data.todos.length?<TodoList todos={todos.data.todos}/>:<Text>目前沒有待辦事項。</Text>}<Button variant="secondary" disabled={todos.isFetching} onClick={()=>void todos.refetch()}>重新核對待辦</Button></Surface>
     <Surface hidden={tab==='todo'} role="region" className="plain-section inbox-section" aria-label="站內通知"><Heading level={2}>站內通知{notifications.data?' · '+notifications.data.pages[0]!.unreadCount+' 未讀':''}</Heading>
       <DraftFeedback form={{...record,message:message||record.message}} navigation={false}/>
@@ -112,5 +112,5 @@ function Inbox({viewer}:{viewer:Member}){
         {notifications.error&&<Failure error={notifications.error} retry={()=>void (notifications.isFetchNextPageError?notifications.fetchNextPage():notifications.refetch())}/>}
         {notifications.hasNextPage&&<Button variant="secondary" disabled={notifications.isFetching} onClick={()=>void notifications.fetchNextPage()}>載入更早通知</Button>}
       </>}
-    </Surface>{!localOperations.hasPending&&localOperations.content}</>;
+    </Surface></Tabs>{!localOperations.hasPending&&localOperations.content}</>;
 }

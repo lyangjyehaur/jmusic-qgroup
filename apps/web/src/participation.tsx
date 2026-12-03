@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { ParticipationQuery, type ParticipationRecords } from '@qgroup/contracts';
 import type { z } from 'zod';
-import { PageHeader, Field, Select, Tabs, Button, IconButton, Badge, Modal } from './kimi-ui';
+import { PageHeader, Field, Select, TabNavigation, Button, IconButton, Badge, Modal } from './kimi-ui';
 import { ActivityBrowseTabs } from './activity-browse-tabs';
 import { OverviewStats } from './overview-stats';
 import { Failure, Notice, useSession } from './shared';
@@ -42,6 +42,10 @@ export function ParticipationPage({ mine = false }: { mine?: boolean }) {
     for (const [key, value] of Object.entries(patch)) value ? next.set(key, value) : next.delete(key);
     setParams(next);
   }
+  function scopeURL(value: string) {
+    const next = new URLSearchParams(params); next.delete('member'); next.delete('page'); next.delete('recordPage');
+    return (value === 'mine' ? '/me/participation' : '/activities/participation') + (next.size ? '?' + next : '');
+  }
   function scope(value: string) {
     const next = new URLSearchParams(params); next.delete('member'); next.delete('page'); next.delete('recordPage');
     navigate((value === 'mine' ? '/me/participation' : '/activities/participation') + (next.size ? '?' + next : ''));
@@ -51,7 +55,7 @@ export function ParticipationPage({ mine = false }: { mine?: boolean }) {
   return <div className="kimi page participation-page">
     <PageHeader title="參與統計" />
     <ActivityBrowseTabs value="stats" />
-    <div className="participation-controls"><Tabs label="統計範圍" value={mine ? 'mine' : 'all'} onChange={scope} items={[{ value: 'all', label: uiText('整體') }, { value: 'mine', label: uiText('我的') }]} />
+    <div className="participation-controls"><TabNavigation label="統計範圍" value={mine ? 'mine' : 'all'} onChange={scope} items={[{ value: 'all', label: uiText('整體') }, { value: 'mine', label: uiText('我的') }].map(item => ({ ...item, to: scopeURL(item.value) }))} />
       <div className="participation-filters"><Field label="期間"><Select id="participation-period" value={query?.period ?? 'all'} onChange={event => change({ period: event.target.value })}>{periodValues.map(value => <option key={value} value={value}>{periodLabel(value)}</option>)}</Select></Field>
         <Field label="活動類型"><Select id="participation-category" value={query?.category ?? 'all'} onChange={event => change({ category: event.target.value })}><option value="all">全部類型</option>{categories.map(value => <option key={value} value={value}>{activityCategoryLabel(value)}</option>)}</Select></Field></div>
     </div>

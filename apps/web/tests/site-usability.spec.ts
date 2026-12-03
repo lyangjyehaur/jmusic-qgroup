@@ -5,8 +5,8 @@ test('switching browse periods resets an incompatible status and empty filters c
   await page.goto('/activities');
   await selectControl(page.getByRole('combobox',{name:'篩選活動狀態',exact:true}),'ended');
   await expect(page.getByRole('button',{name:'清除搜尋與篩選',exact:true})).toBeVisible();
-  await page.getByRole('tab',{name:'往期與歸檔',exact:true}).click();await expect(page).toHaveURL('/activities?period=history');
-  await page.getByRole('tab',{name:'近期活動',exact:true}).click();
+  await page.getByRole('link',{name:'往期與歸檔',exact:true}).click();await expect(page).toHaveURL('/activities?period=history');
+  await page.getByRole('link',{name:'近期活動',exact:true}).click();
   await page.getByRole('searchbox',{name:'搜尋活動或地點',exact:true}).fill('沒有這個活動');
   await page.getByRole('searchbox',{name:'搜尋活動或地點',exact:true}).press('Enter');
   await page.getByRole('button',{name:'清除搜尋與篩選',exact:true}).click();

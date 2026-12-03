@@ -84,22 +84,22 @@ for (const width of [430, 1440]) test(`navigation keeps plain links and content 
   for (const link of await nav.getByRole('link').all()) {
     await link.hover(); await expect(link).toHaveCSS('text-decoration-line', 'none');
   }
-  const tabs = page.getByRole('tablist', { name: '活動篩選', exact: true });
-  for (const tab of await tabs.getByRole('tab').all()) {
+  const tabs = page.getByRole('navigation', { name: '活動篩選', exact: true });
+  for (const tab of await tabs.getByRole('link').all()) {
     await tab.hover();
     expect(await tab.evaluate(el => getComputedStyle(el, '::after').content)).toBe('""');
     await expect(tab).toHaveCSS('text-decoration-line', 'none');
   }
-  await tabs.getByRole('tab', { name: '我的活動', exact: true }).click();
-  const active = tabs.getByRole('tab', { name: '我的活動', exact: true });
-  await expect(active).toHaveAttribute('aria-selected', 'true');
+  await tabs.getByRole('link', { name: '我的活動', exact: true }).click();
+  const active = tabs.getByRole('link', { name: '我的活動', exact: true });
+  await expect(active).toHaveAttribute('aria-current', 'page');
   await expect.poll(() => active.evaluate(el => getComputedStyle(el, '::after').opacity)).toBe('1');
   expect(await active.evaluate(el => getComputedStyle(el, '::after').width)).toBe('32px');
   expect(await active.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
-  await active.press('ArrowRight');
-  await expect(tabs.getByRole('tab', { name: '往期與歸檔', exact: true })).toBeFocused();
+  await active.press('Tab');
+  await expect(tabs.getByRole('link', { name: '往期與歸檔', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(tabs.getByRole('tab', { name: '往期與歸檔', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.getByRole('link', { name: '往期與歸檔', exact: true })).toHaveAttribute('aria-current', 'page');
   const account = page.getByRole('button', { name: '帳號選單', exact: true });
   await account.click();
   const menuLink = page.locator('.menu-popover').getByRole('link', { name: '帳號與設定', exact: true });

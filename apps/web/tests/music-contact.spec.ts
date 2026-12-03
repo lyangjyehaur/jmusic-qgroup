@@ -24,7 +24,7 @@ test('a member edits, finds, copies and clears a contact while keeping the same 
   await page.screenshot({ path: 'test-results/unified-contact-mobile.png', fullPage: true });
   await page.getByRole('link', { name: '回到我的成分', exact: true }).click();
   await expectMusicTerm(page,'Aimer',true); await expect(page.getByRole('button', { name: '保存我的成分', exact: true }).and(page.locator(':enabled'))).toHaveCount(0);
-  await page.getByRole('navigation',{name:'手機主要導覽',exact:true}).getByRole('link', { name: '同好', exact: true }).or(page.getByRole('navigation',{name:'主要導覽',exact:true}).getByRole('link', { name: '同好', exact: true })).click();await page.getByRole('tab',{name:'查詢／比較',exact:true}).click();
+  await page.getByRole('navigation',{name:'手機主要導覽',exact:true}).getByRole('link', { name: '同好', exact: true }).or(page.getByRole('navigation',{name:'主要導覽',exact:true}).getByRole('link', { name: '同好', exact: true })).click();await page.getByRole('link',{name:'查詢／比較',exact:true}).click();
   await page.getByLabel('QQ', { exact: true }).fill('123456'); await page.getByRole('button', { name: '查詢成分', exact: true }).click();
   await expect(page).toHaveURL('/people/' + profile.id + '?from=%2Fpeople%3Ftab%3Dsearch%26q%3D123456'); await expect(page.locator('.profile-person-name')).toHaveText('小青'); await page.locator(".profile-all-picks .disclosure-trigger").click();await expect(page.getByText('Aimer · 本命', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回原頁', exact: true }).click(); await expect(page.getByLabel('QQ', { exact: true })).toHaveValue('123456');
@@ -95,5 +95,5 @@ test('a signed-in account without music gets an actionable entry and cannot quer
   await login(context); await page.goto('/people'); await expect(page.getByRole('button', { name: '查詢成分', exact: true })).toHaveCount(0);
   await expect(page.getByText('請先保存成分，再查看同好成分。',{exact:true})).toBeVisible(); await page.getByRole('link', { name: '保存成分', exact: true }).click();
   await toggleMusicTerm(page,'Aimer'); await page.getByRole('button', { name: '保存我的成分', exact: true }).click(); await expect(page.getByText('已保存。', { exact: true })).toBeVisible();
-  await page.getByRole('navigation',{name:'手機主要導覽',exact:true}).getByRole('link', { name: '同好', exact: true }).or(page.getByRole('navigation',{name:'主要導覽',exact:true}).getByRole('link', { name: '同好', exact: true })).click();await page.getByRole('tab',{name:'查詢／比較',exact:true}).click(); await expect(page.getByRole('button', { name: '查詢成分', exact: true })).toBeVisible();
+  await page.getByRole('navigation',{name:'手機主要導覽',exact:true}).getByRole('link', { name: '同好', exact: true }).or(page.getByRole('navigation',{name:'主要導覽',exact:true}).getByRole('link', { name: '同好', exact: true })).click();await page.getByRole('link',{name:'查詢／比較',exact:true}).click(); await expect(page.getByRole('button', { name: '查詢成分', exact: true })).toBeVisible();
 });

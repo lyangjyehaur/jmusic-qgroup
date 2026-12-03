@@ -14,8 +14,8 @@
 .kimi.me-page .profile-numbers span { font-size:12px; color:var(--muted); }
 .kimi.me-page .me-profile .music-qq-prompt { margin:0 -24px; padding:12px 24px; border:0; border-top:1px solid var(--line-soft); border-radius:0 0 16px 16px; background:transparent; }
 .kimi.me-page .me-profile .failure { margin:0 0 16px; }
-.kimi.me-page .me-tabs { margin-bottom:24px; border-bottom:1px solid var(--line); }
-.kimi.me-page .me-tabs .yj-tabs-list { gap:24px; }
+.kimi.me-page .me-tabs { margin-bottom:0; border-bottom:1px solid var(--line); }
+.kimi.me-page .me-tabs.yj-tabs-list { gap:24px; }
 .kimi.me-page .me-overview-grid { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr); gap:20px; align-items:start; }
 .kimi.me-page .me-overview-side { display:grid; gap:20px; min-width:0; }
 .kimi.me-page .me-overview-side:only-child { grid-column:1/-1; max-width:540px; width:100%; }
@@ -93,8 +93,8 @@ html[data-density=compact] .kimi.me-page .me-activity-list > a { min-height:76px
  .kimi.me-page .me-profile > .profile-numbers { margin-inline:-16px; padding:12px 4px; }
  .kimi.me-page .profile-numbers strong { font-size:22px; }
  .kimi.me-page .me-profile .music-qq-prompt { margin-inline:-16px; padding:12px 16px; }
- .kimi.me-page .me-tabs { margin-bottom:20px; }
- .kimi.me-page .me-tabs .yj-tabs-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; }
+ .kimi.me-page .tabs > .yj-tabs-panel { padding-top:20px; }
+ .kimi.me-page .me-tabs.yj-tabs-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; }
  .kimi.me-page .me-tabs .tab { min-width:0; justify-content:center; }
  .kimi.me-page .me-overview-grid, .kimi.me-page .me-settings-groups { grid-template-columns:minmax(0,1fr); gap:16px; }
  .kimi.me-page .me-overview-side { gap:16px; }

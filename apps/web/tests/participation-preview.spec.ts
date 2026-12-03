@@ -75,8 +75,8 @@ test('activity detail restores filtered participant and personal record context'
   await expect(dialog.locator('.participation-record-list a').first()).toBeVisible();
   await dialog.locator('.participation-record-list a').first().click();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole('tab', { name: '成員', exact: true }).click();
-  await page.getByRole('tab', { name: '結算', exact: true }).click();
+  await page.getByRole('link', { name: '成員', exact: true }).click();
+  await page.getByRole('link', { name: '結算', exact: true }).click();
   await page.reload();
   await page.getByRole('link', { name: '← 返回參加紀錄', exact: true }).click();
   await expect(page).toHaveURL(recordURL.href);

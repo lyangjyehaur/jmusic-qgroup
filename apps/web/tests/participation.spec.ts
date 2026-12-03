@@ -5,7 +5,7 @@ async function login(context: import('@playwright/test').BrowserContext, user = 
 }
 test('opens from activities, filters expected totals, and drills down to the original public activities', async ({ page }) => {
   await page.goto('/activities');
-  await page.getByRole('tab', { name: '參與統計', exact: true }).click();
+  await page.getByRole('link', { name: '參與統計', exact: true }).click();
   await expect(page).toHaveURL(/\/activities\/participation$/);
   await expect(page.getByRole('heading', { name: '參與統計', exact: true })).toBeVisible();
   await expect(page.locator('[aria-label="整體參與摘要"]')).toContainText('10');
@@ -40,7 +40,7 @@ test('shows the personal overview entry and participant records on mobile withou
   await expect(page).toHaveURL(/\/me\/participation$/);
   const records = page.getByRole('region', { name: '我的參加紀錄', exact: true });
   await expect(records.locator('li')).toHaveCount(3);
-  await expect(page.getByRole('tab', { name: '我的', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('navigation', { name: '統計範圍', exact: true }).getByRole('link', { name: '我的', exact: true })).toHaveAttribute('aria-current', 'page');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'artifacts/design/participation-implemented-mobile.png', fullPage: true });
   await context.clearCookies(); await page.reload();

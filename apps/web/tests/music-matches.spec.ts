@@ -48,11 +48,12 @@ test('both rankings keep all matches, sparse separation, familiarity and authori
   await expect(page.getByRole('link', { name: '回到同好推薦', exact: true })).toHaveAttribute('href', '/people?sort=familiar');
 });
 test('alias comparisons reject self and missing members, use safe IDs in URLs and preserve all comparison groups', async ({ page, context }) => {
-  await login(context); await page.goto('/people'); await page.getByRole('tab',{name:'查詢／比較',exact:true}).click();
+  await login(context); await page.goto('/people'); await page.getByRole('link',{name:'查詢／比較',exact:true}).click();
   const query = page.getByLabel('QQ', { exact: true });
   await query.fill(id(1)); await page.getByRole('button', { name: '比較成分', exact: true }).click(); await expect(page.getByRole('alert')).toHaveText('這是你自己的成分，請選擇另一份成分');
   await query.fill('999999'); await page.getByRole('button', { name: '比較成分', exact: true }).click(); await expect(page.getByRole('alert')).toHaveText('找不到這份成分，請核對 QQ');
-  await query.fill('20003'); await page.getByRole('button', { name: '比較成分', exact: true }).click(); await expect(page).toHaveURL('/people/' + id(3) + '/compare?from=%2Fpeople%3Ftab%3Dsearch');
+  await query.fill('20003'); await page.getByRole('button', { name: '比較成分', exact: true }).click(); await expect(page).toHaveURL('/people/' + id(3) + '/compare?from=%2Fpeople%3Ftab%3Dsearch%26q%3D20003');
+  await expect(page.getByRole('link', { name: '回到查詢／比較', exact: true })).toHaveAttribute('href', '/people?tab=search&q=20003');
   await expect(comparison(page).getByRole('heading', { name: '我的成分／共同本命', exact: true })).toBeVisible();
   await expect(comparison(page).getByRole('region', { name: '共同喜歡', exact: true })).toContainText('你：本命／對方：本命');
   await expect(comparison(page)).not.toContainText('留言 共同本命');

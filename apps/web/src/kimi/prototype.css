@@ -127,8 +127,12 @@ svg { flex: 0 0 auto; }
 .tab .tab-count { min-width: 18px; padding: 0 4px; color: var(--faint); background: #e9e9e3; border-radius: 3px; font-size: 10px; text-align: center; }
 .tab[data-active] { color: var(--ink); font-weight: 600; }
 .tab[data-active] .tab-count { color: var(--moss); background: var(--moss-soft); }
-/* 原型頁面自行渲染內容，隱藏元件庫的空面板 */
-.yj-tabs-panel { display: none !important; }
+.yj-tabs-panel { padding: 24px 0 0; }
+.yj-tabs-panel[hidden] { display: none; }
+.tab-navigation .tab { padding: 0 8px; border: 0; background: transparent; text-decoration: none; }
+.tab-navigation .tab::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 32px; height: 2px; background: var(--moss); transform: translateX(-50%); opacity: 0; }
+.tab-navigation .tab[data-active] { background: var(--moss-soft); }
+.tab-navigation .tab[data-active]::after { opacity: 1; }
 .muted { color: var(--muted); }
 .text-link { display: inline-flex; align-items: center; gap: 5px; color: var(--moss); background: transparent; border: 0; font-size: 12px; }
 .text-link:hover { text-decoration: underline; }

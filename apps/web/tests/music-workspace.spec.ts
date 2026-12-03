@@ -147,7 +147,7 @@ test('enforces separate 5/15 limits across both pages and allows removal without
   expect(names.length).toBeGreaterThan(15);
   for (const name of names.slice(0,15)) await toggleMusicTerm(page,name);
   await openMusicCatalog(page);
-  await page.getByRole('tab',{name:'完整詞庫',exact:true}).click();
+  await page.getByRole('link',{name:'完整詞庫',exact:true}).click();
   await page.getByRole('link', { name: names[15]!, exact: true }).click();
   await page.getByRole('button', { name: '選取此詞條', exact: true }).click();
   await expect(page.locator('.music-level-dialog')).toHaveCount(0);
