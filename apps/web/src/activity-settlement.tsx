@@ -1,7 +1,6 @@
 import { useActivityAction } from './activity-action-context';
 import { errorText, uiText } from './language';
 import { DraftFeedback } from './draft-feedback';
-export { DraftFeedback } from './draft-feedback';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';

@@ -13,7 +13,7 @@ import { authHttp } from './auth';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, Notice, PageIntro } from './shared';
 import { useReviewedDraft } from './reviewed-draft';
-import { DraftFeedback } from './activity-settlement';
+import { DraftFeedback } from './draft-feedback';
 import { Field } from './settlement-controls';
 type Mine = z.infer<typeof MyMusicEntries>;
 type Command = z.infer<typeof MusicEntryCommand>['command'];

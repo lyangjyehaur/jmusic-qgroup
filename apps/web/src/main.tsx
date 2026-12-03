@@ -8,7 +8,8 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Link, RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EmptyState } from 'yahha-ui';
-import { LegacyLocalGuard } from './legacy-local';
+import { LegacyLocalGuard } from './legacy-local-guard';
+import { KimiActivitiesPage as Activities } from './kimi-activities';
 import { LegacyEntryLayout } from './activity-entry';
 import { MusicWorkspace } from './music-selection';
 import './kimi/legacy.css';
@@ -37,7 +38,6 @@ const AppearancePage = lazyPage(() => import('./appearance').then(module => ({ d
 const AdminMusicErasurePage = lazyPage(() => import('./admin-music-erasure').then(module => ({ default: module.AdminMusicErasurePage })));
 const InboxPage = lazyPage(() => import('./inbox').then(module => ({ default: module.InboxPage })));
 const LegacyLocalPage = lazyPage(() => import('./legacy-local').then(module => ({ default: module.LegacyLocalPage })));
-const Activities = lazyPage(() => import('./activities').then(module => ({ default: module.Activities })));
 const ActivityWorkspace = lazyPage(() => import('./activity-workspace').then(module => ({ default: module.ActivityWorkspace })));
 const ActivityDraftPage = lazyPage(() => import('./activity-drafts').then(module => ({ default: module.ActivityDraftPage })));
 const ActivityDraftsPage = lazyPage(() => import('./activity-drafts').then(module => ({ default: module.ActivityDraftsPage })));

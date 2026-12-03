@@ -1,3 +1,4 @@
+import { operationFeedback } from './operation-helpers';
 import { createHash } from 'node:crypto';
 import { mkdtemp,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -33,9 +34,9 @@ test('reads current React original captures and checks their fixed create intent
   await seed(page,originals);await page.goto('/me/local-history');await loaded(page);expect((await rows(page)).map(row=>row.source)).toEqual(expect.arrayContaining(originals));await expect(page.getByText(/格式尚未完成映射/)).toHaveCount(0);await expect(page.getByRole('button',{name:'下載此舊草稿',exact:true})).toHaveCount(5);
   const activity=page.getByRole('heading',{name:'舊活動草稿',exact:true}).locator('..');await activity.getByText('表單內容',{exact:true}).click();await expect(activity.getByText('React 原活動',{exact:true})).toBeVisible();await expect(activity.getByText('America/New_York',{exact:true})).toBeVisible();
   let queries=0,writes=0,body:unknown;page.on('request',r=>{if(r.url().includes('/me/create-intents/view')){queries++;body=r.postDataJSON();}else if(['POST','PUT','PATCH','DELETE'].includes(r.method()))writes++;});
-  await activity.getByRole('button',{name:'核對原活動建立識別',exact:true}).click();await expect(activity.getByText(/不能據此認定未建立/)).toBeVisible();expect(body).toEqual({kind:'activity',intent});expect(queries).toBe(1);expect(writes).toBe(0);
+  await activity.getByRole('button',{name:'核對原活動建立識別',exact:true}).click();await expect(operationFeedback(page,/不能據此認定未建立/,'info')).toBeVisible();expect(body).toEqual({kind:'activity',intent});expect(queries).toBe(1);expect(writes).toBe(0);
   await page.setViewportSize({width:360,height:800});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/unified-legacy-react-mobile.png',fullPage:true});
-  const other=await context.newPage();await seed(other,[{...originals[0],data:{react:1,value:{id:'',_intent:intent,_revision:'',_lifecycle:'',title:'另一個舊分頁的後續編輯'},revision:undefined}}]);await activity.getByRole('button',{name:'核對原活動建立識別',exact:true}).click();await expect(activity.getByText(/舊分頁已更新原紀錄/)).toBeVisible();expect(queries).toBe(1);expect(await rows(page)).toHaveLength(6);await other.close();
+  const other=await context.newPage();await seed(other,[{...originals[0],data:{react:1,value:{id:'',_intent:intent,_revision:'',_lifecycle:'',title:'另一個舊分頁的後續編輯'},revision:undefined}}]);await activity.getByRole('button',{name:'核對原活動建立識別',exact:true}).click();await expect(operationFeedback(page,/舊分頁已更新原紀錄/)).toBeVisible();expect(queries).toBe(1);expect(await rows(page)).toHaveLength(6);await other.close();
   await page.goto('/activities/new');await expect(page.getByText(/此操作仍有舊看板原稿/)).toBeVisible();expect(writes).toBe(0);
 });
 test('retains old settlement image bytes through a real browser profile restart and downloads a tagged original without clearing source',async({playwright},info)=>{

@@ -1,5 +1,9 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+export function operationFeedback(page: Page, text: string | RegExp, tone: 'error' | 'info' = 'error') {
+  return page.locator(`.operation-toast-item[data-tone="${tone}"] .operation-toast`).filter({ hasText: text });
+}
+
 export async function checkAdminReceipt(page: Page, inventory: Locator, key: string, committed = true) {
   const receipt = page.waitForResponse(response => response.url().endsWith('/api/v2/admin/operations/' + key));
   await inventory.getByRole('button', { name: '核對結果', exact: true }).click();

@@ -14,7 +14,7 @@ import { useReviewedDraft } from './reviewed-draft';
 import { normalizedRoomMembers, sameDraftValue } from './draft-equality';
 import { RoomEditorValue as Editable,roomPlanInput } from './room-editor-record';
 import { requireLegacyAvailable } from './legacy-local-availability';
-import { DraftFeedback } from './activity-settlement';
+import { DraftFeedback } from './draft-feedback';
 import { Field, newSettlementId, RoomFields } from './settlement-controls';
 const base = (id: string) => '/activities/' + encodeURIComponent(id);
 export function ActivityRoomsPage() {

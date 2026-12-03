@@ -1,3 +1,4 @@
+import { operationFeedback } from './operation-helpers';
 import { createHash } from 'node:crypto';
 import type { BrowserContext,Page } from '@playwright/test';
 import { test,expect } from './fixtures';
@@ -50,12 +51,12 @@ test('snapshot transaction abort leaves all old drafts and does not unblock the 
   await login(context);await page.goto('/activities');await seed(page,[oldDraft()]);await page.goto('/activities/new');await blocked(page);
   const before=await read(page),snapshots=await read(page,'qgroup-legacy-local-v1','snapshots');
   await page.evaluate(()=>{const original=IDBObjectStore.prototype.delete;IDBObjectStore.prototype.delete=function(key){const r=original.call(this,key);if(this.name==='snapshots')r.addEventListener('success',()=>this.transaction.abort());return r;};});
-  await clear(page);await expect(page.getByRole('alert')).toBeVisible();await blocked(page);expect(await read(page)).toEqual(before);expect(await read(page,'qgroup-legacy-local-v1','snapshots')).toEqual(snapshots);
+  await clear(page);await expect(operationFeedback(page,'無法保全舊紀錄')).toBeVisible();await blocked(page);expect(await read(page)).toEqual(before);expect(await read(page,'qgroup-legacy-local-v1','snapshots')).toEqual(snapshots);
 });
 test('source deletion failure offers retry and never deletes an original request',async({page,context})=>{
   await login(context);await page.goto('/activities');const request=oldRequest();await seed(page,[oldDraft(),request]);await page.goto('/activities/new');await blocked(page);
   await page.evaluate(()=>{const original=IDBCursor.prototype.delete;IDBCursor.prototype.delete=function(){const r=original.call(this);if((this.source as IDBObjectStore).name==='entries')r.addEventListener('success',()=>this.source instanceof IDBObjectStore&&this.source.transaction.abort());return r;};(window as unknown as {restore:()=>void}).restore=()=>{IDBCursor.prototype.delete=original;};});
-  await clear(page);await expect(page.getByRole('alert')).toBeVisible();expect(await read(page)).toHaveLength(2);
+  await clear(page);await expect(operationFeedback(page,'舊版草稿清除未完成，請重試。')).toBeVisible();expect(await read(page)).toHaveLength(2);
   await page.evaluate(()=>(window as unknown as {restore:()=>void}).restore());await page.reload();await expect(page.getByText(/舊版草稿清除未完成/)).toBeVisible();await clear(page);await expect.poll(()=>read(page)).toEqual([request]);await expect(page.getByText(/正在清除舊版草稿/)).toHaveCount(0);await expect(page.getByRole('button',{name:'清除舊版草稿，重新填寫',exact:true})).toHaveCount(0);await blocked(page);
 });
 test('clearing a snapshot after its source disappears does not create a replacement source database',async({page,context})=>{

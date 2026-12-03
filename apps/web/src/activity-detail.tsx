@@ -23,7 +23,6 @@ import { ActivityNumbers } from './activity-numbers';
 import { InterfaceIcon } from './interface-icons';
 import { Badge, PageHeader, TabNavigation, PopupMenu } from './kimi-ui';
 const phaseLabel: Record<string, string> = { draft: uiText("草稿"), scheduled: uiText("即將開始"), ongoing: uiText("進行中"), ended: uiText("已結束"), cancelled: uiText("已取消") };
-export { KimiActivitiesPage as Activities } from './kimi-activities';
 export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; activeTab?: string } = {}) {
   const location=useLocation(),navigate=useNavigate();
   const { id = '' } = useParams();

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Dialog, Heading } from 'yahha-ui';
-import { ActivityDetail } from './activities';
+import { ActivityDetail } from './activity-detail';
 import { ActivityActionContext } from './activity-action-context';
 import { uiText } from './language';
 import { activityLifecycleTitle } from './activity-lifecycle';
