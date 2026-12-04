@@ -1,5 +1,5 @@
 import { Ellipsis, Share2 } from 'lucide-react';
-import { ActivityPlaylistSection } from './activity-playlist';
+import { ActivityPlaylistSection } from './activity-playlist-loader';
 import { activityCategoryLabel } from './activity-categories';
 import { uiText } from './language';
 import type { ReactNode } from 'react';

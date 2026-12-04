@@ -4,7 +4,7 @@ import { Dialog, Heading } from 'yahha-ui';
 import { ActivityDetail } from './activity-detail';
 import { ActivityActionContext } from './activity-action-context';
 import { uiText } from './language';
-import { activityLifecycleTitle } from './activity-lifecycle';
+import { activityLifecycleTitle } from './activity-lifecycle-entry';
 
 const titles: Record<string, string> = {
   signup: uiText('新增報名'), registration: uiText('管理報名'),

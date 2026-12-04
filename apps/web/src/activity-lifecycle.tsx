@@ -15,24 +15,16 @@ import { authHttp } from './auth';
 import { useActivityAction } from './activity-action-context';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, Notice, PageIntro } from './shared';
+import { activityLifecycleLabels as labels, activityLifecycleTitle } from './activity-lifecycle-entry';
 
 type State=z.infer<typeof ActivityLifecycle>;
 type Action=z.infer<typeof ActivityLifecycleAction>;
-const labels:Record<Action,string>={pause:uiText("暫停報名"),resume:uiText("恢復報名"),formation:uiText("確認成團"),start:uiText("標記實際開始"),finish:uiText("標記實際結束"),cancel:uiText("取消活動"),archive:uiText("歸檔活動"),unarchive:uiText("取消歸檔"),remove:uiText("移除活動")};
 const phases:Record<string,string>={draft:uiText("草稿"),scheduled:uiText("已排定"),ongoing:uiText("實際進行中"),ended:uiText("實際已結束"),cancelled:uiText("已取消")};
 const hints:Record<Action,string>={pause:uiText("保留原名單與候補；暫停接收報名。"),resume:uiText("依原候補順序分配可用名額。"),formation:uiText("通知參加者與協辦；不改動報名或費用。"),start:uiText("記錄現在為實際開始時間，並通知參加者與協辦。"),finish:uiText("記錄現在為實際結束時間，關閉報名並通知參加者核對結算。"),cancel:uiText("原名單與帳務保留，通知參加者與協辦；費用以公布的結算為準。"),archive:uiText("將活動放入往期與歸檔，保留名單與帳務。"),unarchive:uiText("恢復活動的管理入口，不會重新開放報名。"),remove:uiText("移除後無法從活動列表開啟；取消尚未送出的通知，保留操作記錄。")};
 const Pending=z.object({key:z.string().uuid(),input:ChangeActivityLifecycle}).strict();
 const Draft=z.object({revision:z.number().int().min(0),action:ActivityLifecycleAction.or(z.literal('')),reason:z.string(),pending:Pending.optional(),continueToSettlement:z.boolean().optional(),preset:ActivityLifecycleAction.optional(),finishThenSettle:z.boolean().optional()}).strict();
 type DraftValue=z.infer<typeof Draft>;
 const empty=(data:State):DraftValue=>({revision:data.revision,action:'',reason:''});
-export function ActivityLifecycleLink({eventId,viewer}:{eventId:string;viewer:Member}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-lifecycle',eventId],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/lifecycle', { params: { id: eventId } })});
-  return query.error?<Button variant="ghost" onClick={()=>void query.refetch()}>重試讀取活動狀態權限</Button>:query.data?.actions.length?<Link to={'/activities/'+encodeURIComponent(eventId)+'/lifecycle'}>管理活動狀態</Link>:null;
-}
-export function activityLifecycleTitle(preset:string|null,next:string|null){
-  const action=ActivityLifecycleAction.safeParse(preset);
-  return action.success?(action.data==='finish'&&next==='settlement'?uiText('結束並結算'):labels[action.data]):uiText('管理活動狀態');
-}
 export function ActivityLifecyclePage(){
   const {id=''}=useParams(),[search]=useSearchParams(),embedded=useActivityAction();
   return <><PageIntro title={activityLifecycleTitle(search.get('preset'),search.get('next'))}/>{!embedded&&<div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to="/activities">所有活動</Link></div>}<MemberAccess>{viewer=><Loader key={viewer.scope+':'+id+':'+(search.get('preset')??'')+':'+(search.get('next')??'')} viewer={viewer} id={id}/>}</MemberAccess></>;
