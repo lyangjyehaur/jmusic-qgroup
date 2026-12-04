@@ -4,7 +4,7 @@ import { useEffect,useId,useRef,useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Text } from 'yahha-ui';
 import { Button, Field, Checkbox } from './kimi-ui';
-import { Notice } from './shared';
+import { ErrorNotice, InfoNotice, WarningNotice } from './shared';
 import type { Member } from './member-access';
 import { decodeSettlement } from './legacy-settlement';
 import { prepareSettlement,adoptSettlement,type SettlementPlan } from './legacy-settlement-migration';
@@ -17,12 +17,12 @@ export function LegacySettlementConversion({viewer,inventory,row,validate,refres
  async function prepare(){if(busy)return;setBusy(true);setMessage('');setPlan(null);setConfirm(false);setPreserve(false);try{const fresh=await validate();if(!active.current)return;const next=await prepareSettlement(fresh,inventory,row,zone,duration);await validate();if(active.current)setPlan(next);}catch(failure){if(active.current)setMessage(failure instanceof Error?errorText(failure):uiText("轉換檢查失敗，原稿保留。"), 'error');}finally{if(active.current)setBusy(false);}}
  async function adopt(){if(!plan||busy||!confirm)return;setBusy(true);setMessage('');try{await adoptSettlement(plan,viewer.scope,inventory.epoch,preserve,validate,()=>active.current);if(active.current){setMessage(uiText("目的原稿與轉換紀錄已保存，尚未發布結算。"));await refresh();}}catch(failure){if(active.current)setMessage(failure instanceof Error?errorText(failure):uiText("轉換尚未確認，原稿保留。"), 'error');}finally{if(active.current)setBusy(false);}}
  const mapped=inventory.mappings.find(m=>m.id===row.id);
- if(mapped)return <Notice>{mapped.sourceId===row.id?'此原稿已轉換。':'此版本已保全，採用同一原稿的目前版本。'}<Link to={mapped.path}>開啟目的原稿</Link></Notice>;
- if(!decoded)return <Notice>此稿不能轉換：{error}</Notice>;
+ if(mapped)return <InfoNotice>{mapped.sourceId===row.id?'此原稿已轉換。':'此版本已保全，採用同一原稿的目前版本。'}<Link to={mapped.path}>開啟目的原稿</Link></InfoNotice>;
+ if(!decoded)return <ErrorNotice>此稿不能轉換：{error}</ErrorNotice>;
  return <div className="legacy-conversion"><div className="account-field"><Field  label={<>原裝置 IANA 時區</>}><input value={zone} placeholder="Asia/Taipei" disabled={busy} aria-describedby={help} onChange={e=>{setZone(e.target.value);setPlan(null);setConfirm(false);}}/></Field><Text id={help}>原付款時間使用當時裝置時區。未填時區則保留原值，到表單核對補齊；不使用目前裝置設定。</Text></div>
  {decoded.durationHours===null&&decoded.value.items.some(i=>i.mode==='duration')&&<div className="account-field"><Field  label={<>原活動時長（小時）</>}><input inputMode="decimal" value={duration} disabled={busy} onChange={e=>{setDuration(e.target.value);setPlan(null);setConfirm(false);}}/></Field><Text>只用於原來未填的參與分鐘。原時長未保存；未填則逐人補齊，不套用目前活動時長。</Text></div>}
  <Button variant="secondary" disabled={busy} onClick={()=>void prepare()}>檢查此舊稿的轉換</Button>
- {plan&&<Notice><SettlementConversionPreview plan={plan}/>{plan.rows.length>1&&<Text>另有 {plan.rows.length-1} 筆同一發布帳號的原稿版本一併保全；原請求仍須核對。</Text>}{plan.pending?<Text>目的表單有待確認操作，不能覆寫；請先確認原結果。</Text>:<>{plan.previous!==null&&plan.previous!==plan.raw&&<Checkbox className="consent" disabled={busy} checked={preserve} onChange={e=>setPreserve(e.target.checked)} label={<>保全目的表單的現有原稿，再採用此舊稿</>} />}<Checkbox className="consent" disabled={busy} checked={confirm} onChange={e=>setConfirm(e.target.checked)} label={<>已核對原分攤、付款設定與時間；只帶入表單，尚未發布</>} /><Button disabled={busy||!confirm||plan.previous!==null&&plan.previous!==plan.raw&&!preserve} onClick={()=>void adopt()}>保全並帶入新版表單</Button></>}</Notice>}
+ {plan&&<WarningNotice><SettlementConversionPreview plan={plan}/>{plan.rows.length>1&&<Text>另有 {plan.rows.length-1} 筆同一發布帳號的原稿版本一併保全；原請求仍須核對。</Text>}{plan.pending?<Text>目的表單有待確認操作，不能覆寫；請先確認原結果。</Text>:<>{plan.previous!==null&&plan.previous!==plan.raw&&<Checkbox className="consent" disabled={busy} checked={preserve} onChange={e=>setPreserve(e.target.checked)} label={<>保全目的表單的現有原稿，再採用此舊稿</>} />}<Checkbox className="consent" disabled={busy} checked={confirm} onChange={e=>setConfirm(e.target.checked)} label={<>已核對原分攤、付款設定與時間；只帶入表單，尚未發布</>} /><Button disabled={busy||!confirm||plan.previous!==null&&plan.previous!==plan.raw&&!preserve} onClick={()=>void adopt()}>保全並帶入新版表單</Button></>}</WarningNotice>}
  </div>;
 }
 function SettlementConversionPreview({plan}:{plan:SettlementPlan}){

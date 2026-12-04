@@ -45,7 +45,7 @@ test('quick appearance controls remain usable while the full appearance page is 
   const writes: string[] = []; page.on('request', request => { if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method())) writes.push(request.url()); });
   await page.goto('/me/appearance', { waitUntil: 'domcontentloaded' }); await gate.arrived;
   try {
-    await expect(page.getByRole('region', { name: '頁面載入中', exact: true })).toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByRole('region', { name: '頁面載入中', exact: true }).locator('.page-loading-content')).toHaveAttribute('aria-busy', 'true');
     await expect(page.getByLabel('顯示壁紙', { exact: true })).toHaveCount(0);
     await page.getByLabel('外觀設定', { exact: true }).click();
     await chooseOption(page, '快速主題色', 'blue');

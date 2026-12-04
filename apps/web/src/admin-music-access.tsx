@@ -8,7 +8,7 @@ import { Surface, Text } from 'yahha-ui';
 import { AdminGate, type Access } from './admin';
 import { createWebHttpClient } from './http';
 import { Button, Checkbox } from './kimi-ui';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, LoadingNotice, PageIntro } from './shared';
 import { ApiError } from './api';
 import { errorText, uiText } from './language';
 
@@ -19,7 +19,7 @@ function Loader({ viewer, access }: { viewer: Viewer; access: Access }) {
   const settings = useQuery({ queryKey: ['private', viewer.scope, 'admin-music-access', access.scope], queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer.scope }) }).requestContract('GET /api/v2/admin/music-access', {}), refetchOnWindowFocus: false });
   const [read, setRead] = useState(0);
   const reload = async () => { if ((await settings.refetch()).isSuccess) setRead(value => value + 1); };
-  return settings.isPending ? <Notice>正在讀取成分門檻…</Notice> : settings.error ? <Failure error={settings.error} retry={() => void reload()}/> : <Form key={settings.data.revision + ':' + read} viewer={viewer} initial={settings.data} reload={reload}/>;
+  return settings.isPending ? <LoadingNotice>正在讀取成分門檻…</LoadingNotice> : settings.error ? <Failure error={settings.error} retry={() => void reload()}/> : <Form key={settings.data.revision + ':' + read} viewer={viewer} initial={settings.data} reload={reload}/>;
 }
 function Form({ viewer, initial, reload }: { viewer: Viewer; initial: z.infer<typeof RegistrationSettings>; reload: () => Promise<void> }) {
   const client = useQueryClient(), [confirmed, setConfirmed] = useState(false), [busy, setBusy] = useState(false), [blocked, setBlocked] = useState(false), [error, setError] = useState('');

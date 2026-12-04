@@ -14,7 +14,7 @@ import { ApiError } from './api';
 import { authHttp } from './auth';
 import { scopedHttp } from './http';
 import { MusicMemberAccess,type Member } from './member-access';
-import { EmbeddedPageContext,Failure,Notice,PageIntro } from './shared';
+import { EmbeddedPageContext,Failure,EmptyNotice, LoadingNotice, WarningNotice,PageIntro } from './shared';
 import { announceAccountChange } from './account-session';
 import { ContactValue } from './music-contact-value';
 import { CopyMusicValue } from './music-copy';
@@ -36,12 +36,12 @@ function Shouts({viewer,history}:{viewer:Member;history:boolean}){
   const offset=raw&&/^\d+$/.test(raw)&&Number(raw)<=1000000?Number(raw):0;
   const query=useQuery({queryKey:['private',viewer.scope,'music-shouts',viewer.musicEpoch,history,offset],queryFn:({signal})=>scopedHttp(viewer.scope).requestContract(history?'GET /api/v2/music/shouts/history':'GET /api/v2/music/shouts',{signal,query:{offset,limit:10}}),refetchOnMount:'always',refetchInterval:30000});
   const profile=useQuery({queryKey:['private',viewer.scope,'music',viewer.musicEpoch],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music',{})});
-  if(denied)return <Notice>目前帳號或成分權限已變更。<Button onClick={()=>window.location.reload()}>重新確認權限</Button></Notice>;
-  return <>{query.isPending||!query.isFetchedAfterMount?<Notice>正在讀取找搭子…</Notice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>
+  if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認權限</Button></>}>目前帳號或成分權限已變更。</WarningNotice>;
+  return <>{query.isPending||!query.isFetchedAfterMount?<LoadingNotice>正在讀取找搭子…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>
     <div className={history?'partner-history':'partner-layout'}>
     <section className="partner-feed" aria-label={history?'歷史找搭子名單':'目前找搭子名單'}><div className="partner-feed-heading"><Heading level={2}>{history?'歷史':'目前'} · {query.data.total} 則</Heading>{!history&&profile.data&&<Button className="partner-compose-jump" aria-label="前往發布找搭子" variant="secondary" onClick={()=>{const panel=document.getElementById('shout-compose');panel?.scrollIntoView({behavior:'smooth',block:'start'});panel?.focus({preventScroll:true});}}>發布找搭子</Button>}</div>
       {history&&<Text size="sm">過期或由新發布取代的內容；最多保留最近 500 則。</Text>}
-      {!query.data.items.length?<Notice>{offset?'這一頁已沒有內容，請返回上一頁。':history?'尚無歷史找搭子內容。':'目前沒有有效的找搭子內容。'}</Notice>:<ul className="shout-list">{query.data.items.map(item=><li key={item.id}><Surface className="shout-card partner-post">
+      {!query.data.items.length?<EmptyNotice>{offset?'這一頁已沒有內容，請返回上一頁。':history?'尚無歷史找搭子內容。':'目前沒有有效的找搭子內容。'}</EmptyNotice>:<ul className="shout-list">{query.data.items.map(item=><li key={item.id}><Surface className="shout-card partner-post">
         <header className="partner-author"><span aria-hidden="true"><Avatar user={{name:item.name,avatar:item.name.slice(0,1),avatarUrl:item.author?.avatarUrl,color:'var(--app-accent)'}} size="sm"/></span><div><strong>{item.mine?'我 · ':''}{item.name}</strong><time dateTime={shoutTimestamp(item.createdAt)}>{shoutDate(item.createdAt)}</time></div></header>
         <Heading level={3}><Link to={'/people/shouts/'+encodeURIComponent(item.id)+'?'+new URLSearchParams({from:location.pathname+location.search})}>{item.text}</Link></Heading>
         <Text size="sm" className="partner-expiry">{item.archivedAt===null?'有效至 '+shoutDate(item.expiresAt):'已歸檔 · '+shoutDate(item.archivedAt)}</Text>
@@ -85,7 +85,7 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
       }else setMessage(uiText("尚未確認發布結果。內容與操作編號已保留，請按「確認發布結果」安全重試。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
-  if(denied)return <Notice>目前帳號或成分權限已變更。<Button onClick={()=>window.location.reload()}>重新確認權限</Button></Notice>;
+  if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認權限</Button></>}>目前帳號或成分權限已變更。</WarningNotice>;
   return <><DraftFeedback form={{...record,message:message||record.message}}/>
     <Surface id="shout-compose" tabIndex={-1} className="shout-compose form-section"><Heading level={2}>發布找搭子</Heading><Text id="shout-publish-help" size="sm">內容、成分稱呼與聯絡 QQ 會提供給成分會員。每 24 小時一則，30 天後歸檔；新發布會取代本人上一則。</Text>
       <form className="form-layout" onSubmit={event=>{event.preventDefault();void publish();}}><Field className="form-span-full" label="找搭子內容"><textarea id="shout-content" rows={4} value={draft.text} maxLength={4096} disabled={locked} aria-describedby="shout-publish-help shout-count" onChange={event=>{record.change({...draft,text:event.target.value});setMessage('');}}/></Field>
@@ -101,7 +101,7 @@ export function MusicShoutPage(){
 }
 function ShoutDetail({viewer,id}:{viewer:Member;id:string}){
   const location=useLocation(),query=useQuery({queryKey:['private',viewer.scope,'music-shout',viewer.musicEpoch,id],queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/music/shouts/:id',{signal,params:{id}}),refetchOnMount:'always',refetchInterval:30000});
-  return query.isPending||!query.isFetchedAfterMount?<Notice>正在讀取找搭子…</Notice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Surface className="shout-card" role="region" aria-label="找搭子內容">
+  return query.isPending||!query.isFetchedAfterMount?<LoadingNotice>正在讀取找搭子…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Surface className="shout-card" role="region" aria-label="找搭子內容">
     <Text className="shout-body">{query.data.text}</Text><Text>{query.data.name} · {shoutDate(query.data.createdAt)}</Text><Text>{query.data.archivedAt===null?'有效至 '+shoutDate(query.data.expiresAt):'已歸檔 · '+shoutDate(query.data.archivedAt)}</Text>
     <CopyMusicValue value={query.data.text} label="找搭子內容"/>{query.data.author?<><Link className="back" to={'/people/'+query.data.author.id+'?'+new URLSearchParams({from:location.pathname+location.search})}>查看發布者成分</Link><ContactValue number={query.data.author.contactQQ} source={query.data.author.contactSource}/></>:<Text>發布者成分已不存在，無法提供目前聯絡資料。</Text>}
   </Surface>;

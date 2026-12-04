@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Text } from 'yahha-ui';
 import { Button, Checkbox, Field } from './kimi-ui';
 import { musicShareLines } from '@qgroup/domain';
-import { Notice } from './shared';
+import { LoadingNotice } from './shared';
 import { musicShareBlob } from './music-share-canvas';
 export type RoomShare = {
   title: string;
@@ -183,7 +183,7 @@ export function MusicRoomShare({ value, enabled,beforeShare }: { value: RoomShar
               </div>
             </>
           ) : (
-            <Notice>正在產生分房圖片…</Notice>
+            <LoadingNotice>正在產生分房圖片…</LoadingNotice>
           )}
           <Field className="account-field" label={<>
             分房清單

@@ -15,7 +15,7 @@ import { z } from 'zod';
 import { ActivityCategory, CreateTimePoll, ManageTimePoll, PollChoice, TimePoll, TimePollResult, VoteTimePoll, type Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
 import { authHttp } from './auth';
-import { Failure, Notice, useSession } from './shared';
+import { Failure, LoadingNotice, WarningNotice, useSession } from './shared';
 import { MemberAccess, type Member } from './member-access';
 import { useReviewedDraft } from './reviewed-draft';
 import { sameDraftValue } from './draft-equality';
@@ -60,7 +60,7 @@ export function TimePollsPage() {
       {session.error ? (
         <Failure error={session.error} retry={() => void session.refetch()} />
       ) : query.isPending ? (
-        <Notice>正在讀取投票…</Notice>
+        <LoadingNotice>正在讀取投票…</LoadingNotice>
       ) : query.error ? (
         <Failure error={query.error} retry={() => void query.refetch()} />
       ) : <>
@@ -154,8 +154,8 @@ function CreatePoll({ viewer }: { viewer: Member }) {
         <Button variant="secondary" onClick={()=>setPendingMode(null)}>保留原候選</Button>
         <Button variant="danger" disabled={form.locked} onClick={()=>{if(form.locked)return;edit({time_mode:pendingMode,options:['','']});setPendingMode(null);}}>清除候選並切換</Button>
       </>}><p>切換模式會清除已填候選，確定切換？</p></Modal>}
-      <Notice>投票公開可見，請勿填寫私人資訊。投票不占名額，定案後須另行報名。</Notice>
-      {v.legacySource&&<Notice>{alreadyCreated?'原投票已建立，此後續草稿保留，不能另建投票。':'已帶入舊稿，候選順序保留。'}{v.legacySource.notes.map((note,i)=><Text key={i}>{note.field}：{note.original||'未填'}。{note.message}；請在對應欄位補齊。</Text>)}{alreadyCreated&&<Link to={'/time-polls/'+encodeURIComponent(resolvedId!)}>查看原投票</Link>}</Notice>}
+      <WarningNotice>投票公開可見，請勿填寫私人資訊。投票不占名額，定案後須另行報名。</WarningNotice>
+      {v.legacySource&&<WarningNotice announce>{alreadyCreated?'原投票已建立，此後續草稿保留，不能另建投票。':'已帶入舊稿，候選順序保留。'}{v.legacySource.notes.map((note,i)=><Text key={i}>{note.field}：{note.original||'未填'}。{note.message}；請在對應欄位補齊。</Text>)}{alreadyCreated&&<Link to={'/time-polls/'+encodeURIComponent(resolvedId!)}>查看原投票</Link>}</WarningNotice>}
       <form
         noValidate
         onSubmit={(e) => {
@@ -311,7 +311,7 @@ export function TimePollPage({ manage = false }: { manage?: boolean }) {
       {session.error ? (
         <Failure error={session.error} retry={() => void session.refetch()} />
       ) : query.isPending ? (
-        <Notice>正在讀取投票…</Notice>
+        <LoadingNotice>正在讀取投票…</LoadingNotice>
       ) : query.error ? (
         <Failure error={query.error} retry={() => void query.refetch()} />
       ) : (
@@ -335,8 +335,8 @@ function PollDetails({ poll: p, viewer, manage }: { poll: Poll; viewer: Viewer; 
       {p.reason&&<p className="poll-decision-reason preserve-lines">原因：{p.reason}</p>}
       <Disclosure className="poll-arrangement-details"  title={<>完整投票安排</>}><dl><dt>時區</dt><dd>{p.timezone}</dd><dt>人數</dt><dd>上限 {p.capacity||'不限'} · 最低 {p.minimum_participants}</dd><dt>發起者</dt><dd>{p.owner_name}</dd>{p.duration_hours!==null&&<><dt>每場預計</dt><dd>{p.duration_hours} 小時</dd></>}{p.fee_policy&&<><dt>費用</dt><dd className="preserve-lines">{p.fee_policy}</dd></>}</dl></Disclosure>
     </section>
-    <div className="poll-guidance"><Notice>投票不占名額；定案後請核對活動安排再報名。</Notice>{p.event_id&&<ActionLink variant="primary" to={'/activities/'+encodeURIComponent(p.event_id)}>查看定案活動並報名</ActionLink>}{p.event_deleted&&<Notice>定案活動已移除，原投票結果保留。</Notice>}{!viewer.authenticated&&<Notice><Link to={'/login?returnTo='+encodeURIComponent(base(p.id))}>登入</Link>後可填答。</Notice>}</div>
-    {manage ? p.is_owner&&viewer.authenticated ? <div className="poll-management-layout"><LegacyLocalGuard><PollManager key={'manage:'+viewer.scope} viewer={viewer} initial={p}/></LegacyLocalGuard><PollResults poll={p}/></div> : <Notice>只有發起者可以管理時間投票。</Notice> : viewer.authenticated ? <LegacyLocalGuard><VoteEditor key={'votes:'+viewer.scope} viewer={viewer} initial={p}/></LegacyLocalGuard> : <PollResults poll={p}/>}
+    <div className="poll-guidance"><WarningNotice>投票不占名額；定案後請核對活動安排再報名。</WarningNotice>{p.event_id&&<ActionLink variant="primary" to={'/activities/'+encodeURIComponent(p.event_id)}>查看定案活動並報名</ActionLink>}{p.event_deleted&&<WarningNotice announce>定案活動已移除，原投票結果保留。</WarningNotice>}{!viewer.authenticated&&<WarningNotice><Link to={'/login?returnTo='+encodeURIComponent(base(p.id))}>登入</Link>後可填答。</WarningNotice>}</div>
+    {manage ? p.is_owner&&viewer.authenticated ? <div className="poll-management-layout"><LegacyLocalGuard><PollManager key={'manage:'+viewer.scope} viewer={viewer} initial={p}/></LegacyLocalGuard><PollResults poll={p}/></div> : <WarningNotice>只有發起者可以管理時間投票。</WarningNotice> : viewer.authenticated ? <LegacyLocalGuard><VoteEditor key={'votes:'+viewer.scope} viewer={viewer} initial={p}/></LegacyLocalGuard> : <PollResults poll={p}/>}
   </>;
 }
 function PollTally({option:o}:{option:Poll['options'][number]}){
@@ -445,7 +445,7 @@ function VoteEditor({ viewer, initial }: { viewer: Member; initial: Poll }) {
             </fieldset>
           ))}</div>
         </fieldset>
-        {stale && <Notice>填答或投票安排已變更，請核對最新版；原選擇保留。</Notice>}
+        {stale && <WarningNotice announce>填答或投票安排已變更，請核對最新版；原選擇保留。</WarningNotice>}
         <div className="poll-submit-actions"><Button
           type="submit"
           loading={form.busy}
@@ -638,10 +638,10 @@ function PollManager({ viewer, initial }: { viewer: Member; initial: Poll }) {
                   onChange={(e) => edit({ registration_deadline: e.target.value })}
                 />
               </Field>
-              <Notice>
+              <WarningNotice>
                 票數版本 {v.base_vote_revision}
                 。未選最高票、零票或未達最低人數須填原因；投票者不會自動報名，發起者會加入正式活動。
-              </Notice>
+              </WarningNotice>
             </>
           )}
           {v.action === 'bot_sync' && (
@@ -651,7 +651,7 @@ function PollManager({ viewer, initial }: { viewer: Member; initial: Poll }) {
             </>} />
           )}
           {v.action === 'bot_retry' && (
-            <Notice>請從<Link to={'/time-polls/'+encodeURIComponent(p.id)+'/bot-deliveries'}>群通知紀錄</Link>核對重送；已有待確認操作請先查回原結果。</Notice>
+            <WarningNotice>請從<Link to={'/time-polls/'+encodeURIComponent(p.id)+'/bot-deliveries'}>群通知紀錄</Link>核對重送；已有待確認操作請先查回原結果。</WarningNotice>
           )}
           <Field label="操作原因">
             <textarea value={v.reason} maxLength={200} onChange={(e) => edit({ reason: e.target.value })} />
@@ -667,7 +667,7 @@ function PollManager({ viewer, initial }: { viewer: Member; initial: Poll }) {
             </span>
           </>} />
         </fieldset>
-        {stale && <Notice>安排或票數已有更新，請重新核對。</Notice>}
+        {stale && <WarningNotice announce>安排或票數已有更新，請重新核對。</WarningNotice>}
         <Button
           type="submit"
           disabled={

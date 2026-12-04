@@ -5,9 +5,11 @@
   display: grid; gap: 10px; overscroll-behavior: contain; pointer-events: none;
 }
 .operation-toast-item { position: relative; min-width: 0; pointer-events: auto; }
+/* Persistent messages must not trap recovery controls beneath their text. */
+.operation-toast-item:is([data-tone="info"], [data-tone="error"]) { pointer-events: none; }
 .operation-toast-host .operation-toast { width: 100%; max-width: none; min-width: 0; margin: 0; padding-right: 44px; overflow-wrap: anywhere; }
 .operation-toast-host .operation-toast > button[aria-label="关闭提示"] { display: none; }
-.operation-toast-host .operation-toast-close { position: absolute; top: 10px; right: 8px; }
+.operation-toast-host .operation-toast-close { position: absolute; top: 10px; right: 8px; pointer-events: auto; }
 :is([role="dialog"], dialog[open]) > .operation-toast-host.kimi {
   position: absolute; top: calc(var(--operation-toast-dialog-header-end, 64px) + 12px); right: max(12px, var(--safe-area-right, 0px));
   width: min(420px, calc(100% - max(12px, var(--safe-area-left, 0px)) - max(12px, var(--safe-area-right, 0px))));

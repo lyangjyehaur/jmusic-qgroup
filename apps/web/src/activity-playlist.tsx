@@ -10,7 +10,7 @@ import { Badge, Button, Field, PopupMenu, RadioGroup, Select, Tabs } from './kim
 import { scopedHttp } from './http';
 import { authHttp, loginLink } from './auth';
 import { ApiError } from './api';
-import { Failure, Notice } from './shared';
+import { Failure, EmptyNotice, ErrorNotice, LoadingNotice, WarningNotice } from './shared';
 import { errorText, uiText } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
@@ -33,7 +33,7 @@ function SongCover({url}:{url?:string|null}){
 
 export function ActivityPlaylistSection({eventId,viewer}:{eventId:string;viewer:Viewer}){
   const query=useQuery({queryKey:['private',viewer.scope,'playlist',eventId],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/playlist',{params:{id:eventId}})});
-  if(query.isPending)return <Notice>正在讀取歌單…</Notice>;
+  if(query.isPending)return <LoadingNotice>正在讀取歌單…</LoadingNotice>;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
   return <Playlist key={viewer.scope+':'+eventId} data={query.data} viewer={viewer}/>;
 }
@@ -84,7 +84,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
   }
   const displayed=selected.filter(song=>filter==='nobody'?song.counts.yes===0&&song.counts.partial===0:filter==='mine'?!!person&&song.replies.some(r=>r.attendeeId===person.id&&r.wants):filter==='unanswered'?!!person&&(!song.replies.some(r=>r.attendeeId===person.id&&r.level!=='unknown')):true);
   const disabled=record.locked||blocked;
-  const feedback=<><DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>{record.value.pending&&<Notice>上次操作的結果尚未確認。<Button variant="secondary" size="sm" disabled={record.busy||record.unavailable} onClick={()=>void run(record.value.pending!.input,true)}>核對／重試原操作</Button></Notice>}</>;
+  const feedback=<><DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>{record.value.pending&&<WarningNotice announce actions={<><Button variant="secondary" size="sm" disabled={record.busy||record.unavailable} onClick={()=>void run(record.value.pending!.input,true)}>核對／重試原操作</Button></>}>上次操作的結果尚未確認。</WarningNotice>}</>;
   const activeMode=mode==='mine'&&!person?'stats':mode;
   const answered=selected.filter(s=>s.replies.some(r=>r.attendeeId===person?.id&&r.level!=='unknown')).length;
   const dirty=!!record.value.editId||!!record.value.song.title||!!record.value.song.artist||!!record.value.song.version;
@@ -150,11 +150,11 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
       </div>
     </header>
     {!showAdd&&!showImport&&feedback}
-    {data.blocker&&<Notice>{data.blocker}</Notice>}
-    {data.enabled&&data.locked&&!data.blocker&&<Notice>歌單已鎖定，暫停投稿與回覆。</Notice>}
-    {!data.enabled?<Notice>這場活動尚未啟用歌單。</Notice>:<>
-      {!viewer.authenticated&&<Notice><Link to={loginLink('/activities/'+encodeURIComponent(data.id)+'?view=songs')}>登入</Link>並報名後可投稿與填寫會唱程度。</Notice>}
-      {viewer.authenticated&&!own.length&&!data.canManage&&<Notice>本人或同行報名後可投稿與填寫回覆。</Notice>}
+    {data.blocker&&<WarningNotice>{data.blocker}</WarningNotice>}
+    {data.enabled&&data.locked&&!data.blocker&&<WarningNotice>歌單已鎖定，暫停投稿與回覆。</WarningNotice>}
+    {!data.enabled?<WarningNotice>這場活動尚未啟用歌單。</WarningNotice>:<>
+      {!viewer.authenticated&&<WarningNotice><Link to={loginLink('/activities/'+encodeURIComponent(data.id)+'?view=songs')}>登入</Link>並報名後可投稿與填寫會唱程度。</WarningNotice>}
+      {viewer.authenticated&&!own.length&&!data.canManage&&<WarningNotice>本人或同行報名後可投稿與填寫回覆。</WarningNotice>}
         <Tabs listClassName="playlist-view-bar" label="歌單檢視" value={activeMode} onChange={value=>{setMode(value);setFilter('all');}}
           items={[...(person?[{value:'mine',label:uiText('我的回覆')}]:[]),{value:'stats',label:uiText('回覆統計')},...(data.canSuggest||data.canManage||proposed.length?[{value:'proposals',label:uiText('候選投稿'),count:proposed.length}]:[])]}>
       {activeMode!=='proposals'&&<div className="playlist-controls-bar">
@@ -169,11 +169,11 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
       </div>}
       {activeMode==='stats'&&<div className="playlist-stats-heading"><span/><div><span>會唱</span><span>部分</span><span>不會</span><span>未填</span><span>想唱</span></div>{data.canManage&&<span/>}</div>}
       {activeMode==='proposals'?<section className="playlist-proposals" aria-label="候選投稿">
-        {proposed.length===0?<Notice>暫無投稿。{data.canManage?'報名者投稿後，可在這裡採納。':'投稿歌曲後，等待發起者採納。'}</Notice>:proposed.map(s=><article className="playlist-proposal" key={s.id}>
+        {proposed.length===0?<EmptyNotice>暫無投稿。{data.canManage?'報名者投稿後，可在這裡採納。':'投稿歌曲後，等待發起者採納。'}</EmptyNotice>:proposed.map(s=><article className="playlist-proposal" key={s.id}>
           <div className="playlist-proposal-info"><SongCover url={s.sourceId?covers.get(s.sourceId):null}/><div><Heading level={3}>{s.title}</Heading>{(s.artist||s.version)&&<Text tone="muted">{[s.artist,s.version].filter(Boolean).join(' · ')}</Text>}{s.submittedBy&&<small>投稿：{s.submittedBy}</small>}</div></div>
           <div className="playlist-proposal-actions">{data.canManage&&<Button size="sm" disabled={disabled} onClick={()=>action({command:'decide',revision:data.revision,songId:s.id,selected:true})}>採納</Button>}{s.canRemove&&<Button size="sm" variant="ghost" disabled={disabled} onClick={()=>action({command:'remove',revision:data.revision,songId:s.id})}>{data.canManage?'略過':'撤回'}</Button>}</div>
         </article>)}
-      </section>:selected.length===0?<Notice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</Notice>:displayed.length===0?<Notice>沒有符合篩選條件的歌曲。</Notice>:<div className={'playlist-songs playlist-mode-'+activeMode}>{displayed.map(s=>songRow(s,selected.indexOf(s)))}</div>}</Tabs>
+      </section>:selected.length===0?<EmptyNotice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</EmptyNotice>:displayed.length===0?<EmptyNotice>沒有符合篩選條件的歌曲。</EmptyNotice>:<div className={'playlist-songs playlist-mode-'+activeMode}>{displayed.map(s=>songRow(s,selected.indexOf(s)))}</div>}</Tabs>
     </>}
     <Dialog open={showAdd} title={editorTitle} closeLabel="關閉歌曲編輯" className="kimi yj-dialog playlist-editor-dialog" disablePointerDismissal onOpenChange={setShowAdd}>
       {showAdd&&<>
@@ -183,9 +183,9 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
             <Field label="歌名或歌手"><input placeholder="輸入歌名或歌手" autoFocus value={term} maxLength={100} disabled={record.locked} onChange={e=>setTerm(e.target.value)}/></Field>
             <Button type="submit" variant="secondary" loading={search.isFetching} disabled={record.locked||term.trim().length<2}>搜尋</Button>
           </form>
-          {search.error&&<Notice>搜尋暫時無法使用，可重試或自訂輸入。<Button variant="ghost" size="sm" disabled={record.locked} onClick={()=>void search.refetch()}>重試搜尋</Button></Notice>}
-          {search.data&&!search.data.available&&<Notice>{search.data.message}<Button variant="ghost" size="sm" disabled={record.locked} onClick={()=>void search.refetch()}>重試搜尋</Button></Notice>}
-          {search.data?.available&&search.data.songs.length===0&&<Notice>查無歌曲。</Notice>}
+          {search.error&&<ErrorNotice actions={<><Button variant="ghost" size="sm" disabled={record.locked} onClick={()=>void search.refetch()}>重試搜尋</Button></>}>搜尋暫時無法使用，可重試或自訂輸入。</ErrorNotice>}
+          {search.data&&!search.data.available&&<ErrorNotice actions={<><Button variant="ghost" size="sm" disabled={record.locked} onClick={()=>void search.refetch()}>重試搜尋</Button></>}>{search.data.message}</ErrorNotice>}
+          {search.data?.available&&search.data.songs.length===0&&<EmptyNotice>查無歌曲。</EmptyNotice>}
           {!!search.data?.songs.length&&<ul className="playlist-search-results">{search.data.songs.map(s=>{
             const existing=data.songs.find(song=>!!s.sourceId&&s.sourceId===song.sourceId||normalized(song.title)===normalized(s.title)&&normalized(song.artist)===normalized(s.artist)&&normalized(song.version)===normalized(s.version));
             const label=existing?existing.status==='selected'?'已加入':'已投稿':data.canManage?'加入':'投稿';

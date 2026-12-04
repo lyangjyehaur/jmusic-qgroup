@@ -7,7 +7,7 @@ import { Button, Checkbox } from './kimi-ui';
 import { LegacyTimePollInspection,LegacyRequestReceipt,legacyTimePollId,type LegacyRequestCheck } from '@qgroup/contracts';
 import type { z } from 'zod';
 import { authHttp } from './auth';
-import { Notice } from './shared';
+import { InfoNotice, WarningNotice } from './shared';
 import type { Member } from './member-access';
 import { deviceDraftEpoch } from './draft-store';
 import { describeLegacy } from './legacy-local-record';
@@ -16,7 +16,7 @@ type Request=z.infer<typeof LegacyRequestCheck>;
 export function LegacyTimePollRecovery({viewer,inventory,row,request,validate,refresh}:{viewer:Member;inventory:LegacyInventory;row:LegacySnapshot;request:Request;validate:()=>Promise<Member>;refresh:()=>Promise<unknown>}){
  const preparedEpoch=useRef<number|null>(null),active=useRef(false),[busy,setBusy]=useState(false),[,setMessage]=useOperationMessage(),[plan,setPlan]=useState<z.infer<typeof LegacyTimePollInspection>|null>(null),[confirm,setConfirm]=useState(false);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
- let decoded:ReturnType<typeof legacyTimePollId>;try{decoded=legacyTimePollId(request);}catch{return <Notice>原時間投票方法或路徑尚未完成對應；請保全並核對原結果，不能重試。</Notice>;}
+ let decoded:ReturnType<typeof legacyTimePollId>;try{decoded=legacyTimePollId(request);}catch{return <WarningNotice announce>原時間投票方法或路徑尚未完成對應；請保全並核對原結果，不能重試。</WarningNotice>;}
  const path='/time-polls/'+encodeURIComponent(decoded.id)+(decoded.vote?'':'/manage'),mapped=inventory.mappings.find(m=>m.id===row.id);
  async function original(){const fresh=await validate(),digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(request.method+' '+request.path+' '+JSON.stringify(request.data))),fingerprint=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');if(row.sourceKey!=='request:'+viewer.scope+':'+fingerprint)throw Error('原請求的本機內容識別不一致，請保留並核對，不能重試。');return fresh;}
  async function check(){if(busy)return;setBusy(true);setMessage('');setPlan(null);setConfirm(false);preparedEpoch.current=null;try{const epoch=await deviceDraftEpoch(),fresh=await original();if(!active.current)return;const result=await authHttp(fresh).requestContract('POST /api/v2/me/legacy-requests/time-poll/inspect', { body: request });await original();if(await deviceDraftEpoch()!==epoch)throw Error('本機紀錄已變更，請重新檢查原請求。');if(active.current){preparedEpoch.current=epoch;setPlan(result);}}catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("原請求尚未確認，請保留紀錄。"), 'error');}finally{if(active.current)setBusy(false);}}
@@ -34,10 +34,10 @@ export function LegacyTimePollRecovery({viewer,inventory,row,request,validate,re
    await guard();if(active.current){setMessage(uiText("原請求已完成，恢復紀錄已保存。"), 'success');await refresh();}
   }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("原請求結果或本機紀錄尚未確認；請重新核對原結果，原編號保留。"), 'error');}finally{if(active.current)setBusy(false);}
  }
- if(mapped?.kind==='request')return <Notice>原請求已完成，恢復紀錄已保存。<Link to={mapped.path}>查看時間投票</Link></Notice>;
- if(mapped)return <Notice>此原請求已有其他核對目的，請先查看原紀錄。</Notice>;
- return <div className="legacy-conversion"><Button variant="secondary" disabled={busy} onClick={()=>void check()}>檢查原時間投票請求的恢復</Button>{plan&&<Notice>{plan.state==='committed'?<Text>原操作已提交，只保存已核對結果；不重新投票、建立活動或通知。</Text>:<PollReview plan={plan} requestKey={request.requestKey}/>}
- <Checkbox className="consent" disabled={busy} checked={confirm} onChange={e=>setConfirm(e.target.checked)} label={<>{plan.state==='committed'?'保存原請求已完成的核對結果':'已核對原選擇、操作、安排及通知，使用原編號重試原時間投票操作'}</>} /><Button disabled={busy||!confirm} onClick={()=>void finish()}>{plan.state==='committed'?'保存已核對結果':'重試原時間投票操作'}</Button></Notice>}</div>;
+ if(mapped?.kind==='request')return <InfoNotice>原請求已完成，恢復紀錄已保存。<Link to={mapped.path}>查看時間投票</Link></InfoNotice>;
+ if(mapped)return <WarningNotice>此原請求已有其他核對目的，請先查看原紀錄。</WarningNotice>;
+ return <div className="legacy-conversion"><Button variant="secondary" disabled={busy} onClick={()=>void check()}>檢查原時間投票請求的恢復</Button>{plan&&<WarningNotice>{plan.state==='committed'?<Text>原操作已提交，只保存已核對結果；不重新投票、建立活動或通知。</Text>:<PollReview plan={plan} requestKey={request.requestKey}/>}
+ <Checkbox className="consent" disabled={busy} checked={confirm} onChange={e=>setConfirm(e.target.checked)} label={<>{plan.state==='committed'?'保存原請求已完成的核對結果':'已核對原選擇、操作、安排及通知，使用原編號重試原時間投票操作'}</>} /><Button disabled={busy||!confirm} onClick={()=>void finish()}>{plan.state==='committed'?'保存已核對結果':'重試原時間投票操作'}</Button></WarningNotice>}</div>;
 }
 const choices={yes:uiText('可以'),maybe:uiText('勉強可以'),no:uiText('不行')};
 const localTime=(value:string,zone:string)=>new Intl.DateTimeFormat(displayLocale(),{timeZone:zone,dateStyle:'medium',timeStyle:'short',hourCycle:'h23'}).format(new Date(value));
@@ -57,7 +57,7 @@ function PollReview({plan,requestKey}:{plan:Extract<z.infer<typeof LegacyTimePol
  {p.options.map(o=><Text key={o.id}>{o.id===c.option_id?'定案候選：':''}{o.date}{o.starts_at?' · '+localTime(o.starts_at,p.timezone):''}；可以 {f.counts[o.id]!.yes} · 勉強可以 {f.counts[o.id]!.maybe} · 不行 {f.counts[o.id]!.no}{o.expired?'；已過期':''}</Text>)}
  <dl><dt>開始</dt><dd>{localTime(f.starts_at,p.timezone)}</dd><dt>時區</dt><dd>{p.timezone}</dd><dt>持續</dt><dd>{f.duration_hours} 小時</dd><dt>正式報名截止</dt><dd>{localTime(f.registration_deadline,p.timezone)}</dd><dt>地點</dt><dd>{p.location}</dd><dt>人數</dt><dd>上限 {p.capacity||'不限'} · 最低 {p.minimum_participants}</dd><dt>費用</dt><dd>{p.fee_policy||'未填'}</dd></dl>
  {p.description&&<Text className="preserve-lines">{p.description}</Text>}
- <Notice>將建立公開活動，發起者 {p.owner_name} 自動接受初始安排並報名；其他填答者只收到定案通知，須另外報名。活動群通知仍依群政策。</Notice>
+ <WarningNotice>將建立公開活動，發起者 {p.owner_name} 自動接受初始安排並報名；其他填答者只收到定案通知，須另外報名。活動群通知仍依群政策。</WarningNotice>
  </>}
  </>}
  {plan.group_preview&&<><Text>本次群通知內容</Text><pre className="preserve-lines">{plan.group_preview}</pre></>}

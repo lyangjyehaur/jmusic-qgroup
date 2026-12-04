@@ -11,7 +11,7 @@ import { BotPolicy, BotPolicyCommand, BotPolicyView, type BotKind, type Viewer }
 import { BOT_DEFAULT_TEMPLATE, BOT_TEMPLATE_LIMITS, validateBotPolicy } from '@qgroup/domain';
 import { AdminGate, adminHttp, adminReadHttp, type Access } from './admin';
 import { ApiError } from './api';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, LoadingNotice, PageIntro } from './shared';
 import { Field } from './settlement-controls';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
@@ -303,7 +303,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
       <DraftFeedback form={{...record,message:message||record.message}} />
       {storageError && <Button disabled={busy || !!readError || record.loading} onClick={() => void persist(draft)}>重試保存原稿</Button>}
       {catalog.isPending || !catalog.isFetchedAfterMount ? (
-        <Notice>正在讀取 bot 設定…</Notice>
+        <LoadingNotice>正在讀取 bot 設定…</LoadingNotice>
       ) : catalog.error ? (
         <Failure error={catalog.error} retry={() => void catalog.refetch()} />
       ) : (

@@ -13,7 +13,7 @@ import { peopleReturn, musicTrendReturn, musicCircleReturn, musicShoutReturn } f
 import { useMusicMatchSort } from './music-match-sort';
 import { scopedHttp } from './http';
 import { MusicMemberAccess, type Member } from './member-access';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, EmptyNotice, LoadingNotice, PageIntro } from './shared';
 import { ContactValue } from './music-contact-value';
 import { CopyMusicValue } from './music-copy';
 import { ComparedPicks, MatchStats } from './music-match-view';
@@ -28,9 +28,9 @@ export function MusicRecommendations({ viewer }: { viewer: Member }) {
     </Select></div>
     <Disclosure className="match-rules sort-rules"  title={<><CircleHelp size={15}/>匹配度與排序規則</>}><Text>嚴格重合按領域 55%、細分 45% 及雙方較低熟悉度計算；四檔權重為 0.3／0.5／0.8／1，只有一種類型時使用該類完整比重。匹配度為 100 × √嚴格重合率；共同 1／2／3 項上限為 36／49／64%。</Text>
       <Text>共同項／冷門排序依共同項數、證據折算分及冷門項數；熟悉度排序先看你的共同本命與熟悉度。對方選擇不超過 3 項時另列，按共同項數、嚴格重合及冷門項數由少至多排序；熟悉度排序不使用證據折算分。冷門詞條為不超過 2 人選用。</Text></Disclosure>
-    {query.isPending || !query.isFetchedAfterMount ? <Notice>正在尋找同好…</Notice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} /> : <>
-      {!query.data.mine.length ? <Notice>尚未選擇詞條，請先<Link to="/me/music">保存成分選擇</Link>。</Notice>
-        : !query.data.matches.length && !query.data.sparseMatches.length ? <Notice>目前沒有選擇相同詞條的同好。</Notice> : null}
+    {query.isPending || !query.isFetchedAfterMount ? <LoadingNotice>正在尋找同好…</LoadingNotice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} /> : <>
+      {!query.data.mine.length ? <EmptyNotice>尚未選擇詞條，請先<Link to="/me/music">保存成分選擇</Link>。</EmptyNotice>
+        : !query.data.matches.length && !query.data.sparseMatches.length ? <EmptyNotice>目前沒有選擇相同詞條的同好。</EmptyNotice> : null}
       {query.data.matches.length > 0 && <section aria-label="推薦名單" className="recommendations-list"><Heading level={3} className="sr-only">推薦名單 · {query.data.matches.length} 人</Heading>
         <ol className="people-grid" role="list">{query.data.matches.slice(0, 3).map((row,index) => <li key={row.member.id}><MatchCard row={row} rank={index+1}/></li>)}</ol>
         {query.data.matches.length > 3 && <Disclosure className="more-matches"  title={<>其餘同好 · {query.data.matches.length - 3} 人</>}>
@@ -64,7 +64,7 @@ export function MusicComparisonPage() {
 function Comparison({ viewer, id }: { viewer: Member; id: string }) {
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-comparison', viewer.musicEpoch, id],
     queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/profiles/:id/comparison', { signal, params: { id } }), refetchOnMount: 'always', refetchInterval: 10000 });
-  if (query.isPending || !query.isFetchedAfterMount) return <Notice>正在比較成分…</Notice>;
+  if (query.isPending || !query.isFetchedAfterMount) return <LoadingNotice>正在比較成分…</LoadingNotice>;
   if (query.error) return <Failure error={query.error} retry={() => void query.refetch()} />;
   const result = query.data;
   return <Surface className="music-comparison"><Heading level={2}>{result.me.name}／{result.other.name}</Heading>

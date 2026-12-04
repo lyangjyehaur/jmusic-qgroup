@@ -8,7 +8,7 @@ import { Navigate, Link, useLocation, useNavigate, useParams, useSearchParams } 
 import { useQuery } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { scopedHttp } from './http';
-import { Failure, Notice, useSession } from './shared';
+import { Failure, InfoNotice, LoadingNotice, WarningNotice, useSession } from './shared';
 import { ActivityRoomOverviewSection } from './activity-room-overview';
 import { ActivityParticipants } from './activity-roster';
 import { ActivityManagement } from './activity-management';
@@ -34,7 +34,7 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
   if(task==='settlement')return <Navigate replace to={'/activities/'+encodeURIComponent(id)+'/settlement'}/>;
   if(task==='finance')return <Navigate replace to={'/activities/'+encodeURIComponent(id)+'/finance'}/>;
   if (session.error) return <Failure error={session.error} retry={()=>void session.refetch()}/>;
-  if (query.isPending) return <Notice>正在讀取活動…</Notice>;
+  if (query.isPending) return <LoadingNotice>正在讀取活動…</LoadingNotice>;
   if (query.error) return <Failure error={query.error} retry={() => void query.refetch()} />;
   const event = query.data, unformed = activityListStatus(event)==='unformed';
   const base='/activities/'+encodeURIComponent(id);
@@ -44,14 +44,14 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
   const activityContext=<>
 <section className="event-facts" aria-label="活動安排"><div><InterfaceIcon name="clock"/><span><small>日期與時間</small><strong className="activity-time-range">{activityDisplayTimeRange(event)}</strong></span></div><div><InterfaceIcon name="location"/><span><small>集合地點</small><strong><ActivityLocation value={event.location}/></strong></span></div>{event.description&&<div><InterfaceIcon name="info"/><span><small>注意事項</small><p className="description activity-notes">{event.description}</p></span></div>}{event.feePolicy&&<div className="activity-fee-policy"><InterfaceIcon name="wallet"/><span><small>費用規則</small><p className="description activity-notes">{event.feePolicy}</p></span></div>}</section>
     {viewer&&<ActivityParticipation key={viewer.scope+':'+id} event={event} viewer={viewer}/>}
-    {event.estimatedOver && <Notice>預定時間已過，實際結束狀態尚未確認。</Notice>}
+    {event.estimatedOver && <WarningNotice>預定時間已過，實際結束狀態尚未確認。</WarningNotice>}
 </>;
   const activityTabs=<TabNavigation label="活動內容" value={tab} onChange={value=>navigate(value==='settlement'?base+'/settlement'+(participationBack?'?'+new URLSearchParams({from:participationBack}):''):tabURL(value))} items={[{value:'overview',label:uiText('總覽')},{value:'members',label:uiText('成員')},{value:'rooms',label:uiText('分房')},{value:'songs',label:uiText('歌單')},{value:'settlement',label:uiText('結算')},{value:'manage',label:uiText('管理')}].map(item=>({...item,to:item.value==='settlement'?base+'/settlement'+(participationBack?'?'+new URLSearchParams({from:participationBack}):''):tabURL(item.value)}))}/>;
   if(tab==='songs'&&!panel)return <div className="kimi page activity-detail-page playlist-workspace">
     {activityHeader}
     {activityTabs}
     <Disclosure className="playlist-event-context" title="活動資訊與報名" headingLevel={2}><div>{viewer?.authenticated&&<ActivityDetailStatus key={viewer.scope+':'+id} event={event} viewer={viewer}/>}{activityContext}</div></Disclosure>
-    {task&&<Notice>此入口不會自動提交報名、確認或款項操作。</Notice>}
+    {task&&<InfoNotice>此入口不會自動提交報名、確認或款項操作。</InfoNotice>}
     {viewer&&<ActivityPlaylistSection eventId={id} viewer={viewer}/>}
   </div>;
   return <div className="kimi page activity-detail-page">{activityHeader}
@@ -62,7 +62,7 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
     {activityTabs}
 
     {panel ? <section className="activity-tab-content">{panel}</section> : <>
-      {task&&<Notice>已開啟對應活動；此入口不會自動提交報名、確認或款項操作。</Notice>}
+      {task&&<InfoNotice>已開啟對應活動；此入口不會自動提交報名、確認或款項操作。</InfoNotice>}
     {(tab==='overview'||tab==='members')&&viewer&&<ActivityParticipants key={viewer.scope} eventId={id} viewer={viewer}/>}
     {(tab==='overview'||tab==='rooms')&&viewer&&<ActivityRoomOverviewSection key={'rooms:'+viewer.scope} eventId={id} viewer={viewer}/>}
     {tab==='songs'&&viewer&&<ActivityPlaylistSection eventId={id} viewer={viewer}/>}

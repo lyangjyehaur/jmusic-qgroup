@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { createWebHttpClient, scopedHttp } from './http';
 import { authHttp } from './auth';
 import { MemberAccess, type Member } from './member-access';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, EmptyNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { useReviewedDraft } from './reviewed-draft';
 import { DraftFeedback } from './draft-feedback';
 import { Field } from './settlement-controls';
@@ -40,7 +40,7 @@ function MineLoader({ viewer }: { viewer: Member }) {
     queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/entries', {}),
   });
   return query.isPending ? (
-    <Notice>正在讀取我的詞條…</Notice>
+    <LoadingNotice>正在讀取我的詞條…</LoadingNotice>
   ) : query.error ? (
     <Failure error={query.error} retry={() => void query.refetch()} />
   ) : (
@@ -70,7 +70,7 @@ function MineLoader({ viewer }: { viewer: Member }) {
           ))}
         </ul>
       ) : (
-        <Notice>尚未建立詞條。</Notice>
+        <EmptyNotice>尚未建立詞條。</EmptyNotice>
       )}
     </Surface>
   );
@@ -101,7 +101,7 @@ function EditorLoader({ viewer, command, id }: { viewer: Member; command: Comman
       refetchOnWindowFocus: false,
     }),
     catalog = useQuery({ queryKey: ['music-catalog'], queryFn: () => createWebHttpClient().requestContract('GET /api/v2/music/catalog', {}) });
-  if (mine.isPending || catalog.isPending) return <Notice>正在讀取詞條…</Notice>;
+  if (mine.isPending || catalog.isPending) return <LoadingNotice>正在讀取詞條…</LoadingNotice>;
   if (mine.error || catalog.error)
     return (
       <Failure
@@ -238,11 +238,11 @@ function EntryEditor({
         已建立：領域 {form.data.createdCounts.main}／2，細分 {form.data.createdCounts.sub}／8
       </Text>
       {command !== 'create' && entry && <Heading level={2}>{entry.name}</Heading>}
-      {!editable && <Notice>詞條不存在、已刪除或不再由目前成分建立。</Notice>}
+      {!editable && <WarningNotice announce>詞條不存在、已刪除或不再由目前成分建立。</WarningNotice>}
       {command === 'create' && !form.data.profileId && (
-        <Notice>建立詞條會同時建立空白成分；不會自動選取詞條。</Notice>
+        <InfoNotice>建立詞條會同時建立空白成分；不會自動選取詞條。</InfoNotice>
       )}
-      {creatorLocked && <Notice>已被其他人選用，建立者不能修改或刪除；請聯絡管理員維護。</Notice>}
+      {creatorLocked && <WarningNotice>已被其他人選用，建立者不能修改或刪除；請聯絡管理員維護。</WarningNotice>}
       <form className="form-layout"
         noValidate
         onSubmit={(e) => {
@@ -260,13 +260,13 @@ function EntryEditor({
         <fieldset className="form-fields form-fields-paired" disabled={form.locked || !editable || creatorLocked}>
           <legend className="sr-only">{command === 'delete' ? '刪除確認' : '詞條資料'}</legend>
           {command === 'delete' ? (
-            <Notice>
+            <WarningNotice>
               {creatorLocked
                 ? '取消選取後仍保留鎖定。'
                 : blocked
                 ? '已有 ' + entry!.count + ' 人選用，不能刪除。'
                 : '刪除後不能還原；如果已有人選用，系統會阻止刪除。'}
-            </Notice>
+            </WarningNotice>
           ) : (
             <>
               <Field className="form-span-full" label="詞條名稱（最多 24 字）">
@@ -293,13 +293,13 @@ function EntryEditor({
                 </Field>
               )}
               {command === 'update' && !creatorLocked && (
-                <Notice>其他人選用後，建立者將不能修改或刪除；管理員仍可維護。</Notice>
+                <WarningNotice>其他人選用後，建立者將不能修改或刪除；管理員仍可維護。</WarningNotice>
               )}
               {duplicate && (
-                <Notice>
+                <WarningNotice>
                   已有「{duplicate.name}」，可
                   <Link to={'/music?entry=' + encodeURIComponent(duplicate.id)}>查看既有詞條</Link>。
-                </Notice>
+                </WarningNotice>
               )}
             </>
           )}
@@ -308,7 +308,7 @@ function EntryEditor({
             <span>{command === 'delete' ? '確認刪除此詞條。' : '已核對名稱、類型與分類，確認保存。'}</span>
           </>} />
         </fieldset>
-        {stale && <Notice>原稿與目前詞條或成分不符，請核對最新版本。</Notice>}
+        {stale && <WarningNotice announce>原稿與目前詞條或成分不符，請核對最新版本。</WarningNotice>}
         <div className="form-actions"><Button type="button"
         variant="secondary"
         disabled={form.locked}

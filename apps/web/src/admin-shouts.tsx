@@ -8,7 +8,7 @@ import { Button, Field, Select, Checkbox } from './kimi-ui';
 import { z } from 'zod';
 import { DeleteMusicShout, type Viewer } from '@qgroup/contracts';
 import { AdminGate,adminHttp,adminReadHttp,type Access } from './admin';
-import { Failure,Notice,PageIntro } from './shared';
+import { Failure,EmptyNotice, LoadingNotice,PageIntro } from './shared';
 import { ApiError } from './api';
 import { announceAccountChange } from './account-session';
 import { useDurableRecord } from './durable-record';
@@ -46,12 +46,12 @@ function Shouts({viewer,access}:{viewer:Viewer;access:Access}){
     <Field label="找搭子範圍"><Select id="shout-period" value={period} disabled={busy||!!draft.pending} onChange={event=>setParams({period:event.target.value})}><option value="active">有效內容</option><option value="history">歷史內容</option></Select></Field>
     <DraftFeedback form={{...record,message:message||record.message}}/>
     {draft.id&&<Surface className="shout-card" role="region" aria-label="刪除找搭子確認"><Heading level={2}>確認移除</Heading>
-      {target.isPending?<Notice>正在核對內容…</Notice>:target.error?<Failure error={target.error} retry={()=>void target.refetch()}/>:<><Text className="shout-body">{target.data.text}</Text><Text>{target.data.name} · {shoutDate(target.data.createdAt)} · {target.data.archivedAt===null?'有效':'已歸檔'}</Text></>}
+      {target.isPending?<LoadingNotice>正在核對內容…</LoadingNotice>:target.error?<Failure error={target.error} retry={()=>void target.refetch()}/>:<><Text className="shout-body">{target.data.text}</Text><Text>{target.data.name} · {shoutDate(target.data.createdAt)} · {target.data.archivedAt===null?'有效':'已歸檔'}</Text></>}
       <Checkbox className="consent" checked={confirmed} disabled={locked||!!target.error||!target.data} onChange={event=>setConfirmed(event.target.checked)} label={<><span>確認永久移除這則內容，發布者資料不會保留在刪除紀錄中</span></>} />
       <div className="page-actions"><Button loading={busy} disabled={busy||unavailable||!draft.pending&&(!confirmed||!target.data||!!target.error)} onClick={()=>void remove()}>{draft.pending?'確認刪除結果':'確認刪除找搭子'}</Button><Button variant="secondary" disabled={locked} onClick={()=>{record.change({id:''});setConfirmed(false);}}>取消刪除</Button></div>
     </Surface>}
-    {list.isPending||!list.isFetchedAfterMount?<Notice>正在讀取找搭子…</Notice>:list.error?<Failure error={list.error} retry={()=>void list.refetch()}/>:<section aria-label="管理找搭子名單"><Heading level={2}>{period==='history'?'歷史':'有效'} · {list.data.total} 則</Heading>
-      {!list.data.items.length?<Notice>這一頁沒有找搭子內容。</Notice>:<ul className="shout-list">{list.data.items.map(item=><li key={item.id}><Surface className="shout-card"><Text className="shout-body">{item.text}</Text><Text>{item.name} · {shoutDate(item.createdAt)}</Text><Button variant="secondary" disabled={locked||dirty} onClick={()=>{record.change({id:item.id});setConfirmed(false);setMessage('');}}>移除這則內容</Button></Surface></li>)}</ul>}
+    {list.isPending||!list.isFetchedAfterMount?<LoadingNotice>正在讀取找搭子…</LoadingNotice>:list.error?<Failure error={list.error} retry={()=>void list.refetch()}/>:<section aria-label="管理找搭子名單"><Heading level={2}>{period==='history'?'歷史':'有效'} · {list.data.total} 則</Heading>
+      {!list.data.items.length?<EmptyNotice>這一頁沒有找搭子內容。</EmptyNotice>:<ul className="shout-list">{list.data.items.map(item=><li key={item.id}><Surface className="shout-card"><Text className="shout-body">{item.text}</Text><Text>{item.name} · {shoutDate(item.createdAt)}</Text><Button variant="secondary" disabled={locked||dirty} onClick={()=>{record.change({id:item.id});setConfirmed(false);setMessage('');}}>移除這則內容</Button></Surface></li>)}</ul>}
       <div className="page-actions"><Button variant="secondary" disabled={offset<=0||busy||!!draft.pending} onClick={()=>setParams({period,offset:String(Math.max(0,offset-10))})}>上一頁</Button><Button variant="secondary" disabled={offset+10>=list.data.total||busy||!!draft.pending} onClick={()=>setParams({period,offset:String(offset+10)})}>下一頁</Button></div>
     </section>}
   </>;

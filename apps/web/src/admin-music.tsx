@@ -10,7 +10,7 @@ import { AdminMusicLinkPreview, AdminMusicProfile, AdminMusicSearch, SaveMusicLi
 import { AdminGate, adminHttp, adminReadHttp, type Access } from './admin';
 import { ApiError } from './api';
 import { announceAccountChange } from './account-session';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { AdminMusicPin } from './admin-music-pin';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
@@ -36,9 +36,9 @@ function Directory({ viewer, access }: { viewer: Viewer; access: Access }) {
   return <><Surface className="detail"><form className="directory-search" onSubmit={event => { event.preventDefault(); setSearch({ search: input, status: filter, offset: 0 }); }}>
     <Field className="account-field" label={<>搜尋成分</>}><input type="search" value={input} maxLength={100} onChange={event => setInput(event.target.value)} /></Field>
     <Field className="account-field" label={<>成分關聯狀態</>}><Select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">全部</option>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Field><Button type="submit">搜尋</Button>
-  </form></Surface>{query.isPending ? <Notice>正在讀取成分…</Notice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} /> : <>
+  </form></Surface>{query.isPending ? <LoadingNotice>正在讀取成分…</LoadingNotice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} /> : <>
     <Text role="status">共 {query.data.total} 份成分</Text>{query.data.profiles.map(profile => <Surface className="detail auth-panel" key={profile.id}><Heading level={2}><Link to={'/admin/music/' + profile.id}>{profile.name}</Link></Heading>{profile.contactQQ&&<Text>QQ：{profile.contactQQ}</Text>}<Text>{profile.owner ? statusLabels[profile.status] + ' · ' + ownerLabel(profile.owner) : statusLabels[profile.status]}</Text><Text>原口令：{profile.hasPin ? '已設定' : '未設定'}</Text></Surface>)}
-    {!query.data.total && <Notice>沒有符合條件的成分。</Notice>}<div className="page-actions"><Button variant="secondary" disabled={search.offset <= 0} onClick={() => setSearch({ ...search, offset: Math.max(0, search.offset - 20) })}>上一頁</Button><Button variant="secondary" disabled={search.offset + 20 >= query.data.total} onClick={() => setSearch({ ...search, offset: search.offset + 20 })}>下一頁</Button></div>
+    {!query.data.total && <EmptyNotice>沒有符合條件的成分。</EmptyNotice>}<div className="page-actions"><Button variant="secondary" disabled={search.offset <= 0} onClick={() => setSearch({ ...search, offset: Math.max(0, search.offset - 20) })}>上一頁</Button><Button variant="secondary" disabled={search.offset + 20 >= query.data.total} onClick={() => setSearch({ ...search, offset: search.offset + 20 })}>下一頁</Button></div>
   </>}</>;
 }
 export function AdminMusicPage() {
@@ -48,7 +48,7 @@ export function AdminMusicPage() {
 function Loader({ id, viewer, access }: { id: string; viewer: Viewer; access: Access }) {
   const query = useQuery({ queryKey: ['private', viewer.scope, 'admin-music-profile', access.scope, id], queryFn: ({signal}) => readAdminMusicProfile(id, viewer, signal), refetchOnWindowFocus: false });
   useAdminFailure(query.error,viewer);
-  return query.isPending ? <Notice>正在讀取成分…</Notice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} /> : <Editor id={id} initial={query.data} viewer={viewer} access={access} />;
+  return query.isPending ? <LoadingNotice>正在讀取成分…</LoadingNotice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} /> : <Editor id={id} initial={query.data} viewer={viewer} access={access} />;
 }
 const Draft = z.object({ target: z.string(), reason: z.string(), pending: z.object({ key: z.string().uuid(), input: SaveMusicLink }).strict().optional() }).strict().refine(value=>!value.pending||(value.target.trim()||null)===value.pending.input.targetUserId&&value.reason.trim()===value.pending.input.reason);
 function Editor({ id, initial, viewer, access }: { id: string; initial: Profile | null; viewer: Viewer; access: Access }) {
@@ -99,7 +99,7 @@ function Editor({ id, initial, viewer, access }: { id: string; initial: Profile 
   return <><DraftFeedback form={{...record,message:message||record.message,busy:busy||pinBusy,hasPending:record.hasPending||pinPending,leaveHint:pinDirty?uiText('未送出的口令不會保存；已送出的操作編號會保留。'):undefined}}/>
     <Surface className="detail auth-panel form-layout">{current ? <><Heading level={2}>{current.name}</Heading>{current.contactQQ&&<Text>QQ：{current.contactQQ}</Text>}<Text>目前關聯：{ownerLabel(current.owner)}</Text>{current.owner && <Text>關聯狀態：{statusLabels[current.status]}</Text>}<Text>原口令：{current.hasPin ? '已設定' : '未設定'}</Text>
       <ul>{current.selections.map(selection => <li key={selection.entryId}>{selection.name}{`${uiText(" · 程度 ")}${selection.level}`}</li>)}</ul>
-      <Link to={path+'/erase'}>刪除此成分</Link></> : <><Notice>成分不存在或已刪除。可核對原操作結果或保留本機原稿。</Notice></>}
+      <Link to={path+'/erase'}>刪除此成分</Link></> : <><WarningNotice announce>成分不存在或已刪除。可核對原操作結果或保留本機原稿。</WarningNotice></>}
       {current && <Link to="/admin/users" target="_blank" rel="noreferrer">查找目標帳號 ID</Link>}
       {(current || ownershipDirty) && <><Field className="account-field" label={<>目標帳號 ID</>}><input value={draft.target} maxLength={128} disabled={!current || locked || pinDirty} onChange={event => edit({ target: event.target.value })} /></Field>{current && <Text>留空表示解除關聯。只修改這份成分的管理權，不合併帳號、報名或款項；已有成分的目標帳號不能覆蓋。</Text>}
       <Field label="核對原因"><textarea id="music-link-reason" rows={3} value={draft.reason} maxLength={500} disabled={!current || locked || pinDirty} onChange={event => edit({ reason: event.target.value })} /></Field>
@@ -114,8 +114,8 @@ function History({ id, viewer, access }: { id: string; viewer: Viewer; access: A
   const history = useInfiniteQuery({ queryKey: ['private', viewer.scope, 'admin-music-history', access.scope, id], initialPageParam: Number.MAX_SAFE_INTEGER,
     queryFn: ({ pageParam,signal }) => adminReadHttp(viewer).requestContract('GET /api/v2/admin/music/:id/history', { params: { id }, signal, query: { before: pageParam } }), getNextPageParam: page => page.nextCursor ?? undefined });
   useAdminFailure(history.error,viewer);
-  return <Surface className="detail auth-panel"><Heading level={2}>關聯變更紀錄</Heading>{history.isPending ? <Notice>正在讀取紀錄…</Notice> : history.error ? <Failure error={history.error} retry={() => void history.refetch()} /> : <>
+  return <Surface className="detail auth-panel"><Heading level={2}>關聯變更紀錄</Heading>{history.isPending ? <LoadingNotice>正在讀取紀錄…</LoadingNotice> : history.error ? <Failure error={history.error} retry={() => void history.refetch()} /> : <>
     {history.data.pages.flatMap(page => page.history).map(row => <div key={row.id}><Text>{row.createdAt} · {row.actor}</Text><Text>{row.beforeUserId ?? uiText('未關聯')} → {row.afterUserId ?? uiText('未關聯')}</Text><Text>{row.source === 'legacy' ? `${uiText("原關聯紀錄 #")}${row.legacyId}` : `${uiText("成分版本 ")}${row.revision}`}</Text>{row.reason && <Text className="preserve-lines">{row.reason}</Text>}</div>)}
-    {!history.data.pages[0]?.history.length && <Notice>目前沒有關聯變更紀錄。</Notice>}{history.hasNextPage && <Button variant="secondary" loading={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>載入更多紀錄</Button>}
+    {!history.data.pages[0]?.history.length && <EmptyNotice>目前沒有關聯變更紀錄。</EmptyNotice>}{history.hasNextPage && <Button variant="secondary" loading={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>載入更多紀錄</Button>}
   </>}</Surface>;
 }

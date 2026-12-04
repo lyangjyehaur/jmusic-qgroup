@@ -10,13 +10,13 @@ import { ApiError } from './api';
 import { createWebHttpClient } from './http';
 import { authHttp, localReturn, loginLink, useAccountChange } from './auth';
 import { AdminGate, type Access } from './admin';
-import { Failure, Notice, PageIntro, sessionQuery } from './shared';
+import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro, sessionQuery } from './shared';
 
 export function Registration() {
   const session = useQuery(sessionQuery);
   const [params] = useSearchParams();
   const returnTo = localReturn(params.get('returnTo'));
-  return <><PageIntro title="名稱註冊" />{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : session.data.authenticated ? <Surface className="detail auth-panel"><Text>目前已登入「{session.data.nickname}」。</Text><Link to={returnTo}>回到原任務</Link><Link to="/me/accounts">查看帳號</Link></Surface> : !session.data.nameRegistrationEnabled ? <Surface className="detail auth-panel"><Notice>名稱註冊尚未開放。</Notice><Link to={loginLink(returnTo)}>使用 QQ 登入</Link><Link to={returnTo}>返回原頁面</Link></Surface> : <NameForm key={session.data.scope} viewer={session.data} returnTo={returnTo} />}</>;
+  return <><PageIntro title="名稱註冊" />{session.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : session.data.authenticated ? <Surface className="detail auth-panel"><Text>目前已登入「{session.data.nickname}」。</Text><Link to={returnTo}>回到原任務</Link><Link to="/me/accounts">查看帳號</Link></Surface> : !session.data.nameRegistrationEnabled ? <Surface className="detail auth-panel"><EmptyNotice>名稱註冊尚未開放。</EmptyNotice><Link to={loginLink(returnTo)}>使用 QQ 登入</Link><Link to={returnTo}>返回原頁面</Link></Surface> : <NameForm key={session.data.scope} viewer={session.data} returnTo={returnTo} />}</>;
 }
 function NameForm({ viewer, returnTo }: { viewer: Viewer; returnTo: string }) {
   const changed = useAccountChange();
@@ -43,7 +43,7 @@ function NameForm({ viewer, returnTo }: { viewer: Viewer; returnTo: string }) {
   return <Surface className="detail auth-panel"><form className="form-layout" onSubmit={event => { event.preventDefault(); void register(); }}>
     <Field className="account-field" label={<>站內稱呼</>}><input autoComplete="nickname" value={nickname} disabled={busy || uncertain} onChange={event => setNickname(event.target.value)} aria-describedby="nickname-limit" /></Field>
     <Text id="nickname-limit">1–24 字；稱呼不作登入憑證。</Text>
-    <Notice>尚未綁定 QQ 時，遺失此裝置授權可能無法找回帳號。註冊後可綁定 QQ 或授權自己的另一台裝置。</Notice>
+    <WarningNotice>尚未綁定 QQ 時，遺失此裝置授權可能無法找回帳號。註冊後可綁定 QQ 或授權自己的另一台裝置。</WarningNotice>
     <Checkbox className="consent" checked={accepted} disabled={busy || uncertain} onChange={event => setAccepted(event.target.checked)} label={<><span>我已閱讀並同意<Link to="/privacy" target="_blank" rel="noreferrer">隱私政策</Link></span></>} />
     <Checkbox className="consent" checked={confirmed} disabled={busy || uncertain} onChange={event => setConfirmed(event.target.checked)} label={<><span>確認建立新的獨立帳號，不找回或合併舊資料</span></>} />
     <Button type="submit" loading={busy} disabled={uncertain || !RegisterName.safeParse(input).success}>建立帳號</Button>
@@ -59,7 +59,7 @@ function SettingsLoader({ viewer, access }: { viewer: Viewer; access: Access }) 
   const settings = useQuery({ queryKey: ['private', viewer.scope, 'admin-registration-settings', access.scope], queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer.scope }) }).requestContract('GET /api/v2/admin/registration', {}), refetchOnWindowFocus: false });
   const [readVersion, setReadVersion] = useState(0);
   const reload = async () => { const result = await settings.refetch(); if (result.isSuccess) setReadVersion(value => value + 1); };
-  return settings.isPending ? <Notice>正在讀取設定…</Notice> : settings.error ? <Failure error={settings.error} retry={() => void reload()} /> : <SettingsForm key={settings.data.revision + ':' + settings.data.adminCsrf + ':' + readVersion} viewer={viewer} initial={settings.data} reload={reload} />;
+  return settings.isPending ? <LoadingNotice>正在讀取設定…</LoadingNotice> : settings.error ? <Failure error={settings.error} retry={() => void reload()} /> : <SettingsForm key={settings.data.revision + ':' + settings.data.adminCsrf + ':' + readVersion} viewer={viewer} initial={settings.data} reload={reload} />;
 }
 function SettingsForm({ viewer, initial, reload }: { viewer: Viewer; initial: z.infer<typeof RegistrationSettings>; reload: () => Promise<void> }) {
   const [confirmed, setConfirmed] = useState(false);

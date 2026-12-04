@@ -15,7 +15,7 @@ import { DraftFeedback } from './draft-feedback';
 import { DraftLeaveConfirmation } from './draft-navigation';
 import { musicRoomDraftKey,parseMusicRoomDraft,MusicRoomDraft as Draft } from './music-room-record';
 import { MusicMemberAccess, type Member } from './member-access';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { MusicRoomShare } from './music-room-share';
 import { sameDraftValue } from './draft-equality';
 type Source = z.infer<typeof RoomLabSource>;
@@ -80,7 +80,7 @@ function Loader({ viewer, eventId }: { viewer: Member; eventId: string }) {
     return query.error ? (
       <Failure error={query.error} retry={() => void query.refetch()} />
     ) : (
-      <Notice>正在讀取分房來源…</Notice>
+      <LoadingNotice>正在讀取分房來源…</LoadingNotice>
     );
   return (
     <Editor
@@ -332,12 +332,12 @@ function Editor({
       (member) => (source.eventId || selected.has(member.id)) && !assigned.has(member.id),
     ).length,
   };
-  if(denied||form.expired)return <><DraftFeedback form={{...form,message:message||form.message}} navigation={false}/><Notice>目前帳號或成分權限已變更。</Notice></>;
+  if(denied||form.expired)return <><DraftFeedback form={{...form,message:message||form.message}} navigation={false}/><WarningNotice announce>目前帳號或成分權限已變更。</WarningNotice></>;
   return (
     <>
       {source.eventId && <Heading level={2}>{source.title}</Heading>}
       {readError && <Failure error={readError} retry={() => void recheck()} />}{' '}
-      {stale && <Notice>名單、成分或來源狀態已變更。原試算已失效，請核對最新來源再重新計分。</Notice>}
+      {stale && <WarningNotice announce>名單、成分或來源狀態已變更。原試算已失效，請核對最新來源再重新計分。</WarningNotice>}
       <DraftFeedback form={{...form,message:message||form.message}} navigation={false}/>
       {current && <section aria-label={current.kind==='actual'?'現有實際包間':'現有預分包間'}>
         <Heading level={2}>{current.kind==='actual'?'現有實際包間':'現有預分包間'} · {current.version}</Heading>
@@ -345,7 +345,7 @@ function Editor({
           <Heading level={3}>{room.name} · {room.members.length} 人</Heading>
           <ul>{room.members.map(id=><li key={id}>{known.get(id)?.name??uiText('已不在目前名冊')}{known.get(id)&&!known.get(id)?.profileId?uiText(' · 無成分'):''}</li>)}</ul>
         </div>)}
-        {currentProblem && <Notice>{currentProblem}</Notice>}
+        {currentProblem && <WarningNotice announce>{currentProblem}</WarningNotice>}
         <Button variant="secondary" disabled={locked||stale||!!currentProblem||!current.rooms.length} onClick={()=>void loadCurrent()}>
           保全草稿並載入現有包間
         </Button>
@@ -413,19 +413,19 @@ function Editor({
               換一批候選
             </Button>
           )}
-          {!pool.length && <Notice>沒有符合搜尋的成員。</Notice>}
+          {!pool.length && <EmptyNotice>沒有符合搜尋的成員。</EmptyNotice>}
           {pool.length > page * 80 && (
             <Button variant="secondary" onClick={() => setPage((n) => n + 1)}>
               載入更多成員
             </Button>
           )}
           {source.eventId && (
-            <Notice>
+            <WarningNotice>
               {source.members.filter((member) => !member.profileId).length} 位尚未關聯成分，保留在待人工安排。
               {source.members.filter((member) => member.profileId).length > 40
                 ? '每次最多自動試算 40 人，其餘名單仍保留。'
                 : ''}
-            </Notice>
+            </WarningNotice>
           )}
           <div className="page-actions">
             <Button disabled={!canRun} loading={busy} onClick={() => void calculate('analyze')}>
@@ -474,12 +474,12 @@ function Editor({
       </Surface>
       {result?.analysis && (
         <section aria-label="同房合拍分析">
-          {validResult ? <Analysis value={result.analysis} /> : <Notice>先前分析已失效，請重新分析。</Notice>}
+          {validResult ? <Analysis value={result.analysis} /> : <WarningNotice announce>先前分析已失效，請重新分析。</WarningNotice>}
         </section>
       )}
       {!!draft.rooms.length && (
         <section aria-label="分房安排" className="room-lab-results">
-          {!scored && <Notice>包間輸入有變更或來源已失效，分數、分享與正式採用暫停；請重新計分。</Notice>}
+          {!scored && <WarningNotice announce>包間輸入有變更或來源已失效，分數、分享與正式採用暫停；請重新計分。</WarningNotice>}
           {draft.rooms.map((room, index) => (
             <Surface key={room.id} className="detail room-lab-room">
               <Heading level={3}>
@@ -521,7 +521,7 @@ function Editor({
                 <Text>尚未安排成員。</Text>
               )}
               {scored && result?.rooms[index] && <Analysis value={result.rooms[index]!.analysis} compact />}
-              {room.members.some((id) => !known.get(id)?.profileId) && <Notice>沒有成分的成員不列入合拍分數。</Notice>}
+              {room.members.some((id) => !known.get(id)?.profileId) && <WarningNotice>沒有成分的成員不列入合拍分數。</WarningNotice>}
               {!room.members.length && (
                 <Button
                   variant="secondary"
@@ -576,7 +576,7 @@ function Editor({
           <MusicRoomShare value={share} enabled={scored && !locked} beforeShare={beforeShare} />
           {source.eventId && source.canAdopt && (
             <>
-              <Notice>採用後仍須核對正式包間名稱、付款人與名冊，再確認保存；不會自動記帳。</Notice>
+              <WarningNotice>採用後仍須核對正式包間名稱、付款人與名冊，再確認保存；不會自動記帳。</WarningNotice>
               <Button
                 disabled={!scored || locked || !fresh.canAdopt}
                 onClick={()=>void adopt()}

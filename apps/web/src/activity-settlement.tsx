@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { SaveSettlement, SettlementBill, SettlementContext, SettlementHistory, SettlementInput, SettlementPreview, StoredSettlementSnapshot, type Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
 import { authHttp } from './auth';
-import { Failure, Notice, PageIntro, useSession } from './shared';
+import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';
 import { MemberAccess, type Member } from './member-access';
 import { useReviewedDraft } from './reviewed-draft';
 import { normalizedRoomMembers, sameDraftValue } from './draft-equality';
@@ -38,10 +38,10 @@ export function SettlementSnapshotView({ snapshot: s, eventId }: { snapshot: Inv
       <Text>
         消費淨額 {money(s.total_cents)} · {s.people.length} 人{s.collector ? ' · 收款人 ' + s.collector.name : ''}
       </Text>
-      <Notice>
+      <WarningNotice>
         以下金額凍結於本版發布時，後續收退款請到<Link to={base(id) + '/finance'}>收付款帳本</Link>核對。
         {s.rooms?.length ? '各包間分開核對，不能互相抵款。' : ''}
-      </Notice>
+      </WarningNotice>
       <Disclosure open  title={<>逐人費用與付款歸屬</>}>
 
         {s.people.map((p) => (
@@ -127,7 +127,7 @@ export function SettlementSnapshotView({ snapshot: s, eventId }: { snapshot: Inv
         <Disclosure   title={<>付款人應付合計</>}>
 
           <ul>{s.payers.map((p) => <li key={p.id}>{p.label} · {money(p.amount_cents)}</li>)}</ul>
-          <Notice>本版未保存收付款快照，待補與退款請到收付款帳本核對。</Notice>
+          <WarningNotice>本版未保存收付款快照，待補與退款請到收付款帳本核對。</WarningNotice>
         </Disclosure>
       )}
       {s.note && <Text className="preserve-lines">備註：{s.note}</Text>}
@@ -184,7 +184,7 @@ export function ActivitySettlementPage() {
       ) : session.data ? (
         <SettlementLoader key={session.data.scope + ':' + id} id={id} viewer={session.data} />
       ) : (
-        <Notice>正在確認帳號…</Notice>
+        <LoadingNotice>正在確認帳號…</LoadingNotice>
       )}
     </>
   );
@@ -225,7 +225,7 @@ function SettlementLoader({ id, viewer }: { id: string; viewer: Viewer }) {
       setBusy(false);
     }
   }
-  if (query.isPending) return <Notice>正在讀取結算…</Notice>;
+  if (query.isPending) return <LoadingNotice>正在讀取結算…</LoadingNotice>;
   if (query.error) return <Failure error={query.error} retry={() => void query.refetch()} />;
   const bill = search.get('version') ? selected.data : query.data.bill;
   return (
@@ -244,7 +244,7 @@ function SettlementLoader({ id, viewer }: { id: string; viewer: Viewer }) {
       ) : bill ? (
         <Bill bill={bill} id={id} />
       ) : (
-        <Notice>{selected.isFetching ? '正在讀取版本…' : '尚未發布結算。'}</Notice>
+        selected.isFetching ? <LoadingNotice>正在讀取版本…</LoadingNotice> : <EmptyNotice>尚未發布結算。</EmptyNotice>
       )}
       {history.error ? (
         <Failure error={history.error} retry={() => void history.refetch()} />
@@ -383,7 +383,7 @@ function ContextLoader({ id, viewer }: { id: string; viewer: Member }) {
     refetchOnWindowFocus: false,
   });
   return query.isPending ? (
-    <Notice>正在讀取核對名冊…</Notice>
+    <LoadingNotice>正在讀取核對名冊…</LoadingNotice>
   ) : query.error ? (
     <Failure error={query.error} retry={() => void query.refetch()} />
   ) : (
@@ -502,9 +502,9 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
   return (
     <Surface className="detail activity-editor">
       <Heading level={2}>{ctx.title}</Heading>
-      {value.legacySource&&<Notice>已帶入舊結算原稿；原名冊版本 {value.legacySource.baseRevision??'未記錄'}、原結算版本 {value.legacySource.baseVersion??'未記錄'}。{value.legacySource.reviewRequired?'請先核對最新名冊與帳本，原輸入保留。':''}{value.legacySource.notes.map((note,i)=><Text key={i}>{note.field}：{note.original||'未填'}。{note.message}</Text>)}</Notice>}
-      {!allowed && <Notice>實際結束或取消活動後才能發布結算；目前可保留核對原稿。</Notice>}
-      <Notice>結算分攤與實際付款分別核對；發布不會自動轉帳。結算名單、付款歸屬及附圖會對有權查看活動的人公開。</Notice>
+      {value.legacySource&&<WarningNotice announce>已帶入舊結算原稿；原名冊版本 {value.legacySource.baseRevision??'未記錄'}、原結算版本 {value.legacySource.baseVersion??'未記錄'}。{value.legacySource.reviewRequired?'請先核對最新名冊與帳本，原輸入保留。':''}{value.legacySource.notes.map((note,i)=><Text key={i}>{note.field}：{note.original||'未填'}。{note.message}</Text>)}</WarningNotice>}
+      {!allowed && <WarningNotice>實際結束或取消活動後才能發布結算；目前可保留核對原稿。</WarningNotice>}
+      <WarningNotice>結算分攤與實際付款分別核對；發布不會自動轉帳。結算名單、付款歸屬及附圖會對有權查看活動的人公開。</WarningNotice>
       <form className="form-layout"
         noValidate
         onSubmit={(e) => {
@@ -554,7 +554,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
                     </Text>
                   </Disclosure>
                 )}
-                {!selected&&<Notice>未列入本版；以下份數與付款設定只保留於原稿，勾選後才採用。</Notice>}
+                {!selected&&<WarningNotice>未列入本版；以下份數與付款設定只保留於原稿，勾選後才採用。</WarningNotice>}
                 {current && (
                   <>
                     <Field label="共同份數（0 表示免 A）">
@@ -629,14 +629,14 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
             );
           })}
           {value.people.some((p) => !ctx.people.some((q) => q.id === p.id)) && (
-            <Notice>
-              原稿含已不在目前名冊的人員，請核對後移除。
-              <Button
+            <WarningNotice announce actions={<><Button
                 onClick={() => edit({ people: value.people.filter((p) => ctx.people.some((q) => q.id === p.id)) })}
               >
                 移除已失效名單
-              </Button>
-            </Notice>
+              </Button></>}>
+              原稿含已不在目前名冊的人員，請核對後移除。
+
+            </WarningNotice>
           )}
           <Disclosure   title={<>額外付款人 · {value.custom_payers.length}</>}>
 
@@ -684,7 +684,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
           </Field>
           {value.rooms !== undefined ? (
             <>
-              <Notice>每位結算人員都須分配一個實際包間，包含免 A 者。預分包間不代表已付款。</Notice>
+              <WarningNotice>每位結算人員都須分配一個實際包間，包含免 A 者。預分包間不代表已付款。</WarningNotice>
               <RoomFields
                 rooms={value.rooms}
                 people={included}
@@ -793,7 +793,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
 
             <span>已逐人核對名單、費用約定、出席與付款歸屬。</span>
           </>} />
-          {stale && <Notice>原稿使用較舊版本，請保留輸入並核對最新版。</Notice>}
+          {stale && <WarningNotice announce>原稿使用較舊版本，請保留輸入並核對最新版。</WarningNotice>}
           <Button variant="secondary" disabled={stale || !allowed} onClick={() => void check()}>
             預覽逐人結算
           </Button>

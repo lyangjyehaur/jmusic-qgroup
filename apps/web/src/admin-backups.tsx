@@ -9,7 +9,7 @@ import { type Viewer } from '@qgroup/contracts';
 import { AdminGate, adminReadHttp, type Access } from './admin';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, LoadingNotice, PageIntro } from './shared';
 
 export function AdminBackupsPage() {
   return <><PageIntro title="成分匯出與歷史備份" /><Link className="back" to="/admin">管理後台</Link><AdminGate>{(viewer, access) => <Downloads key={viewer.scope + ':' + access.scope} viewer={viewer} access={access} />}</AdminGate></>;
@@ -50,6 +50,6 @@ function Downloads({ viewer, access }: { viewer: Viewer; access: Access }) {
     <Checkbox className="consent" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} label={<><span>確認下載並保管私人資料</span></>} />
     <Button disabled={!confirmed || busy} onClick={() => void download()}>下載目前成分 JSON</Button>
   </Surface><Surface className="detail auth-panel"><Heading level={2}>歷史備份</Heading><Button variant="secondary" disabled={busy || list.isFetching} onClick={() => void list.refetch()}>更新備份清單</Button>
-    {list.isPending || !list.isFetchedAfterMount ? <Notice>正在讀取備份…</Notice> : list.error ? <Failure error={list.error} retry={() => void list.refetch()} /> : !list.data.available ? <Text>目前未啟用持久配對備份。</Text> : !list.data.backups.length ? <Text>尚無歷史備份；系統啟動、每小時及管理寫入前會建立配對備份。</Text> : <><Text>新版配對備份保留最近 30 份、最多 14 天；匯入的舊備份另行保留。此處下載成分 JSON；完整備份由維運人員保管。</Text>{list.data.backups.some(item=>item.source!=='native') && <Text>舊備份顯示原始檔名時間，時區未經確認。</Text>}<ul className="history-list">{list.data.backups.map(item => <li key={item.id}><Text>{backupLabel(item)} · {item.source==='legacy_pair'?'舊配對備份':item.source==='legacy_json'?'舊 JSON':'新版配對備份'} · {(item.size / 1024).toFixed(1)} KiB</Text><Button variant="secondary" disabled={!confirmed || busy} onClick={() => void download(item.id)}>下載 {backupLabel(item)}{item.source==='legacy_pair'?' 舊配對':item.source==='legacy_json'?' 舊 JSON':''}</Button></li>)}</ul></>}
+    {list.isPending || !list.isFetchedAfterMount ? <LoadingNotice>正在讀取備份…</LoadingNotice> : list.error ? <Failure error={list.error} retry={() => void list.refetch()} /> : !list.data.available ? <Text>目前未啟用持久配對備份。</Text> : !list.data.backups.length ? <Text>尚無歷史備份；系統啟動、每小時及管理寫入前會建立配對備份。</Text> : <><Text>新版配對備份保留最近 30 份、最多 14 天；匯入的舊備份另行保留。此處下載成分 JSON；完整備份由維運人員保管。</Text>{list.data.backups.some(item=>item.source!=='native') && <Text>舊備份顯示原始檔名時間，時區未經確認。</Text>}<ul className="history-list">{list.data.backups.map(item => <li key={item.id}><Text>{backupLabel(item)} · {item.source==='legacy_pair'?'舊配對備份':item.source==='legacy_json'?'舊 JSON':'新版配對備份'} · {(item.size / 1024).toFixed(1)} KiB</Text><Button variant="secondary" disabled={!confirmed || busy} onClick={() => void download(item.id)}>下載 {backupLabel(item)}{item.source==='legacy_pair'?' 舊配對':item.source==='legacy_json'?' 舊 JSON':''}</Button></li>)}</ul></>}
   </Surface></>;
 }

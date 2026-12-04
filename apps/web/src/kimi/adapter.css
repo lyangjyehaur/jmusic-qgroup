@@ -40,7 +40,7 @@
 }
 .kimi .activity-title-line h2 { font-size: 15px; margin: 0; }.kimi .activity-title-line h2 a { color: var(--ink); }
 .kimi .activity-row .row-arrow { min-height: 44px; display: flex; align-items: center; justify-content: center; }
-.kimi .inline-alert { margin-block: 16px; }.kimi .notice { font-size: 12px; }
+.kimi .inline-alert { margin-block: 16px; }
 .kimi .detail, .kimi .auth-panel { max-width: none; }.kimi .profile-banner h2 { margin: 0; }
 .kimi .profile-banner > .action-link { margin-left: auto; }.kimi .settings-links > a::after { display: none; }
 .kimi .selection-summary dl { display: block; }.kimi .selection-summary .save-message { margin-block: 12px; }

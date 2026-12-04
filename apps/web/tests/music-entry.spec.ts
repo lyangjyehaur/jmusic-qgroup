@@ -113,7 +113,7 @@ test('shows member-list failures with retry, empty results and missing terms wit
   fail = false; await members.getByRole('button', { name: '重新讀取', exact: true }).click();
   await expect(members.getByRole('listitem')).toHaveCount(3);
   await page.goto('/music/entries/main-0');
-  await expect(members.getByRole('status')).toHaveText('尚無人選用此詞條。');
+  await expect(members.locator('.notice-empty .notice-message')).toHaveText('尚無人選用此詞條。');
   await page.goto('/music/entries/missing');
   await expect(page.getByText('這個詞條不存在或已刪除。', { exact: true })).toBeVisible();
   await expect(members).toHaveCount(0);

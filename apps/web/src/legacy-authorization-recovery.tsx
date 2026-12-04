@@ -1,6 +1,6 @@
 import { uiText } from './language';
 import { Link } from 'react-router-dom';
-import { Notice } from './shared';
+import { WarningNotice } from './shared';
 export function legacyAuthorizationDestination(input:{method:string;path:string}){
  if(input.method!=='POST')return null;
  if(['/api/auth/qq/start','/api/auth/qq/finish','/api/register'].includes(input.path))return {path:'/login',label:uiText('登入'),message:uiText('原登入或 OAuth 授權紀錄已保全。請在登入頁核對目前身份，重新發起授權；原憑證不重送。')};
@@ -9,4 +9,4 @@ export function legacyAuthorizationDestination(input:{method:string;path:string}
  if(['/api/account/switch','/api/auth/close','/api/auth/logout'].includes(input.path))return {path:'/me/accounts',label:uiText('帳號'),message:uiText('原帳號操作紀錄已保全。請核對目前身份與裝置狀態，再從帳號頁完成切換、登出或關閉；原操作不重送。')};
  return null;
 }
-export function LegacyAuthorizationRecovery({input}:{input:{method:string;path:string}}){const destination=legacyAuthorizationDestination(input);return destination?<Notice>{destination.message}<Link to={destination.path}>前往{destination.label}</Link></Notice>:null;}
+export function LegacyAuthorizationRecovery({input}:{input:{method:string;path:string}}){const destination=legacyAuthorizationDestination(input);return destination?<WarningNotice>{destination.message}<Link to={destination.path}>前往{destination.label}</Link></WarningNotice>:null;}

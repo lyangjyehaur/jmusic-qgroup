@@ -14,7 +14,7 @@ import { scopedHttp } from './http';
 import { authHttp } from './auth';
 import { useActivityAction } from './activity-action-context';
 import { MemberAccess, type Member } from './member-access';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, InfoNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { activityLifecycleLabels as labels, activityLifecycleTitle } from './activity-lifecycle-entry';
 
 type State=z.infer<typeof ActivityLifecycle>;
@@ -31,7 +31,7 @@ export function ActivityLifecyclePage(){
 }
 function Loader({viewer,id}:{viewer:Member;id:string}){
   const query=useQuery({queryKey:['private',viewer.scope,'activity-lifecycle',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/lifecycle', { params: { id: id } }),refetchOnWindowFocus:false});
-  return query.isPending?<Notice>正在讀取活動狀態…</Notice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
+  return query.isPending?<LoadingNotice>正在讀取活動狀態…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
 }
 function time(value:string|null){return value?new Intl.DateTimeFormat(displayLocale(),{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Taipei'}).format(new Date(value))+'（台北）':uiText('尚未記錄');}
 function LifecycleSummary({data}:{data:State}){
@@ -99,16 +99,16 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
     }finally{if(active.current)setBusy(false);}
   }
   const reasonField=<Field label={<>原因{choice?.requiresReason?'（必填）':'（選填）'}</>}><textarea id="lifecycle-reason" rows={3} maxLength={200} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>;
-  if(continuing)return <Surface className="detail activity-editor"><Heading level={2}>{data.title}</Heading><Text>活動已結束。</Text>{settlement.error?<Failure error={settlement.error} retry={()=>void settlement.refetch()}/>:settlement.isPending?<Notice>正在確認結算權限…</Notice>:!settlement.data.can_manage&&<Text>由發起者或指定結算人核對並發布結算。</Text>}<Link to={'/activities/'+encodeURIComponent(data.id)+'/settlement'}>查看活動結算</Link><DraftFeedback form={{...record,message:message||record.message}}/></Surface>;
+  if(continuing)return <Surface className="detail activity-editor"><Heading level={2}>{data.title}</Heading><Text>活動已結束。</Text>{settlement.error?<Failure error={settlement.error} retry={()=>void settlement.refetch()}/>:settlement.isPending?<LoadingNotice>正在確認結算權限…</LoadingNotice>:!settlement.data.can_manage&&<Text>由發起者或指定結算人核對並發布結算。</Text>}<Link to={'/activities/'+encodeURIComponent(data.id)+'/settlement'}>查看活動結算</Link><DraftFeedback form={{...record,message:message||record.message}}/></Surface>;
   return <Surface className="detail activity-editor"><Heading level={2}>{data.title}</Heading>
-    {preset&&draft.action&&draft.action!==preset&&<Notice>已保留另一項未完成操作：{labels[draft.action]}。請先核對原操作，或捨棄未送出的草稿。</Notice>}
+    {preset&&draft.action&&draft.action!==preset&&<WarningNotice announce>已保留另一項未完成操作：{labels[draft.action]}。請先核對原操作，或捨棄未送出的草稿。</WarningNotice>}
     {direct?<><Text>{data.removed?'已移除':phases[data.lifecycle]??data.lifecycle}{data.archivedAt?' · 已歸檔':''}</Text><Disclosure title="查看目前活動狀態"><LifecycleSummary data={data}/></Disclosure></>:<LifecycleSummary data={data}/>}
-    {data.removed&&<Notice>活動已移除，記錄仍保留。<Link to="/activities">回到活動列表</Link></Notice>}
-    {!data.actions.length&&<Notice>目前帳號沒有活動狀態管理權限。</Notice>}
-    {stale&&!draft.pending&&<Notice>活動或名單已有更新，請先核對最新狀態。</Notice>}
+    {data.removed&&<InfoNotice announce>活動已移除，記錄仍保留。<Link to="/activities">回到活動列表</Link></InfoNotice>}
+    {!data.actions.length&&<InfoNotice>目前帳號沒有活動狀態管理權限。</InfoNotice>}
+    {stale&&!draft.pending&&<WarningNotice announce>活動或名單已有更新，請先核對最新狀態。</WarningNotice>}
     {(data.actions.length>0||draft.pending)&&<form className="form-layout" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="form-fields" disabled={locked||data.removed}><legend className="sr-only">變更活動狀態</legend>
       {!direct&&<Field label="操作"><Select id="lifecycle-action" value={draft.action} onChange={event=>edit({action:event.target.value as DraftValue['action']})}><option value="">請選擇</option>{data.actions.map(item=><option key={item.action} value={item.action}>{labels[item.action]}</option>)}{draft.action&&!choice&&<option value={draft.action}>{labels[draft.action]}（目前不可操作）</option>}</Select></Field>}
-      {draft.action&&<Text>{hints[draft.action]}</Text>}{choice?.blockedReason&&<Notice>{choice.blockedReason}</Notice>}
+      {draft.action&&<Text>{hints[draft.action]}</Text>}{choice?.blockedReason&&<WarningNotice>{choice.blockedReason}</WarningNotice>}
       {direct&&!choice?.requiresReason?<Disclosure title="補充原因（選填）">{reasonField}</Disclosure>:reasonField}
       {!direct&&<Checkbox className="consent" disabled={!available||stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>已核對目前狀態，{draft.action==='formation'?labels.formation:uiText('確認')+(draft.action?labels[draft.action]:uiText('此操作'))}</span></>} />}
     </fieldset><div className="activity-lifecycle-submit"><Button type="submit" variant={direct&&draft.action==='cancel'?'danger':'primary'} loading={busy} disabled={!!readError||(!draft.pending&&((!direct&&!confirm)||!available||stale))}>{draft.pending?'確認狀態操作結果':direct?directLabel:'提交狀態變更'}</Button></div></form>}

@@ -16,7 +16,7 @@ import { scopedHttp } from './http';
 import { authHttp } from './auth';
 import { refreshProfileName } from './profile-name-cache';
 import { MusicMemberAccess, type Member } from './member-access';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, LoadingNotice, PageIntro } from './shared';
 type Fields = z.infer<typeof MusicFields>;
 const GenderChoice = z.enum(['', 'female', 'male', 'custom']);
 const Draft = z.object({ profileId: z.string(), musicEpoch: z.number().int().min(0), revision: z.number().int().min(0), name: z.string(), note: z.string(), genderChoice: GenderChoice, genderCustom: z.string(), genderPublic: z.boolean(), pending: z.object({ key: z.string().uuid(), input: SaveMusicFields }).strict().optional() }).strict();
@@ -31,7 +31,7 @@ export function MusicFieldsPage() {
 }
 function Loader({ viewer }: { viewer: Member }) {
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-fields', viewer.musicEpoch], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/fields', {}), refetchOnWindowFocus: false });
-  return query.isPending ? <Notice>正在讀取成分資料…</Notice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} /> : <Editor viewer={viewer} initial={query.data} />;
+  return query.isPending ? <LoadingNotice>正在讀取成分資料…</LoadingNotice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} /> : <Editor viewer={viewer} initial={query.data} />;
 }
 function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
   const client = useQueryClient(); const storageKey = 'qgroup:rebuild:music:fields:v1:' + viewer.scope + ':' + viewer.musicEpoch + ':' + initial.profileId;

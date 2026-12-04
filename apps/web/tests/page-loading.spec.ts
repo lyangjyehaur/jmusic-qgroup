@@ -1,10 +1,12 @@
-import {readdirSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {test,expect} from './fixtures';
 
 const assets=new URL('../../../.rebuild-dist/web/assets/',import.meta.url);
 const roomFile=readdirSync(assets).find(name=>/^music-rooms-.*\.js$/.test(name));
 if(!roomFile)throw Error('Build the split page assets before browser verification');
 const roomPattern='**/assets/'+roomFile;
+const entryScript=readFileSync(new URL('../../../.rebuild-dist/web/index.html',import.meta.url),'utf8').match(/<script type="module"[^>]+src="([^"]+)"/)?.[1];
+if(!entryScript)throw Error('Build the frontend entry before browser verification');
 test.use({musicRooms:true});
 
 test('cold activity navigation loads its page without downloading unrelated management or room-tool pages',async({page})=>{
@@ -12,7 +14,8 @@ test('cold activity navigation loads its page without downloading unrelated mana
   page.on('request',request=>{if(request.resourceType()==='script')scripts.push(new URL(request.url()).pathname);});
   await page.goto('/activities');
   await expect(page.getByRole('heading',{name:'活動',exact:true})).toBeVisible();
-  expect(scripts.some(path=>/\/activities-[^/]+\.js$/.test(path))).toBe(true);
+  // The activity list is imported by the entry; unrelated tools remain lazy.
+  expect(scripts).toContain(entryScript);
   expect(scripts.filter(path=>/\/(?:admin-bot|admin-backups|music-rooms|guide)-[^/]+\.js$/.test(path))).toEqual([]);
   await expect(page.getByRole('banner')).toHaveCount(1);
 });

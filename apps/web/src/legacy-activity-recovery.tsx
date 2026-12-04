@@ -8,7 +8,7 @@ import { Button, Checkbox } from './kimi-ui';
 import { LegacyActivityPatchInspection,LegacyActivityPatchResult,type LegacyRequestCheck } from '@qgroup/contracts';
 import type { z } from 'zod';
 import { authHttp } from './auth';
-import { Notice } from './shared';
+import { InfoNotice, WarningNotice } from './shared';
 import type { Member } from './member-access';
 import { deviceDraftEpoch } from './draft-store';
 import { describeLegacy } from './legacy-local-record';
@@ -36,10 +36,10 @@ export function LegacyActivityPatchRecovery({viewer,inventory,row,request,valida
    await guard();if(active.current){setMessage(uiText("原請求已完成，恢復紀錄已保存。"), 'success');await refresh();}
   }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("原請求結果或本機紀錄尚未確認；請重新核對原結果，原編號保留。"), 'error');}finally{if(active.current)setBusy(false);}
  }
- if(mapped?.kind==='request')return <Notice>原請求已完成，恢復紀錄已保存。<Link to={mapped.path}>查看活動</Link></Notice>;
- if(mapped)return <Notice>此原請求已有其他核對目的，請先查看原紀錄。</Notice>;
- return <div className="legacy-conversion"><Button variant="secondary" disabled={busy} onClick={()=>void check()}>檢查原活動請求的恢復</Button>{plan&&<Notice>{plan.state==='committed'?<Text>原活動操作已提交，只保存核對結果。</Text>:<ActivityReview plan={plan} requestKey={request.requestKey}/>}
- <Checkbox className="consent" disabled={busy} checked={confirm} onChange={e=>setConfirm(e.target.checked)} label={<>{plan.state==='retryable'?'已核對安排、報名與群通知，使用原編號重試活動操作':'保存已核對的操作結果'}</>} /><Button disabled={busy||!confirm} onClick={()=>void finish()}>{plan.state==='retryable'?'重試原活動請求':'保存已核對結果'}</Button></Notice>}</div>;
+ if(mapped?.kind==='request')return <InfoNotice>原請求已完成，恢復紀錄已保存。<Link to={mapped.path}>查看活動</Link></InfoNotice>;
+ if(mapped)return <WarningNotice>此原請求已有其他核對目的，請先查看原紀錄。</WarningNotice>;
+ return <div className="legacy-conversion"><Button variant="secondary" disabled={busy} onClick={()=>void check()}>檢查原活動請求的恢復</Button>{plan&&<WarningNotice>{plan.state==='committed'?<Text>原活動操作已提交，只保存核對結果。</Text>:<ActivityReview plan={plan} requestKey={request.requestKey}/>}
+ <Checkbox className="consent" disabled={busy} checked={confirm} onChange={e=>setConfirm(e.target.checked)} label={<>{plan.state==='retryable'?'已核對安排、報名與群通知，使用原編號重試活動操作':'保存已核對的操作結果'}</>} /><Button disabled={busy||!confirm} onClick={()=>void finish()}>{plan.state==='retryable'?'重試原活動請求':'保存已核對結果'}</Button></WarningNotice>}</div>;
 }
 const localTime=(value:string,zone:string|null)=>new Intl.DateTimeFormat(displayLocale(),{timeZone:zone??'UTC',dateStyle:'medium',timeStyle:'short',hourCycle:'h23'}).format(new Date(value));
 const phases:Record<string,string>={draft:uiText('草稿'),scheduled:uiText('已排定'),ongoing:uiText('進行中'),ended:uiText('已結束'),cancelled:uiText('已取消')};

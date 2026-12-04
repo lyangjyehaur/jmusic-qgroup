@@ -10,7 +10,7 @@ import { ApiError } from './api';
 import { authHttp, loginLink } from './auth';
 import { createWebHttpClient, scopedHttp } from './http';
 import { announceAccountChange, announceMusicErasure, clearDeviceDrafts } from './account-session';
-import { Failure, Notice, PageIntro, sessionQuery } from './shared';
+import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
 import { MemberErasure, type MemberErasureValue } from './erasure-record';
 import { ErasureConflict } from './erasure-store';
 import { ErasureStorageFeedback, useErasureLocal } from './erasure-local';
@@ -91,7 +91,7 @@ export function MyPrivacy() {
   const acknowledged = !!result && !!operation?.cleaned && record.value?.result?.requestId === result.requestId && record.value.cleaned;
   return <><PageIntro title="隱私與資料刪除" /><div className="page-actions"><Link to="/me/accounts">回到帳號</Link><Link to="/privacy">隱私政策</Link><Link to="/me/privacy/consent">政策同意紀錄</Link></div>
     <ErasureStorageFeedback record={record} />
-    {!record.ready ? <Notice>正在讀取刪除紀錄…</Notice> : record.error ? null : result ? <Surface className="detail auth-panel"><Heading level={2}>{result.target === 'music' ? '成分已刪除' : '帳號已關閉'}</Heading><Text>{result.status === 'shared_review' ? '身份與登入授權已移除；共享活動、帳務或歷史紀錄仍待人工審核，尚未全部刪除。' : result.target === 'music' ? '成分已刪除；重新建立不會恢復原資料。' : result.target === 'both' ? '帳號私人資料與成分已移除。' : '帳號私人資料已移除。'}</Text>{result.target === 'account' && <Text>原成分及其歷史仍保留，已解除帳號關聯。</Text>}<Button variant="secondary" disabled={!acknowledged || busy} onClick={() => void dismiss()}>完成</Button>{!acknowledged && <Button loading={busy} onClick={() => { if (record.begin()) void finished(result, operation!).finally(record.end); }}>重試清除本機原稿</Button>}</Surface> : record.value ? <Surface className="detail auth-panel"><Text>此裝置有待確認的刪除操作。查詢使用原操作編號；不會自動重新提交刪除。</Text><Button loading={busy} onClick={() => void check()}>確認刪除結果</Button>{notFound && <Button variant="secondary" disabled={busy} onClick={() => void submit(record.value!, true)}>重新提交原刪除</Button>}</Surface> : viewer.isPending ? <Notice>正在確認帳號…</Notice> : viewer.error ? <Failure error={viewer.error} retry={() => void viewer.refetch()} /> : !viewer.data.authenticated ? <Link to={loginLink('/me/privacy')}>登入</Link> : <PrivacyOptions key={viewer.data.scope} viewer={viewer.data} busy={busy} submit={input => void submit(input)} />}
+    {!record.ready ? <LoadingNotice>正在讀取刪除紀錄…</LoadingNotice> : record.error ? null : result ? <Surface className="detail auth-panel"><Heading level={2}>{result.target === 'music' ? '成分已刪除' : '帳號已關閉'}</Heading><Text>{result.status === 'shared_review' ? '身份與登入授權已移除；共享活動、帳務或歷史紀錄仍待人工審核，尚未全部刪除。' : result.target === 'music' ? '成分已刪除；重新建立不會恢復原資料。' : result.target === 'both' ? '帳號私人資料與成分已移除。' : '帳號私人資料已移除。'}</Text>{result.target === 'account' && <Text>原成分及其歷史仍保留，已解除帳號關聯。</Text>}<Button variant="secondary" disabled={!acknowledged || busy} onClick={() => void dismiss()}>完成</Button>{!acknowledged && <Button loading={busy} onClick={() => { if (record.begin()) void finished(result, operation!).finally(record.end); }}>重試清除本機原稿</Button>}</Surface> : record.value ? <Surface className="detail auth-panel"><Text>此裝置有待確認的刪除操作。查詢使用原操作編號；不會自動重新提交刪除。</Text><Button loading={busy} onClick={() => void check()}>確認刪除結果</Button>{notFound && <Button variant="secondary" disabled={busy} onClick={() => void submit(record.value!, true)}>重新提交原刪除</Button>}</Surface> : viewer.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : viewer.error ? <Failure error={viewer.error} retry={() => void viewer.refetch()} /> : !viewer.data.authenticated ? <Link to={loginLink('/me/privacy')}>登入</Link> : <PrivacyOptions key={viewer.data.scope} viewer={viewer.data} busy={busy} submit={input => void submit(input)} />}
     {error && <><Text role="alert">{error}</Text><Button variant="secondary" disabled={busy} onClick={() => { setObserved(null); void record.refresh(); }}>重新讀取原操作</Button></>}
   </>;
 }
@@ -99,7 +99,7 @@ function PrivacyOptions({ viewer, busy, submit }: { viewer: Extract<Viewer, { au
   const summary = useQuery({ queryKey: ['private', viewer.scope, 'privacy'], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/privacy', {}) });
   const [target, setTarget] = useState<'music' | 'account' | 'both'>('music');
   const [confirmed, setConfirmed] = useState(false);
-  if (summary.isPending) return <Notice>正在確認資料範圍…</Notice>;
+  if (summary.isPending) return <LoadingNotice>正在確認資料範圍…</LoadingNotice>;
   if (summary.error) return <Failure error={summary.error} retry={() => void summary.refetch()} />;
   const blocked = target !== 'music' && (summary.data.activeEvents > 0 || summary.data.activePolls > 0);
   const noProfile = target !== 'account' && !summary.data.profile;

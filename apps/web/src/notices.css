@@ -1,0 +1,28 @@
+/* Keep semantic colors independent of the user's accent and of floating hosts. */
+:root .notice {
+  display:flex; align-items:flex-start; gap:var(--app-space-2);
+  min-width:0; padding:var(--app-space-3) var(--app-space-4);
+  margin-block:var(--app-space-4); color:var(--app-ink);
+  font-size:var(--app-font-meta); line-height:var(--app-leading-body);
+  border-left:3px solid var(--app-blue); background:var(--app-blue-soft);
+}
+:root .notice-icon { flex:none; margin-top:3px; color:var(--app-blue); }
+.notice-content { flex:1; min-width:0; overflow-wrap:anywhere; }
+.notice-message > :first-child { margin-top:0; }
+.notice-message > :last-child { margin-bottom:0; }
+.notice-actions { display:flex; flex-wrap:wrap; gap:var(--app-space-2); margin-top:var(--app-space-2); }
+:root .notice.notice-warning { background:var(--app-amber-soft); border-left-color:var(--app-amber); }
+:root .notice-warning > .notice-icon { color:var(--app-amber); }
+:root .notice.notice-error { background:var(--app-error-soft); border-left-color:var(--app-error); }
+:root .notice-error > .notice-icon { color:var(--app-error); }
+:root .notice.notice-empty { background:transparent; border-left-color:var(--app-line); }
+:root .notice.notice-loading { background:transparent; border-left-color:transparent; }
+:root .notice-loading > .notice-icon { color:var(--app-muted); animation:notice-loading 1s linear infinite; }
+@keyframes notice-loading { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { :root .notice-loading > .notice-icon { animation:none; } }
+@media(forced-colors:active) {
+  :root .notice { color:CanvasText; background:Canvas; border-left-color:CanvasText; }
+  :root .notice > .notice-icon { color:CanvasText; }
+  :root .notice.notice-empty { border-left-color:GrayText; }
+  :root .notice.notice-loading { border-left-color:transparent; }
+}

@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Bell, ChevronRight, KeyRound, MapPin, Music2, Palette, QrCode, Smartphone, ShieldCheck, UserRound, Monitor } from 'lucide-react';
 import { Avatar, PageHeader, Tabs, Badge } from './kimi-ui';
 import { ActionLink } from './action-link';
-import { EmbeddedPageContext, Failure, Notice, useSession } from './shared';
+import { EmbeddedPageContext, Failure, EmptyNotice, LoadingNotice, WarningNotice, useSession } from './shared';
 import { scopedHttp } from './http';
 import { listedActivityStatus } from './kimi-activities';
 import { activityDisplayDate, activityDisplayTimeParts } from './activity-summary';
@@ -67,7 +67,7 @@ export function KimiMePage({ activeTab, panel }: { activeTab?: string; panel?: R
 
   return <div className={'kimi page me-page' + (panel ? ' me-detail-page' : '')}>
     <PageHeader title="我的" actions={overview && authenticated ? <ActionLink variant="primary" to="/me/music" startIcon={<Music2 size={16}/>}>編輯我的成分</ActionLink> : undefined}/>
-    {session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()}/> : <>
+    {session.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()}/> : <>
       {overview && <section className="profile-banner me-profile" aria-label="我的資料">
         <div className="me-identity"><Avatar user={{ name: nickname, avatar: nickname.slice(0, 1), color: 'var(--moss)', avatarUrl: authenticated ? viewer!.qq.avatarUrl : undefined }} size="xl"/>
           <div className="me-identity-copy"><h2>{nickname}</h2>{authenticated && contact.data?.contactQQ && <span>QQ {contact.data.contactQQ}</span>}{!authenticated && <p>登入後可管理成分、活動與帳號。</p>}</div>
@@ -87,15 +87,15 @@ export function KimiMePage({ activeTab, panel }: { activeTab?: string; panel?: R
         <EmbeddedPageContext.Provider value><section className="me-settings-panel">{panel}</section></EmbeddedPageContext.Provider>
       </div></div> : tab === 'settings' ? <SettingsLinks/> : tab === 'drafts' ? <section className="me-section me-drafts" aria-label="活動草稿">
         <div className="section-title-row"><h2>活動草稿</h2><ActionLink to="/activities/new">新增活動</ActionLink></div>
-        {!authenticated ? <Notice>請先登入，再查看活動草稿。</Notice> : drafts.isPending ? <Notice>正在讀取活動草稿…</Notice> : drafts.error ? <Failure error={drafts.error} retry={() => void drafts.refetch()}/> : drafts.data!.drafts.length ? <>
+        {!authenticated ? <WarningNotice>請先登入，再查看活動草稿。</WarningNotice> : drafts.isPending ? <LoadingNotice>正在讀取活動草稿…</LoadingNotice> : drafts.error ? <Failure error={drafts.error} retry={() => void drafts.refetch()}/> : drafts.data!.drafts.length ? <>
           <div className="me-draft-list">{drafts.data!.drafts.map(draft => <article className="draft-row" key={draft.id}>
             <div><Badge>草稿</Badge><h3>{draft.title}</h3><p>{activityDisplayDate(draft.startsAt, Intl.DateTimeFormat().resolvedOptions().timeZone)}</p></div>
             {draft.canEdit ? <ActionLink size="sm" to={'/activities/' + draft.id + '/edit'}>繼續編輯</ActionLink> : <Link className="text-link" to={'/activities/' + draft.id}>查看活動</Link>}
           </article>)}</div>{drafts.data!.hasMore && <Link className="me-all-drafts" to="/me/activities/drafts">查看全部草稿<ChevronRight size={16} aria-hidden="true"/></Link>}
-        </> : <Notice>目前沒有活動草稿。</Notice>}
+        </> : <EmptyNotice>目前沒有活動草稿。</EmptyNotice>}
       </section> : <div className="me-overview-grid">
         {authenticated && <section className="me-section me-main" aria-label="我的近期活動"><div className="section-title-row"><h2>我的近期活動</h2><Link className="text-link" to="/me/activities">全部活動<ChevronRight size={14} aria-hidden="true"/></Link></div>
-          {activities.isPending ? <Notice>正在讀取活動…</Notice> : activities.error ? <Failure error={activities.error} retry={() => void activities.refetch()}/> : currentActivities.length ? <div className="me-activity-list">
+          {activities.isPending ? <LoadingNotice>正在讀取活動…</LoadingNotice> : activities.error ? <Failure error={activities.error} retry={() => void activities.refetch()}/> : currentActivities.length ? <div className="me-activity-list">
             {currentActivities.slice(0, 4).map(event => {
               const time = activityDisplayTimeParts(event, 'compact');
               return <Link to={'/activities/' + event.id} key={event.id}>
@@ -105,7 +105,7 @@ export function KimiMePage({ activeTab, panel }: { activeTab?: string; panel?: R
                 <ChevronRight size={16} aria-hidden="true"/>
               </Link>;
             })}
-          </div> : <Notice>目前沒有與你相關的近期活動。</Notice>}
+          </div> : <EmptyNotice>目前沒有與你相關的近期活動。</EmptyNotice>}
         </section>}
         <div className="me-overview-side">{authenticated && <ParticipationSummary scope={viewer!.scope}/>}
           <section className="me-section me-shortcuts"><div className="section-title-row"><h2>常用功能</h2><Link className="text-link" to="/me?tab=settings">全部設定<ChevronRight size={14} aria-hidden="true"/></Link></div>

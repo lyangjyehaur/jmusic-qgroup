@@ -10,7 +10,7 @@ import { createWebHttpClient } from './http';
 import { authHttp } from './auth';
 import { announceAccountChange } from './account-session';
 import { MemberAccess, type Member } from './member-access';
-import { Failure, Notice, PageIntro, sessionQuery } from './shared';
+import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { errorText, uiText } from './language';
@@ -87,7 +87,7 @@ function ConsentForm({ viewer }: { viewer: Member }) {
   }
   return <Surface className="detail auth-panel"><Text>{viewer.nickname}</Text>
     <Link to="/privacy" target="_blank" rel="noreferrer">閱讀統一隱私政策</Link>
-    {status.isPending ? <Notice>正在讀取同意紀錄…</Notice> : status.error ? <Failure error={status.error} retry={() => void status.refetch()} /> : <>
+    {status.isPending ? <LoadingNotice>正在讀取同意紀錄…</LoadingNotice> : status.error ? <Failure error={status.error} retry={() => void status.refetch()} /> : <>
       <dl><dt>目前版本</dt><dd>{status.data.version}</dd><dt>同意狀態</dt><dd>{status.data.accepted ? '已同意' : '尚未同意'}</dd>{status.data.acceptedAt && <><dt>同意時間</dt><dd>{status.data.acceptedAt}</dd></>}</dl>
       {!pending && !status.data.accepted && <form className="form-layout" onSubmit={event => { event.preventDefault(); void submit(); }}>
         <Checkbox className="consent" checked={checked} disabled={record.locked} onChange={event => setCheckedVersion(event.target.checked ? status.data.version : null)} label={<>我已閱讀並同意目前版本的統一隱私政策</>} />

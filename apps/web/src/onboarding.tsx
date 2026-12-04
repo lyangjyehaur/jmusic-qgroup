@@ -12,7 +12,7 @@ import { MemberAccess } from './member-access';
 import { authHttp } from './auth';
 import { createWebHttpClient, scopedHttp } from './http';
 import { ApiError } from './api';
-import { Failure, Notice } from './shared';
+import { Failure, InfoNotice, LoadingNotice, WarningNotice } from './shared';
 import { Button, Checkbox, Field, PageHeader, SearchInput, Select } from './kimi-ui';
 import { useDurableRecord } from './durable-record';
 import { openDraft } from './draft-store';
@@ -56,9 +56,9 @@ function Loader({ viewer }: { viewer: Member }) {
     } catch { return true; }
   }, enabled: !!state.data });
   const catalog = useQuery({ queryKey: ['music-catalog'], queryFn: () => createWebHttpClient().requestContract('GET /api/v2/music/catalog', {}) });
-  if (state.isPending || catalog.isPending || access.isPending) return <Notice>正在讀取成分引導…</Notice>;
+  if (state.isPending || catalog.isPending || access.isPending) return <LoadingNotice>正在讀取成分引導…</LoadingNotice>;
   if (state.error || catalog.error || access.error) return <Failure error={state.error ?? catalog.error ?? access.error!} retry={() => { void state.refetch(); void catalog.refetch(); void access.refetch(); }}/>;
-  return <>{editorDraft.data && <Notice>一般編輯頁仍有成分原稿或待確認操作。<Link to="/me/music">回編輯頁核對</Link></Notice>}<Wizard viewer={viewer} initial={state.data} entries={catalog.data.entries} required={access.data.enabled}/></>;
+  return <>{editorDraft.data && <WarningNotice announce>一般編輯頁仍有成分原稿或待確認操作。<Link to="/me/music">回編輯頁核對</Link></WarningNotice>}<Wizard viewer={viewer} initial={state.data} entries={catalog.data.entries} required={access.data.enabled}/></>;
 }
 function Wizard({ viewer, initial, entries, required }: { viewer: Member; initial: State; entries: z.infer<typeof MusicCatalog>['entries']; required: boolean }) {
   const [params] = useSearchParams(), navigate = useNavigate(), client = useQueryClient();
@@ -225,7 +225,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
     </div>;
   }
   return <div className="kimi page onboarding-page"><PageHeader title="成分設定"/>
-    {required && <Notice>為減少無關人員打擾、維持日音交流與活動秩序，請先填寫成分。保存至少一個領域或細分詞條後，即可返回原頁面查看與報名。QQ、性別及番劇記錄均為選填。</Notice>}
+    {required && <InfoNotice>為減少無關人員打擾、維持日音交流與活動秩序，請先填寫成分。保存至少一個領域或細分詞條後，即可返回原頁面查看與報名。QQ、性別及番劇記錄均為選填。</InfoNotice>}
     <nav aria-label="成分設定進度"><ol className="onboarding-steps">{steps.slice(0, 4).map((value, index) => <li key={value} aria-current={step === value ? 'step' : undefined} className={index < currentIndex ? 'done' : ''}><span>{index + 1}</span>{stepNames[value]}</li>)}</ol></nav>
     <section className="onboarding-panel" aria-labelledby="onboarding-title"><h2 id="onboarding-title" tabIndex={-1} ref={heading}>{stepNames[step]}</h2>
       {step === 'identity' && <><p>{saved.profile ? '目前已關聯成分：' + (saved.fields?.name ?? viewer.nickname) + '。' : '以前填過成分，可以先找回並關聯原資料。'}</p><div className="onboarding-actions"><Link className="button button-primary" to={'/me/music/recover?' + new URLSearchParams({ from: onboardingPath(returnTo) })} onClick={async event => { event.preventDefault(); if (await record.canLeave()) { leaving.current = true; void navigate('/me/music/recover?' + new URLSearchParams({ from: onboardingPath(returnTo) })); } }}>找回舊成分</Link><Button variant="secondary" disabled={locked} onClick={() => void command({ command: 'progress', step: 'basics' })}>{saved.profile ? '沿用目前成分' : '首次填寫成分'}</Button></div><Link to="/contact">忘記口令或關聯有誤，聯絡管理員</Link></>}
@@ -262,7 +262,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
       {step === 'anime' && <>
         <p className="field-hint">先標記想看、正在看或看過的作品；進度與會唱歌曲可稍後補充。</p>
         <SearchInput label="搜尋番劇" value={animeSearch} onChange={setAnimeSearch} placeholder="搜尋番劇名稱或別名" disabled={locked}/>
-        {animeCatalog.isPending || anime.isPending ? <Notice>正在讀取番劇…</Notice> : animeCatalog.error || anime.error ? <Failure error={animeCatalog.error ?? anime.error!} retry={() => { void animeCatalog.refetch(); void anime.refetch(); }}/> : animeCatalog.data && anime.data && <>
+        {animeCatalog.isPending || anime.isPending ? <LoadingNotice>正在讀取番劇…</LoadingNotice> : animeCatalog.error || anime.error ? <Failure error={animeCatalog.error ?? anime.error!} retry={() => { void animeCatalog.refetch(); void anime.refetch(); }}/> : animeCatalog.data && anime.data && <>
           <Checkbox label="向登入會員分享觀看與會唱標記，並參與番劇匹配" checked={anime.data.shared} disabled={locked} onChange={event => void run({ kind: 'anime', input: { command: 'sharing', revision: anime.data.revision, shared: event.target.checked } })}/>
           <div className="onboarding-anime-list">{animeCatalog.data.entries.filter(entry => [entry.title, entry.originalTitle, ...entry.aliases].some(name => name.toLowerCase().includes(animeSearch.toLowerCase()))).map(entry => {
             const preference = anime.data.preferences.find(row => row.entryId === entry.id) ?? AnimePreference.parse({ entryId: entry.id, status: 'unknown', liking: 0, progress: null, revision: 0 });
@@ -271,7 +271,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
         </>}
         <div className="onboarding-actions"><Link className="button button-secondary" to="/anime/new">找不到作品，新增番劇</Link><Link to="/me/anime">補充觀看進度與會唱歌曲</Link><Button disabled={locked || required && !saved.profile?.selections.length} onClick={() => void finish()}>完成並返回</Button></div>
       </>}
-      {serverChanged && <><Notice>資料已在其他頁面或裝置更新，請先核對。</Notice><Button variant="secondary" disabled={record.busy || !!draft.pending} onClick={() => void rebase()}>核對最新資料，保留輸入</Button></>}
+      {serverChanged && <><WarningNotice announce>資料已在其他頁面或裝置更新，請先核對。</WarningNotice><Button variant="secondary" disabled={record.busy || !!draft.pending} onClick={() => void rebase()}>核對最新資料，保留輸入</Button></>}
       {draft.pending && <Button loading={record.busy} disabled={record.unavailable} onClick={() => void run(draft.pending!)}>確認原操作結果</Button>}
       {message && <p role="status" aria-live="polite">{message}</p>}
       <DraftFeedback form={record} navigation={false}/><DraftLeaveConfirmation form={record}/>

@@ -1,5 +1,5 @@
 .page-loading { min-width:0; }
-.page-loading-status { margin:0 0 16px; color:var(--app-muted); font-size:14px; }
+:root .notice.page-loading-status { margin:0 0 var(--app-space-4); padding:0; border:0; color:var(--app-muted); }
 .page-loading-shapes { display:grid; gap:24px; }
 .page-loading-items { display:grid; gap:12px; }
 .page-loading-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }

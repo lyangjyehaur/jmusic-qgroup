@@ -14,7 +14,7 @@ import { ApiError } from './api';
 import { scopedHttp } from './http';
 import { authHttp } from './auth';
 import { type Member } from './member-access';
-import { Failure, Notice, PageIntro, useSession } from './shared';
+import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';
 import { ActivityLocation } from './activity-sharing';
 type Conditions=z.infer<typeof ActivityConditions>;
 const choices={accepted:uiText("接受"),declined:uiText("暫不同意"),pending:uiText("待確認")};
@@ -36,18 +36,18 @@ export function ActivityManagementLink({eventId,viewer}:{eventId:string;viewer:M
 }
 export function ActivityConditionsPage(){
   const {id=''}=useParams(),session=useSession();
-  return <><PageIntro title="安排版本與確認"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/share?kind=conditions'}>分享目前安排</Link></div>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:!session.data?<Notice>正在確認帳號…</Notice>:<ConditionsContent key={session.data.scope+':'+id} viewer={session.data} id={id}/>}</>;
+  return <><PageIntro title="安排版本與確認"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/share?kind=conditions'}>分享目前安排</Link></div>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:!session.data?<LoadingNotice>正在確認帳號…</LoadingNotice>:<ConditionsContent key={session.data.scope+':'+id} viewer={session.data} id={id}/>}</>;
 }
 function ConditionsContent({viewer,id}:{viewer:Viewer;id:string}){
   const client=useQueryClient();
   const [search,setSearch]=useSearchParams(),page=Math.max(1,Math.min(10000,Number(search.get('page'))||1));
   const query=useQuery({queryKey:['private',viewer.scope,'activity-conditions',id,page],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/conditions', { params: { id: id }, query: { page } }),refetchOnWindowFocus:false});
-  if(query.isPending)return <Notice>正在讀取活動安排…</Notice>;
+  if(query.isPending)return <LoadingNotice>正在讀取活動安排…</LoadingNotice>;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
   const data=query.data;
   const preferred=search.get('person')??'';
   return <><Version value={data.current} heading={uiText("目前安排")}/>{viewer.authenticated&&<ConsentEditor key={viewer.scope+':'+id} viewer={viewer} initial={data} preferred={preferred} update={fresh=>{client.setQueryData<Conditions>(['private',viewer.scope,'activity-conditions',id,page],prior=>prior?{...prior,...(page===fresh.page?fresh:{}),current:fresh.current,revision:fresh.revision,people:fresh.people,canRespond:fresh.canRespond}:prior);}}/>}
-    <section aria-label="安排歷史"><Heading level={2}>安排歷史</Heading>{data.history.map(value=><Disclosure key={value.version}  title={<>第 {value.version} 版 · {value.summary}</>}><Version value={value} heading={uiText("保存的安排")}/></Disclosure>)}{!data.history.length&&<Notice>尚未發布安排版本。</Notice>}<div className="pagination">{page>1&&<Button variant="secondary" onClick={()=>setSearch({page:String(page-1)})}>上一頁</Button>}{data.hasMore&&<Button variant="secondary" onClick={()=>setSearch({page:String(page+1)})}>下一頁</Button>}</div></section></>;
+    <section aria-label="安排歷史"><Heading level={2}>安排歷史</Heading>{data.history.map(value=><Disclosure key={value.version}  title={<>第 {value.version} 版 · {value.summary}</>}><Version value={value} heading={uiText("保存的安排")}/></Disclosure>)}{!data.history.length&&<EmptyNotice>尚未發布安排版本。</EmptyNotice>}<div className="pagination">{page>1&&<Button variant="secondary" onClick={()=>setSearch({page:String(page-1)})}>上一頁</Button>}{data.hasMore&&<Button variant="secondary" onClick={()=>setSearch({page:String(page+1)})}>下一頁</Button>}</div></section></>;
 }
 function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:Conditions;preferred:string;update:(data:Conditions)=>void}){
   const client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:consent:v1:'+viewer.scope+':'+initial.id;
@@ -86,9 +86,9 @@ function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:
     }finally{if(active.current)setBusy(false);}
   }
   return <Surface className="detail activity-editor"><Heading level={2}>我的安排確認</Heading>
-    {data.people.length?<ul>{data.people.map(person=><li key={person.id}>{person.name} · {choices[person.confirmationState as keyof typeof choices]??person.confirmationState} · 已接受版本 {person.acceptedVersion??'無'}</li>)}</ul>:<Notice>目前沒有由此帳號管理的有效報名。</Notice>}
-    {!data.canRespond&&<Notice>活動已結束、取消或歸檔，不能回覆新安排。</Notice>}
-    {stale&&!draft.pending&&<Notice>原稿對應的安排或名單已有更新，請先核對最新安排。</Notice>}
+    {data.people.length?<ul>{data.people.map(person=><li key={person.id}>{person.name} · {choices[person.confirmationState as keyof typeof choices]??person.confirmationState} · 已接受版本 {person.acceptedVersion??'無'}</li>)}</ul>:<EmptyNotice>目前沒有由此帳號管理的有效報名。</EmptyNotice>}
+    {!data.canRespond&&<WarningNotice>活動已結束、取消或歸檔，不能回覆新安排。</WarningNotice>}
+    {stale&&!draft.pending&&<WarningNotice announce>原稿對應的安排或名單已有更新，請先核對最新安排。</WarningNotice>}
     <form className="form-layout" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="form-fields form-fields-paired" disabled={locked||!data.canRespond}><legend className="sr-only">逐人確認安排</legend>
       <Field label="報名者"><Select id="condition-person" value={draft.personId} onChange={event=>edit({personId:event.target.value})}><option value="">請選擇</option>{data.people.map((person,index)=><option key={person.id} value={person.id}>{index+1}. {person.name}</option>)}{draft.personId&&!data.people.some(person=>person.id===draft.personId)&&<option value={draft.personId}>原報名目前不可操作</option>}</Select></Field>
       <Field label="決定"><Select id="condition-decision" value={draft.decision} onChange={event=>edit({decision:event.target.value as DraftValue['decision']})}><option value="accepted">接受新安排</option><option value="declined">暫不同意新安排</option></Select></Field>

@@ -14,7 +14,7 @@ import { ApiError } from './api';
 import { authHttp } from './auth';
 import { scopedHttp } from './http';
 import { announceAccountChange } from './account-session';
-import { Failure, Notice, PageIntro, useSession } from './shared';
+import { Failure, InfoNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';
 import { MusicRecoveryRecord as Draft } from './music-recovery-record';
 import { useDurableValue } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
@@ -37,7 +37,7 @@ export function MusicRecovery() {
     if (!from && storedWelcome) navigate('/me/music/recover?' + new URLSearchParams({ from: storedWelcome }), { replace: true });
   }, [from, storedWelcome, navigate]);
   const welcome = from?.startsWith('/welcome?') ? from : storedWelcome;
-  return <><PageIntro title="找回成分" /><Link className="back" to={welcome ?? '/me/music'}>{welcome ? '返回成分引導' : '回到我的成分'}</Link>{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : <Recovery key={session.data.scope} viewer={session.data} welcome={welcome} />}</>;
+  return <><PageIntro title="找回成分" /><Link className="back" to={welcome ?? '/me/music'}>{welcome ? '返回成分引導' : '回到我的成分'}</Link>{session.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : <Recovery key={session.data.scope} viewer={session.data} welcome={welcome} />}</>;
 }
 function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null }) {
   const client = useQueryClient(); const key = 'qgroup:rebuild:music:claim:v1:' + viewer.scope;
@@ -114,9 +114,9 @@ function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null 
       if(await complete(result))setMessage(result.status==='completed'?uiText("已關聯原成分。"):uiText("已取消找回，原成分與目前帳號均保留。"), 'success');
     }catch(error){if(active.current){failed(error);setUncertain(true);setMessage(error instanceof ApiError&&error.status<500&&error.status!==429?errorText(error):uiText("尚未確認操作結果，請先核對找回狀態。"), 'error');}}finally{if(active.current)setBusy(false);}
   }
-  if(denied)return <Notice>目前帳號已變更。<Button onClick={()=>window.location.reload()}>重新確認帳號</Button></Notice>;
-  return <><DraftFeedback form={{...record,message:message||record.message,readError:damaged!==null&&!record.conflict&&!record.expired?'':record.readError}} navigation={false}/>{damaged!==null&&<Surface role="alert"><Text>找回操作紀錄格式無法辨識。請先下載保全檔，再清除紀錄；原文不會複製到保全版本。</Text><Button disabled={busy||record.loading||record.expired} onClick={()=>{const url=URL.createObjectURL(new Blob([damaged],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='qgroup-claim-operation-recovery.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setDownloaded(true);}}>下載舊操作紀錄</Button><Button disabled={!downloaded||busy||record.loading||record.conflict||record.expired} onClick={()=>void(async()=>{if(busy||record.loading||record.conflict||record.expired)return;setBusy(true);try{if(legacyInvalid!==null){if(sessionStorage.getItem(key)!==legacyInvalid)throw Error('原紀錄已有變更，請重新載入核對。');sessionStorage.removeItem(key);}else if(!await persist(null))return;window.location.reload();}catch(error){setMessage(error instanceof Error?errorText(error):uiText("無法清除紀錄"), 'error');}finally{if(active.current)setBusy(false);}})()}>清除已下載的舊紀錄</Button></Surface>}{blocked?null:claim.isPending ? <Notice>正在讀取找回狀態…</Notice> : claim.error ? <Failure error={claim.error} retry={() => void refresh()} /> : <Surface className="detail auth-panel">
-    {status?.status === 'none' && pending?.action ? <Notice>原找回請求已不存在，請先核對我的成分。<Button disabled={busy||uncertain} onClick={()=>void(async()=>{if(!begin())return;try{if(await complete({status:'none'}))setMessage(uiText("已結束原操作核對；可重新找回。"), 'success');}finally{if(active.current)setBusy(false);}})()}>結束失效的原操作</Button></Notice> : status?.status === 'none' ? <form className="form-layout" onSubmit={event => { event.preventDefault(); void start(); }}>
+  if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認帳號</Button></>}>目前帳號已變更。</WarningNotice>;
+  return <><DraftFeedback form={{...record,message:message||record.message,readError:damaged!==null&&!record.conflict&&!record.expired?'':record.readError}} navigation={false}/>{damaged!==null&&<Surface role="alert"><Text>找回操作紀錄格式無法辨識。請先下載保全檔，再清除紀錄；原文不會複製到保全版本。</Text><Button disabled={busy||record.loading||record.expired} onClick={()=>{const url=URL.createObjectURL(new Blob([damaged],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='qgroup-claim-operation-recovery.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setDownloaded(true);}}>下載舊操作紀錄</Button><Button disabled={!downloaded||busy||record.loading||record.conflict||record.expired} onClick={()=>void(async()=>{if(busy||record.loading||record.conflict||record.expired)return;setBusy(true);try{if(legacyInvalid!==null){if(sessionStorage.getItem(key)!==legacyInvalid)throw Error('原紀錄已有變更，請重新載入核對。');sessionStorage.removeItem(key);}else if(!await persist(null))return;window.location.reload();}catch(error){setMessage(error instanceof Error?errorText(error):uiText("無法清除紀錄"), 'error');}finally{if(active.current)setBusy(false);}})()}>清除已下載的舊紀錄</Button></Surface>}{blocked?null:claim.isPending ? <LoadingNotice>正在讀取找回狀態…</LoadingNotice> : claim.error ? <Failure error={claim.error} retry={() => void refresh()} /> : <Surface className="detail auth-panel">
+    {status?.status === 'none' && pending?.action ? <WarningNotice announce actions={<><Button disabled={busy||uncertain} onClick={()=>void(async()=>{if(!begin())return;try{if(await complete({status:'none'}))setMessage(uiText("已結束原操作核對；可重新找回。"), 'success');}finally{if(active.current)setBusy(false);}})()}>結束失效的原操作</Button></>}>原找回請求已不存在，請先核對我的成分。</WarningNotice> : status?.status === 'none' ? <form className="form-layout" onSubmit={event => { event.preventDefault(); void start(); }}>
       <Text>PIN 只用於找回成分；關聯須完成本次 QQ 授權，不會覆蓋目前帳號已有的成分。</Text>
       <Field className="account-field" label={<>舊 QQ</>}><input inputMode="numeric" autoComplete="off" value={legacyQQ} maxLength={12} disabled={busy || uncertain || !!readError || !!pending} onChange={event => setQQ(event.target.value)} /></Field>
       <Field className="account-field" label={<>原口令</>}><input type="password" inputMode="numeric" autoComplete="off" value={pin} maxLength={6} disabled={busy || uncertain || !!readError || !!pending?.action} onChange={event => setPin(event.target.value)} /></Field>
@@ -125,12 +125,12 @@ function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null 
       <div className="form-actions"><Button type="submit" loading={busy} disabled={busy || !consent || uncertain || !!readError || !!pending?.action || !/^[0-9]{4,12}$/.test(legacyQQ.trim()) || !/^[0-9]{4,6}$/.test(pin.trim())}>驗證原口令</Button></div>
     </form> : status && <>
       <Heading level={2}>{status.name || '原成分'}</Heading><Text>QQ：{status.legacyQQ}</Text>
-      {status.status === 'completed' ? <><Notice>已關聯原成分。</Notice><Link to={welcome ?? '/me/music'}>{welcome ? '繼續成分引導' : '編輯原成分'}</Link></> : status.status === 'unavailable' ? <Notice>找回已過期、成分已變更或已有關聯。取消後可重新找回；如有衝突請聯絡管理員。</Notice> : <>
+      {status.status === 'completed' ? <><InfoNotice announce>已關聯原成分。</InfoNotice><Link to={welcome ?? '/me/music'}>{welcome ? '繼續成分引導' : '編輯原成分'}</Link></> : status.status === 'unavailable' ? <WarningNotice announce>找回已過期、成分已變更或已有關聯。取消後可重新找回；如有衝突請聯絡管理員。</WarningNotice> : <>
         <Text>有效至 {new Date(status.expiresAt).toLocaleString(displayLocale())}。</Text>
         {status.status === 'pending' ? <>
           <Text>{viewer.authenticated ? `${uiText("接著授權目前帳號「")}${viewer.nickname}${uiText("」的 QQ，不切換或合併帳號。")}` : '接著授權 QQ，確認登入帳號後再核對成分關聯。'}</Text>
           {!viewer.privacyAccepted && <Checkbox className="consent" checked={privacy} onChange={event => setPrivacy(event.target.checked)} label={<><span>我已閱讀並同意<Link to="/privacy" target="_blank" rel="noreferrer">隱私政策</Link></span></>} />}
-          <Button loading={busy} disabled={busy || !!pending?.action || !viewer.qqEnabled || (!viewer.privacyAccepted && !privacy) || uncertain || !!readError} onClick={() => void authorize()}>前往 QQ 授權找回</Button>{!viewer.qqEnabled && <Notice>QQ 登入尚未配置，請聯絡管理員。</Notice>}
+          <Button loading={busy} disabled={busy || !!pending?.action || !viewer.qqEnabled || (!viewer.privacyAccepted && !privacy) || uncertain || !!readError} onClick={() => void authorize()}>前往 QQ 授權找回</Button>{!viewer.qqEnabled && <WarningNotice>QQ 登入尚未配置，請聯絡管理員。</WarningNotice>}
         </> : <>
           <Text>將原成分關聯至帳號「{status.targetNickname}」。原選擇、稱呼及聯絡資料會保留；報名與款項不合併。</Text>
           <Checkbox className="consent" checked={confirm} disabled={busy || uncertain || !!readError || !!pending?.action} onChange={event => setConfirm(event.target.checked)} label={<><span>確認這是我的原成分，關聯至目前帳號</span></>} />

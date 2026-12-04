@@ -13,7 +13,7 @@ import { ApiError } from './api';
 import { scopedHttp } from './http';
 import { authHttp } from './auth';
 import { MemberAccess, type Member } from './member-access';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, LoadingNotice, PageIntro } from './shared';
 import { announceAccountChange } from './account-session';
 import { ContactValue } from './music-contact-value';
 type Value = z.infer<typeof MusicContact>;
@@ -23,7 +23,7 @@ export function MusicContactPage() {
 }
 function Loader({ viewer }: { viewer: Member }) {
   const contact = useQuery({ queryKey: ['private', viewer.scope, 'music-contact', viewer.musicEpoch], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/contact', {}) });
-  return contact.isPending ? <Notice>正在讀取聯絡 QQ…</Notice> : contact.error ? <Failure error={contact.error} retry={() => void contact.refetch()} /> : <Editor viewer={viewer} initial={contact.data} />;
+  return contact.isPending ? <LoadingNotice>正在讀取聯絡 QQ…</LoadingNotice> : contact.error ? <Failure error={contact.error} retry={() => void contact.refetch()} /> : <Editor viewer={viewer} initial={contact.data} />;
 }
 function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
   const client = useQueryClient(); const storageKey = `qgroup:rebuild:music:contact:v1:${viewer.scope}:${viewer.musicEpoch}:${initial.profileId}`;

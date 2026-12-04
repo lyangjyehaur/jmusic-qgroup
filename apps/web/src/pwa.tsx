@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Link } from 'react-router-dom';
 import { Surface, Text } from 'yahha-ui';
 import { Button } from './kimi-ui';
-import { Notice, PageIntro } from './shared';
+import { WarningNotice, PageIntro } from './shared';
 type InstallPrompt = Event & {
     prompt: () => Promise<void>;
     userChoice: Promise<{
@@ -196,15 +196,15 @@ export function PWAUpdateNotice() {
         return()=>{observer.disconnect();document.documentElement.style.removeProperty('--app-status-notice-height');};
     },[]);
     return <div ref={notices} className="app-status-notices">
-  {!state.online && <Notice>目前已離線；資料讀取與提交需要網路。未確認的操作請連線後明確核對。</Notice>}
-  {(state.waiting || state.ready || state.legacy) && <Notice>{state.legacy ? '舊網站離線元件待退役；請保存草稿，關閉舊網站視窗後重新開啟。' : state.waiting ? '有新版可用；請先保存或保全草稿。' : '頁面與離線元件版本不同；保存草稿後可重新載入。'} <Link to="/me/app">檢查應用程式更新</Link></Notice>}
+  {!state.online && <WarningNotice announce>目前已離線；資料讀取與提交需要網路。未確認的操作請連線後明確核對。</WarningNotice>}
+  {(state.waiting || state.ready || state.legacy) && <WarningNotice announce>{state.legacy ? '舊網站離線元件待退役；請保存草稿，關閉舊網站視窗後重新開啟。' : state.waiting ? '有新版可用；請先保存或保全草稿。' : '頁面與離線元件版本不同；保存草稿後可重新載入。'} <Link to="/me/app">檢查應用程式更新</Link></WarningNotice>}
     </div>;
 }
 export function AppSettingsPage() {
     const state = useStateContext();
     return <><PageIntro title="應用程式"/><Surface className="detail"><h2>安裝與更新</h2>
   {state.standalone ? <Text>目前以獨立視窗開啟。</Text> : state.prompt ? <Button loading={state.busy} onClick={() => void state.install()}>安裝群聚</Button> : <Text>可從瀏覽器選單選擇「安裝應用程式」或「加入主畫面」。</Text>}
-  {!state.supported ? <Notice>此瀏覽器不支援離線元件，仍可連線使用網站。</Notice> : <Button loading={state.busy} onClick={() => void state.check()}>檢查更新</Button>}
+  {!state.supported ? <WarningNotice>此瀏覽器不支援離線元件，仍可連線使用網站。</WarningNotice> : <Button loading={state.busy} onClick={() => void state.check()}>檢查更新</Button>}
   {state.waiting && <Button disabled={state.busy} onClick={() => void state.activate()}>啟用已下載版本</Button>}
   {(state.ready || state.legacy) && <Button variant="secondary" onClick={() => location.reload()}>保存草稿後重新載入</Button>}
   {state.error && <Text role="alert">{state.error}</Text>}

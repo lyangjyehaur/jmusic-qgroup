@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Failure, Notice, useSession } from './shared';
+import { Failure, LoadingNotice, useSession } from './shared';
 
 type GuardProps = { children: ReactNode };
 
@@ -8,7 +8,7 @@ type GuardProps = { children: ReactNode };
  * unmounted until the original guard has loaded and reconciled local records. */
 export function LegacyLocalGuard({ children }: GuardProps) {
   const session = useSession(), route = useLocation();
-  if (session.isPending) return <Notice>正在確認帳號…</Notice>;
+  if (session.isPending) return <LoadingNotice>正在確認帳號…</LoadingNotice>;
   if (session.error) return <Failure error={session.error} retry={() => void session.refetch()} />;
   if (!session.data.authenticated) return children;
   return <LoadGuard key={session.data.scope + ':' + route.pathname}>{children}</LoadGuard>;
@@ -27,5 +27,5 @@ function LoadGuard({ children }: GuardProps) {
   }, [attempt]);
   if (result.error) return <Failure error={result.error} retry={() => { setResult({}); setAttempt(value => value + 1); }} />;
   const Guard = result.Guard;
-  return Guard ? <Guard>{children}</Guard> : <Notice>正在核對舊本機紀錄…</Notice>;
+  return Guard ? <Guard>{children}</Guard> : <LoadingNotice>正在核對舊本機紀錄…</LoadingNotice>;
 }

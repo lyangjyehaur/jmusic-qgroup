@@ -13,18 +13,18 @@ import { ApiError } from './api';
 import { createWebHttpClient } from './http';
 import { loginLink } from './auth';
 import { refreshProfileName } from './profile-name-cache';
-import { Failure, Notice, PageIntro, sessionQuery } from './shared';
+import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
 
 const Draft = z.object({ nickname: z.string().max(200), revision: z.number().int().min(0), requestKey: z.string().uuid().optional() }).strict();
 type Value = z.infer<typeof AccountProfile>;
 export function AccountProfilePage() {
   const session = useQuery(sessionQuery);
-  return <><PageIntro title="站內稱呼" back={<Link className="back-link" to="/me/accounts">回到帳號</Link>}/>{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : !session.data.authenticated ? <Link to={loginLink('/me/profile')}>登入</Link> : <ProfileLoader key={session.data.scope} viewer={session.data} />}</>;
+  return <><PageIntro title="站內稱呼" back={<Link className="back-link" to="/me/accounts">回到帳號</Link>}/>{session.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : !session.data.authenticated ? <Link to={loginLink('/me/profile')}>登入</Link> : <ProfileLoader key={session.data.scope} viewer={session.data} />}</>;
 }
 function ProfileLoader({ viewer }: { viewer: Viewer }) {
   const http=createWebHttpClient({context:()=>({scope:viewer.scope})});
   const profile = useQuery({ queryKey: ['private', viewer.scope, 'account-profile'], queryFn: () => http.requestContract('GET /api/v2/me/profile', {}) });
-  return profile.isPending ? <Notice>正在讀取稱呼…</Notice> : profile.error ? <Failure error={profile.error} retry={() => void profile.refetch()} /> : <NicknameEditor viewer={viewer} initial={profile.data} />;
+  return profile.isPending ? <LoadingNotice>正在讀取稱呼…</LoadingNotice> : profile.error ? <Failure error={profile.error} retry={() => void profile.refetch()} /> : <NicknameEditor viewer={viewer} initial={profile.data} />;
 }
 function NicknameEditor({ viewer, initial }: { viewer: Viewer; initial: Value }) {
   const queryClient = useQueryClient();

@@ -60,7 +60,7 @@ test('public metadata search is reviewed before importing and failed searches of
  await page.goto('/anime/new');await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('孤独');await page.getByRole('button',{name:'搜尋',exact:true}).click();
  await expect(page.getByRole('heading',{name:'孤独摇滚！',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'確認並加入',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'手動新增',exact:true})).toHaveCount(0);
  await page.unroute('**/api/v2/anime/search?*');await page.route('**/api/v2/anime/search?*',route=>route.fulfill({json:{available:false,entries:[],message:'番劇搜尋暫時無法使用，可以手動新增，稍後再搜尋。'}}));
- await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('別的作品');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'番劇搜尋暫時無法使用'})).toBeVisible();await page.getByRole('button',{name:'手動新增',exact:true}).click();await expect(page.getByRole('textbox',{name:'名稱',exact:true})).toHaveValue('別的作品');
+ await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('別的作品');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'番劇搜尋暫時無法使用'})).toBeVisible();await page.getByRole('button',{name:'手動新增',exact:true}).click();await expect(page.getByRole('textbox',{name:'名稱',exact:true})).toHaveValue('別的作品');
 });
 test('creators maintain their own entries while account administrators can maintain any entry',async({page,context})=>{
  await login(context);const aliceEntry=await create(context,'建立者的番劇');await login(context,'bob');const bobEntry=await create(context,'另一位建立者的番劇','2023-10-08');
@@ -80,7 +80,7 @@ test('manual fallback follows the current completed search and preserves a draft
  await page.route('**/api/v2/anime/search?*',async route=>{if(new URL(route.request().url()).searchParams.get('term')==='新作品'){await gate;return route.abort();}return route.fulfill({json:{available:true,entries:[],message:''}});});
  try {
   await page.goto('/anime/new');const search=page.getByRole('searchbox',{name:'番劇名稱',exact:true}),manual=page.getByRole('button',{name:'手動新增',exact:true});await expect(manual).toHaveCount(0);
-  await search.fill('找不到');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'沒有找到番劇'})).toBeVisible();await expect(manual).toBeVisible();
+  await search.fill('找不到');await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.locator('.notice-empty .notice-message').filter({hasText:'沒有找到番劇'})).toBeVisible();await expect(manual).toBeVisible();
   await search.fill('新作品');await expect(manual).toHaveCount(0);await page.getByRole('button',{name:'搜尋',exact:true}).click();await expect(page.getByRole('button',{name:'搜尋',exact:true})).toHaveAttribute('aria-busy','true');await expect(manual).toHaveCount(0);release();await expect(page.getByRole('button',{name:'重新讀取',exact:true})).toBeVisible();await manual.click();await expect(page.getByRole('textbox',{name:'名稱',exact:true})).toHaveValue('新作品');
   await page.getByRole('textbox',{name:'名稱',exact:true}).fill('手動保留原稿');await page.getByRole('link',{name:'番劇庫',exact:true}).click();await page.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await expect(page).toHaveURL(origin+'/anime');
   await page.goto('/anime/new');await page.getByRole('button',{name:'恢復本機原稿',exact:true}).click();await expect(page.getByRole('textbox',{name:'名稱',exact:true})).toHaveValue('手動保留原稿');await expect(search).toHaveCount(0);await page.getByRole('button',{name:'捨棄草稿',exact:true}).click();await expect(search).toBeVisible();await expect(manual).toHaveCount(0);
@@ -102,7 +102,7 @@ test('manual drafts and unsaved progress survive navigation and account changes'
 test('anime matching is opt-in and never shows another account private fields',async({page,context})=>{
  await login(context);const id=await create(context);const session=await(await context.request.get('/api/v2/session')).json();
  await context.request.post('/api/v2/me/anime',{headers:{Origin:origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf,'idempotency-key':crypto.randomUUID()},data:{command:'watch',entryId:id,status:'completed',liking:2,progress:null,revision:0}});
- await page.goto('/anime/matches');await expect(page.getByRole('checkbox')).not.toBeChecked();await page.getByRole('checkbox').click();await expect(page.getByRole('checkbox')).toBeChecked();await expect(page.getByRole('status').filter({hasText:'目前沒有共同觀看'})).toBeVisible();
+ await page.goto('/anime/matches');await expect(page.getByRole('checkbox')).not.toBeChecked();await page.getByRole('checkbox').click();await expect(page.getByRole('checkbox')).toBeChecked();await expect(page.locator('.notice-empty .notice-message').filter({hasText:'目前沒有共同觀看'})).toBeVisible();
  await page.getByRole('checkbox').click();await expect(page.getByRole('checkbox')).not.toBeChecked();await expect(page.locator('.anime-match')).toHaveCount(0);
 });
 

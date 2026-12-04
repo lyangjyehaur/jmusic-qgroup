@@ -13,7 +13,7 @@ import { ApiError } from './api';
 import { createWebHttpClient } from './http';
 import { authHttp } from './auth';
 import { MemberAccess, type Member } from './member-access';
-import { Failure, Notice } from './shared';
+import { Failure, ErrorNotice, InfoNotice, LoadingNotice, WarningNotice } from './shared';
 import { pendingOperations, type PendingOperation } from './pending-operations';
 import { erasureInventory } from './erasure-store';
 import { listDurableDrafts, listDurableVersions } from './draft-store';
@@ -53,7 +53,7 @@ function usePendingOperations(viewer:Member){
     finally{if(active.current)setBusy('');}
   }
   if(!inventory.error&&!inventory.rows.length)return {hasPending:false,content:<Disclosure title="本機操作與恢復" className="inbox-recovery"><Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button><Link to="/me/local-history">舊看板本機紀錄</Link></Disclosure>};
-  return {hasPending:true,content:<Surface role="region" className="detail inbox-section" aria-label="未完成操作"><Heading level={2}>未完成操作</Heading>{inventory.error?<Notice>{inventory.error}</Notice>:inventory.rows.length?<><Notice>此清單包含目前帳號的本機操作及本分頁紀錄。回原頁核對結果後，才可重試。</Notice><ul className="inbox-list">{inventory.rows.map(row=><li key={row.id}><Link to={row.to}>{row.label}</Link>{row.damaged?<Text role="alert">原稿格式損壞，請回原頁保全原稿。</Text>:row.requestKey&&<Button variant="ghost" disabled={!!busy} onClick={()=>void check(row)}>核對結果</Button>}{results[row.id]&&<Text role="status">{results[row.id]}</Text>}</li>)}</ul></>:null}<Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button></Surface>};
+  return {hasPending:true,content:<Surface role="region" className="detail inbox-section" aria-label="未完成操作"><Heading level={2}>未完成操作</Heading>{inventory.error?<ErrorNotice>{inventory.error}</ErrorNotice>:inventory.rows.length?<><InfoNotice>此清單包含目前帳號的本機操作及本分頁紀錄。回原頁核對結果後，才可重試。</InfoNotice><ul className="inbox-list">{inventory.rows.map(row=><li key={row.id}><Link to={row.to}>{row.label}</Link>{row.damaged?<Text role="alert">原稿格式損壞，請回原頁保全原稿。</Text>:row.requestKey&&<Button variant="ghost" disabled={!!busy} onClick={()=>void check(row)}>核對結果</Button>}{results[row.id]&&<Text role="status">{results[row.id]}</Text>}</li>)}</ul></>:null}<Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button></Surface>};
 }
 function Inbox({viewer}:{viewer:Member}){
   const [search,setSearch]=useSearchParams(),event=search.get('event'),client=useQueryClient(),storageKey='qgroup:rebuild:notifications-read:v1:'+viewer.scope;
@@ -89,11 +89,11 @@ function Inbox({viewer}:{viewer:Member}){
   return <>{event&&<div className="page-actions"><Link to="/inbox">全部待辦</Link><Link to={'/activities/'+encodeURIComponent(event)}>回到活動</Link></div>}
     {localOperations.hasPending&&localOperations.content}
     <Tabs label="收件匣內容" value={tab} onChange={setTab} items={[{value:'all',label:uiText('全部')},{value:'unread',label:uiText('未讀'),count:notifications.data?.pages[0]?.unreadCount},{value:'todo',label:uiText('待辦'),count:todos.data?.todos.length}]}>
-    <Surface hidden={tab==='unread'} role="region" className="plain-section inbox-section" aria-label="目前待辦"><Heading level={2}>目前待辦{todos.data?.eventTitle?' · '+todos.data.eventTitle:''}</Heading>{todos.isPending?<Notice>正在核對待辦…</Notice>:todos.error?<Failure error={todos.error} retry={()=>void todos.refetch()}/>:todos.data.todos.length?<TodoList todos={todos.data.todos}/>:<Text>目前沒有待辦事項。</Text>}<Button variant="secondary" disabled={todos.isFetching} onClick={()=>void todos.refetch()}>重新核對待辦</Button></Surface>
+    <Surface hidden={tab==='unread'} role="region" className="plain-section inbox-section" aria-label="目前待辦"><Heading level={2}>目前待辦{todos.data?.eventTitle?' · '+todos.data.eventTitle:''}</Heading>{todos.isPending?<LoadingNotice>正在核對待辦…</LoadingNotice>:todos.error?<Failure error={todos.error} retry={()=>void todos.refetch()}/>:todos.data.todos.length?<TodoList todos={todos.data.todos}/>:<Text>目前沒有待辦事項。</Text>}<Button variant="secondary" disabled={todos.isFetching} onClick={()=>void todos.refetch()}>重新核對待辦</Button></Surface>
     <Surface hidden={tab==='todo'} role="region" className="plain-section inbox-section" aria-label="站內通知"><Heading level={2}>站內通知{notifications.data?' · '+notifications.data.pages[0]!.unreadCount+' 未讀':''}</Heading>
       <DraftFeedback form={{...record,message:message||record.message}} navigation={false}/>
-      {operation&&<Notice>有一筆已讀操作的結果待確認。<Button disabled={busy||unavailable} onClick={()=>void mark([])}>確認原已讀操作結果</Button></Notice>}
-      {notifications.isPending?<Notice>正在讀取通知…</Notice>:notifications.error&&!notifications.data?<Failure error={notifications.error} retry={()=>void notifications.refetch()}/>:<>
+      {operation&&<WarningNotice announce actions={<><Button disabled={busy||unavailable} onClick={()=>void mark([])}>確認原已讀操作結果</Button></>}>有一筆已讀操作的結果待確認。</WarningNotice>}
+      {notifications.isPending?<LoadingNotice>正在讀取通知…</LoadingNotice>:notifications.error&&!notifications.data?<Failure error={notifications.error} retry={()=>void notifications.refetch()}/>:<>
         {messages.some(n=>!n.readAt)&&<Button variant="secondary" disabled={locked} onClick={()=>void mark(messages.filter(n=>!n.readAt).slice(0,100).map(n=>n.id))}>將已載入的通知標為已讀（最多 100 筆）</Button>}
         {!visibleMessages.length?<Text role="status">{tab==='unread'?(notifications.data?.pages[0]?.unreadCount?'已載入的通知沒有未讀項目，可載入更早通知。':'目前沒有未讀通知。'):'尚未收到站內通知。'}</Text>:<ul className="notification-list inbox-list">{visibleMessages.map(n=><li className={'notification-item'+(!n.readAt?' unread':'')} key={n.id}>
           <Link className="notification-main" to={'/activities/'+encodeURIComponent(n.eventId)}><span className="notification-marker" aria-hidden="true">{!n.readAt?<i/>:<span/>}</span><div><div className="notification-title"><Badge>{notificationLabel(n.kind)}</Badge><Heading level={3} className="preserve-lines">{n.message}</Heading></div><small>{n.readAt?'已讀':'未讀'} · <time dateTime={n.createdAt}>{notificationDate(n.createdAt)}</time></small></div><ChevronRight size={18} aria-hidden="true"/></Link>

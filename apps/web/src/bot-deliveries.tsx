@@ -12,7 +12,7 @@ import { AdminGate,type Access } from './admin';
 import { MemberAccess } from './member-access';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
-import { Failure,Notice,PageIntro } from './shared';
+import { Failure,EmptyNotice, LoadingNotice, WarningNotice,PageIntro } from './shared';
 import { useDurableValue } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { requireLegacyAvailable } from './legacy-local-availability';
@@ -105,13 +105,13 @@ function DeliveryList({viewer,context,access,record}:{viewer:Viewer;context?:Con
     finally{if(active.current)record.setBusy(false);}
   }
   const locked=record?.locked??false;
-  if(denied)return <Notice>目前帳號或通知核對權限已變更。<Button onClick={()=>window.location.reload()}>重新確認權限</Button></Notice>;
+  if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認權限</Button></>}>目前帳號或通知核對權限已變更。</WarningNotice>;
   return <>
 
     {record&&<DraftFeedback form={record} navigation={false}/>}
     <Surface className="detail auth-panel"><div className="activity-fields"><Field className="account-field" label={<>投遞狀態</>}><Select disabled={locked} value={status} onChange={event=>change({status:event.target.value,before:''})}><option value="">全部狀態</option>{Object.entries(states).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></Field><Field className="account-field" label={<>通知類型</>}><Select disabled={locked} value={kind} onChange={event=>change({kind:event.target.value,before:''})}><option value="">全部類型</option>{Object.entries(botKindLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</Select></Field></div><Button variant="secondary" disabled={busy} onClick={()=>{void list.refetch();if(selected)void review.refetch();}}>更新投遞狀態</Button></Surface>
-    {list.isPending?<Notice>正在讀取投遞紀錄…</Notice>:list.error?<Failure error={list.error} retry={()=>void list.refetch()}/>:<><Text>目前發送模式：{modes[list.data.mode]}</Text>{!list.data.entries.length?<Notice>沒有符合條件的群通知紀錄。</Notice>:<ul className="invitation-list">{list.data.entries.map(row=><li key={row.id}><Text>#{row.id} · {botKindLabels[row.kind as keyof typeof botKindLabels]??row.kind} · {row.simulatedAt?'模擬（未送出）':states[row.status]}</Text><Link to={entityPath(row.entity,row.entityId)}>{row.title||row.entityId}</Link><Text>建立：{row.createdAt} · 失敗次數：{row.attempts}</Text>{row.lastError&&<Text className="preserve-lines">{row.lastError}</Text>}<Button variant="secondary" disabled={locked} onClick={()=>change({delivery:row.id})}>核對通知 #{row.id}</Button></li>)}</ul>}<div className="pagination">{before&&<Button disabled={locked} onClick={()=>change({before:''})}>回到最新紀錄</Button>}{list.data.nextBefore&&<Button disabled={locked} onClick={()=>change({before:list.data.nextBefore!})}>較早紀錄</Button>}</div></>}
-    {selected&&!denied&&(review.isPending?<Notice>正在核對通知…</Notice>:review.error?<Failure error={review.error} retry={()=>void review.refetch()}/>:review.data&&<Surface className="detail auth-panel" role="region" aria-label={'通知核對 #'+selected}>
+    {list.isPending?<LoadingNotice>正在讀取投遞紀錄…</LoadingNotice>:list.error?<Failure error={list.error} retry={()=>void list.refetch()}/>:<><Text>目前發送模式：{modes[list.data.mode]}</Text>{!list.data.entries.length?<EmptyNotice>沒有符合條件的群通知紀錄。</EmptyNotice>:<ul className="invitation-list">{list.data.entries.map(row=><li key={row.id}><Text>#{row.id} · {botKindLabels[row.kind as keyof typeof botKindLabels]??row.kind} · {row.simulatedAt?'模擬（未送出）':states[row.status]}</Text><Link to={entityPath(row.entity,row.entityId)}>{row.title||row.entityId}</Link><Text>建立：{row.createdAt} · 失敗次數：{row.attempts}</Text>{row.lastError&&<Text className="preserve-lines">{row.lastError}</Text>}<Button variant="secondary" disabled={locked} onClick={()=>change({delivery:row.id})}>核對通知 #{row.id}</Button></li>)}</ul>}<div className="pagination">{before&&<Button disabled={locked} onClick={()=>change({before:''})}>回到最新紀錄</Button>}{list.data.nextBefore&&<Button disabled={locked} onClick={()=>change({before:list.data.nextBefore!})}>較早紀錄</Button>}</div></>}
+    {selected&&!denied&&(review.isPending?<LoadingNotice>正在核對通知…</LoadingNotice>:review.error?<Failure error={review.error} retry={()=>void review.refetch()}/>:review.data&&<Surface className="detail auth-panel" role="region" aria-label={'通知核對 #'+selected}>
       <Heading level={2}>通知 #{selected}</Heading><Text>{review.data.delivery.title} · {review.data.delivery.simulatedAt?'模擬（未送出）':states[review.data.delivery.status]}</Text>
       <dl><dt>原目標群</dt><dd>{review.data.delivery.target||'沿用部署群'}</dd><dt>本次目標群</dt><dd>{review.data.target||'尚未設定'}</dd><dt>本次發送模式</dt><dd>{modes[review.data.mode]}</dd><dt>預定發送</dt><dd>{review.data.delivery.dueAt??'立即排入待送'}</dd><dt>重試時間</dt><dd>{review.data.delivery.retryAt??'無'}</dd><dt>確認送出</dt><dd>{review.data.delivery.sentAt??'尚未確認'}</dd>{review.data.imageName&&<><dt>結算附圖</dt><dd>{review.data.imageName}</dd></>}</dl>
       {review.data.originalText&&<Disclosure   title={<>原通知內容</>}><pre className="preserve-lines">{review.data.originalText}</pre></Disclosure>}

@@ -7,7 +7,7 @@ import { Avatar, Button } from './kimi-ui';
 import { MusicCatalog } from '@qgroup/contracts';
 import type { z } from 'zod';
 import { createWebHttpClient, scopedHttp } from './http';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, EmptyNotice, LoadingNotice, PageIntro } from './shared';
 import { MusicMemberAccess, type Member } from './member-access';
 import { musicEntryTypeLabel } from './music-category';
 import { useMusicWorkspace } from './music-selection';
@@ -49,7 +49,7 @@ export function MusicEntryDetails({ entry }: {
     </div>
     {workspace.state !== 'error' && <section aria-label="誰選了">
       <Heading level={3}>誰選了</Heading>
-      {workspace.state === 'pending' ? <Notice>正在確認成分…</Notice> : <MusicMemberAccess purpose={uiText("查看選取者")}>{viewer => <EntryMembers
+      {workspace.state === 'pending' ? <LoadingNotice>正在確認成分…</LoadingNotice> : <MusicMemberAccess purpose={uiText("查看選取者")}>{viewer => <EntryMembers
         key={viewer.scope + ':' + viewer.musicEpoch + ':' + entry.id} viewer={viewer} id={entry.id} returnTo={detailPath} />}</MusicMemberAccess>
       }
     </section>}
@@ -59,9 +59,9 @@ function EntryMembers({ viewer, id, returnTo }: { viewer: Member; id: string; re
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-entry-members', viewer.musicEpoch, id],
     queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/entries/:id/members',
       { signal, params: { id } }), refetchOnMount: 'always' });
-  if (query.isPending || !query.isFetchedAfterMount) return <Notice>正在讀取選取者…</Notice>;
+  if (query.isPending || !query.isFetchedAfterMount) return <LoadingNotice>正在讀取選取者…</LoadingNotice>;
   if (query.error) return <Failure error={query.error} retry={() => void query.refetch()} />;
-  if (!query.data.members.length) return <Notice>尚無人選用此詞條。</Notice>;
+  if (!query.data.members.length) return <EmptyNotice>尚無人選用此詞條。</EmptyNotice>;
   return <ul className="entry-selector-list">{query.data.members.map(member => <li key={member.id}>
     <Link className="entry-selector-identity" aria-label={member.name} to={'/people/' + encodeURIComponent(member.id) + '?' + new URLSearchParams({ from: returnTo })}><Avatar user={{name:member.name,avatar:member.name.slice(0,1),avatarUrl:member.avatarUrl,color:'var(--moss)'}} size="sm"/><span>{member.name}</span></Link>
     {member.contactQQ&&<Text>QQ {member.contactQQ}</Text>}
@@ -82,8 +82,8 @@ export function MusicEntryPage() {
   return <><PageIntro title="詞條資料" /><div className="page-actions">{trendBack && <Link to={trendBack}>回到音樂趨勢</Link>}{peopleBack && <Link to={peopleBack}>{peopleBack.startsWith('/people/shouts') ? '回到找搭子' : musicCircleReturn(peopleBack) ? '回到同好圈子' : '回到同好成分'}</Link>}<Link to={'/music' + (back.size ? '?' + back : '')}>回到音樂詞庫</Link></div>
     {workspace.state === 'error' && !query.error && <Failure error={workspace.error} retry={workspace.retry} />}
     <div className="term-detail"><section className="term-detail-main">
-      {query.isPending ? <Notice>正在讀取詞條…</Notice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} />
-        : entry ? <MusicEntryDetails key={entry.id} entry={entry} /> : <Notice>這個詞條不存在或已刪除。</Notice>}
+      {query.isPending ? <LoadingNotice>正在讀取詞條…</LoadingNotice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} />
+        : entry ? <MusicEntryDetails key={entry.id} entry={entry} /> : <EmptyNotice>這個詞條不存在或已刪除。</EmptyNotice>}
     </section>{selection && entry && <KimiSelectionSummary selection={selection} compact entryId={entry.id}/>}</div>
   </>;
 }

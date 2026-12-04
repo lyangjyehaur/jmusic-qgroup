@@ -9,7 +9,7 @@ import { Button, Disclosure } from './kimi-ui';
 import { authHttp } from './auth';
 import { scopedHttp } from './http';
 import { MusicMemberAccess, type Member } from './member-access';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, LoadingNotice, PageIntro } from './shared';
 import { ContactValue } from './music-contact-value';
 import { CopyMusicValue } from './music-copy';
 import { MusicRecommendations } from './music-matches';
@@ -73,11 +73,11 @@ function Person({ viewer, id }: { viewer: Member; id: string }) {
   const fresh=profile.isFetchedAfterMount&&!profile.error?profile.data:undefined;
   useDiscoveryDetails(fresh?.name);
   const comparison=useQuery({queryKey:['private',viewer.scope,'profile-card-comparison',viewer.musicEpoch,id],queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/music/profiles/:id/comparison',{signal,params:{id}}),refetchOnMount:'always'});
-  if (profile.isPending || !profile.isFetchedAfterMount) return <Notice>正在讀取成分…</Notice>;
+  if (profile.isPending || !profile.isFetchedAfterMount) return <LoadingNotice>正在讀取成分…</LoadingNotice>;
   if (profile.error) return <Failure error={profile.error} retry={() => void profile.refetch()} />;
   const level=(value:number)=>({1:uiText('只聽過幾首'),2:uiText('聽過一些'),3:uiText('常聽'),4:uiText('本命')}[value]??'');
   return <section className="person-profile"><section className="profile-summary"><div className="profile-avatar-line"><Avatar user={{name:profile.data.name,avatar:profile.data.name.slice(0,1),avatarUrl:profile.data.avatarUrl,color:"var(--moss)"}} size="xl"/><div><strong className="profile-person-name">{profile.data.name}</strong></div>{comparison.data&&<strong>{comparison.data.stats.matchPercent}%<small>匹配度</small></strong>}</div>
     {profile.data.note&&<blockquote className="match-note">留言：{profile.data.note}</blockquote>}
     <dl className="inline-definitions"><div><dt>稱呼</dt><dd className="copy-value">{profile.data.name}<CopyMusicValue key={profile.data.name} value={profile.data.name} label="名稱" compact/></dd></div>{profile.data.gender&&<div><dt>性別</dt><dd>{({female:uiText('女'),male:uiText('男')} as Record<string,string>)[profile.data.gender]??profile.data.gender}</dd></div>}<div><dt>QQ</dt><dd><ContactValue key={profile.data.contactQQ} number={profile.data.contactQQ} source={profile.data.contactSource} compact/></dd></div></dl></section>
-    <section className="profile-common">{comparison.isPending?<Notice>正在讀取共同喜好…</Notice>:comparison.error?<Failure error={comparison.error} retry={()=>void comparison.refetch()}/>:<ComparedPicks title="共同喜好" picks={comparison.data.shared} shared/>}<Disclosure className="profile-all-picks"  title={<>音樂成分・{profile.data.selections.length} 項</>}>{profile.data.selections.length?<ul>{profile.data.selections.map(selection=><li key={selection.entryId}><span><Link to={musicEntryPath(selection.entryId,new URLSearchParams({from:location.pathname+location.search}).toString())}>{selection.name}</Link>{' · '+level(selection.level)}</span>{catalog.has(selection.entryId)&&<span className="profile-pick-meta">{selection.kind==='sub'&&<span>{categoryLabel(catalog.get(selection.entryId)!.category)}</span>}<span>{catalog.get(selection.entryId)!.count} 人</span></span>}<CopyMusicValue value={selection.name} label="詞條" compact onMessage={setCopyMessage}/></li>)}</ul>:<Text>尚未選擇詞條。</Text>}</Disclosure></section></section>;
+    <section className="profile-common">{comparison.isPending?<LoadingNotice>正在讀取共同喜好…</LoadingNotice>:comparison.error?<Failure error={comparison.error} retry={()=>void comparison.refetch()}/>:<ComparedPicks title="共同喜好" picks={comparison.data.shared} shared/>}<Disclosure className="profile-all-picks"  title={<>音樂成分・{profile.data.selections.length} 項</>}>{profile.data.selections.length?<ul>{profile.data.selections.map(selection=><li key={selection.entryId}><span><Link to={musicEntryPath(selection.entryId,new URLSearchParams({from:location.pathname+location.search}).toString())}>{selection.name}</Link>{' · '+level(selection.level)}</span>{catalog.has(selection.entryId)&&<span className="profile-pick-meta">{selection.kind==='sub'&&<span>{categoryLabel(catalog.get(selection.entryId)!.category)}</span>}<span>{catalog.get(selection.entryId)!.count} 人</span></span>}<CopyMusicValue value={selection.name} label="詞條" compact onMessage={setCopyMessage}/></li>)}</ul>:<Text>尚未選擇詞條。</Text>}</Disclosure></section></section>;
 }

@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { MusicCatalog, Profile, SaveProfile, Selection, type MusicProfile } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
-import { Failure, Notice, useSession } from './shared';
+import { Failure, LoadingNotice, useSession } from './shared';
 import { musicPeopleReturn, musicTrendReturn } from './music-return';
 import { announceAccountChange } from './account-session';
 import { useDurableRecord } from './durable-record';
@@ -125,7 +125,7 @@ export function MusicWorkspace() {
   if (error) return <Failure error={error} retry={() => {
     void session.refetch(); if (viewer) void profile.refetch(); void catalog.refetch();
   }} />;
-  if (session.isPending || viewer) return <Notice>正在確認成分…</Notice>;
+  if (session.isPending || viewer) return <LoadingNotice>正在確認成分…</LoadingNotice>;
   return <Context.Provider value={{ state: 'guest' }}><DiscoveryLayer /></Context.Provider>;
 }
 function ReadyWorkspace(props: { viewer: Member; initial: MusicProfile; entries: CatalogEntry[] }) {

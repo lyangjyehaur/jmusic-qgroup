@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { AdminMusicProfile, ResetMusicPin, type Viewer } from '@qgroup/contracts';
 import { adminHttp, adminReadHttp, type Access } from './admin';
 import { ApiError } from './api';
-import { Failure, Notice } from './shared';
+import { Failure, EmptyNotice, LoadingNotice } from './shared';
 import { useDurableValue } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { readAdminMusicProfile } from './admin-music-profile';
@@ -101,15 +101,15 @@ export function AdminMusicPin({ id, profile, viewer, access, disabled, onDirty, 
     {notFound && profile && <Button variant="secondary" disabled={unavailable||busy||legacyInvalid!==null} onClick={() => void restart()}>核對版本並重新輸入</Button>}
     {!pending && profile && <Button variant="secondary" disabled={disabled||locked} onClick={()=>void refresh()}>核對目前成分版本</Button>}
     {notFound && !profile && <Button variant="secondary" disabled={unavailable||busy||legacyInvalid!==null} onClick={()=>void finishMissing()}>保全操作編號並結束核對</Button>}
-    {!profile && !pending && !message && !record.loading && !record.readError && damaged===null && <Notice>沒有待確認的口令操作。</Notice>}
+    {!profile && !pending && !message && !record.loading && !record.readError && damaged===null && <EmptyNotice>沒有待確認的口令操作。</EmptyNotice>}
     <DraftFeedback form={{...record,message:message||record.message,readError:damaged!==null&&!record.conflict&&!record.expired?'':record.readError}} navigation={false}/>
     {damaged!==null&&<div role="alert"><Text>口令操作紀錄格式無法辨識。請先下載保全檔，再清除紀錄；原始內容不會複製到保全版本。</Text>
       <Button disabled={busy||record.loading||record.expired} onClick={()=>{const url=URL.createObjectURL(new Blob([damaged],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='qgroup-pin-operation-recovery.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setDownloaded(true);}}>下載舊操作紀錄</Button>
       <Button disabled={!downloaded||busy||record.loading||record.conflict||record.expired} onClick={()=>void (async()=>{try{if(legacyInvalid!==null){if(sessionStorage.getItem(storageKey)!==legacyInvalid)throw Error('舊紀錄已有變更，請重新載入後核對。');sessionStorage.removeItem(storageKey);setLegacyInvalid(null);}else{if(!await persist(null))return;await record.recover();}}catch(error){setMessage(error instanceof Error?errorText(error):uiText("無法清除操作紀錄。"), 'error');}})()}>清除已下載的舊紀錄</Button>
     </div>}
-    {profile && <><Heading level={3}>口令重設紀錄</Heading>{history.isPending ? <Notice>正在讀取紀錄…</Notice> : history.error ? <Failure error={history.error} retry={() => void history.refetch()} /> : <>
+    {profile && <><Heading level={3}>口令重設紀錄</Heading>{history.isPending ? <LoadingNotice>正在讀取紀錄…</LoadingNotice> : history.error ? <Failure error={history.error} retry={() => void history.refetch()} /> : <>
       {history.data.pages.flatMap(page => page.history).map(row => <div key={row.id}><Text>{row.createdAt} · {row.actor}</Text><Text className="preserve-lines">{row.reason}</Text></div>)}
-      {!history.data.pages[0]?.history.length && <Notice>目前沒有口令重設紀錄。</Notice>}{history.hasNextPage && <Button variant="secondary" loading={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>載入更多口令紀錄</Button>}
+      {!history.data.pages[0]?.history.length && <EmptyNotice>目前沒有口令重設紀錄。</EmptyNotice>}{history.hasNextPage && <Button variant="secondary" loading={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>載入更多口令紀錄</Button>}
     </>}
     </>}
   </Disclosure></Surface>;

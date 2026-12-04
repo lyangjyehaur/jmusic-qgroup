@@ -7,7 +7,7 @@ import { Button } from './kimi-ui';
 import { ActivityRoomOverview, type Viewer } from '@qgroup/contracts';
 import type { z } from 'zod';
 import { scopedHttp } from './http';
-import { Failure, Notice, PageIntro, useSession } from './shared';
+import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';
 type Overview = z.infer<typeof ActivityRoomOverview>;
 const base = (id: string) => '/activities/' + encodeURIComponent(id);
 const statuses: Record<string, string> = {
@@ -33,9 +33,9 @@ export function RoomOverviewContent({ data: d }: { data: Overview }) {
   return (
     <>
       {d.historical && (
-        <Notice>
+        <WarningNotice>
           預分歷史的姓名與本人標示依目前名單顯示；已退出者顯示「名單已變更」。結算帳單保留發布時姓名。
-        </Notice>
+        </WarningNotice>
       )}
       {d.has_self && d.rooms.length > 0 && (
         <Text>
@@ -44,7 +44,7 @@ export function RoomOverviewContent({ data: d }: { data: Overview }) {
         </Text>
       )}
       {!d.rooms.length ? (
-        <Notice>{d.kind === 'actual' ? '這版結算沒有按包間分配。' : '尚未安排包間。'}</Notice>
+        <EmptyNotice>{d.kind === 'actual' ? '這版結算沒有按包間分配。' : '尚未安排包間。'}</EmptyNotice>
       ) : (
         <div className="event-grid">
           {d.rooms.map((room) => (
@@ -69,11 +69,11 @@ export function RoomOverviewContent({ data: d }: { data: Overview }) {
         </section>
       )}
       {d.rooms.length > 0 && (
-        <Notice>
+        <WarningNotice>
           {d.kind === 'actual'
             ? '以上是本版結算確認的實際包間。'
             : '預分安排不代表正式名額或已經付款，最終按核對後的實際包間結算。'}
-        </Notice>
+        </WarningNotice>
       )}
     </>
   );
@@ -93,7 +93,7 @@ export function ActivityRoomOverviewSection({ eventId, viewer }: { eventId: stri
         </Button>
       </div>
       {query.isPending ? (
-        <Notice>正在讀取包間…</Notice>
+        <LoadingNotice>正在讀取包間…</LoadingNotice>
       ) : query.error ? (
         <Failure error={query.error} retry={() => void query.refetch()} />
       ) : (
@@ -125,7 +125,7 @@ export function RoomPlanHistoryPage() {
       {session.error ? (
         <Failure error={session.error} retry={() => void session.refetch()} />
       ) : !session.data ? (
-        <Notice>正在確認帳號…</Notice>
+        <LoadingNotice>正在確認帳號…</LoadingNotice>
       ) : (
         <History key={session.data.scope + ':' + id} id={id} viewer={session.data} />
       )}
@@ -149,7 +149,7 @@ function History({ id, viewer }: { id: string; viewer: Viewer }) {
   return (
     <>
       {query.isPending ? (
-        <Notice>正在讀取歷史…</Notice>
+        <LoadingNotice>正在讀取歷史…</LoadingNotice>
       ) : query.error ? (
         <Failure error={query.error} retry={() => void query.refetch()} />
       ) : (
@@ -171,7 +171,7 @@ function History({ id, viewer }: { id: string; viewer: Viewer }) {
               ))}
             </ul>
           ) : (
-            <Notice>尚無預分安排版本。</Notice>
+            <EmptyNotice>尚無預分安排版本。</EmptyNotice>
           )}
           <div className="pagination">
             {before && <Button onClick={() => setBefore(undefined)}>最新版本</Button>}
@@ -183,7 +183,7 @@ function History({ id, viewer }: { id: string; viewer: Viewer }) {
       )}
       {selected !== undefined &&
         (snapshot.isPending ? (
-          <Notice>正在讀取原安排…</Notice>
+          <LoadingNotice>正在讀取原安排…</LoadingNotice>
         ) : snapshot.error ? (
           <Failure error={snapshot.error} retry={() => void snapshot.refetch()} />
         ) : (

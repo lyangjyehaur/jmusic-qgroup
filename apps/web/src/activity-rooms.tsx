@@ -9,7 +9,7 @@ import { RoomPlanView, SaveRoomPlan, RoomSuggestionTransfer } from '@qgroup/cont
 import { scopedHttp } from './http';
 import { authHttp } from './auth';
 import { MemberAccess, type Member } from './member-access';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { useReviewedDraft } from './reviewed-draft';
 import { normalizedRoomMembers, sameDraftValue } from './draft-equality';
 import { RoomEditorValue as Editable,roomPlanInput } from './room-editor-record';
@@ -41,7 +41,7 @@ function Loader({ viewer, id }: { viewer: Member; id: string }) {
     refetchOnWindowFocus: false,
   });
   return query.isPending ? (
-    <Notice>正在讀取包間…</Notice>
+    <LoadingNotice>正在讀取包間…</LoadingNotice>
   ) : query.error ? (
     <Failure error={query.error} retry={() => void query.refetch()} />
   ) : (
@@ -125,13 +125,13 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
       <Heading level={2}>
         {form.data.title} · 預分第 {form.data.version} 版
       </Heading>
-      <Notice>預分包間不會登記付款；實際包間與費用在逐人結算時再次核對。每位人員最多分配一個包間。</Notice>
-      {value.legacySource&&<Notice>已帶入舊包間原稿；原保存版本：{value.legacySource.baseRevision??'未記錄'}。{value.legacySource.reviewRequired?'請先核對最新名冊，原輸入保留。':''}{value.legacySource.notes.map((note,i)=><div key={i}>{note.field}：{note.original}。{note.message}</div>)}</Notice>}
-      {form.data.blocked_reason && <Notice>{form.data.blocked_reason}</Notice>}
+      <WarningNotice>預分包間不會登記付款；實際包間與費用在逐人結算時再次核對。每位人員最多分配一個包間。</WarningNotice>
+      {value.legacySource&&<WarningNotice announce>已帶入舊包間原稿；原保存版本：{value.legacySource.baseRevision??'未記錄'}。{value.legacySource.reviewRequired?'請先核對最新名冊，原輸入保留。':''}{value.legacySource.notes.map((note,i)=><div key={i}>{note.field}：{note.original}。{note.message}</div>)}</WarningNotice>}
+      {form.data.blocked_reason && <WarningNotice>{form.data.blocked_reason}</WarningNotice>}
       {suggestion && !imported && (
         <section aria-label="採用分房建議">
           <Heading level={3}>核對分房建議</Heading>
-          <Notice>載入會替換目前包間人員；保留原包間名稱、付款人及有款項的包間編號。仍須核對後保存。</Notice>
+          <WarningNotice>載入會替換目前包間人員；保留原包間名稱、付款人及有款項的包間編號。仍須核對後保存。</WarningNotice>
           <ul>
             {suggestion.rooms.map((members, index) => (
               <li key={index}>
@@ -142,17 +142,17 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
               </li>
             ))}
           </ul>
-          <Notice>
+          <WarningNotice>
             待人工安排：
             {form.data.people
               .filter((person) => !suggestion.rooms.flat().includes(person.id))
               .map((person) => person.name)
               .join('、') || '無'}
-          </Notice>
+          </WarningNotice>
           {(source.error ||
             (source.data && (source.data.sourceVersion !== suggestion.sourceVersion || !source.data.canAdopt)) ||
             suggestion.revision !== form.data.revision) && (
-            <Notice>建議來源或名冊已變更，請回到分房試算重新核對。</Notice>
+            <WarningNotice announce>建議來源或名冊已變更，請回到分房試算重新核對。</WarningNotice>
           )}
           {source.error && <Failure error={source.error} retry={() => void source.refetch()} />}
           {form.dirty && (
@@ -197,7 +197,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
         </section>
       )}
       {value.music_source_version && (
-        <Notice>保存時會再次核對成分與活動來源；如需保留目前人員並自行負責核對，可轉為手動安排。</Notice>
+        <WarningNotice>保存時會再次核對成分與活動來源；如需保留目前人員並自行負責核對，可轉為手動安排。</WarningNotice>
       )}
       {value.music_source_version && (
         <Button variant="secondary" disabled={form.locked} onClick={() => edit({ music_source_version: undefined })}>
@@ -238,7 +238,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
             <span>已核對包間人員與付款人，確認保存。</span>
           </>} />
         </fieldset>
-        {stale && <Notice>原稿使用較舊名冊，請先核對最新版。</Notice>}
+        {stale && <WarningNotice announce>原稿使用較舊名冊，請先核對最新版。</WarningNotice>}
         <div className="form-actions"><Button type="button"
         variant="secondary"
         disabled={form.locked}

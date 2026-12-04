@@ -14,7 +14,7 @@ import { ApiError } from './api';
 import { scopedHttp } from './http';
 import { authHttp } from './auth';
 import { MemberAccess, type Member } from './member-access';
-import { Failure, Notice, PageIntro } from './shared';
+import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { useActivityAction } from './activity-action-context';
 import { activityDisplayDate, activityDisplayTimeParts } from './activity-summary';
 type Context=z.infer<typeof RegistrationContext>;
@@ -42,7 +42,7 @@ export function ActivityRegistrationPage({manage=false}:{manage?:boolean}){
 }
 function Loader({viewer,id,manage}:{viewer:Member;id:string;manage:boolean}){
   const query=useQuery({queryKey:['private',viewer.scope,'activity-registration',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/registration', { params: { id: id } }),refetchOnWindowFocus:false});
-  return query.isPending?<Notice>正在讀取報名資料…</Notice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage}/>;
+  return query.isPending?<LoadingNotice>正在讀取報名資料…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage}/>;
 }
 export function ActivitySelfRegistration({viewer,initial,waiting=false}:{viewer:Member;initial:Context;waiting?:boolean}) {
   return <Editor viewer={viewer} initial={initial} manage={false} quick waiting={waiting}/>;
@@ -166,7 +166,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
   if(quick){
     if((data.selfRegistered||data.signupBlocker)&&!draft.pending&&!record.dirty&&!record.needsRestore&&!readError&&!record.storageError)return message?<DraftFeedback form={{...record,message}}/>:null;
     return <div className="activity-self-registration">
-      {stale&&!draft.pending&&<Notice>活動或名單已有更新；請讀取最新安排，備註會保留。</Notice>}
+      {stale&&!draft.pending&&<WarningNotice announce>活動或名單已有更新；請讀取最新安排，備註會保留。</WarningNotice>}
       {selfOnly||draft.pending?.kind==='signup'&&draft.pending.input.people.length===1&&draft.pending.input.people[0]!.isSelf?<form noValidate onSubmit={event=>{event.preventDefault();void directSignup();}}><fieldset disabled={locked}>
         <legend className="sr-only">本人報名</legend><Disclosure className="self-signup-notes"  title={<>報名備註與規則</>}><Field label="報名備註（活動內可見）"><textarea id="self-signup-note" rows={2} maxLength={100} value={draft.values.people[0]?.note??''} onChange={event=>edit({values:{...draft.values,people:[{...draft.values.people[0]!,note:event.target.value}]}})}/></Field><Text>退出期限：{when(data.arrangement.withdrawal_deadline,data.arrangement.timezone)}。期限後退出需申請。</Text></Disclosure>
       </fieldset><Button type="submit" loading={busy} disabled={record.unavailable||(!draft.pending&&(stale||!!data.signupBlocker||data.selfRegistered))}>{draft.pending?'確認報名操作結果':waiting?'本人加入候補':'本人報名'}</Button>
@@ -207,8 +207,8 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
           {!selfOnly&&preview&&<section className="signup-preview" aria-label="報名預覽"><Heading level={3}>逐人分配</Heading><ul>{preview.allocation.map((person,index)=><li key={index}><span>{person.name} · </span><Badge tone={person.status==='confirmed'?'green':person.status==='waiting'?'amber':'neutral'}>{statusLabels[person.status]}</Badge></li>)}</ul>{mixed&&<Checkbox className="consent" checked={partial} onChange={event=>{setPartial(event.target.checked);setConfirm(false);}} label="接受部分正式、部分候補的分配"/>}<Checkbox className="consent" disabled={!available||stale||(mixed&&!partial)} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={consent}/></section>}
         </fieldset>
         <div className="signup-submit">
-          {stale&&!draft.pending&&<Notice>活動或名單已有更新，請先核對最新資料。</Notice>}
-          {data.signupBlocker&&<Notice>{data.signupBlocker}</Notice>}
+          {stale&&!draft.pending&&<WarningNotice announce>活動或名單已有更新，請先核對最新資料。</WarningNotice>}
+          {data.signupBlocker&&<WarningNotice>{data.signupBlocker}</WarningNotice>}
           <div className="signup-submit-actions">
             {!selfOnly&&!draft.pending&&<Button type="button" variant={preview?'secondary':'primary'} loading={busy} disabled={locked||!!data.signupBlocker||stale} onClick={()=>void makePreview()}>{preview?'重新預覽逐人分配':'預覽逐人分配'}</Button>}
             {(selfOnly||preview||draft.pending)&&<Button type="submit" loading={busy} disabled={!!readError||record.unavailable||(!draft.pending&&(!available||stale||(!selfOnly&&!confirm)))}>{draft.pending?'確認報名操作結果':selfOnly?'本人報名':'提交報名'}</Button>}
@@ -222,8 +222,8 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
   }
   return <>{inActivity?<><div className="registration-context"><strong>{data.title}</strong><span>第 {data.conditionsVersion} 版安排</span></div><Disclosure className="registration-arrangement"  title={<>核對完整活動安排</>}>{arrangement}</Disclosure></>:arrangement}
     <Surface className="detail activity-editor">{!inActivity&&<Heading level={2}>報名資料</Heading>}
-      {stale&&!draft.pending&&<Notice>活動或名單已有更新，請先核對最新資料。</Notice>}
-      {!data.people.length&&<Notice>目前沒有可由此帳號管理的有效報名。</Notice>}
+      {stale&&!draft.pending&&<WarningNotice announce>活動或名單已有更新，請先核對最新資料。</WarningNotice>}
+      {!data.people.length&&<EmptyNotice>目前沒有可由此帳號管理的有效報名。</EmptyNotice>}
       {(data.people.length>0||draft.pending||draft.personId)&&<form className="form-layout registration-form" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="form-fields editor-fields" disabled={locked}><legend className="sr-only">管理逐人報名</legend>
         <>
           <div className="registration-command-fields">
@@ -233,11 +233,11 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
           {selected&&<p className="registration-current-state">{selected.name} · {statusLabels[selected.status]??selected.status}{selected.withdrawalRequested?' · 退出申請中':''} · 付款：{selected.payerName}</p>}
           {draft.personId&&<>
           {selected?.withdrawalReason&&<Text>退出原因／處理結果：{selected.withdrawalReason}</Text>}
-          {draft.action==='edit'&&<>{selected?.isGuest&&<Field label="同行稱呼"><input id="registration-name" disabled={!selected?.isGuest} maxLength={48} value={draft.name} onChange={event=>edit({name:event.target.value})}/></Field>}<Field className="form-span-full" label="公開備註"><textarea id="registration-note" rows={2} maxLength={200} value={draft.note} onChange={event=>edit({note:event.target.value})}/></Field>{selected?.isGuest&&<Field label="付款歸屬"><Select id="registration-payer" disabled={!!selected?.paymentLocked||!selected?.isGuest} value={draft.payerKind} onChange={event=>edit({payerKind:event.target.value as 'self'|'manager'})}><option value="self">參加者本人</option><option value="manager">代報管理人</option></Select></Field>}{selected?.paymentLocked&&<Notice>已保留認領前的付款責任；更正請從結算核對並留版本。</Notice>}</>}
-          {draft.action==='confirm'&&<Notice>{selected?.queueMode==='together'?'同組待確認人員一起確認，取得新的隊序。':'確認後取得新的隊序。'}待確認期間不占名額。</Notice>}
-          {draft.action==='split'&&<Notice>保留這組的原隊序，改為逐人分配；較早整組仍可能阻擋遞補。</Notice>}
-          {draft.action==='withdraw'&&<Notice>{selected?.needsWithdrawalRequest?'已過退出期限，正式名額保留至名單管理者同意退出。':'退出後保留原報名紀錄；重新報名需重新排隊。'}</Notice>}
-          {['approve','reject'].includes(draft.action)&&<Notice>處理退出申請會通知原管理人；費用與退款仍依公布結算。</Notice>}
+          {draft.action==='edit'&&<>{selected?.isGuest&&<Field label="同行稱呼"><input id="registration-name" disabled={!selected?.isGuest} maxLength={48} value={draft.name} onChange={event=>edit({name:event.target.value})}/></Field>}<Field className="form-span-full" label="公開備註"><textarea id="registration-note" rows={2} maxLength={200} value={draft.note} onChange={event=>edit({note:event.target.value})}/></Field>{selected?.isGuest&&<Field label="付款歸屬"><Select id="registration-payer" disabled={!!selected?.paymentLocked||!selected?.isGuest} value={draft.payerKind} onChange={event=>edit({payerKind:event.target.value as 'self'|'manager'})}><option value="self">參加者本人</option><option value="manager">代報管理人</option></Select></Field>}{selected?.paymentLocked&&<WarningNotice>已保留認領前的付款責任；更正請從結算核對並留版本。</WarningNotice>}</>}
+          {draft.action==='confirm'&&<WarningNotice>{selected?.queueMode==='together'?'同組待確認人員一起確認，取得新的隊序。':'確認後取得新的隊序。'}待確認期間不占名額。</WarningNotice>}
+          {draft.action==='split'&&<WarningNotice>保留這組的原隊序，改為逐人分配；較早整組仍可能阻擋遞補。</WarningNotice>}
+          {draft.action==='withdraw'&&<WarningNotice>{selected?.needsWithdrawalRequest?'已過退出期限，正式名額保留至名單管理者同意退出。':'退出後保留原報名紀錄；重新報名需重新排隊。'}</WarningNotice>}
+          {['approve','reject'].includes(draft.action)&&<WarningNotice>處理退出申請會通知原管理人；費用與退款仍依公布結算。</WarningNotice>}
           {reasonRequired?<Field className="form-span-full" label={<> 原因{reasonRequired?'（必填）':'（選填）'} </>}><textarea id="registration-reason" rows={2} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>:<Disclosure className="registration-reason" open={!!draft.reason||undefined} title="操作原因（選填）"><Field className="form-span-full" label={<> 原因{reasonRequired?'（必填）':'（選填）'} </>}><textarea id="registration-reason" rows={2} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field></Disclosure>}</>}
         </>
         {draft.personId&&<Checkbox className="consent" disabled={!available||stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>{consent}</span></>} />}

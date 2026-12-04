@@ -27,7 +27,8 @@ test('slow access and reminder reads mount the reminder with the page and share 
   await page.goto('/activities'); await Promise.all([access.arrived, reminder.arrived]);
   try {
     const loading = page.getByRole('region', { name: '頁面載入中' });
-    await expect(loading).toHaveAttribute('aria-busy', 'true');
+    await expect(loading.locator('.page-loading-content')).toHaveAttribute('aria-busy', 'true');
+    expect(await loading.getByRole('status').evaluate(el=>!!el.closest('[aria-busy="true"]'))).toBe(false);
     await expect(loading.locator('input,button,a,select,textarea')).toHaveCount(0);
     expect((await page.locator('.site-footer').boundingBox())!.y).toBeGreaterThanOrEqual(844);
     expect(activityReads).toBe(0);
@@ -112,7 +113,7 @@ test('a delayed detail module uses a busy noninteractive placeholder and preserv
   await page.goto('/activities/listen?view=members#participants', { waitUntil: 'domcontentloaded' }); await arrived;
   try {
     const loading = page.locator('.retained-page .page-loading-detail');
-    await expect(loading).toHaveAttribute('aria-busy', 'true');
+    await expect(loading.locator('.page-loading-content')).toHaveAttribute('aria-busy', 'true');
     await expect(loading.locator('input,button,a,select,textarea')).toHaveCount(0);
     await expect(page.locator('#participants')).toHaveCount(0);
   } finally { release(); }

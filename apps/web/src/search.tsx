@@ -8,7 +8,7 @@ import { ActionLink } from './action-link';
 import { SearchQuery } from '@qgroup/contracts';
 import { Badge, Button, SearchInput } from './kimi-ui';
 import { CalendarDays, ChevronLeft, ChevronRight, Music2, UserRound } from 'lucide-react';
-import { Failure, Notice, PageIntro, useSession } from './shared';
+import { Failure, ErrorNotice, LoadingNotice, PageIntro, useSession } from './shared';
 import { scopedHttp } from './http';
 import { searchParameters } from './search-return';
 import { activityDisplayDate } from './activity-summary';
@@ -50,9 +50,9 @@ function SearchContent() {
       }} autoFocus/>
       <Button type="submit" disabled={!draft.trim()}>搜尋</Button>
     </form>
-    {session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : params.size > 0 && !query ? <Notice>搜尋條件無效，請重新輸入並搜尋。</Notice> : query && <>
+    {session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : params.size > 0 && !query ? <ErrorNotice>搜尋條件無效，請重新輸入並搜尋。</ErrorNotice> : query && <>
       <nav className="search-filters" aria-label="搜尋分類">{Object.entries(labels).map(([group, label]) => <ActionLink variant="ghost" key={group} state={location.state} to={searchPath(query.q, group as keyof typeof labels)} aria-current={query.group === group ? 'page' : undefined}>{label}</ActionLink>)}</nav>
-      {result.isPending || !result.isFetchedAfterMount ? <Notice>正在搜尋…</Notice> : result.error ? <Failure error={result.error} retry={() => void result.refetch()} /> : <>
+      {result.isPending || !result.isFetchedAfterMount ? <LoadingNotice>正在搜尋…</LoadingNotice> : result.error ? <Failure error={result.error} retry={() => void result.refetch()} /> : <>
         <div className="search-groups">
           {(query.group === 'all' || query.group === 'activities') && <section aria-label="活動搜尋結果">
             <header className="search-group-header"><Heading level={2}>活動 <span className="search-result-count">{result.data.activities.total}</span></Heading>

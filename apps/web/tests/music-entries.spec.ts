@@ -106,7 +106,7 @@ test('uses public classifications, alias/name normalization, independent type fi
   await expect(page.locator('.term-row')).toHaveCount(1);
   await chooseOption(page,'細分類別','乐队');
   await chooseOption(page,'詞庫類型','main');
-  await expect(page.getByRole('region',{name:'音樂詞庫',exact:true}).getByRole('status')).toContainText('沒有符合目前搜尋與篩選的詞條。');
+  await expect(page.getByRole('region',{name:'音樂詞庫',exact:true}).locator('.notice-empty .notice-message')).toContainText('沒有符合目前搜尋與篩選的詞條。');
   await chooseOption(page,'詞庫類型','sub');
   await page.getByRole('link', { name: 'Ｓtraße', exact: true }).click();
   await expect(page.getByRole('region', { name: '詞條資料', exact: true })).toContainText('建立者');

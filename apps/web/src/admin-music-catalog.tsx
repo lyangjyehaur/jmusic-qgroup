@@ -11,7 +11,7 @@ import { musicText, emptyMusicNames } from '@qgroup/domain';
 import { sameDraftValue } from './draft-equality';
 import { AdminGate,adminHttp,adminReadHttp,type Access } from './admin';
 import { ApiError } from './api';
-import { Failure,Notice,PageIntro } from './shared';
+import { Failure,EmptyNotice, LoadingNotice,PageIntro } from './shared';
 import { Field } from './settlement-controls';
 import { MusicSearch,useMusicSearch } from './music-search';
 import { categoryLabel, isDomainCategory, musicEntryTypeLabel } from './music-category';
@@ -103,10 +103,10 @@ function CatalogManager({viewer,access}:{viewer:Viewer;access:Access}){
       <Button variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新版，保留輸入</Button>
       <Button variant="secondary" disabled={locked} onClick={()=>{record.change(blank());setConfirmed(false);setMessage('');}}>放棄原稿</Button></div>
     </Surface>}
-    {catalog.isPending||!catalog.isFetchedAfterMount?<Notice>正在讀取管理詞庫…</Notice>:catalog.error?<Failure error={catalog.error} retry={()=>void catalog.refetch()}/>:<>
+    {catalog.isPending||!catalog.isFetchedAfterMount?<LoadingNotice>正在讀取管理詞庫…</LoadingNotice>:catalog.error?<Failure error={catalog.error} retry={()=>void catalog.refetch()}/>:<>
       <Button disabled={locked||dirty} onClick={()=>begin('create')}>建立詞條</Button><MusicSearch filters={searchFilters} label="搜尋管理詞條"/>
       <section aria-label="管理詞庫清單"><Heading level={2}>詞條 · {filters.filtered.length}</Heading>
-        {!visible.length?<Notice>{page>1?'這一頁沒有詞條，請返回上一頁。':'沒有符合的詞條。'}</Notice>:<ul className="account-list">{visible.map(entry=><li key={entry.id}><div><Heading level={3}>{entry.name}</Heading><Text>{musicEntryTypeLabel(entry)} · {entry.count} 人選用 · {entry.creationCount} 份建立紀錄</Text>{!!entry.aliases.length&&<Text>別名：{entry.aliases.join('、')}</Text>}<Text size="sm">{entry.id}{entry.creatorName?' · 建立者：'+entry.creatorName:''}</Text></div><div className="page-actions">{(['update','delete','merge'] as const).map(command=>{const action=command==='update'?uiText('編輯'):command==='delete'?uiText('刪除'):uiText('合併');return <Button key={command} aria-label={action+' '+entry.name} variant="secondary" disabled={locked||dirty} onClick={()=>begin(command,entry)}>{action}</Button>;})}</div></li>)}</ul>}
+        {!visible.length?<EmptyNotice>{page>1?'這一頁沒有詞條，請返回上一頁。':'沒有符合的詞條。'}</EmptyNotice>:<ul className="account-list">{visible.map(entry=><li key={entry.id}><div><Heading level={3}>{entry.name}</Heading><Text>{musicEntryTypeLabel(entry)} · {entry.count} 人選用 · {entry.creationCount} 份建立紀錄</Text>{!!entry.aliases.length&&<Text>別名：{entry.aliases.join('、')}</Text>}<Text size="sm">{entry.id}{entry.creatorName?' · 建立者：'+entry.creatorName:''}</Text></div><div className="page-actions">{(['update','delete','merge'] as const).map(command=>{const action=command==='update'?uiText('編輯'):command==='delete'?uiText('刪除'):uiText('合併');return <Button key={command} aria-label={action+' '+entry.name} variant="secondary" disabled={locked||dirty} onClick={()=>begin(command,entry)}>{action}</Button>;})}</div></li>)}</ul>}
         {(filters.filtered.length>20||page>1)&&<nav className="page-actions" aria-label="管理詞庫分頁"><Button variant="secondary" disabled={page<=1} onClick={()=>filters.update('page',String(page-1))}>上一頁</Button><Text>第 {page} 頁 · 共 {Math.max(1,Math.ceil(filters.filtered.length/20))} 頁</Text><Button variant="secondary" disabled={page*20>=filters.filtered.length} onClick={()=>filters.update('page',String(page+1))}>下一頁</Button></nav>}
       </section>
     </>}

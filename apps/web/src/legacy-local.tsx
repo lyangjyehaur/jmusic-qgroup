@@ -20,7 +20,7 @@ import { Button, Field, Checkbox, Disclosure } from './kimi-ui';
 import { LegacyRequestReceipt } from '@qgroup/contracts';
 import { authHttp } from './auth';
 import { MemberAccess,type Member } from './member-access';
-import { Failure,Notice,PageIntro,sessionQuery,useSession } from './shared';
+import { Failure,InfoNotice, LoadingNotice, WarningNotice,PageIntro,sessionQuery,useSession } from './shared';
 import { describeLegacy,hasLegacyCredentials as hasCredentials,legacyBlocks,legacyCreateIntent } from './legacy-local-record';
 import { decodeLegacyDraft,legacyImportMaxBytes } from './legacy-local-import';
 import { CreateIntentLookup } from './create-intents';
@@ -39,18 +39,18 @@ export function LegacyLocalLink(){return <Link to={endpoint}>舊看板本機紀�
 /** A legacy snapshot must be reconciled before its related new editor can create a second action. */
 export function LegacyLocalGuard({children}:{children:ReactNode}){
   const session=useSession(),route=useLocation();
-  if(session.isPending)return <Notice>正在確認帳號…</Notice>;
+  if(session.isPending)return <LoadingNotice>正在確認帳號…</LoadingNotice>;
   if(session.error)return <Failure error={session.error} retry={()=>void session.refetch()}/>;
   if(!session.data.authenticated)return children;
   return <Guard key={session.data.scope+':'+route.pathname} viewer={session.data} path={route.pathname}>{children}</Guard>;
 }
 function Guard({viewer,path,children}:{viewer:Member;path:string;children:ReactNode}){
   const query=useOriginals(viewer);
-  if(query.isPending)return <Notice>正在核對舊本機紀錄…</Notice>;
+  if(query.isPending)return <LoadingNotice>正在核對舊本機紀錄…</LoadingNotice>;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
   const mapped=new Set(query.data.mappings.map(m=>m.id));
-  if(query.data.draftCleanupPending||query.data.rows.some(row=>!mapped.has(row.id)&&legacyBlocks(describeLegacy(row.source,viewer.scope),path)))return <Notice>{query.data.draftCleanupPending?'舊版草稿清除未完成，請重試。':'此操作仍有舊看板原稿或原請求。請先核對原結果；目前不會轉成另一筆新版操作。'}<LegacyLocalLink/>{(query.data.draftCleanupPending||query.data.rows.some(row=>isLegacyDraftSnapshot(row,viewer.scope)))&&<LegacyDraftCleanup viewer={viewer}/>}</Notice>;
-  if(query.isFetching)return <Notice>正在核對舊本機紀錄…</Notice>;
+  if(query.data.draftCleanupPending||query.data.rows.some(row=>!mapped.has(row.id)&&legacyBlocks(describeLegacy(row.source,viewer.scope),path)))return <WarningNotice announce>{query.data.draftCleanupPending?'舊版草稿清除未完成，請重試。':'此操作仍有舊看板原稿或原請求。請先核對原結果；目前不會轉成另一筆新版操作。'}<LegacyLocalLink/>{(query.data.draftCleanupPending||query.data.rows.some(row=>isLegacyDraftSnapshot(row,viewer.scope)))&&<LegacyDraftCleanup viewer={viewer}/>}</WarningNotice>;
+  if(query.isFetching)return <LoadingNotice>正在核對舊本機紀錄…</LoadingNotice>;
   return children;
 }
 export function LegacyLocalPage(){return <><PageIntro title="舊看板本機紀錄"/><MemberAccess>{viewer=><Inventory key={viewer.scope} viewer={viewer}/>}</MemberAccess></>;}
@@ -71,9 +71,9 @@ function LegacyDraftCleanup({viewer}:{viewer:Member}){
 }
 function Inventory({viewer}:{viewer:Member}){
   const query=useOriginals(viewer);
-  return <Surface className="detail"><Notice>原草稿與請求按身份保全，原儲存仍保留。先核對原結果，再帶入新版表單或使用原編號重試；未支援的格式保留原紀錄。</Notice>
-    {query.isPending?<Notice>正在讀取舊紀錄…</Notice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>
-      {query.data.disabled&&<Notice>已登出清除這台裝置的舊紀錄，舊分頁不能自動寫回。</Notice>}
+  return <Surface className="detail"><WarningNotice>原草稿與請求按身份保全，原儲存仍保留。先核對原結果，再帶入新版表單或使用原編號重試；未支援的格式保留原紀錄。</WarningNotice>
+    {query.isPending?<LoadingNotice>正在讀取舊紀錄…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>
+      {query.data.disabled&&<InfoNotice announce>已登出清除這台裝置的舊紀錄，舊分頁不能自動寫回。</InfoNotice>}
       {!query.data.rows.length?<Text>{query.data.draftCleanupPending?'舊版草稿清除未完成，請重試。':'此帳號在這個瀏覽器沒有舊看板紀錄。'}</Text>:<ul className="inbox-list">{query.data.rows.map(row=><li key={row.id}><Snapshot viewer={viewer} inventory={query.data} row={row}/></li>)}</ul>}
       {(query.data.draftCleanupPending||query.data.rows.some(row=>isLegacyDraftSnapshot(row,viewer.scope)))&&<LegacyDraftCleanup viewer={viewer}/>}
       <ImportDraft viewer={viewer} inventory={query.data}/>
@@ -160,7 +160,7 @@ function Snapshot({viewer,inventory,row}:{viewer:Member;inventory:LegacyInventor
     catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法下載原稿。"), 'error');}finally{if(active.current)setBusy(false);}
   }
   return <><Heading level={3}>{description.label}</Heading><Text>原保存時間：{typeof (row.source as {at?:unknown}).at==='number'?new Date((row.source as {at:number}).at).toLocaleString(displayLocale()):'未記錄'}</Text>
-    {description.kind==='unknown'?<Notice>原紀錄已保全，但格式尚未完成映射，不能轉換或重送。</Notice>:description.kind==='request'?<><Text>原編號：{description.request!.requestKey}</Text><Text>方法：{description.request!.method}</Text>{!legacyAuthorizationDestination(description.request!)&&<Button variant="secondary" disabled={busy} onClick={()=>void check()}>核對原請求結果</Button>}</>:hasCredentials(row.source)?<Notice>原稿含授權資料，保留在本機；不能展示或匯出。</Notice>:<><DraftContents data={description.data!}/><Button variant="secondary" disabled={busy} onClick={()=>void download()}>下載此舊草稿</Button></>}
+    {description.kind==='unknown'?<WarningNotice>原紀錄已保全，但格式尚未完成映射，不能轉換或重送。</WarningNotice>:description.kind==='request'?<><Text>原編號：{description.request!.requestKey}</Text><Text>方法：{description.request!.method}</Text>{!legacyAuthorizationDestination(description.request!)&&<Button variant="secondary" disabled={busy} onClick={()=>void check()}>核對原請求結果</Button>}</>:hasCredentials(row.source)?<WarningNotice>原稿含授權資料，保留在本機；不能展示或匯出。</WarningNotice>:<><DraftContents data={description.data!}/><Button variant="secondary" disabled={busy} onClick={()=>void download()}>下載此舊草稿</Button></>}
     {receipt?.target&&<Link to={(receipt.target.kind==='activity'?'/activities/':'/time-polls/')+encodeURIComponent(receipt.target.id)}>查看原{receipt.target.kind==='activity'?'活動':'時間投票'}</Link>}
     {description.request?.method==='POST'&&description.request.path==='/api/time-polls'&&<LegacyPollCreationRecovery viewer={viewer} inventory={inventory} row={row} request={description.request} validate={original} refresh={()=>client.invalidateQueries({queryKey:['private',viewer.scope,'legacy-local']})}/> }
     {description.request?.method==='POST'&&description.request.path==='/api/events'&&<LegacyActivityCreationRecovery viewer={viewer} inventory={inventory} row={row} request={description.request} validate={original} refresh={()=>client.invalidateQueries({queryKey:['private',viewer.scope,'legacy-local']})}/> }

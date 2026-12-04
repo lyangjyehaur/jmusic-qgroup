@@ -110,16 +110,10 @@
 /* Status banners should read like the other restrained panels: a light preset
    tint instead of the saturated --app-soft fill, and a rule that follows the
    active preset. Error / payment / unread states keep their semantic tones. */
-:root[data-theme] .kimi .notice,
 :root[data-theme] .kimi .inline-alert:not(.error),
 :root[data-theme] .kimi .match-note {
   background: var(--app-panel-tint);
   border-left-color: var(--app-accent);
-}
-/* Floating toasts keep an opaque surface and an even outline on every side. */
-:root[data-theme] :is(.feedback-layer, .app-status-notices) > .notice {
-  background: var(--app-surface);
-  border-left-color: var(--app-contour);
 }
 @media (max-width: 768px) {
   .kimi .yj-tabs-list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }

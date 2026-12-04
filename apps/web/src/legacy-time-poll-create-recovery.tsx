@@ -8,7 +8,7 @@ import { Button, Checkbox } from './kimi-ui';
 import { LegacyPollCreationInspection,LegacyPollCreationResult,type LegacyRequestCheck } from '@qgroup/contracts';
 import type { z } from 'zod';
 import { authHttp } from './auth';
-import { Notice } from './shared';
+import { InfoNotice, WarningNotice } from './shared';
 import type { Member } from './member-access';
 import { deviceDraftEpoch } from './draft-store';
 import { describeLegacy } from './legacy-local-record';
@@ -36,11 +36,11 @@ export function LegacyPollCreationRecovery({viewer,inventory,row,request,validat
    await guard();if(active.current){setMessage(outcome.state==='committed'?uiText("原請求已完成，恢復紀錄已保存。"):uiText("同一草稿的既有投票已核對，原請求未重送。"), 'success');await refresh();}
   }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("原請求結果或本機紀錄尚未確認；請重新核對原結果，原編號保留。"), 'error');}finally{if(active.current)setBusy(false);}
  }
- if(mapped?.kind==='request-existing')return <Notice>同一草稿的既有投票已核對；此紀錄不證明原請求已提交。<Link to={mapped.path}>查看時間投票</Link></Notice>;
- if(mapped?.kind==='request')return <Notice>原請求已完成，恢復紀錄已保存。<Link to={mapped.path}>查看時間投票</Link></Notice>;
- if(mapped)return <Notice>此原請求已有其他核對目的，請先查看原紀錄。</Notice>;
- return <div className="legacy-conversion"><Button variant="secondary" disabled={busy} onClick={()=>void check()}>檢查原建立投票請求的恢復</Button>{plan&&<Notice>{plan.state==='committed'?<Text>原建立請求已提交，只保存核對結果。</Text>:plan.state==='existing'?<Text>同一草稿已有投票；此紀錄不證明原請求已提交。核對後可保存既有投票位置。</Text>:<PollReview plan={plan} requestKey={request.requestKey}/>}
- <Checkbox className="consent" disabled={busy} checked={confirm} onChange={e=>setConfirm(e.target.checked)} label={<>{plan.state==='retryable'?'已核對公開安排與群通知，使用原編號建立時間投票':'保存已核對的建立結果'}</>} /><Button disabled={busy||!confirm} onClick={()=>void finish()}>{plan.state==='retryable'?'重試原建立投票請求':'保存已核對結果'}</Button></Notice>}</div>;
+ if(mapped?.kind==='request-existing')return <WarningNotice>同一草稿的既有投票已核對；此紀錄不證明原請求已提交。<Link to={mapped.path}>查看時間投票</Link></WarningNotice>;
+ if(mapped?.kind==='request')return <InfoNotice>原請求已完成，恢復紀錄已保存。<Link to={mapped.path}>查看時間投票</Link></InfoNotice>;
+ if(mapped)return <WarningNotice>此原請求已有其他核對目的，請先查看原紀錄。</WarningNotice>;
+ return <div className="legacy-conversion"><Button variant="secondary" disabled={busy} onClick={()=>void check()}>檢查原建立投票請求的恢復</Button>{plan&&<WarningNotice>{plan.state==='committed'?<Text>原建立請求已提交，只保存核對結果。</Text>:plan.state==='existing'?<Text>同一草稿已有投票；此紀錄不證明原請求已提交。核對後可保存既有投票位置。</Text>:<PollReview plan={plan} requestKey={request.requestKey}/>}
+ <Checkbox className="consent" disabled={busy} checked={confirm} onChange={e=>setConfirm(e.target.checked)} label={<>{plan.state==='retryable'?'已核對公開安排與群通知，使用原編號建立時間投票':'保存已核對的建立結果'}</>} /><Button disabled={busy||!confirm} onClick={()=>void finish()}>{plan.state==='retryable'?'重試原建立投票請求':'保存已核對結果'}</Button></WarningNotice>}</div>;
 }
 const localTime=(value:string,zone:string)=>new Intl.DateTimeFormat(displayLocale(),{timeZone:zone,dateStyle:'medium',timeStyle:'short',hourCycle:'h23'}).format(new Date(value));
 function PollReview({plan,requestKey}:{plan:Extract<z.infer<typeof LegacyPollCreationInspection>,{state:'retryable'}>;requestKey:string}) {
@@ -49,7 +49,7 @@ function PollReview({plan,requestKey}:{plan:Extract<z.infer<typeof LegacyPollCre
  <dl><dt>類型</dt><dd>{activityCategoryLabel(c.category)}</dd><dt>地點</dt><dd>{c.location}</dd><dt>時區</dt><dd>{c.timezone}</dd><dt>投票截止</dt><dd>{localTime(plan.deadline,c.timezone)}</dd><dt>人數</dt><dd>上限 {c.capacity||'不限'} · 最低 {c.minimum_participants}</dd><dt>費用</dt><dd>{c.fee_policy||'未填'}</dd></dl>
  {plan.starts.map((start,i)=><Text key={i}>候選 {i+1}：{c.time_mode==='date'&&'date' in c.options[i]! ? c.options[i]!.date:localTime(start,c.timezone)}</Text>)}
  {c.time_mode==='exact'&&<Text>每場持續 {c.duration_hours} 小時</Text>}{c.description&&<Text className="preserve-lines">{c.description}</Text>}
- <Notice>投票公開可見，請勿填寫私人資訊。只建立時間投票，不建立活動或報名；定案後須另外報名。</Notice>
+ <WarningNotice>投票公開可見，請勿填寫私人資訊。只建立時間投票，不建立活動或報名；定案後須另外報名。</WarningNotice>
  <Text>群同步：{c.bot_enabled?'開啟，依管理員群政策':'關閉'}</Text>
  {plan.group_target!==null?<><Text>目標群：{plan.group_target||'由 bot 設定決定'}；通知仍需由 bot 投遞。</Text>{plan.group_preview?<><Text>本次群通知內容預覽；連結於建立後產生</Text><pre className="preserve-lines">{plan.group_preview}</pre></>:<Text>通知內容無法預覽，建立時可能無法加入待送工作；可於建立後核對通知紀錄。</Text>}</>:<Text>目前群政策未安排投票通知。</Text>}
  </div>;
