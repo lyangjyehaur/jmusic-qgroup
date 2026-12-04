@@ -1,28 +1,9 @@
-/* Kimi's neutral paper, compact typography and Yahha component proportions. */
+/* Retained business layout consumes the palette in kimi/theme.css. */
 :root {
-  --app-bg: #f5f4ef; --app-surface: #fdfcf9; --app-field: #fff;
-  --app-ink: #252923; --app-muted: #72776d; --app-line: #dedfd7;
-  --app-button: #ffc3d9; --app-button-hover: #ffb3cf; --app-soft: #fff0f6;
-  --app-accent: #8c4766; --app-accent-hover: #71384f; --app-contour: #b57d95; --app-focus: #9f4d71;
-  --app-sidebar: #eeede7; --app-nav-ink: #fff8fb;
-  --app-shadow: rgb(36 43 34 / 8%); --app-scrim: rgb(245 244 239 / 92%);
   --sidebar-width: 208px; --topbar-height: 64px; --mobile-dock-height: 0px;
   font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
   text-rendering: optimizeLegibility;
 }
-:root[data-preset=gunju] { --app-button: #cfe1cd; --app-button-hover: #bbd3b8; --app-soft: #eef4ec; --app-accent: #355441; --app-accent-hover: #263f30; --app-contour: #82947c; --app-focus: #355441; --app-nav-ink: #f8f9f5; }
-:root[data-preset=blue] { --app-button: #d7eaf5; --app-button-hover: #c3dfee; --app-soft: #edf4f8; --app-accent: #41657d; --app-accent-hover: #2e4b60; --app-contour: #96aebb; --app-focus: #386d93; }
-:root[data-preset=yellow] { --app-button: #f8e5a7; --app-button-hover: #f3da89; --app-soft: #faf4e3; --app-accent: #806329; --app-accent-hover: #614b1e; --app-contour: #b8a06a; --app-focus: #896329; }
-:root[data-theme=dark] {
-  --app-bg: #232326; --app-surface: #2c2c2e; --app-field: #242427;
-  --app-ink: #eeeae7; --app-muted: #bcb7b2; --app-line: #4d4949; --app-sidebar: #29282b;
-  --app-button: #614452; --app-button-hover: #765466; --app-soft: #392c33;
-  --app-accent: #efb4d0; --app-accent-hover: #ffd8e9; --app-contour: #8f6f7e; --app-focus: #efb4d0; --app-nav-ink: #2b1722;
-  --app-shadow: rgb(0 0 0 / 24%); --app-scrim: rgb(35 35 38 / 91%);
-}
-:root[data-theme=dark][data-preset=gunju] { --app-button: #415944; --app-button-hover: #506c54; --app-soft: #2e3b30; --app-accent: #b4d5b0; --app-accent-hover: #d5ebd1; --app-contour: #748c71; --app-focus: #b4d5b0; --app-nav-ink: #18301f; }
-:root[data-theme=dark][data-preset=blue] { --app-button: #3d5568; --app-button-hover: #4d6a7e; --app-soft: #2b3641; --app-accent: #b1d5ef; --app-accent-hover: #d1e9fa; --app-contour: #7492a7; --app-focus: #b1d5ef; --app-nav-ink: #17334b; }
-:root[data-theme=dark][data-preset=yellow] { --app-button: #605537; --app-button-hover: #766842; --app-soft: #3b3528; --app-accent: #ead391; --app-accent-hover: #f6e7b9; --app-contour: #9d8b5d; --app-focus: #ead391; --app-nav-ink: #372b10; }
 [data-yahha-theme] {
   --yahha-control-height: 40px; --yahha-control-height-sm: 32px;
   --yahha-font-size-body: 15px; --yahha-font-size-body-lg: 16px;
@@ -35,10 +16,7 @@
   --yahha-radius-panel: 14px 18px 15px 12px; --yahha-radius-dialog: 18px 22px 19px 15px;
   --yahha-radius-note: 10px 14px 12px 8px; --yahha-radius-option: 7px 10px 8px 6px;
   --yahha-radius-badge: 6px 9px 7px 5px; --yahha-radius-avatar: 44% 48% 46% 42%;
-  --yahha-radius-toast: 8px 12px 10px 7px;
-  --yahha-paper-line: var(--app-line) !important; --yahha-neutral-line: var(--app-line);
-  --yahha-neutral-surface: color-mix(in srgb, var(--app-bg) 70%, var(--app-surface));
-  --yahha-disabled-surface: var(--app-bg); --yahha-overlay: rgb(27 31 26 / 42%);
+  --yahha-radius-toast: 8px 12px 10px 7px; --yahha-overlay: rgb(27 31 26 / 42%);
   --yahha-shadow-popup: 0 8px 24px var(--app-shadow); --yahha-shadow-dialog: 0 16px 48px rgb(0 0 0 / 20%);
 }
 html { min-width: 320px; scroll-padding-top: 80px; }

@@ -1,13 +1,7 @@
 /* Runtime mapping from the supplied prototype to retained business components. */
 .kimi, .kimi-shell {
   font-size:14px; line-height:1.6;
-  --bg: var(--app-bg); --paper: var(--app-surface); --paper-strong: var(--app-field);
-  --ink: var(--app-ink); --muted: var(--app-muted); --faint: var(--app-muted);
-  --line: var(--app-line); --line-soft: color-mix(in srgb, var(--app-line) 64%, transparent);
-  --moss: var(--app-accent); --moss-dark: var(--app-accent-hover); --moss-soft: var(--app-soft);
-  --rust: #9a5d43; --rust-soft: #f4eae4; --amber: #86652c; --amber-soft: #f4eedf;
-  --red: var(--app-error); --red-soft: #f6e9e6; --blue: #4d6877; --blue-soft: #e8eef0;
-  --shadow: var(--app-shadow); --sidebar-width: 208px; --topbar-height: 64px;
+  --sidebar-width: 208px; --topbar-height: 64px;
   color: var(--ink); background: transparent;
 }
 .kimi-shell .sidebar { background: var(--app-sidebar); }.kimi-shell .topbar { background: color-mix(in srgb, var(--app-bg) 98%, transparent); }
@@ -81,7 +75,6 @@
 .kimi .inbox-list { list-style: none; padding: 0; }.kimi .inbox-section { margin-bottom: 24px; }
 .kimi [class*=dialogBody] { min-width: 0; }.kimi.yj-dialog { background: var(--paper); }.kimi.yj-dialog .page-actions { flex-wrap: wrap; }
 .kimi-theme { --yahha-paper-line: var(--app-line) !important; --yahha-neutral-line: var(--app-line); --yahha-neutral-surface: var(--app-bg); --yahha-disabled-surface: var(--app-bg); }
-:root[data-theme=dark] .kimi, :root[data-theme=dark] .kimi-shell { --rust: #d6a48c; --rust-soft: #44332d; --amber: #e0c480; --amber-soft: #3b3528; --red-soft: #432b35; --blue: #b1d5ef; --blue-soft: #2b3641; }
 :root[data-theme=dark] :where(.kimi,.kimi-shell) :where(.sort-rules,.selection-limits span,.activity-overview,.common-summary,.tab-count,.sparse-list a,.selection-preview-tags span,.profile-summary blockquote,.quick-add-results,.term-bubble,.notification-item,.inline-alert) { background: var(--app-soft); color: var(--app-ink); }
 @media (max-width: 1100px) { .kimi .detail-layout { grid-template-columns: minmax(0,1fr); }.kimi .detail-aside { grid-template-columns: repeat(2,minmax(0,1fr)); }.kimi .term-row { grid-template-columns: 28px minmax(0,1fr) 90px 60px 64px 20px; } }
 @media (max-width: 768px) {

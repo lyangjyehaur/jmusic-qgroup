@@ -1,30 +1,4 @@
-/* The same semantic palette applies to page content, native controls and Yahha portals. */
-:root {
-  color-scheme: light;
-  --app-bg: #fffaf5; --app-ink: #49313d; --app-muted: #7a5c6d;
-  --app-button: #ffc3d9; --app-button-hover: #ffb3cf; --app-accent: #994365; --app-accent-hover: #7d3653; --app-soft: #fff0f6;
-  --app-line: #c9deec; --app-focus: #b04e78; --app-surface: #fff; --app-field: #fff;
-  --app-error: #a33e4f; --app-success: #506a3b; --app-notice-line: #c58ba1;
-  --app-chart-1: #ad345d; --app-chart-2: #4256c7; --app-chart-3: #187c79; --app-chart-4: #a05c0d; --app-chart-5: #8353b6;
-  --app-shadow: #462e3114; --app-scrim: rgb(255 250 245 / 90%);
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --app-bg: #251f29; --app-ink: #f4e9ef; --app-muted: #cab5c2;
-  --app-button: #644356; --app-button-hover: #775168; --app-accent: #ffc3d9; --app-accent-hover: #ffdfeb; --app-soft: #3c2d3a;
-  --app-line: #806b80; --app-focus: #ffc3d9; --app-surface: #302733; --app-field: #251f29;
-  --app-error: #ffb0bd; --app-success: #a4dac3; --app-notice-line: #80aca5;
-  --app-chart-1: #f59abb; --app-chart-2: #a7b6ff; --app-chart-3: #79cfca; --app-chart-4: #e3b779; --app-chart-5: #c5a3e9;
-  --app-shadow: #0004; --app-scrim: rgb(37 31 41 / 89%);
-}
-:root[data-theme="dark"] [data-yahha-theme] {
-  --yahha-neutral-surface: var(--app-soft); --yahha-neutral-line: var(--app-line);
-  --yahha-disabled-surface: #3c323e; --yahha-paper-line: var(--app-line);
-  --yahha-success-surface: #213d36; --yahha-success-ink: #b3e5cf; --yahha-success-line: #72aa94;
-  --yahha-warning-surface: #443820; --yahha-warning-ink: #f3d8a0; --yahha-warning-line: #ad925b;
-  --yahha-error-surface: #432b35; --yahha-error-field: #432b35;
-  --yahha-info-surface: #263c50; --yahha-info-ink: #c7e4f7; --yahha-info-line: #7ca6c2;
-}
+/* Retained business layout consumes the palette in kimi/theme.css. */
 .app-theme { position: relative; isolation: isolate; min-height: 100dvh; line-height: 1.8; }
 .wallpaper-layer { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--app-bg); }
 .wallpaper-layer::after { content: ''; position: absolute; inset: 0; background: var(--app-scrim); }

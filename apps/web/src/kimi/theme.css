@@ -2,41 +2,67 @@
    Semantic statuses stay independent of the selected accent. Each accent has
    matching paper and surface tones. */
 :root {
+  color-scheme: light;
   --app-bg: #faf4f6; --app-surface: #fffafb; --app-field: #ffffff;
   --app-ink: #30272d; --app-muted: #756770; --app-line: #e4d9df; --app-sidebar: #f3eaf0;
+  --app-button: #ffc3d9; --app-button-hover: #ffb3cf; --app-soft: #fff0f6;
+  --app-accent: #8c4766; --app-accent-hover: #71384f; --app-contour: #b57d95; --app-nav-ink: #fff8fb;
+  --app-error: #a33e4f; --app-success: #506a3b; --app-notice-line: #c58ba1;
+  --app-chart-1: #ad345d; --app-chart-2: #4256c7; --app-chart-3: #187c79; --app-chart-4: #a05c0d; --app-chart-5: #8353b6;
+  --app-rust: #9a5d43; --app-rust-soft: #f4eae4; --app-amber: #86652c; --app-amber-soft: #f4eedf;
+  --app-error-soft: #f6e9e6; --app-blue: #4d6877; --app-blue-soft: #e8eef0;
   --app-shadow: rgb(58 35 48 / 8%);
 }
 :root[data-preset=gunju] {
   --app-bg: #f3f5f0; --app-surface: #fafcf8; --app-field: #ffffff;
   --app-ink: #252e27; --app-muted: #606d61; --app-line: #dce3d7; --app-sidebar: #eaf0e5;
+  --app-button: #cfe1cd; --app-button-hover: #bbd3b8; --app-soft: #eef4ec;
+  --app-accent: #355441; --app-accent-hover: #263f30; --app-contour: #82947c; --app-nav-ink: #f8f9f5;
   --app-shadow: rgb(36 53 37 / 8%);
 }
 :root[data-preset=blue] {
   --app-bg: #f2f6fa; --app-surface: #fafcff; --app-field: #ffffff;
   --app-ink: #28313a; --app-muted: #5f6d7d; --app-line: #d9e2eb; --app-sidebar: #e8eff6;
+  --app-button: #d7eaf5; --app-button-hover: #c3dfee; --app-soft: #edf4f8;
+  --app-accent: #41657d; --app-accent-hover: #2e4b60; --app-contour: #96aebb;
   --app-shadow: rgb(33 52 73 / 8%);
 }
 :root[data-preset=yellow] {
   --app-bg: #faf7ef; --app-surface: #fffdf7; --app-field: #ffffff;
   --app-ink: #342f25; --app-muted: #726a5a; --app-line: #e7e0d0; --app-sidebar: #f3eddf;
+  --app-button: #f8e5a7; --app-button-hover: #f3da89; --app-soft: #faf4e3;
+  --app-accent: #806329; --app-accent-hover: #614b1e; --app-contour: #b8a06a;
   --app-shadow: rgb(65 53 26 / 8%);
 }
 :root[data-theme=dark] {
+  color-scheme: dark;
   --app-bg: #272126; --app-surface: #312930; --app-field: #292329;
   --app-ink: #f2eaf0; --app-muted: #c2b3be; --app-line: #51444d; --app-sidebar: #2b2329;
+  --app-button: #614452; --app-button-hover: #765466; --app-soft: #392c33;
+  --app-accent: #efb4d0; --app-accent-hover: #ffd8e9; --app-contour: #8f6f7e; --app-nav-ink: #2b1722;
+  --app-error: #ffb0bd; --app-success: #a4dac3; --app-notice-line: #80aca5;
+  --app-chart-1: #f59abb; --app-chart-2: #a7b6ff; --app-chart-3: #79cfca; --app-chart-4: #e3b779; --app-chart-5: #c5a3e9;
+  --app-rust: #d6a48c; --app-rust-soft: #44332d; --app-amber: #e0c480; --app-amber-soft: #3b3528;
+  --app-error-soft: #432b35; --app-blue: #b1d5ef; --app-blue-soft: #2b3641;
   --app-shadow: rgb(0 0 0 / 24%);
 }
 :root[data-theme=dark][data-preset=gunju] {
   --app-bg: #212723; --app-surface: #2a322b; --app-field: #232a25;
   --app-ink: #e9f1e8; --app-muted: #b6c2b5; --app-line: #445146; --app-sidebar: #252d27;
+  --app-button: #415944; --app-button-hover: #506c54; --app-soft: #2e3b30;
+  --app-accent: #b4d5b0; --app-accent-hover: #d5ebd1; --app-contour: #748c71; --app-nav-ink: #18301f;
 }
 :root[data-theme=dark][data-preset=blue] {
   --app-bg: #20262c; --app-surface: #29323b; --app-field: #232a32;
   --app-ink: #e8eff6; --app-muted: #b3c0cf; --app-line: #435262; --app-sidebar: #242c35;
+  --app-button: #3d5568; --app-button-hover: #4d6a7e; --app-soft: #2b3641;
+  --app-accent: #b1d5ef; --app-accent-hover: #d1e9fa; --app-contour: #7492a7; --app-nav-ink: #17334b;
 }
 :root[data-theme=dark][data-preset=yellow] {
   --app-bg: #29251f; --app-surface: #332f26; --app-field: #2c281f;
   --app-ink: #f3eee1; --app-muted: #c6beaa; --app-line: #554d3e; --app-sidebar: #2e291f;
+  --app-button: #605537; --app-button-hover: #766842; --app-soft: #3b3528;
+  --app-accent: #ead391; --app-accent-hover: #f6e7b9; --app-contour: #9d8b5d; --app-nav-ink: #372b10;
 }
 :root { --app-scrim: color-mix(in srgb, var(--app-bg) 92%, transparent); }
 :root [data-yahha-theme] {
@@ -60,6 +86,7 @@
    (every preset resolves a different value) without a saturated fill or a
    coloured outline on every control. */
 :root {
+  --app-line-soft: color-mix(in srgb, var(--app-line) 64%, transparent);
   --app-panel-tint: color-mix(in srgb, var(--app-soft) 38%, var(--app-surface));
   --app-control-line: color-mix(in srgb, var(--app-line) 50%, var(--app-ink));
   --app-focus-ring: var(--app-accent);
@@ -68,6 +95,17 @@
   --app-focus-offset: 3px;
   --app-font-meta: 14px;
   --app-font-compact: 12px;
+}
+/* Prototype names are compatibility aliases. Runtime colors are owned above;
+   adapter.css and the retained layouts only consume these values. */
+.kimi, .kimi-shell {
+  --bg: var(--app-bg); --paper: var(--app-surface); --paper-strong: var(--app-field);
+  --ink: var(--app-ink); --muted: var(--app-muted); --faint: var(--app-muted);
+  --line: var(--app-line); --line-soft: var(--app-line-soft);
+  --moss: var(--app-accent); --moss-dark: var(--app-accent-hover); --moss-soft: var(--app-soft);
+  --rust: var(--app-rust); --rust-soft: var(--app-rust-soft); --amber: var(--app-amber); --amber-soft: var(--app-amber-soft);
+  --red: var(--app-error); --red-soft: var(--app-error-soft); --blue: var(--app-blue); --blue-soft: var(--app-blue-soft);
+  --shadow: var(--app-shadow);
 }
 :root[data-theme] .kimi :is(.activity-overview, .overview-stats, .next-step-panel, .music-search-area, .activity-participation) { background: var(--app-panel-tint); }
 :root[data-theme] .kimi :is(.music-search-area, .music-search-area .search-input) { border-color: var(--app-control-line); }

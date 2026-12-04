@@ -43,6 +43,12 @@
 
 `page-header.css` 統一標題與排列：頁面 h1 為 28px、768px 以下為 24px；內嵌 h2 為 20px，行高 1.45。一般間距 16px／手機 12px，標題區後距 24px／手機 20px；compact 密度間距 12px、後距 16px。返回操作至少高 44px，手機保留其可見標籤。活動、歌單與投票舊有標題尺寸，以及同好、音樂與資訊頁的重複標題間距覆寫已移除；其餘全站 token 與原生控制項遷移仍須分步處理。
 
+## 統一前端的色彩 token（2026-12-04）
+
+第九步將執行中的 app 配色集中於 `apps/web/src/kimi/theme.css`。retained 的 `style.css`、`kimi.css`、`kimi/adapter.css` 只取用 app token；prototype 名稱改由 theme 映射，八組 light／dark 配色保持原值。名稱、用途、值、定義層、相容映射、允許覆寫及使用頁面詳見 [runtime token 清單](design-tokens.md)。
+
+原型稿 fallback、Yahha 的元件尺寸／圓角與既有陰影設定保留；頁面標題幾何仍由 `page-header.css` 管理，系統強制色彩的焦點色仍使用 `Highlight`。本步完成 app runtime 配色單一來源，原生控制項與 V-06 的完整幾何標尺尚未完成。
+
 ## 沒有硬套的元件
 
 已檢閱其餘公開元件：Form / FormError 是完整的資料綁定及驗證契約，現有控制器已有伺服器驗證、草稿和原生表單模型，因此表單保持原生 form，錯誤用 Alert。Pagination、DropdownMenu、Popover、Tooltip、Skeleton、Progress 只在真的有分頁、選單、補充內容、預先已知骨架或進度時才需要，本次不為了元件覆蓋率新增互動。
