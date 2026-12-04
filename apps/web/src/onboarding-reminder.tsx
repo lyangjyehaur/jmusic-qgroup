@@ -15,7 +15,7 @@ import { onboardingPath } from './onboarding-path';
 import './onboarding.css';
 const failureText = (error: unknown) => error instanceof Error ? errorText(error) : uiText('操作失敗，請重試。');
 type State = z.infer<typeof Onboarding>;
-export const onboardingQuery = (viewer: Member) => ({ queryKey: ['private', viewer.scope, 'onboarding', viewer.musicEpoch], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/onboarding', {}), refetchOnWindowFocus: 'always' as const });
+export const onboardingQuery = (viewer: Member | undefined) => ({ queryKey: ['private', viewer?.scope, 'onboarding', viewer?.musicEpoch], queryFn: () => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/onboarding', {}), enabled: !!viewer, refetchOnWindowFocus: 'always' as const });
 export function OnboardingReminder({ viewer, returnTo }: { viewer: Member; returnTo: string }) {
   const query = useQuery(onboardingQuery(viewer));
   // Saved terms satisfy the reminder even when the wizard still has optional steps.

@@ -1,6 +1,6 @@
 import { activityCategoryLabel } from './activity-categories';
 // Adapted from kimi/src/pages/ActivitiesPage.tsx; data and routes are server-backed.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, CalendarPlus, Clock3, MapPin } from 'lucide-react';
@@ -15,6 +15,7 @@ import { ActivityNumbers } from './activity-numbers';
 import { OverviewStats } from './overview-stats';
 import { uiText, displayLocale } from './language';
 import { useListPageNavigation } from './list-page-navigation';
+import { PageLoading } from './page-loading';
 const statuses = [['all',uiText('全部狀態')],['draft',uiText('草稿')],['open',uiText('報名中')],['full',uiText('已額滿')],['paused',uiText('未開放報名')],['ongoing',uiText('進行中')],['ended',uiText('已結束')],['unformed',uiText('未成團')],['cancelled',uiText('已取消')],['archived',uiText('已歸檔')]] as const;
 export function listedActivityStatus(event: z.infer<typeof ListedActivity>) {
   return activityListStatus(event);
@@ -49,10 +50,16 @@ export function KimiActivitiesPage({ mine = false }: { mine?: boolean }) {
   const change=(patch:Record<string,string>)=>{const next=new URLSearchParams(params);next.delete('page');for(const [key,value] of Object.entries(patch))value?next.set(key,value):next.delete(key);setParams(next);};
   const listRef=useListPageNavigation(queryValue?.page??1,list.isSuccess);
   const resetFilters=()=>change({q:'',status:''});
+  const presentation=useRef({scope:viewer?.scope,mine,ready:false,summary:list.data?.summary});
+  if(presentation.current.scope!==viewer?.scope||presentation.current.mine!==mine) presentation.current={scope:viewer?.scope,mine,ready:false,summary:undefined};
+  if(!list.isPending) presentation.current.ready=true;
+  if(list.data?.summary) presentation.current.summary=list.data.summary;
+  if (parsed.success && !session.error && (session.isPending || list.isPending && !presentation.current.ready && (!mine || !!viewer?.authenticated))) return <PageLoading message="正在讀取活動…" layout="list"/>;
+  const summary=list.data?.summary??presentation.current.summary;
   return <div className="kimi page activities-page"><PageHeader title={mine?'我的活動':rooms?'選擇活動分析成分':'活動'} actions={<Button onClick={()=>navigate('/activities/new')}><CalendarPlus size={17}/>新增活動</Button>}/>
-    {list.data?.summary&&<OverviewStats label="活動摘要" items={[
-      {label:uiText('近期活動'),value:list.data.summary.upcoming},
-      {label:uiText('與我有關'),value:list.data.summary.mine===null?<Link to="/me">登入查看</Link>:list.data.summary.mine},
+    {summary&&<OverviewStats label="活動摘要" items={[
+      {label:uiText('近期活動'),value:summary.upcoming},
+      {label:uiText('與我有關'),value:summary.mine===null?<Link to="/me">登入查看</Link>:summary.mine},
       {label:uiText('我的待辦'),value:viewer?.authenticated?todos.data?todos.data.todos.length:todos.error?'—':'…':<Link to="/me">登入查看</Link>},
     ]} action={<Link to="/inbox">查看待辦<ArrowUpRight size={14}/></Link>}/>}
     <div className="list-toolbar"><ActivityBrowseTabs value={mine?'mine':period==='history'?'past':'all'} onChange={value=>{if(value==='stats'){navigate('/activities/participation');return;}if(value==='polls'){navigate('/time-polls');return;}const next=new URLSearchParams(params);next.delete('page');next.delete('status');if(value==='past')next.set('period','history');else next.delete('period');if(value==='mine')next.delete('period');const target=value==='mine'?'/me/activities':'/activities';navigateTab(target,next);}}/>

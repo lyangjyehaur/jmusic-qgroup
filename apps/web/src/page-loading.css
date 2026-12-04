@@ -1,0 +1,21 @@
+.page-loading { min-width:0; }
+.page-loading-status { margin:0 0 16px; color:var(--app-muted); font-size:14px; }
+.page-loading-shapes { display:grid; gap:24px; }
+.page-loading-items { display:grid; gap:12px; }
+.page-loading-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.page-loading :is(.page-loading-heading,.page-loading-items > span) { max-width:100%; }
+/* Keep the footer below the first screen throughout access checks, route
+   downloads and short-page results. No permanent blank reminder slot. */
+.kimi-shell .main > :is(.retained-page,.page-loading,.onboarding-page,.gate-failure) {
+  min-height:calc(100svh - var(--topbar-height,64px));
+}
+.kimi-shell .main > .retained-page { min-width:0; }
+.kimi :is(.activity-tab-content,[role="dialog"]) .page-loading,
+[role="dialog"] .page-loading { min-height:240px; padding:0; }
+@media(max-width:640px) {
+  .page-loading-shapes { gap:20px; }
+  .page-loading-fields { grid-template-columns:minmax(0,1fr); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .page-loading-shapes span { animation:none !important; }
+}
