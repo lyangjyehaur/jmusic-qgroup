@@ -17,7 +17,10 @@ for(const width of [320,749,1440]) test(`appearance choices stay visible and key
  await modes.getByRole('radio',{name:'深色',exact:true}).check();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  await modes.getByRole('radio',{name:'深色',exact:true}).focus();await page.keyboard.press('ArrowLeft');
  await expect(modes.getByRole('radio',{name:'淺色',exact:true})).toBeChecked();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
- await menu.getByRole('group',{name:'快速資訊密度',exact:true}).getByRole('radio',{name:'緊湊',exact:true}).check();
+ const densities=menu.getByRole('group',{name:'快速資訊密度',exact:true});await expect(densities.getByRole('radio')).toHaveCount(3);
+ await densities.getByRole('radio',{name:'標準',exact:true}).check();await expect(page.locator('html')).toHaveAttribute('data-density','default');await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ await page.reload();await expect(page.locator('html')).toHaveAttribute('data-density','default');await trigger.click();
+ await densities.getByRole('radio',{name:'緊湊',exact:true}).check();
  await expect(page.locator('html')).toHaveAttribute('data-density','compact');
  expect(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

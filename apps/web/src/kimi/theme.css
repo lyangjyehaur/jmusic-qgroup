@@ -115,10 +115,10 @@
   background: var(--app-panel-tint);
   border-left-color: var(--app-accent);
 }
-@media (max-width: 768px) {
+@media (--app-mobile) {
   .kimi .yj-tabs-list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .kimi .activity-meta { gap: 3px 10px; }
-  .kimi :is(.activity-capacity, .activity-status) { margin-top: 2px; }
+  .kimi .activity-meta { gap: var(--app-optical-3) var(--app-space-3); }
+  .kimi :is(.activity-capacity, .activity-status) { margin-top: var(--app-optical-2); }
 }
 :root[data-theme=dark] [data-yahha-theme] {
   --yahha-success-surface: #213d36; --yahha-success-ink: #b3e5cf; --yahha-success-line: #72aa94;

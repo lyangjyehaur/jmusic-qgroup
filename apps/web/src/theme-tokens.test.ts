@@ -9,7 +9,7 @@ function styles(folder: string): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? styles(join(folder, entry.name)) : entry.name.endsWith('.css') ? [join(folder, entry.name)] : []);
 }
 const geometry = new Set(['--app-page-title-size', '--app-section-title-size', '--app-page-header-gap', '--app-page-header-after']);
-const sharedGeometry = /^--app-(?:space-[1-8]|radius-(?:control|panel|dialog)|control-height(?:-sm|-lg)?|font-(?:body(?:-lg)?|meta|compact|subsection)|leading-(?:body|heading)|focus-(?:width|offset)|page-(?:title-size|header-gap|header-after)|section-(?:title-size|gap)|row-(?:padding|gap|min-height)|activity-row-padding|panel-padding|form-gap|layer-[a-z-]+)$/;
+const sharedGeometry = /^--app-(?:space-\d+|optical-[1-3]|status-notice-height|link-row-height|feature-row-min-height|radius-(?:control|panel|dialog)|control-height(?:-sm|-lg)?|font-(?:body(?:-lg)?|meta|compact|subsection|data(?:-lg)?|display)|leading-(?:body|heading)|focus-(?:width|offset)|page-(?:title-size|header-gap|header-after)|section-(?:title-size|gap)|row-(?:padding|gap|min-height)|activity-row-padding|panel-(?:padding|inline-padding)|form-gap|layer-[a-z-]+)$/;
 describe('runtime theme ownership', () => {
   it('palette declarations have one owner, with only local heading geometry and forced-color focus exceptions', () => {
     const violations: string[] = [];

@@ -6,7 +6,7 @@
   font-size:var(--app-font-meta); line-height:var(--app-leading-body);
   border-left:3px solid var(--app-blue); background:var(--app-blue-soft);
 }
-:root .notice-icon { flex:none; margin-top:3px; color:var(--app-blue); }
+:root .notice-icon { flex:none; margin-top:var(--app-optical-3); color:var(--app-blue); }
 .notice-content { flex:1; min-width:0; overflow-wrap:anywhere; }
 .notice-message > :first-child { margin-top:0; }
 .notice-message > :last-child { margin-bottom:0; }

@@ -1,13 +1,13 @@
 /* Let titles use the available width before deciding where actions belong. */
 .kimi .page-heading-content { min-width:0; width:100%; }
 .kimi .page-heading h1 { text-wrap:pretty; overflow-wrap:anywhere; }
-.kimi.activity-detail-page .status-strip { flex-wrap:wrap; align-items:center; gap:10px 16px; }
-.kimi.activity-detail-page .status-strip .activity-capacity { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
+.kimi.activity-detail-page .status-strip { flex-wrap:wrap; align-items:center; gap:var(--app-space-3) var(--app-space-4); }
+.kimi.activity-detail-page .status-strip .activity-capacity { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--app-space-1) var(--app-space-3); }
 .kimi.activity-detail-page .status-strip .activity-capacity > span { display:inline-flex; }
-.kimi.activity-detail-page .status-strip .activity-capacity small { font-size:12px; }
+.kimi.activity-detail-page .status-strip .activity-capacity small { font-size:var(--app-font-compact); }
 
-.kimi .activity-list { display:grid; gap:12px; border:0; }
-.kimi .activity-list-header { padding:0 16px 0 80px; grid-template-columns:minmax(0,1fr) 168px 112px; gap:14px; border:0; }
+.kimi .activity-list { display:grid; gap:var(--app-space-3); border:0; }
+.kimi .activity-list-header { padding:0 var(--app-space-4) 0 var(--app-space-20); grid-template-columns:minmax(0,1fr) 168px 112px; gap:var(--app-space-4); border:0; }
 .kimi .activity-row { position:relative; padding:var(--app-activity-row-padding) var(--app-space-4); grid-template-columns:50px minmax(0,1fr) 294px; gap:var(--app-row-gap); border:1px solid var(--line-soft); border-radius:var(--yahha-radius-panel); background:var(--paper); align-items:center; }
 .kimi .activity-card-link::after { content:""; position:absolute; inset:0; border-radius:inherit; }
 .kimi .activity-row:has(.activity-card-link:focus-visible) { outline:var(--app-focus-width) solid var(--app-focus-ring); outline-offset:var(--app-focus-offset); }
@@ -15,25 +15,25 @@
 .kimi .activity-row .my-registration a { position:relative; z-index:var(--app-layer-content); }
 .kimi .activity-row:last-child { border-bottom:1px solid var(--line-soft); }
 .kimi .activity-row:hover { background:var(--app-panel-tint); border-color:var(--line); }
-.kimi .activity-date { width:100%; padding:8px 4px; border:0; border-radius:8px; background:var(--moss-soft); gap:2px; }
-.kimi .activity-title-line { flex-wrap:nowrap; align-items:start; gap:8px; }
+.kimi .activity-date { width:100%; padding:var(--app-space-2) var(--app-space-1); border:0; border-radius:var(--app-radius-control); background:var(--moss-soft); gap:var(--app-optical-2); }
+.kimi .activity-title-line { flex-wrap:nowrap; align-items:start; gap:var(--app-space-2); }
 .kimi .activity-title-line h2 { min-width:0; flex:1; line-height:1.5; overflow-wrap:anywhere; text-wrap:pretty; }
-.kimi .activity-title-line > .badge { flex:0 0 auto; margin-top:1px; }
-.kimi .activity-meta { display:flex; flex-wrap:wrap; gap:4px 14px; }
+.kimi .activity-title-line > .badge { flex:0 0 auto; margin-top:var(--app-optical-1); }
+.kimi .activity-meta { display:flex; flex-wrap:wrap; gap:var(--app-space-1) var(--app-space-4); }
 .kimi .activity-meta > span { min-width:0; overflow-wrap:anywhere; align-items:start; }
 .kimi .activity-meta .activity-card-time { flex-basis:100%; }
-.kimi .activity-card-time-copy { min-width:0; display:flex; flex-wrap:wrap; gap:0 6px; }
+.kimi .activity-card-time-copy { min-width:0; display:flex; flex-wrap:wrap; gap:0 var(--app-space-2); }
 .kimi .activity-card-time-copy > span { white-space:nowrap; }
 .kimi .activity-card-time-copy > .activity-card-time-unknown { white-space:normal; }
-.kimi .activity-card-time-copy > .activity-card-time-schedule { display:inline-flex; flex-wrap:wrap; gap:0 6px; white-space:normal; }
+.kimi .activity-card-time-copy > .activity-card-time-schedule { display:inline-flex; flex-wrap:wrap; gap:0 var(--app-space-2); white-space:normal; }
 .kimi .activity-card-time-schedule > span:last-child { white-space:nowrap; }
 .kimi .activity-card-time-range { display:inline-flex; flex-wrap:wrap; }
 .kimi .activity-card-time-range > span { white-space:nowrap; }
-.kimi .activity-meta svg { margin-top:2px; flex-shrink:0; }
+.kimi .activity-meta svg { margin-top:var(--app-optical-2); flex-shrink:0; }
 .kimi .my-registration { flex-wrap:wrap; }
-.kimi .activity-progress { display:grid; grid-template-columns:minmax(0,1fr) 112px; gap:14px; align-items:center; min-width:0; }
+.kimi .activity-progress { display:grid; grid-template-columns:minmax(0,1fr) 112px; gap:var(--app-space-4); align-items:center; min-width:0; }
 .kimi .activity-progress .activity-status { justify-self:end; }
-.kimi .activity-capacity { display:grid; gap:3px; margin:0; min-width:0; }
+.kimi .activity-capacity { display:grid; gap:var(--app-optical-3); margin:0; min-width:0; }
 .kimi .activity-capacity > span { flex-wrap:wrap; }
 .kimi .activity-capacity small { font-size: var(--app-font-meta); color:var(--muted); }
 .kimi .activity-capacity .formation-ready { color:var(--moss); }
@@ -43,23 +43,23 @@
 .kimi-shell :is(.brand,.mobile-brand) > span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; letter-spacing:.04em; }
 .kimi-shell .mobile-brand { flex:1 1 0; }
 .kimi-shell .topbar-actions { flex-shrink:0; }
-.site-title-setting { margin-bottom:24px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.site-title-setting { margin-bottom:var(--app-space-6); display:flex; flex-wrap:wrap; align-items:center; gap:var(--app-space-2) var(--app-space-4); }
 .site-title-setting h2 { flex-basis:100%; }
 .site-title-setting p { min-width:0; overflow-wrap:anywhere; flex:1; }
 
-@media(max-width:1100px) {
+@media(--app-tablet) {
   .kimi .activity-row { grid-template-columns:44px minmax(0,1fr); align-items:start; gap:var(--app-row-gap); }
   .kimi .activity-main { grid-column:2; grid-row:1; }
   .kimi .activity-date { grid-column:1; grid-row:1 / span 2; }
-  .kimi .activity-progress { grid-column:2 / -1; grid-row:2; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 12px; }
-  .kimi .activity-progress .activity-status { display:grid; gap:4px; margin:0; }
+  .kimi .activity-progress { grid-column:2 / -1; grid-row:2; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--app-space-2) var(--app-space-3); }
+  .kimi .activity-progress .activity-status { display:grid; gap:var(--app-space-1); margin:0; }
   .kimi .activity-list-header { display:none; }
 }
-@media(max-width:768px) {
+@media(--app-mobile) {
   .kimi .activity-row { grid-template-columns:40px minmax(0,1fr); padding:var(--app-activity-row-padding) var(--app-space-3); gap:var(--app-row-gap); }
   .kimi .me-activity-list .activity-row { grid-template-columns:36px minmax(0,1fr); }
-  .kimi .activity-meta { font-size: var(--app-font-meta); margin-top:6px; }
-  .kimi .activity-date strong { font-size:23px; }
+  .kimi .activity-meta { font-size: var(--app-font-meta); margin-top:var(--app-space-2); }
+  .kimi .activity-date strong { font-size:var(--app-font-data); }
   .kimi .activity-date span { font-size: var(--app-font-meta); }
 }
 /* Override the retained prototype's compact longhands with inherited values. */
@@ -67,19 +67,19 @@ html[data-density=compact] .kimi .activity-row { min-height:0; padding-block:var
 html[data-density=compact] .kimi .me-activity-list .activity-row { padding-block:var(--app-row-padding); }
 html[data-density=compact] .kimi .activity-list { gap:var(--app-space-2); }
 
-.kimi .activity-management-panel { margin-block:16px; padding:16px; border:1px solid var(--line-soft); border-radius:var(--yahha-radius-panel); background:var(--paper); min-width:0; }
-.kimi .activity-management-panel h2 { margin:0 0 12px; font-size:16px; }
-.kimi .activity-management-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.kimi .activity-management-panel { margin-block:var(--app-space-4); padding:var(--app-space-4); border:1px solid var(--line-soft); border-radius:var(--yahha-radius-panel); background:var(--paper); min-width:0; }
+.kimi .activity-management-panel h2 { margin:0 0 var(--app-space-3); font-size:var(--app-font-body-lg); }
+.kimi .activity-management-actions { display:flex; flex-wrap:wrap; gap:var(--app-space-2); align-items:center; }
 .kimi .activity-management-actions > :is(a,button) { max-width:100%; white-space:normal; }
-.kimi .activity-management-tasks { margin-top:12px; }
+.kimi .activity-management-tasks { margin-top:var(--app-space-3); }
 .kimi .activity-tools > section { min-width:0; }
-.kimi .activity-tools h2 { margin:0 0 12px; font-size:16px; }
+.kimi .activity-tools h2 { margin:0 0 var(--app-space-3); font-size:var(--app-font-body-lg); }
 .kimi .activity-advanced { grid-column:1 / -1; min-width:0; }
-.kimi .activity-advanced .activity-tool-links { display:flex; flex-wrap:wrap; gap:12px 20px; padding-block:12px; }
-.kimi .activity-lifecycle-submit { display:flex; justify-content:flex-end; margin-top:16px; }
+.kimi .activity-advanced .activity-tool-links { display:flex; flex-wrap:wrap; gap:var(--app-space-3) var(--app-space-5); padding-block:var(--app-space-3); }
+.kimi .activity-lifecycle-submit { display:flex; justify-content:flex-end; margin-top:var(--app-space-4); }
 .kimi .activity-lifecycle-submit > button { max-width:100%; white-space:normal; }
-html[data-density=compact] .kimi .activity-management-panel { padding:12px; margin-block:12px; }
-@media(max-width:430px) {
+html[data-density=compact] .kimi .activity-management-panel { padding:var(--app-space-3); margin-block:var(--app-space-3); }
+@media(--app-phone-wide) {
   .kimi .activity-management-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .kimi .activity-management-actions > :is(a,button) { min-width:0; text-align:center; }
 }

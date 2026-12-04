@@ -1,0 +1,21 @@
+import type { Plugin } from 'postcss';
+
+/** Named content and shell boundaries. Media queries cannot read CSS variables. */
+export const frontendBreakpoints: Record<string, string> = {
+  'phone-narrow': '(max-width: 360px)', phone: '(max-width: 390px)',
+  'phone-wide': '(max-width: 430px)', 'form-phone': '(max-width: 520px)',
+  'dialog-phone': '(max-width: 560px)', 'content-narrow': '(max-width: 640px)',
+  mobile: '(max-width: 768px)', split: '(max-width: 860px)',
+  'profile-settings': '(max-width: 1000px)', 'form-wide': '(min-width: 1040px)',
+  tablet: '(max-width: 1100px)', 'tablet-only': '(min-width: 769px) and (max-width: 1100px)',
+  'people-wide': '(min-width: 1400px)',
+};
+export function breakpointCSS(): Plugin {
+  return { postcssPlugin: 'qgroup-frontend-breakpoints', AtRule: { media(rule) {
+    rule.params = rule.params.replace(/\(--app-([\w-]+)\)/g, (_, name: string) => {
+      const query = frontendBreakpoints[name];
+      if (!query) throw rule.error('Unknown frontend breakpoint: ' + name);
+      return query;
+    });
+  } } };
+}

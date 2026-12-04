@@ -1,19 +1,19 @@
 .kimi.playlist-import-dialog { width:min(680px,calc(100vw - 32px)); }
-.playlist-import-link { display:flex; align-items:flex-end; gap:12px; margin:12px 0; }
+.playlist-import-link { display:flex; align-items:flex-end; gap:var(--app-space-3); margin:var(--app-space-3) 0; }
 .playlist-import-link > :first-child { flex:1; min-width:0; }
-.playlist-import-selection { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.playlist-import-selection { display:flex; align-items:center; flex-wrap:wrap; gap:var(--app-space-2); margin:var(--app-space-3) 0; }
 .playlist-import-selection > :first-child { flex:1; }
 .playlist-import-songs { list-style:none; padding:0; margin:0; max-height:35vh; overflow:auto; overscroll-behavior:contain; }
-.playlist-import-songs li { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--app-line); padding:12px 0; }
+.playlist-import-songs li { display:flex; align-items:center; gap:var(--app-space-3); border-bottom:1px solid var(--app-line); padding:var(--app-space-3) 0; }
 .playlist-import-pick { flex:1; min-width:0; }
-.playlist-import-pick .playlist-import-label { min-height:44px; align-items:center; gap:12px; }
+.playlist-import-pick .playlist-import-label { min-height:44px; align-items:center; gap:var(--app-space-3); }
 .playlist-import-text { min-width:0; }
-.playlist-import-song-info { display:grid; min-width:0; overflow-wrap:anywhere; gap:4px; }
+.playlist-import-song-info { display:grid; min-width:0; overflow-wrap:anywhere; gap:var(--app-space-1); }
 .playlist-import-songs small { color:var(--app-muted); }
 .playlist-import-songs li > small { max-width:30%; overflow-wrap:anywhere; font-size:var(--app-font-meta); }
 .playlist-import-dialog .playlist-editor-actions { flex-wrap:wrap; }
-.personal-songs-toolbar-actions { display:flex; flex-wrap:wrap; gap:8px; }
-@media(max-width:760px) {
+.personal-songs-toolbar-actions { display:flex; flex-wrap:wrap; gap:var(--app-space-2); }
+@media(--app-mobile) {
   .playlist-header { flex-wrap:wrap; }
   .playlist-header-actions { flex-wrap:wrap; }
   .personal-songs-toolbar { flex-wrap:wrap; }

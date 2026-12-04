@@ -105,9 +105,9 @@ Yahha 套件保留 light success／warning／error／info 組的基底；dark �
 
 `kimi/accessibility.css` 只在 `(forced-colors: active)` 將 app-focus-ring 設為系統 Highlight，這是唯一 app 色彩覆寫例外。控制項邊界、錯誤狀態與焦點均保留原行為。
 
-## 共用幾何與密度（第十一步）
+## 共用幾何與密度（第十六步更新）
 
-`kimi/geometry.css` 持有共用定義與 compact／手機覆寫，並把公開 Yahha 變數映射到相同標尺，包含 portal。`page-header.css` 只保留內嵌標題和 compact slot 的局部覆寫。偏好仍為既有 comfortable／compact；未新增第三種密度或改動偏好契約。
+`kimi/geometry.css` 持有共用定義與 default／compact／手機覆寫，並把公開 Yahha 變數映射到相同標尺，包含 portal。`page-header.css` 只保留內嵌標題和 compact slot 的局部覆寫。偏好新增 `default`（標準），保留既有 `comfortable`（舒適）預設與 `compact`（緊湊）；既有偏好不被重設。
 
 | token／組別 | 一般值 | compact／手機 | 用途 |
 | --- | --- | --- | --- |
@@ -126,7 +126,7 @@ Yahha 套件保留 light success／warning／error／info 組的基底；dark �
 | `--app-panel-padding` | 20px | 手機 16px；compact 桌面 16px／手機 12px | 同好卡片、報名者、彈窗內文 |
 | `--app-form-gap`／`--app-section-gap` | 16／24px | 12／16px | 共用表單 grid／區塊間距 |
 
-三組圓角沿用既有 Yahha 曲線，沒有重畫品牌形狀。頭像、膠囊、圖形、無框區域及全螢幕邊界保留語義形狀。Select v0.2.0 的 popup 使用套件字面圓角，透過現有公開 `.yj-select-popup` 類名取 panel token，不依賴套件雜湊名稱。套件其餘 bubble、skeleton、stamp，以及頁面尚未遷移的字面尺寸仍保留。
+三組圓角沿用既有 Yahha 曲線，沒有重畫品牌形狀。頭像、膠囊、圖形、無框區域及全螢幕邊界保留語義形狀。Select v0.2.0 的 popup 使用套件字面圓角，透過現有公開 `.yj-select-popup` 類名取 panel token，不依賴套件雜湊名稱。套件其餘 bubble、skeleton、stamp 保留原本圖形；頭像、QQ 訊息形狀、進度條與零圓角不視為第四種功能容器。
 
 | 主要層級 token 後綴 | 值 | 使用情境 |
 | --- | ---: | --- |
@@ -135,9 +135,19 @@ Yahha 套件保留 light success／warning／error／info 組的基底；dark �
 | dialog-feedback／feedback／skip／popover | 50／90／100／110 | 彈窗內提示、全站回饋、跳至內容、選單 |
 | confirm-backdrop／confirm／select／toast | 119／120／130／200 | 確認遮罩、確認框、下拉選單與既有 toast |
 
-其餘 legacy、draft、save、activity-menu 名稱依原本數值保留於 geometry。此次集中轉接層與頁面 CSS 的 27 處既有層級命名，未改變其數值；prototype 與 scoped 生成稿各保留 13 筆原型數值，套件內部硬編碼層級仍由套件負責，命名本身不保證所有 stacking context 的行為。原型與套件的後續收斂另行核對。
+其餘 legacy、draft、save、activity-menu 名稱依原本數值保留於 geometry，包含原型的全部層級。套件內部由 Yahha 管理；站點不依賴套件雜湊類名改寫其層級。`--app-status-notice-height` 初始為 0，由 PWA ResizeObserver 量測，卸載時移除 inline 值，保留浮動提示與返回頂部的避讓。
 
-本次先接入高頻列表與共用表單。頁面局部 margin／padding、其餘字階、套件幾何、陰影、shell 與 breakpoint 尚待逐頁核對，V-06 未全部完成。CSS 自訂屬性不能直接用於 media query 條件，這步保留原有 breakpoint。overlay `rgb(27 31 26 / 42%)` 與 popup／dialog 陰影組合仍屬既有元件設定。
+全站自有 CSS 的 margin／padding／gap 使用 4px token。`--app-space-N` = N × 4px，額外使用的 9–12、14、16、18–20、22、30、64 同在 owner 定義；1–3px 的邊框／圖示／文字光學位移另用 `--app-optical-N`，不作內容密度。百分比、auto、視口／safe-area／動態量測仍保留。自有字階使用共同變數，響應式 clamp 的上下界也引用 token；資料數字為 24／28px，展示資料上界 32px，密度不改字體。
+
+| 密度 | row 最小高／垂直內距 | panel 桌面／手機 | section gap | 功能列／連結列最小高 |
+| --- | --- | --- | --- | --- |
+| comfortable | 68／12px | 20／16px | 24px | 88／56px |
+| default | 64／12px | 16／16px | 20px | 80／52px |
+| compact | 60／8px | 16／12px | 16px | 76／48px |
+
+主活動垂直內距依序 20／16／12px，手機前兩種均 16px。個人資料橫向內距依序 24／20／20px，手機 16／16／12px；其負 margin 與同一值配對。表單 gap 前兩種為 16px、compact 12px。明確局部 slot 可保留固定階梯，三種密度不是每個間距都必須不同。
+
+media query 統一引用 `apps/web/breakpoint-css.ts` 的名稱，Vite PostCSS 在建置時展開為標準條件，不依賴瀏覽器支援 custom media；未知名稱阻擋建置。主要 mobile 768、tablet 1100、content-narrow 640px；手機邊界 360／390／430、表單 520／560／1040、分欄 860、設定 1000、寬同好 1400px 依內容用途保留。tablet-only 為 769–1100px。舊 600–650 與 700–768 分散邊界分別收斂為 640、768px。陰影與圖形尺寸仍由各元件語義決定。
 
 第十二步將頂欄搜尋、外觀、收件匣與帳號入口統一為 44px 高；手機四個操作均為 44×44px，操作間距為 8px。側欄與帳號／活動選單、返回操作、活動詳情側欄連結使用同一高度。768px 以下，共用 Button／IconButton、頁籤與下拉選項最小命中範圍為 44×44px；成分列的移除欄同步加寬為 44px，避免只有按鈕擴大造成重疊。原型的兩個手機成分列斷點及獨立 editor 的 640／360px 欄位分配保留，第三欄改讀控制項 token；生成稿仍由原型產生。報名「查看安排」在原句附近擴大內距，沒有將一般內文連結全部改為區塊。
 
@@ -145,7 +155,7 @@ Yahha 套件保留 light success／warning／error／info 組的基底；dark �
 
 `theme-tokens.test.ts` 掃描 CSS，阻擋新增 retained app 配色宣告；非色彩名稱僅允許 geometry owner 與局部頁面標題覆寫，forced-colors 保留焦點色例外；亦核對 theme 的 app 引用均有定義。`theme-tokens.spec.ts` 在 320／1440px 的分享彈窗切換八組配色，檢查根值、相容映射、紙面／唯讀欄位實際色彩、原分享文字、偏好重載、溢出及未發出 API 寫入。
 
-`geometry-tokens.test.ts` 核對 4px 階梯、三組共用曲線、密度不得更改字體／控制項／焦點／層級、高頻列與表單引用，以及既有主要層級順序。`geometry.spec.ts` 在 320／390／1440px 核對 light／dark × comfortable／compact 的實際列內距、表單間距、下拉／彈窗曲線、手機字體、焦點返回與無寫入；實際資料前後比較範圍見第十一步修復紀錄。
+`geometry-tokens.test.ts` 核對 4px 階梯、三組共用曲線、密度不得更改字體／控制項／焦點／層級、高頻列與表單引用，以及既有主要層級順序。`geometry.spec.ts` 在 320／390／1440px 核對 light／dark × 三種密度的實際列內距、表單間距、下拉／彈窗曲線、手機字體、焦點返回與無寫入；`geometry-boundaries.spec.ts` 另核對 320、639／640／641、767／768／769、1099／1100／1101、1440px 的設定與表單；`style-ownership.test.ts` 阻擋自有間距與 width query 漂移，核對所有 token 與 deterministic 生成。實際資料比較範圍見第十六步修復紀錄。
 
 修改前保存第八步 `8bedaedc2716a4da19872c5e76de9c21d919d56e` 的乾淨建置。使用 2026-12-04 18:30:48（Asia/Taipei）唯讀擷取並清除憑證／投遞工作的正式資料副本，在兩版的成分聯絡 QQ 頁核對八組配色、28 個既有色彩 token、20 個相容名稱，以及編輯欄位的文字、底色、邊界與 color-scheme。等待既有換色動畫結束後逐值相等，並檢閱 pink light／dark 前後截圖；沒有以動畫中的暫態值或放寬容差代替結果。
 

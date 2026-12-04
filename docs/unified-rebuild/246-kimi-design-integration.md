@@ -8,7 +8,7 @@
 
 依使用者回饋，從先前的模仿樣式改成使用原型實際元件與頁面結構：
 
-- `apps/web/src/kimi/prototype.css` 原樣保存原型 `styles.css`；`tools/rebuild/scope-kimi-css.mjs` 只生成作用範圍，產物為 `scoped.css`。`adapter.css` 對應既有外觀變數、深色與舊版樣式衝突。
+- `apps/web/src/kimi/prototype.css` 是由原型 `styles.css` 引入後持續維護的來源；其字階、間距與斷點已接入共同標尺。`tools/rebuild/scope-kimi-css.mjs` 只生成作用範圍，產物為 `scoped.css`；維護流程見 [樣式來源](../frontend-style-ownership.md)。`adapter.css` 對應既有外觀變數、深色與舊版樣式衝突。
 - `apps/web/src/kimi-ui.tsx` 由原型 `components/UI.tsx` 接入 Yahha 元件；保留原型尺寸、圖示及元件類別，轉接現有回饋與對話框行為。
 - `kimi-activities.tsx`、`kimi-music.tsx`、`kimi-music-editor.tsx`、`kimi-me.tsx` 使用相應原型頁面的 JSX 與版面；主導覽、活動詳情、成員列、同好卡片、收件匣與管理入口接入原型結構。
 - `docs/unified-rebuild/kimi-source/` 保存全部原型來源快照及 SHA256 清單，供核對來源；其中模擬資料與 AppStore 不加入運行程式。

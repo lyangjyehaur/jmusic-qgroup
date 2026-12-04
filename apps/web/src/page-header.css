@@ -15,7 +15,7 @@
 .kimi .app-page-header[data-context=embedded] { --app-page-title-size: var(--app-section-title-size); }
 .kimi .app-page-header:is([data-context=dialog],[data-context=operation]) { margin-bottom: var(--app-space-4); }
 html[data-density=compact] .kimi .app-page-header { --app-page-header-gap: var(--app-space-3); --app-page-header-after: var(--app-space-4); }
-@media (max-width: 768px) {
+@media (--app-mobile) {
   .kimi .app-page-header { grid-template-columns: minmax(0, 1fr); }
   .kimi .app-page-header > .page-header-actions { width: 100%; justify-content: flex-start; }
 }

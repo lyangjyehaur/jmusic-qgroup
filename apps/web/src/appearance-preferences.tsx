@@ -2,7 +2,7 @@ import { uiText } from './language';
 import { createContext,useContext,useEffect,useState,type ReactNode } from 'react';
 import { ThemeProvider } from 'yahha-ui';
 import { z } from 'zod';
-const schema=z.object({theme:z.enum(['system','light','dark']),wallpapers:z.boolean(),preset:z.enum(['gunju','pink','blue','yellow']).default('pink'),density:z.enum(['comfortable','compact']).default('comfortable')}).strict();
+const schema=z.object({theme:z.enum(['system','light','dark']),wallpapers:z.boolean(),preset:z.enum(['gunju','pink','blue','yellow']).default('pink'),density:z.enum(['comfortable','default','compact']).default('comfortable')}).strict();
 type Preferences=z.infer<typeof schema>;
 const key='qgroup:appearance:v1',defaults:Preferences={theme:'system',wallpapers:true,preset:'pink',density:'comfortable'};
 export const presetLabels={gunju:uiText('苔綠'),pink:uiText('粉色'),blue:uiText('淺藍'),yellow:uiText('淺黃')};

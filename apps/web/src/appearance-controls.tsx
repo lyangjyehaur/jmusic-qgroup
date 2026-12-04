@@ -25,6 +25,7 @@ export function AppearanceControls({ quick = false }: { quick?: boolean }) {
       <SegmentedControl label={quick ? '快速資訊密度' : '資訊密度'} aria-label={quick ? '快速資訊密度' : '資訊密度'} className="appearance-density" classNames={{options:'appearance-density-options',option:'appearance-option'}}
         value={prefs.value.density} onValueChange={density => prefs.change({density})} options={[
           {value:'comfortable',label:<span className="appearance-icon-choice"><Rows3 size={18} aria-hidden="true"/><span>{uiText('舒適')}</span></span>},
+          {value:'default',label:<span className="appearance-icon-choice"><Rows3 size={18} aria-hidden="true"/><span>{uiText('標準')}</span></span>},
           {value:'compact',label:<span className="appearance-icon-choice"><AlignJustify size={18} aria-hidden="true"/><span>{uiText('緊湊')}</span></span>},
         ]}/>
     </div>
