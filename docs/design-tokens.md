@@ -1,10 +1,10 @@
 # 統一前端的 runtime token 清單
 
-變更範圍：`web`（`frontend`）。2026-12-04 第九步的本機實作，尚未正式發布。
+變更範圍：`web`（`frontend`）。2026-12-04 第九步配色與第十一步幾何基礎的本機實作，尚未正式發布。
 
 `apps/web/src/kimi/theme.css` 是執行中 `--app-*` 色彩的唯一來源。`style.css`、`kimi.css` 與 `kimi/adapter.css` 保留業務排列並取用 token，不再定義自己的 app 配色。主題／preset 沿用根元素的 `data-theme`／`data-preset`，沒有新增偏好格式。
 
-掃描全部前端 CSS：修改前有 205 筆 `--app-*` 宣告、36 個名稱；修改後為 166 筆、44 個名稱。新增的 8 個名稱來自既有相容顏色與分隔線，沒有增加新配色。155 筆宣告在 theme，10 筆頁面標題幾何宣告在 `page-header.css`，1 筆系統焦點色覆寫在 `kimi/accessibility.css`。原始掃描、computed style 與資料副本存於忽略版控的私人目錄。
+第九步當時掃描全部前端 CSS：修改前有 205 筆 `--app-*` 宣告、36 個名稱；修改後為 166 筆、44 個名稱。新增的 8 個名稱來自既有相容顏色與分隔線，沒有增加新配色。當時 155 筆宣告在 theme、10 筆頁面標題幾何宣告在 `page-header.css`、1 筆系統焦點色覆寫在 `kimi/accessibility.css`。第十一步將非色彩定義移到 `kimi/geometry.css` 並新增幾何名稱，這組數字只記錄第九步的歷史結果。原始掃描、computed style 與資料副本存於忽略版控的私人目錄。
 
 ## 名稱、用途與使用位置
 
@@ -105,22 +105,45 @@ Yahha 套件保留 light success／warning／error／info 組的基底；dark �
 
 `kimi/accessibility.css` 只在 `(forced-colors: active)` 將 app-focus-ring 設為系統 Highlight，這是唯一 app 色彩覆寫例外。控制項邊界、錯誤狀態與焦點均保留原行為。
 
-## 非色彩 token 與尚未收斂的範圍
+## 共用幾何與密度（第十一步）
 
-| token | 定義層 | 值／覆寫 | 用途 |
+`kimi/geometry.css` 持有共用定義與 compact／手機覆寫，並把公開 Yahha 變數映射到相同標尺，包含 portal。`page-header.css` 只保留內嵌標題和 compact slot 的局部覆寫。偏好仍為既有 comfortable／compact；未新增第三種密度或改動偏好契約。
+
+| token／組別 | 一般值 | compact／手機 | 用途 |
 | --- | --- | --- | --- |
-| `--app-focus-width`、`--app-focus-offset` | theme | 2px／3px | 焦點外框 |
-| `--app-font-meta`、`--app-font-compact` | theme | 14px／12px | 資料輔助文字／短標記 |
-| `--app-page-title-size` | page-header.css | 28px；手機 24px | 頁面 h1 |
-| `--app-section-title-size` | page-header.css | 20px | 內嵌 h2 |
-| `--app-page-header-gap` | page-header.css | 16px；手機／compact 12px | 標題 slot 間距 |
-| `--app-page-header-after` | page-header.css | 24px；手機 20px；compact 16px | 標題後距 |
+| `--app-space-1` 至 `--app-space-8` | 4、8、12、16、20、24、28、32px | 相同 | 4px 間距階梯 |
+| `--app-radius-control` | `8px 11px 9px 7px` | 相同 | 欄位、操作、選項與小標記 |
+| `--app-radius-panel` | `14px 18px 15px 12px` | 相同 | 卡片、提示、下拉面板 |
+| `--app-radius-dialog` | `18px 22px 19px 15px` | 全螢幕彈窗保留 0 | 一般彈窗 |
+| `--app-control-height`／`-sm`／`-lg` | 44／36／52px | 相同 | 一般／明確小型／大型控制項 |
+| `--app-font-body`／`-body-lg`／`-meta`／`-compact`／`-subsection` | 15／16／14／12／17px | 相同 | 正文、資料與既有字階 |
+| `--app-leading-body`／`-heading` | 1.6／1.45 | 相同 | Yahha 正文／標題行高 |
+| `--app-focus-width`／`-offset` | 2／3px | 相同 | 焦點外框 |
+| `--app-page-title-size`／`--app-section-title-size` | 28／20px | 手機頁名 24px | 頁面／內嵌標題 |
+| `--app-page-header-gap`／`-after` | 16／24px | 手機 12／20px；compact 12／16px | 標題 slot 與後距 |
+| `--app-row-padding`／`-gap`／`-min-height` | 12／12／68px | 8／8／60px | 詞條、成員、選取、個人歌曲列表；最小高度依適用列使用 |
+| `--app-activity-row-padding` | 20px | 手機 16px；compact 12px | 主活動列表垂直內距；個人活動使用一般 row token |
+| `--app-panel-padding` | 20px | 手機 16px；compact 桌面 16px／手機 12px | 同好卡片、報名者、彈窗內文 |
+| `--app-form-gap`／`--app-section-gap` | 16／24px | 12／16px | 共用表單 grid／區塊間距 |
 
-頁面標題幾何是明確的局部 owner。其餘套件尺寸、字階、圓角與陰影形狀保留在既有層，V-06 尚未完成；例如 kimi.css 的 Yahha overlay `rgb(27 31 26 / 42%)`、popup／dialog 陰影組合仍屬既有元件設定。本步只收斂 app runtime 配色，不改造元件的幾何或套件預設。原生控制項遷移另行處理。
+三組圓角沿用既有 Yahha 曲線，沒有重畫品牌形狀。頭像、膠囊、圖形、無框區域及全螢幕邊界保留語義形狀。Select v0.2.0 的 popup 使用套件字面圓角，透過現有公開 `.yj-select-popup` 類名取 panel token，不依賴套件雜湊名稱。套件其餘 bubble、skeleton、stamp，以及頁面尚未遷移的字面尺寸仍保留。
+
+| 主要層級 token 後綴 | 值 | 使用情境 |
+| --- | ---: | --- |
+| background／content／local-sticky | -1／1／3 | 背景、局部抬升、頁內 sticky |
+| sticky／topbar／sidebar／backtop／dock | 20／25／30／39／40 | 固定導覽與頁面操作 |
+| dialog-feedback／feedback／skip／popover | 50／90／100／110 | 彈窗內提示、全站回饋、跳至內容、選單 |
+| confirm-backdrop／confirm／select／toast | 119／120／130／200 | 確認遮罩、確認框、下拉選單與既有 toast |
+
+其餘 legacy、draft、save、activity-menu 名稱依原本數值保留於 geometry。此次集中轉接層與頁面 CSS 的 27 處既有層級命名，未改變其數值；prototype 與 scoped 生成稿各保留 13 筆原型數值，套件內部硬編碼層級仍由套件負責，命名本身不保證所有 stacking context 的行為。原型與套件的後續收斂另行核對。
+
+本次先接入高頻列表與共用表單。頁面局部 margin／padding、其餘字階、套件幾何、陰影、shell 與 breakpoint 尚待逐頁核對，V-06 未全部完成。CSS 自訂屬性不能直接用於 media query 條件，這步保留原有 breakpoint。overlay `rgb(27 31 26 / 42%)` 與 popup／dialog 陰影組合仍屬既有元件設定。
 
 ## 驗證方法
 
-`theme-tokens.test.ts` 掃描 CSS，阻擋新增 retained app 配色宣告，僅允許上述頁面標題與 forced-colors 例外；亦核對 theme 的 app 引用均有定義。`theme-tokens.spec.ts` 在 320／1440px 的分享彈窗切換八組配色，檢查根值、相容映射、紙面／唯讀欄位實際色彩、原分享文字、偏好重載、溢出及未發出 API 寫入。
+`theme-tokens.test.ts` 掃描 CSS，阻擋新增 retained app 配色宣告；非色彩名稱僅允許 geometry owner 與局部頁面標題覆寫，forced-colors 保留焦點色例外；亦核對 theme 的 app 引用均有定義。`theme-tokens.spec.ts` 在 320／1440px 的分享彈窗切換八組配色，檢查根值、相容映射、紙面／唯讀欄位實際色彩、原分享文字、偏好重載、溢出及未發出 API 寫入。
+
+`geometry-tokens.test.ts` 核對 4px 階梯、三組共用曲線、密度不得更改字體／控制項／焦點／層級、高頻列與表單引用，以及既有主要層級順序。`geometry.spec.ts` 在 320／390／1440px 核對 light／dark × comfortable／compact 的實際列內距、表單間距、下拉／彈窗曲線、手機字體、焦點返回與無寫入；實際資料前後比較範圍見第十一步修復紀錄。
 
 修改前保存第八步 `8bedaedc2716a4da19872c5e76de9c21d919d56e` 的乾淨建置。使用 2026-12-04 18:30:48（Asia/Taipei）唯讀擷取並清除憑證／投遞工作的正式資料副本，在兩版的成分聯絡 QQ 頁核對八組配色、28 個既有色彩 token、20 個相容名稱，以及編輯欄位的文字、底色、邊界與 color-scheme。等待既有換色動畫結束後逐值相等，並檢閱 pink light／dark 前後截圖；沒有以動畫中的暫態值或放寬容差代替結果。
 

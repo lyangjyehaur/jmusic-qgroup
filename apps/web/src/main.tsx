@@ -18,6 +18,7 @@ import './kimi/button-links.css';
 import './kimi/scoped.css';
 import './kimi/adapter.css';
 import './kimi/theme.css';
+import './kimi/geometry.css';
 import './music-save-dock.css';
 import './forms.css';
 import './participation.css';

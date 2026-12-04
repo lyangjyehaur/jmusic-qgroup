@@ -1,5 +1,5 @@
 .music-save-dock.kimi {
-  position: fixed; z-index: 40; bottom: calc(20px + var(--visual-viewport-inset, 0px));
+  position: fixed; z-index: var(--app-layer-dock); bottom: calc(20px + var(--visual-viewport-inset, 0px));
   left: calc(var(--sidebar-width) + (100% - var(--sidebar-width)) / 2); transform: translateX(-50%);
   width: min(680px, calc(100% - var(--sidebar-width) - 32px)); max-height: 40dvh; overflow-y: auto;
   display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 10px 16px;
@@ -39,7 +39,7 @@ html.music-workspace-active .kimi-shell .main { padding-bottom: 256px; }
 
 /* Feedback is mounted in one overlay stack, never between headings and rows. */
 .feedback-layer.kimi, .app-status-notices {
-  position: fixed; z-index: 90; right: 24px; width: min(480px, calc(100% - 32px));
+  position: fixed; z-index: var(--app-layer-feedback); right: 24px; width: min(480px, calc(100% - 32px));
   display: grid; gap: 8px; max-height: 45dvh; overflow-y: auto;
 }
 .feedback-layer.kimi { top: calc(var(--topbar-height, 64px) + 24px); }
@@ -52,7 +52,7 @@ html.music-workspace-active .kimi-shell .main { padding-bottom: 256px; }
   border-radius: var(--yahha-radius-note); box-shadow: 0 6px 24px var(--app-shadow); overflow-wrap: anywhere;
 }
 .feedback-layer > .music-save-result { font-size: 13px; }
-.kimi.yj-dialog .feedback-layer { position: absolute; top: 60px; right: 16px; z-index: 50; width: min(480px, calc(100% - 32px)); }
+.kimi.yj-dialog .feedback-layer { position: absolute; top: 60px; right: 16px; z-index: var(--app-layer-dialog-feedback); width: min(480px, calc(100% - 32px)); }
 @media(max-width:768px) {
   .feedback-layer.kimi, .app-status-notices { right: 12px; width: calc(100% - 24px); }
   .kimi.yj-dialog .feedback-layer { right: 16px; width: calc(100% - 32px); }

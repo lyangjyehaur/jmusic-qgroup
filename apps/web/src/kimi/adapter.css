@@ -87,7 +87,7 @@
  .kimi .term-users { grid-column: 3; grid-row: 1; }.kimi .term-category { grid-column: 2; grid-row: 2; }.kimi .term-rank { grid-row: 1 / span 2; }
  .kimi .participant-row { grid-template-columns: 32px minmax(0,1fr) auto; }.kimi .participant-row .participant-actions { grid-column: 1 / -1; }
 
- .kimi .mobile-selection-save { bottom: calc(var(--mobile-dock-height) + var(--visual-viewport-inset,0px)); background: var(--paper); z-index: 22; }
+ .kimi .mobile-selection-save { bottom: calc(var(--mobile-dock-height) + var(--visual-viewport-inset,0px)); background: var(--paper); z-index: var(--app-layer-save); }
  .kimi .selection-summary { padding-bottom: 72px; }.kimi.yj-dialog .selection-summary { padding-bottom: 20px; }
  .kimi.yj-dialog .mobile-selection-save { position: sticky; bottom: 0; }.kimi-shell .topbar .global-search { display: flex; width: 36px; margin-left: auto; padding: 0; border: 0; background: transparent; justify-content: center; }
  .kimi-shell .global-search > span, .kimi-shell .global-search kbd { display: none; }.kimi-shell .topbar-actions { margin-left: 0; }
@@ -98,7 +98,7 @@
 .kimi-shell .sidebar-account > .avatar { flex: 0 0 30px; width: 30px; }.kimi-shell .sidebar-account > span:not(.avatar) { flex: 1; }
 .kimi-shell .main .activity-overview-mount { padding: 0; background: transparent; border: 0; margin: 0; }
 .kimi .plain-section h2, .kimi .roster-title h2 { font-size: 17px; }.kimi .participant-list { margin: 10px 0 0; padding: 0; list-style: none; }
-.kimi .participant-row { display: grid; min-height: 74px; padding: 12px 0; grid-template-columns: 38px minmax(0,1fr); align-items: start; }.kimi .participant-actions { justify-content: flex-start; margin-top: 8px !important; }
+.kimi .participant-row { display: grid; min-height: var(--app-row-min-height); padding: var(--app-row-padding) 0; grid-template-columns: 38px minmax(0,1fr); align-items: start; }.kimi .participant-actions { justify-content: flex-start; margin-top: 8px !important; }
 .kimi .participant-name .description { font-size: var(--app-font-meta); }.kimi .participant-name p { margin: 2px 0; }.kimi .next-step-panel { background: var(--moss-soft); }
 .kimi .next-step-panel > .next-step-copy { flex: 1; }.kimi .next-step-panel .next-step-actions { flex-direction: row; align-items: center; justify-content: start; }
 .kimi .term-group-title { margin: 20px 0 8px; }.kimi .music-search-area { background: var(--moss-soft); }.kimi .term-detail { display: block; }
@@ -120,7 +120,7 @@
 .kimi .profile-banner > div:nth-child(2) span { overflow-wrap: anywhere; }
 .kimi .music-stats > div { flex: 0 0 auto; }.kimi .music-stats > a { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--moss); margin-left: auto; }
 @media(max-width:768px){
- .kimi .term-row { grid-template-columns: 24px minmax(0,1fr) 64px 36px; gap: 8px; padding-right: 0; }
+ .kimi .term-row { grid-template-columns: 24px minmax(0,1fr) 64px 36px; gap: var(--app-row-gap); padding-right: 0; }
  .kimi .term-row .row-arrow { min-width: 36px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
 
  .kimi .music-stats { gap: 8px 16px; margin-bottom: 20px; }.kimi .music-stats > i { display: none; }.kimi .music-stats > a { margin-left: 0; }
@@ -225,11 +225,11 @@
 .kimi .table-scroll { min-width:0; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
 .kimi .admin-members-table { min-width:640px; }
 .kimi .next-step-panel .next-step-actions { width:auto; flex-direction:column; align-items:stretch; margin:0; }
-.kimi .participant-row { min-height:64px; padding:10px 0; align-items:center; }
+.kimi .participant-row { min-height:var(--app-row-min-height); padding:var(--app-row-padding) 0; align-items:center; }
 .kimi .event-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .kimi .event-facts > div:nth-child(n+3) { grid-column:1 / -1; }
 .kimi .event-facts .activity-notes { white-space:pre-wrap; font-size:13px; line-height:1.65; color:var(--ink); }
-.kimi #participants .participant-row { display:block; min-height:60px; padding:10px 0; }
+.kimi #participants .participant-row { display:block; min-height:var(--app-row-min-height); padding:var(--app-row-padding) 0; }
 .kimi #participants .participant-heading { display:flex; align-items:center; gap:12px; min-width:0; }
 .kimi #participants .participant-identity { display:flex; align-items:center; justify-content:flex-start; gap:10px; flex:1; min-width:0; min-height:40px; padding:0; border:0; box-shadow:none; background:transparent; color:var(--ink); text-align:left; text-decoration:none; }
 .kimi #participants .participant-identity:hover { color:var(--moss); }
@@ -387,7 +387,7 @@
 .kimi.polls-page .poll-period-filter > * { width: 100%; }
 .kimi .time-poll-list { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .kimi .time-poll-row { position:relative; display: grid; grid-template-columns: 40px minmax(0,1fr) 100px 88px; gap: 16px; align-items: center; padding: 24px 12px; border-bottom: 1px solid var(--line-soft); }
-.kimi .poll-card-link::after { content:""; position:absolute; inset:0; z-index:1; }
+.kimi .poll-card-link::after { content:""; position:absolute; inset:0; z-index:var(--app-layer-content); }
 .kimi .time-poll-row:has(.poll-card-link:hover), .kimi .time-poll-row:focus-within { background:var(--app-soft); }
 .kimi .poll-card-link:focus-visible::after { outline:var(--app-focus-width) solid var(--app-focus-ring); outline-offset:var(--app-focus-offset); border-radius:var(--yahha-radius-note); }
 /* The document already reserves the topbar through scroll-padding-top. */
@@ -535,7 +535,7 @@
 .kimi .music-rank-header h3 { font-size:16px; }
 .kimi .music-rank-header .music-view-switch { width:auto; max-width:100%; }
 .kimi .music-rank-group { min-width:0; }
-.kimi .music-rank-group .term-row { grid-template-columns:24px minmax(0,1fr) 64px 36px; gap:8px; }
+.kimi .music-rank-group .term-row { grid-template-columns:24px minmax(0,1fr) 64px 36px; gap:var(--app-row-gap); }
 .kimi .music-rank-group .term-rank { grid-row:1 / span 2; }
 .kimi .music-rank-group .term-category { grid-column:2; grid-row:2; }
 .kimi .music-rank-group .term-users { grid-column:3; grid-row:1; }
@@ -578,7 +578,7 @@
 .kimi.music-page .term-list { padding-top:0; border-bottom:0; }
 .kimi.music-page .music-rank-header { min-height:40px; margin-bottom:8px; }
 .kimi.music-page .term-group-title { margin:0; font-size:15px; }
-.kimi.music-page .term-row { min-height:72px; padding:12px 0; display:grid; grid-template-columns:24px minmax(0,1fr) 104px 32px; gap:10px; align-items:center; }
+.kimi.music-page .term-row { min-height:var(--app-row-min-height); padding:var(--app-row-padding) 0; display:grid; grid-template-columns:24px minmax(0,1fr) 104px 32px; gap:var(--app-row-gap); align-items:center; }
 .kimi.music-page .term-row > .term-rank { grid-column:1; grid-row:1; }
 .kimi.music-page .term-row > .term-name { grid-column:2; grid-row:1; gap:4px; min-height:44px; position:relative; align-content:center; }
 .kimi.music-page .term-name > a { min-height:0; padding:0; display:block; }
@@ -597,7 +597,7 @@
  .kimi.music-page .overview-stats-four > div:nth-child(odd) { border:0; padding-inline-start:0; }
  .kimi.music-page .music-search-area { grid-template-columns:minmax(0,1fr); gap:8px; }
  .kimi.music-page .music-search-area input { font-size:16px; }
- .kimi.music-page .term-row { grid-template-columns:20px minmax(0,1fr) 104px 28px; gap:8px; }
+ .kimi.music-page .term-row { grid-template-columns:20px minmax(0,1fr) 104px 28px; gap:var(--app-row-gap); }
  .kimi.music-page .term-row > .row-arrow { min-width:28px; }
  .kimi.music-page .music-browse-tabs .tab { padding-inline:8px; font-size:12px; }
  .kimi.music-page .music-result-count { font-size: var(--app-font-meta); }

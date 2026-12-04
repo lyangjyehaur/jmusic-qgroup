@@ -91,10 +91,6 @@
   --app-control-line: color-mix(in srgb, var(--app-line) 50%, var(--app-ink));
   --app-focus-ring: var(--app-accent);
   --app-focus: var(--app-focus-ring);
-  --app-focus-width: 2px;
-  --app-focus-offset: 3px;
-  --app-font-meta: 14px;
-  --app-font-compact: 12px;
 }
 /* Prototype names are compatibility aliases. Runtime colors are owned above;
    adapter.css and the retained layouts only consume these values. */
@@ -127,7 +123,6 @@
 }
 @media (max-width: 768px) {
   .kimi .yj-tabs-list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .kimi .activity-row { padding-block: 14px; gap: 8px; }
   .kimi .activity-meta { gap: 3px 10px; }
   .kimi :is(.activity-capacity, .activity-status) { margin-top: 2px; }
 }

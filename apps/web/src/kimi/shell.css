@@ -31,7 +31,7 @@
 /* Yahha buttons are positioned relative; declare floating geometry outside the
    retained CSS layer so the shared button class cannot undo fixed positioning. */
 .kimi-shell .back-to-top {
-  position: fixed; z-index: 39; right: max(16px, var(--safe-area-right)); left: auto;
+  position: fixed; z-index: var(--app-layer-backtop); right: max(16px, var(--safe-area-right)); left: auto;
   bottom: max(16px, var(--safe-area-bottom)); width: 44px; height: 44px;
   padding: 0; border: 1px solid var(--line); border-radius: 50%;
   color: var(--ink); background: var(--paper); box-shadow: 0 2px 8px var(--app-shadow);
@@ -100,7 +100,7 @@
   .kimi-shell .global-search-link kbd { display: none; }
   .kimi-shell .mobile-dock {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: var(--app-layer-dock);
     height: var(--mobile-dock-height); min-height: var(--mobile-dock-height);
     padding: 5px max(8px, var(--safe-area-right)) var(--safe-area-bottom) max(8px, var(--safe-area-left));
     background: color-mix(in srgb, var(--paper) 97%, transparent);

@@ -1,0 +1,68 @@
+/* Shared geometry. Density changes spacing, never text size or touch targets. */
+:root {
+  --app-space-1: 4px; --app-space-2: 8px; --app-space-3: 12px; --app-space-4: 16px;
+  --app-space-5: 20px; --app-space-6: 24px; --app-space-7: 28px; --app-space-8: 32px;
+  --app-radius-control: 8px 11px 9px 7px;
+  --app-radius-panel: 14px 18px 15px 12px;
+  --app-radius-dialog: 18px 22px 19px 15px;
+  --app-control-height: 44px; --app-control-height-sm: 36px; --app-control-height-lg: 52px;
+  --app-font-body: 15px; --app-font-body-lg: 16px; --app-font-meta: 14px;
+  --app-font-compact: 12px; --app-font-subsection: 17px;
+  --app-leading-body: 1.6; --app-leading-heading: 1.45;
+  --app-focus-width: 2px; --app-focus-offset: 3px;
+  --app-page-title-size: 28px; --app-section-title-size: 20px;
+  --app-page-header-gap: var(--app-space-4); --app-page-header-after: var(--app-space-6);
+  --app-row-padding: var(--app-space-3); --app-row-gap: var(--app-space-3);
+  --app-row-min-height: 68px;
+  --app-activity-row-padding: var(--app-space-5);
+  --app-panel-padding: var(--app-space-5); --app-form-gap: var(--app-space-4);
+  --app-section-gap: var(--app-space-6);
+  /* Existing stacking order. Local raised content remains below fixed navigation. */
+  --app-layer-background: -1; --app-layer-content: 1; --app-layer-local-sticky: 3;
+  --app-layer-legacy-skip: 10; --app-layer-draft: 18; --app-layer-legacy-backtop: 19; --app-layer-sticky: 20;
+  --app-layer-legacy-nav: 21; --app-layer-save: 22; --app-layer-activity-menu: 24;
+  --app-layer-topbar: 25; --app-layer-sidebar: 30; --app-layer-backtop: 39;
+  --app-layer-dock: 40; --app-layer-dialog-feedback: 50; --app-layer-feedback: 90;
+  --app-layer-skip: 100; --app-layer-popover: 110;
+  --app-layer-confirm-backdrop: 119; --app-layer-confirm: 120;
+  --app-layer-select: 130; --app-layer-toast: 200;
+}
+html[data-density=compact] {
+  --app-row-padding: var(--app-space-2); --app-row-gap: var(--app-space-2);
+  --app-row-min-height: 60px; --app-activity-row-padding: var(--app-space-3);
+  --app-panel-padding: var(--app-space-4); --app-form-gap: var(--app-space-3);
+  --app-section-gap: var(--app-space-4);
+}
+@media (max-width: 768px) {
+  :root {
+    --app-page-title-size: 24px; --app-page-header-gap: var(--app-space-3);
+    --app-page-header-after: var(--app-space-5);
+    --app-activity-row-padding: var(--app-space-4); --app-panel-padding: var(--app-space-4);
+  }
+  html[data-density=compact] { --app-activity-row-padding: var(--app-space-3); --app-panel-padding: var(--app-space-3); }
+}
+/* Map the public Yahha variables, including portals, to three existing curves.
+   Avatars, pills and graphical marks retain their semantic shapes. */
+:root [data-yahha-theme] {
+  --yahha-control-height: var(--app-control-height); --yahha-control-height-sm: var(--app-control-height-sm);
+  --yahha-control-height-lg: var(--app-control-height-lg);
+  --yahha-font-size-body: var(--app-font-body); --yahha-font-size-body-lg: var(--app-font-body-lg);
+  --yahha-font-size-body-sm: var(--app-font-meta); --yahha-font-size-md: var(--app-font-meta);
+  --yahha-font-size-sm: var(--app-font-compact);
+  --yahha-font-size-heading-1: var(--app-page-title-size); --yahha-font-size-heading-2: var(--app-section-title-size);
+  --yahha-font-size-heading-3: var(--app-font-subsection); --yahha-font-size-heading-4: var(--app-font-body);
+  --yahha-font-size-heading-5: var(--app-font-meta); --yahha-font-size-heading-6: var(--app-font-meta);
+  --yahha-leading-body: var(--app-leading-body); --yahha-leading-heading: var(--app-leading-heading);
+  --yahha-radius-control: var(--app-radius-control); --yahha-radius-control-sm: var(--app-radius-control);
+  --yahha-radius-control-lg: var(--app-radius-control); --yahha-radius-control-soft: var(--app-radius-control);
+  --yahha-radius-field: var(--app-radius-control); --yahha-radius-option: var(--app-radius-control);
+  --yahha-radius-badge: var(--app-radius-control); --yahha-radius-note: var(--app-radius-panel);
+  --yahha-radius-panel: var(--app-radius-panel); --yahha-radius-toast: var(--app-radius-panel);
+  --yahha-radius-dialog: var(--app-radius-dialog);
+  --yahha-space-1: var(--app-space-1); --yahha-space-2: var(--app-space-2);
+  --yahha-space-3: var(--app-space-3); --yahha-space-4: var(--app-space-4);
+  --yahha-space-5: var(--app-space-5); --yahha-space-6: var(--app-space-6);
+  --yahha-space-7: var(--app-space-7); --yahha-space-8: var(--app-space-8);
+}
+/* Select v0.2.0 has a literal popup curve; use the adapter's public class. */
+.yj-select-popup { border-radius: var(--app-radius-panel); }

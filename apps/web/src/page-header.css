@@ -1,10 +1,4 @@
 /* One heading contract for full pages, embedded settings and operation bodies. */
-:root {
-  --app-page-title-size: 28px;
-  --app-section-title-size: 20px;
-  --app-page-header-gap: 16px;
-  --app-page-header-after: 24px;
-}
 .kimi .app-page-header {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start;
   min-height: 0; gap: var(--app-page-header-gap); margin: 0 0 var(--app-page-header-after);
@@ -12,17 +6,16 @@
 .kimi .app-page-header > .page-heading,
 .kimi .app-page-header .page-heading-content { min-width: 0; width: auto; }
 .kimi .app-page-header .page-header-title { margin: 0; font-size: var(--app-page-title-size); line-height: 1.45; text-wrap: wrap; }
-.kimi .app-page-header .page-header-description { margin: 8px 0 0; font-size: 14px; line-height: 1.6; }
-.kimi .app-page-header > .page-header-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; margin: 0; }
+.kimi .app-page-header .page-header-description { margin: var(--app-space-2) 0 0; font-size: var(--app-font-meta); line-height: 1.6; }
+.kimi .app-page-header > .page-header-actions { display: flex; flex-wrap: wrap; gap: var(--app-space-2); min-width: 0; max-width: 100%; margin: 0; }
 .kimi .app-page-header > :is(.page-header-back,.page-header-meta) { grid-column: 1 / -1; min-width: 0; }
-.kimi .app-page-header .page-header-back :is(a,button) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding-block: 0; }
+.kimi .app-page-header .page-header-back :is(a,button) { display: inline-flex; align-items: center; gap: var(--app-space-2); min-height: var(--app-control-height); margin: 0; padding-block: 0; }
 .kimi .app-page-header .page-header-back .back-link span { display: inline; }
 .kimi .app-page-header .page-header-meta > * { margin-block: 0; }
 .kimi .app-page-header[data-context=embedded] { --app-page-title-size: var(--app-section-title-size); }
-.kimi .app-page-header:is([data-context=dialog],[data-context=operation]) { margin-bottom: 16px; }
-html[data-density=compact] .kimi .app-page-header { --app-page-header-gap: 12px; --app-page-header-after: 16px; }
+.kimi .app-page-header:is([data-context=dialog],[data-context=operation]) { margin-bottom: var(--app-space-4); }
+html[data-density=compact] .kimi .app-page-header { --app-page-header-gap: var(--app-space-3); --app-page-header-after: var(--app-space-4); }
 @media (max-width: 768px) {
-  :root { --app-page-title-size: 24px; --app-page-header-gap: 12px; --app-page-header-after: 20px; }
   .kimi .app-page-header { grid-template-columns: minmax(0, 1fr); }
   .kimi .app-page-header > .page-header-actions { width: 100%; justify-content: flex-start; }
 }
