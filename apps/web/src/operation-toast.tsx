@@ -51,5 +51,20 @@ export function OperationToasts() {
     observer.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['aria-hidden', 'inert', 'open', 'hidden']});
     return () => observer.disconnect();
   }, []);
+  useLayoutEffect(() => {
+    if (!(host instanceof HTMLElement) || !host.matches('[role="dialog"], dialog[open]')) return;
+    // Wrapped titles and mobile safe areas can make the dialog header taller.
+    const headers = Array.from(host.querySelectorAll<HTMLElement>(':scope > [class*="dialogTitle"], :scope > [class*="dialogClose"], :scope > [class*="dialogDescription"], :scope > header, :scope > h1, :scope > h2'));
+    const update = () => {
+      const origin = host.getBoundingClientRect().top + host.clientTop - host.scrollTop;
+      const end = Math.max(0, ...headers.map(element => element.getBoundingClientRect().bottom - origin));
+      const value = `${Math.ceil(end)}px`;
+      if (host.style.getPropertyValue('--operation-toast-dialog-header-end') !== value) host.style.setProperty('--operation-toast-dialog-header-end', value);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(host); headers.forEach(element => observer.observe(element));
+    return () => { observer.disconnect(); host.style.removeProperty('--operation-toast-dialog-header-end'); };
+  }, [host]);
   return host && messages.length ? createPortal(<div className="kimi operation-toast-host" aria-label={uiText('操作提示')}>{messages.map(message => <OperationToast key={message.id} message={message}/>)}</div>, host) : null;
 }

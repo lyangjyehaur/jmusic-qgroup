@@ -95,6 +95,8 @@ for(const width of [1440,390])test(`unsaved term choices keep one reachable save
   await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(dock).toBeVisible();
   await page.getByRole('link',{name:'音樂',exact:true}).click();await page.getByRole('link',{name:'查看 Aimer',exact:true}).click();
   dialog=page.getByRole('dialog');await expect(dialog.locator('.music-entry-detail')).toBeVisible();
+  await dialog.getByRole('button',{name:'恢復本機原稿',exact:true}).click();
+  await expect(dialog.getByLabel('Aimer喜歡程度',{exact:true})).toBeEnabled();expect(writes).toEqual([]);
   await chooseOption(page,'Aimer喜歡程度','1');
   await dialog.locator('[class*="dialogBody"]').evaluate(el=>{el.scrollTop=el.scrollHeight;});
   await expect(dialog.locator('.music-save-dock')).toBeInViewport();await expect(dock).toHaveCount(1);
