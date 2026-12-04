@@ -1,4 +1,5 @@
 import { Ellipsis, Share2 } from 'lucide-react';
+import { Disclosure } from './kimi-ui';
 import { ActivityPlaylistSection } from './activity-playlist-loader';
 import { activityCategoryLabel } from './activity-categories';
 import { uiText } from './language';
@@ -49,7 +50,7 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
   if(tab==='songs'&&!panel)return <div className="kimi page activity-detail-page playlist-workspace">
     {activityHeader}
     {activityTabs}
-    <details className="playlist-event-context"><summary>活動資訊與報名</summary><div>{viewer?.authenticated&&<ActivityDetailStatus key={viewer.scope+':'+id} event={event} viewer={viewer}/>}{activityContext}</div></details>
+    <Disclosure className="playlist-event-context" title="活動資訊與報名" headingLevel={2}><div>{viewer?.authenticated&&<ActivityDetailStatus key={viewer.scope+':'+id} event={event} viewer={viewer}/>}{activityContext}</div></Disclosure>
     {task&&<Notice>此入口不會自動提交報名、確認或款項操作。</Notice>}
     {viewer&&<ActivityPlaylistSection eventId={id} viewer={viewer}/>}
   </div>;

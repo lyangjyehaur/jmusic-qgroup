@@ -1,4 +1,5 @@
 import { test,expect } from './fixtures';
+import { AnimeDetail, AnimeThemePreview } from '../../../packages/contracts/src/anime';
 import { selectControl, expectControlValue } from './kimi-controls';
 const origin=`http://127.0.0.1:${process.env.REBUILD_TEST_PORT??5082}`;
 async function login(context:import('@playwright/test').BrowserContext,user='alice'){
@@ -8,6 +9,38 @@ async function create(context:import('@playwright/test').BrowserContext,title='�
  const viewer=(await context.request.get('/api/v2/session')).json();const session=await viewer;
  const result=await context.request.post('/api/v2/anime',{headers:{Origin:origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf,'idempotency-key':crypto.randomUUID()},data:{command:'manual',title,originalTitle:'Test Anime',aliases:['測試別名'],airDate,format:'TV',episodes:12}});expect(result.status(),await result.text()).toBe(200);return(await result.json()).id as string;
 }
+test('metadata and nested song disclosures preserve content and independent keyboard state',async({page,context})=>{
+ await login(context);const id=await create(context),session=await(await context.request.get('/api/v2/session')).json();
+ const original=await(await context.request.get('/api/v2/anime/'+id,{headers:{'x-account-scope':session.scope}})).json();
+ const savedNote='既存曲目資料 · 保留原文',candidateNote='候選曲目資料 · 保留原文';let previews=0,writes=0;
+ const detail=AnimeDetail.parse({...original,entry:{...original.entry,sourceId:328609,summary:'作品簡介原文\n第二段'},songs:[{id:'s_note',title:'既存歌曲',artist:'歌手',version:'',role:'OP',sequence:1,note:savedNote,sourceUrl:'',musicEntryId:null}]});
+ const preview=AnimeThemePreview.parse({available:true,candidate:{sourceId:'bgm_328609',title:'測試番劇',originalTitle:'Test Anime',year:2022,format:'TV'},songs:[{title:'候選歌曲',artist:'歌手',version:'',role:'OP',sequence:1,note:candidateNote,selectionKey:'a'.repeat(64)}],message:''});
+ await page.route('**/api/v2/anime/'+id,route=>route.fulfill({json:detail}));
+ await page.route('**/api/v2/anime/'+id+'/theme-preview?*',route=>{previews++;return route.fulfill({json:preview});});
+ page.on('request',request=>{if(!['GET','HEAD','OPTIONS'].includes(request.method()))writes++;});
+ await page.addInitScript(()=>localStorage.setItem('qgroup:appearance:v1',JSON.stringify({theme:'dark',preset:'pink',density:'compact',wallpapers:false})));
+ await page.setViewportSize({width:320,height:844});await page.goto('/anime/'+id);await expect(page.getByRole('heading',{level:1})).toHaveText('測試番劇');
+ async function toggle(section:import('@playwright/test').Locator,content:string,level:number){
+  const trigger=section.locator(':scope > .disclosure-item > .disclosure-heading > .disclosure-trigger'),panel=section.locator(':scope > .disclosure-item > .disclosure-panel');
+  await expect(section.getByRole('heading',{level})).toHaveCount(1);await expect(trigger).toHaveAttribute('aria-expanded','false');
+  await expect(panel.locator('p')).toHaveText(content);await expect(panel.locator('p')).not.toBeVisible();
+  expect(await panel.getAttribute('aria-labelledby')).toBe(await trigger.getAttribute('id'));
+  await trigger.focus();await trigger.press('Enter');await expect(trigger).toHaveAttribute('aria-expanded','true');await expect(panel.locator('p')).toBeVisible();expect(await trigger.getAttribute('aria-controls')).toBe(await panel.getAttribute('id'));
+  expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);expect(await trigger.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);expect(await trigger.evaluate(el=>parseFloat(getComputedStyle(el).paddingLeft))).toBeGreaterThanOrEqual(8);
+  await trigger.press('Space');await expect(trigger).toHaveAttribute('aria-expanded','false');await expect(panel.locator('p')).toHaveText(content);await expect(panel.locator('p')).not.toBeVisible();await expect(trigger).toBeFocused();
+ }
+ await toggle(page.locator('.anime-entry-note').filter({has:page.getByRole('button',{name:'別名',exact:true})}),'測試別名',2);
+ await toggle(page.locator('.anime-entry-note').filter({has:page.getByRole('button',{name:'作品簡介',exact:true})}),'作品簡介原文\n第二段',2);
+ await toggle(page.locator('.anime-song-links .anime-song-note'),savedNote,4);expect(previews).toBe(0);expect(writes).toBe(0);
+ await page.getByRole('button',{name:'檢索關聯音樂',exact:true}).click();
+ const category=page.locator('.anime-theme-category'),candidate=category.locator('.anime-song-note');
+ await toggle(candidate,candidateNote,5);await candidate.getByRole('button',{name:'曲目資料',exact:true}).click();
+ await page.getByRole('button',{name:'OP · 1',exact:true}).click();await expect(candidate.locator('.disclosure-panel p')).not.toBeVisible();await expect(candidate.locator('.disclosure-panel p')).toHaveText(candidateNote);
+ await page.getByRole('button',{name:'OP · 1',exact:true}).click();await expect(candidate.getByRole('button',{name:'曲目資料',exact:true})).toHaveAttribute('aria-expanded','true');await expect(candidate.locator('.disclosure-panel p')).toBeVisible();
+ await expect(category.getByRole('checkbox',{name:'候選歌曲 · 歌手',exact:true})).not.toBeChecked();expect(previews).toBe(1);expect(writes).toBe(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
 test('manual creation, viewing and song marks persist independently on mobile',async({page,context})=>{
  await login(context);await page.setViewportSize({width:390,height:844});await page.route('**/api/v2/anime/search?*',route=>route.fulfill({json:{available:true,entries:[],message:''}}));await page.goto('/anime/new');
  await expect(page.getByRole('button',{name:'手動新增',exact:true})).toHaveCount(0);await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('測試番劇');await page.getByRole('button',{name:'搜尋',exact:true}).click();

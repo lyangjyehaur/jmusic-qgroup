@@ -32,7 +32,12 @@ test('search adds directly with selected ability, marks duplicates and keeps the
   await page.route('**/api/v2/me/songs/artwork', route => route.fulfill({ json: { songs: [] } }));
   await page.goto('/me/songs'); await page.getByRole('button', { name: '新增歌曲', exact: true }).click();
   await page.getByLabel('歌名或歌手', { exact: true }).fill('歌曲'); await page.getByRole('button', { name: '搜尋', exact: true }).click();
-  await selectControl(page.getByLabel('新增歌曲的會唱程度'), {label: '會部分'}); await page.getByRole('button', { name: '加入 搜尋歌曲 · 歌手', exact: true }).click();
+  await selectControl(page.getByLabel('新增歌曲的會唱程度'), {label: '會部分'});
+  const pick=page.getByRole('button', { name: '加入 搜尋歌曲 · 歌手', exact: true });
+  await page.setViewportSize({width:320,height:844});await expect(pick).toHaveAttribute('type','button');
+  expect((await pick.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await pick.evaluate(el=>{const info=el.querySelector('.playlist-search-info')!.getBoundingClientRect(),action=el.querySelector('.playlist-search-action')!.getBoundingClientRect();return info.right<=action.left&&info.width>0;})).toBe(true);
+  await pick.focus();await pick.press('Enter');
   await expect(page.getByRole('button', { name: '已加入 搜尋歌曲 · 歌手', exact: true })).toBeDisabled();
   await expect(page.getByRole('dialog')).toBeVisible(); await page.getByRole('button', { name: '關閉歌曲編輯', exact: true }).click();
   await expectControlValue(page.getByLabel('會唱程度：搜尋歌曲', { exact: true }), 'partial');

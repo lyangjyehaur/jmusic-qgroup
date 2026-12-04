@@ -4,8 +4,9 @@
 .playlist-event-people { font-size:13px; color:var(--app-muted); }
 .kimi.playlist-workspace > .tabs { margin-bottom:0; }
 .playlist-event-context { border-bottom:1px solid var(--app-line); margin-bottom:16px; }
-.playlist-event-context > summary { width:fit-content; cursor:pointer; font-size:13px; color:var(--app-muted); padding:8px 0; }
-.playlist-event-context > div { padding:8px 0 16px; }
+.playlist-event-context > .disclosure-item > .disclosure-heading { margin:0; }
+.playlist-event-context > .disclosure-item > .disclosure-heading > .disclosure-trigger { min-height:44px; font-size:var(--app-font-meta); color:var(--app-muted); padding:8px; }
+.playlist-event-context > .disclosure-item > .disclosure-panel { padding:8px 0 16px; }
 .playlist-event-context .event-facts { margin-top:12px; }
 .activity-playlist { min-width:0; }
 .playlist-header,.playlist-heading,.playlist-header-actions { display:flex; align-items:center; gap:12px; }

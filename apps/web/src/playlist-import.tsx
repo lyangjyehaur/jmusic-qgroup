@@ -3,7 +3,7 @@ import { Dialog, Text } from 'yahha-ui';
 import { z } from 'zod';
 import { ApiError } from './api-errors';
 import { PlaylistImportDraft, PlaylistParsePreview, PlaylistSongInput, PublicPlaylistURL } from '@qgroup/contracts';
-import { Button, Field, Select } from './kimi-ui';
+import { Button, Checkbox, Field, Select } from './kimi-ui';
 import { errorText, uiText } from './language';
 import { Notice } from './shared';
 import './playlist-import.css';
@@ -58,7 +58,7 @@ export function PlaylistImportDialog({ open, onOpenChange, draft, onChange, pars
         {level && <Field label="匯入歌曲的會唱程度"><Select value={level} disabled={disabled} onChange={event => onLevelChange?.(event.target.value as 'yes' | 'partial')}><option value="yes">會唱</option><option value="partial">會部分</option></Select></Field>}
         <div className="playlist-import-selection"><Text>已選 {selected.length} 首 · 可新增 {remaining} 首</Text><Button variant="ghost" disabled={disabled} onClick={() => onChange({ ...draft, selected: rows.filter(row => !row.duplicate).map(row => row.index) })}>全選</Button><Button variant="ghost" disabled={disabled} onClick={() => onChange({ ...draft, selected: [] })}>清除選取</Button></div>
         {!rows.length ? <Notice>沒有可匯入的歌曲，請核對歌單是否公開。</Notice> : <ul className="playlist-import-songs">{rows.map(({ song, index, duplicate }) => <li key={index}>
-          <label><input type="checkbox" aria-label={uiText('匯入 ') + song.title + ' · ' + song.artist} checked={!duplicate && picked.has(index)} disabled={disabled || duplicate} onChange={event => onChange({ ...draft, selected: event.target.checked ? [...draft.selected, index] : draft.selected.filter(value => value !== index) })}/><span><strong>{song.title}</strong>{song.artist && <small>{song.artist}</small>}</span></label>{duplicate && <small>重複，將略過</small>}
+          <Checkbox className="playlist-import-pick" classNames={{label:'playlist-import-label',text:'playlist-import-text'}} label={<span className="playlist-import-song-info"><strong>{song.title}</strong>{song.artist && <small>{song.artist}</small>}</span>} aria-label={uiText('匯入 ') + song.title + ' · ' + song.artist} checked={!duplicate && picked.has(index)} disabled={disabled || duplicate} onChange={event => onChange({ ...draft, selected: event.target.checked ? [...draft.selected, index] : draft.selected.filter(value => value !== index) })}/>{duplicate && <small>重複，將略過</small>}
         </li>)}</ul>}
         {selected.length > remaining && <Notice>選取數量超過歌單上限，請減少勾選或先移除既有歌曲。</Notice>}
         {stale && <Notice>歌單已有更新，請核對目前歌曲及選取內容後繼續。</Notice>}

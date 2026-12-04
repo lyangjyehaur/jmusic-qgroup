@@ -36,11 +36,17 @@ async function parse(page: Page, path = '/me/songs') {
   await expect(page.getByText('公開來源歌單', { exact: true })).toBeVisible();
 }
 test('imports selected personal songs with ability, preserves source text and shows partial/duplicate metadata at mobile widths', async ({ page, context }) => {
-  await login(context); await page.setViewportSize({ width: 390, height: 844 }); await parse(page);
+  await login(context); await page.setViewportSize({ width: 320, height: 844 }); await parse(page);
   await expect(page.getByText('僅取得部分歌單；本次只會匯入下方勾選的歌曲。')).toBeVisible();
   await expect(page.getByText('重複，將略過')).toHaveCount(1);
   await selectControl(page.getByLabel('匯入歌曲的會唱程度', { exact: true }), { label: '會部分' });
-  await page.getByRole('checkbox', { name: '匯入 來源歌曲二 · 另一位歌手', exact: true }).uncheck();
+  const second=page.getByRole('checkbox', { name: '匯入 來源歌曲二 · 另一位歌手', exact: true });
+  const duplicate=page.getByRole('checkbox', { name: '匯入 來源歌曲一 · 原文アーティスト', exact: true }).last();
+  await expect(duplicate).toBeDisabled();await expect(duplicate).not.toBeChecked();
+  await second.focus();await second.press('Space');await expect(second).not.toBeChecked();await expect(page.getByText(/^已選 1 首 · 可新增 \d+ 首$/)).toBeVisible();
+  const label=page.locator('.playlist-import-label').filter({has:second});expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await label.getByText('另一位歌手',{exact:true}).click();await expect(second).toBeChecked();
+  await second.press('Space');await expect(second).not.toBeChecked();await expect(duplicate).not.toBeChecked();
   await page.getByRole('button', { name: '確認匯入', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0); await expect(page.getByRole('heading', { name: '來源歌曲一', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '來源歌曲二', exact: true })).toHaveCount(0);

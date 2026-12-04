@@ -47,7 +47,15 @@
 
 第九步將執行中的 app 配色集中於 `apps/web/src/kimi/theme.css`。retained 的 `style.css`、`kimi.css`、`kimi/adapter.css` 只取用 app token；prototype 名稱改由 theme 映射，八組 light／dark 配色保持原值。名稱、用途、值、定義層、相容映射、允許覆寫及使用頁面詳見 [runtime token 清單](design-tokens.md)。
 
-原型稿 fallback、Yahha 的元件尺寸／圓角與既有陰影設定保留；頁面標題幾何仍由 `page-header.css` 管理，系統強制色彩的焦點色仍使用 `Highlight`。本步完成 app runtime 配色單一來源，原生控制項與 V-06 的完整幾何標尺尚未完成。
+原型稿 fallback、Yahha 的元件尺寸／圓角與既有陰影設定保留；頁面標題幾何仍由 `page-header.css` 管理，系統強制色彩的焦點色仍使用 `Highlight`。第九步完成 app runtime 配色單一來源，V-06 的完整幾何標尺尚未完成。
+
+## 統一前端的控制項收尾（2026-12-04）
+
+第十步將剩餘 8 處原生控制項接入 `kimi-ui.tsx`：歌單工作區的活動資訊、番劇別名／簡介與兩類曲目資料使用 Disclosure；活動及個人歌單的搜尋結果使用 Button；歌單匯入使用帶有歌名／歌手內容的 Checkbox。
+
+Disclosure 預設收合並保持內容掛載，標題依頁面結構使用 h2／h4／h5。CSS 只使用共用轉接層及套件公開的 `classNames`，標題觸控高度至少 44px、文字至少 14px，焦點框內保留 8px 文字內距。展開時核對 trigger／panel 的 ARIA 關聯，巢狀曲目資料獨立保留展開狀態。Button 保留原點選命令、重複判斷及禁用條件；Checkbox 保留原選取陣列、容量限制、版本核對與草稿重試，不修改後端契約。
+
+目前 `apps/web/src/` 頂層活動 TSX 沒有未經 Field／共用轉接層的原生 input、textarea、select、button、details 或 dialog；稽核排除項沒有增加。這是此範圍的控制項核對，不代表全站幾何、所有裝置或全部歷史介面已完成驗收。驗證與實際資料範圍見[第十步紀錄](frontend-ui-ux-fixes-2026-12-03.md#第十項剩餘原生控制項收尾)。
 
 ## 沒有硬套的元件
 

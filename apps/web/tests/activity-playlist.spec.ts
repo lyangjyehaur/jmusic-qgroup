@@ -46,15 +46,22 @@ test('lost save response survives reload and replays the original request once',
 test('search adds directly with covers and quick replies, stats and row maintenance stay consistent',async({page,context})=>{
   await context.addCookies([{name:'kanban_session',value:'fixture-alice',url:origin,httpOnly:true,sameSite:'Lax'}]);
   await page.goto('/activities/listen?view=songs');await page.getByRole('button',{name:'啟用歌單',exact:true}).click();
-  await expect(page.locator('.playlist-event-context')).not.toHaveAttribute('open','');
-  await page.getByText('活動資訊與報名',{exact:true}).click();await expect(page.locator('.event-facts')).toBeVisible();await page.getByText('活動資訊與報名',{exact:true}).click();
+  const eventContext=page.getByRole('button',{name:'活動資訊與報名',exact:true});
+  await expect(eventContext).toHaveAttribute('aria-expanded','false');
+  await expect(page.locator('.playlist-event-context .event-facts')).toHaveCount(1);
+  await expect(page.locator('.playlist-event-context .event-facts')).not.toBeVisible();
+  await eventContext.focus();await eventContext.press('Enter');await expect(eventContext).toHaveAttribute('aria-expanded','true');await expect(page.locator('.event-facts')).toBeVisible();
+  await eventContext.press('Space');await expect(eventContext).toHaveAttribute('aria-expanded','false');await expect(page.locator('.playlist-event-context .event-facts')).not.toBeVisible();
   await page.route('https://is1-ssl.mzstatic.com/**',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')}));
   await page.route('**/playlist/artwork',route=>route.fulfill({json:{songs:[{sourceId:'42',artworkUrl:'https://is1-ssl.mzstatic.com/image/test-cover.png'}]}}));
   await page.route('**/playlist/search?*',route=>route.fulfill({json:{available:true,message:'',songs:[{title:'検索結果',artist:'テスト歌手',version:'',sourceId:'42',durationMs:190000,artworkUrl:'https://is1-ssl.mzstatic.com/image/test-cover.png'}]}}));
   await page.getByRole('button',{name:'新增歌曲',exact:true}).click();expect(await page.getByRole('dialog').evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');await page.getByRole('textbox',{name:'歌名或歌手',exact:true}).fill('テスト');await page.getByRole('button',{name:'搜尋',exact:true}).click();
   await expect(page.locator('.playlist-search-results .playlist-cover img')).toHaveAttribute('src','https://is1-ssl.mzstatic.com/image/test-cover.png');
   await expect(page.getByRole('textbox',{name:'歌名',exact:true})).toHaveCount(0);
-  await page.getByRole('button',{name:'加入 検索結果 · テスト歌手',exact:true}).click();await expect(page.getByRole('button',{name:'已加入 検索結果 · テスト歌手',exact:true})).toBeDisabled();
+  const pick=page.getByRole('button',{name:'加入 検索結果 · テスト歌手',exact:true});
+  await page.setViewportSize({width:320,height:844});await expect(pick).toHaveAttribute('type','button');expect((await pick.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await pick.evaluate(el=>{const cover=el.querySelector('.playlist-cover')!.getBoundingClientRect(),info=el.querySelector('.playlist-search-info')!.getBoundingClientRect(),action=el.querySelector('.playlist-search-action')!.getBoundingClientRect();return cover.right<=info.left&&info.right<=action.left&&info.width>0;})).toBe(true);
+  await pick.focus();await pick.press('Space');await expect(page.getByRole('button',{name:'已加入 検索結果 · テスト歌手',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'關閉歌曲編輯',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.playlist-song .playlist-cover img')).toHaveAttribute('src','https://is1-ssl.mzstatic.com/image/test-cover.png');
   const row=page.locator('.playlist-song').filter({has:page.getByRole('heading',{name:'検索結果',exact:true})});

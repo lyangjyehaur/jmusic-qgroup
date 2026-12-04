@@ -189,9 +189,9 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
           {!!search.data?.songs.length&&<ul className="playlist-search-results">{search.data.songs.map(s=>{
             const existing=data.songs.find(song=>!!s.sourceId&&s.sourceId===song.sourceId||normalized(song.title)===normalized(s.title)&&normalized(song.artist)===normalized(s.artist)&&normalized(song.version)===normalized(s.version));
             const label=existing?existing.status==='selected'?'已加入':'已投稿':data.canManage?'加入':'投稿';
-            return <li key={s.sourceId}><button type="button" className="playlist-search-pick" aria-label={label+' '+s.title+' · '+s.artist} disabled={disabled||!!existing||search.isFetching} onClick={()=>{
+            return <li key={s.sourceId}><Button variant="ghost" type="button" className="playlist-search-pick" aria-label={label+' '+s.title+' · '+s.artist} disabled={disabled||!!existing||search.isFetching} onClick={()=>{
               const {artworkUrl:_,...song}=s;void run({command:'add',revision:data.revision,song},false,true);
-            }}><SongCover url={s.artworkUrl}/><span className="playlist-search-info"><strong>{s.title}</strong><span>{s.artist}</span>{duration(s.durationMs)&&<small>{duration(s.durationMs)}</small>}</span><span className="playlist-search-action">{existing?<Check size={16}/>:<Plus size={16}/>}<span>{label}</span></span></button></li>;
+            }}><SongCover url={s.artworkUrl}/><span className="playlist-search-info"><strong>{s.title}</strong><span>{s.artist}</span>{duration(s.durationMs)&&<small>{duration(s.durationMs)}</small>}</span><span className="playlist-search-action">{existing?<Check size={16}/>:<Plus size={16}/>}<span>{label}</span></span></Button></li>;
           })}</ul>}
           <div className="playlist-search-fallback"><Button variant="ghost" disabled={record.locked} onClick={()=>{setEditorMode('manual');setMessage('');}}>找不到歌曲？自訂輸入</Button></div>
         </>:<form onSubmit={e=>{
