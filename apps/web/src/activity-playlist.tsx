@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Copy, Ellipsis, ListMusic, LockKeyhole, Mic2, Music2, Plus, Settings2 } from 'lucide-react';
@@ -8,7 +9,7 @@ import { z } from 'zod';
 import { PlaylistCommand, PlaylistSongInput, SongLevel, PlaylistImportDraft, blankPlaylistImport, type Viewer, type ActivityPlaylist } from '@qgroup/contracts';
 import { Badge, Button, Field, PopupMenu, RadioGroup, Select, Tabs } from './kimi-ui';
 import { scopedHttp } from './http';
-import { authHttp, loginLink } from './auth';
+import { authHttp, loginLink } from './auth-session';
 import { ApiError } from './api';
 import { Failure, EmptyNotice, ErrorNotice, LoadingNotice, WarningNotice } from './shared';
 import { errorText, uiText } from './language';

@@ -1,5 +1,5 @@
 /** Only the build plugin supplies pairs of static system literals. No converter runs here. */
-import { domainErrorDisplay } from '@qgroup/domain';
+import { domainErrorDisplay } from '../../../packages/domain/src/error-display';
 export function displayText(hans: string, hant: string) {
   return typeof document !== 'undefined' && document.documentElement.lang === 'zh-Hans' ? hans : hant;
 }

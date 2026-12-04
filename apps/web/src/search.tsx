@@ -1,3 +1,4 @@
+import './kimi/generated/search.css';
 import { MusicTranslation } from './music-name-display';
 import { uiText } from './language';
 import { useState } from 'react';
@@ -13,7 +14,7 @@ import { scopedHttp } from './http';
 import { searchParameters } from './search-return';
 import { activityDisplayDate } from './activity-summary';
 import { categoryLabel } from './music-category';
-import { loginLink } from './auth';
+import { loginLink } from './auth-session';
 import './search.css';
 import { musicAccessQuery } from './music-access';
 import { onboardingPath } from './onboarding-path';

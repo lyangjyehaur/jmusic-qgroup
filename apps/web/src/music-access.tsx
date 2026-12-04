@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { MusicAccess, Viewer } from '@qgroup/contracts';
 import type { z } from 'zod';
 import { createWebHttpClient } from './http';
-import { loginLink } from './auth';
+import { loginLink } from './auth-session';
 import { onboardingPath } from './onboarding-path';
 import { Failure, sessionQuery, useSession } from './shared';
 import { ActionLink } from './action-link';

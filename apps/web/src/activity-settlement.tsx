@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { useActivityAction } from './activity-action-context';
 import { errorText, uiText } from './language';
 import { DraftFeedback } from './draft-feedback';
@@ -9,7 +10,7 @@ import { Button, Disclosure, Checkbox, Select } from './kimi-ui';
 import { z } from 'zod';
 import { SaveSettlement, SettlementBill, SettlementContext, SettlementHistory, SettlementInput, SettlementPreview, StoredSettlementSnapshot, type Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';
 import { MemberAccess, type Member } from './member-access';
 import { useReviewedDraft } from './reviewed-draft';

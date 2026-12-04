@@ -1,3 +1,4 @@
+import './kimi/generated/music.css';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,7 +8,7 @@ import { z } from 'zod';
 import { PersonalSongCommand, PersonalSongs, PlaylistSongInput, blankPlaylistImport } from '@qgroup/contracts';
 import { Button, Field, PageHeader, Select } from './kimi-ui';
 import { MemberAccess, type Member } from './member-access';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { scopedHttp } from './http';
 import { ApiError } from './api';
 import { Failure, EmptyNotice, ErrorNotice, LoadingNotice, WarningNotice } from './shared';

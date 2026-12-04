@@ -1,3 +1,4 @@
+import './kimi/generated/music.css';
 import { useOperationMessage } from './operation-message';
 import { MusicQQPrompt } from './music-qq-prompt';
 import { errorText, uiText } from './language';
@@ -13,7 +14,7 @@ import { z } from 'zod';
 import { MusicFields, SaveMusicFields } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { refreshProfileName } from './profile-name-cache';
 import { MusicMemberAccess, type Member } from './member-access';
 import { Failure, LoadingNotice, PageIntro } from './shared';

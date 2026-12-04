@@ -1,7 +1,7 @@
 
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import type { Member } from './member-access';
 import { authoringDraft,decodeAuthoring,type AuthoringSource } from './legacy-authoring';
 import { openDraft,saveDraft,deviceDraftEpoch,type DraftHandle } from './draft-store';

@@ -1,3 +1,5 @@
+import './kimi/generated/information.css';
+import './information.css';
 import { Disclosure } from './kimi-ui';
 import { Link, useLocation } from 'react-router-dom';
 import { Surface } from 'yahha-ui';

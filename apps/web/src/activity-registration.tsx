@@ -1,3 +1,5 @@
+import { invalidateActivityLists } from './activity-list-cache';
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
@@ -12,7 +14,7 @@ import { z } from 'zod';
 import { ChangeRegistration, RegistrationAction, RegistrationContext, RegistrationPreview, RegistrationValues, SubmitRegistration } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { useActivityAction } from './activity-action-context';
@@ -133,7 +135,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
       if(operation.kind==='signup')await authHttp(viewer).requestContract('POST /api/v2/activities/:id/registration', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });
       else await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendees/:personId/registration', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
       const fresh=await latest();if(!active.current)return;const next=empty(fresh);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);update(fresh);setConfirm(false);setPartial(false);setPreview(null);setMessage(operation.kind==='signup'?(quick&&fresh.people.some(person=>person.isMe&&person.status==='waiting')?uiText('已加入候補。'):uiText("報名已保存。")):uiText("報名操作已保存。"), 'success');
-      void client.invalidateQueries({queryKey:['activities']});for(const key of ['activity','activity-roster','activity-lifecycle','activity-conditions'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
+      invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-lifecycle','activity-conditions'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
       if(inActivity)setCompletionMessage(operation.kind==='signup'?uiText('報名已保存。'):uiText('報名操作已保存。'));
     }catch(error){
       if(!active.current)return;

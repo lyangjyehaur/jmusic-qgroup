@@ -1,3 +1,4 @@
+import './kimi/generated/account.css';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Failure, LoadingNotice } from './shared';

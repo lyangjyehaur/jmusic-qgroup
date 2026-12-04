@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
@@ -11,7 +12,7 @@ import { z } from 'zod';
 import { AttendeeClaimContext, DecideAttendeeClaim, IssueAttendeeClaim, RequestAttendeeClaim } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 const Pending=z.discriminatedUnion('kind',[

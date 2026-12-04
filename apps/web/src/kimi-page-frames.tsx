@@ -1,3 +1,6 @@
+import './kimi/people.css';
+import './kimi/generated/people.css';
+import './kimi/generated/music.css';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Music2, Search, UsersRound } from 'lucide-react';

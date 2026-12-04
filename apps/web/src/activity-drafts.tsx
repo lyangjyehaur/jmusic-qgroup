@@ -1,3 +1,5 @@
+import { invalidateActivityLists } from './activity-list-cache';
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { activityCategories } from './activity-categories';
 import { errorText, uiText } from './language';
@@ -16,7 +18,7 @@ import { CreateIntentLookup } from './create-intents';
 import { ActivityEditorForm as Form,ActivityEditorDraft as Draft } from './activity-draft-record';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, EmptyNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { Button, Field, Modal, PageHeader, Select, Switch, Checkbox } from './kimi-ui';
@@ -162,7 +164,7 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
       else result=await authHttp(viewer).requestContract(published?'PUT /api/v2/activities/:id/arrangements':'PUT /api/v2/activities/:id/draft', { params: { id: initial?.id??'' }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
       if(!active.current)return;
       if(result.removed){if(!await record.retire())throw Error('storage');setDestination('/me/activities/drafts');}
-      else if(operation.kind==='publish'||(operation.kind==='create'&&operation.input.publish)){if(!await record.retire())throw Error('storage');void client.invalidateQueries({queryKey:['activities']});setDestination('/activities/'+encodeURIComponent(result.id));}
+      else if(operation.kind==='publish'||(operation.kind==='create'&&operation.input.publish)){if(!await record.retire())throw Error('storage');invalidateActivityLists(client,viewer.scope);setDestination('/activities/'+encodeURIComponent(result.id));}
       else{
         let latest:Saved;
         try{latest=await (published?scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: result.id } }):scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/draft', { params: { id: result.id } }));}
@@ -182,7 +184,7 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
       }
       void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-drafts']});
       void client.invalidateQueries({queryKey:['private',viewer.scope,'activity',result.id]});
-      if(published){void client.invalidateQueries({queryKey:['activities']});void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-conditions',result.id]});void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-roster',result.id]});}
+      if(published){invalidateActivityLists(client,viewer.scope);void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-conditions',result.id]});void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-roster',result.id]});}
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);if(published)setAdvanced(true);setMessage(errorText(error), 'error');}

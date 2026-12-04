@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { uiText, displayLocale } from './language';
 import { Fragment } from 'react';
 import { Link, useParams } from 'react-router-dom';

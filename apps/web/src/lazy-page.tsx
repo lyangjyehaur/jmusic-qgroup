@@ -6,7 +6,7 @@ import {PageLoading} from './page-loading';
 // ComponentType's parameter is only a generic constraint; the returned page
 // keeps each imported component's exact required and optional props.
 export function lazyPage<PageType extends ComponentType<any>>(load:()=>Promise<{default:PageType}>){
-  const Page=lazy(load);
+  const Page=lazy(async()=>{const [,,page]=await Promise.all([import('./kimi/generated/workspace.css'),import('virtual:qgroup-vendor-pages.css'),load()]);return page;});
   return function LoadingPage(props:ComponentProps<PageType>){
     return <Suspense fallback={<PageLoading/>}>{createElement(Page,props)}</Suspense>;
   };

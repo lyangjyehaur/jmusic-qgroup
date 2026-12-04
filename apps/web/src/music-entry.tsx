@@ -1,3 +1,4 @@
+import './kimi/generated/music.css';
 import { musicCatalogQuery } from './music-catalog-query';
 import { MusicNameDetails, MusicTranslation } from './music-name-display';
 import { uiText } from './language';

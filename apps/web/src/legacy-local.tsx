@@ -1,3 +1,6 @@
+import 'virtual:qgroup-vendor-pages.css';
+import './kimi/generated/workspace.css';
+import './kimi/generated/legacy.css';
 import { useOperationMessage } from './operation-message';
 import { LegacyPersonalRecovery } from './legacy-personal-recovery';
 import { LegacyAuthorizationRecovery,legacyAuthorizationDestination } from './legacy-authorization-recovery';
@@ -18,7 +21,7 @@ import { useQuery,useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Checkbox, Disclosure } from './kimi-ui';
 import { LegacyRequestReceipt } from '@qgroup/contracts';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { MemberAccess,type Member } from './member-access';
 import { Failure,InfoNotice, LoadingNotice, WarningNotice,PageIntro,sessionQuery,useSession } from './shared';
 import { describeLegacy,hasLegacyCredentials as hasCredentials,legacyBlocks,legacyCreateIntent } from './legacy-local-record';

@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { ActivityLink as Link } from './activity-operation-link';
 import { uiText } from './language';
 import { useState } from 'react';

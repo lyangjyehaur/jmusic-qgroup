@@ -1,10 +1,12 @@
+import './kimi/generated/account.css';
+import './kimi/generated/music.css';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { EmptyState, Surface } from 'yahha-ui';
 import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
 import { KimiProfileEditor as ProfileEditor } from './kimi-music-editor';
 import { useMusicWorkspace } from './music-selection';
-import { loginLink } from './auth';
+import { loginLink } from './auth-session';
 export { KimiMePage as MyPage } from './kimi-me';
 export function MyMusic() {
   const location = useLocation();

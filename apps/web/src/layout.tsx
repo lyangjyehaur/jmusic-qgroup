@@ -11,13 +11,15 @@ import { uiText } from './language';
 import { searchReturn } from './search-return';
 import { PageTools } from './page-tools';
 import { Command, Search } from 'lucide-react';
-import { KimiMePage } from './kimi-me';
-import { KimiMusicFrame, KimiPeopleFrame } from './kimi-page-frames';
+import { lazyPage } from './lazy-page';
 import { PopupMenu } from './kimi-ui';
 import { AppearanceControls } from './appearance-controls';
 import { BrandMark, InterfaceIcon } from './interface-icons';
 import { discoveryDialogKind, RetainedPage } from './discovery-dialog';
 import { SessionMaintenance, SessionPageContent, ShellAccountMenu, ShellInbox, SidebarAccount } from './session-chrome';
+const KimiMePage = lazyPage(() => import('./kimi-me').then(module => ({default:module.KimiMePage})));
+const KimiMusicFrame = lazyPage(() => import('./kimi-page-frames').then(module => ({default:module.KimiMusicFrame})));
+const KimiPeopleFrame = lazyPage(() => import('./kimi-page-frames').then(module => ({default:module.KimiPeopleFrame})));
 const navItems = [['/activities', uiText('活動'), 'activities'], ['/music', uiText('音樂'), 'music'], ['/anime', uiText('番劇'), 'anime'], ['/people', uiText('同好'), 'people'], ['/me', uiText('我的'), 'me']] as const;
 export function Layout() {
   const appearance = useQuery(appearanceQuery);

@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { FinanceDetails,financeKinds as kinds,financeMoney as money,financeMethods as methods,financeLocalTime as localTime } from './finance-details';
@@ -17,7 +18,7 @@ import { FinanceCommand, FinanceKind, FinancePreview, FinanceSaveInput, FinanceV
 import { ApiError } from './api';
 import { scopedHttp } from './http';
 import { Failure, EmptyNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';
-import { authHttp, loginLink } from './auth';
+import { authHttp, loginLink } from './auth-session';
 import type { Member } from './member-access';
 const actions:Record<string,string>={record:uiText("登記款項"),report:uiText("申報款項"),accept:uiText("確認申報"),reject:uiText("退回申報"),withdraw:uiText("撤回申報"),reverse:uiText("沖正款項"),close:uiText("確認帳務結清"),reopen:uiText("重新核對帳務")};
 const statuses:Record<string,string>={pending:uiText("待核對"),accepted:uiText("已確認"),rejected:uiText("已退回"),withdrawn:uiText("已撤回")};

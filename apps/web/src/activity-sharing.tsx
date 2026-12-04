@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { uiText } from './language';
 import { useEffect, useId, useRef, useState } from 'react';

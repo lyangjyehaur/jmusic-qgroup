@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { Onboarding } from '@qgroup/contracts';
 import type { Member } from './member-access';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { scopedHttp } from './http';
 import { useSession } from './shared';
 import { Button } from './kimi-ui';

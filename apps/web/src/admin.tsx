@@ -1,3 +1,5 @@
+import './kimi/generated/account.css';
+import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
@@ -10,7 +12,7 @@ import { z } from 'zod';
 import { AdminSession, type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
-import { authHeaders, authHttp, localReturn, loginLink } from './auth';
+import { authHeaders, authHttp, localReturn, loginLink } from './auth-session';
 import { adminSessionQuery } from './admin-access';
 import { announceAccountChange, clearDeviceDrafts } from './account-session';
 import { clearDurableAdminDrafts } from './draft-store';

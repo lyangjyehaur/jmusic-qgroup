@@ -1,3 +1,5 @@
+import './kimi/generated/activity.css';
+import './kimi/generated/polls.css';
 import { activityCategoryLabel, activityCategories } from './activity-categories';
 import { useOperationMessage } from './operation-message';
 import { uiText, displayLocale } from './language';
@@ -14,7 +16,7 @@ import { ActionLink } from './action-link';
 import { z } from 'zod';
 import { ActivityCategory, CreateTimePoll, ManageTimePoll, PollChoice, TimePoll, TimePollResult, VoteTimePoll, type Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { Failure, LoadingNotice, WarningNotice, useSession } from './shared';
 import { MemberAccess, type Member } from './member-access';
 import { useReviewedDraft } from './reviewed-draft';

@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { activityCategoryLabel } from './activity-categories';
 import { errorText, uiText, displayLocale } from './language';
@@ -12,7 +13,7 @@ import { z } from 'zod';
 import { ActivityConditions, RespondActivityConditions, type ConditionVersion, type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { type Member } from './member-access';
 import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';
 import { ActivityLocation } from './activity-sharing';

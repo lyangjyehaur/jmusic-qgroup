@@ -1,3 +1,5 @@
+import './music-save-dock.css';
+import './kimi/generated/music.css';
 import { musicCatalogQuery } from './music-catalog-query';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';

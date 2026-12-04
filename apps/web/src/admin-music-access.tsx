@@ -1,3 +1,4 @@
+import './kimi/generated/admin.css';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';

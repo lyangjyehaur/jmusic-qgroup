@@ -1,3 +1,5 @@
+import './kimi/people.css';
+import './kimi/generated/people.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useState } from 'react';
@@ -6,7 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Text } from 'yahha-ui';
 import { Button, Disclosure } from './kimi-ui';
 
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { scopedHttp } from './http';
 import { MusicMemberAccess, type Member } from './member-access';
 import { Failure, LoadingNotice, PageIntro } from './shared';

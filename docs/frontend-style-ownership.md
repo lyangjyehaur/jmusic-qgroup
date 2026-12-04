@@ -6,8 +6,12 @@
 
 `apps/web/src/kimi/prototype.css` 是可編輯來源，已接入共用配色、幾何與具名斷點。修改此檔後執行 `node tools/rebuild/scope-kimi-css.mjs`，由 PostCSS 保留 media、狀態與 keyframe 並生成 `scoped.css`。不直接編輯生成檔。
 
-`node tools/rebuild/scope-kimi-css.mjs --check` 逐位元比較生成內容；不同就失敗，不重寫來源或產物。`npm run build:frontend` 先生成再建置；版本控制同時保存來源與產物供 review，runtime 僅匯入 `scoped.css`。相同來源生成相同內容。
+`node tools/rebuild/scope-kimi-css.mjs --check` 逐位元比較生成內容；不同就失敗，不重寫來源或產物。工具同時呼叫 `split-page-css.mjs`，將 `style.css`、`kimi.css`、`scoped.css`、`adapter.css` 及 `forms.css` 分配到 `kimi/generated/`。這些檔案只由來源生成；runtime 匯入共用部分，各頁匯入所屬部分，不再整份匯入 `scoped.css`。`npm run build:frontend` 先生成再建置，版本控制保存來源及產物；相同來源生成相同內容。
+
+分類保留所有規則、狀態、media 與動畫；跨頁混合 selector 留在共用部分，`:is`／`:where`／`:not`／`:has` 內的類名不作為頁面歸屬依據。共用工作區、對話框與恢復頁仍由原入口載入，不從頁面移除功能。
+
+`vendor-styles.ts` 根據完整路由的實際套件類名保留可達樣式，再區分首屏與延後載入規則；全域 token、字體及動畫保持原語意。首屏 vendor CSS 是獨立資產；`page-style-order.ts` 將延後載入的 vendor 與頁面樣式放在原共用覆寫之前，維持原 specificity 與 cascade，不引入新的 CSS layer。
 
 `kimi/theme.css` 持有 runtime 配色，`kimi/geometry.css` 持有間距、字階、三種密度、三組容器曲線與層級；頁面 CSS 負責排列及功能狀態。`apps/web/breakpoint-css.ts` 持有具名 media 條件，Vite PostCSS 將它們展開為標準 media query。公開 Yahha token 由 adapter 對接，圖形與套件內部幾何不手動複製。
 
-`style-ownership.test.ts` 核對來源與產物一致、scope／keyframes 保全、未知斷點拒絕及自有 CSS 間距引用；`theme-tokens.test.ts`／`geometry-tokens.test.ts` 核對配色唯一來源、密度限制與層級順序。
+`style-ownership.test.ts` 核對來源與產物一致、scope／keyframes 保全、未知斷點拒絕及自有 CSS 間距引用；`page-styles.test.ts` 核對分區前後規則完整、vendor 可達性與各狀態歸屬，瀏覽器 `page-styles.spec.ts` 核對載入順序與幾何；`theme-tokens.test.ts`／`geometry-tokens.test.ts` 核對配色唯一來源、密度限制與層級順序。

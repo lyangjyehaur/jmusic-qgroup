@@ -1,3 +1,4 @@
+import './kimi/generated/inbox.css';
 import { useOperationMessage } from './operation-message';
 import { Badge, Disclosure, PageHeader, Tabs } from './kimi-ui';
 import { AlertCircle, ChevronRight } from 'lucide-react';
@@ -11,7 +12,7 @@ import { z } from 'zod';
 import { InboxTodos, MarkNotificationsRead } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, ErrorNotice, InfoNotice, LoadingNotice, WarningNotice } from './shared';
 import { pendingOperations, type PendingOperation } from './pending-operations';

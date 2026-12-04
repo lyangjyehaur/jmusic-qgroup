@@ -1,3 +1,4 @@
+import './kimi/generated/account.css';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,7 +8,7 @@ import { z } from 'zod';
 import { PrivacyConsentReceipt } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { announceAccountChange } from './account-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';

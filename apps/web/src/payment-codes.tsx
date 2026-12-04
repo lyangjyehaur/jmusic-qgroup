@@ -1,3 +1,4 @@
+import './kimi/generated/account.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useDurableRecord } from './durable-record';
@@ -11,7 +12,7 @@ import { z } from 'zod';
 import { ArchivePaymentCode, CreatePaymentCode, PaymentCode, PaymentCodeId, PaymentCodeLibrary, PaymentCodeName, PaymentCodeSource, PaymentKind, type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp, loginLink } from './auth';
+import { authHttp, loginLink } from './auth-session';
 import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
 import { PaymentAssetImage, preparePaymentImage } from './payment-image';
 

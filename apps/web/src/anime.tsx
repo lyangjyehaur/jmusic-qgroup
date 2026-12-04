@@ -1,3 +1,5 @@
+import './kimi/people.css';
+import './kimi/generated/people.css';
 import { musicCatalogQuery } from './music-catalog-query';
 import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -8,7 +10,7 @@ import { ArrowLeft, Film, Plus, Music2, ListVideo } from 'lucide-react';
 import { Button, Field, Select, SearchInput, Checkbox, PageHeader, Disclosure } from './kimi-ui';
 import { EmbeddedPageContext, Failure, EmptyNotice, ErrorNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';
 import { ActionLink } from './action-link';
-import { authHttp, loginLink } from './auth';
+import { authHttp, loginLink } from './auth-session';
 import { scopedHttp } from './http';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';

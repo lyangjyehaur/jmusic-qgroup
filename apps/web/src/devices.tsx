@@ -1,3 +1,4 @@
+import './kimi/generated/account.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useEffect, useRef, useState } from 'react';
@@ -8,7 +9,7 @@ import { Button, Checkbox, Field } from './kimi-ui';
 import { type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
-import { authHttp, loginLink } from './auth';
+import { authHttp, loginLink } from './auth-session';
 import { announceAccountChange } from './account-session';
 import { Failure, EmptyNotice, ErrorNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro, sessionQuery } from './shared';
 

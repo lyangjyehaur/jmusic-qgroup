@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { errorText, uiText } from './language';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';

@@ -1,3 +1,5 @@
+import './kimi/generated/information.css';
+import './information.css';
 import { ArrowUpRight, Mail } from 'lucide-react';
 import { Heading, Surface } from 'yahha-ui';
 import { ActionLink } from './action-link';

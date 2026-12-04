@@ -1,3 +1,4 @@
+import './kimi/generated/music.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useState } from 'react';
@@ -11,7 +12,7 @@ import { z } from 'zod';
 import { MusicContact, SaveMusicContact } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, LoadingNotice, PageIntro } from './shared';
 import { announceAccountChange } from './account-session';

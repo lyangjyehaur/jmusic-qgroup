@@ -1,3 +1,4 @@
+import './kimi/generated/account.css';
 // The prototype's profile, activity rows and settings now share a single navigation hierarchy.
 import type { ReactNode } from 'react';
 import { useContext } from 'react';

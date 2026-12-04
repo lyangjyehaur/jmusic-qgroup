@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from './kimi-ui';
 import { CreateIntentResult } from '@qgroup/contracts';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import type { Member } from './member-access';
 import { sessionQuery } from './shared';
 import { deviceDraftEpoch } from './draft-store';

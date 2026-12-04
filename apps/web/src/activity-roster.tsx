@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { ActivityLink as Link } from './activity-operation-link';
 import { uiText } from './language';
 import { useContext, useState } from 'react';
@@ -6,7 +7,7 @@ import { Heading, Text } from 'yahha-ui';
 import { Badge, Button, Modal } from './kimi-ui';
 import { type Viewer, type ActivityView } from '@qgroup/contracts';
 import { scopedHttp } from './http';
-import { loginLink } from './auth';
+import { loginLink } from './auth-session';
 import { Failure, EmptyNotice, LoadingNotice, WarningNotice } from './shared';
 import { QQAvatar } from './qq-profile';
 import { InactivePageContext } from './discovery-dialog';

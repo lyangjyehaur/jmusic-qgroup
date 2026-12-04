@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { uiText } from './language';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -7,7 +8,7 @@ import { Button, Checkbox } from './kimi-ui';
 import { z } from 'zod';
 import { RoomPlanView, SaveRoomPlan, RoomSuggestionTransfer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { useReviewedDraft } from './reviewed-draft';

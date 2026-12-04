@@ -1,3 +1,4 @@
+import './kimi/generated/music.css';
 import { MusicTranslation } from './music-name-display';
 // Adapted from kimi/src/pages/MusicPage.tsx. Catalog/selection controllers are retained.
 import { useContext, useEffect, useMemo, useState } from 'react';

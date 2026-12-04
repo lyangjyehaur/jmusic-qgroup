@@ -1,3 +1,5 @@
+import './kimi/generated/music.css';
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
@@ -9,7 +11,7 @@ import { z } from 'zod';
 import { RoomLabAnalysis, RoomLabCommand, RoomLabRoomInput, RoomLabSource } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { DraftLeaveConfirmation } from './draft-navigation';

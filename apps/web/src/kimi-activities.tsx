@@ -1,3 +1,4 @@
+import './kimi/generated/activity-list.css';
 import { activityCategoryLabel } from './activity-categories';
 // Adapted from kimi/src/pages/ActivitiesPage.tsx; data and routes are server-backed.
 import { useContext, useEffect, useRef, useState } from 'react';

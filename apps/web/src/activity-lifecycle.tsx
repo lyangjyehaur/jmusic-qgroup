@@ -1,3 +1,5 @@
+import { invalidateActivityLists } from './activity-list-cache';
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
@@ -11,7 +13,7 @@ import { z } from 'zod';
 import { ActivityLifecycle, ActivityLifecycleAction, ChangeActivityLifecycle } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { useActivityAction } from './activity-action-context';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, InfoNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
@@ -90,7 +92,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
     try{
       const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/lifecycle', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
       const fresh=await latest();if(!active.current)return;const next={...empty(fresh),...(finishThenSettle&&operation.input.action==='finish'?{continueToSettlement:true}:{})};if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);update(fresh);setConfirm(false);setMessage(result.removed?uiText("活動已移除。"):direct&&!next.continueToSettlement?(operation.input.action==='cancel'?uiText('活動已取消。'):operation.input.action==='pause'?uiText('已暫停報名。'):operation.input.action==='resume'?uiText('已恢復報名。'):labels[operation.input.action]+uiText('已完成。')):uiText("活動狀態已保存。"), 'success');
-      void client.invalidateQueries({queryKey:['activities']});for(const key of ['activity','activity-roster','activity-registration','activity-arrangements','activity-conditions','settlement'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
+      invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-registration','activity-arrangements','activity-conditions','settlement'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
       if(direct&&!next.continueToSettlement)setCompletedAction(operation.input.action);
     }catch(error){
       if(!active.current)return;

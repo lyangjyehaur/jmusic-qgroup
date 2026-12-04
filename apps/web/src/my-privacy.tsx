@@ -1,3 +1,4 @@
+import './kimi/generated/account.css';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -7,7 +8,7 @@ import { Button, Checkbox, RadioGroup } from './kimi-ui';
 import { z } from 'zod';
 import { EraseData, ErasureResult, type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
-import { authHttp, loginLink } from './auth';
+import { authHttp, loginLink } from './auth-session';
 import { createWebHttpClient, scopedHttp } from './http';
 import { announceAccountChange, announceMusicErasure, clearDeviceDrafts } from './account-session';
 import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';

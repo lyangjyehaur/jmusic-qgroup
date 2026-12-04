@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
@@ -8,7 +9,7 @@ import { Button, Checkbox, Select } from './kimi-ui';
 import { type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, InfoNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';
 import { useDurableValue } from './durable-record';

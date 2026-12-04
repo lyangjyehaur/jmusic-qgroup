@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { legacyNavigation } from '@qgroup/domain';
+import { legacyNavigation } from '../../../packages/domain/src/legacy-navigation';
 import { ErrorNotice } from './shared';
 import { Layout } from './layout';
 /** Resolve old entry points before mounting any page or fetching its private data. */

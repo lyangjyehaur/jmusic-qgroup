@@ -1,3 +1,4 @@
+import './kimi/generated/music.css';
 import { InactivePageContext } from './inactive-page';
 import { uiText } from './language';
 import { useContext } from 'react';

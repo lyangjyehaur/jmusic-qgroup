@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { AnimePreference, MusicCatalog, Onboarding, OnboardingCommand, SaveMyAnime } from '@qgroup/contracts';
 import type { Member } from './member-access';
 import { MemberAccess } from './member-access';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { scopedHttp } from './http';
 import { ApiError } from './api';
 import { Failure, InfoNotice, LoadingNotice, WarningNotice } from './shared';

@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { ActivityLink as Link, useActivityOperationState } from './activity-operation-link';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';

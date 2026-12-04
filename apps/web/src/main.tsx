@@ -1,6 +1,7 @@
 import { AppSettingsPage, PWAProvider } from './pwa';
 import { OperationToasts } from './operation-toast';
 import { AppearanceProvider,bootstrapAppearance } from './appearance-preferences';
+import { bootstrapPageStyleOrder } from './page-style-order';
 import { bootstrapBrowserInsets } from './browser-insets';
 import React from 'react';
 import { lazyPage } from './lazy-page';
@@ -11,25 +12,21 @@ import { EmptyState } from 'yahha-ui';
 import { LegacyLocalGuard } from './legacy-local-guard';
 import { KimiActivitiesPage as Activities } from './kimi-activities';
 import { LegacyEntryLayout } from './activity-entry';
-import { MusicWorkspace } from './music-selection';
-import './kimi/legacy.css';
-import 'yahha-ui/style.css';
+import './kimi/generated/retained-common.css';
 import './kimi/button-links.css';
-import './kimi/scoped.css';
-import './kimi/adapter.css';
+import './kimi/generated/prototype-common.css';
+import './kimi/generated/adapter-common.css';
 import './kimi/theme.css';
 import './kimi/geometry.css';
-import './music-save-dock.css';
-import './forms.css';
-import './participation.css';
+import './feedback-layer.css';
+import './kimi/generated/forms-common.css';
 import './kimi/shell.css';
-import './kimi/people.css';
 import './kimi/density.css';
 import './kimi/activities.css';
-import './information.css';
 import './kimi/accessibility.css';
 import './page-header.css';
 import './notices.css';
+const MusicWorkspace = lazyPage(() => import('./music-selection').then(module => ({ default: module.MusicWorkspace })));
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 15000 } } });
 const AdminBotPage = lazyPage(() => import('./admin-bot').then(module => ({ default: module.AdminBotPage })));
 const AdminBotDeliveriesPage = lazyPage(() => import('./bot-deliveries').then(module => ({ default: module.AdminBotDeliveriesPage })));
@@ -182,6 +179,7 @@ const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorEleme
   { path: 'me/privacy/consent', element: <PrivacyConsentPage /> },
   { path: 'admin', element: <AdminHome /> }, { path: 'admin/privacy', element: <AdminPrivacy /> }, { path: 'admin/privacy/:id', element: <AdminPrivacyReview /> }, { path: 'admin/users', element: <AdminDirectory /> }, { path: 'admin/users/:id', element: <AdminUserPage /> },
 ] }]);
+bootstrapPageStyleOrder();
 bootstrapBrowserInsets();
 bootstrapAppearance();
 createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={client}><AppearanceProvider><OperationToasts/><PWAProvider><RouterProvider router={router} /></PWAProvider></AppearanceProvider></QueryClientProvider></React.StrictMode>);

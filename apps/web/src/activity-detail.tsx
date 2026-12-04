@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { ActivityLink as Link } from './activity-operation-link';
 import { Ellipsis, Share2 } from 'lucide-react';
 import { Disclosure } from './kimi-ui';

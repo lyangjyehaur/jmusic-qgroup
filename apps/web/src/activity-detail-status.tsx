@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { ActivityLink as Link } from './activity-operation-link';
 import { Disclosure } from './kimi-ui';
 import { useQuery } from '@tanstack/react-query';

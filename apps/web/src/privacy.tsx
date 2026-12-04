@@ -1,3 +1,6 @@
+import './kimi/generated/information.css';
+import './information.css';
+import './kimi/generated/account.css';
 import { PRIVACY_VERSION } from '@qgroup/contracts';
 import { InformationPage } from './information-page';
 export function Privacy() {

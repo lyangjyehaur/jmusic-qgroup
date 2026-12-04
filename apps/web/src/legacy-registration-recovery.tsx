@@ -7,7 +7,7 @@ import { Text } from 'yahha-ui';
 import { Button, Checkbox } from './kimi-ui';
 import { LegacyRegistrationInspection,LegacyRegistrationResult,type LegacyRequestCheck } from '@qgroup/contracts';
 import type { z } from 'zod';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { InfoNotice, WarningNotice } from './shared';
 import type { Member } from './member-access';
 import { deviceDraftEpoch } from './draft-store';

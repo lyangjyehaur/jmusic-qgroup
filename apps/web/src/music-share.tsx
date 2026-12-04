@@ -1,3 +1,4 @@
+import './kimi/generated/music.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
@@ -11,7 +12,7 @@ import { musicSharePicks, musicSelectionText } from '@qgroup/domain';
 import { useMusicMatchSort } from './music-match-sort';
 import { scopedHttp } from './http';
 import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
-import { loginLink } from './auth';
+import { loginLink } from './auth-session';
 import { useMusicWorkspace, type MusicSelection } from './music-selection';
 import { drawMusicShare, musicShareBlob, type ShareCard } from './music-share-canvas';
 const filename = uiText('我的音樂成分.png');

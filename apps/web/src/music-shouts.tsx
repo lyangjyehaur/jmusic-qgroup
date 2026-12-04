@@ -1,3 +1,4 @@
+import './kimi/generated/music.css';
 import { InactivePageContext } from './inactive-page';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
@@ -12,7 +13,7 @@ import { z } from 'zod';
 import { MusicShout, PublishMusicShout } from '@qgroup/contracts';
 import { musicText } from '@qgroup/domain';
 import { ApiError } from './api';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { scopedHttp } from './http';
 import { MusicMemberAccess,type Member } from './member-access';
 import { EmbeddedPageContext,Failure,EmptyNotice, LoadingNotice, WarningNotice,PageIntro } from './shared';

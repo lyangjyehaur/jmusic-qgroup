@@ -1,3 +1,4 @@
+import './kimi/generated/music.css';
 import { onboardingDraftKey } from './onboarding-record';
 import { openDraft } from './draft-store';
 import { onboardingPath } from './onboarding-path';
@@ -11,7 +12,7 @@ import { Button, Field, Checkbox } from './kimi-ui';
 import { z } from 'zod';
 import { MusicClaimStatus, StartMusicClaim, type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { scopedHttp } from './http';
 import { announceAccountChange } from './account-session';
 import { Failure, InfoNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';

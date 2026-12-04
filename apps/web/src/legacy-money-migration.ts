@@ -1,6 +1,6 @@
 
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import type { Member } from './member-access';
 import { decodeMoney,moneyDraft,type MoneySource } from './legacy-money';
 import { openDraft,saveDraft,deviceDraftEpoch,type DraftHandle } from './draft-store';

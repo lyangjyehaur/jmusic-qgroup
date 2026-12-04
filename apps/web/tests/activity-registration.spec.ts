@@ -8,7 +8,7 @@ async function headers(context:BrowserContext){const viewer=await(await context.
 async function published(context:BrowserContext,patch:Record<string,unknown>={}){
   await login(context);let h=await headers(context);const result=await(await context.request.post('/api/v2/activities/drafts',{headers:h,data:{values:{title:'逐人報名驗收',category:'约K',location:'測試地點',startsAt:'2099-12-12T18:00:00+08:00',deadline:'2099-12-11T18:00:00+08:00',capacity:2,feePolicy:'原費用規則',...patch}}})).json();h=await headers(context);expect((await context.request.post('/api/v2/activities/'+result.id+'/draft/publish',{headers:h,data:{revision:result.revision,confirm:true,acceptConditions:true}})).status()).toBe(200);return result.id as string;
 }
-async function manage(page:Page){await expect(page.getByRole('dialog')).toHaveCount(0);const self=page.getByRole('link',{name:'管理本人報名',exact:true});if(await self.isVisible())await self.click();else await page.getByRole('link',{name:'管理報名',exact:true}).click();}
+async function manage(page:Page){await expect(page.getByRole('dialog')).toHaveCount(0);const self=page.getByRole('link',{name:'管理本人報名',exact:true}),management=page.getByRole('link',{name:'管理報名',exact:true});await expect(self.or(management).filter({visible:true}).first()).toBeVisible();if(await self.isVisible())await self.click();else await management.click();}
 async function info(context:BrowserContext,id:string){return (await context.request.get('/api/v2/activities/'+id+'/registration',{headers:await headers(context)})).json();}
 async function select(page:Page,label:string,action='edit'){
   await selectControl(page.getByLabel('報名者',{exact:true}), {label});await selectControl(page.getByLabel('報名操作',{exact:true}), action);

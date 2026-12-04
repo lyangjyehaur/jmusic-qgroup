@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { useEffect, useState, type ComponentType, type ComponentProps } from 'react';
 import type { ActivityPlaylistSection as PlaylistSection } from './activity-playlist';
 import { Failure } from './shared';

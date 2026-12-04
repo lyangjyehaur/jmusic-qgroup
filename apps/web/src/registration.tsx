@@ -1,3 +1,4 @@
+import './kimi/generated/account.css';
 import { errorText, uiText } from './language';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -8,7 +9,7 @@ import { RegisterName, RegistrationSettings, type Viewer } from '@qgroup/contrac
 import { z } from 'zod';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
-import { authHttp, localReturn, loginLink, useAccountChange } from './auth';
+import { authHttp, localReturn, loginLink, useAccountChange } from './auth-session';
 import { AdminGate, type Access } from './admin';
 import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro, sessionQuery } from './shared';
 

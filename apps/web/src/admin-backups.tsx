@@ -1,3 +1,4 @@
+import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useEffect, useRef, useState } from 'react';

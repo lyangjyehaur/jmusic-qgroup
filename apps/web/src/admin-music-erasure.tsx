@@ -1,3 +1,4 @@
+import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { DraftLeaveConfirmation } from './draft-navigation';
 import { errorText, uiText } from './language';

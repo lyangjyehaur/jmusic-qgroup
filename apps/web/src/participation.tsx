@@ -1,3 +1,5 @@
+import './participation.css';
+import './kimi/generated/activity.css';
 import { useContext } from 'react';
 import { InactivePageContext } from './inactive-page';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';

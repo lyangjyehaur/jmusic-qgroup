@@ -1,3 +1,4 @@
+import './kimi/generated/activity.css';
 import { useQuery } from '@tanstack/react-query';
 import { ActivityLink as Link } from './activity-operation-link';
 import { ActivityLifecycleAction } from '@qgroup/contracts';

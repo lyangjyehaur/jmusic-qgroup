@@ -1,3 +1,5 @@
+import { invalidateActivityLists } from './activity-list-cache';
+import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
@@ -11,7 +13,7 @@ import { z } from 'zod';
 import { AcceptActivityInvitation, ActivityInvitations, IssueActivityInvitations, RegistrationPerson } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 const guest=()=>({isSelf:false,name:'',note:'',payerKind:'self' as const});
@@ -73,7 +75,7 @@ function InvitationRecipient({viewer,id,token}:{viewer:Member;id:string;token:st
     if(s.busy||s.unavailable)return;let operation=s.draft.pending;
     if(!operation){if(!data||!s.confirm||data.blocker||(data.status==='waiting'&&!waiting))return;operation={kind:'accept',key:crypto.randomUUID(),input:{revision:data.revision,conditionsVersion:data.conditionsVersion,acceptConditions:true,acceptWaiting:waiting,confirm:true}};}
     if(operation.kind!=='accept')return;const pending={...s.draft,pending:operation};if(!s.begin())return;if(!await s.persist(pending)||!s.active.current){if(s.active.current)s.setBusy(false);return;}s.setDraft(pending);s.setMessage('');let accepted=false;
-    try{await authHttp(viewer).requestContract('POST /api/v2/activities/:id/invitations/:token/accept', { params: { id: id, token }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;if(!s.active.current)return;if(!await s.persist(empty(),false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');s.setDraft(empty());s.setConfirm(false);setDone(true);s.setMessage(uiText("已接受邀請並保存報名。"), 'success');void client.invalidateQueries({queryKey:['activities']});for(const key of ['activity','activity-roster','activity-invitations','activity-registration'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,id]});}
+    try{await authHttp(viewer).requestContract('POST /api/v2/activities/:id/invitations/:token/accept', { params: { id: id, token }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;if(!s.active.current)return;if(!await s.persist(empty(),false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');s.setDraft(empty());s.setConfirm(false);setDone(true);s.setMessage(uiText("已接受邀請並保存報名。"), 'success');invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-invitations','activity-registration'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,id]});}
     catch(error){if(!s.active.current)return;if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await s.persist(next))s.setDraft(next);s.setConfirm(false);setWaiting(false);s.setMessage(errorText(error), 'error');}else s.setMessage(uiText("尚未確認操作結果。原操作已保留，請按「確認邀請操作結果」安全重試。"), 'error');}finally{if(s.active.current)s.setBusy(false);}
   }
   async function refresh(){if(s.locked)return;s.setConfirm(false);setWaiting(false);await query.refetch();}

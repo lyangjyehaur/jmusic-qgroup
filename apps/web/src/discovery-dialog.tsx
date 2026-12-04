@@ -1,6 +1,6 @@
 import { uiText } from './language';
 import { MusicAccessBoundary } from './music-access';
-import { KimiMusicFrame } from './kimi-page-frames';
+import { lazyPage } from './lazy-page';
 import { useContext, useRef, useState, type ReactNode } from 'react';
 import { UNSAFE_LocationContext, useLocation, useNavigate, useOutlet, type Location } from 'react-router-dom';
 import { Dialog } from 'yahha-ui';
@@ -12,6 +12,8 @@ import { ActionLink } from './action-link';
 import { GitCompareArrows, ListMusic } from 'lucide-react';
 import { DialogPageContext } from './page-context';
 import { InactivePageContext } from './inactive-page';
+
+const KimiMusicFrame = lazyPage(() => import('./kimi-page-frames').then(module => ({ default: module.KimiMusicFrame })));
 
 export { DialogPageContext } from './page-context';
 export { InactivePageContext } from './inactive-page';

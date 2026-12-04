@@ -36,24 +36,3 @@ html.music-workspace-active .kimi-shell .main { padding-bottom: var(--app-space-
   .music-save-dock.kimi { left: 50%; width: calc(100% - 24px); bottom: calc(var(--mobile-dock-height) + var(--visual-viewport-inset, 0px) + 12px); gap: var(--app-space-3); padding: var(--app-space-3) var(--app-space-3); }
   .kimi.yj-dialog .music-save-dock { width: calc(100% - 32px); }
 }
-
-/* Feedback is mounted in one overlay stack, never between headings and rows. */
-.feedback-layer.kimi, .app-status-notices {
-  position: fixed; z-index: var(--app-layer-feedback); right: 24px; width: min(480px, calc(100% - 32px));
-  display: grid; gap: var(--app-space-2); max-height: 45dvh; overflow-y: auto;
-}
-.feedback-layer.kimi { top: calc(var(--topbar-height, 64px) + 24px); }
-.app-status-notices { bottom: calc(var(--mobile-dock-height, 0px) + var(--music-save-dock-height, 0px) + var(--visual-viewport-inset, 0px) + 42px); max-height: 25dvh; }
-.kimi-shell:has(.app-status-notices:not(:empty)) .back-to-top { bottom: calc(var(--mobile-dock-height, 0px) + var(--music-save-dock-height, 0px) + var(--app-status-notice-height, 0px) + var(--visual-viewport-inset, 0px) + 56px); }
-.feedback-layer:empty, .app-status-notices:empty { display: none; }
-.feedback-layer > *, .app-status-notices > .notice {
-  position: static; margin: 0; padding: var(--app-space-3) var(--app-space-4); min-width: 0; max-width: 100%;
-  color: var(--app-ink); background: var(--app-surface); border: 1px solid var(--app-contour);
-  border-radius: var(--yahha-radius-note); box-shadow: 0 6px 24px var(--app-shadow); overflow-wrap: anywhere;
-}
-.feedback-layer > .music-save-result { font-size: var(--app-font-meta); }
-.kimi.yj-dialog .feedback-layer { position: absolute; top: 60px; right: 16px; z-index: var(--app-layer-dialog-feedback); width: min(480px, calc(100% - 32px)); }
-@media(--app-mobile) {
-  .feedback-layer.kimi, .app-status-notices { right: 12px; width: calc(100% - 24px); }
-  .kimi.yj-dialog .feedback-layer { right: 16px; width: calc(100% - 32px); }
-}

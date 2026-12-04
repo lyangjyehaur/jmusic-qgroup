@@ -1,9 +1,10 @@
+import './kimi/generated/activity.css';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { Text } from 'yahha-ui';
 import type { ActivityView, Viewer } from '@qgroup/contracts';
 import { ActionLink } from './action-link';
-import { loginLink } from './auth';
+import { loginLink } from './auth-session';
 import { scopedHttp } from './http';
 import { Failure, LoadingNotice } from './shared';
 import { uiText } from './language';

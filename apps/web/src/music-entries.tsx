@@ -1,3 +1,4 @@
+import './kimi/generated/music.css';
 import { musicCatalogQuery } from './music-catalog-query';
 import { categoryLabel, isDomainCategory, musicEntryTypeLabel } from './music-category';
 import { uiText } from './language';
@@ -10,7 +11,7 @@ import { MusicCatalog, MyMusicEntries, MusicEntryCommand } from '@qgroup/contrac
 import { musicEntryKey } from '@qgroup/domain';
 import { z } from 'zod';
 import { scopedHttp } from './http';
-import { authHttp } from './auth';
+import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, EmptyNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { useReviewedDraft } from './reviewed-draft';

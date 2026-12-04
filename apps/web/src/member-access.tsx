@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { type Viewer } from '@qgroup/contracts';
-import { loginLink } from './auth';
+import { loginLink } from './auth-session';
 import { createWebHttpClient } from './http';
 import { Failure, LoadingNotice, WarningNotice, useSession } from './shared';
 export type Member = Extract<Viewer, { authenticated: true }>;

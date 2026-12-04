@@ -1,3 +1,4 @@
+import './kimi/generated/account.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useState } from 'react';
@@ -11,7 +12,7 @@ import { z } from 'zod';
 import { AccountProfile, SaveNickname, type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
-import { loginLink } from './auth';
+import { loginLink } from './auth-session';
 import { refreshProfileName } from './profile-name-cache';
 import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
 

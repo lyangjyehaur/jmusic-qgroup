@@ -1,8 +1,9 @@
 // prototype.css owns the source. scoped.css is deterministic build output and is
-// the only prototype stylesheet imported by the app. --check never rewrites it.
+// then partitioned into common and page styles. --check never rewrites outputs.
 import fs from 'node:fs';
 import postcss from 'postcss';
 import { pathToFileURL } from 'node:url';
+import { writePageStyles } from './split-page-css.mjs';
 const shell = /\.(?:app-shell|sidebar|brand(?:-mark)?|side-nav|nav-item|sidebar-bottom|sidebar-account|main-column|topbar(?:-actions)?|global-search|top-account|account-wrap|popover|account-menu|account-summary|mobile-brand|mobile-dock|mobile-search-button|main-content|dock-item|inbox-button|unread-count)(?![\w-])/;
 function scoped(selector, target) {
   const prefix=':where('+target+')';
@@ -28,4 +29,5 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
  if (process.argv.includes('--check')) {
   if (fs.readFileSync(output, 'utf8') !== expected) throw Error('Generated scoped.css differs; run node tools/rebuild/scope-kimi-css.mjs');
  } else fs.writeFileSync(output, expected);
+ writePageStyles(process.argv.includes('--check'));
 }

@@ -1,7 +1,7 @@
-import { onboardingPath } from './onboarding-path';
+import './kimi/generated/account.css';
 import { errorText, uiText, displayLocale } from './language';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { Avatar, Badge, Button, Checkbox } from './kimi-ui';
@@ -15,20 +15,9 @@ import { Failure, ErrorNotice, InfoNotice, LoadingNotice, WarningNotice, PageInt
 import { announceAccountChange, clearDeviceDrafts } from './account-session';
 import { QQAvatar, stampQQReminder } from './qq-profile';
 
-export const authHeaders = (viewer: Viewer) => ({ 'Content-Type': 'application/json', 'X-Account-Scope': viewer.scope, 'X-CSRF-Token': viewer.csrf });
-export const authHttp = (viewer: Viewer) => createWebHttpClient({ context: () => ({ scope: viewer.scope, csrf: viewer.csrf }) });
-export const loginLink = (returnTo: string) => '/login?returnTo=' + encodeURIComponent(returnTo);
-export function localReturn(value: string | null) { return value?.startsWith('/') && !value.startsWith('//') && !/[\\\x00-\x20]/.test(value) ? value : '/'; }
-export function useAccountChange() {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  return async (returnTo: string, logout = false, message?: string, welcome = false) => {
-    announceAccountChange(logout);
-    const next = await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
-    queryClient.removeQueries({ queryKey: ['private'], predicate: query => query.queryKey[1] !== next.scope });
-    navigate(welcome && returnTo !== '/welcome' && !returnTo.startsWith('/welcome?') && !returnTo.startsWith('/me/music/recover') ? onboardingPath(returnTo) : localReturn(returnTo), { replace: true, state: message ? { accountMessage: message } : null });
-  };
-}
+import { authHttp, loginLink, localReturn, useAccountChange } from './auth-session';
+export { authHeaders, authHttp, loginLink, localReturn, useAccountChange } from './auth-session';
+
 export function Login() {
   const session = useQuery(sessionQuery);
   const [params] = useSearchParams();

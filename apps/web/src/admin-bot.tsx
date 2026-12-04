@@ -1,3 +1,4 @@
+import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { botKindLabels } from './bot-kind-labels';
 import { errorText, uiText } from './language';
