@@ -215,11 +215,11 @@ export function Disclosure({ title, children, open, onOpenChange, className, hea
 }
 
 /** Anchored menus dismiss on Escape, outside click and navigation. */
-export function PopupMenu({ title, label, heading, children, className }: { title: ReactNode; label?: string; heading?: ReactNode; children: ReactNode; className?: string }) {
+export function PopupMenu({ title, label, heading, children, className, onOpenChange }: { title: ReactNode; label?: string; heading?: ReactNode; children: ReactNode; className?: string; onOpenChange?: (open: boolean) => void }) {
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [location.key]);
-  return <div className={cn('popup-menu', className)}><YPopover open={open} onOpenChange={setOpen}
+  useEffect(() => { setOpen(false); onOpenChange?.(false); }, [location.key, onOpenChange]);
+  return <div className={cn('popup-menu', className)}><YPopover open={open} onOpenChange={next => { setOpen(next); onOpenChange?.(next); }}
     title={heading ?? label ?? nodeText(title)} closeLabel="關閉選單" align="end"
     trigger={<Button variant="ghost" className="menu-trigger" aria-label={label}>{title}</Button>}
     className="kimi menu-popover">{children}</YPopover></div>;

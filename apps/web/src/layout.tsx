@@ -2,7 +2,7 @@ import { OnboardingReminder, OnboardingAnimeContinuation, onboardingQuery } from
 import { MusicAccessBoundary } from './music-access';
 import { SiteFooter } from './site-footer';
 import { PWAUpdateNotice } from './pwa';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,9 +22,11 @@ import { Avatar, PopupMenu } from './kimi-ui';
 import { AppearanceControls } from './appearance-controls';
 import { BrandMark, InterfaceIcon } from './interface-icons';
 import { discoveryDialogKind, RetainedPage } from './discovery-dialog';
+import { AdminEntry } from './admin-entry';
 const navItems = [['/activities', uiText('活動'), 'activities'], ['/music', uiText('音樂'), 'music'], ['/anime', uiText('番劇'), 'anime'], ['/people', uiText('同好'), 'people'], ['/me', uiText('我的'), 'me']] as const;
 export function Layout() {
   const session = useQuery(sessionQuery);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const appearance = useQuery(appearanceQuery);
   const siteTitle = appearance.data?.siteTitle ?? '群聚';
   useEffect(() => { document.title = siteTitle; }, [siteTitle]);
@@ -96,7 +98,7 @@ export function Layout() {
       <div className="topbar-actions">
         <PopupMenu className="shell-menu appearance-menu" label="外觀設定" title={<><InterfaceIcon name="palette"/><span>外觀</span></>}><div className="shell-popover"><AppearanceControls quick/></div></PopupMenu>
         <InboxLink key={session.data?.scope??'guest'} viewer={session.data?.authenticated?session.data:undefined}/>
-        <PopupMenu className="shell-menu account-menu" label="帳號選單" heading={nickname} title={<><Avatar user={{name:nickname,avatar:nickname.slice(0,1),color:"var(--moss)",avatarUrl:session.data?.authenticated?session.data.qq.avatarUrl:undefined}} size="sm"/><span className="viewer">{nickname}</span><ChevronDown size={14}/></>}><div className="shell-popover"><Link to="/me">帳號與設定</Link><Link to="/me/music">編輯我的成分</Link><Link to="/welcome">成分填寫引導</Link></div></PopupMenu>
+        <PopupMenu className="shell-menu account-menu" label="帳號選單" heading={nickname} onOpenChange={setAccountMenuOpen} title={<><Avatar user={{name:nickname,avatar:nickname.slice(0,1),color:"var(--moss)",avatarUrl:session.data?.authenticated?session.data.qq.avatarUrl:undefined}} size="sm"/><span className="viewer">{nickname}</span><ChevronDown size={14}/></>}><div className="shell-popover"><Link to="/me">帳號與設定</Link><Link to="/me/music">編輯我的成分</Link><Link to="/welcome">成分填寫引導</Link>{accountMenuOpen && session.isSuccess && <AdminEntry key={session.data.scope} viewer={session.data}/>}</div></PopupMenu>
       </div>
     </header>
     <main id="main" ref={heading} tabIndex={-1} className="main"><PWAUpdateNotice/>{typeof location.state?.accountMessage === 'string' && <InfoNotice announce>{location.state.accountMessage}</InfoNotice>}<MusicAccessBoundary pending={reminderPending} retainedPath={overlay ? background.current?.location.pathname : undefined}>{reminderViewer && qqReminderPage && <QQReauthReminder key={reminderViewer.scope} viewer={reminderViewer} returnTo={location.pathname}/>} {reminderViewer && reminderPage && <OnboardingReminder viewer={reminderViewer} returnTo={location.pathname + location.search + location.hash}/>} {(location.pathname.startsWith('/anime') || location.pathname === '/me/anime') && <OnboardingAnimeContinuation/>}{searchBack && !overlay && <Link className="back" to={searchBack}>← 回到搜尋</Link>}{!discoveryPage && !overlay ? <RetainedPage location={location}>{outlet}</RetainedPage> : overlay && background.current && <RetainedPage location={background.current.location} inactive>{background.current.content}</RetainedPage>}{discoveryPage && outlet}</MusicAccessBoundary><SiteFooter/></main>

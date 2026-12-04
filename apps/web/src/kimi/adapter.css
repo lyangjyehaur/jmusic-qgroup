@@ -130,7 +130,7 @@
 
 @media(max-width:768px){.kimi-shell .mobile-dock { display: grid !important; grid-template-columns: repeat(4,minmax(0,1fr)); }.kimi-shell .mobile-dock .dock-item { display: flex !important; }.kimi-shell .mobile-dock .dock-item > span { display: block !important; }.kimi-shell .sidebar { display: none !important; }}
 @media(min-width:769px) and (max-width:1100px){.kimi-shell { --sidebar-width:76px; }.kimi-shell .sidebar-account > span:not(.avatar) { display:none; }.kimi-shell .main-column { margin-left:76px; }}
-.kimi .admin-all-tools { margin-block:20px; }.kimi .admin-all-tools .disclosure-trigger { min-height:44px; align-content:center; }.kimi .notification-item { padding:18px 20px; }.kimi .notification-item p { margin-block:8px; }
+.kimi .notification-item { padding:18px 20px; }.kimi .notification-item p { margin-block:8px; }
 
 :root[data-theme=dark] .kimi-shell .nav-item:not(.active) { color: var(--app-muted); }
 :root[data-theme=dark] .kimi-shell .nav-item:not(.active):hover { color: var(--app-ink); background: var(--app-surface); }
