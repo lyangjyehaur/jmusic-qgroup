@@ -15,6 +15,9 @@ export function musicAccessSetting(db: DB) {
   return { enabled: row ? row.after_value === 1 : false, revision: row?.id ?? 0 };
 }
 export const hasSavedMusic = (db: DB, userId: string) => !!getProfile(db, userId)?.selections.length;
+export function readMusicAccess(db: DB, userId: string | null) {
+  return MusicAccess.parse({ ...musicAccessSetting(db), ready: !!userId && hasSavedMusic(db, userId) });
+}
 export function canBrowseWithMusic(db: DB, userId: string | null) {
   return !musicAccessSetting(db).enabled || !!userId && hasSavedMusic(db, userId);
 }
@@ -35,7 +38,7 @@ export function registerMusicAccess(app: FastifyInstance, db: DB, security: Secu
   app.get('/api/v2/music-access', async request => {
     const device = security.read(request);
     const member = device?.kind === 'member' ? security.scopedMember(request) : null;
-    return MusicAccess.parse({ ...musicAccessSetting(db), ready: !!member && hasSavedMusic(db, member.id) });
+    return db.transaction(() => readMusicAccess(db, member?.id ?? null))();
   });
   app.get('/api/v2/admin/music-access', async request => {
     const authority = admin.authority(request);

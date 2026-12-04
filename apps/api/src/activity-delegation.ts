@@ -19,6 +19,10 @@ function getEvent(db:DB,id:string){const event=eventRow(db,id);if(!event||event.
 export function delegationOwner(db:DB,event:EventRow,userId:string){requireActivityAccess(db,event.id,userId);if(event.owner_id!==userId)throw withApiError(new DomainError('ACTIVITY_PERMISSION','只有發起者可以邀請或撤銷活動管理者',403));}
 function roles(db:DB,id:string){return (db.prepare('SELECT r.*,u.nickname FROM event_roles r JOIN users u ON u.id=r.user_id WHERE r.event_id=? ORDER BY r.created_at,r.id').all(id) as (Role&{nickname:string})[]).map(role=>({id:role.id,name:role.nickname,permissions:JSON.parse(role.permissions_json) as string[]}));}
 function snapshot(db:DB,event:EventRow){return {owner_name:(db.prepare('SELECT nickname FROM users WHERE id=?').get(event.owner_id) as {nickname:string}).nickname,roles:roles(db,event.id)};}
+export function activityDelegationSummary(db:DB,event:EventRow,userId:string) {
+  const current=snapshot(db,event);
+  return {ownerName:current.owner_name,isOwner:event.owner_id===userId,myScopes:[...eventScopes(db,event,userId)],roles:current.roles};
+}
 export function delegationInvitation(db:DB,event:EventRow,token:string,now:Date){
   const row=db.prepare("SELECT * FROM management_invitations WHERE event_id=? AND token=? AND status='pending' AND initiator_id=?").get(event.id,token,event.owner_id) as Invitation|undefined;
   if(!row||!(Date.parse(row.expires_at)>now.getTime()))throw withApiError(new DomainError('MANAGEMENT_INVITATION_NOT_FOUND','交接邀請不存在、已過期、已接受或已撤銷',404));return row;
@@ -116,7 +120,7 @@ export function registerActivityDelegation(app:FastifyInstance,db:DB,security:Se
   app.get('/api/v2/activities/:id/delegation',async request=>db.transaction(()=>{
     const {id}=ActivityPath.parse(request.params),user=security.scopedMember(request),event=getEvent(db,id);requireActivityAccess(db,id,user.id);const isOwner=event.owner_id===user.id;
     const invitations=isOwner?(db.prepare("SELECT * FROM management_invitations WHERE event_id=? AND status='pending' AND expires_at>? ORDER BY created_at").all(id,legacyStamp(now())) as Invitation[]).map(invitation=>({id:invitation.id,token:invitation.token,kind:invitation.kind,targetName:invitation.target_name,permissions:JSON.parse(invitation.permissions_json),expiresAt:invitation.expires_at})):[];
-    return {id,title:event.title,revision:event.revision,ownerName:snapshot(db,event).owner_name,isOwner,blocker:event.archived_at?'請先取消歸檔再邀請管理者':'',myScopes:[...eventScopes(db,event,user.id)],roles:roles(db,id),targets:isOwner?activityPeople(db,id).filter(person=>person.user_id&&person.user_id!==user.id&&person.status!=='withdrawn').map(person=>({id:person.id,name:person.nickname})):[],invitations};
+    return {id,title:event.title,revision:event.revision,...activityDelegationSummary(db,event,user.id),blocker:event.archived_at?'請先取消歸檔再邀請管理者':'',targets:isOwner?activityPeople(db,id).filter(person=>person.user_id&&person.user_id!==user.id&&person.status!=='withdrawn').map(person=>({id:person.id,name:person.nickname})):[],invitations};
   })());
   app.get('/api/v2/activities/:id/delegation/preview/:token',routeOptions,async request=>db.transaction(()=>{
     const {id,token}=ActivityTokenPath.parse(request.params),event=getEvent(db,id),invitation=delegationInvitation(db,event,token,now()),viewer=activityViewer(security,request);delegationRecipient(invitation,viewer);

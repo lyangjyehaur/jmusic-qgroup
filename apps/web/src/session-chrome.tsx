@@ -54,11 +54,11 @@ export function ShellAccountMenu() {
   return <PopupMenu className="shell-menu account-menu" label="帳號選單" heading={name} onOpenChange={setOpen} title={<><Avatar user={{ name, avatar: name.slice(0, 1), color: 'var(--moss)', avatarUrl: session.data?.authenticated ? session.data.qq.avatarUrl : undefined }} size="sm"/><span className="viewer">{name}</span><ChevronDown size={14}/></>}><div className="shell-popover"><Link to="/me">帳號與設定</Link><Link to="/me/music">編輯我的成分</Link><Link to="/welcome">成分填寫引導</Link>{open && session.isSuccess && <AdminEntry key={session.data.scope} viewer={session.data}/>}</div></PopupMenu>;
 }
 /** Session changes update reminders/gates while the route element stays stable. */
-export function SessionPageContent({ location, retainedPath, children }: { location: Location; retainedPath?: string; children: ReactNode }) {
+export function SessionPageContent({ location, children }: { location: Location; children: ReactNode }) {
   const session = useSession(), viewer = session.data?.authenticated ? session.data : undefined;
   const reminderPage = location.pathname === '/' || location.pathname === '/activities' || /^\/activities\/[^/]+$/.test(location.pathname);
   const qqReminderPage = ['/', '/activities', '/me'].includes(location.pathname) && !location.search && !location.hash;
   const reminder = useQuery({ ...onboardingQuery(viewer), enabled: !!viewer && reminderPage });
   const pending = session.isPending && (reminderPage || qqReminderPage) || !!viewer && reminderPage && reminder.isPending;
-  return <MusicAccessBoundary pending={pending} retainedPath={retainedPath}>{viewer && qqReminderPage && <QQReauthReminder key={viewer.scope} viewer={viewer} returnTo={location.pathname}/>} {viewer && reminderPage && <OnboardingReminder viewer={viewer} returnTo={location.pathname + location.search + location.hash}/>} {(location.pathname.startsWith('/anime') || location.pathname === '/me/anime') && <OnboardingAnimeContinuation/>}{children}</MusicAccessBoundary>;
+  return <MusicAccessBoundary pending={pending}>{viewer && qqReminderPage && <QQReauthReminder key={viewer.scope} viewer={viewer} returnTo={location.pathname}/>} {viewer && reminderPage && <OnboardingReminder viewer={viewer} returnTo={location.pathname + location.search + location.hash}/>} {(location.pathname.startsWith('/anime') || location.pathname === '/me/anime') && <OnboardingAnimeContinuation/>}{children}</MusicAccessBoundary>;
 }

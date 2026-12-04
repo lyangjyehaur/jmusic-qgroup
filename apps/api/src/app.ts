@@ -56,6 +56,7 @@ import { registerAuth } from './auth';
 import { registerAccountDevices } from './account-devices';
 import { registerRegistrationSettings } from './registration-settings';
 import { registerMusicAccess } from './music-access';
+import { activityCapabilities } from './activity-capabilities';
 import { registerAccountProfile } from './account-profile';
 import { registerPersonalSongs } from './personal-songs';
 import { createPlaylistParser, type PlaylistParser } from './playlist-parser';
@@ -266,7 +267,10 @@ export function createApp(options: AppOptions) {
     });
     app.get('/api/v2/activities/:id', async request => {
       const { id } = ActivityPath.parse(request.params);
-      return db.transaction(()=>getActivity(db, id, now(), activityViewer(security, request)))();
+      return db.transaction(()=>{
+        const viewer=activityViewer(security,request),time=now(),event=getActivity(db,id,time,viewer);
+        return viewer ? {...event,capabilities:activityCapabilities(db,id,viewer,time)} : event;
+      })();
     });
     app.get('/api/v2/music/entries', async () => ({ entries: catalog(db) }));
     app.get('/api/v2/me/music', async request => getProfile(db, security.scopedMember(request).id));

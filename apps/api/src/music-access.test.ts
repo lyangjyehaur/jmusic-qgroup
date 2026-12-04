@@ -26,6 +26,27 @@ async function setup() {
   const fill = () => saveProfile(db, 'bob', { profileId: null, musicEpoch: 0, revision: 0, selections: [{ entryId: 'sub-2', level: 3 }] }, new Date());
   return { db, app, member, admin, read, post, settings, change, fill };
 }
+it('session includes the same fresh music policy without weakening protected server reads', async () => {
+  const s = await setup();
+  async function compare(headers: Record<string,string> = {}) {
+    const session = (await s.app.inject({url:'/api/v2/session',headers})).json();
+    const policy = (await s.app.inject({url:'/api/v2/music-access',headers})).json();
+    expect(session.musicAccess).toEqual(policy);
+    return session.musicAccess;
+  }
+  expect(await compare()).toMatchObject({enabled:false,ready:false});
+  await s.change(true);
+  expect(await compare()).toMatchObject({enabled:true,ready:false});
+  expect(await compare(s.member)).toMatchObject({enabled:true,ready:false});
+  s.fill();
+  expect(await compare(s.member)).toMatchObject({enabled:true,ready:true});
+  expect(await compare(s.admin)).toMatchObject({enabled:true,ready:false});
+  expect((await s.read('/api/v2/activities/listen',s.admin)).statusCode).toBe(403);
+  expect((await s.read('/api/v2/activities/listen',{...s.member,'x-account-scope':'wrong'})).statusCode).toBe(409);
+  s.db.prepare("UPDATE music_profiles SET user_id=NULL,erased_at='erased' WHERE user_id='bob'").run();
+  expect(await compare(s.member)).toMatchObject({enabled:true,ready:false});
+  expect((await s.read('/api/v2/activities/listen')).statusCode).toBe(403);
+});
 it('defaults off, requires administrator confirmation and audits changes without schema or bot changes', async () => {
   const s = await setup(), schema = s.db.pragma('user_version'), bot = s.db.prepare('SELECT * FROM bot_settings').all();
   expect(musicAccessSetting(s.db)).toEqual({ enabled: false, revision: 0 });

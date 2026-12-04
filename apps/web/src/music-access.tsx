@@ -1,11 +1,12 @@
-import { createContext, useContext, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import type { Viewer } from '@qgroup/contracts';
+import type { MusicAccess, Viewer } from '@qgroup/contracts';
+import type { z } from 'zod';
 import { createWebHttpClient } from './http';
 import { loginLink } from './auth';
 import { onboardingPath } from './onboarding-path';
-import { Failure, useSession } from './shared';
+import { Failure, sessionQuery, useSession } from './shared';
 import { ActionLink } from './action-link';
 import { PageHeader } from './kimi-ui';
 import { PageLoading } from './page-loading';
@@ -22,9 +23,24 @@ export function musicProtectedPage(path: string) {
     || /^\/me\/(?:activities|participation)(?:\/|$)/.test(path);
 }
 type Approval = { path: string; scope: string; musicEpoch: number | null };
+type AccessRead = { path: string; scope?: string; musicEpoch: number | null; pending: boolean; access?: z.infer<typeof MusicAccess>; error: Error | null; retry: () => void };
 const CheckedMusicAccess = createContext<Approval | null>(null);
-export function MusicAccessBoundary({ children, pending = false, retainedPath, retain = false }: { children: ReactNode; pending?: boolean; retainedPath?: string; retain?: boolean }) {
+/** Only this small reader remounts per path; retained content keeps its controller. */
+function MusicAccessCheck({ path, onRead }: { path: string; onRead: (read: AccessRead) => void }) {
+  const session=useQuery({...sessionQuery,refetchOnMount:'always'});
+  const accessQuery=musicAccessQuery(session.data);
+  const legacy=!!session.data&&session.isFetchedAfterMount&&session.data.musicAccess===undefined;
+  const fallback=useQuery({...accessQuery,queryKey:[...accessQuery.queryKey,path],enabled:legacy});
+  const access=session.data?.musicAccess??fallback.data;
+  const pending=session.isPending||!session.isFetchedAfterMount||legacy&&(fallback.isPending||!fallback.isFetchedAfterMount);
+  const error=session.error??(legacy?fallback.error:null);
+  const retry=useCallback(()=>{void session.refetch();if(legacy)void fallback.refetch();},[session.refetch,fallback.refetch,legacy]);
+  useEffect(()=>onRead({path,scope:session.data?.scope,musicEpoch:session.data?.authenticated?session.data.musicEpoch:null,pending,access,error,retry}),[path,session.data,pending,access,error,retry,onRead]);
+  return null;
+}
+export function MusicAccessBoundary({ children, pending = false, retain = false }: { children: ReactNode; pending?: boolean; retain?: boolean }) {
   const session = useSession(), location = useLocation(), checked = useContext(CheckedMusicAccess);
+  const [read,setRead]=useState<AccessRead|null>(null);
   const previousApproval = useRef<Approval | null>(null);
   const protectedPage = musicProtectedPage(location.pathname);
   const musicEpoch = session.data?.authenticated ? session.data.musicEpoch : null;
@@ -33,22 +49,21 @@ export function MusicAccessBoundary({ children, pending = false, retainedPath, r
   const inherited = !!checked && checked.path === location.pathname && checked.scope === session.data?.scope && checked.musicEpoch === musicEpoch;
   const ownApproval = previousApproval.current;
   const previouslyChecked = retain && !!ownApproval && ownApproval.path === location.pathname && ownApproval.scope === session.data?.scope && ownApproval.musicEpoch === musicEpoch;
-  const accessQuery = musicAccessQuery(session.data);
-  const policy = useQuery({ ...accessQuery, queryKey: [...accessQuery.queryKey, protectedPage ? location.pathname : retainedPath ?? location.pathname], enabled: !!session.data && protectedPage && !inherited });
+  const policy=read?.path===location.pathname&&read.scope===session.data?.scope&&read.musicEpoch===musicEpoch?read:undefined;
   // Keep the provider in the tree when opening an unprotected dialog so its
   // already mounted background is not replaced merely by a wrapper change.
-  const render = (content: ReactNode, approval: Approval | null = null) => <CheckedMusicAccess.Provider value={approval}>{content}</CheckedMusicAccess.Provider>;
+  const render = (content: ReactNode, approval: Approval | null = null) => <CheckedMusicAccess.Provider value={approval}>{protectedPage&&!inherited&&<MusicAccessCheck key={location.pathname} path={location.pathname} onRead={setRead}/>}{content}</CheckedMusicAccess.Provider>;
   if (!protectedPage) return render(pending ? <PageLoading/> : children);
   if (session.isPending) return render(<PageLoading message="正在確認成分門檻…"/>);
-  if (session.error || !inherited && policy.error) return render(<div className="kimi page gate-failure"><Failure error={session.error ?? policy.error!} retry={() => { void session.refetch(); void policy.refetch(); }}/></div>);
+  if (session.error || !inherited && policy?.error) return render(<div className="kimi page gate-failure"><Failure error={session.error ?? policy!.error!} retry={policy?.retry??(()=>{void session.refetch();})}/></div>);
   if (inherited) { previousApproval.current = checked; return render(pending ? <PageLoading/> : children, checked); }
-  if (policy.isPending || !policy.isFetchedAfterMount || !policy.data) {
+  if (!policy || policy.pending || !policy.access) {
     // Only an already mounted retained page can remain during its refresh.
     // A new page, scope or epoch has no approval and waits for a fresh read.
-    const keepMounted = previouslyChecked && (!policy.data || !policy.data.enabled || policy.data.ready);
+    const keepMounted = previouslyChecked && (!policy?.access || !policy.access.enabled || policy.access.ready);
     return render(keepMounted && !pending ? children : <PageLoading message="正在確認成分門檻…"/>, keepMounted ? ownApproval : null);
   }
-  if (!policy.data.enabled || policy.data.ready) {
+  if (!policy.access.enabled || policy.access.ready) {
     const approval = { path: location.pathname, scope: session.data.scope, musicEpoch };
     previousApproval.current = approval; return render(pending ? <PageLoading/> : children, approval);
   }

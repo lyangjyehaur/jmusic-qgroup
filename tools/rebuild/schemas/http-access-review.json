@@ -7,11 +7,11 @@
     "apps/api/src/account-profile.ts": "0e36f9136ebfe97c82ef703f454132e3c71f7aaa3f593b449aafeddaa2bdbedc",
     "apps/api/src/activity-access.ts": "470811af82ce784174e5f50012780cfbec31be28a7cd0412d3467972a493ad5f",
     "apps/api/src/activity-arrangements.ts": "f7d1c04033300a965bdc34cc85b69c148605efb4c866aa50cb3242edf4e1cdd4",
-    "apps/api/src/activity-attendance.ts": "64846b35de166ddf8ab0f674f348f2e98b4a8096829116f34e08a66ef28f4604",
+    "apps/api/src/activity-attendance.ts": "997c1844888c9d9499f2042171db775d319aa98bbe12d69c56bbce3843c1898f",
     "apps/api/src/activity-bot.ts": "3f728f616c0a805b0d06816cab0c2db51298c8c62e6b50631f67c7d2175ffc24",
     "apps/api/src/activity-claims.ts": "2e3f308ed02a76a6e9487df8841020191f07151fcc68c7ca6aebebbd3ab58ba4",
     "apps/api/src/activity-create-command.ts": "57c3b0a0cedda4ac755a29a03d7bb35189369ad15b280d82941298b1031e3a57",
-    "apps/api/src/activity-delegation.ts": "1316fc1d579591dafda7361c8b087eea81425e40ea6ae9cf0d681ca8fe258ac2",
+    "apps/api/src/activity-delegation.ts": "51a16b524ecb82bfbcf40923da62ce181be3466777a56f768dedf9440eb637e0",
     "apps/api/src/activity-drafts.ts": "c744052a584e3952f03473f9248ecf50418b758382e9b739268e730a91172c86",
     "apps/api/src/activity-edit-command.ts": "4c88e8634027900f960ee2199feaa5f83bc66ec170f077b1a336ab191e3c149b",
     "apps/api/src/activity-formation.ts": "9617e334142a446f42771bf1f886289f113ed73bdb5146936a82ec4058e7eb41",
@@ -37,9 +37,9 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "ee8ae6b55af58b2ab295ccb77bb6858ca442abf01469a7f5d3afcc10ebb0633b",
+    "apps/api/src/app.ts": "40ddb4347a846e10ad54dbe68bc2e13172f7b8c978906f08aca20745acb5f41f",
     "apps/api/src/appearance.ts": "71bac84125105e9c281b631212cb267cbac8c4950ae2804dd5f70d68ebddfa8c",
-    "apps/api/src/auth.ts": "c9f5924e4d4a237b5466b184887bb17be571494bf3044e83f22a778547afb84a",
+    "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
     "apps/api/src/create-intents.ts": "87a0eebeccfeee1c9b8c2350f1824b92676e44c8c058d99ed14d0b5b7d6b767a",
@@ -108,7 +108,7 @@
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
     "packages/contracts/src/http-paths.ts": "6d6d3c397889eb6a8a7f347b0055a6195432819686d97e7c6922b389f46cb9f1",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
-    "packages/contracts/src/index.ts": "c32106a47f0fdde96ecfcc1cf72e7263805cd8d574274f27a066b9032929586a",
+    "packages/contracts/src/index.ts": "952599bd2297d3008dbec3f5772f0357a5258d6ebe21c38d07d8c95d91cd739d",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
@@ -140,7 +140,9 @@
     "apps/api/src/account-nickname.ts": "b0cfebdd3b250d801c65a7d231066f5e2628fd4d8e772bac249f73865eddb1ba",
     "apps/api/src/personal-songs.ts": "c583f7abdf46771f48892314d41b1254a94617267367473d41383bc26d7c917e",
     "apps/api/src/playlist-parser.ts": "135187108c0f6b49e2fd333ad6abba7547f696805a03e0aa129f966f1c0651be",
-    "apps/api/src/music-access.ts": "f541ebee1c6eb8881fafad645e0a44888b214e2abeaa88b2692813e7efc30e9f"
+    "apps/api/src/music-access.ts": "79bb2b7f37f04c97dd63fdcb280c7eb031a479f29761500917527f7c25f0d0fe",
+    "apps/api/src/activity-capabilities.ts": "ab87238354f6fb1333a416e33fe914888bec7f37502e92b96a4ec931711750f1",
+    "packages/contracts/src/activity-capabilities.ts": "d6aff264d67782112455ff4a80d03b87c47ca2b8111255a808c6d60d4f898ce9"
   },
   "operations": [
     {
@@ -198,7 +200,8 @@
         "Without x-account-scope use the anonymous public view, even when a session cookie exists.",
         "With scope validate the current device; visitors retain the anonymous view.",
         "Activity visibility and access remain server domain checks.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "Only an already scoped member receives read-only capabilities after the original activity access check; no invitation secrets or operation authorization is granted."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -209,7 +212,16 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/activity-capabilities.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/activity-delegation.ts",
+        "apps/api/src/activity-arrangements.ts",
+        "apps/api/src/activity-lifecycle.ts",
+        "apps/api/src/activity-management.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/contracts/src/activity-capabilities.ts",
+        "apps/api/src/activity-attendance.ts"
       ],
       "additionalHeaders": []
     },
@@ -2317,11 +2329,14 @@
       "file": "apps/api/src/auth.ts",
       "mode": "bootstrap",
       "conditions": [
-        "Reuse a valid member or visitor session; otherwise issue a visitor session."
+        "Reuse a valid member or visitor session; otherwise issue a visitor session.",
+        "Music access setting and current member readiness are read with session fields in one transaction; bootstrap does not grant protected activity access."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/music-access.ts",
+        "packages/contracts/src/index.ts"
       ],
       "additionalHeaders": []
     },

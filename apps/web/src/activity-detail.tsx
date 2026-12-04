@@ -31,8 +31,8 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
   const { id = '' } = useParams();
   const [search]=useSearchParams();const task=search.get('task'),participationBack=participationReturn(search.get('from'));
   const session = useSession(); const viewer = session.data;
-  useActivityDetailRefresh(id,viewer?.scope,location.pathname==='/activities/'+encodeURIComponent(id));
   const query = useQuery({ queryKey: ['private', viewer?.scope, 'activity', id], queryFn: () => scopedHttp(viewer!.scope).requestContract('GET /api/v2/activities/:id', { params: { id } }), enabled:!!viewer });
+  useActivityDetailRefresh(id,viewer?.scope,location.pathname==='/activities/'+encodeURIComponent(id),!!query.data?.capabilities);
   if(task==='settlement'||task==='finance') {
     const next = new URLSearchParams(search); next.delete('task');
     return <Navigate replace to={'/activities/'+encodeURIComponent(id)+'/'+task+(next.size?'?'+next:'')+location.hash}/>;
@@ -68,7 +68,7 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
 
     {panel ? <section className="activity-tab-content">{panel}</section> : <>
       {task&&<InfoNotice>已開啟對應活動；此入口不會自動提交報名、確認或款項操作。</InfoNotice>}
-    {(tab==='overview'||tab==='members')&&viewer&&<ActivityParticipants key={viewer.scope} eventId={id} viewer={viewer}/>}
+    {(tab==='overview'||tab==='members')&&viewer&&<ActivityParticipants key={viewer.scope} eventId={id} viewer={viewer} capabilities={event.capabilities}/>}
     {(tab==='overview'||tab==='rooms')&&viewer&&<ActivityRoomOverviewSection key={'rooms:'+viewer.scope} eventId={id} viewer={viewer}/>}
     {tab==='songs'&&viewer&&<ActivityPlaylistSection eventId={id} viewer={viewer}/>}
     {tab==='rooms'&&!viewer?.authenticated&&<div className="page-actions"><ActionLink to={'/tools/room-lab?eventId='+encodeURIComponent(id)}>自由分房試算</ActionLink></div>}

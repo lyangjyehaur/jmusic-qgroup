@@ -89,7 +89,7 @@ test('song workspace checks management on demand and keeps its operation source'
   await page.goto(source); await expect(page.locator('.playlist-workspace')).toBeVisible(); expect(reads).toEqual([]);
   await page.getByRole('button', { name: '更多活動操作', exact: true }).click();
   const menu = page.locator('.menu-popover .activity-menu'); await expect(menu.getByRole('link', { name: '活動管理', exact: true })).toBeVisible();
-  expect(reads).toHaveLength(1);
+  expect(reads).toHaveLength(0);
   await expect(page.getByRole('link', { name: '安排版本與確認', exact: true })).toHaveCount(1); await expect(menu.getByRole('link', { name: '收付款帳本', exact: true })).toBeVisible();
   await menu.getByRole('link', { name: '管理報名', exact: true }).click(); await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: '返回活動', exact: true }).click(); await expect(page).toHaveURL(source);
@@ -109,12 +109,14 @@ test('legacy management links stay readable for members and guests without showi
   await expect(page.getByRole('link', { name: '管理報名', exact: true })).toHaveCount(0); await expect(page.getByRole('link', { name: '現場出席', exact: true })).toHaveCount(0);
 });
 
-test('delegation read failures keep role actions hidden and recover alongside the sidebar', async ({ page, context }) => {
+test('merged capability read failures keep role actions hidden and recover with a fresh detail', async ({ page, context }) => {
   const base = await setup(context); await grant(context, base, ['attendance']);
-  await page.route('**/api/v2' + base + '/delegation', route => route.fulfill({ status: 503, json: { code: 'TEMPORARY', message: '無法讀取活動職責' } }));
-  await page.goto(base); const side = page.getByRole('region', { name: '活動常用操作', exact: true });
-  await expect(side.getByRole('alert')).toHaveText('無法讀取活動職責'); await expect(side.getByRole('link', { name: '現場出席', exact: true })).toHaveCount(0);
-  await page.unroute('**/api/v2' + base + '/delegation'); await side.getByRole('button', { name: '重新讀取', exact: true }).click(); await expect(side.getByRole('link', { name: '現場出席', exact: true })).toBeVisible();
+  await page.route('**/api/v2' + base, route => route.fulfill({ status: 503, json: { code: 'TEMPORARY', message: '無法讀取活動職責' } }));
+  await page.goto(base);
+  await expect(page.getByRole('alert')).toHaveText('無法讀取活動職責');
+  await expect(page.getByRole('link', { name: '現場出席', exact: true })).toHaveCount(0);
+  await page.unroute('**/api/v2' + base); await page.getByRole('button', { name: '重新讀取', exact: true }).click();
+  await expect(page.getByRole('region', { name: '活動常用操作', exact: true }).getByRole('link', { name: '現場出席', exact: true })).toBeVisible();
 });
 
 test('visible role navigation removes revoked duties without changing the member account', async ({ page, context, browser }) => {

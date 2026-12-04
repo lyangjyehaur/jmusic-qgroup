@@ -15,6 +15,8 @@ export * from './create-intents';
 export { OperationReceipt } from './operations';
 export { ErasureProof } from './erasure-proof';
 import { z } from 'zod';
+import { ActivityCapabilities } from './activity-capabilities';
+export { ActivityCapabilities } from './activity-capabilities';
 export * from './activity-arrangements';
 export * from './activity-registration';
 export * from './activity-invitations';
@@ -65,10 +67,12 @@ export const AcceptPrivacy = z.object({ acceptPrivacy: z.literal(true), privacyV
 export const PrivacyConsent = z.object({ version: z.string(), accepted: z.boolean(), acceptedAt: z.string().nullable() });
 export const PrivacyConsentReceipt = z.object({ requestKey: z.string().uuid(), version: z.string(), acceptedAt: z.string() });
 const sessionSecurity = { scope: z.string(), csrf: z.string(), qqEnabled: z.boolean(), privacyVersion: z.string(), privacyAccepted: z.boolean(), nameRegistrationEnabled: z.boolean() };
+export const MusicAccess = z.object({ enabled: z.boolean(), revision: z.number().int().min(0), ready: z.boolean() }).strict();
+const sessionMusicAccess = { musicAccess: MusicAccess.optional() };
 export const QQSummary = z.object({ bound: z.boolean(), nickname: z.string(), avatarUrl: z.string(), unionidBound: z.boolean(), needsReauth: z.boolean() });
 export const Session = z.discriminatedUnion('authenticated', [
-  z.object({ authenticated: z.literal(false), ...sessionSecurity }),
-  z.object({ authenticated: z.literal(true), nickname: z.string(), administrator: z.boolean(), musicEpoch: z.number().int().min(0), ...sessionSecurity, qq: QQSummary }),
+  z.object({ authenticated: z.literal(false), ...sessionSecurity, ...sessionMusicAccess }),
+  z.object({ authenticated: z.literal(true), nickname: z.string(), administrator: z.boolean(), musicEpoch: z.number().int().min(0), ...sessionSecurity, ...sessionMusicAccess, qq: QQSummary }),
 ]);
 export type Viewer = z.infer<typeof Session>;
 export const QQStart = z.object({ mode: z.enum(['bind', 'login']), confirm: z.literal(true), returnTo: z.string().max(4096).default('/'), acceptPrivacy: z.boolean().default(false), privacyVersion: z.string(), musicClaimId: z.string().uuid().optional() }).strict();
@@ -83,7 +87,6 @@ export const RegisterName = z.object({
   confirm: z.literal(true), acceptPrivacy: z.literal(true), privacyVersion: z.literal(PRIVACY_VERSION), returnTo: z.string().max(4096).default('/'),
 }).strict();
 export const RegistrationSettings = z.object({ enabled: z.boolean(), revision: z.number().int().min(0), adminCsrf: z.string() });
-export const MusicAccess = z.object({ enabled: z.boolean(), revision: z.number().int().min(0), ready: z.boolean() }).strict();
 export const UpdateRegistrationSettings = z.object({ enabled: z.boolean(), revision: z.number().int().min(0), confirm: z.literal(true) }).strict();
 export const QQStatus = z.discriminatedUnion('status', [
   z.object({ status: z.enum(['expired', 'pending', 'exchanging', 'failed', 'used']), returnTo: z.string().default('/') }),
@@ -128,6 +131,7 @@ export const Activity = z.object({
   cancellationReason: z.string().optional(),
   archived: z.boolean(), confirmed: z.number().int(), waiting: z.number().int(), tentative: z.number().int(),
   feePolicy:z.string(),withdrawalDeadline:z.string().nullable(),conditionsVersion:z.number().int(),changeSummary:z.string(),visibility:z.string(),
+  capabilities: ActivityCapabilities.optional(),
 });
 export type ActivityView = z.infer<typeof Activity>;
 /** Browse classification; leaves actual lifecycle and registration state unchanged. */

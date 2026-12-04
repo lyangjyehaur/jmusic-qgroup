@@ -70,7 +70,7 @@ export function Layout() {
         <ShellAccountMenu/>
       </div>
     </header>
-    <main id="main" ref={heading} tabIndex={-1} className="main"><PWAUpdateNotice/>{typeof location.state?.accountMessage === 'string' && <InfoNotice announce>{location.state.accountMessage}</InfoNotice>}<SessionPageContent location={location} retainedPath={overlay ? background.current?.location.pathname : undefined}>{searchBack && !overlay && <Link className="back" to={searchBack}>← 回到搜尋</Link>}{!discoveryPage && !overlay ? <RetainedPage location={location}>{outlet}</RetainedPage> : overlay && background.current && <RetainedPage location={background.current.location} inactive>{background.current.content}</RetainedPage>}{discoveryPage && outlet}</SessionPageContent><SiteFooter/></main>
+    <main id="main" ref={heading} tabIndex={-1} className="main"><PWAUpdateNotice/>{typeof location.state?.accountMessage === 'string' && <InfoNotice announce>{location.state.accountMessage}</InfoNotice>}<SessionPageContent location={location}>{searchBack && !overlay && <Link className="back" to={searchBack}>← 回到搜尋</Link>}{!discoveryPage && !overlay ? <RetainedPage location={location}>{outlet}</RetainedPage> : overlay && background.current && <RetainedPage location={background.current.location} inactive>{background.current.content}</RetainedPage>}{discoveryPage && outlet}</SessionPageContent><SiteFooter/></main>
     </div><nav className="mobile-dock" aria-label="手機主要導覽">{navItems.map(([to,label,icon])=><NavLink key={to} to={to} className={({isActive})=>'dock-item'+(isActive||to==='/activities'&&location.pathname.startsWith('/time-polls')?' active':'')}><InterfaceIcon name={icon} size={21}/><span>{label}</span></NavLink>)}</nav><PageTools />
   </div>;
 }

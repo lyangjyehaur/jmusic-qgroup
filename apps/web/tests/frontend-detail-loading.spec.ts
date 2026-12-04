@@ -38,7 +38,7 @@ test('overview retains quick actions and room summaries without either editor or
   await page.waitForLoadState('networkidle');
   expect(requests.scripts.some(path => playlistBundle.test(path) || lifecycleBundle.test(path))).toBe(false);
   expect(requests.reads.filter(({ path }) => path.endsWith('/settlement'))).toEqual([]);
-  expect(requests.reads.filter(({ path }) => path.endsWith('/arrangements'))).toHaveLength(1);
+  expect(requests.reads.filter(({ path }) => path.endsWith('/arrangements'))).toHaveLength(0);
   expect(requests.writes).toEqual([]);
 });
 
@@ -47,7 +47,7 @@ test('leaving a downloading playlist keeps navigation usable and does not start 
   await page.goto('/activities/listen?source=keep'); await expect(page.locator('#participants')).toBeVisible();
   await tab(page, '歌單').click(); await gate.arrived;
   try {
-    await expect(page.getByRole('region', { name: '頁面載入中', exact: true })).toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByRole('group', { name: '頁面內容', exact: true })).toHaveAttribute('aria-busy', 'true');
     await expect(page.getByRole('button', { name: '啟用歌單', exact: true })).toHaveCount(0);
     await tab(page, '成員').click(); await expect(page.locator('#participants')).toBeVisible();
     await expect(page).toHaveURL('/activities/listen?source=keep&view=members#participants');
@@ -91,7 +91,7 @@ test('quick lifecycle dialog keeps its title while downloading and never submits
   const dialog = page.getByRole('dialog', { name: '確認成團', exact: true });
   try {
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('region', { name: '頁面載入中', exact: true })).toHaveAttribute('aria-busy', 'true');
+    await expect(dialog.getByRole('group', { name: '頁面內容', exact: true })).toHaveAttribute('aria-busy', 'true');
     await expect(dialog.getByRole('button', { name: '確認成團', exact: true })).toHaveCount(0);
     expect(requests.writes).toEqual([]);
   } finally { gate.release(); }
@@ -125,12 +125,13 @@ test('edit entry follows real server scopes for owner, participant, schedule coh
   await verify('bob'); expect(requests.writes).toEqual([]);
 });
 
-test('advanced settlement read starts on entry and a failure remains retryable without changing quick controls', async ({ page, context }) => {
+test('older API advanced settlement read starts on entry and a failure remains retryable without changing quick controls', async ({ page, context }) => {
   await login(context); const requests = record(page); let failed = true;
+  await page.route('**/api/v2/activities/listen',async route=>{const response=await route.fetch(),json=await response.json();delete json.capabilities;await route.fulfill({response,json});});
   await page.route('**/api/v2/activities/listen/settlement', route => failed ? route.fulfill({ status: 503, json: { code: 'SYNTHETIC', message: '結算暫時無法讀取' } }) : route.continue());
   await page.goto('/activities/listen'); await page.waitForLoadState('networkidle');
   expect(requests.reads.filter(({ path }) => path.endsWith('/settlement'))).toEqual([]);
-  await tab(page, '管理').click(); const tools = page.locator('.activity-tools');
+  await page.getByRole('link', {name:'活動管理',exact:true}).click(); const tools = page.locator('.activity-tools');
   await expect(tools.getByText('結算暫時無法讀取', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: '確認成團', exact: true })).toBeVisible();
   failed = false; await tools.getByRole('button', { name: '重新讀取', exact: true }).click();
