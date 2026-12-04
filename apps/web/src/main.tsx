@@ -34,7 +34,7 @@ const BotDeliveriesPage = lazyPage(() => import('./bot-deliveries').then(module 
 const MusicRoomsPage = lazyPage(() => import('./music-rooms').then(module => ({ default: module.MusicRoomsPage })));
 const AdminAppearancePage = lazyPage(() => import('./admin-appearance').then(module => ({ default: module.AdminAppearancePage })));
 const AdminBackupsPage = lazyPage(() => import('./admin-backups').then(module => ({ default: module.AdminBackupsPage })));
-const AppearancePage = lazyPage(() => import('./appearance').then(module => ({ default: module.AppearancePage })));
+const AppearancePage = lazyPage(() => import('./appearance-page').then(module => ({ default: module.AppearancePage })));
 const AdminMusicErasurePage = lazyPage(() => import('./admin-music-erasure').then(module => ({ default: module.AdminMusicErasurePage })));
 const InboxPage = lazyPage(() => import('./inbox').then(module => ({ default: module.InboxPage })));
 const LegacyLocalPage = lazyPage(() => import('./legacy-local').then(module => ({ default: module.LegacyLocalPage })));

@@ -1,6 +1,6 @@
 import { useOperationMessage } from './operation-message';
 import { Badge, Disclosure, PageHeader, Tabs } from './kimi-ui';
-import { AlertCircle, Bell, ChevronRight } from 'lucide-react';
+import { AlertCircle, ChevronRight } from 'lucide-react';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -26,16 +26,6 @@ const labels:Record<z.infer<typeof InboxTodos>['todos'][number]['kind'],string>=
 const destinations:Record<keyof typeof labels,string>={conditions:'conditions',claims:'claims',withdrawal:'?view=members#participants',formation:'lifecycle?preset=formation',finish:'lifecycle',settlement:'?view=settlement',reports:'finance',payment:'finance',refund:'finance',reconcile:'finance'};
 function TodoList({todos}:{todos:z.infer<typeof InboxTodos>['todos']}){
   return <ul className="inbox-list notification-list">{todos.map(todo=>{const suffix=destinations[todo.kind],money=todo.amountCents===undefined?'':' · ¥'+(todo.amountCents/100).toFixed(2),to='/activities/'+encodeURIComponent(todo.eventId)+(suffix.startsWith('?')?'':'/')+suffix;return <li className="notification-item unread" key={todo.eventId+':'+todo.kind}><Link className="notification-main" to={to}><span className="notification-marker"><AlertCircle size={18}/></span><div><div className="notification-title"><Badge tone="amber">待辦</Badge><Heading level={3}>{todo.count?todo.count+' 筆':''}{labels[todo.kind]}{money}</Heading></div><p>{todo.title}</p></div><ChevronRight size={18}/></Link></li>;})}</ul>;
-}
-export function InboxLink({viewer}:{viewer?:Member}){
-  return viewer?<MemberInboxLink viewer={viewer}/>:<InboxButton/>;
-}
-function InboxButton({unreadCount=0,failed=false}:{unreadCount?:number;failed?:boolean}){
-  return <Link to="/inbox" className="inbox-button icon-button" title="收件匣" aria-label={failed?'收件匣（讀取失敗）':'收件匣'+(unreadCount?'，'+unreadCount+' 則未讀':'')}><Bell size={19} aria-hidden="true"/>{unreadCount>0&&<span className="unread-count" aria-hidden="true">{unreadCount}</span>}</Link>;
-}
-function MemberInboxLink({viewer}:{viewer:Member}){
-  const query=useQuery({queryKey:['private',viewer.scope,'notification-count'],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/me/notifications/count',{}),refetchInterval:30000});
-  return <InboxButton unreadCount={query.data?.unreadCount} failed={!!query.error}/>;
 }
 export function InboxPage(){return <div className="kimi page inbox-page"><PageHeader title="收件匣"/><MemberAccess>{viewer=><Inbox key={viewer.scope} viewer={viewer}/>}</MemberAccess></div>;}
 function usePendingOperations(viewer:Member){

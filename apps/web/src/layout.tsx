@@ -9,7 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WallpaperLayer, appearanceQuery } from './appearance';
 import { Notice, sessionQuery } from './shared';
 import { observeAccountChange } from './account-session';
-import { InboxLink } from './inbox';
+import { InboxLink } from './inbox-link';
 import { QQReauthReminder } from './qq-profile';
 import { analyticsPage, startAnalytics } from './analytics';
 import { uiText } from './language';

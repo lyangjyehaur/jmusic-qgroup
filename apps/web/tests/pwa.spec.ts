@@ -27,6 +27,11 @@ async function host() {
             const headers: Record<string, string> = {};
             if (request.headers.cookie)
                 headers.Cookie = request.headers.cookie;
+            // The proxy must preserve the account guard used by private reads.
+            for (const name of ['x-account-scope', 'x-admin-scope']) {
+                const value = request.headers[name];
+                if (typeof value === 'string') headers[name] = value;
+            }
             const upstream = await fetch(`http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}` + request.url, { headers, redirect: 'manual' });
             for (const [key, value] of upstream.headers)
                 if (!['content-length', 'content-encoding', 'transfer-encoding', 'connection'].includes(key))
@@ -85,6 +90,8 @@ test('the active root worker preserves the complete synthetic QQ redirect and a 
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: '前往 QQ 登入', exact: true }).click();
     await page.getByRole('button', { name: '確認登入', exact: true }).click();
+    await expect(page).toHaveURL(/\/welcome\?returnTo=/);
+    await page.getByRole('button', { name: '略過設定', exact: true }).click();
     await expect(page.getByRole('button', { name: '測試帳號 browser-default（目前帳號）', exact: true })).toBeDisabled();
     const viewer = await (await context.request.get('/api/v2/session')).json();
     expect(viewer.authenticated).toBe(true); expect(viewer.nickname).toBe('測試帳號 browser-default');
@@ -92,7 +99,7 @@ test('the active root worker preserves the complete synthetic QQ redirect and a 
     page.on('request', request => { if (request.url().includes('/api/v2/activities/') && ['POST','PUT','DELETE'].includes(request.method())) activityWrites++; });
     await page.goto('/?event=listen&action=join');
     await expect(page).toHaveURL('/activities/listen/signup');
-    await expect(page.getByRole('dialog', { name: '新增報名', exact: true }).getByRole('strong').filter({ hasText: '週末一起聽日系音樂' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: '新增報名', exact: true }).getByRole('region', { name: '活動安排', exact: true }).getByRole('heading', { name: '週末一起聽日系音樂', exact: true })).toBeVisible();
     expect(activityWrites).toBe(0);
     await page.goto('/me/music');
     await toggleMusicTerm(page, 'Aimer');
