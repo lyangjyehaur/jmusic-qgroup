@@ -1,7 +1,7 @@
 import { uiText } from './language';
 import { MusicAccessBoundary } from './music-access';
 import { KimiMusicFrame } from './kimi-page-frames';
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
 import { UNSAFE_LocationContext, useLocation, useNavigate, useOutlet, type Location } from 'react-router-dom';
 import { Dialog } from 'yahha-ui';
 import { Link } from 'react-router-dom';
@@ -11,9 +11,10 @@ import { Button } from './kimi-ui';
 import { ActionLink } from './action-link';
 import { GitCompareArrows, ListMusic } from 'lucide-react';
 import { DialogPageContext } from './page-context';
+import { InactivePageContext } from './inactive-page';
 
 export { DialogPageContext } from './page-context';
-export const InactivePageContext = createContext(false);
+export { InactivePageContext } from './inactive-page';
 export function discoveryDialogKind(location: Pick<Location, 'pathname'>) {
   if (location.pathname === '/search') return uiText('全站搜尋');
   if (/^\/music\/entries\/[^/]+$/.test(location.pathname)) return uiText('詞條資料');
@@ -27,6 +28,8 @@ export function localDiscoveryReturn(value: unknown): string | null {
 }
 export function RetainedPage({ location, children, inactive = false }: { location: Location; children: ReactNode; inactive?: boolean }) {
   const context = useContext(UNSAFE_LocationContext);
+  const parentInactive = useContext(InactivePageContext);
+  inactive ||= parentInactive;
   const ownsPage=['/activities','/time-polls','/music','/me','/me/music','/me/music/share','/me/activities','/people','/admin','/inbox'].includes(location.pathname)||/^\/time-polls\/[^/]+(?:\/manage)?$/.test(location.pathname)||location.pathname.startsWith('/activities/')||location.pathname.startsWith('/me/music/')||location.pathname==='/music/trends'||/^\/people\/(?:circles|shouts)(?:\/|$)/.test(location.pathname)||/^\/me\/(?:accounts|devices|profile|payment-codes|appearance|privacy|app)(?:\/|$)/.test(location.pathname);
   return <UNSAFE_LocationContext.Provider value={{ ...context, location }}><InactivePageContext.Provider value={inactive}><div className="retained-page" inert={inactive || undefined} aria-hidden={inactive || undefined}><MusicAccessBoundary retain>{ownsPage?children:<div className="kimi page retained-business">{children}</div>}</MusicAccessBoundary></div></InactivePageContext.Provider></UNSAFE_LocationContext.Provider>;
 }

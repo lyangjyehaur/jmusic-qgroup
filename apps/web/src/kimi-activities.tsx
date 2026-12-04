@@ -1,6 +1,6 @@
 import { activityCategoryLabel } from './activity-categories';
 // Adapted from kimi/src/pages/ActivitiesPage.tsx; data and routes are server-backed.
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, CalendarPlus, Clock3, MapPin } from 'lucide-react';
@@ -16,6 +16,7 @@ import { OverviewStats } from './overview-stats';
 import { uiText, displayLocale } from './language';
 import { useListPageNavigation } from './list-page-navigation';
 import { PageLoading } from './page-loading';
+import { InactivePageContext } from './inactive-page';
 const statuses = [['all',uiText('全部狀態')],['draft',uiText('草稿')],['open',uiText('報名中')],['full',uiText('已額滿')],['paused',uiText('未開放報名')],['ongoing',uiText('進行中')],['ended',uiText('已結束')],['unformed',uiText('未成團')],['cancelled',uiText('已取消')],['archived',uiText('已歸檔')]] as const;
 export function listedActivityStatus(event: z.infer<typeof ListedActivity>) {
   return activityListStatus(event);
@@ -37,16 +38,17 @@ export function KimiActivityRow({ event, rooms = false }: { event: z.infer<typeo
 }
 export function KimiActivitiesPage({ mine = false }: { mine?: boolean }) {
   const navigate=useNavigate();
+  const inactive=useContext(InactivePageContext);
   const session=useSession(),viewer=session.data,[params,setParams]=useSearchParams();
   const period=params.get('period')==='history'?'history':'upcoming',rooms=params.get('task')==='rooms';
   const parsed=ActivitiesQuery.safeParse({page:params.get('page')??'1',period,q:params.get('q')??'',status:params.get('status')??'all'});
   const queryValue=parsed.success?parsed.data:null;
   const [input,setInput]=useState(params.get('q')??'');useEffect(()=>setInput(params.get('q')??''),[params.get('q')]);
-  const list=useQuery({queryKey:['private',viewer?.scope,'kimi-activities',mine,queryValue],refetchOnMount:'always',refetchInterval:30000,enabled:!!viewer&&!!queryValue&&(!mine||viewer.authenticated),queryFn:()=>{
+  const list=useQuery({queryKey:['private',viewer?.scope,'kimi-activities',mine,queryValue],staleTime:60000,refetchInterval:inactive?false:60000,enabled:!inactive&&!!viewer&&!!queryValue&&(!mine||viewer.authenticated),queryFn:()=>{
     const http=scopedHttp(viewer!.scope),q=queryValue!;
     return mine?http.requestContract('GET /api/v2/me/activities',{query:{page:q.page,q:q.q,status:q.status}}):http.requestContract('GET /api/v2/activities',{query:q});
   }});
-  const todos=useQuery({queryKey:['private',viewer?.scope,'inbox-todos',null],enabled:!!viewer?.authenticated,queryFn:()=>scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/todos',{})});
+  const todos=useQuery({queryKey:['private',viewer?.scope,'inbox-todos',null],enabled:!inactive&&!!viewer?.authenticated,queryFn:()=>scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/todos',{})});
   const change=(patch:Record<string,string>)=>{const next=new URLSearchParams(params);next.delete('page');for(const [key,value] of Object.entries(patch))value?next.set(key,value):next.delete(key);setParams(next);};
   const listRef=useListPageNavigation(queryValue?.page??1,list.isSuccess);
   const resetFilters=()=>change({q:'',status:''});

@@ -1,3 +1,4 @@
+import { musicCatalogQuery } from './music-catalog-query';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { createContext, useContext, useEffect, useState } from 'react';
@@ -114,7 +115,7 @@ export function MusicWorkspace() {
   const http=createWebHttpClient({context:()=>({scope:viewer?.scope})});
   const profile = useQuery({ queryKey: ['private', viewer?.scope, 'music', viewer?.musicEpoch],
     queryFn: () => http.requestContract('GET /api/v2/me/music', {}), enabled: !!viewer, refetchOnMount: 'always' });
-  const catalog = useQuery({ queryKey: ['music-catalog'], queryFn: () => http.requestContract('GET /api/v2/music/catalog', {}) });
+  const catalog = useQuery(musicCatalogQuery);
   // A failed public background refresh must not unmount the draft/save controller.
   // Child pages show its read error and retry; private/session failures still gate access.
   const error = session.error ?? profile.error ?? (catalog.data ? null : catalog.error);

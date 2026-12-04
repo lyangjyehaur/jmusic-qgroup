@@ -1,3 +1,4 @@
+import { musicCatalogQuery } from './music-catalog-query';
 import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -88,7 +89,7 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
   const matches = useQuery({ queryKey: ['private', viewer.scope, 'anime-matches'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime/matches', { signal }), enabled: viewer.authenticated && isMatches, staleTime: 0 });
   const themeSource = detail.data?.entry.sourceId ? 'bgm_' + detail.data.entry.sourceId : null;
   const themePreview = useQuery({ queryKey: ['private', viewer.scope, 'anime-themes-preview', entryId, themeSource], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime/:id/theme-preview', { params: { id: entryId! }, query: { sourceId: themeSource! }, signal }), enabled: false, retry: false });
-  const musicCatalog = useQuery({ queryKey: ['music-catalog'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/music/catalog', { signal }), enabled: !!linkSong });
+  const musicCatalog = useQuery({ ...musicCatalogQuery, enabled: !!linkSong });
   const mine = own.data ?? emptyMine, current = detail.data, busy = record.locked || !!importProgress || (viewer.authenticated && (own.isPending || !!own.error));
   useEffect(() => {
     if (!createdAnimeLookup || createdLookupStarted.current || !current?.canEdit || current.entry.sourceId !== createdAnimeLookup.sourceId || busy || themePreview.isFetching) return;

@@ -1,3 +1,4 @@
+import { InactivePageContext } from './inactive-page';
 import { uiText } from './language';
 import { useContext } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -18,11 +19,12 @@ export function MusicCirclesPage() {
     <MusicMemberAccess purpose={uiText("查看同好圈子")}>{viewer => <Circles key={viewer.scope + ':' + viewer.musicEpoch} viewer={viewer} />}</MusicMemberAccess></>;
 }
 function Circles({ viewer }: { viewer: Member }) {
+  const inactive = useContext(InactivePageContext);
   const [params, setParams] = useSearchParams(), raw = params.get('minLink');
   const minLink = raw !== null && /^\d+$/.test(raw) && Number(raw) >= 1 && Number(raw) <= 100 ? Number(raw) : 40;
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-circles', viewer.musicEpoch, minLink],
     queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/circles', { signal, query: { minLink } }),
-    refetchOnMount: 'always', refetchInterval: 30000 });
+    refetchOnMount: 'always', enabled: !inactive, refetchInterval: inactive ? false : 60000 });
   return <section className="people-circles"><div className="circle-toolbar"><Heading level={2}>圈子名單</Heading><Select label="圈子連結門檻" aria-label="圈子連結門檻" value={minLink} onChange={event => setParams(old => { const next = new URLSearchParams(old); next.set('minLink', event.target.value); return next; }, { replace: true })}>
     {[...new Set([20, 40, 60, 80, 100, minLink])].sort((a, b) => a - b).map(value => <option key={value} value={value}>嚴格重合 {value}%</option>)}
   </Select></div>

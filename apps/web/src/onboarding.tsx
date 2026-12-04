@@ -1,3 +1,4 @@
+import { musicCatalogQuery } from './music-catalog-query';
 import { onboardingQuery } from './onboarding-reminder';
 import { musicAccessQuery } from './music-access';
 import { refreshProfileName } from './profile-name-cache';
@@ -10,7 +11,7 @@ import { AnimePreference, MusicCatalog, Onboarding, OnboardingCommand, SaveMyAni
 import type { Member } from './member-access';
 import { MemberAccess } from './member-access';
 import { authHttp } from './auth';
-import { createWebHttpClient, scopedHttp } from './http';
+import { scopedHttp } from './http';
 import { ApiError } from './api';
 import { Failure, InfoNotice, LoadingNotice, WarningNotice } from './shared';
 import { Button, Checkbox, Field, PageHeader, SearchInput, Select } from './kimi-ui';
@@ -55,7 +56,7 @@ function Loader({ viewer }: { viewer: Member }) {
       return value.musicEpoch === viewer.musicEpoch && (!!value.requestKey || !sameMusicSelections(value.selections, state.data?.profile?.selections ?? []));
     } catch { return true; }
   }, enabled: !!state.data });
-  const catalog = useQuery({ queryKey: ['music-catalog'], queryFn: () => createWebHttpClient().requestContract('GET /api/v2/music/catalog', {}) });
+  const catalog = useQuery(musicCatalogQuery);
   if (state.isPending || catalog.isPending || access.isPending) return <LoadingNotice>正在讀取成分引導…</LoadingNotice>;
   if (state.error || catalog.error || access.error) return <Failure error={state.error ?? catalog.error ?? access.error!} retry={() => { void state.refetch(); void catalog.refetch(); void access.refetch(); }}/>;
   return <>{editorDraft.data && <WarningNotice announce>一般編輯頁仍有成分原稿或待確認操作。<Link to="/me/music">回編輯頁核對</Link></WarningNotice>}<Wizard viewer={viewer} initial={state.data} entries={catalog.data.entries} required={access.data.enabled}/></>;

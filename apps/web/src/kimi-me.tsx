@@ -1,5 +1,7 @@
 // The prototype's profile, activity rows and settings now share a single navigation hierarchy.
 import type { ReactNode } from 'react';
+import { useContext } from 'react';
+import { InactivePageContext } from './inactive-page';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Bell, ChevronRight, KeyRound, MapPin, Music2, Palette, QrCode, Smartphone, ShieldCheck, UserRound, Monitor } from 'lucide-react';
@@ -43,18 +45,19 @@ function SettingsLinks({ compact = false }: { compact?: boolean }) {
 }
 
 export function KimiMePage({ activeTab, panel }: { activeTab?: string; panel?: ReactNode } = {}) {
+  const inactive = useContext(InactivePageContext);
   const session = useSession(), viewer = session.data, [params, setParams] = useSearchParams(), navigate = useNavigate();
   const requestedTab = activeTab ?? params.get('tab') ?? 'overview';
   // Keep old query URLs usable while presenting one settings destination.
   const tab = ['settings', 'account', 'privacy', 'danger'].includes(requestedTab) ? 'settings' : requestedTab === 'drafts' ? 'drafts' : 'overview';
   const overview = !panel && tab === 'overview', authenticated = !!viewer?.authenticated;
-  const activities = useQuery({ queryKey: ['private', viewer?.scope, 'my-activities', 1], refetchOnMount: 'always', refetchInterval: 30000, enabled: authenticated && overview,
+  const activities = useQuery({ queryKey: ['private', viewer?.scope, 'my-activities', 1], staleTime: 60000, refetchInterval: inactive ? false : 60000, enabled: !inactive && authenticated && overview,
     queryFn: ({ signal }) => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/activities', { signal }) });
-  const profile = useQuery({ queryKey: ['private', viewer?.scope, 'music', viewer?.authenticated ? viewer.musicEpoch : undefined], enabled: authenticated && overview,
+  const profile = useQuery({ queryKey: ['private', viewer?.scope, 'music', viewer?.authenticated ? viewer.musicEpoch : undefined], enabled: !inactive && authenticated && overview,
     queryFn: ({ signal }) => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/music', { signal }) });
-  const contact = useQuery({ queryKey: ['private', viewer?.scope, 'music-contact', viewer?.authenticated ? viewer.musicEpoch : undefined], enabled: authenticated && overview && !!profile.data,
+  const contact = useQuery({ queryKey: ['private', viewer?.scope, 'music-contact', viewer?.authenticated ? viewer.musicEpoch : undefined], enabled: !inactive && authenticated && overview && !!profile.data,
     queryFn: ({ signal }) => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/music/contact', { signal }), refetchOnMount: 'always' });
-  const drafts = useQuery({ queryKey: ['private', viewer?.scope, 'activity-drafts', 1], refetchOnMount: 'always', enabled: authenticated && !panel && tab !== 'settings',
+  const drafts = useQuery({ queryKey: ['private', viewer?.scope, 'activity-drafts', 1], refetchOnMount: 'always', enabled: !inactive && authenticated && !panel && tab !== 'settings',
     queryFn: ({ signal }) => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/activity-drafts', { signal }) });
   const nickname = authenticated ? viewer!.nickname : uiText('尚未登入');
   const currentActivities = activities.data?.events.filter(event => event.lifecycle !== 'draft' && !['archived', 'ended', 'unformed', 'cancelled'].includes(listedActivityStatus(event))) ?? [];

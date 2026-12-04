@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { InactivePageContext } from './inactive-page';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -24,15 +26,16 @@ function periodLabel(value: string) {
   return month ? year + uiText(' 年 ') + Number(month) + uiText(' 月') : year + uiText(' 年');
 }
 export function ParticipationPage({ mine = false }: { mine?: boolean }) {
+  const inactive = useContext(InactivePageContext);
   const session = useSession(), viewer = session.data, [params, setParams] = useSearchParams(), navigate = useNavigate();
   const parsed = ParticipationQuery.safeParse({ period: params.get('period') ?? 'all', category: params.get('category') ?? 'all', page: params.get('page') ?? '1' });
   const query = parsed.success ? parsed.data : null, member = mine ? '' : params.get('member') ?? '';
   const detailParsed = ParticipationQuery.safeParse({ period: query?.period, category: query?.category, page: params.get('recordPage') ?? '1' });
-  const overview = useQuery({ queryKey: ['private', viewer?.scope, 'participation', query], enabled: !!viewer && !!query && !mine, refetchOnMount: 'always', refetchInterval: 30000,
+  const overview = useQuery({ queryKey: ['private', viewer?.scope, 'participation', query], enabled: !inactive && !!viewer && !!query && !mine, staleTime: 60000, refetchInterval: inactive ? false : 60000,
     queryFn: () => scopedHttp(viewer!.scope).requestContract('GET /api/v2/activities/participation', { query: query! }) });
-  const personal = useQuery({ queryKey: ['private', viewer?.scope, 'my-participation', query], enabled: !!viewer?.authenticated && !!query && mine, refetchOnMount: 'always', refetchInterval: 30000,
+  const personal = useQuery({ queryKey: ['private', viewer?.scope, 'my-participation', query], enabled: !inactive && !!viewer?.authenticated && !!query && mine, staleTime: 60000, refetchInterval: inactive ? false : 60000,
     queryFn: () => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/participation', { query: query! }) });
-  const detail = useQuery({ queryKey: ['private', viewer?.scope, 'participation-records', member, detailParsed.success ? detailParsed.data : null], enabled: !!viewer && !!member && detailParsed.success && !!query, refetchOnMount: 'always', refetchInterval: 30000,
+  const detail = useQuery({ queryKey: ['private', viewer?.scope, 'participation-records', member, detailParsed.success ? detailParsed.data : null], enabled: !inactive && !!viewer && !!member && detailParsed.success && !!query, staleTime: 60000, refetchInterval: inactive ? false : 60000,
     queryFn: () => scopedHttp(viewer!.scope).requestContract('GET /api/v2/activities/participation/members/:id', { params: { id: member }, query: detailParsed.success ? detailParsed.data : {} }) });
   const data = mine ? personal.data : overview.data;
   const activeError = mine ? personal.error : overview.error;

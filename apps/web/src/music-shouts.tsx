@@ -1,3 +1,4 @@
+import { InactivePageContext } from './inactive-page';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useContext,useEffect,useRef,useState } from 'react';
@@ -32,9 +33,10 @@ export function MusicShoutsPage({history=false}:{history?:boolean}){
     <MusicMemberAccess purpose={uiText("使用找搭子")}>{viewer=><Shouts key={viewer.scope+':'+viewer.musicEpoch} viewer={viewer} history={history}/>}</MusicMemberAccess></>;
 }
 function Shouts({viewer,history}:{viewer:Member;history:boolean}){
+  const inactive=useContext(InactivePageContext);
   const location=useLocation(),[params,setParams]=useSearchParams(),raw=params.get('offset'),[denied,setDenied]=useState(false);
   const offset=raw&&/^\d+$/.test(raw)&&Number(raw)<=1000000?Number(raw):0;
-  const query=useQuery({queryKey:['private',viewer.scope,'music-shouts',viewer.musicEpoch,history,offset],queryFn:({signal})=>scopedHttp(viewer.scope).requestContract(history?'GET /api/v2/music/shouts/history':'GET /api/v2/music/shouts',{signal,query:{offset,limit:10}}),refetchOnMount:'always',refetchInterval:30000});
+  const query=useQuery({queryKey:['private',viewer.scope,'music-shouts',viewer.musicEpoch,history,offset],queryFn:({signal})=>scopedHttp(viewer.scope).requestContract(history?'GET /api/v2/music/shouts/history':'GET /api/v2/music/shouts',{signal,query:{offset,limit:10}}),enabled:!inactive,refetchOnMount:'always',refetchInterval:inactive?false:60000});
   const profile=useQuery({queryKey:['private',viewer.scope,'music',viewer.musicEpoch],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music',{})});
   if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認權限</Button></>}>目前帳號或成分權限已變更。</WarningNotice>;
   return <>{query.isPending||!query.isFetchedAfterMount?<LoadingNotice>正在讀取找搭子…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>

@@ -1,3 +1,5 @@
+import { InactivePageContext } from './inactive-page';
+import { useContext } from 'react';
 import { uiText, displayLocale } from './language';
 import { Link, useLocation } from 'react-router-dom';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -25,7 +27,8 @@ function Created({ time }: { time: number | null }) {
   return time && validDate(time) ? <time dateTime={new Date(time * 1000).toISOString()}>{date(time)}</time> : <>時間未記錄</>;
 }
 export function MusicTrendPage() {
-  const query = useQuery({ queryKey: ['music-trend'], queryFn: ({ signal }) => createWebHttpClient().requestContract('GET /api/v2/music/trend', { signal }), refetchInterval: 30000, refetchOnMount: 'always' });
+  const inactive = useContext(InactivePageContext);
+  const query = useQuery({ queryKey: ['music-trend'], queryFn: ({ signal }) => createWebHttpClient().requestContract('GET /api/v2/music/trend', { signal }), enabled: !inactive, staleTime: 60000, refetchInterval: inactive ? false : 60000 });
   const workspace = useMusicWorkspace(), selection = workspace.state === 'ready' ? workspace.selection : null, location = useLocation();
   const back = '/music' + location.search, from = new URLSearchParams(location.search); from.set('from', '/music/trends' + location.search);
   const entryPath = (id: string) => musicEntryPath(id, from.toString());
@@ -47,9 +50,10 @@ export function MusicTrendPage() {
   </div>;
 }
 function RecentMembers({ viewer }: { viewer: Member }) {
+  const inactive = useContext(InactivePageContext);
   const location = useLocation();
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-trend-members', viewer.musicEpoch],
-    queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/trend/members', { signal }), refetchOnMount: 'always', refetchInterval: 30000 });
+    queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/trend/members', { signal }), enabled: !inactive, refetchOnMount: 'always', refetchInterval: inactive ? false : 60000 });
   if (query.isPending || !query.isFetchedAfterMount) return <LoadingNotice>正在讀取新增同好…</LoadingNotice>;
   if (query.error) return <Failure error={query.error} retry={() => void query.refetch()} />;
   return query.data.members.length ? <ul className="trend-member-list">{query.data.members.map(member => <li key={member.id}>

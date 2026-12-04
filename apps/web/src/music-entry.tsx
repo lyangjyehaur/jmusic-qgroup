@@ -1,3 +1,4 @@
+import { musicCatalogQuery } from './music-catalog-query';
 import { MusicNameDetails, MusicTranslation } from './music-name-display';
 import { uiText } from './language';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
@@ -6,7 +7,7 @@ import { Heading, Text } from 'yahha-ui';
 import { Avatar, Button } from './kimi-ui';
 import { MusicCatalog } from '@qgroup/contracts';
 import type { z } from 'zod';
-import { createWebHttpClient, scopedHttp } from './http';
+import { scopedHttp } from './http';
 import { Failure, EmptyNotice, LoadingNotice, PageIntro } from './shared';
 import { MusicMemberAccess, type Member } from './member-access';
 import { musicEntryTypeLabel } from './music-category';
@@ -73,7 +74,7 @@ function EntryMembers({ viewer, id, returnTo }: { viewer: Member; id: string; re
 }
 export function MusicEntryPage() {
   const { id = '' } = useParams(), [params] = useSearchParams(), workspace = useMusicWorkspace();
-  const query = useQuery({ queryKey: ['music-catalog'], queryFn: () => createWebHttpClient().requestContract('GET /api/v2/music/catalog', {}) });
+  const query = useQuery(musicCatalogQuery);
   const entry = query.data?.entries.find(value => value.id === id);
   const back = new URLSearchParams(params); back.delete('entry');
   const selection = workspace.state === 'ready' ? workspace.selection : null;

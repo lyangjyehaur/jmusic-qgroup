@@ -9,7 +9,7 @@ import { onboardingPath } from './onboarding-path';
 import { ErrorNotice } from './notices';
 export { InfoNotice, EmptyNotice, WarningNotice, ErrorNotice, LoadingNotice } from './notices';
 export { EmbeddedPageContext } from './page-context';
-export const sessionQuery = { queryKey: ['session'], queryFn: () => createWebHttpClient().requestContract('GET /api/v2/session', {}), refetchOnWindowFocus: 'always' as const, refetchOnReconnect: 'always' as const, refetchInterval: 30000 };
+export const sessionQuery = { queryKey: ['session'], queryFn: () => createWebHttpClient().requestContract('GET /api/v2/session', {}), staleTime: 60000, refetchOnWindowFocus: 'always' as const, refetchOnReconnect: 'always' as const, refetchInterval: false as const };
 export const useSession = () => useQuery(sessionQuery);
 export function Failure({ error, retry }: { error: Error; retry: () => void }) {
   const needsMusic = 'code' in error && error.code === 'MUSIC_ACCESS_REQUIRED';

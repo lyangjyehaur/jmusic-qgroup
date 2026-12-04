@@ -1,3 +1,4 @@
+import { musicCatalogQuery } from './music-catalog-query';
 import { categoryLabel, isDomainCategory, musicEntryTypeLabel } from './music-category';
 import { uiText } from './language';
 import { useState } from 'react';
@@ -8,7 +9,7 @@ import { Button, Select, Checkbox } from './kimi-ui';
 import { MusicCatalog, MyMusicEntries, MusicEntryCommand } from '@qgroup/contracts';
 import { musicEntryKey } from '@qgroup/domain';
 import { z } from 'zod';
-import { createWebHttpClient, scopedHttp } from './http';
+import { scopedHttp } from './http';
 import { authHttp } from './auth';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, EmptyNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
@@ -100,7 +101,7 @@ function EditorLoader({ viewer, command, id }: { viewer: Member; command: Comman
       queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/entries', {}),
       refetchOnWindowFocus: false,
     }),
-    catalog = useQuery({ queryKey: ['music-catalog'], queryFn: () => createWebHttpClient().requestContract('GET /api/v2/music/catalog', {}) });
+    catalog = useQuery(musicCatalogQuery);
   if (mine.isPending || catalog.isPending) return <LoadingNotice>正在讀取詞條…</LoadingNotice>;
   if (mine.error || catalog.error)
     return (
