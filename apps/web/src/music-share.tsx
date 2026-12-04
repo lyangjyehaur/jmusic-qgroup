@@ -17,7 +17,7 @@ import { drawMusicShare, musicShareBlob, type ShareCard } from './music-share-ca
 const filename = uiText('我的音樂成分.png');
 export function MusicSharePage() {
   const workspace = useMusicWorkspace(), location = useLocation();
-  return <><PageIntro title="分享成分" /><Link className="back" to={'/me/music' + location.search}>回到我的成分</Link>
+  return <><PageIntro title="分享成分" back={<Link className="back-link" to={'/me/music' + location.search}>回到我的成分</Link>}/>
     {workspace.state === 'ready' ? <ShareEditor selection={workspace.selection} /> : workspace.state === 'guest'
       ? <Notice>請先<Link to={loginLink(location.pathname + location.search)}>登入</Link>。</Notice> : <Notice>正在確認成分…</Notice>}
   </>;

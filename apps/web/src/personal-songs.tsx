@@ -27,7 +27,7 @@ function Cover({ url }: { url?: string | null }) {
   return <span className="playlist-cover" aria-hidden="true">{url && failed !== url ? <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(url)}/> : <Music2 size={22}/>}</span>;
 }
 export function PersonalSongsPage() {
-  return <div className="kimi page personal-songs-page"><PageHeader title="我的歌單"/><Link className="back" to="/me">回到我的</Link><MemberAccess>{viewer => <Loader key={viewer.scope} viewer={viewer}/>}</MemberAccess></div>;
+  return <div className="kimi page personal-songs-page"><PageHeader title="我的歌單" back={<Link className="back-link" to="/me">回到我的</Link>}/><MemberAccess>{viewer => <Loader key={viewer.scope} viewer={viewer}/>}</MemberAccess></div>;
 }
 function Loader({ viewer }: { viewer: Member }) {
   const query = useQuery({ queryKey: ['private', viewer.scope, 'personal-songs'], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs', {}), refetchOnMount: 'always' });

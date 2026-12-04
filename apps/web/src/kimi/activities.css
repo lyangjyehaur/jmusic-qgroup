@@ -1,11 +1,6 @@
 /* Let titles use the available width before deciding where actions belong. */
 .kimi .page-heading-content { min-width:0; width:100%; }
 .kimi .page-heading h1 { text-wrap:pretty; overflow-wrap:anywhere; }
-.kimi.activity-detail-page > .page-header { flex-wrap:wrap; align-items:start; gap:16px 24px; }
-.kimi.activity-detail-page > .page-header > .page-heading { flex:1 1 24rem; }
-.kimi.activity-detail-page > .page-header > .page-actions { flex:0 1 auto; max-width:100%; }
-.kimi.activity-detail-page .page-header h1 { font-size:clamp(24px,3vw,30px); line-height:1.45; }
-.kimi.activity-detail-page .page-header .page-actions { flex-wrap:wrap; }
 .kimi.activity-detail-page .status-strip { flex-wrap:wrap; align-items:center; gap:10px 16px; }
 .kimi.activity-detail-page .status-strip .activity-capacity { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
 .kimi.activity-detail-page .status-strip .activity-capacity > span { display:inline-flex; }
@@ -53,9 +48,6 @@
 .site-title-setting p { min-width:0; overflow-wrap:anywhere; flex:1; }
 
 @media(max-width:1100px) {
-  .kimi.activity-detail-page > .page-header { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
-  .kimi.activity-detail-page > .page-header > .page-heading { width:100%; }
-  .kimi.activity-detail-page > .page-header > .page-actions { justify-self:end; }
   .kimi .activity-row { grid-template-columns:44px minmax(0,1fr); align-items:start; gap:10px 12px; }
   .kimi .activity-main { grid-column:2; grid-row:1; }
   .kimi .activity-date { grid-column:1; grid-row:1 / span 2; }
@@ -69,7 +61,6 @@
   .kimi .activity-meta { font-size: var(--app-font-meta); margin-top:6px; }
   .kimi .activity-date strong { font-size:23px; }
   .kimi .activity-date span { font-size: var(--app-font-meta); }
-  .kimi.activity-detail-page .page-header h1 { font-size:24px; }
 }
 html[data-density=compact] .kimi .activity-row { min-height:0; padding-block:12px; }
 html[data-density=compact] .kimi .activity-list { gap:8px; }

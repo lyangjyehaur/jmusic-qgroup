@@ -13,6 +13,11 @@ async function login(page: Page, code: string, destination = '/me/accounts') {
   await page.getByRole('button', { name: '前往 QQ 登入', exact: true }).click();
   await expect(page.getByText('測試帳號 ' + code, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '確認登入', exact: true }).click();
+  // First-time OAuth accounts enter the existing optional music onboarding.
+  await expect(page).toHaveURL(url => url.href === baseURL + destination || url.pathname === '/welcome' && url.searchParams.get('returnTo') === destination);
+  if (new URL(page.url()).pathname === '/welcome') {
+    await page.getByRole('button', { name: '略過設定', exact: true }).click();
+  }
   await expect(page).toHaveURL(baseURL + destination);
 }
 async function issue(page: Page) {

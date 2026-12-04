@@ -26,6 +26,23 @@
 | 標題、段落、連結、分隔線 | Heading、Text、Link、Divider | 正文行高 1.8、標題 1.45；輔助文字通常 14px |
 | 全站主題 | ThemeProvider | pink；成分站深色模式保留 |
 
+## 統一前端的頁面標題（2026-12-04）
+
+以下適用於 `apps/web/src/` 的統一前端，變更範圍為 `web`（`frontend`）。後續章節保留舊版轉接架構的紀錄，不表示仍由它們產生目前的頁面標題。
+
+`page-header.tsx` 是 `PageHeader` 的唯一呈現實作；`kimi-ui.tsx` 只重新匯出，`shared.tsx` 的 `PageIntro` 是相容 wrapper，原有 children 對應 description。共用元件直接使用輕量 `page-context.ts` 和活動操作 context，不為了辨識內嵌或彈窗而載入搜尋、成分門檻或活動工作區。
+
+| slot／情境 | 規則 |
+| --- | --- |
+| `title` | 頁面名稱；獨立頁為 h1，內嵌設定頁為 h2 |
+| `description` | 只放操作限制、狀態或必要指引，接受 ReactNode |
+| `back` | 返回連結或現有返回列，完整保留網址、query、hash 與導航阻擋 |
+| `actions` | 目前頁面操作；手機移至標題下方，可換行 |
+| `meta` | 活動狀態、分類與人數等現有資料，獨立一列 |
+| discovery dialog／活動操作 | 標題由外層 Dialog 提供；內文不重複標題，但保留其餘 slot；只有標題時不產生空 header |
+
+`page-header.css` 統一標題與排列：頁面 h1 為 28px、768px 以下為 24px；內嵌 h2 為 20px，行高 1.45。一般間距 16px／手機 12px，標題區後距 24px／手機 20px；compact 密度間距 12px、後距 16px。返回操作至少高 44px，手機保留其可見標籤。活動、歌單與投票舊有標題尺寸，以及同好、音樂與資訊頁的重複標題間距覆寫已移除；其餘全站 token 與原生控制項遷移仍須分步處理。
+
 ## 沒有硬套的元件
 
 已檢閱其餘公開元件：Form / FormError 是完整的資料綁定及驗證契約，現有控制器已有伺服器驗證、草稿和原生表單模型，因此表單保持原生 form，錯誤用 Alert。Pagination、DropdownMenu、Popover、Tooltip、Skeleton、Progress 只在真的有分頁、選單、補充內容、預先已知骨架或進度時才需要，本次不為了元件覆蓋率新增互動。

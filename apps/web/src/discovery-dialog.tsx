@@ -10,8 +10,9 @@ import { DiscoveryDetailsContext, type DiscoveryDetails } from './discovery-deta
 import { Button } from './kimi-ui';
 import { ActionLink } from './action-link';
 import { GitCompareArrows, ListMusic } from 'lucide-react';
+import { DialogPageContext } from './page-context';
 
-export const DialogPageContext = createContext(false);
+export { DialogPageContext } from './page-context';
 export const InactivePageContext = createContext(false);
 export function discoveryDialogKind(location: Pick<Location, 'pathname'>) {
   if (location.pathname === '/search') return uiText('全站搜尋');

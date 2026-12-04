@@ -19,7 +19,7 @@ import { ContactValue } from './music-contact-value';
 type Value = z.infer<typeof MusicContact>;
 const Draft = SaveMusicContact.extend({ contactQQ: z.string().max(24), requestKey: z.string().uuid().optional() });
 export function MusicContactPage() {
-  return <><PageIntro title="聯絡 QQ" /><Link className="back" to="/me/music">回到我的成分</Link><MemberAccess>{viewer => <Loader key={viewer.scope + ':' + viewer.musicEpoch} viewer={viewer} />}</MemberAccess></>;
+  return <><PageIntro title="聯絡 QQ" back={<Link className="back-link" to="/me/music">回到我的成分</Link>}/><MemberAccess>{viewer => <Loader key={viewer.scope + ':' + viewer.musicEpoch} viewer={viewer} />}</MemberAccess></>;
 }
 function Loader({ viewer }: { viewer: Member }) {
   const contact = useQuery({ queryKey: ['private', viewer.scope, 'music-contact', viewer.musicEpoch], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/contact', {}) });

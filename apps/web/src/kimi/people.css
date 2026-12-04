@@ -1,5 +1,4 @@
 /* Shared discovery geometry. Keep controls and readable labels at both densities. */
-.kimi.people-page > .page-header { margin-bottom:24px; }
 .kimi.people-page > .tabs { margin-bottom:24px; }
 .kimi .people-settings-panel { min-width:0; }
 .kimi .people-tools { display:flex; justify-content:flex-end; margin-top:24px; padding-top:12px; border-top:1px solid var(--line-soft); }
@@ -151,7 +150,6 @@
  .kimi .partner-compose-jump { display:inline-flex; }
 }
 @media (max-width:768px) {
- .kimi.people-page > .page-header { margin-bottom:20px; }
  .kimi.people-page > .tabs { margin-bottom:20px; }
  .kimi :is(.recommend-toolbar,.circle-toolbar) { flex-wrap:wrap; gap:12px; }
  .kimi :is(.recommend-toolbar,.circle-toolbar) > .select-wrap { width:100%; }

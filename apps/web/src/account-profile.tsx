@@ -19,7 +19,7 @@ const Draft = z.object({ nickname: z.string().max(200), revision: z.number().int
 type Value = z.infer<typeof AccountProfile>;
 export function AccountProfilePage() {
   const session = useQuery(sessionQuery);
-  return <><PageIntro title="站內稱呼" /><Link className="back" to="/me/accounts">回到帳號</Link>{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : !session.data.authenticated ? <Link to={loginLink('/me/profile')}>登入</Link> : <ProfileLoader key={session.data.scope} viewer={session.data} />}</>;
+  return <><PageIntro title="站內稱呼" back={<Link className="back-link" to="/me/accounts">回到帳號</Link>}/>{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : !session.data.authenticated ? <Link to={loginLink('/me/profile')}>登入</Link> : <ProfileLoader key={session.data.scope} viewer={session.data} />}</>;
 }
 function ProfileLoader({ viewer }: { viewer: Viewer }) {
   const http=createWebHttpClient({context:()=>({scope:viewer.scope})});

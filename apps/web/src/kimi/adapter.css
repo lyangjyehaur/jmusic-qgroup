@@ -428,10 +428,7 @@
 /* Poll details, ballots and management use one page rhythm. */
 .kimi.poll-detail-page > .back-link { margin-bottom: 18px; }
 .kimi .poll-detail-header { position: relative; }
-.kimi .poll-detail-header .page-header { margin-bottom: 12px; }
-.kimi .poll-detail-header .page-heading { flex: 1; }
 .kimi .poll-detail-header .page-actions { justify-content: flex-end; flex-wrap: wrap; }
-.kimi .poll-detail-header .page-heading h1 { font-size: 26px; line-height: 1.4; }
 .kimi .poll-detail-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; }
 .kimi .poll-detail-status > span:last-child { color: var(--muted); font-size: 12px; }
 .kimi .poll-summary-panel { padding: 20px 0; border-block: 1px solid var(--line); }
@@ -508,8 +505,6 @@
  .kimi .poll-management-layout { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 768px) {
- .kimi .poll-detail-header .page-header { gap: 16px; }
- .kimi .poll-detail-header .page-heading h1 { font-size: 23px; }
  .kimi .poll-detail-header .page-actions { justify-content: flex-start; gap: 10px; }
  .kimi .poll-summary-facts { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
  .kimi .poll-summary-facts > div:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
@@ -568,7 +563,6 @@
 }
 
 /* Music discovery: compact controls and aligned term rows at every width. */
-.kimi.music-page > .page-header { margin-bottom:24px; }
 .kimi.music-page .overview-stats-four { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; min-height:64px; margin-bottom:20px; padding:12px 16px; }
 .kimi.music-page .overview-stats-four > div { display:flex; flex-direction:column; align-items:start; gap:4px; padding-inline:16px; border-inline-start:1px solid var(--line); }
 .kimi.music-page .overview-stats-four > div:first-child { border:0; padding-inline-start:0; }

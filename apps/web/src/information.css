@@ -1,5 +1,4 @@
 .kimi.information-page { max-width:880px; }
-.kimi.information-page > .page-header { margin-bottom:24px; }
 .kimi .information-document { max-width:none; padding:28px; border:1px solid var(--line-soft); border-radius:var(--yahha-radius-panel); background:var(--paper); box-shadow:none; color:var(--ink); font-size:14px; line-height:1.9; overflow-wrap:anywhere; }
 .kimi .information-document p { margin:0 0 16px; }
 .kimi .information-document :is(p,ul,ol):last-child { margin-bottom:0; }
@@ -28,7 +27,6 @@
 .kimi .contact-email { display:inline-flex; align-items:center; flex-wrap:wrap; gap:8px; max-width:100%; font-size:clamp(16px,2vw,20px); font-weight:600; }
 .kimi .contact-actions { margin-top:20px; }
 @media(max-width:768px) {
-  .kimi.information-page > .page-header { margin-bottom:20px; }
   .kimi .information-document { padding:20px 18px; }
   .kimi .information-document.guide { padding:4px 18px; }
   .kimi .information-section + .information-section { margin-top:24px; padding-top:24px; }

@@ -25,7 +25,7 @@ const actionLabels: Record<string, string> = {
 };
 export function Devices() {
   const session = useQuery(sessionQuery);
-  return <><PageIntro title="裝置與帳號紀錄" /><Link className="back" to="/me/accounts">回到帳號</Link>{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : !session.data.authenticated ? <Link to={loginLink('/me/devices')}>登入後管理裝置</Link> : <DeviceManager key={session.data.scope} viewer={session.data} />}</>;
+  return <><PageIntro title="裝置與帳號紀錄" back={<Link className="back-link" to="/me/accounts">回到帳號</Link>}/>{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : !session.data.authenticated ? <Link to={loginLink('/me/devices')}>登入後管理裝置</Link> : <DeviceManager key={session.data.scope} viewer={session.data} />}</>;
 }
 function DeviceManager({ viewer }: { viewer: Extract<Viewer, { authenticated: true }> }) {
   const queryClient = useQueryClient();

@@ -13,7 +13,7 @@ import { ApiError } from './api';
 import { errorText, uiText } from './language';
 
 export function AdminMusicAccess() {
-  return <><PageIntro title="成分門檻"/><Link className="back" to="/admin">管理後台</Link><AdminGate>{(viewer, access) => <Loader key={access.scope} viewer={viewer} access={access}/>}</AdminGate></>;
+  return <><PageIntro title="成分門檻" back={<Link className="back-link" to="/admin">管理後台</Link>}/><AdminGate>{(viewer, access) => <Loader key={access.scope} viewer={viewer} access={access}/>}</AdminGate></>;
 }
 function Loader({ viewer, access }: { viewer: Viewer; access: Access }) {
   const settings = useQuery({ queryKey: ['private', viewer.scope, 'admin-music-access', access.scope], queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer.scope }) }).requestContract('GET /api/v2/admin/music-access', {}), refetchOnWindowFocus: false });

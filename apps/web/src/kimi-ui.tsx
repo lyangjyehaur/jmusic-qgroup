@@ -11,7 +11,6 @@ import {
   Button as YButton,
   Dialog as YDialog,
   EmptyState as YEmptyState,
-  Heading as YHeading,
   IconButton as YIconButton,
   Input as YInput,
   Checkbox as YCheckbox,
@@ -21,7 +20,6 @@ import {
   Popover as YPopover,
   Select as YSelect,
   Tabs as YTabs,
-  Text as YText,
   Textarea as YTextarea,
   CloseIcon,
   CopyIcon,
@@ -299,14 +297,7 @@ export function TabNavigation({ items, value, onChange, label }: {
   </div></nav>;
 }
 
-export function PageHeader({ title, description, actions, back }: {
-  title: string; description?: string; actions?: ReactNode; back?: ReactNode;
-}) {
-  return <header className="page-header">
-    <div className="page-heading">{back}<div className="page-heading-content"><YHeading level={1}>{title}</YHeading>{description && <YText size="sm" tone="muted">{description}</YText>}</div></div>
-    {actions && <div className="page-actions">{actions}</div>}
-  </header>;
-}
+export { PageHeader, type PageHeaderProps } from './page-header';
 
 /** 受控對話框；手機全螢幕、返回原活動與安全區由 styles.css 處理。 */
 export function Modal({ title, description, children, onClose, footer, wide = false, closeLabel = uiText('關閉對話框') }: {

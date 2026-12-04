@@ -1,7 +1,5 @@
 /* Song view keeps event context available without burying the list. */
 .kimi.playlist-workspace { max-width:1240px; }
-.kimi.playlist-workspace .page-header { margin-bottom:10px; gap:12px; min-height:0; grid-template-columns:minmax(0,1fr) auto; align-items:center; }
-.kimi.playlist-workspace .page-header h1 { font-size:22px; line-height:1.4; }
 .kimi.playlist-workspace .status-strip { margin-bottom:10px; min-height:0; }
 .playlist-event-people { font-size:13px; color:var(--app-muted); }
 .kimi.playlist-workspace > .tabs { margin-bottom:0; }
@@ -116,7 +114,6 @@
   .kimi.playlist-workspace .page-header > .page-actions { flex-shrink:0; margin-top:0; }
   .kimi.playlist-workspace .page-header .page-actions { gap:4px; }
   .kimi.playlist-workspace .page-header .button { width:36px; min-width:36px; padding-inline:0; }
-  .kimi.playlist-workspace .page-header h1 { font-size:19px; }
   .kimi.playlist-workspace .detail-back-row { margin-bottom:14px; }
   .kimi.playlist-workspace .detail-back-row > span { display:none; }
   .playlist-event-context { margin-bottom:20px; }

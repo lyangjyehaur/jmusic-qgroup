@@ -34,7 +34,7 @@ const blank = (): DraftValue => ({ form: { kind: 'wechat', name: '', image: '' }
 const serialize = (value: DraftValue) => JSON.stringify(value.pending?.input.command === 'create' ? { ...value, form: { ...value.form, image: '' } } : value);
 export function PaymentCodesPage() {
   const session = useQuery(sessionQuery);
-  return <><PageIntro title="我的收款碼" /><Link className="back" to="/me/accounts">回到帳號</Link>{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : !session.data.authenticated ? <Link to={loginLink('/me/payment-codes')}>登入</Link> : <Library key={session.data.scope} viewer={session.data} />}</>;
+  return <><PageIntro title="我的收款碼" back={<Link className="back-link" to="/me/accounts">回到帳號</Link>}/>{session.isPending ? <Notice>正在確認帳號…</Notice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : !session.data.authenticated ? <Link to={loginLink('/me/payment-codes')}>登入</Link> : <Library key={session.data.scope} viewer={session.data} />}</>;
 }
 function Library({ viewer }: { viewer: Viewer }) {
   const [search] = useSearchParams();
