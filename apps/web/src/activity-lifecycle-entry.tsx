@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { ActivityLink as Link } from './activity-operation-link';
 import { ActivityLifecycleAction } from '@qgroup/contracts';
 import type { z } from 'zod';
 import type { Member } from './member-access';

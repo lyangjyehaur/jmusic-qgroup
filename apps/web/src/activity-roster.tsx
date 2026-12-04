@@ -1,6 +1,6 @@
+import { ActivityLink as Link } from './activity-operation-link';
 import { uiText } from './language';
 import { useContext, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Text } from 'yahha-ui';
 import { Badge, Button, Modal } from './kimi-ui';

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Link, type LinkProps } from 'react-router-dom';
+import type { LinkProps } from 'react-router-dom';
+import { ActivityLink as Link } from './activity-operation-link';
 import type { ButtonProps } from 'yahha-ui';
 
 // Yahha Button is a native button. Keep links as anchors so routing, new tabs

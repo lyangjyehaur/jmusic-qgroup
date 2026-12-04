@@ -5,6 +5,8 @@ import { ActivityDetail } from './activity-detail';
 import { ActivityActionContext } from './activity-action-context';
 import { uiText } from './language';
 import { activityLifecycleTitle } from './activity-lifecycle-entry';
+import { useSession } from './shared';
+import { ActivityOperationReturnContext, activityOperationReturn } from './activity-operation-link';
 
 const titles: Record<string, string> = {
   signup: uiText('新增報名'), registration: uiText('管理報名'),
@@ -21,22 +23,29 @@ const titles: Record<string, string> = {
 /** Keep the activity mounted while its existing URL-addressable operations open. */
 export function ActivityWorkspace() {
   const { id = '' } = useParams(), location = useLocation(), navigate = useNavigate();
+  const viewer = useSession().data;
   const base = '/activities/' + encodeURIComponent(id);
   const action = location.pathname.slice(base.length + 1);
   const inline = action === 'settlement' || action === 'finance';
   const open = !inline && Object.hasOwn(titles, action);
-  const overview = useRef(base);
+  const musicEpoch = viewer?.authenticated ? viewer.musicEpoch : null;
+  const savedReturn = activityOperationReturn(location.state?.activityOperationReturn, base, viewer?.scope, musicEpoch);
+  const overview = useRef({ base, scope: viewer?.scope, musicEpoch, path: savedReturn ?? base });
   const visitedOverview = useRef<string | null>(null);
-  if (!open && location.pathname === base) overview.current = base + location.search + location.hash;
+  if (overview.current.base !== base || overview.current.scope !== viewer?.scope || overview.current.musicEpoch !== musicEpoch) {
+    overview.current = { base, scope: viewer?.scope, musicEpoch, path: savedReturn ?? base };
+    visitedOverview.current = null;
+  }
+  if (!open && location.pathname === base) overview.current.path = base + location.search + location.hash;
   if (!open) visitedOverview.current = id;
-  return <>
+  return <ActivityOperationReturnContext.Provider value={viewer ? { base, path: savedReturn ?? overview.current.path, scope: viewer.scope, musicEpoch } : null}>
     {(!open || visitedOverview.current === id) && <div className="activity-workspace-base" aria-hidden={open || undefined} inert={open || undefined}><ActivityDetail activeTab={inline?'settlement':undefined} panel={inline?<ActivityActionContext.Provider value={true}><Heading level={2}>{titles[action]}</Heading><Outlet/></ActivityActionContext.Provider>:undefined}/></div>}
     <ActivityActionContext.Provider value={true}>
       <Dialog open={open} title={action==='lifecycle'?activityLifecycleTitle(new URLSearchParams(location.search).get('preset'),new URLSearchParams(location.search).get('next')):titles[action] ?? uiText('活動操作')} closeLabel="返回活動"
         className="activity-action-dialog kimi yj-dialog yj-dialog-wide" disablePointerDismissal
-        onOpenChange={next => { if (!next) void navigate(overview.current, { replace: true }); }}>
+        onOpenChange={next => { if (!next) void navigate(savedReturn ?? overview.current.path, { replace: true }); }}>
         {open && <Outlet />}
       </Dialog>
     </ActivityActionContext.Provider>
-  </>;
+  </ActivityOperationReturnContext.Provider>;
 }

@@ -55,9 +55,10 @@ export async function openAdminTool(page:Page,name:string){
 }
 
 export async function openActivityTool(page:Page,name:string){
- if(name==='編輯活動安排'){await page.locator('.activity-management-panel').getByRole('link',{name,exact:true}).click();return;}
- await page.getByRole('link',{name:'管理',exact:true}).click();
- const link=page.locator('.activity-management-panel, .activity-tool-group').getByRole('link',{name,exact:true});
+ const common=page.locator('.activity-management-panel, .activity-role-actions').getByRole('link',{name,exact:true});
+ if(await common.isVisible()){await common.click();return;}
+ await page.getByRole('link',{name:'活動管理',exact:true}).click();
+ const link=page.locator('.activity-management-panel, .activity-tool-group, .activity-role-actions').getByRole('link',{name,exact:true});
  if(!await link.isVisible()&&await page.locator('.activity-advanced').count())await page.locator('.activity-advanced .disclosure-trigger').click();
  await link.click();
 }

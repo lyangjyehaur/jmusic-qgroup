@@ -1,6 +1,7 @@
+import { ActivityLink as Link } from './activity-operation-link';
 import { uiText } from './language';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button } from './kimi-ui';
@@ -102,7 +103,7 @@ export function ActivityRoomOverviewSection({ eventId, viewer }: { eventId: stri
           <div className="page-actions">
             {query.data.can_manage && <Link to={base(eventId) + '/rooms'}>分配預分包間</Link>}
             <Link to={base(eventId) + '/rooms/history'}>預分安排歷史</Link>
-            {viewer.authenticated && <Link to={'/tools/room-lab?'+new URLSearchParams({eventId})}>查看包間合拍度</Link>}
+            {viewer.authenticated && <Link to={'/tools/room-lab?'+new URLSearchParams({eventId})}>自由分房試算</Link>}
             {query.data.kind === 'actual' && (
               <Link to={base(eventId) + '/settlement?version=' + query.data.version}>查看本版結算</Link>
             )}

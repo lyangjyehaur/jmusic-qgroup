@@ -1,6 +1,6 @@
+import { ActivityLink as Link } from './activity-operation-link';
 import { Disclosure } from './kimi-ui';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
 import { Text } from 'yahha-ui';
 import type { ActivityView } from '@qgroup/contracts';
 import type { Member } from './member-access';

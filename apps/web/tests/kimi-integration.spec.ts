@@ -57,8 +57,9 @@ test('activity tabs keep existing management and settlement destinations accessi
   await page.getByRole('link', { name: '分房', exact: true }).click();
   await expect(page.locator('#rooms')).toBeVisible();
   await expect(page.getByRole('link', { name: '自由分房試算', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: '管理', exact: true }).click();
-  for (const name of ['管理報名','補報名邀請','代報認領','現場出席']) await expect(page.locator('.activity-tools').getByRole('link', { name, exact: true })).toBeVisible();
+  for (const name of ['管理報名','現場出席']) await expect(page.getByRole('region', { name: '活動常用操作', exact: true }).getByRole('link', { name, exact: true })).toBeVisible();
+  await page.getByRole('link', { name: '活動管理', exact: true }).click();
+  for (const name of ['補報名邀請','代報認領']) await expect(page.locator('.activity-tools').getByRole('link', { name, exact: true })).toBeVisible();
   await page.locator('.activity-advanced .disclosure-trigger').click();
   for (const name of ['管理分工','群通知紀錄']) await expect(page.locator('.activity-tools').getByRole('link', { name, exact: true })).toBeVisible();
   await page.getByRole('link', { name: '結算', exact: true }).click();
