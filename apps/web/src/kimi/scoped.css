@@ -968,7 +968,7 @@
   :where(.kimi) .selection-layout, :where(.kimi).selection-layout { grid-template-columns: 1fr; }
   :where(.kimi) .selection-summary, :where(.kimi).selection-summary { display: none; }
   :where(.kimi) .selection-toolbar, :where(.kimi).selection-toolbar { align-items: flex-start; flex-direction: column; }
-  :where(.kimi) .selection-row, :where(.kimi).selection-row { grid-template-columns: minmax(0,1fr) 112px 30px; }
+  :where(.kimi) .selection-row, :where(.kimi).selection-row { grid-template-columns: minmax(0,1fr) 112px var(--app-control-height); }
   :where(.kimi) .selection-term small, :where(.kimi).selection-term small { width: 100%; }
   :where(.kimi) .mobile-selection-save, :where(.kimi).mobile-selection-save { position: fixed; z-index: 35; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); left: 0; min-height: 56px; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; background: rgba(253,252,249,.97); border-top: 1px solid var(--line); }
   :where(.kimi) .my-music-page, :where(.kimi).my-music-page { padding-bottom: 76px; }
@@ -1042,7 +1042,7 @@
   :where(.kimi) .activity-overview span, :where(.kimi).activity-overview span { font-size: var(--app-font-meta); }
   :where(.kimi) .next-step-actions, :where(.kimi).next-step-actions { flex-direction: column; }
   :where(.kimi) .selection-limits, :where(.kimi).selection-limits { width: 100%; }
-  :where(.kimi) .selection-row, :where(.kimi).selection-row { grid-template-columns: minmax(0,1fr) 100px 28px; gap: 5px; }
+  :where(.kimi) .selection-row, :where(.kimi).selection-row { grid-template-columns: minmax(0,1fr) 100px var(--app-control-height); gap: 5px; }
   :where(.kimi) .companion-input, :where(.kimi).companion-input { grid-template-columns: minmax(0,1fr) 96px 34px; gap: 5px; }
   :where(.kimi) .ledger-action-grid, :where(.kimi).ledger-action-grid { grid-template-columns: 1fr; }
   :where(.kimi) .vote-stats > span, :where(.kimi).vote-stats > span { flex-basis: max(var(--vote-width), 50px); }

@@ -967,7 +967,7 @@ td > small { color: var(--muted); font-size: var(--app-font-meta); }
   .selection-layout { grid-template-columns: 1fr; }
   .selection-summary { display: none; }
   .selection-toolbar { align-items: flex-start; flex-direction: column; }
-  .selection-row { grid-template-columns: minmax(0,1fr) 112px 30px; }
+  .selection-row { grid-template-columns: minmax(0,1fr) 112px var(--app-control-height); }
   .selection-term small { width: 100%; }
   .mobile-selection-save { position: fixed; z-index: 35; right: 0; bottom: calc(62px + env(safe-area-inset-bottom)); left: 0; min-height: 56px; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; background: rgba(253,252,249,.97); border-top: 1px solid var(--line); }
   .my-music-page { padding-bottom: 76px; }
@@ -1041,7 +1041,7 @@ td > small { color: var(--muted); font-size: var(--app-font-meta); }
   .activity-overview span { font-size: var(--app-font-meta); }
   .next-step-actions { flex-direction: column; }
   .selection-limits { width: 100%; }
-  .selection-row { grid-template-columns: minmax(0,1fr) 100px 28px; gap: 5px; }
+  .selection-row { grid-template-columns: minmax(0,1fr) 100px var(--app-control-height); gap: 5px; }
   .companion-input { grid-template-columns: minmax(0,1fr) 96px 34px; gap: 5px; }
   .ledger-action-grid { grid-template-columns: 1fr; }
   .vote-stats > span { flex-basis: max(var(--vote-width), 50px); }

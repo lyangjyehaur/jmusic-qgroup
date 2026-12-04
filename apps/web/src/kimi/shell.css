@@ -9,7 +9,7 @@
   --mobile-controls-bottom: max(var(--mobile-dock-height, 0px), var(--visual-viewport-inset, 0px));
 }
 :root[data-browser="android-qq"] { --safe-area-top: 0px; }
-.kimi-shell .nav-item { transition: background .15s, color .15s; }
+.kimi-shell .nav-item { min-height:var(--app-control-height); gap:var(--app-space-3); transition: background .15s, color .15s; }
 .kimi-shell :is(.nav-item, .dock-item, .sidebar-account, .menu-trigger),
 .kimi.menu-popover .shell-popover > a,
 .kimi.menu-popover .activity-menu > a { text-decoration: none; }
@@ -19,6 +19,10 @@
 .kimi .yj-tabs-list > .tab { padding-block: 10px; }
 .kimi .recommend-rank { flex-shrink: 0; white-space: nowrap; }
 .kimi-shell .global-search-link kbd { display: flex; align-items: center; gap: 2px; }
+.kimi-shell .topbar :is(.global-search-link, .menu-trigger, .inbox-button) {
+  min-height:var(--app-control-height); height:var(--app-control-height); flex-shrink:0;
+}
+.kimi-shell .topbar .inbox-button { min-width:var(--app-control-height); width:var(--app-control-height); }
 .kimi-shell .topbar .menu-trigger { color:var(--muted); }
 .kimi-shell .topbar .menu-trigger:hover,
 .kimi-shell .topbar .menu-trigger[aria-expanded=true] { color:var(--moss); }
@@ -28,6 +32,10 @@
 .kimi.menu-popover > button { top:12px; right:8px; color:var(--muted); }
 .kimi.menu-popover > div { margin-top:12px; }
 .kimi.menu-popover .shell-popover { width:100%; }
+.kimi.menu-popover :is(.shell-popover, .activity-menu) > a {
+  display:flex; align-items:center; min-height:var(--app-control-height);
+  padding:var(--app-space-2) var(--app-space-3); overflow-wrap:anywhere;
+}
 /* Yahha buttons are positioned relative; declare floating geometry outside the
    retained CSS layer so the shared button class cannot undo fixed positioning. */
 .kimi-shell .back-to-top {
@@ -67,6 +75,7 @@
   html, body { overscroll-behavior-y: none; }
   .kimi-shell .topbar {
     height: var(--topbar-height);
+    gap:var(--app-space-2);
     padding: var(--safe-area-top) max(16px, var(--safe-area-right)) 0 max(16px, var(--safe-area-left));
   }
   .kimi.page,
@@ -92,10 +101,13 @@
   .kimi.yj-dialog > :is([class*="dialogBody"], [class*="dialogFooter"]) {
     padding-inline: max(16px, var(--safe-area-left)) max(16px, var(--safe-area-right));
   }
-  .kimi-shell .topbar .menu-trigger { padding: 0 5px; min-height: 40px; }
-  .kimi-shell .appearance-menu .menu-trigger { width: 40px; justify-content: center; padding: 0; }
+  .kimi-shell .topbar-actions { gap:var(--app-space-2); }
+  .kimi-shell .topbar :is(.global-search-link, .menu-trigger) {
+    min-width:var(--app-control-height); width:var(--app-control-height); justify-content:center; padding:0;
+  }
+  .kimi-shell .mobile-brand { min-height:var(--app-control-height); }
+  .kimi-shell .account-menu .menu-trigger > :is(.viewer, svg) { display:none; }
   .kimi-shell .appearance-menu .menu-trigger > span { display: none; }
-  .kimi-shell .topbar .global-search-link { height: 40px; min-height: 40px; }
   .kimi-shell .global-search-link > svg { width: 19px; height: 19px; }
   .kimi-shell .global-search-link kbd { display: none; }
   .kimi-shell .mobile-dock {

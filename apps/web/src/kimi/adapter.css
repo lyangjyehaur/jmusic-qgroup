@@ -8,7 +8,6 @@
 .kimi-shell .global-search { background: var(--app-sidebar); }
 .kimi-shell .inbox-button { width:36px; height:36px; min-height:36px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; padding:0; border:2px solid transparent; border-radius:var(--yahha-radius-control-sm); color:var(--muted); text-decoration:none; }
 .kimi-shell .inbox-button:hover { background:var(--moss-soft); color:var(--moss); }
-@media(max-width:768px){ .kimi-shell .topbar .inbox-button { width:40px; height:40px; min-height:40px; } }
 .kimi-shell .main { width: 100%; padding: 0; max-width: none; }.kimi-shell .preview { position: absolute; right: 32px; top: 72px; font-size: 9px; }
 .kimi-shell .main > .retained-page > :not(.kimi), .kimi-shell .main > :not(.retained-page):not(.kimi):not(.preview) { max-width: 1180px; margin-inline: auto; }
 .kimi-shell .main > .retained-page > :not(.kimi) { padding: 32px; }
@@ -109,7 +108,7 @@
 .kimi .settings-links a { color: var(--ink); }.kimi .person-profile .profile-common ul { list-style: none; padding: 0; }.kimi .person-profile .profile-common li { padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
 .kimi .selection-inline-choices { margin-top: 20px; }.kimi .selection-inline-choices .selection-row { grid-template-columns: minmax(0,1fr) 130px 30px; }
 .kimi .term-selection .selection-summary { position: static; }.kimi .catalog-draft-summary { max-width: 360px; margin-top: 24px; }
-@media(max-width:768px){.kimi-shell .main > .retained-page > .kimi { padding: 22px 16px calc(var(--mobile-dock-height) + 28px); }.kimi .next-step-panel { display: block; }.kimi .selection-inline-choices .selection-row { grid-template-columns: minmax(0,1fr) 100px 30px; }.kimi .music-filters { flex-wrap: wrap; }.kimi .music-filters .select-wrap { flex: 1; min-width: 130px; }.kimi .me-activity-list .activity-row { grid-template-columns: 36px minmax(0,1fr) 30px; }}
+@media(max-width:768px){.kimi-shell .main > .retained-page > .kimi { padding: 22px 16px calc(var(--mobile-dock-height) + 28px); }.kimi .next-step-panel { display: block; }.kimi .selection-inline-choices .selection-row { grid-template-columns: minmax(0,1fr) 100px var(--app-control-height); }.kimi .music-filters { flex-wrap: wrap; }.kimi .music-filters .select-wrap { flex: 1; min-width: 130px; }.kimi .me-activity-list .activity-row { grid-template-columns: 36px minmax(0,1fr) 30px; }}
 
 .kimi .next-step-actions { width: 100%; }.kimi .selection-summary .editor-actions { position: static; padding: 0; border: 0; background: none; box-shadow: none; }.kimi .selection-summary .editor-actions .button, .kimi .selection-summary .saved-actions .button { width: 100%; }
 /* Reset only legacy layout classes that collide with the imported prototype. */

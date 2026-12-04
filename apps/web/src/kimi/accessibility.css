@@ -30,6 +30,36 @@
   outline: var(--app-focus-width) solid var(--app-focus-ring);
   outline-offset: var(--app-focus-offset);
 }
+/* Standalone navigation has its own hit area; prose links retain inline flow. */
+.kimi :is(.back, .back-link, .text-link),
+.kimi-shell .main > .back {
+  display:inline-flex; align-items:center;
+  min-height:var(--app-control-height); min-width:var(--app-control-height);
+}
+.kimi .detail-aside { gap:var(--app-form-gap); }
+.kimi .detail-aside > section { padding:var(--app-panel-padding); border-radius:var(--app-radius-panel); }
+.kimi .detail-aside > section > a {
+  display:flex; align-items:center; min-height:var(--app-control-height);
+  padding:var(--app-space-2) var(--app-space-3); overflow-wrap:anywhere;
+}
+@media (max-width: 768px) {
+  :root .kimi :is(a, button):is(.button, .icon-button),
+  .kimi :is(.tabs, .section-links) > :is(a, button),
+  .kimi .yj-tabs-list > .tab,
+  .yj-select-popup .yj-option,
+  .kimi #participants .participant-identity,
+  .kimi .entry-selector-copy .music-copy > .button,
+  .kimi .profile-summary .contact-value .button {
+    min-height:var(--app-control-height); min-width:var(--app-control-height);
+  }
+  .kimi .icon-button { width:var(--app-control-height); height:var(--app-control-height); }
+  :root .kimi .selection-row .remove-selection { width:var(--app-control-height); margin-inline:0; }
+  /* Keep the consent sentence together while giving its separate action padding. */
+  .kimi .self-signup-consent a {
+    display:inline-flex; align-items:center; min-height:var(--app-control-height);
+    padding-inline:var(--app-space-2); vertical-align:baseline;
+  }
+}
 @media (forced-colors: active) {
   :root { --app-focus-ring: Highlight; }
 }

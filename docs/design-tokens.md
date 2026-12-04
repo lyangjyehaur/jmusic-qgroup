@@ -1,6 +1,6 @@
 # 統一前端的 runtime token 清單
 
-變更範圍：`web`（`frontend`）。2026-12-04 第九步配色與第十一步幾何基礎的本機實作，尚未正式發布。
+變更範圍：`web`（`frontend`）。2026-12-04 第九步配色、第十一步幾何與第十二步觸控的本機實作，尚未正式發布。
 
 `apps/web/src/kimi/theme.css` 是執行中 `--app-*` 色彩的唯一來源。`style.css`、`kimi.css` 與 `kimi/adapter.css` 保留業務排列並取用 token，不再定義自己的 app 配色。主題／preset 沿用根元素的 `data-theme`／`data-preset`，沒有新增偏好格式。
 
@@ -115,7 +115,7 @@ Yahha 套件保留 light success／warning／error／info 組的基底；dark �
 | `--app-radius-control` | `8px 11px 9px 7px` | 相同 | 欄位、操作、選項與小標記 |
 | `--app-radius-panel` | `14px 18px 15px 12px` | 相同 | 卡片、提示、下拉面板 |
 | `--app-radius-dialog` | `18px 22px 19px 15px` | 全螢幕彈窗保留 0 | 一般彈窗 |
-| `--app-control-height`／`-sm`／`-lg` | 44／36／52px | 相同 | 一般／明確小型／大型控制項 |
+| `--app-control-height`／`-sm`／`-lg` | 44／36／52px | 手機 44／44／52px；密度不改變尺寸 | 一般／明確小型／大型控制項 |
 | `--app-font-body`／`-body-lg`／`-meta`／`-compact`／`-subsection` | 15／16／14／12／17px | 相同 | 正文、資料與既有字階 |
 | `--app-leading-body`／`-heading` | 1.6／1.45 | 相同 | Yahha 正文／標題行高 |
 | `--app-focus-width`／`-offset` | 2／3px | 相同 | 焦點外框 |
@@ -138,6 +138,8 @@ Yahha 套件保留 light success／warning／error／info 組的基底；dark �
 其餘 legacy、draft、save、activity-menu 名稱依原本數值保留於 geometry。此次集中轉接層與頁面 CSS 的 27 處既有層級命名，未改變其數值；prototype 與 scoped 生成稿各保留 13 筆原型數值，套件內部硬編碼層級仍由套件負責，命名本身不保證所有 stacking context 的行為。原型與套件的後續收斂另行核對。
 
 本次先接入高頻列表與共用表單。頁面局部 margin／padding、其餘字階、套件幾何、陰影、shell 與 breakpoint 尚待逐頁核對，V-06 未全部完成。CSS 自訂屬性不能直接用於 media query 條件，這步保留原有 breakpoint。overlay `rgb(27 31 26 / 42%)` 與 popup／dialog 陰影組合仍屬既有元件設定。
+
+第十二步將頂欄搜尋、外觀、收件匣與帳號入口統一為 44px 高；手機四個操作均為 44×44px，操作間距為 8px。側欄與帳號／活動選單、返回操作、活動詳情側欄連結使用同一高度。768px 以下，共用 Button／IconButton、頁籤與下拉選項最小命中範圍為 44×44px；成分列的移除欄同步加寬為 44px，避免只有按鈕擴大造成重疊。原型的兩個手機成分列斷點及獨立 editor 的 640／360px 欄位分配保留，第三欄改讀控制項 token；生成稿仍由原型產生。報名「查看安排」在原句附近擴大內距，沒有將一般內文連結全部改為區塊。
 
 ## 驗證方法
 

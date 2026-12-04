@@ -6,7 +6,7 @@
 
 | 畫面元素 | 套件元件 | 使用方式 |
 | --- | --- | --- |
-| 操作、圖示操作 | Button、IconButton、CloseIcon | 一般 44px；明確標示 small 的次要操作 36px；排行榜為真正按鈕 |
+| 操作、圖示操作 | Button、IconButton、CloseIcon | 一般 44px；桌面 small 為 36px，手機最小 44×44px；排行榜為真正按鈕 |
 | 輸入、備註 | Input / TextField、Textarea | 保留 name、required、disabled、原生表單驗證及 reset |
 | 下拉選項 | Select | 看板以 value / onValueChange 控制，options 直接建立選項；尚未遷移區域才保留原生 select 模型 |
 | 勾選、持續開關 | Checkbox、Switch | 高級選項、註冊開關使用 Switch；同意事項仍用 Checkbox |
@@ -64,6 +64,8 @@ comfortable／compact 保留原偏好格式。密度只調整間距，不縮小�
 Disclosure 預設收合並保持內容掛載，標題依頁面結構使用 h2／h4／h5。CSS 只使用共用轉接層及套件公開的 `classNames`，標題觸控高度至少 44px、文字至少 14px，焦點框內保留 8px 文字內距。展開時核對 trigger／panel 的 ARIA 關聯，巢狀曲目資料獨立保留展開狀態。Button 保留原點選命令、重複判斷及禁用條件；Checkbox 保留原選取陣列、容量限制、版本核對與草稿重試，不修改後端契約。
 
 目前 `apps/web/src/` 頂層活動 TSX 沒有未經 Field／共用轉接層的原生 input、textarea、select、button、details 或 dialog；稽核排除項沒有增加。這是此範圍的控制項核對，不代表全站幾何、所有裝置或全部歷史介面已完成驗收。驗證與實際資料範圍見[第十步紀錄](frontend-ui-ux-fixes-2026-12-03.md#第十項剩餘原生控制項收尾)。
+
+第十二步的頂欄入口與手機小型操作使用共用 44px 高度。手機帳號入口顯示頭像並保留「帳號選單」可及性名稱，省去觸發器中的箭頭與暱稱，選單內仍顯示帳號名稱。獨立返回、帳號／活動選單、活動詳情側欄連結，以及報名「查看安排」均有自己的命中範圍；成分移除欄同步加寬，與喜歡程度選單不重疊。完整網址、query／hash、原有導覽目的地與操作語意維持原樣。實作範圍與驗證見第十二步紀錄，V-06 的其餘頁面幾何與斷點仍未全部完成。
 
 ## 沒有硬套的元件
 

@@ -25,15 +25,19 @@
 .kimi .quick-add-results>.button{min-height:56px;padding:10px 12px;border-radius:var(--app-radius-control)}
 .kimi .quick-add-results>.button>span:not(.badge){display:grid;gap:3px;white-space:normal;overflow-wrap:anywhere}
 .kimi .selection-summary{border-radius:var(--app-radius-panel)}
+@media(max-width:768px){
+ .kimi .selection-row{grid-template-columns:minmax(0,1fr) 150px var(--app-control-height)}
+ .kimi .selection-group-toggle{min-width:var(--app-control-height);min-height:var(--app-control-height)}
+ .kimi .selection-row .remove-selection{width:var(--app-control-height);min-width:var(--app-control-height)}
+}
 @media(max-width:640px){
  .kimi .selection-groups{gap:16px}
- .kimi .selection-row,.kimi .selection-inline-choices .selection-row{grid-template-columns:minmax(0,1fr) 128px 32px;gap:var(--app-space-2);padding:var(--app-row-padding) var(--app-space-3)}
+ .kimi .selection-row,.kimi .selection-inline-choices .selection-row{grid-template-columns:minmax(0,1fr) 128px var(--app-control-height);gap:var(--app-space-2);padding:var(--app-row-padding) var(--app-space-3)}
  .kimi .familiarity-group>header{padding-inline:12px}
- .kimi .selection-row .remove-selection{width:32px;min-width:32px}
  .kimi .selection-row .yj-trigger{padding-inline:10px;font-size:12px}
  .kimi .selection-term-name a{font-size:13px}
  .kimi .quick-add-results{max-height:40dvh}
  .kimi .quick-add-results>.button{flex-wrap:wrap}
  .kimi .quick-add-results>.button>small{margin-inline-start:22px}
 }
-@media(max-width:360px){.kimi .selection-row,.kimi .selection-inline-choices .selection-row{grid-template-columns:minmax(0,1fr) 116px 28px;gap:var(--app-row-gap)}.kimi .selection-row .remove-selection{width:28px;min-width:28px}.kimi .selection-row .yj-trigger{padding-inline:8px;font-size:var(--app-font-meta)}}
+@media(max-width:360px){.kimi .selection-row,.kimi .selection-inline-choices .selection-row{grid-template-columns:minmax(0,1fr) 116px var(--app-control-height);gap:var(--app-row-gap)}.kimi .selection-row .yj-trigger{padding-inline:8px;font-size:var(--app-font-meta)}}
