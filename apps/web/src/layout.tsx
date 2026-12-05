@@ -43,7 +43,16 @@ export function Layout() {
   useEffect(() => startAnalytics(), []);
   useEffect(() => { analyticsPage(location.pathname); }, [location.pathname]);
   const heading = useRef<HTMLElement>(null);
-  useEffect(() => { if (!overlay && !document.querySelector('[role="dialog"],dialog[open]')) heading.current?.focus(); }, [location.pathname, overlay]);
+  useEffect(() => {
+    if (overlay || !heading.current) return;
+    // Deliver route focus after layout, keeping the page's existing scroll.
+    const observer = new ResizeObserver(() => {
+      observer.disconnect();
+      if (!document.querySelector('[role="dialog"],dialog[open]')) heading.current?.focus({preventScroll:true});
+    });
+    observer.observe(heading.current);
+    return () => observer.disconnect();
+  }, [location.pathname, overlay]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;

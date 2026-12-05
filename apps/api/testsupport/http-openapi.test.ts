@@ -15,9 +15,9 @@ it('generates a valid OpenAPI document for every actual v2 operation with reques
   const spec = document();await expect(assertHttpOpenAPI(spec)).resolves.toBeUndefined();
   const operations = Object.values(spec.paths).flatMap(item => Object.values(item)).map(object);
   expect(operations.map(item => item.operationId).sort()).toEqual(rows.map(row => row.id).sort());
-  expect(operations).toHaveLength(239);expect(operations.filter(item => item.requestBody)).toHaveLength(111);
-  expect(operations.filter(item => item['x-qgroup-query-schema'])).toHaveLength(57);
-  expect(Object.keys(spec.components.schemas)).toHaveLength(576);
+  expect(operations).toHaveLength(rows.length);expect(operations.filter(item => item.requestBody).map(item=>item.operationId).sort()).toEqual(rows.filter(row=>row.body).map(row=>row.id).sort());
+  expect(operations.filter(item => item['x-qgroup-query-schema']).map(item=>item.operationId).sort()).toEqual(rows.filter(row=>row.query).map(row=>row.id).sort());
+  expect(Object.keys(spec.components.schemas).sort()).toEqual([...Object.keys(catalog.schemas),...Object.keys(catalog.responseSchemas).map(name=>'Response_'+name)].sort());
   const download = object(spec.paths['/api/v2/admin/music-export']!.get), response = object(object(download.responses)['200']);
   expect(response.content).toEqual({ 'application/json': { schema: { $ref: '#/components/schemas/Response_HttpMusicExport' } } });
   expect(response.headers).toMatchObject({ 'Content-Disposition': { required: true, 'x-qgroup-disposition': 'attachment' } });

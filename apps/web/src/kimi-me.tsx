@@ -10,7 +10,7 @@ import { Avatar, PageHeader, Tabs, Badge } from './kimi-ui';
 import { ActionLink } from './action-link';
 import { EmbeddedPageContext, Failure, EmptyNotice, LoadingNotice, WarningNotice, useSession } from './shared';
 import { scopedHttp } from './http';
-import { listedActivityStatus } from './kimi-activities';
+import { activityListStatus as listedActivityStatus } from '@qgroup/contracts';
 import { activityDisplayDate, activityDisplayTimeParts } from './activity-summary';
 import { uiText, displayLocale } from './language';
 import { MusicQQPrompt } from './music-qq-prompt';

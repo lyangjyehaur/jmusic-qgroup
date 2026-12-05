@@ -1,4 +1,5 @@
-import { HttpOperations, type HttpContext, type HttpInput } from '@qgroup/contracts/http';
+import type { HttpContext, HttpInput } from '@qgroup/contracts/http';
+import { HttpRoutes as HttpOperations } from './http-bindings/index.generated';
 
 type Key = keyof typeof HttpOperations;
 const operations = (Object.keys(HttpOperations) as Key[]).sort((a, b) =>

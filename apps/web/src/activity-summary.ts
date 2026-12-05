@@ -1,11 +1,12 @@
-import { uiText, displayLocale } from './language';
+import { uiText } from './language';
+import { dateFormat } from './date-format';
 import type { ActivityView } from '@qgroup/contracts';
 
 const instant = (value: string) => /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && Number.isFinite(Date.parse(value));
 function formatter(zone: string | null, withOffset = true) {
   if (!zone) return null;
   try {
-    return new Intl.DateTimeFormat(displayLocale(), { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone, ...(withOffset ? { timeZoneName: 'shortOffset' as const } : {}) });
+    return dateFormat({ year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone, ...(withOffset ? { timeZoneName: 'shortOffset' as const } : {}) });
   } catch { return null; }
 }
 export function activityDate(value: string, zone: string | null) {
@@ -29,17 +30,18 @@ export function activityDisplayTimeParts(event: Pick<ActivityView, 'startsAt' | 
     return { date: activityDisplayDate(event.startsAt, event.timezone), startClock: null, endText: null, duration, crossDay: false };
   }
   const start = new Date(event.startsAt), end = new Date(+start + hours * 3600000);
-  const parts = (date: Date) => format.formatToParts(date);
+  const startParts = format.formatToParts(start), endParts = format.formatToParts(end);
+  const parts = (date: Date) => date === start ? startParts : endParts;
   const part = (date: Date, type: Intl.DateTimeFormatPartTypes) => parts(date).find(value => value.type === type)?.value ?? '';
   const day = (date: Date) => ['year', 'month', 'day'].map(type => part(date, type as Intl.DateTimeFormatPartTypes)).join('-');
   const offset = (date: Date) => part(date, 'timeZoneName');
-  const clock = new Intl.DateTimeFormat(displayLocale(), { timeZone: event.timezone!, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const clock = dateFormat({ timeZone: event.timezone!, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const crossDay = day(start) !== day(end), offsetChanged = offset(start) !== offset(end);
   const calendarDay = (date: Date) => Date.UTC(Number(part(date, 'year')), Number(part(date, 'month')) - 1, Number(part(date, 'day')));
   const nextDay = style === 'compact' && calendarDay(end) - calendarDay(start) === 86400000;
   const endClock = clock.format(end) + (offsetChanged && offset(end) !== 'GMT+8' ? `（${offset(end)}）` : '');
   const endText = nextDay ? uiText('次日 ') + endClock : crossDay ? activityDisplayDate(end.toISOString(), event.timezone) : endClock;
-  const date = new Intl.DateTimeFormat(displayLocale(), { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', timeZone: event.timezone! }).format(start);
+  const date = dateFormat({ year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', timeZone: event.timezone! }).format(start);
   const startClock = clock.format(start) + (offset(start) !== 'GMT+8' ? `（${offset(start)}）` : '');
   return { date, startClock, endText, duration, crossDay };
 }

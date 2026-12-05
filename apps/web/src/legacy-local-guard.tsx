@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Failure, LoadingNotice, useSession } from './shared';
+import { markModuleLoadError } from './module-load-error';
 
 type GuardProps = { children: ReactNode };
 
@@ -21,7 +22,7 @@ function LoadGuard({ children }: GuardProps) {
     let active = true;
     void import('./legacy-local').then(
       module => { if (active) setResult({ Guard: module.LegacyLocalGuard }); },
-      () => { if (active) setResult({ error: new Error('舊本機紀錄檢查未能載入，請重新讀取。') }); },
+      cause => { if (active) setResult({ error: markModuleLoadError(new Error('舊本機紀錄檢查未能載入，請重新載入。',{cause})) }); },
     );
     return () => { active = false; };
   }, [attempt]);

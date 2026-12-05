@@ -191,8 +191,7 @@ export function PWAUpdateNotice() {
     const state = useStateContext();
     const notices=useRef<HTMLDivElement>(null);
     useEffect(()=>{
-        const measure=()=>{const value=(notices.current?.getBoundingClientRect().height??0)+'px';if(document.documentElement.style.getPropertyValue('--app-status-notice-height')!==value)document.documentElement.style.setProperty('--app-status-notice-height',value);};
-        const observer=new ResizeObserver(measure);if(notices.current)observer.observe(notices.current);measure();
+        const observer=new ResizeObserver(entries=>{const entry=entries[0];if(!entry)return;const value=(entry.borderBoxSize?.[0]?.blockSize??notices.current?.getBoundingClientRect().height??0)+'px';if(document.documentElement.style.getPropertyValue('--app-status-notice-height')!==value)document.documentElement.style.setProperty('--app-status-notice-height',value);});if(notices.current)observer.observe(notices.current,{box:'border-box'});
         return()=>{observer.disconnect();document.documentElement.style.removeProperty('--app-status-notice-height');};
     },[]);
     return <div ref={notices} className="app-status-notices">

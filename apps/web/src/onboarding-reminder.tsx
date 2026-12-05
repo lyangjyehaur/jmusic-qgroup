@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { z } from 'zod';
-import { Onboarding } from '@qgroup/contracts';
+import type { z } from 'zod';
+import type { Onboarding } from '@qgroup/contracts';
 import type { Member } from './member-access';
 import { authHttp } from './auth-session';
 import { scopedHttp } from './http';

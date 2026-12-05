@@ -56,6 +56,7 @@ for(const width of [1440,390])test(`unsaved term choices keep one reachable save
   await page.setViewportSize({width,height:800});
   await context.addCookies([{name:'kanban_session',value:'fixture-alice',url:origin}]);
   await page.goto('/music?library=all');
+  await expect(page.locator('.term-row').first()).toBeVisible();
   await page.evaluate(()=>{
     const heading=document.querySelector('h1')!,first=document.querySelector('.term-row')!;
     const audit={positions:[] as number[][],progressInserted:false,stop:false};
@@ -63,7 +64,7 @@ for(const width of [1440,390])test(`unsaved term choices keep one reachable save
     const observer=new MutationObserver(records=>{
       if(records.some(r=>[...r.addedNodes].some(node=>node.textContent?.includes('正在保存本機原稿'))))audit.progressInserted=true;
     });observer.observe(document.getElementById('main')!,{childList:true,subtree:true});
-    const frame=()=>{audit.positions.push([heading.getBoundingClientRect().top,first.getBoundingClientRect().top]);if(!audit.stop)requestAnimationFrame(frame);else observer.disconnect();};requestAnimationFrame(frame);
+    const frame=()=>{audit.positions.push([heading.getBoundingClientRect().top+scrollY,first.getBoundingClientRect().top+scrollY]);if(!audit.stop)requestAnimationFrame(frame);else observer.disconnect();};requestAnimationFrame(frame);
   });
   const dock=page.getByRole('region',{name:'詞條變動保存',exact:true});
   await expect(dock).toHaveCount(0);

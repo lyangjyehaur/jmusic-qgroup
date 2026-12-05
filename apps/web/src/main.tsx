@@ -3,30 +3,18 @@ import { OperationToasts } from './operation-toast';
 import { AppearanceProvider,bootstrapAppearance } from './appearance-preferences';
 import { bootstrapPageStyleOrder } from './page-style-order';
 import { bootstrapBrowserInsets } from './browser-insets';
-import React from 'react';
+import React, { startTransition } from 'react';
 import { lazyPage } from './lazy-page';
 import { bootstrapRoutePrefetch } from './route-prefetch';
-import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
 import { createBrowserRouter, Link, RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EmptyState } from 'yahha-ui';
 import { LegacyLocalGuard } from './legacy-local-guard';
-import { KimiActivitiesPage as Activities } from './kimi-activities';
+// Activity styles are already in the initial entry. Workspace editor styles
+// remain deferred until a route that actually uses them is opened.
+const Activities = lazyPage(() => import('./kimi-activities').then(module => ({default:module.KimiActivitiesPage})),{workspaceStyles:false});
 import { LegacyEntryLayout } from './activity-entry';
-import './kimi/generated/retained-common.css';
-import './kimi/button-links.css';
-import './kimi/generated/prototype-common.css';
-import './kimi/generated/adapter-common.css';
-import './kimi/theme.css';
-import './kimi/geometry.css';
-import './feedback-layer.css';
-import './kimi/generated/forms-common.css';
-import './kimi/shell.css';
-import './kimi/density.css';
-import './kimi/activities.css';
-import './kimi/accessibility.css';
-import './page-header.css';
-import './notices.css';
 const MusicWorkspace = lazyPage(() => import('./music-selection').then(module => ({ default: module.MusicWorkspace })));
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 15000 } } });
 const AdminBotPage = lazyPage(() => import('./admin-bot').then(module => ({ default: module.AdminBotPage })));
@@ -112,7 +100,7 @@ const GuidePage = lazyPage(() => import('./guide').then(module => ({ default: mo
 function Missing() { return <EmptyState title="這個入口不存在" action={<Link to="/activities">回到活動</Link>} />; }
 const WelcomePage = lazyPage(() => import('./onboarding').then(module => ({ default: module.WelcomePage })));
 const AnimePage = lazyPage(() => import('./anime').then(module => ({ default: module.AnimePage })));
-const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorElement: <main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的分頁草稿會保留。" action={<a href="/activities">回到活動</a>} /></main>, children: [
+function createAppRouter() { return createBrowserRouter([{ element: <LegacyEntryLayout />, errorElement: <main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的分頁草稿會保留。" action={<a href="/activities">回到活動</a>} /></main>, children: [
   { path: 'time-polls', element: <TimePollsPage /> }, { path: 'time-polls/new', element: <LegacyLocalGuard><NewTimePollPage /></LegacyLocalGuard> }, { path: 'time-polls/:id', element: <TimePollPage /> }, { path: 'time-polls/:id/manage', element: <TimePollPage manage /> },
   { path: 'admin/bot', element: <AdminBotPage /> },
   { path: 'admin/bot/deliveries', element: <AdminBotDeliveriesPage /> },
@@ -179,9 +167,12 @@ const router = createBrowserRouter([{ element: <LegacyEntryLayout />, errorEleme
   { path: 'me/privacy', element: <MyPrivacy /> },
   { path: 'me/privacy/consent', element: <PrivacyConsentPage /> },
   { path: 'admin', element: <AdminHome /> }, { path: 'admin/privacy', element: <AdminPrivacy /> }, { path: 'admin/privacy/:id', element: <AdminPrivacyReview /> }, { path: 'admin/users', element: <AdminDirectory /> }, { path: 'admin/users/:id', element: <AdminUserPage /> },
-] }]);
+] }]); }
+export function mountApp(root:Root) {
+const router = createAppRouter();
 bootstrapPageStyleOrder();
 bootstrapRoutePrefetch(router.routes);
 bootstrapBrowserInsets();
 bootstrapAppearance();
-createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={client}><AppearanceProvider><OperationToasts/><PWAProvider><RouterProvider router={router} /></PWAProvider></AppearanceProvider></QueryClientProvider></React.StrictMode>);
+startTransition(() => root.render(<React.StrictMode><QueryClientProvider client={client}><AppearanceProvider><OperationToasts/><PWAProvider><RouterProvider router={router} /></PWAProvider></AppearanceProvider></QueryClientProvider></React.StrictMode>));
+}

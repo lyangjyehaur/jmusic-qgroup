@@ -1,4 +1,4 @@
-import { SearchQuery } from '@qgroup/contracts';
+import { SearchQuery } from '@qgroup/contracts/search-query';
 
 export function searchParameters(params: URLSearchParams) {
   return Object.fromEntries([...new Set(params.keys())].map(key => [key, params.getAll(key).length === 1 ? params.get(key) : params.getAll(key)]));

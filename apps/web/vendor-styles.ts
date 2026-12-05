@@ -51,7 +51,10 @@ export function vendorStyles(): Plugin {
   const virtual = 'virtual:qgroup-vendor-pages.css', resolved = '\0' + virtual;
   async function inventory(eager: boolean) {
     const result = await build({
-      entryPoints: [fileURLToPath(new URL('src/main.tsx', import.meta.url))],
+      // The activities page is preloaded at startup but evaluated separately.
+      // Its visible controls still require their styles in the initial shell.
+      entryPoints: ['src/main.tsx', ...(eager ? ['src/kimi-activities.tsx'] : [])].map(path=>fileURLToPath(new URL(path,import.meta.url))),
+      outdir: 'style-inventory',
       tsconfig: fileURLToPath(new URL('../../tsconfig.rebuild.json', import.meta.url)),
       bundle: true, write: false, platform: 'browser', format: 'esm',
       target: 'es2022', treeShaking: true, loader: { '.css': 'empty' },

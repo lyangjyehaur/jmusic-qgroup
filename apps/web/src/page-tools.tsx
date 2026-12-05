@@ -9,14 +9,17 @@ export function PageTools() {
     const mobile = window.matchMedia('(max-width: 768px)');
     const main = document.getElementById('main');
     let actions: Element | null = null;
+    let frame = 0;
+    let scrolled = false;
     const setLength = (name: string, value: number) => {
       const length = `${value}px`;
+      if (value === 0 && !root.style.getPropertyValue(name)) return;
       if (root.style.getPropertyValue(name) !== length) root.style.setProperty(name, length);
     };
     const update = () => {
       const focused = document.activeElement;
       const editing = focused instanceof HTMLElement && focused.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),textarea,[contenteditable]:not([contenteditable=false]),[role=textbox]');
-      const reduction = viewport?.scale === 1 ? Math.max(0, innerHeight - viewport.height - Math.max(0, viewport.offsetTop)) : 0;
+      const reduction = editing && viewport?.scale === 1 ? Math.max(0, innerHeight - viewport.height - Math.max(0, viewport.offsetTop)) : 0;
       // Browser chrome and elastic overscroll also change the visual viewport.
       // Only a substantial reduction while editing should lift save actions.
       const inset = editing && reduction > 150 ? reduction : 0;
@@ -30,28 +33,31 @@ export function PageTools() {
       const height = mobile.matches && actions && getComputedStyle(actions).position === 'fixed' ? actions.getBoundingClientRect().height : 0;
       setLength('--mobile-actions-height', height);
       setLength('--music-save-dock-height', actions?.classList.contains('music-save-dock') && getComputedStyle(actions).position === 'fixed' ? actions.getBoundingClientRect().height : 0);
-      setVisible(scrollY > Math.min(320, innerHeight / 2) && inset === 0);
+      setVisible(scrolled && inset === 0);
     };
-    const sizes = new ResizeObserver(update);
-    const changes = new MutationObserver(update);
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
+    const sizes = new ResizeObserver(schedule);
+    const changes = new MutationObserver(schedule);
+    const scroll = () => { scrolled = scrollY > Math.min(320, innerHeight / 2); schedule(); };
     if (main) { sizes.observe(main); changes.observe(main, { childList: true, subtree: true }); }
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    viewport?.addEventListener('resize', update);
-    viewport?.addEventListener('scroll', update);
-    document.addEventListener('focusin', update);
-    document.addEventListener('focusout', update);
-    mobile.addEventListener('change', update);
-    update();
+    window.addEventListener('scroll', scroll, { passive: true });
+    window.addEventListener('resize', schedule);
+    viewport?.addEventListener('resize', schedule);
+    viewport?.addEventListener('scroll', schedule);
+    document.addEventListener('focusin', schedule);
+    document.addEventListener('focusout', schedule);
+    mobile.addEventListener('change', schedule);
+    schedule();
     return () => {
       sizes.disconnect(); changes.disconnect();
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-      viewport?.removeEventListener('resize', update);
-      viewport?.removeEventListener('scroll', update);
-      document.removeEventListener('focusin', update);
-      document.removeEventListener('focusout', update);
-      mobile.removeEventListener('change', update);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', scroll);
+      window.removeEventListener('resize', schedule);
+      viewport?.removeEventListener('resize', schedule);
+      viewport?.removeEventListener('scroll', schedule);
+      document.removeEventListener('focusin', schedule);
+      document.removeEventListener('focusout', schedule);
+      mobile.removeEventListener('change', schedule);
       root.style.removeProperty('--visual-viewport-inset');
       root.style.removeProperty('--mobile-actions-height');
       root.style.removeProperty('--music-save-dock-height');

@@ -1,5 +1,7 @@
 # 前端 UI／UX 分步修正
 
+目前原始 26 項程式稽核均已完成，第 23 階段的最終驗證見本文末尾。尚未合併、推送或正式部署；QQ／iOS／讀屏真機補驗另列。
+
 ## 第一項（A-01）：Tabs 與實際內容關聯
 
 變更範圍：`web`（`frontend`）。尚未正式發布。
@@ -624,3 +626,35 @@ lazyPage 共用記憶化的載入 promise，滑過、聚焦或 touchstart 導覽
 证據存於忽略版控的 `artifacts/private/frontend-intent-budget-20261205`，目錄 0700、檔案 0600。唯讀核對線上前端仍 `22011c3e688defb3a22e6d49b089e1d2a615f8db`、API `b22b140e3398e7c0e639f34cc83ea46ee10027d8`、bot `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，映像與 bot 摘要不變。沒有合併、推送、部署或正式重啟；累積分支仍含第 18／21 階段 API 變更，不能將整分支當成純前端發布。
 
 按原始 26 個編號：**完成 25 項、部分完成 1 項、待處理 0 項，剩餘 1 項**。T-01／T-04 與未單列編號的 CI 預算結案。第 23 階段先追蹤初始化長任務，再修改 E-01；Chrome 模擬、程式與本機資料驗收不冒充 QQ／iOS 真機或讀屏驗收。
+
+## 第二十三步：E-01 初始化效能與收尾
+
+發布範圍：`web`（frontend＋api）。共用契約先按 `both` 評估；驗證 schema、HTTP 語意與實際運行 bot 相容後收斂至 web。契約模組與建置輸入已有變更，不能以純前端發布或前一步的後端指紋略過 API 建置。資料格式、migration、outbox 與 bot 操作語意保持；未操作正式寫入、QQ 投遞或正式服務。
+
+首屏依實際建置圖預取 renderer、介面、驗證、應用與活動依賴，在不同任務初始化；初次 root render 使用 transition。活動頁維持首屏樣式及必要控制項的 vendor 規則，工作區編輯樣式仍按路由載入。初次選單只掛載觸發按鈕，首次開啟後保留原浮層與焦點恢復。ResizeObserver／rAF 合併排版讀取；活動日期使用最多 48 個 formatter 的快取，完整日期、時區與 DST 語意保持。
+
+HTTP client 抽出同一套 transport，245 個操作依路徑產生按需 bindings，保留原 schema、body／query／params、UUID、權限標頭與回應驗證。載入期間保存原命令快照，再核對 scope／CSRF／admin／receipt context 與 abort；失敗不提交、不自動重送。共用 schema 原定義移至具名模組，barrel 匯出保留；僅前端未使用的已知 schema 建構式可移除，parse 與 refinement callback 不改動。
+
+載入失敗提供明確重載，保全草稿與完整 query／hash。補驗發現相同含 hash 的 href 只會做同文件導航，已改成明確 reload；舊本機紀錄 guard 的模組失敗同樣重載後重新核對原紀錄，不直接掛載編輯器。
+
+最終量測使用 **2026-12-05 13:55:47（台北）** 唯讀擷取的一致性副本：30 個活動、170 筆報名、73 位正式使用者，另 1 個本機身份。手機 390×844、下載 1.6Mbps／上傳 750Kbps、延遲 150ms、CPU ×4、冷快取，SW／壁紙關閉；五次配對且無 profiler。TBT 沿用 FCP 後長任務的 `sum(max(0, duration - 50))`，沒有改動原始 30ms 基準或挑選樣本。
+
+| 指標 | 第 22 階段配對中位數 | 最終中位數 | 驗收 |
+| --- | ---: | ---: | --- |
+| FCP | 1,476ms | **1,032ms** | ≤1,500ms；改善 30.1% |
+| TBT | 241ms | **8ms** | 相對原始 30ms 改善 **73.3%**，達 ≥25% |
+| CLS | 0 | **0** | <0.1 |
+
+五次最終 TBT 為 8／8／7／7／8ms。第 20 階段提前 FCP 後的高 TBT 只另作初始化診斷基準，未用它取代原始改善門檻。早期未達標候選及 profiler 證據保留，不作最終效能數字。
+
+最終固定預算通過：index **222,957 raw／69,158 gzip**、CSS（含 critical shell）**206,248 raw／34,773 gzip**、首屏／活動閉包 **1,174,428 raw／333,170 gzip** bytes，活動頁額外 chunk **0**。完整 frontend／API／bot 建置、型別、245 個契約與 bindings 檢查通過；逐檔摘要及 641 個發布檔名符合既有白名單，沒有 maps 或門檻豁免。
+
+- 51 個相關單元檔案、414 項測試全部通過，涵蓋前端、contracts、bot 及 HTTP 來源／OpenAPI／權限工具。8 個舊固定總數改成實際註冊路由、named schema 與生成 bindings 的逐項交叉核對，保留權限負例、缺少／未審核路由及 refinement。
+- 114 個不同瀏覽器情境均有通過結果，涵蓋骨架／no-JS、選單焦點／Escape、tabs、窄版表單、鍵盤 viewport、成分／刪除／身份隔離、草稿、UUID／body、預取及載入失敗。最終樣式變更另重查 22 個情境。測試補上可見頁面就緒等待；layout 量測與既有 helper 一致使用文件座標，保留 1px 門檻。
+- 從完整 SHA `cac71ee6a784ca97db2f1fb1d1bd1558d9efa9e1` 封存建立獨立 factory，workspace aliases 強制解析到其自身 packages。420 個具名 schema、165 個 response schema 的 catalog 一致；80 個搬移 initializer AST、9,240 組 validator 與 1,470 組 HTTP transport 比對一致。四種新舊 client／API 組合共 72 次實際副本查詢一致，18 表摘要不變。
+- 同一副本的 12 頁 × 390px 深色緊湊／1440px 淺色舒適 × 兩版共 **48 組**全文、連結及可見 main 樣式比對通過，18 表摘要不變；API 寫入、瀏覽器錯誤、429／5xx 與樣式差異均 0。完整日期、返回 query／hash、包間安排及快速管理保持；已目視手機詳情與桌面新增活動表單。
+- 新會員至少一項成分、原稿恢復、完整返回、已填／未填／已報名及關閉門檻通過。實際運行 bot `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`（映像 `sha256:0dc8572b05f779aa44bcada26c626bc66bd3c72fe6dda5fae7d7014137bea80b`）的匯出程式核對 775 次公開查詢，結果與 7 表摘要不變；沒有 QQ 投遞。
+
+證據位於忽略版控的 `artifacts/private/frontend-initial-work-20261205`，目錄 0700、檔案 0600；已停止本階段預覽。未合併、推送、部署或重啟正式服務。最後保存的線上版本為前端 `22011c3e688defb3a22e6d49b089e1d2a615f8db`、API `b22b140e3398e7c0e639f34cc83ea46ee10027d8`、bot `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，不能將本機分支版本當成線上版本。
+
+按原始 26 個編號：**完成 26 項、部分完成 0 項、待處理 0 項**。E-01 結案；使用者已確認異常發生於 iPhone QQ 內建瀏覽器，但分支斷點相容修正尚未部署，仍無該手機或讀屏真機驗收。正式網路／真機補驗及按 main 完整 SHA 的正式發布須另執行。

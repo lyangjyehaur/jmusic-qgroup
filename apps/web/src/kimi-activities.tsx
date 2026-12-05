@@ -14,7 +14,8 @@ import { ActivityBrowseTabs } from './activity-browse-tabs';
 import { activityDisplayTimeParts } from './activity-summary';
 import { ActivityNumbers } from './activity-numbers';
 import { OverviewStats } from './overview-stats';
-import { uiText, displayLocale } from './language';
+import { uiText } from './language';
+import { dateFormat } from './date-format';
 import { useListPageNavigation } from './list-page-navigation';
 import { PageLoading } from './page-loading';
 import { InactivePageContext } from './inactive-page';
@@ -25,7 +26,7 @@ export function listedActivityStatus(event: z.infer<typeof ListedActivity>) {
 export function KimiActivityRow({ event, rooms = false }: { event: z.infer<typeof ListedActivity>; rooms?: boolean }) {
   const to=event.lifecycle==='draft'?'/activities/'+encodeURIComponent(event.id)+'/edit':rooms?'/tools/room-lab?eventId='+encodeURIComponent(event.id):'/activities/'+encodeURIComponent(event.id);
   let day='—', month='';
-  try { if(event.timezone){const d=new Date(event.startsAt);day=new Intl.DateTimeFormat(displayLocale(),{day:'numeric',timeZone:event.timezone}).formatToParts(d).find(p=>p.type==='day')?.value??'—';month=new Intl.DateTimeFormat(displayLocale(),{month:'short',timeZone:event.timezone}).format(d);} } catch { /* Preserve original time below. */ }
+  try { if(event.timezone){const d=new Date(event.startsAt);day=dateFormat({day:'numeric',timeZone:event.timezone}).formatToParts(d).find(p=>p.type==='day')?.value??'—';month=dateFormat({month:'short',timeZone:event.timezone}).format(d);} } catch { /* Preserve original time below. */ }
   const status=listedActivityStatus(event), label=status==='ended'&&event.estimatedOver?uiText('已過預定時間'):statuses.find(([value])=>value===status)?.[1]??event.phase;
   const mine=event.myRegistration;
   const time=activityDisplayTimeParts(event,'compact');

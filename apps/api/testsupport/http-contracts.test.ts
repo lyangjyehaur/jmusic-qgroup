@@ -3,6 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app';
 import { openDatabase } from '@qgroup/database';
 import { AuthResult,BotDeliveriesQuery,DeviceList,FinanceHistoryQuery,IssuedDeviceLink,Ok,PRIVACY_VERSION,Profile,SaveProfile,Session } from '@qgroup/contracts';
+import * as baseContracts from '@qgroup/contracts';
+import * as pathContracts from '@qgroup/contracts/http-paths';
+import { z } from 'zod';
 import { createHttpClient,HttpOperations,HttpResponses,type HttpContext } from '@qgroup/contracts/http';
 import { checkHttpOperations,sharedSchemaCatalog } from '../../../tools/rebuild/build-http-contracts';
 
@@ -21,13 +24,11 @@ it('matches every real v2 runtime operation and shared body to the generated con
  observed.clear();const db=openDatabase(':memory:'),app=createApp({db,origin:'https://fixture.invalid',musicTrendSampling:false,pairedBackupScheduling:false,adminCredentialHash:()=>'',publicAPIKeys:()=>''});
  try{
   await app.ready();const source=checkHttpOperations(root);
-  expect([...observed].sort()).toEqual(Object.keys(HttpOperations).sort());expect(source).toHaveLength(239);
-  expect(source.filter(row=>row.body)).toHaveLength(111);expect(source.map(row=>row.id).sort()).toEqual([...observed].sort());
-  expect(source.filter(row=>row.query)).toHaveLength(57);expect(source.every(row=>row.query===null||typeof row.query==='string')).toBe(true);
+  expect([...observed].sort()).toEqual(Object.keys(HttpOperations).sort());expect(source).toHaveLength(observed.size);
+  expect(source.filter(row=>row.body).map(row=>row.id).sort()).toEqual(Object.entries(HttpOperations).filter(([,row])=>'body' in row).map(([id])=>id).sort());expect(source.map(row=>row.id).sort()).toEqual([...observed].sort());
+  expect(source.filter(row=>row.query).map(row=>row.id).sort()).toEqual(Object.entries(HttpOperations).filter(([,row])=>row.query).map(([id])=>id).sort());expect(source.every(row=>row.query===null||typeof row.query==='string')).toBe(true);
   expect(Object.keys(HttpResponses).sort()).toEqual([...observed].sort());
-  expect(source.filter(row=>row.response.kind==='json')).toHaveLength(231);
-  expect(source.filter(row=>row.response.kind==='image')).toHaveLength(7);
-  expect(source.filter(row=>row.response.kind==='download')).toHaveLength(1);
+  for(const kind of ['json','image','download'])expect(source.filter(row=>row.response.kind===kind).map(row=>row.id).sort()).toEqual(Object.entries(HttpResponses).filter(([,row])=>row.kind===kind).map(([id])=>id).sort());
   expect(HttpResponses['GET /api/v2/me/music'].schema).toBe(Profile);
   expect(HttpOperations['GET /api/v2/admin/bot/deliveries'].query).toBe(BotDeliveriesQuery);
   expect(HttpOperations['GET /api/v2/activities/:id/finance'].query).toBe(FinanceHistoryQuery);
@@ -35,14 +36,14 @@ it('matches every real v2 runtime operation and shared body to the generated con
  }finally{await app.close();db.close();}
 });
 it('exports all named schemas with wire semantics while retaining Zod refinement and server policy requirements',()=>{
- const catalog=sharedSchemaCatalog();expect(Object.keys(catalog.schemas)).toHaveLength(413);
+ const catalog=sharedSchemaCatalog();expect(Object.keys(catalog.schemas).sort()).toEqual(Object.entries({...baseContracts,...pathContracts}).filter(([,schema])=>schema instanceof z.ZodType).map(([name])=>name).sort());
  const profile=catalog.schemas.SaveProfile as {properties:{selections:{maxItems:number;uniqueItems?:boolean}},additionalProperties:boolean};
  expect(profile.additionalProperties).toBe(false);expect(profile.properties.selections.maxItems).toBe(20);expect(profile.properties.selections.uniqueItems).not.toBe(true);
  expect(SaveProfile.safeParse({profileId:null,musicEpoch:0,revision:0,selections:[{entryId:'e',level:1},{entryId:'e',level:2}]}).success).toBe(false);
  expect(catalog.zodRuntimeValidationRequired&&catalog.serverDomainValidationRequired).toBe(true);expect(catalog.openapiComplete).toBe(false);
  expect(catalog.successResponsesBound).toBe(true);expect(catalog.structuredDownloadSchemaBound).toBe(true);
  expect(catalog.responseSchemas).toHaveProperty('HttpMusicExport');
- expect(Object.keys(catalog.responseSchemas)).toHaveLength(163);
+ expect(Object.keys(catalog.responseSchemas).sort()).toEqual([...new Set(Object.values(HttpResponses).flatMap(row=>'schemaName' in row?[row.schemaName]:[]))].sort());
  const download=checkHttpOperations(root).find(row=>row.id==='GET /api/v2/admin/music-export');
  expect(download?.response).toMatchObject({kind:'download',schema:'HttpMusicExport'});
  expect(catalog.responseSchemas).toHaveProperty('HttpWebVersion');

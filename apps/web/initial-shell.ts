@@ -94,7 +94,12 @@ export function initialShell(): Plugin {
       }
     },
     transformIndexHtml: { order: 'post', handler(html) {
-      return html.replace('</head>', `<style data-initial-shell>${compiled.css}</style><script data-initial-appearance src="${path}"></script></head>`).replace('<div id="root"></div>', `<div id="root">${initialShellHTML}</div>`);
+      const bootstrap = `<style data-initial-shell>${compiled.css}</style><script data-initial-appearance src="${path}"></script>`;
+      // Queue the small appearance bootstrap before the modulepreload graph.
+      // Its parser-blocking request should not wait behind unrelated chunks.
+      const module = html.indexOf('<script type="module"');
+      const offset = module < 0 ? html.indexOf('</head>') : module;
+      return (html.slice(0, offset) + bootstrap + html.slice(offset)).replace('<div id="root"></div>', `<div id="root">${initialShellHTML}</div>`);
     } },
     configureServer(server) {
       server.middlewares.use((request, response, next) => { if (request.url !== '/__initial-appearance.js') return next(); response.setHeader('Content-Type', 'text/javascript'); response.end(compiled.script); });

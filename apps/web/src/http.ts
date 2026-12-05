@@ -1,28 +1,46 @@
-import { z } from 'zod';
-import { createHttpClient, HttpApiError, HttpProtocolError, HttpScopeChangedError, type HttpContext, type HttpInput, type HttpJsonKey, type HttpResult, HttpOperations } from '@qgroup/contracts/http';
+import type { z } from 'zod';
+import type { HttpContext, HttpInput, HttpJsonKey, HttpResult } from '@qgroup/contracts/http';
+import { createBoundHttpClient, HttpApiError, HttpProtocolError, HttpScopeChangedError } from '@qgroup/contracts/http-transport';
+import { HttpRoutes, loadHttpBindings } from './http-bindings/index.generated';
 import { ApiError, apiFailureError } from './api-errors';
 import { analyticsRequest } from './analytics';
 import { displayError } from './language';
+import { isModuleLoadError, markModuleLoadError } from './module-load-error';
 
-type Key = keyof typeof HttpOperations;
-type Client = ReturnType<typeof createHttpClient>;
+type Key = keyof typeof HttpRoutes;
+type Client = ReturnType<typeof createBoundHttpClient>;
 
 export const scopedHttp = (scope: string) => createWebHttpClient({ context: () => ({ scope }) });
 
 /** Keep the UI's error and analytics boundaries around the shared transport.
  * Drafts, request identity, permission checks and recovery stay with the caller. */
 export function createWebHttpClient(options: { fetch?: typeof fetch; context?: () => HttpContext } = {}) {
-  async function run<T>(key: Key, job: (client: Client) => Promise<T>): Promise<T> {
+  async function run<K extends Key,T>(key: K, input:HttpInput<K>, job: (client: Client, input:HttpInput<K>) => Promise<T>): Promise<T> {
     // Each request owns its observation, including concurrent list/review reads.
     let started = false, response: Response | undefined;
-    const client = createHttpClient({ context: options.context, fetch: async (url, init) => {
-      started = true;
-      response = await (options.fetch ?? globalThis.fetch)(url, init);
-      return response;
-    } });
-    const operation = HttpOperations[key];
+    const operation = HttpRoutes[key];
     try {
-      const value = await job(client);
+      const loading = loadHttpBindings(key);
+      let values = input;
+      let bindings;
+      if (loading instanceof Promise) {
+        // A chunk load must not change the original command or authority. Keep
+        // AbortSignal by reference; body/query/params are caller-owned snapshots.
+        values = {...input, ...('body' in input ? {body:structuredClone(input.body)} : {}),
+          ...('params' in input ? {params:structuredClone(input.params)} : {}),
+          ...('query' in input ? {query:structuredClone(input.query)} : {})} as HttpInput<K>;
+        const before = options.context?.() ?? {};
+        bindings = await loading.catch(error=>{throw markModuleLoadError(error);});
+        values.signal?.throwIfAborted();
+        const after = options.context?.() ?? {};
+        if (before.scope !== after.scope || before.receiptScope !== after.receiptScope || before.csrf !== after.csrf || before.adminScope !== after.adminScope || before.adminCsrf !== after.adminCsrf) throw new HttpScopeChangedError();
+      } else bindings = loading;
+      const client = createBoundHttpClient(bindings, { context: options.context, fetch: async (url, init) => {
+        started = true;
+        response = await (options.fetch ?? globalThis.fetch)(url, init);
+        return response;
+      } });
+      const value = await job(client, values);
       analyticsRequest(operation.path, operation.method, response!.status, 'success');
       return value;
     } catch (error) {
@@ -31,13 +49,14 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
       if (error instanceof HttpApiError) throw apiFailureError(error.status, error, error.diagnosticId);
       if (error instanceof HttpScopeChangedError) throw displayError(new ApiError(409, error.code, error.message), '操作身分已變更，請核對原操作結果再繼續。');
       if (error instanceof Error) {
+        if (isModuleLoadError(error)) throw displayError(error, '操作元件未能載入，請連線後重新載入；已保存的草稿會保留。');
         if (!started) throw displayError(error, '操作資料無法驗證，請核對原操作後再繼續。');
         if (!response) throw displayError(error, '連線未完成，請先核對結果後重試。');
         if (error instanceof HttpProtocolError && error.reason === 'unreadable-json') {
           const original = 'cause' in error ? error.cause : error;
           throw original instanceof Error ? displayError(original, '伺服器回應無法讀取，請先核對結果後重試。') : original;
         }
-        if (error instanceof z.ZodError) throw displayError(error, '回應資料格式不符，請先核對結果後重試。');
+        if (error.name === 'ZodError' && 'issues' in error && Array.isArray(error.issues)) throw displayError(error, '回應資料格式不符，請先核對結果後重試。');
         throw displayError(error, '回應資料尚未核對，請先確認操作結果再重試。');
       }
       throw error;
@@ -45,16 +64,16 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
   }
   return {
     requestContract<K extends HttpJsonKey>(key: K, input: HttpInput<K>): Promise<HttpResult<K>> {
-      return run(key, client => client.requestContract(key, input));
+      return run(key, input, (client, values) => client.requestContract(key, values));
     },
     requestNarrowed<K extends HttpJsonKey,T extends HttpResult<K>>(key: K, input: HttpInput<K>, schema: z.ZodType<T>): Promise<T> {
-      return run(key, client => client.requestNarrowed(key, input, schema));
+      return run(key, input, (client, values) => client.requestNarrowed(key, values, schema));
     },
     request<K extends Key, T>(key: K, input: HttpInput<K>, schema: z.ZodType<T>): Promise<T> {
-      return run(key, client => client.request(key, input, schema));
+      return run(key, input, (client, values) => client.request(key, values, schema));
     },
     requestRaw<K extends Key>(key: K, input: HttpInput<K>): Promise<Response> {
-      return run(key, client => client.requestRaw(key, input));
+      return run(key, input, (client, values) => client.requestRaw(key, values));
     },
   };
 }

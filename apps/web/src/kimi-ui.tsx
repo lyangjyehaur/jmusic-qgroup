@@ -218,7 +218,11 @@ export function Disclosure({ title, children, open, onOpenChange, className, hea
 export function PopupMenu({ title, label, heading, children, className, onOpenChange }: { title: ReactNode; label?: string; heading?: ReactNode; children: ReactNode; className?: string; onOpenChange?: (open: boolean) => void }) {
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [initialized, setInitialized] = useState(false);
   useEffect(() => { setOpen(false); onOpenChange?.(false); }, [location.key, onOpenChange]);
+  // Closed shell menus need only their trigger. Initialize the anchored popup
+  // on its first opening, then retain it for the library's focus restoration.
+  if (!initialized) return <div className={cn('popup-menu',className)}><Button variant="ghost" className="menu-trigger" aria-label={label} aria-haspopup="dialog" aria-expanded={false} onClick={()=>{setInitialized(true);setOpen(true);onOpenChange?.(true);}}>{title}</Button></div>;
   return <div className={cn('popup-menu', className)}><YPopover open={open} onOpenChange={next => { setOpen(next); onOpenChange?.(next); }}
     title={heading ?? label ?? nodeText(title)} closeLabel="關閉選單" align="end"
     trigger={<Button variant="ghost" className="menu-trigger" aria-label={label}>{title}</Button>}

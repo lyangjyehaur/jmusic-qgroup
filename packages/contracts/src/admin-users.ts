@@ -1,0 +1,9 @@
+import { z } from 'zod';
+
+export const AdminLogin = z.object({ key: z.string().refine(value => Array.from(value).length >= 32 && Array.from(value).length <= 256), confirm: z.literal(true) }).strict();
+export const AdminSession = z.object({ authenticated: z.literal(true), authMethod: z.enum(['account', 'credential']), scope: z.string(), adminCsrf: z.string(), currentUserId: z.string().nullable(), rescueEnabled: z.boolean() });
+export const AdminUser = z.object({ id: z.string(), nickname: z.string(), createdAt: z.string(), isAdmin: z.boolean(), revision: z.number().int(), note: z.string(), manualQQ: z.string(), metadataRevision: z.number().int(), metadataUpdatedAt: z.string().nullable(), identities: z.array(z.object({ provider: z.string(), displayName: z.string(), unionidBound: z.boolean() })) });
+export const AdminUsers = z.object({ users: z.array(AdminUser), total: z.number().int(), offset: z.number().int(), limit: z.literal(20) });
+export const SaveAdminRole = z.object({ isAdmin: z.boolean(), revision: z.number().int().min(0), confirm: z.literal(true) }).strict();
+export const SaveAdminMetadata = z.object({ note: z.string().trim().refine(value => Array.from(value).length <= 1000), manualQQ: z.string().trim().refine(value => !value || /^[1-9][0-9]{4,11}$/.test(value)), revision: z.number().int().min(0), confirm: z.literal(true) }).strict();
+export const AdminRoleHistory = z.object({ history: z.array(z.object({ id: z.number().int(), before: z.boolean(), after: z.boolean(), revision: z.number().int(), createdAt: z.string(), actor: z.string() })), nextCursor: z.number().int().nullable() });

@@ -68,14 +68,15 @@ test('a delayed recovery bundle keeps the editor unmounted and reconciles the or
 
 test('a failed recovery download can be retried without bypassing original-record checks', async ({ page, context }) => {
   await login(context); await seedOriginal(page);
-  let downloads = 0;
-  await page.route(recoveryBundle, async route => { downloads++; if (downloads === 1) await route.abort('failed'); else await route.continue(); });
+  let downloads = 0, blocked = true;
+  await page.route(recoveryBundle, async route => { downloads++; if (blocked) await route.abort('failed'); else await route.continue(); });
   const record = requests(page);
   await page.goto('/activities/new');
-  await expect(page.getByText('舊本機紀錄檢查未能載入，請重新讀取。', { exact: true })).toBeVisible();
+  await expect(page.getByText('舊本機紀錄檢查未能載入，請重新載入。', { exact: true })).toBeVisible();
   await expect(page.getByLabel('活動名稱', { exact: true })).toHaveCount(0);
   const beforeRetry = downloads;
-  await page.getByRole('button', { name: '重新讀取', exact: true }).click();
+  blocked = false;
+  await page.getByRole('link', { name: '重新載入', exact: true }).click();
   await expect(page.getByText(/此操作仍有舊看板原稿/)).toBeVisible();
   expect(downloads).toBeGreaterThan(beforeRetry);
   await expect(page.getByLabel('活動名稱', { exact: true })).toHaveCount(0);

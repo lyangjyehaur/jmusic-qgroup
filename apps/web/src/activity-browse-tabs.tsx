@@ -16,7 +16,8 @@ export function ActivityBrowseTabs({ value, onChange }: { value: string; onChang
       if (tab.right > frame.right) list!.scrollLeft += tab.right - frame.right + 8;
       else if (tab.left < frame.left) list!.scrollLeft += tab.left - frame.left - 8;
     }
-    revealSelected();
+    // The first ResizeObserver delivery follows layout. Reading immediately
+    // during mount would force the entire newly rendered list to lay out.
     const observer = new ResizeObserver(revealSelected);
     observer.observe(list);
     return () => observer.disconnect();

@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import type { z } from 'zod';
 import { displayError } from './language';
 import { createWebHttpClient } from './http';
 import { resolveApiRequest } from './http-path';

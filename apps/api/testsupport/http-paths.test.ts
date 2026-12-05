@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import * as pathContracts from '@qgroup/contracts/http-paths';
 import { openDatabase } from '@qgroup/database';
 import { createHttpClient, HttpOperations } from '@qgroup/contracts/http';
 import { checkHttpOperations, readHttpOperationSources, sharedSchemaCatalog } from '../../../tools/rebuild/build-http-contracts';
@@ -20,11 +21,20 @@ function inventory(source:string){
  mkdirSync(join(directory,'apps/api/src'),{recursive:true});writeFileSync(join(directory,'apps/api/src/routes.ts'),source);
  return readHttpOperationSources(directory);
 }
-it('binds all 113 parameterized operations and 140 decoded path values to their actual shared validators',async()=>{
+it('binds every parameterized operation and decoded path value to its actual shared validators',async()=>{
  const rows=checkHttpOperations(root),catalog=sharedSchemaCatalog(),spec=httpOpenAPI(rows,catalog);
- expect(rows.filter(row=>row.params.length)).toHaveLength(113);
- expect(rows.reduce((count,row)=>count+(row.path.match(/:[^/]+/g)?.length??0),0)).toBe(140);
- expect(new Set(rows.flatMap(row=>row.params)).size).toBe(20);
+ expect(rows.filter(row=>row.params.length).map(row=>row.id).sort()).toEqual(Object.entries(HttpOperations).filter(([,row])=>row.params.length).map(([id])=>id).sort());
+ for(const row of rows){
+  const names=[...row.path.matchAll(/:([^/]+)/g)].map(match=>match[1]!);
+  const contract=HttpOperations[row.id as keyof typeof HttpOperations],fields=new Map<string,z.ZodType>();
+  for(const schema of contract.params)for(const [name,field] of Object.entries(schema.shape))fields.set(name,field);
+  for(const name of names)expect(fields.has(name),row.id+':'+name).toBe(true);
+  // The shared entity helper also accepts an optional delivery ID on its list route.
+  for(const [name,field] of fields)if(!names.includes(name))expect(field.isOptional(),row.id+':'+name).toBe(true);
+ }
+ const boundSchemas=new Set<z.ZodType>();
+ for(const operation of Object.values(HttpOperations))for(const schema of operation.params)boundSchemas.add(schema);
+ expect([...new Set(rows.flatMap(row=>row.params))].sort()).toEqual(Object.entries(pathContracts).filter(([,schema])=>boundSchemas.has(schema)).map(([name])=>name).sort());
  expect(spec['x-qgroup-path-validation-bound']).toBe(true);expect(spec['x-qgroup-permission-bindings-complete']).toBe(false);
  expect(Object.values(HttpOperations).every(row=>Object.isFrozen(row.params))).toBe(true);
  await expect(assertHttpOpenAPI(spec)).resolves.toBeUndefined();

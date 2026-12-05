@@ -8,11 +8,13 @@ import { vendorStyles } from './vendor-styles.ts';
 import { initialShell } from './initial-shell.ts';
 import { compatibleMedia, frontendCSSTarget } from './css-compatibility.ts';
 import { frontendBudget } from './frontend-budget.ts';
+import { schemaInitializers } from './schema-initializers.ts';
+import { applicationPreload } from './application-preload.ts';
 const legacyDirectories = ['../../ui/', '../../music_site/', '../../public/'].map(path => fileURLToPath(new URL(path, import.meta.url)));
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   css: { postcss: { plugins: [breakpointCSS()] } },
-  plugins: [initialShell(),vendorStyles(),uiLanguage(),pwaBuild(),compatibleMedia(),frontendBudget(),staticCompression(),{ name: 'reject-legacy-ui-runtime', generateBundle() {
+  plugins: [schemaInitializers(),initialShell(),vendorStyles(),uiLanguage(),applicationPreload(),pwaBuild(),compatibleMedia(),frontendBudget(),staticCompression(),{ name: 'reject-legacy-ui-runtime', generateBundle() {
     for (const id of this.getModuleIds()) {
       if (legacyDirectories.some(directory => id.startsWith(directory)) || id.includes('/html-react-parser/')) this.error(`Legacy runtime import is forbidden in the unified app: ${id}`);
     }

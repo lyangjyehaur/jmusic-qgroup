@@ -1,0 +1,20 @@
+// Keep the initial stylesheet graph in one entry before application evaluation.
+import './operation-toast.css';
+import './page-loading.css';
+import './kimi/generated/activity-list.css';
+import './appearance-controls.css';
+import './onboarding.css';
+import './kimi/generated/retained-common.css';
+import './kimi/button-links.css';
+import './kimi/generated/prototype-common.css';
+import './kimi/generated/adapter-common.css';
+import './kimi/theme.css';
+import './kimi/geometry.css';
+import './feedback-layer.css';
+import './kimi/generated/forms-common.css';
+import './kimi/shell.css';
+import './kimi/density.css';
+import './kimi/activities.css';
+import './kimi/accessibility.css';
+import './page-header.css';
+import './notices.css';

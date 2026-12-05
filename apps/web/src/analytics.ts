@@ -1,4 +1,4 @@
-import { ANALYTICS_HOST, ANALYTICS_ORIGIN, ANALYTICS_WEBSITE } from '@qgroup/contracts';
+import { ANALYTICS_HOST, ANALYTICS_ORIGIN, ANALYTICS_WEBSITE } from '@qgroup/contracts/analytics-policy';
 import { analyticsManifest } from './analytics-manifest';
 type EventName = 'ui_click'|'ui_submit'|'ui_input'|'ui_change'|'ui_invalid'|'ui_expand'|'ui_collapse'|'dialog_open'|'dialog_close'|'dialog_cancel'|'api_result';
 type Data = Record<string,string|number|boolean>;
