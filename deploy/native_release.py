@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHA = re.compile(r"[a-f0-9]{40}\Z")
 HASH = re.compile(r"[a-f0-9]{64}\Z")
 NODE_VERSION = "v22.22.3"
+NPM_VERSION = "10.9.8"
 ENTRY = {"web": ".rebuild-dist/api/start.mjs", "bot": ".rebuild-dist/bot/start.mjs"}
 MANIFEST = "native-release.json"
 
@@ -185,6 +186,8 @@ def build(commit, service, node, cache, output):
     npm = node.parent / "npm"
     if not npm.is_file() or any(not shutil.which(tool) for tool in ("python3", "make", "g++")):
         raise ValueError("The isolated builder needs npm, Python, make and g++")
+    if run([str(node), str(npm), "--version"]) != NPM_VERSION:
+        raise ValueError("Build with pinned npm " + NPM_VERSION)
     output = output_directory(output)
     cache = Path(cache).resolve()
     cache.mkdir(parents=True, exist_ok=True, mode=0o700)

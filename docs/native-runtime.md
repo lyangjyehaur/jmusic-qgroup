@@ -13,17 +13,17 @@
 
 ## 建置與封裝
 
-只在隔離的 **Linux amd64** 建置機編譯，不在正式服務旁安裝開發依賴。建置機一次備好固定 Node／npm、Python、make、g++；npm 下載快取保留在私人目錄，來源與 native outputs 每次由新的 archive 建置。正式機不需要 npm、TypeScript 或 Docker 建置。
+只在隔離的 **Linux amd64** 建置機編譯，不在正式服務旁安裝開發依賴。建置機一次備好 Node **22.22.3**、npm **10.9.8**、Python、make、g++；工具拒絕不同 npm 版本，避免安裝腳本政策改變。建置記憶體限額設 1.5 GiB、Node heap 設 1 GiB；運行服務維持 512 MiB。npm 下載快取保留在私人目錄，來源與 native outputs 每次由新的 archive 建置。正式機不需要 npm、TypeScript 或 Docker 建置。
 
 ```sh
 python3 deploy/check_release_source.py --commit FULL_40_CHARACTER_COMMIT_SHA
-python3 deploy/native_release.py build \
+NODE_OPTIONS=--max-old-space-size=1024 python3 deploy/native_release.py build \
   --commit FULL_40_CHARACTER_COMMIT_SHA --service web \
   --node /opt/build-runtimes/node-v22.22.3-linux-x64/bin/node \
   --cache /private/qgroup-npm-cache --output /private/releases/web-new
 ```
 
-`build` 再核對完整 SHA 在 freshly fetched origin/main 歷史內，只封存該提交。`build:runtime` 執行 strict TypeScript 與 API／bot bundles，不重建前端。`verify --execute` 核對 Node、實際程式來源、better-sqlite3 ABI 與 sharp，僅使用記憶體資料庫。
+`build` 再核對完整 SHA 在 freshly fetched origin/main 歷史內，只封存該提交。`build:runtime` 以既有 strict 設定檢查 API／bot／共用程式，再產生 API／bot bundles；前端及測試檔的完整檢查仍由原有流程執行，不重建前端。`verify --execute` 核對 Node、實際程式來源、better-sqlite3 ABI 與 sharp，僅使用記憶體資料庫。
 
 首次 `import-image` 從**現行固定映像 ID**複製已驗證的 Node、production dependencies 與編譯產物，核對來源、完整 SHA、tree 及每個檔案，不啟動映像。後續 `build` 不依賴 Docker。
 

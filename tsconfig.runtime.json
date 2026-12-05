@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.rebuild.json",
+  "include": ["apps/api/src/**/*.ts", "apps/bot/src/**/*.ts", "packages/**/*.ts"],
+  "exclude": ["**/*.test.ts", "**/testsupport/**"]
+}

@@ -71,6 +71,14 @@ class NativeReleaseTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             deploy.environment_bytes({'TOKEN': 'secret\nINJECT=1'})
 
+    def test_changed_npm_policy_is_rejected_before_dependency_install(self):
+        (self.artifact / 'runtime/bin/npm').write_text('fixture')
+        with patch.object(release, 'approved', return_value='b' * 40), patch.object(release.platform, 'system', return_value='Linux'), patch.object(release.platform, 'machine', return_value='x86_64'), patch.object(release.shutil, 'which', return_value='/usr/bin/tool'), patch.object(release, 'run', side_effect=[release.NODE_VERSION, '11.19.0']):
+            with self.assertRaisesRegex(ValueError, 'pinned npm'):
+                release.build('a' * 40, 'web', self.artifact / 'runtime/bin/node', self.root / 'cache', self.root / 'new')
+        self.assertFalse((self.root / 'cache').exists())
+        self.assertFalse((self.root / 'new').exists())
+
     def test_stop_guard_blocks_another_runtime_while_pid_remains(self):
         with patch.object(deploy, 'state', return_value={'mainPID': 12, 'activeState': 'failed'}):
             with self.assertRaisesRegex(RuntimeError, 'second process'):
