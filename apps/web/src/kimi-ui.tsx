@@ -4,7 +4,7 @@ import {
   type ButtonHTMLAttributes, type CSSProperties, type ReactElement, type ReactNode,
   type ComponentProps,
 } from 'react';
-import { AlertCircle, Check } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import {
   Avatar as YAvatar,
   Badge as YBadge,
@@ -365,19 +365,7 @@ export function CopyButton({ value, label = uiText('複製') }: { value: string;
   }}><CopyIcon size="sm" /></YIconButton></>;
 }
 
-export function CheckLine({ checked, children }: { checked: boolean; children: ReactNode }) {
-  return <span className={cn('check-line', checked && 'checked')}>{checked && <Check size={13} />}{children}</span>;
-}
-
 export function formatDateTime(value: string) {
   const date = new Date(value);
   return new Intl.DateTimeFormat(displayLocale(), { month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
-}
-
-export function statusTone(status: string): 'neutral' | 'green' | 'amber' | 'red' | 'blue' | 'outline' {
-  if (['報名中', '正式', '出席', '已結清', '可以'].includes(status)) return 'green';
-  if (['候補', '待確認', '待核對', '可能', '逾期退出申請', '遲到', '早退'].includes(status)) return 'amber';
-  if (['已取消', '缺席', '已退出', '失敗'].includes(status)) return 'red';
-  if (['進行中'].includes(status)) return 'blue';
-  return 'neutral';
 }

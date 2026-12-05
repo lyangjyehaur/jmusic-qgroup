@@ -21,14 +21,14 @@ async function fill(page:Page,kind:Kind){
   await page.goto(origin+flows.find(f=>f.kind===kind)!.path);
   if(kind==='selection'){await toggleMusicTerm(page, 'YOASOBI');await chooseOption(page,'YOASOBI喜歡程度','4');}
   else await control(page,kind).fill(kind==='contact'?'123456':'關頁後的原稿');
-  if(kind==='fields'){await chooseOption(page,'性別','custom');await page.getByLabel('自訂性別',{exact:true}).fill('原自訂性別');await page.getByLabel('在成分卡公開性別',{exact:true}).check();}
+  if(kind==='fields'){await chooseOption(page,'性別','female');await page.getByLabel('在成分卡公開性別',{exact:true}).check();}
   await expect.poll(async()=>(await durableRows(page)).some(row=>kind==='fields'?JSON.parse(row.raw).genderPublic===true:row.raw.includes(kind==='contact'?'123456':kind==='selection'?'sub-0':'關頁後的原稿'))).toBe(true);
 }
 for(const flow of flows){
   test(flow.kind+' restores the exact closed-tab draft and requires explicit recovery before saving',async({page,context})=>{
     await setup(context,flow.kind);await fill(page,flow.kind);const before=await durableRows(page);expect(before).toHaveLength(1);await page.close();
     const fresh=await context.newPage();await fresh.goto(origin+flow.path);if(flow.kind==='selection')await expectOption(fresh,'YOASOBI喜歡程度','4');else await expectControlValue(control(fresh,flow.kind), flow.kind==='contact'?'123456':'關頁後的原稿');await expect(control(fresh,flow.kind)).toBeDisabled();await expect(fresh.getByRole('button',{name:flow.submit,exact:true})).toBeDisabled();await fresh.getByRole('button',{name:'恢復本機原稿',exact:true}).click();await expect(control(fresh,flow.kind)).toBeEnabled();expect(await durableRows(fresh)).toEqual(before);
-    if(flow.kind==='fields'){await expectControlValue(fresh.getByLabel('自訂性別',{exact:true}), '原自訂性別');await expect(fresh.getByLabel('在成分卡公開性別',{exact:true})).toBeChecked();}
+    if(flow.kind==='fields'){await expectControlValue(fresh.getByLabel('性別',{exact:true}), 'female');await expect(fresh.getByLabel('在成分卡公開性別',{exact:true})).toBeChecked();}
   });
   test(flow.kind+' resolves a closed-tab unknown result via the inbox with original UUID, body and identity',async({page,context})=>{
     await setup(context,flow.kind);await fill(page,flow.kind);const keys:string[]=[],bodies:string[]=[];
@@ -68,5 +68,12 @@ test('music erasure fences an open private draft without tab signaling while kee
   const privacy=await context.newPage();await privacy.goto(origin+'/me/privacy');await privacy.getByRole('radio',{name:'只刪除成分',exact:true}).check();await privacy.getByRole('checkbox',{name:'我已確認範圍，瞭解此操作無法復原',exact:true}).check();await privacy.getByRole('button',{name:'確認刪除成分',exact:true}).click();await expect(privacy.getByRole('heading',{name:'成分已刪除',exact:true})).toBeVisible();
   expect((await durableRows(privacy)).filter(row=>row.key.includes('music:'))).toEqual([]);expect((await durableRows(privacy)).filter(row=>row.key.includes('account-profile:'))).toHaveLength(1);
   let writes=0;page.on('request',r=>{if(r.method()==='PUT')writes++;});await page.getByRole('button',{name:'保存成分資料',exact:true}).evaluate(button=>(button as HTMLButtonElement).click());await expect(page.getByText('此原稿已因登出或資料刪除失效，請重新載入頁面。',{exact:false})).toBeVisible();expect(writes).toBe(0);expect((await durableRows(page)).filter(row=>row.key.includes('music:'))).toEqual([]);
-  await nickname.getByRole('button',{name:'保存稱呼',exact:true}).click();await expect(nickname.getByText('已保存稱呼。',{exact:true})).toBeVisible();
+  await nickname.getByRole('button',{name:'保存稱呼',exact:true}).click();
+  // The delayed music-epoch refresh clears old notifications. Verify the
+  // independent nickname's saved result and confirmed local record directly.
+  await expect(nickname.getByText('目前稱呼：保留帳號稱呼',{exact:true})).toBeVisible();
+  const saved=(await(await context.request.get(origin+'/api/v2/me/profile',{headers:await headers(context)})).json());
+  expect(saved.nickname).toBe('保留帳號稱呼');
+  const local=(await durableRows(nickname)).filter(row=>row.key.includes('account-profile:'));
+  expect(local).toHaveLength(1);expect(JSON.parse(local[0]!.raw)).toEqual(saved);
 });

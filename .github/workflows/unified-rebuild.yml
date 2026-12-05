@@ -51,6 +51,8 @@ jobs:
           python-version: '3.11'
       - run: npm ci --no-audit --no-fund
       - run: npm run build:rebuild
+      - name: Enforce frontend load budgets and verify compiled asset hashes
+        run: npx tsx tools/rebuild/check-frontend-budget.ts .rebuild-dist/web
       - run: npm run test:build:rebuild
       - name: Verify compiled web with the fixed original Python bot
         run: |
