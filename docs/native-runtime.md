@@ -1,6 +1,6 @@
 # systemd 原生發布
 
-發布範圍 `both`：web／bot 的程序管理改用 systemd，保留各自已驗證的程式版本、schema、outbox、設定及前端。工具已加入；正式切換結果以[服務總覽](service-map.md)與發布紀錄為準。
+發布範圍 `both`：web／bot 的程序管理改用 systemd，保留各自已驗證的程式版本、schema、outbox、設定及前端。已於 2026-12-06 正式切換，見[發布紀錄](releases/2026-12-06-native-systemd.md)與[服務總覽](service-map.md)。
 
 ## 固定版本與位置
 
@@ -26,6 +26,27 @@ NODE_OPTIONS=--max-old-space-size=1024 python3 deploy/native_release.py build \
 `build` 再核對完整 SHA 在 freshly fetched origin/main 歷史內，只封存該提交。`build:runtime` 以既有 strict 設定檢查 API／bot／共用程式，再產生 API／bot bundles；前端及測試檔的完整檢查仍由原有流程執行，不重建前端。`verify --execute` 核對 Node、實際程式來源、better-sqlite3 ABI 與 sharp，僅使用記憶體資料庫。
 
 首次 `import-image` 從**現行固定映像 ID**複製已驗證的 Node、production dependencies 與編譯產物，核對來源、完整 SHA、tree 及每個檔案，不啟動映像。後續 `build` 不依賴 Docker。
+
+server4 已備好無常駐程序的 `qgroupbuild` 建置帳號：固定 runtime `/opt/qgroup-build-runtimes/node-v22.22.3-npm10.9.8`（root 所有、服務帳號不可寫），公開來源 `/var/lib/qgroup-native-builder/repo`、私人 npm cache `/var/lib/qgroup-native-builder/npm-cache`、輸出 `/var/lib/qgroup-native-builder/releases`。沒有正式資料、bot 憑證或正式服務連線；建置工作使用 1.5 GiB／0 swap／1 CPU／128 tasks 與時間上限，不在 server2 建置。
+
+在來源已推送 main 並核准後，可由 server4 以明確 SHA 啟動一次性建置，將 `web` 換成 `bot` 即為另一服務；輸出目錄每次使用新名稱：
+
+```sh
+systemd-run --wait --pipe --collect --unit=qgroup-native-build \
+  --property=User=qgroupbuild --property=Group=qgroupbuild \
+  --property=MemoryMax=1536M --property=MemorySwapMax=0 \
+  --property=CPUQuota=100% --property=TasksMax=128 --property=RuntimeMaxSec=600 \
+  --property=ProtectSystem=strict --property=ProtectHome=yes --property=PrivateTmp=yes \
+  --property=NoNewPrivileges=yes --property=ReadWritePaths=/var/lib/qgroup-native-builder \
+  --setenv=NODE_OPTIONS=--max-old-space-size=1024 \
+  python3 /var/lib/qgroup-native-builder/repo/deploy/native_release.py build \
+  --commit FULL_40_CHARACTER_COMMIT_SHA --service web \
+  --node /opt/qgroup-build-runtimes/node-v22.22.3-npm10.9.8/bin/node \
+  --cache /var/lib/qgroup-native-builder/npm-cache \
+  --output /var/lib/qgroup-native-builder/releases/web-NEW_RELEASE
+```
+
+建置來源 checkout 須保持乾淨，更新發布工具時用 `qgroupbuild` 身份快轉至核准 main；每次應用建置仍由工具重新抓取 origin/main 並 archive 指定提交。建置工作完成後沒有 daemon；部署及資料保全只在 server2 進行。
 
 傳輸包先核對 `archiveSha256`，只解到新的私人 staging，再用完整 `manifestSha256` 驗證。不得把工作目錄或移動中的分支當成正式產物。
 

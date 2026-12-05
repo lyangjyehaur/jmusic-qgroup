@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-05 21:25:58（Asia/Taipei），以容器、健康／版本 API、門檻設定及 release manifest 核對；解析及直接依賴沿用 2026-12-03 11:17–11:22 快照，其他版本來源沿用同日 08:49–08:50 快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
+網站／官方 bot 最後核對：2026-12-06 01:04:43（Asia/Taipei），以實際 systemd 程序、版本包、健康／版本 API、門檻設定及 release manifest 核對；解析及直接依賴沿用 2026-12-03 11:17–11:22 快照，其他版本來源沿用同日 08:49–08:50 快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
 
-本次文件變更範圍為 `none`，記錄已完成的[前端稽核發布](releases/2026-12-05-frontend-audit.md)。網站前端與 API 已切換，成分門檻保持開啟；官方 bot、parser、imgproxy 與轉送常駐服務保持原版本。服務位置沒有調整，文件同步不再次部署。完整保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
+本次文件變更範圍為 `none`，記錄已完成的[原生 systemd 切換](releases/2026-12-06-native-systemd.md)。web／官方 bot 已交接為 systemd，應用與前端版本保留，成分門檻保持開啟；parser、imgproxy 與轉送常駐服務未切換。資料位置不變，新增原生版本包、私人環境與健康 timer；文件同步不再次部署。保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
 
 ## 主機分工
 
@@ -12,7 +12,7 @@
 | server4 | 番劇公開 metadata 快取轉送、Spotify 歌單 GET 轉送 | 番劇公開資料快取；Spotify 沒有資料庫或持久快取 |
 | server5 | QQ 帳號 runtime、群名提醒、公開歌單解析 API | QQ 登入資料與群名持有／人工暫停狀態；歌單解析僅有記憶體快取 |
 
-下方功能清單共 8 個常駐服務，HTTPS 入口另沿用既有 OpenResty。另有 3 個防火牆設定單元，以及 server2 的備份 timer／一次性備份工作。防火牆單元的 `active (exited)` 表示規則已設定，沒有常駐處理程序；備份 service 平時 `inactive`、timer `active (waiting)` 是正常狀態。
+下方功能清單共 8 個常駐服務，HTTPS 入口另沿用既有 OpenResty。另有 3 個防火牆設定單元，以及 server2 的備份／健康 timer 與一次性備份工作。server4 另有無常駐程序的私人建置環境，只供發布建置。防火牆單元的 `active (exited)` 表示規則已設定，沒有常駐處理程序；備份 service 平時 `inactive`、timer `active (waiting)` 是正常狀態。
 
 ## 呼叫關係
 
@@ -42,8 +42,8 @@ flowchart LR
 
 | 主機／服務 | 管理名稱 | 入口與依賴 | 記憶體限制 |
 | --- | --- | --- | --- |
-| server2 網站 | Docker `qgroup-unified-web-1` | `127.0.0.1:8791`；共用業務 SQLite、前端父目錄、imgproxy、番劇轉送、群名刷新接收端、server5 歌單解析 | 512 MiB |
-| server2 官方 bot | Docker `qgroup-unified-bot-1` | 無 HTTP 入口；共用 SQLite／outbox、QQ 官方 API | 512 MiB |
+| server2 網站 | systemd `qgroup-native@web.service` | `127.0.0.1:8791`；共用業務 SQLite、前端父目錄、imgproxy、番劇轉送、群名刷新接收端、server5 歌單解析 | 512 MiB |
+| server2 官方 bot | systemd `qgroup-native@bot.service` | 無 HTTP 入口；共用 SQLite／outbox、QQ 官方 API | 512 MiB |
 | server2 番劇圖片處理 | Docker `qgroup-anime-images-imgproxy-1` | `127.0.0.1:8794`；HMAC 簽名、本機原圖唯讀掛載 | 128 MiB |
 | server4 番劇資料出口 | systemd `qgroup-anime-metadata.service` | 私人 `192.168.192.136:8793`；固定公開來源、服務金鑰、本機 SQLite 快取 | 128 MiB |
 | server4 Spotify 轉送 | systemd `qgroup-spotify-relay.service` | 私人 `192.168.192.136:8797`；僅供 server5 讀取固定 Spotify playlist GET，獨立金鑰 | 128 MiB |
@@ -55,7 +55,9 @@ flowchart LR
 
 | 主機 | 非常駐配套單元 | 用途 |
 | --- | --- | --- |
+| server2 | `qgroup-native-health@web.timer`、`@bot.timer` | 每 30 秒核對來源及健康，探測失敗不額外重啟 bot |
 | server2 | `qgroup-backup.timer`、`qgroup-backup.service` | 每日成套備份；timer 為 UTC 19:20 加 0–5 分鐘延遲，即台北次日 03:20–03:25，實際時間以 list-timers 為準 |
+| server4 | 一次性 `qgroup-native-build`（`qgroupbuild`） | 固定 Node／npm 與下載 cache，按原生指南限額建置，完成後無 daemon |
 | server4 | `qgroup-anime-metadata-access.service` | 只放行網站主機到番劇私人端口 |
 | server4 | `qgroup-spotify-relay-access.service` | 只放行 server5 經 ZeroTier 到 Spotify 私人端口 |
 | server5 | `qgroup-group-name-webhook-access.service` | 限制群名刷新接收埠的來源 |
@@ -64,11 +66,12 @@ flowchart LR
 
 | 主機／服務 | 運行與版本入口 | 私人配置／憑證入口 | 持久資料 |
 | --- | --- | --- | --- |
-| server2 web／官方 bot | `/opt/qgroup/release-manifest.json`；Compose 在 `/opt/qgroup-releases/frontend-bootstrap-20261125-b65e93b/source/deploy/`；編排環境 `/opt/qgroup-releases/unified-20261125-54107b8/runtime.env` | web／bot 環境檔由 runtime.env 的 `QGROUP_WEB_ENV_FILE`／`QGROUP_BOT_ENV_FILE` 分別引用；web 另含私人 parser origin／token | 宿主 `/var/lib/qgroup-unified/data` 掛到容器 `/var/lib/qgroup`，含 `kanban.sqlite3`、圖片與 bot 狀態 |
+| server2 web／官方 bot | `/opt/qgroup/release-manifest.json`；`/opt/qgroup-native/<web或bot>/current` 指向固定版本包，工具 `/opt/qgroup-native/tools` | `/etc/qgroup-native/web.env`、`bot.env`（root 0600），保留原私人配置 | `/var/lib/qgroup-unified/data` 掛到私人 namespace `/var/lib/qgroup`，含 SQLite、圖片與 bot 狀態；健康紀錄 `/var/lib/qgroup-native-health` |
 | server2 前端 | `/opt/qgroup-frontend/current` 指向 `releases/<commit>-<manifest摘要前16位>`；唯讀掛載父目錄到 web | 無瀏覽器服務金鑰 | 不可變靜態 releases、manifest 與 activation receipt |
 | server2 刪除保全 | release manifest 的 authority／checkpoint 紀錄 | 獨立保全配置 | `/var/lib/qgroup-erasure`、`/var/lib/qgroup-checkpoint`；恢復業務資料不得回退最新刪除權威 |
 | server2 imgproxy | `/opt/qgroup-releases/anime-imgproxy-20261129-463969d/anime-imgproxy-compose.yaml` | 同目錄 `imgproxy.env` | 唯讀原圖 `/var/lib/qgroup-unified/data/anime-posters` |
 | server2 備份 | `/etc/systemd/system/qgroup-backup.service`；入口 `/opt/qgroup/deploy/backup.py`；來源以 manifest 的 `backupSourceCommit` 為準 | root 權限及私人保全設定 | `/var/backups/qgroup-unified`；`.complete.json` 才是完整備份成功憑據 |
+| server4 原生建置 | `/opt/qgroup-build-runtimes/node-v22.22.3-npm10.9.8`；來源 `/var/lib/qgroup-native-builder/repo` | 無正式資料或憑證；`qgroupbuild`（995:991）只執行一次性建置 | 私人 npm cache／輸出在 `/var/lib/qgroup-native-builder`，runtime root 所有且不可寫 |
 | server4 番劇轉送 | `/opt/qgroup-anime-metadata/current` 指向 `releases/<SHA>/source` | `/etc/qgroup-anime-metadata.env` | `/var/lib/qgroup-anime-metadata/public-cache.sqlite3`，公開資料可重建快取 |
 | server4 Spotify 轉送 | `/opt/qgroup-spotify-relay/release-manifest.json`；`current` 指向 `releases/<SHA>/source` | `/etc/qgroup-spotify-relay/runtime.env`、`relay-token`；systemd LoadCredential 讀取金鑰 | 沒有資料庫；保全 releases、unit 與配置 |
 | server5 QQ runtime | `/data/data1/qq-account-bot/compose.yaml` | 同目錄 `napuketto.toml`，只掛給此容器 | `/data/data1/qq-account-bot/data` 掛到 `/app/.napuketto`；含私人 QQ 登入資料 |
@@ -81,10 +84,10 @@ flowchart LR
 
 這是上述核對時間的快照；main 更新不等於服務更新。完整映像／來源、相容組合及回退證據由各主機 manifest 與[發布紀錄](releases/)保存。
 
-| 服務 | 實際來源／版本 | 不可變映像 ID 或指標 |
+| 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `ed87af4bc1c243a9ac79960a42f5b5e350155942`，manifest schema 19；成分門檻已開啟 | `sha256:97a1b1f34022fb4df5778e03d480af7deb3177694a883a57ca7ed70a47f11e64` |
-| server2 官方 bot | `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，未更新或重啟 | `sha256:0dc8572b05f779aa44bcada26c626bc66bd3c72fe6dda5fae7d7014137bea80b` |
+| server2 web API | `ed87af4bc1c243a9ac79960a42f5b5e350155942`，manifest schema 19；成分門檻已開啟 | `releases/web-ed87af4bc1c243a9ac79960a42f5b5e350155942-b390664068e96b1f` |
+| server2 官方 bot | `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，原程式版本；已交接為 systemd | `releases/bot-05c57a6505f30e4727ac37efe47aaa4c2ae2c077-8de6561510ad8283` |
 | server2 前端 | source `ed87af4bc1c243a9ac79960a42f5b5e350155942`／相容 API `ed87af4bc1c243a9ac79960a42f5b5e350155942` | `releases/ed87af4bc1c243a9ac79960a42f5b5e350155942-922c0cf2a5bfff25` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
@@ -93,17 +96,19 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次 web、官方 bot 均 running／healthy，bot 容器與啟動時間未變，連線／ACK 正常。imgproxy、QQ runtime、parser 與轉送／群名提醒的運行狀態沿用前次核對，番劇轉送版本沿用更早快照。這是運行狀態核對，平台功能驗收另看各發布紀錄。server5 同機 Hindsight 先前已有自行重啟異常，屬另一工作負載，不因本文件變更處理。
+本次 web、官方 bot 均 systemd active／healthy，PID 分別 356935／357215，restart 0，連線／poll／ACK 正常。兩個舊 Docker 容器 stopped／restart no，固定映像保留；原生工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`，不代表應用版本。imgproxy、QQ runtime、parser 與轉送／群名提醒的運行狀態沿用前次核對，番劇轉送版本沿用更早快照。這是運行狀態核對，平台功能驗收另看各發布紀錄。server5 同機 Hindsight 先前已有自行重啟異常，屬另一工作負載，不因本文件變更處理。
 
 ## 先查什麼
 
-原生 systemd 的發布工具與維護命令見[原生發布](native-runtime.md)；切換完成後在上方版本快照記錄實際程序與版本包，保留 Docker 回退來源。
+目前 web／bot 的固定版本包、發布工具、單邊更新與首次 Docker 回退見[原生發布](native-runtime.md)及[正式切換紀錄](releases/2026-12-06-native-systemd.md)。
 
 下列都是唯讀檢查，不會重新發送消息、改群名或切換版本。
 
 ```sh
 ssh server2 'docker ps -a --filter name=qgroup --format "{{.Names}} {{.Status}}"'
-ssh server2 'docker inspect --format "{{.Image}}" qgroup-unified-web-1 qgroup-unified-bot-1'
+ssh server2 'systemctl show qgroup-native@web.service qgroup-native@bot.service --property=ActiveState,MainPID,NRestarts'
+ssh server2 'readlink -f /opt/qgroup-native/web/current /opt/qgroup-native/bot/current'
+ssh server2 'systemctl list-timers "qgroup-native-health@*" --no-pager'
 ssh server2 'curl -fsS http://127.0.0.1:8791/api/v2/version'
 ssh server2 'curl -fsS http://127.0.0.1:8791/frontend-version.json'
 ssh server2 'systemctl list-timers qgroup-backup.timer --no-pager'
@@ -134,7 +139,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 
 | 對象 | 操作依據 | 必須保全／核對 |
 | --- | --- | --- |
-| server2 API／官方 bot | [發布政策](deployment-policy.md)、[server2 保全流程](../README.md#server2-部署与保全) | 先確定 web／bot／both，固定來源與 image ID，驗證 schema／outbox、前端綁定及實際未更新服務的組合；不並行啟動兩個投遞者 |
+| server2 API／官方 bot | [發布政策](deployment-policy.md)、[server2 保全流程](../README.md#server2-部署与保全) | 先確定 web／bot／both，固定來源與版本包 manifest／Node 摘要，驗證 schema／outbox、前端綁定及實際未更新服務的組合；不並行啟動兩個投遞者 |
 | server2 前端 | [前端獨立發布](frontend-release.md) | immutable 靜態包、manifest、activation receipt 與相容 API；純前端切換不重啟 API／bot |
 | server2 imgproxy | [海報指南](anime-music-posters.md)、[基礎發布紀錄](releases/2026-11-29-server2-anime-imgproxy.md) | 原圖目錄、私人簽名配置、固定上游映像；僅操作其獨立 Compose |
 | server4 番劇轉送 | [番劇模組資料出口](anime-module.md#私人網路資料出口)、[快取轉送紀錄](releases/2026-11-29-anime-cached-proxy.md) | 原 unit／current、金鑰、access；公開快取不等同本站業務資料 |
@@ -142,7 +147,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | server5 群名提醒 | [群名提醒指南](bot-group-name-reminder.md)、[即時刷新紀錄](releases/2026-12-01-group-name-webhook.md) | 持有／人工暫停與去重狀態、私人群配置；停用不自動恢復或覆蓋群名，不重播舊改名 |
 | server5 QQ runtime | 原 `/data/data1/qq-account-bot` 私人 Compose／部署紀錄 | QQ 登入資料、固定映像、本機端口；帳號連線切換須另行安排，不跟著 parser 或提醒程式更新 |
 
-server2 的舊 `qgroup-web`、`qgroup-music`、`qgroup-bot` 與 `qgroup.service` 已停用；其 exited／舊 unhealthy 紀錄不是目前正式站故障。舊 `/var/lib/qgroup`、`/var/lib/qgroup-music` 資料仍保留，不可拿舊 Compose 或舊 systemd 指令啟動目前正式站。`127.0.0.1:5098/me/songs` 是本機隔離預覽，不是第四個正式服務入口。
+server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1` 已停止並保留供首次原生回退；更早的 `qgroup-web`、`qgroup-music`、`qgroup-bot` 與 Python `qgroup.service` 已停用；其 exited／舊 unhealthy 紀錄不是目前正式站故障。舊 `/var/lib/qgroup`、`/var/lib/qgroup-music` 資料仍保留，不可拿舊 Compose 或舊 systemd 指令啟動目前正式站。`127.0.0.1:5098/me/songs` 是本機隔離預覽，不是第四個正式服務入口。
 
 ## 文件維護
 

@@ -132,9 +132,9 @@ npm run test:ui
 
 ## server2 部署与保全
 
-[systemd 原生发布](docs/native-runtime.md)工具已加入：API／bot 使用固定 Node 与不可变版本包，保留独立来源、健康、备份与回退。正式管理方式及实际版本以[服务总览](docs/service-map.md)和发布纪录为准；下方 Docker 与更早 Python 配置保留供版本交接和回退。
+web／官方 bot 已于 2026-12-06 改由 systemd 管理，保留原应用版本、数据与前端，见[切换纪录](docs/releases/2026-12-06-native-systemd.md)及[原生发布指南](docs/native-runtime.md)。API／bot 使用固定 Node 与不可变版本包，后续发布无需 Docker 建置；下方 Docker 与更早 Python 配置保留供历史交接与回退。
 
-发布范围、单边更新条件、混合版本验证及回退规则见 [Web／bot 发布与相容性规则](docs/deployment-policy.md)。项目级 `AGENTS.md` 也引用同一份规则；以经过验证的前端／API／bot 版本组合为准，不强制同版。正式统一版已分别指定 web／bot 不可变映像；保留的旧 Compose 仍共用 `QGROUP_TAG`，完整自动发布流程尚未实现。
+发布范围、单边更新条件、混合版本验证及回退规则见 [Web／bot 发布与相容性规则](docs/deployment-policy.md)。项目级 `AGENTS.md` 也引用同一份规则；以经过验证的前端／API／bot 版本组合为准，不强制同版。正式 web／bot 分别固定原生版本包；Docker 回退配置保留独立映像，更早的旧 Compose 仍共用 `QGROUP_TAG`。完整 CI 自动发布尚未实现。
 
 ### 2026-11-25 起的正式服务
 
@@ -142,19 +142,21 @@ npm run test:ui
 
 已启用[前端独立发布](docs/frontend-release.md)：纯 UI 更新只构建与切换静态文件包，API 和 bot 不重启，不需要重建 Docker 映像。目前前端及 API 均为 `ed87af4bc1c243a9ac79960a42f5b5e350155942`，原始 26 项前端稽核已完成并[正式发布](docs/releases/2026-12-05-frontend-audit.md)，门槛页已补充[减少无关人员打扰的原因说明](docs/releases/2026-12-03-music-access-reason.md)。成分门槛已开启：须登入并保存至少一个词条后查看活动、报名及同好资料，后台可关闭，见[成分门槛发布记录](docs/releases/2026-12-03-music-access.md)。个人与活动歌单解析已加入有限重试、Apple Music 网页备用与故障排查码，见[稳定性发布记录](docs/releases/2026-12-03-playlist-resilience.md)及[排查指南](docs/playlist-parser-troubleshooting.md)；正式 TypeScript bot 保持 `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，schema 19，见[个人歌单与活动规则发布纪录](docs/releases/2026-12-02-personal-songs-activity-rules.md)；跨主机服务与版本快照见[服务总览](docs/service-map.md)。前轮功能见[QQ 群名同步資格與地點尾綴](docs/releases/2026-12-01-group-name-location-suffix.md)、[活動異動即時刷新 QQ 群名](docs/releases/2026-12-01-group-name-webhook.md)、[bot 记忆体优化](docs/releases/2026-11-30-bot-memory.md)、[番剧音乐分类勾选](docs/releases/2026-11-30-anime-music-selection.md)与[移除商店徽章](docs/releases/2026-11-30-playlist-no-store-badge.md)。歌单直选与封面见[发布记录](docs/releases/2026-11-30-playlist-direct-pick.md)。本机原图、同机 imgproxy 与广泛关联音乐见[发布记录](docs/releases/2026-11-29-anime-media.md)，番剧首版及全站即时提示见[前轮记录](docs/releases/2026-11-29-anime-module.md)。表单及活动操作的前轮更新见[发布记录](docs/releases/2026-11-29-forms-and-activity-actions.md)。开始时间未达成团人数会实际取消，达门槛则保存成团结果，详见[发布记录](docs/releases/2026-11-28-formation-at-start.md)。词条维护、同好界面、多语搜索及全站草稿判定见[最新发布记录](docs/releases/2026-11-27-music-maintenance-discovery-drafts.md)；参与统计界面与返回流程见[发布记录](docs/releases/2026-11-27-participation-record-navigation.md)；统计规则、未成团分类及 API／bot 版本组合见[功能发布记录](docs/releases/2026-11-27-participation-statistics.md)。活动直接发布与时间操作见[发布记录](docs/releases/2026-11-26-activity-create-legacy-flow.md)；活动详情与手机 dock 见[前端记录](docs/releases/2026-11-26-frontend-detail-controls-dock.md)，旧版本机草稿清除见[前端记录](docs/releases/2026-11-26-legacy-draft-cleanup.md)。前端 `/frontend-version.json` 与 API `/api/v2/version` 分别回报版本。消息 ID 修复与实际命令验收见[bot 发布记录](docs/releases/2026-11-25-bot-reply-tokens.md)，简繁显示见[发布记录](docs/releases/2026-11-25-chinese-display.md)，前端独立发布首次启用见[启用记录](docs/releases/2026-11-25-independent-frontend.md)。
 
-正式站已切换为统一版 TypeScript 网站与 bot，首次切换来源为 `54107b8a3c07444b1a3bd31188824bcfadaad4a8`；迁移、备份及恢复限制见[统一版切换记录](docs/releases/2026-11-25-unified-rebuild.md)。网站此前单边更新活动分类，活动按预定结束时间自动归入往期，详见[活动分类发布记录](docs/releases/2026-11-25-activity-history.md)。当前使用 `deploy/unified-compose.yaml` 分别指定不可变 web／bot 映像，叠加 `deploy/frontend-compose.yaml` 挂载独立静态目录；保留的旧版 Compose 共用 `QGROUP_TAG`，不能用它启动当前服务。
+正式站已切换为统一版 TypeScript 网站与 bot，首次切换来源为 `54107b8a3c07444b1a3bd31188824bcfadaad4a8`；迁移、备份及恢复限制见[统一版切换记录](docs/releases/2026-11-25-unified-rebuild.md)。网站此前单边更新活动分类，活动按预定结束时间自动归入往期，详见[活动分类发布记录](docs/releases/2026-11-25-activity-history.md)。2026-12-06 已[切换为原生 systemd](docs/releases/2026-12-06-native-systemd.md)，应用版本与前端保持上述组合。`deploy/unified-compose.yaml`／`deploy/frontend-compose.yaml` 与固定映像保留为首次切换的回退来源；更早共用 `QGROUP_TAG` 的 Compose 不能启动当前服务。
 
 - 正式入口仍为 `https://kanban.danndann.cn`，沿用 1Panel 的 `127.0.0.1:8791` 上游。
-- 当前容器：`qgroup-unified-web-1`、`qgroup-unified-bot-1`。编排配置位于 `/opt/qgroup-releases/unified-20261125-54107b8/runtime.env`，私人 web／bot 环境文件由其中 `QGROUP_WEB_ENV_FILE`／`QGROUP_BOT_ENV_FILE` 分别引用；不在终端打印完整 Compose 配置或环境值。
-- 独立前端：`/opt/qgroup-frontend`；必须挂载父目录，让 `current` 切换可见。当前 Compose 与 override 位于 `/opt/qgroup-releases/frontend-bootstrap-20261125-b65e93b/source/deploy/`。
+- 当前服务：`qgroup-native@web.service`、`qgroup-native@bot.service`，程序与固定 Node 位于 `/opt/qgroup-native/<web或bot>/current`。私人环境 `/etc/qgroup-native/web.env`、`bot.env` 为 root 0600，完整保留原配置；工具 `/opt/qgroup-native/tools`、版本记录 `/opt/qgroup/release-manifest.json`。不打印环境原文。
+- 独立前端：`/opt/qgroup-frontend`；systemd 私人 mount namespace 唯读挂载父目录，让 `current` 切换可见。纯前端仍只切静态包。原 Docker Compose／override 位于 `/opt/qgroup-releases/frontend-bootstrap-20261125-b65e93b/source/deploy/`，保留供回退。
 - 正式数据库：`/var/lib/qgroup-unified/data/kanban.sqlite3`；独立删除权威目录 `/var/lib/qgroup-erasure`、固定检查点 `/var/lib/qgroup-checkpoint`。恢复业务数据时不得一并覆盖或回退最新删除权威。
-- 原 `qgroup-web`、`qgroup-music`、`qgroup-bot` 已停止并关闭自动重启，旧 systemd 应用服务保持禁用。旧映像与 `/var/lib/qgroup`、`/var/lib/qgroup-music` 原数据保留；尚未重新启动旧版测试站。后续测试必须使用独立副本并隔离真实 QQ 投递。
+- `qgroup-unified-web-1`、`qgroup-unified-bot-1` 已正常停止并设为 restart no，固定映像保留供首次原生切换回退。更早的 `qgroup-web`、`qgroup-music`、`qgroup-bot` 及旧 Python systemd 应用服务保持停用。旧映像与 `/var/lib/qgroup`、`/var/lib/qgroup-music` 原数据保留；尚未重新启动旧版测试站。后续测试必须使用独立副本并隔离真实 QQ 投递。
 - `qgroup-backup.timer` 已改用统一版备份适配，输出到 `/var/backups/qgroup-unified`，包含 SQLite、图片、经独立验证的删除权威副本及检查点，以 `.complete.json` 作为整套成功凭据；原站备份不覆盖。新版网站另有每小时的成套备份。
 
 ```sh
-# 当前正式服务；不要改用下方旧 Compose 的 up/build 指令。
-docker compose --env-file /opt/qgroup-releases/unified-20261125-54107b8/runtime.env -f /opt/qgroup-releases/frontend-bootstrap-20261125-b65e93b/source/deploy/unified-compose.yaml -f /opt/qgroup-releases/frontend-bootstrap-20261125-b65e93b/source/deploy/frontend-compose.yaml ps
-docker compose --env-file /opt/qgroup-releases/unified-20261125-54107b8/runtime.env -f /opt/qgroup-releases/frontend-bootstrap-20261125-b65e93b/source/deploy/unified-compose.yaml -f /opt/qgroup-releases/frontend-bootstrap-20261125-b65e93b/source/deploy/frontend-compose.yaml logs --tail 50 web bot
+# 当前正式服务；旧 Docker 配置只用于已验证的回退。
+systemctl status qgroup-native@web.service qgroup-native@bot.service
+systemctl list-timers 'qgroup-native-health@*'
+journalctl -u qgroup-native@web.service --since '10 min ago' --no-pager
+journalctl -u qgroup-native@bot.service --since '10 min ago' --no-pager
 ```
 
 ### 切换前旧版记录
