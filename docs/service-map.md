@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-03 14:20:14（Asia/Taipei），以容器、健康／版本 API、門檻設定及 release manifest 核對；解析及直接依賴沿用同日 11:17–11:22 快照，其他版本來源沿用同日 08:49–08:50 已核對快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
+網站／官方 bot 最後核對：2026-12-05 21:25:58（Asia/Taipei），以容器、健康／版本 API、門檻設定及 release manifest 核對；解析及直接依賴沿用 2026-12-03 11:17–11:22 快照，其他版本來源沿用同日 08:49–08:50 快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
 
-本次文件變更範圍為 `none`，記錄已完成的[成分門檻原因說明](releases/2026-12-03-music-access-reason.md)；原[成分門檻](releases/2026-12-03-music-access.md)維持開啟。服務位置沒有調整；此次只切換前端，bot、parser 與轉送服務保持原版本。文件同步不再次部署或重啟服務。本文是維護索引；完整發布、資料保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
+本次文件變更範圍為 `none`，記錄已完成的[前端稽核發布](releases/2026-12-05-frontend-audit.md)。網站前端與 API 已切換，成分門檻保持開啟；官方 bot、parser、imgproxy 與轉送常駐服務保持原版本。服務位置沒有調整，文件同步不再次部署。完整保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
 
 ## 主機分工
 
@@ -83,9 +83,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變映像 ID 或指標 |
 | --- | --- | --- |
-| server2 web API | `b22b140e3398e7c0e639f34cc83ea46ee10027d8`，manifest schema 19；成分門檻已開啟 | `sha256:86b3e69d317bd87556546f2d2febb44bb8b4ae7ff7186f310a10c4a8d8c6ab32` |
+| server2 web API | `ed87af4bc1c243a9ac79960a42f5b5e350155942`，manifest schema 19；成分門檻已開啟 | `sha256:97a1b1f34022fb4df5778e03d480af7deb3177694a883a57ca7ed70a47f11e64` |
 | server2 官方 bot | `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，未更新或重啟 | `sha256:0dc8572b05f779aa44bcada26c626bc66bd3c72fe6dda5fae7d7014137bea80b` |
-| server2 前端 | source `22011c3e688defb3a22e6d49b089e1d2a615f8db`／相容 API `b22b140e3398e7c0e639f34cc83ea46ee10027d8` | `releases/22011c3e688defb3a22e6d49b089e1d2a615f8db-43533fb77ae455e9` |
+| server2 前端 | source `ed87af4bc1c243a9ac79960a42f5b5e350155942`／相容 API `ed87af4bc1c243a9ac79960a42f5b5e350155942` | `releases/ed87af4bc1c243a9ac79960a42f5b5e350155942-922c0cf2a5bfff25` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
