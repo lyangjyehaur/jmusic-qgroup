@@ -74,7 +74,7 @@ def inventory(folder):
     return result
 
 
-def verify(folder, expected_hash, service, execute=False):
+def verify(folder, expected_hash, service, execute=False, check_files=True):
     folder = Path(folder).resolve()
     manifest = folder / MANIFEST
     if not HASH.fullmatch(expected_hash) or manifest.is_symlink() or digest(manifest) != expected_hash:
@@ -86,14 +86,14 @@ def verify(folder, expected_hash, service, execute=False):
         raise ValueError("Explicit source and tree SHAs are required")
     if m.get("node", {}).get("version") != NODE_VERSION or m["node"].get("platform") != "linux" or m["node"].get("architecture") != "x64":
         raise ValueError("Unsupported pinned Node runtime")
-    if inventory(folder) != m.get("files"):
+    if check_files and inventory(folder) != m.get("files"):
         raise ValueError("Native release file inventory differs")
     if not {ENTRY[service], "release-source.json", "runtime/bin/node", "node_modules/better-sqlite3/package.json", "node_modules/sharp/package.json"}.issubset(m["files"]):
         raise ValueError("Native release is incomplete")
     source = json.loads((folder / "release-source.json").read_text())
     if source != {"version": 1, "source": "origin-main", "commit": m["commit"], "tree": m["tree"]}:
         raise ValueError("Runtime build source differs")
-    if digest(folder / "runtime/bin/node") != m["node"].get("sha256") or not os.access(folder / "runtime/bin/node", os.X_OK):
+    if (check_files and digest(folder / "runtime/bin/node") != m["node"].get("sha256")) or not os.access(folder / "runtime/bin/node", os.X_OK):
         raise ValueError("Pinned Node binary differs or is not executable")
     if execute:
         if platform.system() != "Linux" or platform.machine() not in ("x86_64", "amd64"):
@@ -163,7 +163,7 @@ def import_image(commit, service, image, output):
     if spec["Id"] != image or spec["Architecture"] != "amd64" or spec["Os"] != "linux" or spec["Config"]["Labels"].get("org.opencontainers.image.revision") != commit:
         raise ValueError("Retained image source or architecture differs")
     output = output_directory(output)
-    container = run(["docker", "create", "--network", "none", image])
+    container = run(["docker", "create", "--platform", "linux/amd64", "--network", "none", image])
     try:
         output.mkdir(mode=0o755)
         (output / "runtime/bin").mkdir(parents=True)
@@ -310,7 +310,9 @@ def main():
         start(args.artifact, args.manifest_sha256, args.service)
         return
     else:
-        m = verify(args.artifact, args.manifest_sha256, args.service, getattr(args, "execute", False))
+        # Install/start verify all files. Periodic liveness probes verify the
+        # pinned metadata without rereading hundreds of MB every 30 seconds.
+        m = verify(args.artifact, args.manifest_sha256, args.service, getattr(args, "execute", False), check_files=args.command == "verify")
         if args.command == "verify":
             result = dict(verified=True, sourceCommit=m["commit"], service=args.service)
         elif args.command == "wait-health":
