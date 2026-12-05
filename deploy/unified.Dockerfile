@@ -26,12 +26,12 @@ ARG QGROUP_GID=992
 ARG QGROUP_COMMIT
 LABEL org.opencontainers.image.title="qgroup-unified" org.opencontainers.image.revision="${QGROUP_COMMIT}"
 ENV NODE_ENV=production QGROUP_BUILD_INFO=/app/release-source.json
-RUN apt-get update && apt-get install -y --no-install-recommends util-linux && rm -rf /var/lib/apt/lists/*
+RUN if ! test -x /usr/bin/flock; then apt-get update && apt-get install -y --no-install-recommends util-linux && rm -rf /var/lib/apt/lists/*; fi
 RUN groupadd --gid "${QGROUP_GID}" qgroupsvc && useradd --uid "${QGROUP_UID}" --gid "${QGROUP_GID}" --no-create-home --shell /usr/sbin/nologin qgroupsvc && install -d -m 0700 -o qgroupsvc -g qgroupsvc /var/lib/qgroup /var/lib/qgroup-erasure /var/lib/qgroup-checkpoint
 WORKDIR /app
 COPY --from=build /build/node_modules/ ./node_modules/
 COPY --from=build /build/.rebuild-dist/ ./.rebuild-dist/
-COPY release-source.json ./release-source.json
+COPY --chmod=0444 release-source.json ./release-source.json
 RUN ["node", "-e", "const s=JSON.parse(require('fs').readFileSync('/app/release-source.json'));if(!/^[a-f0-9]{40}$/.test(process.env.QGROUP_COMMIT||'')||s.commit!==process.env.QGROUP_COMMIT)throw Error('Image label and archived source must agree')"]
 USER qgroupsvc
 EXPOSE 8791
