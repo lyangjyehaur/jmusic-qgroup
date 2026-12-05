@@ -1,6 +1,6 @@
 import { z } from 'zod';
 const id=z.string().regex(/^w_(?:[a-f0-9]{24}|[a-f0-9]{32})$/),revision=z.string().regex(/^[a-f0-9]{64}$/);
-export const Wallpaper=z.object({id,name:z.string(),url:z.string().regex(/^\/api\/v2\/appearance\/walls\/w_(?:[a-f0-9]{24}|[a-f0-9]{32})\/image$/),enabled:z.boolean(),size:z.number().int().nonnegative(),missing:z.boolean()});
+export const Wallpaper=z.object({id,name:z.string(),url:z.string().regex(/^\/api\/v2\/appearance\/walls\/w_(?:[a-f0-9]{24}|[a-f0-9]{32})\/image$/),digestURL:z.string().regex(/^\/api\/v2\/appearance\/walls\/w_(?:[a-f0-9]{24}|[a-f0-9]{32})\/image\/[a-f0-9]{64}$/).optional(),enabled:z.boolean(),size:z.number().int().nonnegative(),missing:z.boolean()}).refine(item=>!item.digestURL||item.digestURL.startsWith('/api/v2/appearance/walls/'+item.id+'/image/'));
 export const SiteTitle=z.string().trim().min(1).refine(value=>Array.from(value).length<=40&&!/[\x00-\x1f\x7f]/.test(value),'網站名稱須為 1–40 字，不可包含控制字元');
 export const Appearance=z.object({revision,siteTitle:SiteTitle.default('群聚'),rotateSeconds:z.number().int().min(8).max(600),items:z.array(Wallpaper)});
 const common={revision,confirm:z.literal(true)};

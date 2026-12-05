@@ -82,6 +82,7 @@ export const HttpOperations = Object.freeze({
   "GET /api/v2/anime/search": Object.freeze({ method: "GET", path: "/api/v2/anime/search", query: contracts.AnimeSearchQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/appearance": Object.freeze({ method: "GET", path: "/api/v2/appearance", query: contracts.EmptyHttpQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/appearance/walls/:id/image": Object.freeze({ method: "GET", path: "/api/v2/appearance/walls/:id/image", query: null, params: Object.freeze([pathContracts.WallpaperPath] as const) } as const),
+  "GET /api/v2/appearance/walls/:id/image/:digest": Object.freeze({ method: "GET", path: "/api/v2/appearance/walls/:id/image/:digest", query: null, params: Object.freeze([pathContracts.WallpaperDigestPath] as const) } as const),
   "GET /api/v2/auth/qq/status": Object.freeze({ method: "GET", path: "/api/v2/auth/qq/status", query: null, params: Object.freeze([] as const) } as const),
   "GET /api/v2/bot-delivery-results/:requestId": Object.freeze({ method: "GET", path: "/api/v2/bot-delivery-results/:requestId", query: contracts.EmptyHttpQuery, params: Object.freeze([pathContracts.RequestIdPath] as const) } as const),
   "GET /api/v2/health": Object.freeze({ method: "GET", path: "/api/v2/health", query: null, params: Object.freeze([] as const) } as const),

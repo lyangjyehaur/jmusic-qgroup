@@ -1,4 +1,4 @@
-import { WallpaperPath } from '@qgroup/contracts/http-paths';
+import { WallpaperPath, WallpaperDigestPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
@@ -15,7 +15,7 @@ export function appearance(db:DB,publicOnly=false){
   const siteTitle=site?SiteTitle.parse(JSON.parse(site.payload_json).title):'群聚';
   const config=db.prepare('SELECT rotate_seconds,revision FROM wallpaper_config WHERE id=1').get() as {rotate_seconds:number;revision:number};
   const rows=db.prepare('SELECT i.*,a.size FROM wallpaper_items i LEFT JOIN wallpaper_assets a ON a.digest=i.digest ORDER BY position').all() as {id:string;name:string;source:string;enabled:number;position:number;digest:string|null;size:number|null}[];
-  return Appearance.parse({revision:hash(JSON.stringify([config,rows,siteTitle])),siteTitle,rotateSeconds:config.rotate_seconds,items:rows.filter(r=>!publicOnly||r.enabled&&r.digest).map(r=>({id:r.id,name:r.name,enabled:!!r.enabled,url:imageURL(r.id),size:r.size??0,missing:!r.digest}))});
+  return Appearance.parse({revision:hash(JSON.stringify([config,rows,siteTitle])),siteTitle,rotateSeconds:config.rotate_seconds,items:rows.filter(r=>!publicOnly||r.enabled&&r.digest).map(r=>({id:r.id,name:r.name,enabled:!!r.enabled,url:imageURL(r.id),digestURL:r.digest?imageURL(r.id)+'/'+r.digest:undefined,size:r.size??0,missing:!r.digest}))});
 }
 export async function wallpaperImage(data:string,mime:string){
   if(!data||data.length>2800000||data.length%4||!/^[A-Za-z0-9+/]*={0,2}$/.test(data))throw withApiError(new DomainError('WALLPAPER_IMAGE','圖片資料損壞，請重新選擇 PNG、JPG 或 WebP'));
@@ -77,9 +77,9 @@ export function registerAppearance(app:FastifyInstance,db:DB,admin:AdminSecurity
       db.prepare('INSERT INTO auth_requests VALUES(?,?,?,?,?)').run(access.receiptScope,key,signature,JSON.stringify(result),now().toISOString());return result;
     }).immediate();
   });
-  const serve=(id:string)=>{
+  const serve=(id:string,digest?:string)=>{
     const asset=db.prepare('SELECT a.mime,a.data,a.digest FROM wallpaper_items i JOIN wallpaper_assets a ON a.digest=i.digest WHERE i.id=?').get(id) as {mime:string;data:Buffer;digest:string}|undefined;
-    if(!asset)throw withApiError(new DomainError('WALLPAPER_NOT_FOUND','壁紙不存在或已刪除',404));
+    if(!asset||digest&&asset.digest!==digest)throw withApiError(new DomainError('WALLPAPER_NOT_FOUND','壁紙不存在或已刪除',404));
     if(wallpaperDigest(asset.data)!==asset.digest)throw withApiError(new DomainError('WALLPAPER_UNAVAILABLE','壁紙暫時無法讀取',503));
     // Imported bytes are retained exactly; reject an incorrect raster signature on the public route.
     const raw=asset.data,valid=asset.mime==='image/png'?raw.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')):asset.mime==='image/jpeg'?raw[0]===255&&raw[1]===216&&raw[2]===255:raw.toString('ascii',0,4)==='RIFF'&&raw.toString('ascii',8,12)==='WEBP';
@@ -88,6 +88,10 @@ export function registerAppearance(app:FastifyInstance,db:DB,admin:AdminSecurity
   app.get('/api/v2/appearance/walls/:id/image',async(request,reply)=>{
     const {id}=WallpaperPath.parse(request.params),asset=serve(id);
     return reply.type(asset.mime).header('Cache-Control','no-store').header('X-Content-Type-Options','nosniff').send(asset.data);
+  });
+  app.get('/api/v2/appearance/walls/:id/image/:digest',async(request,reply)=>{
+    const {id,digest}=WallpaperDigestPath.parse(request.params),asset=serve(id,digest);
+    return reply.type(asset.mime).header('Cache-Control','private, max-age=86400, immutable').header('ETag','"'+digest+'"').header('X-Content-Type-Options','nosniff').send(asset.data);
   });
   // Preserve existing public image links. Manifest discovery uses the unified API.
   for(const prefix of ['/walls/','/music/walls/'])app.get(prefix+':file',async(request,reply)=>{

@@ -9,7 +9,7 @@
 | 18 | E-03、E-04 | session 合併 music access；活動 capabilities；保留伺服器新鮮權限核對；詳情首屏 XHR ≤8 | 完成 |
 | 19 | E-01、E-07 | 共用依賴拆分與 route CSS；index ≤430KB raw／125KB gzip、首屏 ≤500KB gzip（第二階段450KB）、CSS ≤220KB raw／35KB gzip；無無效動態匯入 | 依賴／CSS 完成，E-01 指標續後段 |
 | 20 | E-09、T-03 | 約3KB critical shell、JS 前真實幾何骨架與一致 theme-color | 完成，另修復手機斷點相容性 |
-| 21 | E-10 | 私有 digest 壁紙 URL、immutable 86400 cache、idle 載入及混合 bot 版本相容 | 待處理 |
+| 21 | E-10 | 私有 digest 壁紙 URL、immutable 86400 cache、idle 載入及混合 bot 版本相容 | 完成 |
 | 22 | T-01、T-04、CI 預算 | 死程式清理、意圖觸發且去重的 prefetch、CI enforcement；全項逐條結案 | 待處理 |
 
 效能另以同一資料副本、受控手機4G／CPU測量：FCP ≤1.5s、TBT 改善 ≥25%、CSS 調整 FCP 改善 ≥15%、CLS <0.1。保留活動分房摘要、快速管理、完整 query／hash、身份隔離、草稿與原操作 UUID。API／共用契約變更須驗證新 web 與實際線上 bot。
@@ -25,3 +25,5 @@ Chrome 模擬不代表 iOS／QQ WebView 真機或讀屏驗收；正式網路與�
 第 19 階段結束：完成 20 項、部分完成 1 項、待處理 5 項，剩餘 6 項。首屏 HTML＋static-import 閉包 324,656 bytes gzip，CSS 34,350 bytes gzip；受控 FCP 改善 26.8%，E-07 結案。最終 FCP 2,368ms、TBT 30→32ms，E-01 保留部分完成，不能宣稱全部效能達標。214 個不同互動情境、202 個單元檢查及最終 48 組實際資料比對均有通過結果；詳見修復紀錄第十九步。
 
 第 20 階段結束：完成 22 項、部分完成 1 項、待處理 3 項，剩餘 4 項。E-09／T-03 結案；首屏骨架 3,263 bytes raw，CSS 含內嵌部分 34,995 bytes gzip，首屏閉包 326,862 bytes gzip。受控 FCP 2,356→1,488ms、CLS 0，TBT 30→237ms，E-01 繼續部分完成。64 個不同瀏覽器情境、206 個單元與 48 組實際資料比對有通過結果；線上 CSS range 斷點相容性缺口已修復於分支，未部署且尚無 QQ 真機結果。
+
+第 21 階段結束：完成 23 項、部分完成 1 項、待處理 2 項，剩餘 3 項。E-10 結案；壁紙等可見頁面資料就緒後 idle 載入，新增摘要網址支援一天私有快取，舊網址保持 no-store。實際副本的啟用壁紙為 0，沒有冒稱量測正式壁紙圖片；本機 PWA PNG 邊界案例確認新網址第二次 transfer 0／伺服器讀取 1 次，舊網址下載 2 次。兩組新舊前端／API 各 48 組比對、18 個外觀瀏覽器情境、成分門檻與現行 bot 775 次查詢通過；詳見第二十一步。下一階段 T-01／T-04 與 CI 預算，E-01 的初始化阻塞另續驗證。

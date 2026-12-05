@@ -17,6 +17,7 @@ export const RequestIdPath = z.object({ requestId: z.string().uuid() });
 export const RequestKeyPath = z.object({ key: z.string().uuid() });
 export const StrictRequestKeyPath = RequestKeyPath.strict();
 export const WallpaperPath = z.object({ id: z.string().regex(/^w_(?:[a-f0-9]{24}|[a-f0-9]{32})$/) });
+export const WallpaperDigestPath = WallpaperPath.extend({ digest: z.string().regex(/^[a-f0-9]{64}$/) });
 export const BotDeliveryPath = z.object({ deliveryId: BotDeliveryId });
 export const BotDeliveryEntityPath = ActivityPath.extend({ deliveryId: BotDeliveryId.optional() });
 export const PaymentLibraryPath = z.object({ codeId: PaymentCodeId });

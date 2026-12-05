@@ -12,6 +12,47 @@ async function select(page:Page,name:string,color='#32859e'){
   const buffer=await sharp({create:{width:20,height:10,channels:3,background:color}}).png().toBuffer();await page.getByLabel('壁紙圖片',{exact:true}).setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer});await expect(page.getByAltText('待上傳壁紙',{exact:true})).toBeVisible();
 }
 async function upload(page:Page,name:string){await select(page,name);await confirm(page);await expect(page.getByText('外觀設定已保存。',{exact:true})).toBeVisible();}
+for(const fallback of [false,true])test(`wallpaper waits for page data and visibility before ${fallback?'timer fallback':'browser idle'} loading`,async({page,context})=>{
+  await login(context);await page.addInitScript(()=>{if(!localStorage.getItem('qgroup:appearance:v1'))localStorage.setItem('qgroup:appearance:v1',JSON.stringify({theme:'light',wallpapers:false}));});
+  await page.goto('/admin/appearance');await upload(page,'延後載入');
+  await page.evaluate(()=>localStorage.setItem('qgroup:appearance:v1',JSON.stringify({theme:'light',wallpapers:true})));
+  if(fallback)await page.addInitScript(()=>Object.defineProperty(window,'requestIdleCallback',{configurable:true,value:undefined}));
+  let release!:()=>void;const pending=new Promise<void>(resolve=>{release=resolve;});
+  await page.route('**/api/v2/session',async route=>{await pending;await route.continue();});
+  const images:string[]=[];page.on('request',request=>{if(/\/appearance\/walls\/[^/]+\/image(?:\/|$)/.test(new URL(request.url()).pathname))images.push(new URL(request.url()).pathname);});
+  await page.goto('/activities',{waitUntil:'domcontentloaded'});
+  try{
+    await expect(page.getByRole('region',{name:'頁面載入中',exact:true})).toBeVisible();await page.waitForTimeout(300);expect(images).toEqual([]);
+    await page.evaluate(()=>Object.defineProperty(document,'hidden',{configurable:true,get:()=>true}));release();
+    await expect(page.locator('.activity-row').first()).toBeVisible();await page.waitForTimeout(300);expect(images).toEqual([]);
+    await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'));});
+    await expect(page.locator('.wallpaper-frame.current')).toHaveCount(1);expect(images).toHaveLength(1);expect(images[0]).toMatch(/\/image\/[a-f0-9]{64}$/);
+  }finally{release();}
+});
+test('missing digest URLs use the original no-store image route',async({page,context})=>{
+  await login(context);await page.goto('/admin/appearance');await upload(page,'舊 API');
+  await page.route('**/api/v2/appearance',async route=>{const response=await route.fetch(),manifest=await response.json();await route.fulfill({response,json:{...manifest,items:manifest.items.map(({digestURL,...item}:Record<string,unknown>)=>item)}});});
+  const images:string[]=[],headers:string[]=[];
+  page.on('request',request=>{if(/\/appearance\/walls\/[^/]+\/image(?:\/|$)/.test(new URL(request.url()).pathname))images.push(new URL(request.url()).pathname);});
+  page.on('response',response=>{if(/\/appearance\/walls\/[^/]+\/image$/.test(new URL(response.url()).pathname))headers.push(response.headers()['cache-control']??'');});
+  await page.goto('/me/appearance');await expect(page.locator('.wallpaper-frame.current')).toHaveCount(1);
+  expect(images.length).toBeGreaterThan(0);expect(images.every(path=>path.endsWith('/image'))).toBe(true);expect(headers.every(value=>value==='no-store')).toBe(true);
+});
+test('disabling wallpapers cancels pending idle work and ignores a late idle callback',async({page,context})=>{
+  await login(context);
+  await page.addInitScript(()=>{
+    if(!localStorage.getItem('qgroup:appearance:v1'))localStorage.setItem('qgroup:appearance:v1',JSON.stringify({theme:'light',wallpapers:false}));
+    const pending:IdleRequestCallback[]=[];(window as unknown as {wallpaperIdle:IdleRequestCallback[]}).wallpaperIdle=pending;
+    window.requestIdleCallback=callback=>{pending.push(callback);return pending.length;};window.cancelIdleCallback=()=>{};
+  });
+  await page.goto('/admin/appearance');await upload(page,'取消待載入');await page.goto('/me/appearance');
+  const images:string[]=[];page.on('request',request=>{if(/\/appearance\/walls\/[^/]+\/image(?:\/|$)/.test(new URL(request.url()).pathname))images.push(request.url());});
+  await page.getByLabel('顯示壁紙',{exact:true}).check();
+  await expect.poll(()=>page.evaluate(()=>(window as unknown as {wallpaperIdle:IdleRequestCallback[]}).wallpaperIdle.length)).toBeGreaterThan(0);
+  await page.getByLabel('顯示壁紙',{exact:true}).uncheck();
+  await page.evaluate(()=>{for(const callback of (window as unknown as {wallpaperIdle:IdleRequestCallback[]}).wallpaperIdle)callback({didTimeout:false,timeRemaining:()=>50});});
+  await page.waitForTimeout(300);expect(images).toEqual([]);await expect(page.locator('.wallpaper-layer')).toHaveCount(0);
+});
 test('theme follows system, explicit preferences span routes and tabs, and legacy wallpaper off survives reload',async({page,context})=>{
   await page.emulateMedia({colorScheme:'dark'});await page.addInitScript(()=>{if(!localStorage.getItem('qgroup:appearance:v1')){localStorage.setItem('jpm.theme','dark');localStorage.setItem('jpm.wall','off');}});
   await page.goto('/me/appearance');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await expect(page.getByLabel('顯示壁紙',{exact:true})).not.toBeChecked();await expect(page.locator('.wallpaper-layer')).toHaveCount(0);
@@ -79,7 +120,7 @@ test('normal rotation avoids immediate repeats, retains two decoded frames and p
 });
 test('a corrupt image falls back to a decodable image even with reduced motion, while administrators see the read failure',async({page,context})=>{
   await login(context);await page.goto('/admin/appearance');await upload(page,'壞圖');await upload(page,'好圖');const manifest=await(await context.request.get('/api/v2/appearance')).json(),bad=manifest.items[0],good=manifest.items[1];
-  await page.route('**'+bad.url,route=>route.fulfill({status:200,contentType:'image/png',body:'synthetic corrupt image'}));await page.addInitScript(()=>{Math.random=()=>0;});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/me/appearance');await expect(page.locator('.wallpaper-frame.current')).toHaveAttribute('data-wallpaper-id',good.id);
+  await page.route(new RegExp(bad.url+'(?:/[a-f0-9]{64})?$'),route=>route.fulfill({status:200,contentType:'image/png',body:'synthetic corrupt image'}));await page.addInitScript(()=>{Math.random=()=>0;});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/me/appearance');await expect(page.locator('.wallpaper-frame.current')).toHaveAttribute('data-wallpaper-id',good.id);
   await page.goto('/admin/appearance');await expect(page.getByText('原圖無法顯示，請重新上傳；原始檔仍保留。',{exact:true})).toBeVisible();
 });
 test.describe('dark activity and music theme',()=>{

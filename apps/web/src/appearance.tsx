@@ -3,6 +3,7 @@ import { useQuery,useQueryClient } from '@tanstack/react-query';
 
 import { createWebHttpClient } from './http';
 import { useAppearance } from './appearance-preferences';
+import { afterVisiblePageIdle } from './wallpaper-idle';
 export const appearanceQuery={queryKey:['appearance'],queryFn:({signal}:{signal:AbortSignal})=>createWebHttpClient().requestContract('GET /api/v2/appearance',{signal}),refetchOnWindowFocus:'always' as const};
 type Frame={id:string;objectURL:string;portrait:boolean};
 export function WallpaperLayer(){
@@ -13,11 +14,13 @@ export function WallpaperLayer(){
   useEffect(()=>{
     setFrames([]);if(!value.wallpapers||!manifest.data?.items.length)return;
     const items=manifest.data.items,seconds=manifest.data.rotateSeconds,reduce=matchMedia('(prefers-reduced-motion: reduce)'),controller=new AbortController(),urls=new Set<string>();
-    let timer:ReturnType<typeof setTimeout>|undefined,index=Math.floor(Math.random()*items.length),busy=false,failed=new Set<number>();
+    let timer:ReturnType<typeof setTimeout>|undefined,index=Math.floor(Math.random()*items.length),busy=false,failed=new Set<number>(),cancelIdle:()=>void=()=>{};
+    const queue=(next:number)=>{cancelIdle();cancelIdle=afterVisiblePageIdle(()=>void show(next),controller.signal);};
     async function show(next:number){
       if(busy||controller.signal.aborted)return;busy=true;let objectURL='';
       try{
-        const response=await createWebHttpClient().requestRaw('GET /api/v2/appearance/walls/:id/image',{params:{id:items[next]!.id},signal:controller.signal,cache:'no-store'});
+        const item=items[next]!,digest=item.digestURL?.split('/').at(-1);
+        const response=digest?await createWebHttpClient().requestRaw('GET /api/v2/appearance/walls/:id/image/:digest',{params:{id:item.id,digest},signal:controller.signal}):await createWebHttpClient().requestRaw('GET /api/v2/appearance/walls/:id/image',{params:{id:item.id},signal:controller.signal,cache:'no-store'});
         const blob=await response.blob();if(controller.signal.aborted)return;
         objectURL=URL.createObjectURL(blob);urls.add(objectURL);
         const image=new Image();image.src=objectURL;
@@ -30,11 +33,11 @@ export function WallpaperLayer(){
         if(controller.signal.aborted)return;
         setFrames(previous=>{const keep=previous.slice(-1);for(const frame of previous.slice(0,-1)){URL.revokeObjectURL(frame.objectURL);urls.delete(frame.objectURL);}return[...keep,{id:items[next]!.id,objectURL,portrait:image.naturalHeight>image.naturalWidth}];});index=next;failed.clear();
       }catch{failed.add(next);if(objectURL){URL.revokeObjectURL(objectURL);urls.delete(objectURL);}}
-      finally{busy=false;const fallback=items.findIndex((_,i)=>!failed.has(i));if(failed.size&&fallback>=0&&!controller.signal.aborted)void show(fallback);else schedule();}
+      finally{busy=false;const fallback=items.findIndex((_,i)=>!failed.has(i));if(failed.size&&fallback>=0&&!controller.signal.aborted)queue(fallback);else schedule();}
     }
-    function schedule(){if(timer)clearTimeout(timer);if(!controller.signal.aborted&&!reduce.matches&&!document.hidden&&items.length>1)timer=setTimeout(()=>{const next=(index+1+Math.floor(Math.random()*(items.length-1)))%items.length;void show(next);},seconds*1000);}
-    const changed=()=>{if(timer)clearTimeout(timer);if(!document.hidden&&!reduce.matches)schedule();};document.addEventListener('visibilitychange',changed);reduce.addEventListener('change',changed);void show(index);
-    return()=>{controller.abort();if(timer)clearTimeout(timer);document.removeEventListener('visibilitychange',changed);reduce.removeEventListener('change',changed);for(const url of urls)URL.revokeObjectURL(url);};
+    function schedule(){if(timer)clearTimeout(timer);if(!controller.signal.aborted&&!reduce.matches&&!document.hidden&&items.length>1)timer=setTimeout(()=>{const next=(index+1+Math.floor(Math.random()*(items.length-1)))%items.length;queue(next);},seconds*1000);}
+    const changed=()=>{if(timer)clearTimeout(timer);if(!document.hidden&&!reduce.matches)schedule();};document.addEventListener('visibilitychange',changed);reduce.addEventListener('change',changed);queue(index);
+    return()=>{controller.abort();cancelIdle();if(timer)clearTimeout(timer);document.removeEventListener('visibilitychange',changed);reduce.removeEventListener('change',changed);for(const url of urls)URL.revokeObjectURL(url);};
   },[value.wallpapers,manifest.data?.revision,manifest.data?.rotateSeconds]);
   if(!value.wallpapers||!frames.length)return null;
   return <div className="wallpaper-layer" aria-hidden="true">{frames.map((frame,index)=><div key={frame.objectURL} data-wallpaper-id={frame.id} className={'wallpaper-frame'+(index===frames.length-1?' current':'')+(frame.portrait!==portrait?' fit':'')} style={{backgroundImage:'url("'+frame.objectURL+'")'}}/>)}</div>;

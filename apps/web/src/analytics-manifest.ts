@@ -207,6 +207,7 @@ export const analyticsManifest = {
     "/api/v2/anime/search",
     "/api/v2/appearance",
     "/api/v2/appearance/walls/:id/image",
+    "/api/v2/appearance/walls/:id/image/:id",
     "/api/v2/auth/logout",
     "/api/v2/auth/qq/cancel",
     "/api/v2/auth/qq/finish",

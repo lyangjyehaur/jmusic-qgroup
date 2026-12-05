@@ -38,7 +38,7 @@
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
     "apps/api/src/app.ts": "40ddb4347a846e10ad54dbe68bc2e13172f7b8c978906f08aca20745acb5f41f",
-    "apps/api/src/appearance.ts": "71bac84125105e9c281b631212cb267cbac8c4950ae2804dd5f70d68ebddfa8c",
+    "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
@@ -106,7 +106,7 @@
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
-    "packages/contracts/src/http-paths.ts": "6d6d3c397889eb6a8a7f347b0055a6195432819686d97e7c6922b389f46cb9f1",
+    "packages/contracts/src/http-paths.ts": "9f65c1f9b4868e14bbf1009fb48a8d8798bcf37ee65c23aed5bf7f98ed421aa5",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/index.ts": "952599bd2297d3008dbec3f5772f0357a5258d6ebe21c38d07d8c95d91cd739d",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
@@ -1565,6 +1565,25 @@
       "file": "apps/api/src/appearance.ts",
       "mode": "public",
       "conditions": [],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "packages/contracts/package.json",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/legacy-values.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/appearance/walls/:id/image/:digest",
+      "file": "apps/api/src/appearance.ts",
+      "mode": "public",
+      "conditions": [
+        "The digest must match the existing item and verified raster bytes."
+      ],
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",

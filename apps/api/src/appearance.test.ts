@@ -20,6 +20,31 @@ async function setup(){
   return{db,app,read,send,command,upload,admin};
 }
 describe('transactional wallpaper and appearance administration',()=>{
+  it('serves immutable digest images while retaining old links and rejecting stale or mismatched content',async()=>{
+    const s=await setup();
+    for(const format of ['png','jpeg','webp'] as const){
+      const image=await s.upload(format,format),item=(await s.read(true)).items.find(row=>row.id===image.result.id)!;
+      const digest=wallpaperDigest(image.raw);
+      expect(item.url).toBe('/api/v2/appearance/walls/'+item.id+'/image');
+      expect(item.digestURL).toBe(item.url+'/'+digest);
+      const response=await s.app.inject({url:item.digestURL!});
+      expect(response.statusCode).toBe(200);expect(response.rawPayload).toEqual(image.raw);
+      expect(response.headers['cache-control']).toBe('private, max-age=86400, immutable');
+      expect(response.headers.etag).toBe('"'+digest+'"');expect(response.headers['x-content-type-options']).toBe('nosniff');
+      expect((await s.app.inject({url:item.url})).headers['cache-control']).toBe('no-store');
+      expect((await s.app.inject({url:item.url+'/'+'0'.repeat(64)})).statusCode).toBe(404);
+      expect((await s.app.inject({url:item.url+'/invalid'})).statusCode).toBe(400);
+      await s.send(await s.command({command:'delete',id:item.id}));
+      expect((await s.app.inject({url:item.digestURL!})).statusCode).toBe(404);
+    }
+    const image=await s.upload(),item=(await s.read(true)).items[0]!,digest=wallpaperDigest(image.raw);
+    s.db.prepare('UPDATE wallpaper_assets SET data=?,size=? WHERE digest=?').run(Buffer.from('corrupt'),7,digest);
+    const corrupt=await s.app.inject({url:item.digestURL!});
+    expect(corrupt.statusCode).toBe(503);expect(corrupt.headers['cache-control']).not.toContain('immutable');
+    expect(Appearance.safeParse({revision:'a'.repeat(64),rotateSeconds:24,items:[{...item,digestURL: '/api/v2/appearance/walls/w_'+'b'.repeat(32)+'/image/'+digest}]}).success).toBe(false);
+    const {digestURL,...legacy}=item;
+    expect(Appearance.parse({revision:'a'.repeat(64),rotateSeconds:24,items:[legacy]}).items[0]!.digestURL).toBeUndefined();
+  });
   it('changes the public site title with a durable administrator receipt while retaining business, bot and wallpaper rows',async()=>{
     const s=await setup(),tables=['users','events','attendees','bot_outbox','bot_settings','wallpaper_items','wallpaper_assets'],before=tables.map(t=>s.db.prepare('SELECT * FROM '+t).all());
     expect((await s.read(true)).siteTitle).toBe('群聚');

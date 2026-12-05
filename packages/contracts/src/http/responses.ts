@@ -114,6 +114,7 @@ export const HttpResponses = Object.freeze({
   "GET /api/v2/admin/users/:id/role-history": json("AdminRoleHistory", contracts.AdminRoleHistory),
   "GET /api/v2/appearance": json("Appearance", contracts.Appearance),
   "GET /api/v2/appearance/walls/:id/image": image(['image/png', 'image/jpeg', 'image/webp']),
+  "GET /api/v2/appearance/walls/:id/image/:digest": image(['image/png', 'image/jpeg', 'image/webp']),
   "GET /api/v2/auth/qq/status": json("QQStatus", contracts.QQStatus),
   "GET /api/v2/bot-delivery-results/:requestId": json("BotDeliveryReceipt", contracts.BotDeliveryReceipt),
   "GET /api/v2/health": json("HttpHealth", HttpHealth),
