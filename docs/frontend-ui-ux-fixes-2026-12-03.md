@@ -658,3 +658,13 @@ HTTP client 抽出同一套 transport，245 個操作依路徑產生按需 bindi
 證據位於忽略版控的 `artifacts/private/frontend-initial-work-20261205`，目錄 0700、檔案 0600；已停止本階段預覽。未合併、推送、部署或重啟正式服務。最後保存的線上版本為前端 `22011c3e688defb3a22e6d49b089e1d2a615f8db`、API `b22b140e3398e7c0e639f34cc83ea46ee10027d8`、bot `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，不能將本機分支版本當成線上版本。
 
 按原始 26 個編號：**完成 26 項、部分完成 0 項、待處理 0 項**。E-01 結案；使用者已確認異常發生於 iPhone QQ 內建瀏覽器，但分支斷點相容修正尚未部署，仍無該手機或讀屏真機驗收。正式網路／真機補驗及按 main 完整 SHA 的正式發布須另執行。
+
+## 發布前程式審查
+
+2026-12-05 審查累積 23 階段的程式差異、生成來源及既有驗收證據。發布範圍維持 `web`（frontend＋api）；資料庫、outbox、bot 運行程式與設定語意沒有新增修改，保留實際運行 bot 的混合版本驗證。
+
+審查發現正式映像缺少新契約 bindings／分頁樣式工具，以及既有 bot dispatch 建置器的 context 白名單。已補齊 Docker COPY 與白名單，新增依實際 import AST 追蹤 14 個建置工具／本機相依的回歸，不放寬私人檔案排除規則。語言回歸的自訂 CommonJS 載入器同步接受新 transport、bindings 與模組失敗標記；原例外、issue、簡繁提示及 analytics 斷言保留。
+
+完整本機回歸涵蓋 269 個檔案、4,451 項測試。第一次有 3 項超過預設 5 秒時限及 1 項舊載入器依賴失敗；補齊載入器後依 CI 的單 worker／30 秒時限重驗 4 個檔案、124 項，全部通過，所有 4,451 項均有通過結果。沒有將第一次失敗記成全套單次通過。私人證據保留於 `artifacts/private/frontend-initial-work-20261205/release-review-units.log` 與 `artifacts/private/frontend-audit-release-20261205/unit-rerun.log`。
+
+此段是發布前審查結果；正式整合、核准來源建置、映像演練、發布及 QQ 真機結果另記，不代表已部署。

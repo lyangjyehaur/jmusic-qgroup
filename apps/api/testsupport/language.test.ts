@@ -14,6 +14,8 @@ import { transformUILanguage } from '../../web/ui-language';
 import { z } from 'zod';
 import * as contracts from '@qgroup/contracts';
 import * as httpContracts from '@qgroup/contracts/http';
+import * as httpTransport from '@qgroup/contracts/http-transport';
+import * as browserBindings from '../../web/src/http-bindings/index.generated';
 const require = createRequire(import.meta.url);
 afterEach(() => vi.unstubAllGlobals());
 function render(source: string, language: string, original = false) {
@@ -126,8 +128,10 @@ it('compiled API network, JSON and successful-response validation failures retai
     if(name==='./analytics')return {analyticsRequest:(...args:unknown[])=>events.push(args)};
     if(name==='@qgroup/contracts')return contracts;
     if(name==='@qgroup/contracts/http')return httpContracts;
+    if(name==='@qgroup/contracts/http-transport')return httpTransport;
+    if(name==='./http-bindings/index.generated')return browserBindings;
     if(name==='zod')return {z};
-    if(!['./api','./api-errors','./http','./http-path'].includes(name))throw Error('Unexpected compiled API dependency: '+name);
+    if(!['./api','./api-errors','./http','./http-path','./module-load-error'].includes(name))throw Error('Unexpected compiled API dependency: '+name);
     const prior=modules.get(name);if(prior)return prior;
     const value:Record<string,unknown>=name==='./api'?output:{};modules.set(name,value);
     const source=readFileSync(new URL('../../web/src/'+name.slice(2)+'.ts',import.meta.url),'utf8');
