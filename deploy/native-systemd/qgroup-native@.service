@@ -1,0 +1,42 @@
+[Unit]
+Description=qgroup native %i
+After=network-online.target
+Wants=network-online.target qgroup-native-health@%i.timer
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=qgroupsvc
+Group=qgroupsvc
+UMask=0077
+EnvironmentFile=/etc/qgroup-native/%i.env
+WorkingDirectory=/opt/qgroup-native/%i/current
+ExecStart=/usr/bin/python3 /opt/qgroup-native/tools/deploy/native_release.py start --service %i --artifact /opt/qgroup-native/%i/current
+ExecStartPost=/usr/bin/python3 /opt/qgroup-native/tools/deploy/native_release.py wait-health --service %i --artifact /opt/qgroup-native/%i/current --timeout 120
+Restart=always
+RestartSec=3
+TimeoutStartSec=150
+TimeoutStopSec=15
+KillMode=mixed
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+BindPaths=/var/lib/qgroup-unified/data:/var/lib/qgroup
+BindReadOnlyPaths=/opt/qgroup-frontend:/var/lib/qgroup-frontend
+ReadWritePaths=/var/lib/qgroup
+TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,size=64M
+MemoryMax=512M
+MemorySwapMax=0
+CPUQuota=100%
+TasksMax=128
+SyslogIdentifier=qgroup-native-%i
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=1000
+
+[Install]
+WantedBy=multi-user.target

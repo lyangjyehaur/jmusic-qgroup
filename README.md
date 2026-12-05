@@ -132,6 +132,8 @@ npm run test:ui
 
 ## server2 部署与保全
 
+[systemd 原生发布](docs/native-runtime.md)工具已加入：API／bot 使用固定 Node 与不可变版本包，保留独立来源、健康、备份与回退。正式管理方式及实际版本以[服务总览](docs/service-map.md)和发布纪录为准；下方 Docker 与更早 Python 配置保留供版本交接和回退。
+
 发布范围、单边更新条件、混合版本验证及回退规则见 [Web／bot 发布与相容性规则](docs/deployment-policy.md)。项目级 `AGENTS.md` 也引用同一份规则；以经过验证的前端／API／bot 版本组合为准，不强制同版。正式统一版已分别指定 web／bot 不可变映像；保留的旧 Compose 仍共用 `QGROUP_TAG`，完整自动发布流程尚未实现。
 
 ### 2026-11-25 起的正式服务

@@ -1,0 +1,10 @@
+[Unit]
+Description=qgroup native %i health timer
+PartOf=qgroup-native@%i.service
+After=qgroup-native@%i.service
+
+[Timer]
+OnActiveSec=30s
+OnUnitActiveSec=30s
+AccuracySec=1s
+Unit=qgroup-native-health@%i.service

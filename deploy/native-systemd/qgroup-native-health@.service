@@ -1,0 +1,28 @@
+[Unit]
+Description=qgroup native %i health
+After=qgroup-native@%i.service
+Requisite=qgroup-native@%i.service
+
+[Service]
+Type=oneshot
+User=qgroupsvc
+Group=qgroupsvc
+UMask=0077
+EnvironmentFile=/etc/qgroup-native/%i.env
+WorkingDirectory=/opt/qgroup-native/%i/current
+ExecStart=/usr/bin/python3 /opt/qgroup-native/tools/deploy/native_release.py health --service %i --artifact /opt/qgroup-native/%i/current --output /var/lib/qgroup-native-health/%i.json
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+BindReadOnlyPaths=/var/lib/qgroup-unified/data:/var/lib/qgroup
+ReadWritePaths=/var/lib/qgroup-native-health
+TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,size=16M
+MemoryMax=128M
+MemorySwapMax=0
+CPUQuota=25%
+TasksMax=32
+TimeoutStartSec=15
+SyslogIdentifier=qgroup-native-health-%i

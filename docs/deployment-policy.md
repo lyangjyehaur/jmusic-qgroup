@@ -4,7 +4,7 @@
 
 本文件是 web／bot 發布範圍、相容性驗證與版本組合紀錄的共同依據。目標是保證已驗證的版本組合；web 和 bot 可以使用不同 commit 或映像，純單邊修改不要求另一邊重新建置或重啟。
 
-保留的舊版 `compose.yaml` 讓兩個服務共用 `qgroup:${QGROUP_TAG:-local}`；目前正式統一版使用 `deploy/unified-compose.yaml` 分別固定 web／bot 映像。API 或 bot 運行程式改動須建置核准來源映像；純文件修改不建置、不部署。
+保留的舊版 `compose.yaml` 讓兩個服務共用 `qgroup:${QGROUP_TAG:-local}`；統一版 Docker 使用 `deploy/unified-compose.yaml` 分別固定 web／bot 映像。原生 systemd 流程改用固定 Node、production dependencies、來源與逐檔摘要的不可變版本包，見[原生發布](native-runtime.md)；實際正式管理方式以服務總覽及發布紀錄為準。API／bot 運行程式改動須建置核准來源產物；純文件修改不建置、不部署。
 
 獨立前端發布使用 `deploy/frontend-compose.yaml` 唯讀掛載前端父目錄；啟用後純 UI 更新只建置與切換靜態檔案包，不建置映像、不重啟 API 或 bot。由現有 API 提供同源靜態 HTTP，保留安全標頭與語言規則。首次啟用仍須更新 web 映像一次，操作與相容性限制見[前端獨立發布](frontend-release.md)。
 
@@ -17,6 +17,8 @@
 3. 使用檢查通過的 SHA 執行 `git archive`，在新的乾淨目錄解包、建置一次，再依既有保全與相容性流程發布。禁止使用任意 `HEAD`、工作目錄覆蓋檔案或在正式機直接 `git pull` 後建置；Git 分支名稱不是部署版本識別。
 4. 回退以已保存的歷史映像或不可變前端檔案包與經驗證的版本組合為準；重建歷史版本時仍需驗證來源在遠端 main 歷史內，並重新確認資料相容性。前端、API、bot 可以各自使用 main 的不同提交，不為同版而重啟另一服務。
 5. `main` 更新與正式部署分開。已整合分支停止開發，新工作從最新 main 起步；舊草稿獨立保留，確認哪些差異仍有需要後才整合。
+
+原生版本包沿用上述完整 SHA、乾淨 archive 與 main 來源規則，以 manifest／逐檔摘要、固定 Node 摘要及實際程序 exe／cwd 取代 image ID 核對。首次移出 Docker 可封裝來源已核准的現行映像原始執行檔；記錄應用來源與遷移工具來源，不能把工具提交冒用成 web／bot 版本。兩種管理方式間的停止交接也須保證只有一個實際 bot 投遞者。
 
 這是專案操作規則與可手動執行的來源檢查，目前沒有伺服器端分支保護或不可繞過的自動發布閘門。不得宣稱所有手動 Docker 操作已受到限制。
 
