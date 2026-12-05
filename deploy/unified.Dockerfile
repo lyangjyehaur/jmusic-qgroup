@@ -31,6 +31,7 @@ RUN groupadd --gid "${QGROUP_GID}" qgroupsvc && useradd --uid "${QGROUP_UID}" --
 WORKDIR /app
 COPY --from=build /build/node_modules/ ./node_modules/
 COPY --from=build /build/.rebuild-dist/ ./.rebuild-dist/
+RUN chmod -R a+rX ./.rebuild-dist/
 COPY --chmod=0444 release-source.json ./release-source.json
 RUN ["node", "-e", "const s=JSON.parse(require('fs').readFileSync('/app/release-source.json'));if(!/^[a-f0-9]{40}$/.test(process.env.QGROUP_COMMIT||'')||s.commit!==process.env.QGROUP_COMMIT)throw Error('Image label and archived source must agree')"]
 USER qgroupsvc
