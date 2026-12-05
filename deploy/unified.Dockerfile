@@ -15,8 +15,10 @@ COPY tools/rebuild/http-openapi.ts tools/rebuild/http-access.ts ./tools/rebuild/
 COPY tools/rebuild/schemas/openapi-3.1.json tools/rebuild/schemas/http-access-review.json ./tools/rebuild/schemas/
 COPY tools/rebuild/build-analytics-manifest.ts ./tools/rebuild/build-analytics-manifest.ts
 COPY tools/rebuild/build-error-displays.ts ./tools/rebuild/build-error-displays.ts
+# Keep verified package downloads across retries; native outputs stay in this build.
 # Use the headers shipped with this exact Node base for native module builds.
-RUN npm_config_nodedir=/usr/local npm ci --no-audit --no-fund && npm run build:rebuild && npm prune --omit=dev --no-audit --no-fund
+RUN --mount=type=cache,id=qgroup-npm-downloads,target=/root/.npm,sharing=locked npm_config_nodedir=/usr/local npm_config_fetch_timeout=30000 npm_config_fetch_retries=4 npm ci --no-audit --no-fund
+RUN --mount=type=cache,id=qgroup-npm-downloads,target=/root/.npm,sharing=locked npm run build:rebuild && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:22.22.3-bookworm-slim
 ARG QGROUP_UID=994
