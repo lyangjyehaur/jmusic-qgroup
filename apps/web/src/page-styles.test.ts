@@ -37,6 +37,11 @@ describe('page CSS boundaries', () => {
     expect(optional.music).toContain('.music-page :is');
     expect(optional['activity-list']).toContain('.activity-row:not');
     expect(partitionStyles('.music-page .disclosure{margin:0}').music).toContain('.music-page .disclosure');
+    const forms = partitionStyles('.kimi :is(.form-layout,.form-card){padding:0}.kimi :is(.form-card,.field){margin:0}.kimi:not(.form-card){color:red}.music-page :is(.form-card,.form-row){gap:0}');
+    expect(forms.workspace).toContain(':is(.form-layout,.form-card)');
+    expect(forms.common).toContain(':is(.form-card,.field)');
+    expect(forms.common).toContain(':not(.form-card)');
+    expect(forms.music).toContain('.music-page :is');
   });
   it('partitions vendor selectors without losing responsive or interaction states', () => {
     const source = '._shell_ab_1:hover,._page_ab_2:disabled{color:red}@media(max-width:10px){._page_ab_2:focus{outline:0}}body{margin:0}@keyframes fade{to{opacity:1}}';

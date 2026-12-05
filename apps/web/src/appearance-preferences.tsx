@@ -1,15 +1,10 @@
 import { uiText } from './language';
 import { createContext,useContext,useEffect,useState,type ReactNode } from 'react';
 import { ThemeProvider } from 'yahha-ui';
-import { z } from 'zod';
-const schema=z.object({theme:z.enum(['system','light','dark']),wallpapers:z.boolean(),preset:z.enum(['gunju','pink','blue','yellow']).default('pink'),density:z.enum(['comfortable','default','compact']).default('comfortable')}).strict();
-type Preferences=z.infer<typeof schema>;
-const key='qgroup:appearance:v1',defaults:Preferences={theme:'system',wallpapers:true,preset:'pink',density:'comfortable'};
+import { appearanceStorageKey,readAppearancePreferences,type AppearancePreferences as Preferences } from './appearance-storage';
+const key=appearanceStorageKey;
 export const presetLabels={gunju:uiText('苔綠'),pink:uiText('粉色'),blue:uiText('淺藍'),yellow:uiText('淺黃')};
-function read(){try{const raw=localStorage.getItem(key);if(raw)return{value:schema.parse(JSON.parse(raw)),error:''};
-  const legacyTheme=localStorage.getItem('jpm.theme'),legacyWall=localStorage.getItem('jpm.wall');
-  return{value:{...defaults,theme:legacyTheme==='dark'||legacyTheme==='light'?legacyTheme:'system',wallpapers:legacyWall!=='off'} as Preferences,error:''};
-}catch{return{value:defaults,error:uiText('無法讀取外觀偏好；原始內容保留，請先保全後再保存。')};}}
+function read(){const result=readAppearancePreferences(()=>localStorage);return{value:result.value,error:result.error?uiText('無法讀取外觀偏好；原始內容保留，請先保全後再保存。'):''};}
 const initial=read();
 const effective=(theme:Preferences['theme'])=>theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):theme;
 export function bootstrapAppearance(){document.documentElement.dataset.theme=effective(initial.value.theme);document.documentElement.dataset.preset=initial.value.preset;document.documentElement.dataset.density=initial.value.density;}

@@ -8,7 +8,7 @@
 | 17 | E-06、session 訂閱切片 | catalog 60 秒內最多一次；返回請求降低 ≥30%；背景保留頁暫停輪詢；訂閱角色分離 | 完成 |
 | 18 | E-03、E-04 | session 合併 music access；活動 capabilities；保留伺服器新鮮權限核對；詳情首屏 XHR ≤8 | 完成 |
 | 19 | E-01、E-07 | 共用依賴拆分與 route CSS；index ≤430KB raw／125KB gzip、首屏 ≤500KB gzip（第二階段450KB）、CSS ≤220KB raw／35KB gzip；無無效動態匯入 | 依賴／CSS 完成，E-01 指標續後段 |
-| 20 | E-09、T-03 | 約3KB critical shell、JS 前真實幾何骨架與一致 theme-color | 待處理 |
+| 20 | E-09、T-03 | 約3KB critical shell、JS 前真實幾何骨架與一致 theme-color | 完成，另修復手機斷點相容性 |
 | 21 | E-10 | 私有 digest 壁紙 URL、immutable 86400 cache、idle 載入及混合 bot 版本相容 | 待處理 |
 | 22 | T-01、T-04、CI 預算 | 死程式清理、意圖觸發且去重的 prefetch、CI enforcement；全項逐條結案 | 待處理 |
 
@@ -23,3 +23,5 @@ Chrome 模擬不代表 iOS／QQ WebView 真機或讀屏驗收；正式網路與�
 第 18 階段結束：完成 19 項、部分完成 1 項、待處理 6 項，剩餘 7 項。E-03／E-04 結案；同一資料副本冷啟動詳情 GET 13→8，兩種新舊前端／API 組合共 48 組比對通過。發布範圍為 web（frontend＋api），不能套用純前端發布。
 
 第 19 階段結束：完成 20 項、部分完成 1 項、待處理 5 項，剩餘 6 項。首屏 HTML＋static-import 閉包 324,656 bytes gzip，CSS 34,350 bytes gzip；受控 FCP 改善 26.8%，E-07 結案。最終 FCP 2,368ms、TBT 30→32ms，E-01 保留部分完成，不能宣稱全部效能達標。214 個不同互動情境、202 個單元檢查及最終 48 組實際資料比對均有通過結果；詳見修復紀錄第十九步。
+
+第 20 階段結束：完成 22 項、部分完成 1 項、待處理 3 項，剩餘 4 項。E-09／T-03 結案；首屏骨架 3,263 bytes raw，CSS 含內嵌部分 34,995 bytes gzip，首屏閉包 326,862 bytes gzip。受控 FCP 2,356→1,488ms、CLS 0，TBT 30→237ms，E-01 繼續部分完成。64 個不同瀏覽器情境、206 個單元與 48 組實際資料比對有通過結果；線上 CSS range 斷點相容性缺口已修復於分支，未部署且尚無 QQ 真機結果。

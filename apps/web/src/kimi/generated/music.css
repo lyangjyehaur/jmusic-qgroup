@@ -571,5 +571,3 @@ html[data-density='compact'] :where(.kimi, .kimi-shell) .term-row, html[data-den
 .kimi .common-terms > div { flex-wrap:wrap; }
 .kimi .profile-pick-meta { display:flex; flex-wrap:wrap; gap:var(--app-space-1) var(--app-space-2); margin-inline-start:auto; color:var(--muted); font-size:var(--app-font-compact); }
 .kimi .profile-all-picks li { display:flex; flex-wrap:wrap; align-items:center; gap:var(--app-space-1) var(--app-space-2); }
-.kimi.music-level-dialog { width:min(420px,calc(100vw - 32px)); border-radius:var(--yahha-radius-dialog,16px); }
-.kimi.music-level-dialog > [class*="dialogDescription"] { margin:0; padding:var(--app-space-3) var(--app-space-5) 0; font-size:var(--app-font-meta); }

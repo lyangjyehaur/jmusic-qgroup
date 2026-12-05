@@ -253,7 +253,6 @@
 :where(.kimi) .binding-row span, :where(.kimi).binding-row span { color: var(--muted); font-size: var(--app-font-meta); }
 :where(.kimi) .danger-zone + .inline-alert, :where(.kimi).danger-zone + .inline-alert { margin-bottom: var(--app-space-4); }
 :where(.kimi) .inbox-page > .inline-alert, :where(.kimi).inbox-page > .inline-alert { margin-bottom: var(--app-space-4); }
-:where(.kimi) .table-user, :where(.kimi).table-user { display: flex; align-items: center; gap: var(--app-space-2); min-width: 140px; }
 :where(.kimi) .bot-settings, :where(.kimi).bot-settings, :where(.kimi) .bot-preview, :where(.kimi).bot-preview, :where(.kimi) .command-reference, :where(.kimi).command-reference, :where(.kimi) .delivery-panel, :where(.kimi).delivery-panel { padding: var(--app-space-5); background: var(--paper); border: 1px solid var(--line); }
 
 @media (--app-tablet) {

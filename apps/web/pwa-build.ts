@@ -32,7 +32,7 @@ export function pwaBuild(): Plugin {
                 hash.update(readFileSync(new URL('public/icon.svg', import.meta.url)));
                 hash.update(readFileSync(new URL('pwa-build.ts', import.meta.url)));
                 const id = hash.digest('hex'), icon = readFileSync(new URL('public/icon.svg', import.meta.url));
-                const manifest = { id: '/music/index.html', name: '群聚', short_name: '群聚', start_url: '/activities', scope: '/', display: 'standalone', background_color: '#f7f5ef', theme_color: '#286f67', lang: 'zh-Hant', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }, ...[192, 512].map(size => ({ src: `/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png', purpose: 'any maskable' }))] };
+                const manifest = { id: '/music/index.html', name: '群聚', short_name: '群聚', start_url: '/activities', scope: '/', display: 'standalone', background_color: '#faf4f6', theme_color: '#faf4f6', lang: 'zh-Hant', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }, ...[192, 512].map(size => ({ src: `/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png', purpose: 'any maskable' }))] };
                 for (const size of [192, 512])
                     this.emitFile({ type: 'asset', fileName: `icon-${size}.png`, source: await sharp(icon).resize(size, size).png().toBuffer() });
                 this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(manifest) });

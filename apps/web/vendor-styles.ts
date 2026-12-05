@@ -4,6 +4,7 @@ import postcss from 'postcss';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
+import { frontendCSSTarget } from './css-compatibility';
 
 /** Remove only hashed selectors unreachable from every route. */
 export function retainVendorStyles(source: string, classes: ReadonlySet<string>) {
@@ -72,7 +73,7 @@ export function vendorStyles(): Plugin {
       if (!isBuild) return;
       const [initial, all] = await Promise.all([inventory(true), inventory(false)]);
       styles = splitVendorStyles(vendorSource(), initial, all);
-      const shell = (await transform(styles.initial, { loader: 'css', minify: true })).code;
+      const shell = (await transform(styles.initial, { loader: 'css', minify: true, target: frontendCSSTarget })).code;
       shellPath = '/assets/vendor-shell-' + createHash('sha256').update(shell).digest('hex').slice(0, 16) + '.css';
       this.emitFile({ type: 'asset', fileName: shellPath.slice(1), source: shell });
     },

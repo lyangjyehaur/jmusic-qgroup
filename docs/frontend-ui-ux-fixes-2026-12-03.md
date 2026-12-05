@@ -555,3 +555,26 @@ scoped 詳情在原活動存取檢查後合併發起者、協辦／結算人、�
 證據留在忽略版控的 `artifacts/private/frontend-dependency-css-20261205`，私人檔案 0600、目錄 0700。本步沒有合併、推送或正式部署。Chrome 模擬不代表 iOS／QQ WebView 真機或讀屏驗收。
 
 按原始 26 個編號：**完成 20 項、部分完成 1 項、待處理 5 項，剩餘 6 項**。E-07 結案；E-01 部分完成，待處理為 E-09、E-10、T-01、T-03、T-04。下一階段處理 HTML 骨架及首次主題。
+
+
+## 第二十步：E-09／T-03 首屏骨架與手機斷點相容性
+
+發布範圍：`web`（frontend）。在空 root 加入約 3KB 的靜態載入骨架，以同源雜湊外部 script 讀取既有外觀偏好，再由 React 接手。沒有 inline script、假表單或可點擊的假控制項；形狀區域保持 `aria-hidden`／`inert`，停用 JavaScript 時的操作提示位於首屏內。骨架的頁寬、側欄、頂欄、safe area、密度與 palette 從原樣式來源取得；預設 HTML／PWA 背景與 theme-color 統一為粉色，舊 PWA identity、scope、worker 及登入入口保持原樣。
+
+原偏好格式、legacy keys、storage event、損壞原稿保全與恢復保持完整。新增純 reader 與舊 strict schema 對照全部合法組合及異常邊界。外部 bootstrap 先設定 Zod 已支援的 jitless 模式，避免在禁止動態程式碼的 CSP 下嘗試 `new Function` 後再退回原 runtime parser；未放寬安全政策或契約驗證。
+
+使用者回報 iPhone QQ 內建瀏覽器顯示桌面側欄。唯讀取得實際線上 HTML 與 CSS，確認 viewport 已是 `width=device-width`，沒有未展開的具名 media。真正發現的是 Vite 預設 CSS 壓縮把手機斷點轉為 `(width<=768px)` 等 range 語法；WebKit 到 Safari／iOS 16.4 才加入這種語法。以實際線上 CSS 在 430 CSS px、DPR 3 下模擬忽略這些規則，重現 208px 側欄、main 起點 208px、底部導覽消失，與截圖 624 physical px 的側欄吻合；轉為 min/max 語法後 main 回到 0、側欄隱藏且底部導覽恢復。
+
+此為已證明的網站相容性缺口與吻合的成因，群友的 iOS 版本尚未取得，不能宣稱已確認那部手機的唯一原因或完成 QQ 真機驗收。CSS 建置指定 Safari 15.4／Chrome 100／Firefox 91 目標，Vite、獨立 vendor CSS 與 critical CSS 都使用相同設定；產物檢查拒絕 range 與未展開的具名斷點。JavaScript 的既有 target 未改，不把 CSS target 當成所有舊 iOS 的完整支援保證。WebKit 依據：https://webkit.org/blog/13966/webkit-features-in-safari-16-4/ 。
+
+最終 gzip level 9 預算包含 HTML 內嵌 CSS 與外部 classic bootstrap：index 318,473 raw／99,002 gzip bytes，首屏 CSS 206,249 raw／34,995 gzip bytes，HTML＋static-import 閉包 1,178,551 raw／326,862 gzip bytes；critical CSS 3,263 raw／1,090 gzip bytes。表單／dialog 的明確 workspace selector 移至原 lazy workspace CSS，混合一般欄位及否定條件仍保留共用；所有原規則及 cascade 保全。
+
+五次配對量測使用同一資料副本、390×844、4G 1.6Mbps／750Kbps、150ms latency、4 倍 CPU、冷快取、停用 SW／壁紙。中位數 FCP **2,356→1,488ms（改善 36.8%）**，CLS 均 0；TBT **30→237ms**。提前顯示骨架後，原本在 FCP 前的初始化工作現在計入 TBT，量測定義沒有更改；FCP 通過 1.5 秒門檻，但阻塞改善仍未達標，E-01 繼續部分完成，後續處理初始化工作。
+
+正式資料副本於 **2026-12-05 09:22:15（台北）** 唯讀擷取，30 個活動、169 筆報名、73 位原使用者，另有 1 個本機身份；清除正式憑證、待送工作並停用外部投遞。第十九步提交 `43e3b6ac0e5aec0c5007283c9add9aa7a4489cf8` 的已驗收資產與本步使用同一副本，12 頁 × 390px 深色緊湊／1440px 淺色舒適 × 新舊版共 48 組全文／連結／可見 main 樣式向量比對通過，18 張業務表不變，API 寫入、瀏覽器錯誤、429／5xx 均 0。完整 query／hash、包間安排與快速管理保留。
+
+完整建置、型別、生成一致性與 206 項前端／契約單元檢查通過；最後改動再通過 8 項相關單元。64 個不同瀏覽器情境有最後通過結果，包含 51 項外觀／窄版／門檻／tabs／PWA 回歸，以及 13 項 JS 前後骨架、三密度與停用 JS 檢查；最終 22 項骨架＋PWA 子集全過。JS 前後 sidebar／topbar／main／page／dock 的位置、寬度、必要高度、內距與 theme-color 一致，CSP 違規 0。最後只移動 noscript 提示，應用程式所有 JS／CSS 資產逐檔相同；重新驗證骨架與 PWA，只有 HTML 與 root worker 版本摘要變動。
+
+強制成分引導、至少一項保存、原稿恢復、完整返回與後臺開關關閉通過；現行 bot 匯出程式的 775 次公開查詢前後一致，7 張相關表摘要不變，沒有 QQ 真實投遞。所有證據存於忽略版控的 `artifacts/private/frontend-critical-shell-20261205` 與 `artifacts/private/mobile-qq-layout-20261205`，目錄 0700、檔案 0600。唯讀核對前端仍為 `22011c3e688defb3a22e6d49b089e1d2a615f8db`、API `b22b140e3398e7c0e639f34cc83ea46ee10027d8`、bot `05c57a6505f30e4727ac37efe47aaa4c2ae2c077`，容器與匯出摘要未變。本步沒有合併、推送、部署或重啟正式服務；累積分支仍含第十八步 API 修改，不得把整分支當成純前端發布。
+
+按原始 26 個編號：**完成 22 項、部分完成 1 項、待處理 3 項，剩餘 4 項**。E-09／T-03 結案；E-01 部分完成，待處理 E-10、T-01、T-04。接著處理壁紙快取與載入，再處理預取／死程式／CI 預算與初始化效能。

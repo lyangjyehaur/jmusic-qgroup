@@ -8,13 +8,13 @@ const shell = /^(?:account-(?:wrap|menu|summary)|top-account|sidebar-account)$/;
 function classGroup(name) {
   if (/^(?:header(?:-tools)?|intro|preview|page-toolbar|event-card|event-meta|event-bottom|pill|entry-list|save-message|leave-prompt|activity-detail-grid|inline-alert|spin|top-account|account-wrap|account-summary|more-wrap|popover|mobile-search-button|main-content)$/.test(name)) return 'legacy';
   if (shell.test(name) || ['search-input', 'activity-workspace-base', 'advanced-toggle'].includes(name)) return null;
-  if (/^(?:disclosure(?:-|$)|auth-panel|account-field|yj-dialog|modal(?:-|$)|table-scroll|data-table|copy-value|linked-tools|inline-definitions)/.test(name)) return 'workspace';
+  if (/^(?:disclosure(?:-|$)|auth-panel|account-field|yj-dialog|music-level-dialog|modal(?:-|$)|table-scroll|table-user|data-table|copy-value|linked-tools|inline-definitions)/.test(name)) return 'workspace';
   if (/^(?:search-|global-result|global-groups)/.test(name)) return 'search';
   if (/^(?:inbox-|notification-|todo-)/.test(name) && !/^(?:inbox-button|unread-count)$/.test(name)) return 'inbox';
   if (/^(?:information-|guide(?:-|$)|contact-|policy$)/.test(name)) return 'information';
   if (/^legacy-/.test(name)) return 'legacy';
   if (/^ui-kit-/.test(name)) return 'ui-kit';
-  if (/^(?:editor-|form-(?:grid|layout|fields|section|choice)|paired-fields|span-2|money-input|draft-|review-|sync-preview|save-state|sticky-save-bar|mobile-summary|allocation-|adopt-|advanced-toggle|command-reference|delivery-|qq-message)/.test(name)) return 'workspace';
+  if (/^(?:editor-|form-(?:grid|layout|fields|section|choice|actions|card|row|span|inline|wide)|paired-fields|span-2|money-input|draft-|review-|sync-preview|save-state|sticky-save-bar|mobile-summary|allocation-|adopt-|advanced-toggle|command-reference|delivery-|qq-message)/.test(name)) return 'workspace';
   if (/^(?:sort-rules|trial-|fee-|finance-|my-bill|history-(?:list|entry)|self-signup|attendee-music|quick-add|selected-user|participant|side-definitions)/.test(name)) return 'activity';
   if (/^(?:activity-overview$|activity-capacity|formation-pending|formation-ready|my-registration)/.test(name)) return 'activity-list';
   if (/^(?:domain-|full-composition|bubble-|selected-list|mobile-selection-save|my-term|library(?:-|$)|discovery-header|catalog-|remove-selection)/.test(name)) return 'music';
@@ -55,6 +55,13 @@ function outerSelector(selector) {
 export function ruleGroup(rule) {
   if (rule.selectors.some(selector => /\.(?:list-toolbar|poll-period-filter)(?![\w-])/.test(selector))) return 'common';
   const families = rule.selectors.map(selector => new Set([...outerSelector(selector).matchAll(/\.([\w-]+)/g)].map(match => classGroup(match[1])).filter(Boolean)));
+  // Every alternative of these positive form/dialog anchors requires a lazy
+  // workspace. Negative predicates and general field/control groups stay shared.
+  if (families.every(family => family.size === 0) && rule.selectors.every(selector => !selector.includes(':not(') && [...selector.matchAll(/:is\(([^()]*)\)/g)].some(match =>
+    match[1].split(',').every(branch => {
+      const names = [...branch.matchAll(/\.([\w-]+)/g)].map(match => match[1]);
+      return names.length && names.every(name => classGroup(name) === 'workspace') && names.some(name => /^(?:form-|yj-dialog|draft-confirm-dialog|music-level-dialog)/.test(name));
+    })))) return 'workspace';
   for (const family of families) if (family.size > 1) family.delete('workspace');
   if (families.some(family => family.size !== 1)) return 'common';
   const names = new Set(families.flatMap(family => [...family]));

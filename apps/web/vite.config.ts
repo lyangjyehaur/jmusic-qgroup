@@ -5,16 +5,18 @@ import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { breakpointCSS } from './breakpoint-css.ts';
 import { vendorStyles } from './vendor-styles.ts';
+import { initialShell } from './initial-shell.ts';
+import { compatibleMedia, frontendCSSTarget } from './css-compatibility.ts';
 const legacyDirectories = ['../../ui/', '../../music_site/', '../../public/'].map(path => fileURLToPath(new URL(path, import.meta.url)));
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   css: { postcss: { plugins: [breakpointCSS()] } },
-  plugins: [vendorStyles(),uiLanguage(),pwaBuild(),staticCompression(),{ name: 'reject-legacy-ui-runtime', generateBundle() {
+  plugins: [initialShell(),vendorStyles(),uiLanguage(),pwaBuild(),compatibleMedia(),staticCompression(),{ name: 'reject-legacy-ui-runtime', generateBundle() {
     for (const id of this.getModuleIds()) {
       if (legacyDirectories.some(directory => id.startsWith(directory)) || id.includes('/html-react-parser/')) this.error(`Legacy runtime import is forbidden in the unified app: ${id}`);
     }
   } }],
-  build: { outDir: '../../.rebuild-dist/web', emptyOutDir: true, rolldownOptions: {
+  build: { outDir: '../../.rebuild-dist/web', emptyOutDir: true, cssTarget: frontendCSSTarget, rolldownOptions: {
     onwarn(warning, defaultHandler) {
       // This application is entirely client rendered, without an RSC boundary.
       if (warning.code === 'MODULE_LEVEL_DIRECTIVE' && warning.message.includes('use client')) return;

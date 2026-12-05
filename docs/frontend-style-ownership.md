@@ -15,3 +15,9 @@
 `kimi/theme.css` 持有 runtime 配色，`kimi/geometry.css` 持有間距、字階、三種密度、三組容器曲線與層級；頁面 CSS 負責排列及功能狀態。`apps/web/breakpoint-css.ts` 持有具名 media 條件，Vite PostCSS 將它們展開為標準 media query。公開 Yahha token 由 adapter 對接，圖形與套件內部幾何不手動複製。
 
 `style-ownership.test.ts` 核對來源與產物一致、scope／keyframes 保全、未知斷點拒絕及自有 CSS 間距引用；`page-styles.test.ts` 核對分區前後規則完整、vendor 可達性與各狀態歸屬，瀏覽器 `page-styles.spec.ts` 核對載入順序與幾何；`theme-tokens.test.ts`／`geometry-tokens.test.ts` 核對配色唯一來源、密度限制與層級順序。
+
+## 首屏骨架與舊版 iPhone CSS
+
+`apps/web/initial-shell.ts` 從 palette／geometry／shell／density 來源擷取所需變數；`initial-shell.css` 僅定義不可互動的形狀與載入提示。外部 `initial-appearance.ts` 和 React 共用 `appearance-storage.ts`，避免兩套偏好解析。產物內的短變數名稱屬骨架專用，不覆寫正式 app palette。
+
+`css-compatibility.ts` 統一 Vite、vendor 與 critical CSS 的目標，防止 minifier 重新引入 iOS 16.4 前不支援的 media range。正式 CSS 使用 min/max，具名斷點先由 `breakpointCSS` 展開；生成檢查涵蓋所有 CSS 資產及 HTML 內嵌 style。首屏 CSS 預算須包含內嵌部分，依賴閉包亦包含外部 classic bootstrap。

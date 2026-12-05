@@ -3,38 +3,10 @@
 .kimi :is(.account-field,.yj-field,.field) { min-width:0; }
 .kimi :is(.account-field > label,label.account-field,.yj-field > label,.yj-label,.field-label) { font-size:var(--app-font-meta); font-weight:500; line-height:1.5; color:var(--muted); }
 .kimi .activity-editor form > fieldset:not(.registration-person), .kimi .editor-fields { border:0; padding:0; margin:0; min-width:0; }
-.kimi:is(.yj-dialog,.draft-confirm-dialog,.music-level-dialog) > [class*="dialogTitle"] {
-  flex:none; display:flex; align-items:center; min-height:64px; margin:0; padding:var(--app-space-4) var(--app-space-16) var(--app-space-4) var(--app-space-5);
-  font-size:var(--app-section-title-size); line-height:28px; border-bottom:1px solid var(--line-soft);
-}
-.kimi:is(.yj-dialog,.draft-confirm-dialog,.music-level-dialog) > [class*="dialogClose"] { top:10px; inset-inline-end:10px; width:44px; height:44px; min-height:44px; }
-.kimi:is(.yj-dialog,.draft-confirm-dialog,.music-level-dialog) > [class*="dialogBody"] { margin:0; min-width:0; min-height:0; padding:var(--app-panel-padding); font-size:var(--app-font-meta); line-height:1.6; overflow-y:auto; overscroll-behavior:contain; }
-.kimi:is(.draft-confirm-dialog,.music-level-dialog) { width:min(440px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); padding:0; display:flex; flex-direction:column; overflow:hidden; z-index:var(--app-layer-confirm); background:var(--paper); box-shadow:var(--yahha-shadow-dialog); }
-[data-yahha-theme]:has(> :is(.draft-confirm-dialog,.music-level-dialog)) > [class*="dialogBackdrop"] { z-index:var(--app-layer-confirm-backdrop); }
-[data-yahha-theme]:has(> :is(.draft-confirm-dialog,.music-level-dialog)[data-nested])::before { content:""; position:fixed; inset:0; z-index:var(--app-layer-confirm-backdrop); background:var(--yahha-overlay); }
-.kimi:is(.draft-confirm-dialog,.music-level-dialog) > [class*="dialogBody"] { flex:1; }
-.kimi:is(.draft-confirm-dialog,.music-level-dialog) > [class*="dialogBody"] p { margin:0; }
-.kimi:is(.draft-confirm-dialog,.music-level-dialog) > [class*="dialogBody"] [role=alert] { margin-top:var(--app-space-3); color:var(--red); }
-.kimi:is(.draft-confirm-dialog,.music-level-dialog) > [class*="dialogFooter"] { margin:0; padding:var(--app-space-4) var(--app-space-5); border-top:1px solid var(--line-soft); }
-.kimi .form-fields-paired,.kimi .form-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--app-form-gap); min-width:0; }
-.kimi .form-fields-paired > :not(.yj-field):not(.select-wrap),.kimi .form-span-full { grid-column:1 / -1; }
-.kimi :is(.form-layout,.form-fields,.form-row) :is(.yj-field,.account-field,.select-wrap) { margin:0; }
-.kimi :is(.form-layout,.form-fields) > :is(p,ul,ol,dl,.consent,.disclosure) { margin-block:0; }
-.kimi :is(.form-layout,.form-fields) > :is(p,ul,ol) { font-size:var(--app-font-meta); overflow-wrap:anywhere; }
-.kimi :is(.form-layout,.form-fields) > :is(.button,.page-actions) { justify-self:start; max-width:100%; }
-.kimi .form-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:var(--app-space-2); margin:0; padding-top:var(--app-space-4); border-top:1px solid var(--line-soft); }
-.kimi .form-actions > .button { max-width:100%; white-space:normal; }
-.kimi .form-actions > :is(.notice,[role=alert]) { flex-basis:100%; }
 .kimi .form-card,.kimi .activity-editor fieldset.form-card { margin:0; padding:var(--app-space-4); border:0; border-radius:var(--yahha-radius-note); background:var(--app-field); min-width:0; }
-.kimi .form-card > legend { padding:0; margin:0; float:left; width:100%; font-size:var(--app-font-meta); }
-.kimi .form-card > legend + * { clear:both; }
-.kimi .form-inline-remove { display:flex; gap:var(--app-space-3); align-items:end; min-width:0; }
-.kimi .form-inline-remove > .yj-field { flex:1; min-width:0; }
-.kimi .form-inline-remove > .button { flex:none; }
 @media(--app-dialog-phone) {
   .kimi .form-fields-paired,.kimi .form-row,.kimi .registration-command-fields { grid-template-columns:minmax(0,1fr); }
   .kimi .form-card,.kimi .activity-editor fieldset.form-card { padding:var(--app-space-3); }
-  .kimi .form-actions > .button { flex:1; }
 }
 .kimi :is(.yj-field,.select-wrap) { min-width:0; }
 .kimi .select-wrap { display:flex; flex-direction:column; gap:var(--app-space-2); }
