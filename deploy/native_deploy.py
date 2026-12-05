@@ -168,6 +168,7 @@ def migrate(args):
         if not spec['State']['Running'] or spec['State']['Health']['Status'] != 'healthy' or spec['Image'] != old['services'][service]['imageId'] or m['commit'] != old['services'][service]['sourceCommit'] or m['provenance'].get('imageId') != spec['Image']:
             raise ValueError('Actual retained image or native package source differs')
         records[service] = install(artifact, sha, service, NATIVE)
+        records[service]['timezone'] = command(['docker', 'exec', spec['Id'], 'node', '-e', 'console.log(Intl.DateTimeFormat().resolvedOptions().timeZone)'])
         retained[service] = dict(containerId=spec['Id'], imageId=spec['Image'], restartPolicy=spec['HostConfig']['RestartPolicy'])
     preserve.mkdir(mode=0o700, parents=True)
     os.chmod(preserve, 0o700)
@@ -185,7 +186,7 @@ def migrate(args):
         values = dict(entry.split('=', 1) for entry in spec['Config']['Env'])
         # Preserve the original environment for proof without printing credentials.
         atomic_json(preserve / (service + '.environment.before.json'), values)
-        values.update(QGROUP_BUILD_INFO=records[service]['release'] + '/release-source.json', QGROUP_NATIVE_MANIFEST_SHA256=records[service]['manifestSha256'])
+        values.update(QGROUP_BUILD_INFO=records[service]['release'] + '/release-source.json', QGROUP_NATIVE_MANIFEST_SHA256=records[service]['manifestSha256'], TZ=records[service]['timezone'])
         write_environment(ENV / (service + '.env'), values)
     changed = []
     try:
