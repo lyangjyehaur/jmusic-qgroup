@@ -141,6 +141,12 @@ def setup(tools_commit):
     health.mkdir(mode=0o700, exist_ok=True)
     health.chmod(0o700)
     os.chown(health, 994, 992)
+    # ReadWritePaths is resolved before private bind mounts are applied. The
+    # mount targets must exist on the host, including on a fresh installation.
+    for target in (Path('/var/lib/qgroup'), Path('/var/lib/qgroup-frontend')):
+        if target.is_symlink() or (target.exists() and not target.is_dir()):
+            raise ValueError('Native storage mount target must be a directory')
+        target.mkdir(mode=0o755, exist_ok=True)
     units = tool_target / 'deploy/native-systemd'
     for name in ('qgroup-native@.service', 'qgroup-native-health@.service', 'qgroup-native-health@.timer'):
         shutil.copyfile(units / name, UNITS / name)
