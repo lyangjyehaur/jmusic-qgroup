@@ -12,6 +12,9 @@ export async function compressStaticAssets(root:string,files:Iterable<string>){
     if(!/\.(?:js|css|svg|json|webmanifest|txt)$/.test(file))continue;
     const bytes=await readFile(join(root,file));if(bytes.length<1024)continue;
     const variants=await Promise.all([brotli(bytes,{params:{[constants.BROTLI_PARAM_QUALITY]:9}}),gzipBytes(bytes,{level:9})]);
+    // Preserve the OS tag of existing Mac-built immutable sidecars on every host.
+    // This metadata byte does not change the compressed stream or decoded content.
+    variants[1]![9]=19;
     for(const [index,suffix] of ['.br','.gz'].entries())if(variants[index]!.length+64<bytes.length)await writeFile(join(root,file+suffix),variants[index]!);
   }
 }

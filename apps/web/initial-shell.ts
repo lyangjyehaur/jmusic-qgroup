@@ -78,7 +78,7 @@ export async function compileInitialShell() {
   const expanded = await postcss([breakpointCSS()]).process(output.toString(), { from: undefined });
   const css = (await transform(expanded.css, { loader: 'css', minify: true, target: frontendCSSTarget })).code.trim();
   const compactPalettes = Object.fromEntries(Object.entries(palettes).map(([key, palette]) => [key, Object.fromEntries(Object.entries(palette).map(([property, color]) => [names.get(property)!, color]))]));
-  const script = (await build({ entryPoints: [fileURLToPath(new URL('src/initial-appearance.ts', import.meta.url))], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, define: { __INITIAL_THEME_PALETTES__: JSON.stringify(compactPalettes), __INITIAL_THEME_BG_PROPERTY__: JSON.stringify(names.get('--initial-bg')) } })).outputFiles[0]!.text;
+  const script = (await build({ entryPoints: [fileURLToPath(new URL('src/initial-appearance.ts', import.meta.url))], tsconfig: fileURLToPath(new URL('../../tsconfig.rebuild.json', import.meta.url)), bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, define: { __INITIAL_THEME_PALETTES__: JSON.stringify(compactPalettes), __INITIAL_THEME_BG_PROPERTY__: JSON.stringify(names.get('--initial-bg')) } })).outputFiles[0]!.text;
   return { css, script, backgrounds };
 }
 export function initialShell(): Plugin {
