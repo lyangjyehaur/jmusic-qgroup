@@ -116,6 +116,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       db.prepare('INSERT INTO group_history VALUES(?,1,?,NULL,?,?)').run(input.groupId, input.actorRef,
         JSON.stringify({ name: input.name, status: 'active', revision: 1 }), stamp);
       for (const table of tables.filter(table => owned.has(table.name))) rebuildTable(db, table, input.groupId);
+      db.exec('CREATE UNIQUE INDEX attendees_group_event_identity ON attendees(group_id,event_id,id)');
       db.exec(groupDeliveryGuards);
       db.prepare('INSERT INTO group_bot_runtime(group_id) VALUES(?)').run(input.groupId);
       const botConfig = db.prepare('SELECT config_json FROM bot_settings WHERE group_id=? AND id=1').get(input.groupId) as { config_json: string };
@@ -177,19 +178,64 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       for (const receipt of authoring) {
         if (!/^(activity-draft|activity-create-intent):[a-f0-9]{64}$/.test(receipt.signature)) continue;
         let parsed: ReturnType<typeof activityResult.safeParse>; try { parsed = activityResult.safeParse(JSON.parse(receipt.response_json)); } catch { continue; }
-        if (!parsed.success || !db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(input.groupId, parsed.data.id)) continue;
+        if (receipt.response_status !== 200 || !parsed.success || !db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(input.groupId, parsed.data.id)) continue;
         const operation = receipt.signature.startsWith('activity-create-intent:') ? 'create' : 'legacy_draft';
         db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'")
           .run(input.groupId, receipt.user_id, receipt.request_key);
         db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId, receipt.user_id, receipt.request_key,
           receipt.signature, receipt.response_json, receipt.response_status, receipt.created_at);
-        db.prepare('INSERT INTO group_activity_operations VALUES(?,?,?,?,?)').run(input.groupId, receipt.user_id, receipt.request_key, parsed.data.id, operation);
+        db.prepare('INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation) VALUES(?,?,?,?,?)').run(input.groupId, receipt.user_id, receipt.request_key, parsed.data.id, operation);
         if (operation === 'create' && /^[a-f0-9]{64}$/.test(receipt.request_key)) {
           const alias = 'intent:activity:' + createHash('sha256').update(input.groupId + ':' + receipt.request_key).digest('hex');
           db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId, receipt.user_id, alias,
             receipt.signature, receipt.response_json, receipt.response_status, receipt.created_at);
-          db.prepare('INSERT INTO group_activity_operations VALUES(?,?,?,?,?)').run(input.groupId, receipt.user_id, alias, parsed.data.id, 'create');
+          db.prepare('INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation) VALUES(?,?,?,?,?)').run(input.groupId, receipt.user_id, alias, parsed.data.id, 'create');
         }
+      }
+      const registrationReceipts = db.prepare("SELECT * FROM request_results WHERE signature LIKE 'activity-registration:%'").all() as
+        { user_id:string; request_key:string; signature:string; response_json:string; response_status:number; created_at:string }[];
+      for (const receipt of registrationReceipts) {
+        const parts = receipt.signature.split(':');
+        if (parts.length !== 5 || !/^[a-f0-9]{64}$/.test(parts[4]!) || !['signup','edit','confirm','split','withdraw','approve','reject'].includes(parts[3]!)) continue;
+        let result: ReturnType<typeof activityResult.safeParse>, eventId: string, personId: string;
+        try { result = activityResult.safeParse(JSON.parse(receipt.response_json)); eventId = decodeURIComponent(parts[1]!); personId = decodeURIComponent(parts[2]!); } catch { continue; }
+        if (receipt.response_status !== 200 || !result.success || result.data.id !== eventId || !db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(input.groupId, eventId)) continue;
+        const action = parts[3]!;
+        if ((action === 'signup' && personId) || (action !== 'signup' && (!personId || !db.prepare('SELECT 1 FROM attendees WHERE group_id=? AND event_id=? AND id=?').get(input.groupId, eventId, personId)))) continue;
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'")
+          .run(input.groupId, receipt.user_id, receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId, receipt.user_id, receipt.request_key,
+          receipt.signature, receipt.response_json, receipt.response_status, receipt.created_at);
+        db.prepare('INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation,person_id,action) VALUES(?,?,?,? ,\'registration\',?,?)')
+          .run(input.groupId, receipt.user_id, receipt.request_key, eventId, personId || null, action);
+      }
+      const managementReceipts = db.prepare("SELECT * FROM request_results WHERE signature LIKE 'activity-management:%' OR signature LIKE 'activity-lifecycle:%'").all() as
+        { user_id:string; request_key:string; signature:string; response_json:string; response_status:number; created_at:string }[];
+      for (const receipt of managementReceipts) {
+        const parts = receipt.signature.split(':');
+        let operation: 'arrangement' | 'consent' | 'lifecycle', encodedEvent: string, encodedPerson = '', action: string | null = null;
+        if (parts[0] === 'activity-lifecycle' && parts.length === 4
+          && ['pause','resume','formation','start','finish','cancel','archive','unarchive','remove'].includes(parts[2]!) && /^[a-f0-9]{64}$/.test(parts[3]!)) {
+          operation = 'lifecycle'; encodedEvent = parts[1]!; action = parts[2]!;
+        } else if (parts[0] === 'activity-management' && parts[1] === 'arrangement' && parts.length === 4 && /^[a-f0-9]{64}$/.test(parts[3]!)) {
+          operation = 'arrangement'; encodedEvent = parts[2]!;
+        } else if (parts[0] === 'activity-management' && parts[1] === 'consent' && parts.length === 5 && /^[a-f0-9]{64}$/.test(parts[4]!)) {
+          operation = 'consent'; encodedEvent = parts[2]!; encodedPerson = parts[3]!;
+          // The old protocol proves a consent response, but its digest does not
+          // disclose the decision. Recovery needs current person-management rights.
+          action = 'respond';
+        } else continue;
+        let result: ReturnType<typeof activityResult.safeParse>, eventId: string, personId: string;
+        try { result = activityResult.safeParse(JSON.parse(receipt.response_json)); eventId = decodeURIComponent(encodedEvent); personId = decodeURIComponent(encodedPerson); } catch { continue; }
+        if (receipt.response_status !== 200 || !result.success || result.data.id !== eventId
+          || !db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(input.groupId, eventId)) continue;
+        if (operation === 'consent' && (!personId || !db.prepare('SELECT 1 FROM attendees WHERE group_id=? AND event_id=? AND id=?').get(input.groupId, eventId, personId))) continue;
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'")
+          .run(input.groupId, receipt.user_id, receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId, receipt.user_id, receipt.request_key,
+          receipt.signature, receipt.response_json, receipt.response_status, receipt.created_at);
+        db.prepare('INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation,person_id,action) VALUES(?,?,?,?,?,?,?)')
+          .run(input.groupId, receipt.user_id, receipt.request_key, eventId, operation, personId || null, action);
       }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for (const original of before) {

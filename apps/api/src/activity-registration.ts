@@ -13,10 +13,11 @@ import { activityPeople, activityPeopleSnapshot, allocateActivity, rebalanceActi
 import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
 export type RegistrationUser={id:string;nickname:string};
 type Person=ReturnType<typeof activityPeople>[number];
-export function mutableBlocker(db:DB,event:EventRow){
-  if(db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id))return '活動已有結算，不能改動報名名單';
+export function registrationMutableBlocker(event:EventRow,hasSettlement:boolean){
+  if(hasSettlement)return '活動已有結算，不能改動報名名單';
   return ['draft','ended','cancelled'].includes(event.lifecycle)||event.archived_at||event.status==='deleted'?'這個活動已結束、取消、歸檔或尚未發布':'';
 }
+export function mutableBlocker(db:DB,event:EventRow){return registrationMutableBlocker(event,!!db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id));}
 export function ensureMutable(db:DB,event:EventRow){const message=mutableBlocker(db,event);if(message)throw new DomainError('ROSTER_LOCKED',message,409);}
 export function registrationPerson(db:DB,event:EventRow,id:string){const person=activityPeople(db,event.id).find(row=>row.id===id);if(!person)throw withApiError(new DomainError('ATTENDEE_NOT_FOUND','這條報名不存在或已退出',404));return person;}
 export function canManageRegistration(db:DB,event:EventRow,person:Person,userId:string){return person.manager_id===userId||eventScopes(db,event,userId).has('roster');}
@@ -32,13 +33,19 @@ function pythonJSON(value:unknown):string{
   return JSON.stringify(value);
 }
 export function prepareRegistration(db:DB,event:EventRow,user:RegistrationUser,input:Pick<z.infer<typeof PreviewRegistration>,'people'|'queueMode'|'intent'>,now:Date){
+  return planRegistration(event,user,input,now,{
+    alreadyRegistered:!!db.prepare("SELECT 1 FROM attendees WHERE event_id=? AND user_id=? AND status!='withdrawn'").get(event.id,user.id),
+    people:activityPeople(db,event.id),
+  });
+}
+export function planRegistration(event:EventRow,user:RegistrationUser,input:Pick<z.infer<typeof PreviewRegistration>,'people'|'queueMode'|'intent'>,now:Date,facts:{alreadyRegistered:boolean;people:readonly Person[]}){
   if(!activityState(event,now).registrationOpen)throw withApiError(new DomainError('SIGNUP_CLOSED','這個活動已停止報名',409));
   const people=input.people.map(person=>{
-    if(person.isSelf&&db.prepare("SELECT 1 FROM attendees WHERE event_id=? AND user_id=? AND status!='withdrawn'").get(event.id,user.id))throw withApiError(new DomainError('ALREADY_REGISTERED','你已報名或待確認，請管理現有報名',409));
+    if(person.isSelf&&facts.alreadyRegistered)throw withApiError(new DomainError('ALREADY_REGISTERED','你已報名或待確認，請管理現有報名',409));
     if((!person.isSelf&&!person.name)||(person.isSelf&&person.payerKind!=='self'))throw withApiError(new DomainError('INVALID_REGISTRATION','請填寫同行稱呼及正確的付款歸屬',400));
     return {is_self:person.isSelf,name:person.isSelf?user.nickname:person.name,note:person.note,payer_kind:person.payerKind};
   });
-  const ids=people.map((_,index)=>String(index)),assignment=allocateActivity(activityPeople(db,event.id),event.capacity,ids,input.queueMode);
+  const ids=people.map((_,index)=>String(index)),assignment=allocateActivity(facts.people,event.capacity,ids,input.queueMode);
   const statuses=ids.map(id=>input.intent==='tentative'?'tentative' as const:assignment.get(id)!);
   const token=hash(pythonJSON([event.id,event.revision,people,input.queueMode,input.intent,statuses]));
   return {people,statuses,preview:{revision:event.revision,conditionsVersion:event.conditions_version,token,allocation:people.map((person,index)=>({name:person.name,status:statuses[index]!}))}};
@@ -84,8 +91,15 @@ export function executeRegistrationSignup(db:DB,plan:ReturnType<typeof prepareRe
       db.prepare('INSERT OR IGNORE INTO event_access VALUES(?,?,?)').run(id,user.id,stamp);rebalanceActivity(db,event,now,defaults,hookError);record(event,user,'signup',before,'',stamp);
 }
 export function prepareRegistrationChange(db:DB,event:EventRow,user:RegistrationUser,personId:string,input:ChangeInput,time:Date){
- ensureMutable(db,event);const person=registrationPerson(db,event,personId),rosterScope=eventScopes(db,event,user.id).has('roster'),{action,reason}=input;
- if(!canManageRegistration(db,event,person,user.id))throw withApiError(new DomainError('ROSTER_PERMISSION','只能管理本人或由你代報的人員',403));
+  ensureMutable(db,event);const person=registrationPerson(db,event,personId);
+  return planRegistrationChange(event,user,person,input,time,{
+    rosterScope:eventScopes(db,event,user.id).has('roster'),
+    hasPaymentOrigin:!!db.prepare('SELECT 1 FROM attendee_payment_origins WHERE attendee_id=?').get(personId),
+  });
+}
+export function planRegistrationChange(event:EventRow,user:RegistrationUser,person:Person,input:ChangeInput,time:Date,facts:{rosterScope:boolean;hasPaymentOrigin:boolean}){
+ const rosterScope=facts.rosterScope,{action,reason}=input;
+ if(person.manager_id!==user.id&&!rosterScope)throw withApiError(new DomainError('ROSTER_PERMISSION','只能管理本人或由你代報的人員',403));
  if(person.status==='withdrawn')throw withApiError(new DomainError('ATTENDEE_NOT_FOUND','這條報名不存在或已退出',404));
  const now=()=>time;
  if(['edit','confirm','split'].includes(action)){
@@ -96,7 +110,7 @@ export function prepareRegistrationChange(db:DB,event:EventRow,user:Registration
   }else if(action==='split'){
           if(person.status!=='waiting'||person.queue_mode!=='together')throw withApiError(new DomainError('NOT_TOGETHER_WAITING','只有整組候補可以改為分開排隊',409));
   }else{
- const origin=!!db.prepare('SELECT 1 FROM attendee_payment_origins WHERE attendee_id=?').get(personId),name=person.user_id?person.name:input.name;
+ const origin=facts.hasPaymentOrigin,name=person.user_id?person.name:input.name;
           if(!name||(person.user_id&&input.payerKind!=='self'&&!origin))throw withApiError(new DomainError('INVALID_PAYER','請填寫同行稱呼及正確的付款歸屬',400));
           if(origin&&input.payerKind!==person.payer_kind)throw withApiError(new DomainError('PAYMENT_LOCKED','認領保留原付款責任；更改請在結算中核對並留版本',409));
   }

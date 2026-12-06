@@ -1,5 +1,5 @@
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
-import { ActivityDraftResult, type CreateIntentResult } from '@qgroup/contracts';
+import { ActivityDraftResult, ActivityLifecycleAction, RegistrationAction, type CreateIntentResult } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import type { z } from 'zod';
 import { withApiError } from './error-display';
@@ -8,13 +8,27 @@ import { createIntentKey } from './create-intents';
 import { readGroupEvent, groupEventScopes, requireGroupActivityAccess } from './group-activities-repository';
 import { requireGroupEventScope } from './group-activity-arrangements';
 import { requireGroupActivitySchedule } from './group-activity-commands';
+import { authorizeGroupRegistration } from './group-activity-registration';
+import { authorizeGroupLifecycle } from './group-activity-lifecycle';
+import { authorizeGroupConsent } from './group-activity-conditions';
 
-export type GroupActivityOperation = 'create' | 'draft' | 'arrangement' | 'publish' | 'remove' | 'legacy_draft';
+export type GroupActivityOperation = 'create' | 'draft' | 'arrangement' | 'publish' | 'remove' | 'legacy_draft' | 'registration' | 'consent' | 'lifecycle';
+export type GroupActivityOperationDetail = { personId?: string; action?: string };
 type Result = z.infer<typeof ActivityDraftResult>;
 const conflict = () => withApiError(new DomainError('CREATE_INTENT_CONFLICT', '原建立識別的結果無法辨識，請保留原稿', 409));
 export const groupActivityIntentKey = (groupId: string, intent: string) => 'intent:activity:' + hash(groupId + ':' + createIntentKey('activity', intent));
 
-export function authorizeGroupActivityResult(db: DB, context: GroupContext, result: Result, operation: GroupActivityOperation) {
+export function authorizeGroupActivityResult(db: DB, context: GroupContext, result: Result, operation: GroupActivityOperation, detail: GroupActivityOperationDetail = {}) {
+  if (operation === 'lifecycle') return authorizeGroupLifecycle(db, context, result.id, ActivityLifecycleAction.parse(detail.action));
+  if (operation === 'consent') {
+    if (!detail.personId || !['accepted', 'declined', 'respond'].includes(detail.action ?? '')) throw conflict();
+    return authorizeGroupConsent(db, context, result.id, detail.personId);
+  }
+  if (operation === 'registration') {
+    if (detail.action === 'signup' && !detail.personId) return authorizeGroupRegistration(db, context, result.id);
+    if (!detail.personId) throw conflict();
+    return authorizeGroupRegistration(db, context, result.id, detail.personId, RegistrationAction.parse(detail.action));
+  }
   if (operation === 'arrangement') return requireGroupActivitySchedule(db, context, result.id);
   if (operation === 'create' || operation === 'legacy_draft') {
     const event = requireGroupActivityAccess(db, context, result.id, true);
@@ -25,31 +39,32 @@ export function authorizeGroupActivityResult(db: DB, context: GroupContext, resu
   return requireGroupEventScope(db, context, result.id, operation === 'draft' ? 'schedule' : 'owner', true);
 }
 
-export function recordGroupActivityOperation(db: DB, context: GroupContext, key: string, result: Result, operation: GroupActivityOperation) {
+export function recordGroupActivityOperation(db: DB, context: GroupContext, key: string, result: Result, operation: GroupActivityOperation, detail: GroupActivityOperationDetail = {}) {
   return withGroupTransaction(db, context, () => {
     if (context.authority !== 'member') throw conflict();
     ActivityDraftResult.parse(result); readGroupEvent(db, context, result.id);
-    const previous = db.prepare('SELECT event_id,operation FROM group_activity_operations WHERE group_id=? AND user_id=? AND request_key=?')
-      .get(context.groupId, context.actorId, key) as { event_id: string; operation: string } | undefined;
+    const previous = db.prepare('SELECT event_id,operation,person_id,action FROM group_activity_operations WHERE group_id=? AND user_id=? AND request_key=?')
+      .get(context.groupId, context.actorId, key) as { event_id: string; operation: string; person_id: string | null; action: string | null } | undefined;
     if (previous) {
-      if (previous.event_id !== result.id || previous.operation !== operation) throw conflict();
+      if (previous.event_id !== result.id || previous.operation !== operation || previous.person_id !== (detail.personId ?? null) || previous.action !== (detail.action ?? null)) throw conflict();
       return;
     }
-    db.prepare('INSERT INTO group_activity_operations VALUES(?,?,?,?,?)').run(context.groupId, context.actorId, key, result.id, operation);
+    db.prepare('INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation,person_id,action) VALUES(?,?,?,?,?,?,?)')
+      .run(context.groupId, context.actorId, key, result.id, operation, detail.personId ?? null, detail.action ?? null);
   }, true);
 }
 
 export function readGroupActivityResult(db: DB, context: GroupContext, key: string) {
   return withGroupTransaction(db, context, () => {
     if (context.authority !== 'member') throw conflict();
-    const row = db.prepare(`SELECT r.response_json,o.event_id,o.operation FROM group_request_results r
+    const row = db.prepare(`SELECT r.response_json,o.event_id,o.operation,o.person_id,o.action FROM group_request_results r
       JOIN group_activity_operations o ON o.group_id=r.group_id AND o.user_id=r.user_id AND o.request_key=r.request_key
       WHERE r.group_id=? AND r.user_id=? AND r.request_key=?`).get(context.groupId, context.actorId, key) as
-      { response_json: string; event_id: string; operation: GroupActivityOperation } | undefined;
+      { response_json: string; event_id: string; operation: GroupActivityOperation; person_id: string | null; action: string | null } | undefined;
     if (!row) return undefined;
     const result = ActivityDraftResult.parse(JSON.parse(row.response_json));
     if (result.id !== row.event_id) throw conflict();
-    authorizeGroupActivityResult(db, context, result, row.operation);
+    authorizeGroupActivityResult(db, context, result, row.operation, { personId: row.person_id ?? undefined, action: row.action ?? undefined });
     return result;
   });
 }

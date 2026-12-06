@@ -287,6 +287,16 @@ export const HttpResponses = Object.freeze({
   "POST /api/v2/groups/:groupId/activities/:id/draft/publish": json("ActivityDraftResult", contracts.ActivityDraftResult),
   "POST /api/v2/groups/:groupId/activities/:id/draft/remove": json("ActivityDraftResult", contracts.ActivityDraftResult),
   "POST /api/v2/groups/:groupId/me/create-intents/view": json("CreateIntentResult", contracts.CreateIntentResult),
+  "GET /api/v2/groups/:groupId/activities/:id/registration": json("RegistrationContext", contracts.RegistrationContext),
+  "POST /api/v2/groups/:groupId/activities/:id/registration/preview": json("RegistrationPreview", contracts.RegistrationPreview),
+  "POST /api/v2/groups/:groupId/activities/:id/registration": json("ActivityDraftResult", contracts.ActivityDraftResult),
+  "POST /api/v2/groups/:groupId/activities/:id/attendees/:personId/registration": json("ActivityDraftResult", contracts.ActivityDraftResult),
+  "GET /api/v2/groups/:groupId/activities/:id/lifecycle": json("ActivityLifecycle", contracts.ActivityLifecycle),
+  "GET /api/v2/groups/:groupId/activities/:id/conditions": json("ActivityConditions", contracts.ActivityConditions),
+  "POST /api/v2/groups/:groupId/activities/:id/lifecycle": json("ActivityDraftResult", contracts.ActivityDraftResult),
+  "POST /api/v2/groups/:groupId/activities/:id/attendees/:personId/conditions": json("ActivityDraftResult", contracts.ActivityDraftResult),
+  "GET /api/v2/groups/:groupId/activities/:id/roster": json("ActivityRoster", contracts.ActivityRoster),
+  "GET /api/v2/groups/:groupId/activities/:id/attendees/:attendeeId/music": json("AttendeeMusic", contracts.AttendeeMusic),
 } as const satisfies Record<keyof typeof HttpOperations, HttpSuccessResponse>);
 
 export type HttpJsonKey = { [K in keyof typeof HttpResponses]: typeof HttpResponses[K] extends { kind: 'json' } ? K : never }[keyof typeof HttpResponses];

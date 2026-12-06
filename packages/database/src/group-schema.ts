@@ -117,10 +117,17 @@ CREATE TABLE group_request_results(
 );
 CREATE TABLE group_activity_operations(
   group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
-  operation TEXT NOT NULL CHECK(operation IN ('create','draft','arrangement','publish','remove','legacy_draft')),
+  operation TEXT NOT NULL CHECK(operation IN ('create','draft','arrangement','publish','remove','legacy_draft','registration','consent','lifecycle')),
+  person_id TEXT,action TEXT,
   PRIMARY KEY(group_id,user_id,request_key),
   FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
-  FOREIGN KEY(group_id,event_id) REFERENCES events(group_id,id)
+  FOREIGN KEY(group_id,event_id) REFERENCES events(group_id,id),
+  FOREIGN KEY(group_id,event_id,person_id) REFERENCES attendees(group_id,event_id,id),
+  CHECK((operation='registration' AND action IS NOT NULL AND action IN ('signup','edit','confirm','split','withdraw','approve','reject')
+      AND ((action='signup' AND person_id IS NULL) OR (action!='signup' AND person_id IS NOT NULL)))
+    OR (operation='consent' AND action IS NOT NULL AND action IN ('accepted','declined','respond') AND person_id IS NOT NULL)
+    OR (operation='lifecycle' AND action IS NOT NULL AND action IN ('pause','resume','formation','start','finish','cancel','archive','unarchive','remove') AND person_id IS NULL)
+    OR (operation NOT IN ('registration','consent','lifecycle') AND action IS NULL AND person_id IS NULL))
 );
 CREATE TRIGGER group_activity_operation_no_replace BEFORE INSERT ON group_activity_operations
   WHEN EXISTS(SELECT 1 FROM group_activity_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)

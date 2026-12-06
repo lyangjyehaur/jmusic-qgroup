@@ -45,6 +45,39 @@ function source() {
 }
 function migrated() { const db = source(); migrateGroupIsolation(db, input, new Date(stamp)); return db; }
 describe('offline group isolation migration', () => {
+  it('maps only proven registration, arrangement, consent and lifecycle receipts without rewriting source bytes', () => {
+    const db = source(), digest = 'a'.repeat(64), result = JSON.stringify({ id:'event-a', revision:1, removed:false });
+    try {
+      const signatures = [
+        ['signup', 'activity-registration:event-a::signup:' + digest],
+        ['registration', 'activity-registration:event-a:attendee-a:edit:' + digest],
+        ['arrangement', 'activity-management:arrangement:event-a:' + digest],
+        ['consent', 'activity-management:consent:event-a:attendee-a:' + digest],
+        ['lifecycle', 'activity-lifecycle:event-a:pause:' + digest],
+        ['missing-person', 'activity-management:consent:event-a:missing:' + digest],
+        ['bad-action', 'activity-lifecycle:event-a:approve:' + digest],
+        ['bad-encoding', 'activity-management:consent:%ZZ:attendee-a:' + digest],
+        ['bad-digest', 'activity-management:arrangement:event-a:not-a-digest'],
+        ['wrong-event', 'activity-registration:missing:attendee-a:edit:' + digest],
+      ];
+      for (const [key, signature] of signatures) db.prepare('INSERT INTO request_results VALUES(?,?,?,?,200,?)').run('member', key, signature, result, stamp);
+      const original = db.prepare('SELECT * FROM request_results ORDER BY request_key').all();
+      migrateGroupIsolation(db, input, new Date(stamp));
+      expect(db.prepare('SELECT * FROM request_results ORDER BY request_key').all()).toEqual(original);
+      expect(db.prepare('SELECT request_key,operation,person_id,action FROM group_activity_operations ORDER BY request_key').all()).toEqual([
+        { request_key:'arrangement', operation:'arrangement', person_id:null, action:null },
+        { request_key:'consent', operation:'consent', person_id:'attendee-a', action:'respond' },
+        { request_key:'lifecycle', operation:'lifecycle', person_id:null, action:'pause' },
+        { request_key:'registration', operation:'registration', person_id:'attendee-a', action:'edit' },
+        { request_key:'signup', operation:'registration', person_id:null, action:'signup' },
+      ]);
+      for (const key of ['missing-person','bad-action','bad-encoding','bad-digest','wrong-event']) {
+        expect(db.prepare('SELECT scope_kind,group_id FROM group_request_result_scopes WHERE request_key=?').get(key)).toEqual({ scope_kind:'unresolved', group_id:null });
+        expect(db.prepare('SELECT 1 FROM group_request_results WHERE request_key=?').get(key)).toBeUndefined();
+      }
+      expect(db.pragma('foreign_key_check')).toEqual([]);
+    } finally { db.close(); }
+  });
   it('preserves all source projections, amounts, history and delivery states; introduces non-null ownership and keeps old runtimes closed', () => {
     const db = source();
     try {
