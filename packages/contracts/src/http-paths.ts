@@ -21,6 +21,7 @@ export const GroupRequestIdPath = GroupPath.extend({ requestId: z.string().uuid(
 export const ActivityPath = z.object({ id: z.string().min(1).max(80) });
 export const Identifier128Path = z.object({ id: z.string().min(1).max(128) });
 export const MusicProfilePath = z.object({ id: z.string().regex(/^m_[a-f0-9]{24,40}$/) });
+export const GroupMusicProfilePath = MusicProfilePath.extend({groupId:GroupId});
 export const ActivityTokenPath = ActivityPath.extend({ token: z.string().regex(/^[A-Za-z0-9_-]{32}$/) });
 export const ActivityPersonPath = ActivityPath.extend({ personId: z.string().min(1).max(80) });
 export const ActivityAttendeePath = ActivityPath.extend({ attendeeId: z.string().min(1).max(80) });

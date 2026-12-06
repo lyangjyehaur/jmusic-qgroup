@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "de25bb9c2e32c72f7ebe1abc1bd31dcc76faca0d036281db0f876933c1c2c2b8",
+    "apps/api/src/app.ts": "b4acf745a420f9c0f0fa4e62407527fcf676368fab8e347e000d8378b51665a3",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -129,13 +129,13 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
     "packages/contracts/src/groups.ts": "d2ffd7b380818dd5af51584d23f4ee9c38727ad1bf7181877d0b8709e018ba57",
-    "packages/contracts/src/http-paths.ts": "c8fde4872839844a2de04a47787d9094aa8a0b3d083239059d414f11a6281663",
+    "packages/contracts/src/http-paths.ts": "ab66918c6690d6cab9da889d08dcf06c79dac7c07e74de3c06a47924b3df19bf",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "527f686d6a1ef14b9e57a45fc1aad92f09ad88b4697518632fd732be2976442b",
+    "packages/contracts/src/http/operations.generated.ts": "a915749984d1a1a60da2f2951dcdfea657622fb0b5b83b4719a25f7e8b75a187",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "3c14fb76baff7e0038ceca497fe98c45c2ecffe53338197d287ef24849aa54be",
+    "packages/contracts/src/http/responses.ts": "16ac8f502c61b323738fea8689b393a32df11c40655db4b1047c66a92cd81739",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -239,7 +239,9 @@
     "apps/api/src/group-music-profile-data.ts": "a08883863cd1bd09faae66ca1ec90fd5eeea5b01b8303260ce8d44fdd0d848cd",
     "apps/api/src/group-music-results.ts": "48f17c94e81db7d0c0b2d43fa1091ca74021b9bc29e26465c617027ed86670f7",
     "apps/api/src/group-account-nickname.ts": "03ccfeba225e0fc57304e5c5316421ed6bce65329b0611dfdc64b32997518acb",
-    "apps/api/src/group-activity-names.ts": "e0ab70f32339f915c55fc1cac27c0bb2f6e5239758704084b7c32b9c2181e6c1"
+    "apps/api/src/group-activity-names.ts": "e0ab70f32339f915c55fc1cac27c0bb2f6e5239758704084b7c32b9c2181e6c1",
+    "apps/api/src/group-music-match-data.ts": "d7a4dc93aded64dcb6b6fdc6a7733cb5e5b1bb4aca3ac4ff516f9adf3878e54f",
+    "apps/api/src/group-music-matches.ts": "e59ecbe0a4e4c8ec05453434efe44313b2f318d9f0cb69a72e29e0ccffd50993"
   },
   "operations": [
     {
@@ -8564,6 +8566,154 @@
         "apps/api/src/group-activity-names.ts"
       ],
       "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/me/music/share",
+      "file": "apps/api/src/group-music-matches.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/music-match-data.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/music/matches",
+      "file": "apps/api/src/group-music-matches.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/music-match-data.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/music/profiles/:id",
+      "file": "apps/api/src/group-music-matches.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/music-match-data.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/music/profiles/:id/comparison",
+      "file": "apps/api/src/group-music-matches.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/music-match-data.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/music/compare",
+      "file": "apps/api/src/group-music-matches.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/music-match-data.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/music/profiles/lookup",
+      "file": "apps/api/src/group-music-matches.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/music-match-data.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
     }
   ],
   "requireAllOperations": true,

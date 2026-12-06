@@ -1,0 +1,52 @@
+import type {FastifyInstance} from 'fastify';
+import {withGroupTransaction,readGroupAccountProfile,type DB,type GroupContext} from '@qgroup/database';
+import {MusicSortQuery,MusicMatches,MusicComparison,MusicShareContext,LookupMusicProfile,MemberMusicProfile} from '@qgroup/contracts';
+import {GroupPath,GroupMusicProfilePath} from '@qgroup/contracts/http-paths';
+import {musicComparison,musicMatches,DomainError} from '@qgroup/domain';
+import {withApiError} from './error-display';
+import {matchingIdentity} from './music-match-data';
+import {withMusicAvatar} from './music-identity';
+import {getGroupProfile,groupMusicEpoch} from './group-music-repository';
+import {groupMusicMatchData,requireGroupMusicProfile,resolveGroupMusicProfileId,groupMusicAvatars} from './group-music-match-data';
+import {groupMemberRead,groupMemberWrite} from './group-security';
+import {groupActivityReadOptions,requireGroupOperationAccess} from './group-operation-access';
+import type {Security} from './security';
+
+export function groupMusicProfileCard(db:DB,context:GroupContext,target:string,clientId?:string){
+ return withGroupTransaction(db,context,()=>{
+  const own=requireGroupMusicProfile(db,context),otherId=resolveGroupMusicProfileId(db,context,target),{entries,members}=groupMusicMatchData(db,context),me=members.find(m=>m.id===own.id)!,other=members.find(m=>m.id===otherId)!;
+  const owner=own.id===other.id,allowed=owner||musicMatches(me,members,entries).matches[0]?.member.id===other.id;
+  const identity=withMusicAvatar(matchingIdentity(other,allowed,owner),groupMusicAvatars(db,context,clientId)),byId=new Map(entries.map(e=>[e.id,e]));
+  return MemberMusicProfile.parse({...identity,selections:other.selections.map(s=>({...s,name:byId.get(s.entryId)!.name,kind:byId.get(s.entryId)!.kind}))});
+ });
+}
+export function groupMusicComparison(db:DB,context:GroupContext,target:string,clientId?:string){
+ return withGroupTransaction(db,context,()=>{
+  const profile=requireGroupMusicProfile(db,context),otherId=resolveGroupMusicProfileId(db,context,target);if(profile.id===otherId)throw withApiError(new DomainError('COMPARE_SELF','這是你自己的成分，請選擇另一份成分',400));
+  const {entries,members}=groupMusicMatchData(db,context),me=members.find(m=>m.id===profile.id)!,other=members.find(m=>m.id===otherId)!,allowed=musicMatches(me,members,entries).matches[0]?.member.id===other.id,avatars=groupMusicAvatars(db,context,clientId);
+  return MusicComparison.parse({...musicComparison(me.selections,other.selections,entries),me:withMusicAvatar(matchingIdentity(me,true,true),avatars),other:withMusicAvatar(matchingIdentity(other,allowed),avatars)});
+ });
+}
+export function groupMusicMatches(db:DB,context:GroupContext,sort:'rare'|'familiar',clientId?:string){
+ return withGroupTransaction(db,context,()=>{
+  const profile=requireGroupMusicProfile(db,context),{entries,members}=groupMusicMatchData(db,context),me=members.find(m=>m.id===profile.id)!,result=musicMatches(me,members,entries,sort),avatars=groupMusicAvatars(db,context,clientId);
+  const expose=(row:typeof result.matches[number],index:number,sparse:boolean)=>({member:withMusicAvatar(matchingIdentity(row.member,!sparse&&index===0),avatars),stats:row.stats,shared:row.shared,onlyTheirs:row.onlyTheirs});
+  return MusicMatches.parse({me:withMusicAvatar(matchingIdentity(me,true,true),avatars),mine:musicComparison(me.selections,[],entries).mine,sort,matches:result.matches.map((row,index)=>expose(row,index,false)),sparseMatches:result.sparseMatches.map((row,index)=>expose(row,index,true))});
+ });
+}
+export function groupMusicShare(db:DB,context:GroupContext,sort:'rare'|'familiar'){
+ return withGroupTransaction(db,context,()=>{
+  const profile=getGroupProfile(db,context),musicEpoch=groupMusicEpoch(db,context);if(!profile)return MusicShareContext.parse({profileId:null,musicEpoch,name:readGroupAccountProfile(db,context).nickname,contactQQ:'',contactSource:'',sort,topMatch:null});
+  const {entries,members}=groupMusicMatchData(db,context),me=members.find(m=>m.id===profile.id)!,top=musicMatches(me,members,entries,sort).matches[0];
+  return MusicShareContext.parse({profileId:profile.id,musicEpoch,name:me.name,contactQQ:me.contactQQ,contactSource:me.contactSource,sort,topMatch:top?{id:top.member.id,name:top.member.name,contactQQ:top.member.contactQQ,contactSource:top.member.contactSource,matchPercent:top.stats.matchPercent,sharedCount:top.stats.sharedCount}:null});
+ });
+}
+export function registerGroupMusicMatches(app:FastifyInstance,db:DB,security:Security,clientId?:string){
+ app.get('/api/v2/groups/:groupId/me/music/share',async request=>{const {groupId}=GroupPath.parse(request.params),{sort}=MusicSortQuery.parse(request.query);return groupMusicShare(db,groupMemberRead(db,security,request,groupId).context,sort);});
+ app.get('/api/v2/groups/:groupId/music/matches',groupActivityReadOptions,async request=>{const {groupId}=GroupPath.parse(request.params),{sort}=MusicSortQuery.parse(request.query),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicMatches(db,context,sort,clientId);});
+ app.get('/api/v2/groups/:groupId/music/profiles/:id',groupActivityReadOptions,async request=>{const {groupId,id}=GroupMusicProfilePath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicProfileCard(db,context,id,clientId);});
+ app.get('/api/v2/groups/:groupId/music/profiles/:id/comparison',groupActivityReadOptions,async request=>{const {groupId,id}=GroupMusicProfilePath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicComparison(db,context,id,clientId);});
+ const options={config:{groupMusicAccess:'required' as const,rateLimit:{max:30,timeWindow:'1 minute'}}};
+ app.post('/api/v2/groups/:groupId/music/compare',options,async request=>{const {groupId}=GroupPath.parse(request.params),{context}=groupMemberWrite(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicComparison(db,context,LookupMusicProfile.parse(request.body).query,clientId);});
+ app.post('/api/v2/groups/:groupId/music/profiles/lookup',options,async request=>{const {groupId}=GroupPath.parse(request.params),{context}=groupMemberWrite(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicProfileCard(db,context,LookupMusicProfile.parse(request.body).query,clientId);});
+}
