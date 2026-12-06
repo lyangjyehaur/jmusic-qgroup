@@ -54,7 +54,11 @@ export function answerBotMusicRanking(db: DB, argument: string, site: string): P
     const rows = ranked[kind].map((entry, index) => (index + 1) + '. ' + name(entry.name) + ' · ' + entry.count + ' 人');
     const lines = rows.length ? rows : ['暂无' + labels[kind] + '词条。'];
     text.push(...lines);
-    markdown.push(...(rows.length?ranked[kind].map((entry,index)=>(index+1)+'. '+name(entry.name)+' · **'+entry.count+' 人**'):lines));
+    markdown.push(...(rows.length ? ranked[kind].map((entry, index) => {
+      const id = encodeURIComponent(entry.id).replaceAll('(', '%28').replaceAll(')', '%29');
+      const url = site + '/music/entries/' + id + '?explorer=popular';
+      return (index + 1) + '. ' + name(entry.name) + ' · [**' + entry.count + ' 人**](' + url + ')';
+    }) : lines));
   }
   const url = site + '/music?explorer=popular' + (selection === 'all' ? '' : '#music-library-' + selection);
   text.push('', '查看完整排行：' + url);
