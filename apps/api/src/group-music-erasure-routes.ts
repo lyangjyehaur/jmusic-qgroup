@@ -10,6 +10,7 @@ import {groupMemberRead,groupMemberWrite,requireContextAdmin,requireGroupReady} 
 import {withApiError} from './error-display';
 import {hash,type Security} from './security';
 import {registerAccountPrivacy} from './account-privacy-routes';
+import {checkpointGroupAdministration} from './group-checkpoint';
 
 const conflict=()=>withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));
 export function groupMusicErasureScope(db:DB,c:GroupContext,id?:string){return withGroupTransaction(db,c,()=>{
@@ -47,7 +48,8 @@ export function registerGroupMusicErasure(app:FastifyInstance,db:DB,security:Sec
    const {groupId}=GroupPath.parse(request.params),id=reset?undefined:GroupMusicProfilePath.parse(request.params).id,input=AdminMusicErasureInput.parse(request.body);reply.header('Cache-Control','no-store');const privacy=service();privacy.guard();const {context}=groupMemberWrite(db,security,request,groupId);
    withGroupTransaction(db,context,()=>{requireContextAdmin(context);if(input.confirm!==(reset?'RESET':'DELETE'))throw withApiError(new DomainError('ERASURE_CONFIRM','請輸入正確的刪除確認字詞'));const actorRef='account:'+context.actorId,signature=security.privateSignature(JSON.stringify(['group-admin-music-erasure',groupId,actorRef,id??null,input]));if(prior(groupId,input.requestId,signature,actorRef,'admin'))return;
     const scope=groupMusicErasureScope(db,context,id);if(scope.preview.revision!==input.revision)throw withApiError(new DomainError('MUSIC_ERASURE_CHANGED','成分、詞庫或相關資料已有變更，請重新核對刪除範圍',409));if(!scope.profiles.length&&!scope.entries.length&&!scope.preview.shouts&&!scope.preview.historyRecords)throw withApiError(new DomainError('NO_MUSIC_DATA','目前沒有可重置的成分、詞條、找搭子或歷史紀錄',409));
-    privacy.submit({version:4,kind:'group_music',lineageId:groupErasureLineage(db),groupId,actorRef,audience:'admin',command:reset?'reset_music':'delete_profile',profiles:scope.profiles,entries:scope.entries,shouts:scope.shouts,authors:scope.authors,documents:scope.documents,requestId:input.requestId,secretHash:hash(input.secret),signature,createdAt:now().toISOString()});
+    const time=now();checkpointGroupAdministration(db,context,time);
+    privacy.submit({version:4,kind:'group_music',lineageId:groupErasureLineage(db),groupId,actorRef,audience:'admin',command:reset?'reset_music':'delete_profile',profiles:scope.profiles,entries:scope.entries,shouts:scope.shouts,authors:scope.authors,documents:scope.documents,requestId:input.requestId,secretHash:hash(input.secret),signature,createdAt:time.toISOString()});
    },true);privacy.guard();return privacy.receipt(groupId,input.requestId,input.secret,'admin');
   });
  }

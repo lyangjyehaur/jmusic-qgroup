@@ -219,6 +219,8 @@ export const HttpResponses = Object.freeze({
   "GET /api/v2/activities/registration-results/:requestId": json("ActivityDraftOperationResult", contracts.ActivityDraftOperationResult),
   "GET /api/v2/admin/appearance": json("Appearance", contracts.Appearance),
   "GET /api/v2/admin/backups": json("MusicBackups", contracts.MusicBackups),
+  "GET /api/v2/groups/:groupId/admin/backups": json("MusicBackups", contracts.MusicBackups),
+  "GET /api/v2/groups/:groupId/admin/music-export": Object.freeze({ kind: 'download' as const, status: 200 as const, mediaTypes: Object.freeze(['application/json']), disposition: 'attachment' as const, syntax: 'json' as const, schemaName: 'HttpMusicExport', schema: HttpMusicExport }),
   "GET /api/v2/admin/bot": json("BotPolicyView", contracts.BotPolicyView),
   "GET /api/v2/admin/bot/deliveries": json("BotDeliveries", contracts.BotDeliveries),
   "GET /api/v2/admin/bot/deliveries/:deliveryId": json("BotDeliveryReview", contracts.BotDeliveryReview),

@@ -484,3 +484,29 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 後續繼續群／平台備份与恢復保全、完整 legacy、前端及 bot／外部服務，再做最新副本效果、成套升級／回退與完整回歸。schema 20 完整 startup 防護與 `releaseEligible:false` 保持，不可開放正式第二群。
 
 最後將全站秘密回執取值綁定持久 account authority 與原 signature；全站隱私及兩個 HTTP 契約檔案再驗 36 項通過。接受前驗根與子 key 衝突後，私人 verifier 再跑一次，所有比較及原群摘要保持不變；全套最終 runtime／部署建置仍待後續完成。
+
+## P3 接入進展：群備份、匯出與離線恢復
+
+本批記錄日期為 2026-12-06（Asia/Taipei），發布範圍 `both`。只有本機實作與隔離驗證，沒有推送、合併、正式部署或投遞。
+
+- 群配對備份使用 v3 manifest，固定 schema 20、lineage 與 isolation source digest，沿用原 `paired-backups`、fsync、完整 DB／ledger／使用者圖片／番劇封面的保全流程。schema 19／20 reader 互相拒絕不相符格式；群保留期限處理不刪旧 schema 19 備份。讀取前嚴格核對 v4／v5 的完整簽名、父子 marker、actor／audience、根與 document 證據、秘密回執、tombstone 及已註銷帳號資料，不把待完成刪除當作可下載快照。
+- 增加本群管理備份清單與成分匯出，HTTP operations 共 420。目前本群 admin 才可列出或匯出；平台／其他群 admin 不授權。完整全站備份留在私人維運目錄，群 admin 只取得本群投影，清單 size 也為本群匯出大小。歷史影像先在 disposable DB 套用最新 signed erasures，再以目前 ownership、PIN 與明確清空的聯絡資料覆蓋歷史身份，保留歷史業務欄位與順序。
+- 群管理寫入在授權、receipt 查回與 CAS 後、業務改動前，同一 writer transaction 完成 checkpoint。精確重播不重做備份；備份或必要 media／ledger 核對失敗回 `BACKUP_REQUIRED`，不改業務。群管理刪除／重置亦在持久 intent append 前保存 checkpoint。
+- `restore:groups` 建立新的私人、阻擋啟動候選。在兩份 disposable image 套用最新刪除，再核對全部業務資料與 bot identity／binding／policy history；較新業務資料不一致就拒絕舊快照。保留最新已送、待重試、模擬與不確定投遞，以及全部固定目的地及限流記錄；不把 sending 轉 pending。清除登入／認領／裝置 proofs 並輪替帳號 tokens，保留 signing key、資格、業務與 delivery 證據。
+- 清理副本遷移工具改為嚴格核對並原 bytes 保存非空來源 ledger。來源 DB／mapping／ledger 固定，缺失、pending、衝突或 partial intent 在建立候選前拒絕；DB checkpoint／fsync 完成前保留 incomplete marker。此工具仍只接受 sanitized source，正式停機保全遷移另須完成。
+
+備份、匯出、恢復、遷移與群／帳號刪除回歸 9 個檔案、165 項通過。實際 HTTP contracts／access／完整 OpenAPI 與 browser bindings 4 個檔案、27 項通過；原管理備份／response／跨語言 erasure authority 回歸 3 個檔案、84 項通過。HTTP／browser 檢查及 API、web、bot 建置通過。早期 poster fixture 欄位誤用已修正；沒有削弱 backup guard 或用合成 bytes 替代來源 media。
+
+2026-12-06 正式一致性清理副本以新版工具建立 `candidate-backups-20261206-v1`。從正式來源只讀補取原副本固定 digest 引用的 115 個媒體檔，SHA／size 全相符；擷取紀錄時間為 `2026-12-06T17:15:55.861125Z`。新私人 scratch 驗證原群成分匯出與 schema 19 完全一致，5 張使用者圖片與 110 張番劇封面在 capture／read／restore 後逐檔相符；新群刪除重播及全部 bot rows 保留，原群 72 表、根歸屬與 source map 不變、外鍵有效。全部前批業務比較亦通過。來源 ledger 與舊壁紙為零，非空 ledger／wallpaper 的邊界保全以單元案例驗證，不能宣稱已驗收真實非空舊資料或 QQ 投遞。
+
+## P3 接入進展：群恢復啟用與獨立刪除權威延續
+
+- `createGroupRetainedErasureJournal()` 延續原獨立 authority baseline／records／head、OS lifetime lock 與 record→head→local ledger 的 fsync 順序。接受 signed v4／v5，群 scope 及 nested conflicts 加入 authority codec，原 board／music codec 保留。原 schema 19 factory 拒絕群資料；group factory 不猜原群，不替換 authority baseline。
+- 啟動恢復先驗群 HMAC／lineage，才補寫 local ledger 或發布 pending head。已遷移的無群 source intents 必須有既存 applied marker 與相符 receipt；後來新增無群 intent 要先完整 forward projection，不能直接補到群 ledger。外來 scope／lineage、未簽名與無群新增紀錄均在寫入前拒絕。中斷階段恢復測試保留。
+- `activate:group-recovery-copy` 接受外部 pin 固定的私人 review、完整恢復候選及 source／capture／versions／bot evidence，核對當前 retained head、原 authority checkpoint、群 source digest 和每筆不確定投遞。review 記錄兩個 TypeScript／systemd 服務的完整 commit／tree、release manifest 及 Node 摘要；這些 metadata 本身不等於 runtime 相容性證明。
+- v2 activation manifest 同時保全原 schema 19 authority checkpoint pin 與實際 schema 20 source checkpoint，延續同一 lineage／獨立權威鏈。只在新的 disposable image 將 recovery flag 從 1 改 0，獨立核對全部表、storage classes、rowids、sequence、DDL 與 delivery review；所有來源、權威、media、bot evidence 不改。retained startup 再核對 source digest 及原 operation signing key。復原後新增 signed intent 仍追加同一 authority chain，已送與不確定工作不重播。
+- 啟用副本保留完整檔案 inventory／摘要，私有來源與目的地隔離；發布前後核對來源 inode／bytes／head，source 改動、缺失 evidence、錯誤 review 或非同步 guard 拒絕。沒有服務啟動或外部投遞。schema 19 activation tool 明確拒絕群 review。
+
+群啟用、原啟用／邊界與 retained 群權威回歸 4 個檔案、60 項通過；加入無群新增拒絕後，群權威／群啟用 2 個檔案、24 項再次通過。首輪首項測試在同時跑多份重複完整核對時超過 5 秒；改以獨立 SQL 比較全部 rowid／表／DDL，移除同案例重複呼叫同一 verifier，原保全斷言保留，未修改 timeout。
+
+尚須完成完整正式 quiescent migration、舊历史安全投影、平台保全入口、通用 legacy／unknown pending、前端路由／切群／cache／draft／PWA、bot scoped runtime／排程／consumer、外部服務與最新副本成套驗收。schema 20 完整 startup guard 及 `releaseEligible:false` 保持；本批不是部署條件完成，繼續 P4–P6。

@@ -7,6 +7,7 @@ import {
 import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { hash, type Security } from './security';
+import {checkpointGroupAdministration} from './group-checkpoint';
 
 export function requireGroupReady(db: DB) {
   const schema = db.prepare('SELECT version FROM rebuild_schema').get() as { version: number } | undefined;
@@ -94,6 +95,7 @@ export function groupMutation<T>(db: DB, security: Security, request: FastifyReq
       reply.code(previous.response_status);
       return result;
     }
+    if(/^[A-Z]+ admin\//.test(operation))checkpointGroupAdministration(db,context,now);
     const result = work(context);
     if (result && typeof result === 'object' && 'then' in result) throw Error('Group mutations require synchronous work');
     db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,?,?)')

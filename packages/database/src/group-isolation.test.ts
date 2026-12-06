@@ -6,11 +6,15 @@ import {
   updateGroupNickname,
   type GroupContext,
 } from './index';
-import { createHash } from 'node:crypto';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, realpathSync } from 'node:fs';
+import { createHash,randomUUID } from 'node:crypto';
+import { existsSync,mkdtempSync, writeFileSync, readFileSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createGroupMigrationCandidate } from '../../../tools/migration/migrate-groups';
+import {createPrivacy} from '../../../apps/api/src/privacy';
+import {decodeErasureJournal,erasureJournalPath} from '../../../apps/api/src/erasure-journal';
+import {groupErasureJournal,readVerifiedGroupErasureJournal} from '../../../apps/api/src/group-erasure-journal';
+import Database from 'better-sqlite3';
 const groupA = 'g_' + 'a'.repeat(32), stamp = '2026-12-06T00:00:00.000Z';
 const input = { sourceId: 'source-test', groupId: groupA, name: '原群', membershipBasis: 'existing_site_accounts' as const, actorRef: 'offline:test' };
 function source() {
@@ -201,6 +205,25 @@ describe('group authority and relational isolation', () => {
 });
 
 describe('candidate copy tool', () => {
+  it('retains a nonempty completed source journal byte-for-byte and verifies its receipts and markers after migration',async()=>{
+    const directory=realpathSync(mkdtempSync(join(tmpdir(),'qgroup-groups-ledger-'))),db=source();try{
+      const entry={version:1 as const,kind:'music' as const,userId:'member',profileId:'profile-a',requestId:randomUUID(),createdAt:stamp,secretHash:'a'.repeat(64),signature:'b'.repeat(64)},raw=Buffer.from(JSON.stringify(entry)+'\n');
+      createPrivacy(db,{read:()=>[entry],append(){throw Error('Read-only unit ledger');}});
+      const snapshot=join(directory,'source.sqlite3'),mapping=join(directory,'mapping.json'),destination=join(directory,'candidate');await db.backup(snapshot);writeFileSync(erasureJournalPath(snapshot),raw,{mode:0o600});writeFileSync(mapping,JSON.stringify(input));const before=readFileSync(snapshot);
+      expect(await createGroupMigrationCandidate(snapshot,destination,mapping)).toMatchObject({schema:20,releaseEligible:false});const candidate=new Database(join(destination,'candidate.sqlite3'));
+      try{expect(readVerifiedGroupErasureJournal(candidate,groupErasureJournal(candidate))).toEqual(decodeErasureJournal(raw.toString()));expect(candidate.prepare('SELECT erased_at FROM music_profiles WHERE id=?').get('profile-a')).toEqual({erased_at:stamp});expect(candidate.pragma('foreign_key_check')).toEqual([]);}finally{candidate.close();}
+      expect(readFileSync(erasureJournalPath(join(destination,'candidate.sqlite3')))).toEqual(raw);expect(readFileSync(snapshot)).toEqual(before);expect(readFileSync(erasureJournalPath(snapshot))).toEqual(raw);expect(existsSync(join(destination,'.incomplete'))).toBe(false);
+    }finally{db.close();rmSync(directory,{recursive:true,force:true});}
+  });
+  it.each(['missing','pending','signature','partial'])('rejects %s source deletion evidence before creating a candidate',async kind=>{
+    const directory=realpathSync(mkdtempSync(join(tmpdir(),'qgroup-groups-ledger-reject-'))),db=source();try{
+      const entry={version:1 as const,kind:'music' as const,userId:'member',profileId:'profile-a',requestId:randomUUID(),createdAt:stamp,secretHash:'a'.repeat(64),signature:'b'.repeat(64)};
+      if(kind!=='pending')createPrivacy(db,{read:()=>[entry],append(){throw Error('Read-only unit ledger');}});
+      const snapshot=join(directory,'source.sqlite3'),mapping=join(directory,'mapping.json'),destination=join(directory,'candidate');await db.backup(snapshot);writeFileSync(mapping,JSON.stringify(input));
+      if(kind!=='missing')writeFileSync(erasureJournalPath(snapshot),kind==='partial'?'{':JSON.stringify({...entry,signature:kind==='signature'?'c'.repeat(64):entry.signature})+'\n');
+      await expect(createGroupMigrationCandidate(snapshot,destination,mapping)).rejects.toThrow();expect(existsSync(destination)).toBe(false);
+    }finally{db.close();rmSync(directory,{recursive:true,force:true});}
+  });
   it('leaves its source byte-identical, creates a private candidate and refuses overwrite', async () => {
     const directory = realpathSync(mkdtempSync(join(tmpdir(), 'qgroup-groups-copy-'))), db = source();
     try {

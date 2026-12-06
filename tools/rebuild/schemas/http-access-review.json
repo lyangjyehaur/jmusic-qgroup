@@ -41,7 +41,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
-    "apps/api/src/app.ts": "5fab4764ad7db1cba95424a164a57c8c1c00358e690a62bd1476adafaadd6e03",
+    "apps/api/src/app.ts": "397adf8edf58b2d01314f65becd5546ae0e56097da32dee884f5eb8933964362",
     "apps/api/src/appearance.ts": "ed3b649b7d49834447020da8bfbf55355c4076b4cc944c9e25676abca956c29b",
     "apps/api/src/auth.ts": "ff2c68f7b78937e021f0c8b2d7dcd5254861369c21695ab9071a453a4794d972",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -111,7 +111,7 @@
     "apps/api/src/group-playlist-results.ts": "272e4e66cfa29b43a7fdad8f9d3e56c0f8f8e488532f384525cf5839237fc8f3",
     "apps/api/src/group-playlists.ts": "fe565e760e14b6df5c8b157e47ca885edc78afc070d6f018115227661cc181ad",
     "apps/api/src/group-room-plan-command.ts": "c3be9c0d2d9054c6a7eea6dbb4012a1fa07e43b68d359f39acd3eb47690adec1",
-    "apps/api/src/group-security.ts": "8684f8a124dbf3b496fa5b60aa40a97b19544a623dfd2a1c2bb552134d762126",
+    "apps/api/src/group-security.ts": "a253e213a7710e0bed5c447ca75713dbaa601a58e07adf1629459bf744238452",
     "apps/api/src/group-settlement-calculation.ts": "357dad822004b7051b06cfe6971767fe59098448a08b54e450847790e75b6781",
     "apps/api/src/group-settlement-command.ts": "9ffcc69b271b260a56ad585c27d64797cc375cde0a8cff716ad1e1f842e7964c",
     "apps/api/src/group-settlement-context.ts": "9d364034d3aa60889228172d4b21eb5566abfb6adbf27df3e79a527f43dfeb21",
@@ -149,7 +149,7 @@
     "apps/api/src/music-contact.ts": "26f35a259f5c212596ae168f6ce03e843aa20bfae0a5156e3cb591225c56d250",
     "apps/api/src/music-entry-locks.ts": "e966b1fc28e3891a53617669c32424d86ccb35a81791d6995ba2146ebb967854",
     "apps/api/src/music-entry-names.ts": "d8a2e4dbf49460539bcdfee720abf9880e3f1b73853bdce43eb5bd5ea4ad8a86",
-    "apps/api/src/music-export.ts": "258a07403d013f957f13a9e82a164b47c7e08b7fae77b17524c0a4475762afd0",
+    "apps/api/src/music-export.ts": "81b81164a62351412fb8da0fee38aeaa54fe6beab6b607c0e74d7923e84d0893",
     "apps/api/src/music-fields.ts": "b16b98da0893a98180088c45a2f63bc97a33e7e3c0b6228a8db6cf010e6c270b",
     "apps/api/src/music-identity.ts": "bee3ee3711bcaf140f5a075d2c8df652cf13f40ad406debcb2ffbd579827d93e",
     "apps/api/src/music-match-data.ts": "7583a5b31acf409b066456f5accee301d7017512ddc40f754290dc6c89106b0f",
@@ -214,9 +214,9 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "21a457b36ab217163455590362cdc8b4fdd15bc8653e6e43270d5fb240d45045",
+    "packages/contracts/src/http/operations.generated.ts": "e8e8edb6779dd763fe3747c77673fea3ab21a52db63bb1162614e65f923a8640",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "ed22cabeef6f26c4a61285f72e7ea981e238e42cd15f8f6949f205678deedb80",
+    "packages/contracts/src/http/responses.ts": "219936c2967236b62c4ee8c9e659b0cc2c3ead8ba8dc2350a39f8bf2beb6be45",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -270,12 +270,16 @@
     "apps/api/src/group-registration.ts": "d0f32fb6262f56e17b431c72dc4ca56b9afc8429a7cbef15d2bad1efbf1c4291",
     "packages/database/src/legacy-erasure.ts": "54fb0e901c04d0d32c82961dfda6d3c8bc2dd1f9e4f596473e32e4749f828670",
     "apps/api/src/group-music-erasure.ts": "83f55ccbde3e037be53d688766af1aa78ede655f78a98ba54c4923298415e99c",
-    "apps/api/src/group-erasure-journal.ts": "786b24623e027cd2087c283cf09dba5d406e845788b5990b6a46607afefc9114",
+    "apps/api/src/group-erasure-journal.ts": "97e6a3693e259b46629a0b28d5e378d621360e3c29e9e836f4cc806297c7be33",
     "apps/api/src/erasure-journal.ts": "7c6f9a6cef3ab52bcadba79e568ed1611b29ba4a7bace7a6bf5d5754d8910329",
-    "apps/api/src/group-music-erasure-routes.ts": "838c99f7dd17a514464e50bc1cf652263d18b0bbdbf90b8e2cbe085401c05aa5",
+    "apps/api/src/group-music-erasure-routes.ts": "e26dfcecdd161c47c3ed4a0386f69c926ddb8bc9e16270b6130cd42001043326",
     "apps/api/src/group-account-erasure.ts": "bde9633745843fc458550e3cae81976015eb09696256fa7e11b1f51ac29dac85",
     "apps/api/src/privacy-assets.ts": "584767e1861e93921270214f2e63fd96597999689fafa1f594ae8feac3bae34a",
-    "apps/api/src/account-privacy-routes.ts": "148269ad0bcfe5626d8c83edd08e8c2c18dc59bdd9fd58adb79c2b4db2097a0c"
+    "apps/api/src/account-privacy-routes.ts": "148269ad0bcfe5626d8c83edd08e8c2c18dc59bdd9fd58adb79c2b4db2097a0c",
+    "apps/api/src/group-backups.ts": "9501753d36fedea27eb52d4a5b304a8cd6cbac087c45984dc5ebd7af140f0efe",
+    "apps/api/src/group-music-export.ts": "f1822a32e1577d81a52a102c767a6dcc23ac57c6f8ae039f886ed62cfaa277b4",
+    "apps/api/src/paired-backups.ts": "5a90803fc9cd893dbdd24bb56b79c0b0be5f4fe6723e546422a26521880ccc19",
+    "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2"
   },
   "operations": [
     {
@@ -1751,7 +1755,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -1824,7 +1831,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -2530,7 +2540,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -3623,7 +3636,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -3646,7 +3662,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -3672,7 +3691,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -3699,7 +3721,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -3724,7 +3749,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -3774,7 +3802,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -4100,7 +4131,10 @@
         "apps/api/src/group-security.ts",
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-activities-repository.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -4129,7 +4163,10 @@
         "apps/api/src/group-security.ts",
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-activities-repository.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -4462,7 +4499,10 @@
         "apps/api/src/group-security.ts",
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-activities-repository.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5280,7 +5320,10 @@
         "apps/api/src/activity-roster.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/repositories.ts",
-        "apps/api/src/group-operation-access.ts"
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5310,7 +5353,10 @@
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-attendance.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5330,7 +5376,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-music-repository.ts"
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5350,7 +5399,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-music-repository.ts"
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5373,7 +5425,10 @@
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/repositories.ts",
         "apps/api/src/finance-projection.ts",
-        "apps/api/src/group-operation-access.ts"
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5393,7 +5448,10 @@
         "packages/contracts/src/http-paths.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/group-music-repository.ts",
-        "apps/api/src/group-operation-access.ts"
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5413,7 +5471,10 @@
         "packages/contracts/src/http-paths.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/group-music-repository.ts",
-        "apps/api/src/group-operation-access.ts"
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5433,7 +5494,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-music-repository.ts"
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5453,7 +5517,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-music-repository.ts"
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5473,7 +5540,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-music-repository.ts"
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5497,7 +5567,10 @@
         "apps/api/src/group-activities-repository.ts",
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-operation-access.ts",
-        "apps/api/src/group-time-poll-context.ts"
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5507,7 +5580,8 @@
       "mode": "member-write",
       "conditions": [
         "Requires this group administrator role before mutation and replay; validates all member revisions atomically and refuses closed accounts.",
-        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5517,7 +5591,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-music-repository.ts"
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5539,7 +5616,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-music-repository.ts"
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5549,7 +5629,8 @@
       "mode": "member-write",
       "conditions": [
         "Requires this group administrator role before mutation and replay; checks policy revision and preserves per-group policy history atomically.",
-        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5559,7 +5640,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-music-repository.ts"
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5583,7 +5667,10 @@
         "apps/api/src/activity-roster.ts",
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-operation-access.ts",
-        "apps/api/src/group-music-results.ts"
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5615,7 +5702,10 @@
         "apps/api/src/group-music-fields.ts",
         "apps/api/src/group-music-profile-data.ts",
         "apps/api/src/group-music-results.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5637,7 +5727,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-music-repository.ts"
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5678,7 +5771,10 @@
         "apps/api/src/group-playlist-results.ts",
         "apps/api/src/group-playlist-context.ts",
         "apps/api/src/playlist-model.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5721,7 +5817,10 @@
         "apps/api/src/group-playlist-results.ts",
         "apps/api/src/group-playlist-context.ts",
         "apps/api/src/playlist-model.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5764,7 +5863,10 @@
         "apps/api/src/group-playlist-results.ts",
         "apps/api/src/group-playlist-context.ts",
         "apps/api/src/playlist-model.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5806,7 +5908,10 @@
         "apps/api/src/group-playlist-results.ts",
         "apps/api/src/group-playlist-context.ts",
         "apps/api/src/playlist-model.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -5848,7 +5953,10 @@
         "apps/api/src/group-playlist-results.ts",
         "apps/api/src/group-playlist-context.ts",
         "apps/api/src/playlist-model.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5894,7 +6002,10 @@
         "apps/api/src/group-playlist-results.ts",
         "apps/api/src/group-playlist-context.ts",
         "apps/api/src/playlist-model.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5940,7 +6051,10 @@
         "apps/api/src/group-playlist-results.ts",
         "apps/api/src/group-playlist-context.ts",
         "apps/api/src/playlist-model.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5986,7 +6100,10 @@
         "apps/api/src/group-playlist-results.ts",
         "apps/api/src/group-playlist-context.ts",
         "apps/api/src/playlist-model.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6032,7 +6149,10 @@
         "apps/api/src/group-playlist-results.ts",
         "apps/api/src/group-playlist-context.ts",
         "apps/api/src/playlist-model.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6079,7 +6199,10 @@
         "apps/api/src/group-playlist-results.ts",
         "apps/api/src/group-playlist-context.ts",
         "apps/api/src/playlist-model.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6118,7 +6241,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6157,7 +6283,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6198,7 +6327,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6239,7 +6371,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6282,7 +6417,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6322,7 +6460,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6363,7 +6504,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6405,7 +6549,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6432,7 +6579,10 @@
         "apps/api/src/group-business.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6457,7 +6607,10 @@
         "apps/api/src/group-business.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6493,7 +6646,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6529,7 +6685,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6567,7 +6726,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-settlement-context.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6607,7 +6769,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-settlement-results.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6645,7 +6810,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-settlement-results.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6683,7 +6851,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-settlement-results.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6719,7 +6890,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-settlement-results.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6755,7 +6929,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-settlement-results.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6793,7 +6970,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-settlement-results.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6819,7 +6999,10 @@
         "apps/api/src/music-compute-budget.ts",
         "apps/api/src/music-room-jobs.ts",
         "apps/api/src/music-room-task.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6845,7 +7028,10 @@
         "apps/api/src/music-compute-budget.ts",
         "apps/api/src/music-room-jobs.ts",
         "apps/api/src/music-room-task.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6874,7 +7060,10 @@
         "apps/api/src/group-activity-token-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6903,7 +7092,10 @@
         "apps/api/src/group-activity-token-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6932,7 +7124,10 @@
         "apps/api/src/group-activity-token-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -6961,7 +7156,10 @@
         "apps/api/src/group-activity-token-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6992,7 +7190,10 @@
         "apps/api/src/group-activity-token-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7023,7 +7224,10 @@
         "apps/api/src/group-activity-token-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7054,7 +7258,10 @@
         "apps/api/src/group-activity-token-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7086,7 +7293,10 @@
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-registration.ts",
         "apps/api/src/activity-publish.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7116,7 +7326,10 @@
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-registration.ts",
         "apps/api/src/activity-publish.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7146,7 +7359,10 @@
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-registration.ts",
         "apps/api/src/activity-publish.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7178,7 +7394,10 @@
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-registration.ts",
         "apps/api/src/activity-publish.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7211,7 +7430,10 @@
         "apps/api/src/group-activity-claim-context.ts",
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-claims.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7242,7 +7464,10 @@
         "apps/api/src/group-activity-claim-context.ts",
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-claims.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7273,7 +7498,10 @@
         "apps/api/src/group-activity-claim-context.ts",
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-claims.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7304,7 +7532,10 @@
         "apps/api/src/group-activity-claim-context.ts",
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-claims.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7337,7 +7568,10 @@
         "apps/api/src/group-activity-claim-context.ts",
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-claims.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7370,7 +7604,10 @@
         "apps/api/src/group-activity-claim-context.ts",
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-claims.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7406,7 +7643,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/finance.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7440,7 +7680,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/finance.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7474,7 +7717,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/finance.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7510,7 +7756,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/finance.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7546,7 +7795,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/finance.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7589,7 +7841,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7630,7 +7885,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7671,7 +7929,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7712,7 +7973,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7753,7 +8017,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7794,7 +8061,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7837,7 +8107,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7880,7 +8153,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7921,7 +8197,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -7962,7 +8241,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8003,7 +8285,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8044,7 +8329,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8085,7 +8373,10 @@
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8120,7 +8411,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8155,7 +8449,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8190,7 +8487,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8225,7 +8525,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8260,7 +8563,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8297,7 +8603,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8334,7 +8643,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8364,7 +8676,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/contracts/src/activity-playlist.ts"
+        "packages/contracts/src/activity-playlist.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8392,7 +8707,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/contracts/src/activity-playlist.ts"
+        "packages/contracts/src/activity-playlist.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8420,7 +8738,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/contracts/src/activity-playlist.ts"
+        "packages/contracts/src/activity-playlist.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8448,7 +8769,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/contracts/src/activity-playlist.ts"
+        "packages/contracts/src/activity-playlist.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8478,7 +8802,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/contracts/src/activity-playlist.ts"
+        "packages/contracts/src/activity-playlist.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8508,7 +8835,10 @@
         "packages/database/src/group-schema.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/contracts/src/activity-playlist.ts"
+        "packages/contracts/src/activity-playlist.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8530,7 +8860,10 @@
         "packages/database/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/contracts/src/participation.ts"
+        "packages/contracts/src/participation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8552,7 +8885,10 @@
         "packages/database/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/contracts/src/participation.ts"
+        "packages/contracts/src/participation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8574,7 +8910,10 @@
         "packages/database/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/contracts/src/participation.ts"
+        "packages/contracts/src/participation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8602,7 +8941,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8630,7 +8972,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8658,7 +9003,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8688,7 +9036,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8719,7 +9070,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
-        "apps/api/src/group-activity-names.ts"
+        "apps/api/src/group-activity-names.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8743,7 +9097,10 @@
         "apps/api/src/qq-provider.ts",
         "packages/database/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8767,7 +9124,10 @@
         "apps/api/src/qq-provider.ts",
         "packages/database/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8791,7 +9151,10 @@
         "apps/api/src/qq-provider.ts",
         "packages/database/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8815,7 +9178,10 @@
         "apps/api/src/qq-provider.ts",
         "packages/database/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8839,7 +9205,10 @@
         "apps/api/src/qq-provider.ts",
         "packages/database/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8865,7 +9234,10 @@
         "apps/api/src/qq-provider.ts",
         "packages/database/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8898,7 +9270,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8929,7 +9304,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8960,7 +9338,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -8991,7 +9372,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9018,7 +9402,10 @@
         "apps/api/src/music-compute-budget.ts",
         "packages/database/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9044,7 +9431,10 @@
         "packages/database/src/groups.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9070,7 +9460,10 @@
         "packages/database/src/groups.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9099,7 +9492,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/music-shouts.ts",
         "packages/contracts/src/profile-fields.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9128,7 +9524,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/music-shouts.ts",
         "packages/contracts/src/profile-fields.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9157,7 +9556,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/music-shouts.ts",
         "packages/contracts/src/profile-fields.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9186,7 +9588,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/music-shouts.ts",
         "packages/contracts/src/profile-fields.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9217,7 +9622,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/music-shouts.ts",
         "packages/contracts/src/profile-fields.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9246,7 +9654,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/music-shouts.ts",
         "packages/contracts/src/profile-fields.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9255,7 +9666,8 @@
       "file": "apps/api/src/group-music-shouts.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9275,7 +9687,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/music-shouts.ts",
         "packages/contracts/src/profile-fields.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9306,7 +9721,10 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/music-shouts.ts",
         "packages/contracts/src/profile-fields.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9332,7 +9750,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music-catalog.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9341,7 +9762,8 @@
       "file": "apps/api/src/group-admin-music-catalog.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires the active account scope and current sealed group administrator role in the explicit route group. Global administrators, rescue credentials, public catalog and activity grants do not grant this authority; no own music profile or music gate is required for admin catalog maintenance. Catalog review binds only same-group entry metadata, names, active profiles, selections and creation lists. Writes require same-site Origin, CSRF, group scope and exact review. Creates keep admin quota semantics; corrections retain structured labels, aliases and ownership. Merge/delete changes only same-group selections, familiarity order, creation lists, profile revisions, names and creator locks, preserving anonymous historical protection and rejecting alias overflow atomically. Source-map changes require the same-group current root identity; root ownership is append-only after deletion and prohibits cross-group ID reuse or root renaming. Catalog/audit/result metadata commit atomically. Exact replay and recovery recheck the current group admin role and original body-free audit result without repeating later changes; deleted source/target results remain recoverable. Other group revisions do not invalidate this review; unresolved opaque legacy receipts are never guessed. All responses are no-store and no delivery work is generated."
+        "Requires the active account scope and current sealed group administrator role in the explicit route group. Global administrators, rescue credentials, public catalog and activity grants do not grant this authority; no own music profile or music gate is required for admin catalog maintenance. Catalog review binds only same-group entry metadata, names, active profiles, selections and creation lists. Writes require same-site Origin, CSRF, group scope and exact review. Creates keep admin quota semantics; corrections retain structured labels, aliases and ownership. Merge/delete changes only same-group selections, familiarity order, creation lists, profile revisions, names and creator locks, preserving anonymous historical protection and rejecting alias overflow atomically. Source-map changes require the same-group current root identity; root ownership is append-only after deletion and prohibits cross-group ID reuse or root renaming. Catalog/audit/result metadata commit atomically. Exact replay and recovery recheck the current group admin role and original body-free audit result without repeating later changes; deleted source/target results remain recoverable. Other group revisions do not invalidate this review; unresolved opaque legacy receipts are never guessed. All responses are no-store and no delivery work is generated.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9358,7 +9780,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music-catalog.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9386,7 +9811,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music-catalog.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9413,7 +9841,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9440,7 +9871,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9467,7 +9901,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9494,7 +9931,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9521,7 +9961,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9548,7 +9991,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9575,7 +10021,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9602,7 +10051,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9629,7 +10081,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9658,7 +10113,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9687,7 +10145,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9698,7 +10159,8 @@
       "file": "apps/api/src/group-admin-music.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -9710,7 +10172,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9731,7 +10196,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9740,7 +10208,8 @@
       "file": "apps/api/src/group-admin-music.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -9752,7 +10221,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9761,7 +10233,8 @@
       "file": "apps/api/src/group-admin-music.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -9773,7 +10246,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9784,7 +10260,8 @@
       "file": "apps/api/src/group-admin-music.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -9796,7 +10273,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9807,7 +10287,8 @@
       "file": "apps/api/src/group-admin-music.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -9819,7 +10300,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9840,7 +10324,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9861,7 +10348,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9882,7 +10372,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/admin-music.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9906,7 +10399,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/music-claim.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9930,7 +10426,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/music-claim.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -9954,7 +10453,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/music-claim.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9980,7 +10482,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/music-claim.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10006,7 +10511,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/music-claim.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10031,7 +10539,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/appearance.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -10054,7 +10565,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/appearance.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -10063,7 +10577,8 @@
       "file": "apps/api/src/group-appearance.ts",
       "mode": "member-write",
       "conditions": [
-        "Explicit route group requires current sealed membership or only the independent publicAppearance policy. Public authority grants enabled appearance references only and cannot read business data or administer the group. Admin reads, writes, exact replay and result recovery require current group admin; platform roles and other groups confer no access. Manifest and image queries constrain group and item in SQL, including digest URLs; raw content-addressed assets are never enumerable or downloaded without an authorized reference. Disabled references are visible only to current group admin. Shared bytes are collected only after every group reference is removed; an existing digest with corrupt or mismatched bytes/mime is rejected without modifying other groups. PNG/JPEG/WebP uploads revalidate original sealed authority, device/session, write scope and complete same-group appearance revision on both awaited success and failure; revoked/regranted authority and same-group edits reject late results, while other-group changes do not. All commands preserve source behavior and commit business state, audit, receipt and operation evidence atomically; exact upload replay never decodes again. Body-free result recovery verifies current admin and original actor/command/item/revision, remains available after deletion and does not repeat or overwrite later changes. Frozen legacy wallpaper provenance and permanent root ownership cannot be replaced or moved. Every response is no-store and no bot delivery is generated."
+        "Explicit route group requires current sealed membership or only the independent publicAppearance policy. Public authority grants enabled appearance references only and cannot read business data or administer the group. Admin reads, writes, exact replay and result recovery require current group admin; platform roles and other groups confer no access. Manifest and image queries constrain group and item in SQL, including digest URLs; raw content-addressed assets are never enumerable or downloaded without an authorized reference. Disabled references are visible only to current group admin. Shared bytes are collected only after every group reference is removed; an existing digest with corrupt or mismatched bytes/mime is rejected without modifying other groups. PNG/JPEG/WebP uploads revalidate original sealed authority, device/session, write scope and complete same-group appearance revision on both awaited success and failure; revoked/regranted authority and same-group edits reject late results, while other-group changes do not. All commands preserve source behavior and commit business state, audit, receipt and operation evidence atomically; exact upload replay never decodes again. Body-free result recovery verifies current admin and original actor/command/item/revision, remains available after deletion and does not repeat or overwrite later changes. Frozen legacy wallpaper provenance and permanent root ownership cannot be replaced or moved. Every response is no-store and no bot delivery is generated.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10077,7 +10592,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/appearance.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10102,7 +10620,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/appearance.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -10125,7 +10646,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/appearance.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -10148,7 +10672,10 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/appearance.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -10170,7 +10697,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": []
     },
@@ -10192,7 +10722,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10216,7 +10749,10 @@
         "packages/contracts/src/auth.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
-        "packages/domain/src/group-navigation.ts"
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-erasure-journal.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10248,7 +10784,9 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/account-privacy-routes.ts",
         "apps/api/src/group-account-erasure.ts",
-        "apps/api/src/privacy-assets.ts"
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts"
       ],
       "additionalHeaders": []
     },
@@ -10278,7 +10816,9 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/account-privacy-routes.ts",
         "apps/api/src/group-account-erasure.ts",
-        "apps/api/src/privacy-assets.ts"
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10311,7 +10851,9 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/account-privacy-routes.ts",
         "apps/api/src/group-account-erasure.ts",
-        "apps/api/src/privacy-assets.ts"
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts"
       ],
       "additionalHeaders": []
     },
@@ -10341,7 +10883,9 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/account-privacy-routes.ts",
         "apps/api/src/group-account-erasure.ts",
-        "apps/api/src/privacy-assets.ts"
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts"
       ],
       "additionalHeaders": []
     },
@@ -10351,7 +10895,8 @@
       "mode": "member-write",
       "conditions": [
         "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
-        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10371,7 +10916,9 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/account-privacy-routes.ts",
         "apps/api/src/group-account-erasure.ts",
-        "apps/api/src/privacy-assets.ts"
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10403,7 +10950,9 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/account-privacy-routes.ts",
         "apps/api/src/group-account-erasure.ts",
-        "apps/api/src/privacy-assets.ts"
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts"
       ],
       "additionalHeaders": []
     },
@@ -10413,7 +10962,8 @@
       "mode": "member-write",
       "conditions": [
         "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
-        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10433,7 +10983,9 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/account-privacy-routes.ts",
         "apps/api/src/group-account-erasure.ts",
-        "apps/api/src/privacy-assets.ts"
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10446,7 +10998,8 @@
       "conditions": [
         "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
         "Admin receipt requires current local admin, account/write/group scope and the body-carried receipt secret. Owner receipts are rejected. Exact admin replay always checks current local administration before the original signature/actor/audience.",
-        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes.",
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10466,7 +11019,9 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/account-privacy-routes.ts",
         "apps/api/src/group-account-erasure.ts",
-        "apps/api/src/privacy-assets.ts"
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/paired-backups.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10545,6 +11100,54 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/backups",
+      "file": "apps/api/src/group-backups.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Only the currently authenticated account with current scope and active administrator qualification in the explicit route group can list or download this group music export. Platform roles and another group administrator never grant access. All SQL reads filter the same group; lists disclose only eligible checkpoints and the size of the group projection, never the complete archive size. Historical images are verified and projected in disposable memory with all latest signed group/account erasure intents. Current ownership, explicit contact clearing and PIN state override historical identity, while history fields/order remain. Missing, pending, conflicting or corrupt journals/receipts/authority/resource markers reject export without replaying live state. Matching archive lineage and isolation source are required; groups created later cannot list older checkpoints. No database, credential archive, file path or bot state is downloadable. Responses are no-store and download names contain only safe timestamps or backup IDs. Full schema20 startup guard remains pending complete runtime acceptance."
+      ],
+      "dependencies": [
+        "apps/api/src/group-music-export.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-music-erasure.ts",
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/music-export.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/music-export",
+      "file": "apps/api/src/group-backups.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Only the currently authenticated account with current scope and active administrator qualification in the explicit route group can list or download this group music export. Platform roles and another group administrator never grant access. All SQL reads filter the same group; lists disclose only eligible checkpoints and the size of the group projection, never the complete archive size. Historical images are verified and projected in disposable memory with all latest signed group/account erasure intents. Current ownership, explicit contact clearing and PIN state override historical identity, while history fields/order remain. Missing, pending, conflicting or corrupt journals/receipts/authority/resource markers reject export without replaying live state. Matching archive lineage and isolation source are required; groups created later cannot list older checkpoints. No database, credential archive, file path or bot state is downloadable. Responses are no-store and download names contain only safe timestamps or backup IDs. Full schema20 startup guard remains pending complete runtime acceptance."
+      ],
+      "dependencies": [
+        "apps/api/src/group-music-export.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/group-music-erasure.ts",
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/music-export.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/group-checkpoint.ts"
       ],
       "additionalHeaders": []
     }
