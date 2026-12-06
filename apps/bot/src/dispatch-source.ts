@@ -11,7 +11,7 @@ export function groupedDispatchDatabase(db:DB) {
  if(grouped||version===GROUP_SCHEMA_VERSION){assertGroupSchema(db);return true;}
  assertDatabaseUsable(db);return false;
 }
-export function groupDispatchSource(db:DB,config:DispatchConfig,platformGroup:string) {
+export function groupDispatchSource(db:DB,config:Pick<DispatchConfig,'appId'>,platformGroup:string) {
  const context=requireBotGroup(db,config.appId,platformGroup);
  return withGroupTransaction(db,context,()=>{
   const state=readGroupBotPolicy(db,context);

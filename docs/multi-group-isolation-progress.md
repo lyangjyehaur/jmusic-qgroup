@@ -583,3 +583,17 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 以同日保存的正式一致性清理副本重建 `candidate-outbox-20261206-v1` 及 `candidate-bot-admin-20261206-v1`。私人 verifier 比較 29 場既有公開活動、406 次通知組合、388 筆工作；381 筆到期工作中 380 次 mock API 請求與 schema 19 除 canonical URL／synthetic destination 外完全一致，兩版同有 1 筆失敗，7 筆未到期不領取。immutable payload、狀態及原群 72 表保持一致，全部前批業務與媒體比較通過；另核對 bot 設定／歷史及 31 份管理／活動／投票投遞清單 HTTP、新群設定保存／精確重播／回執，外鍵有效。最初投票非 owner 錯誤文案與原版不同，已修正並再次通過。通知比較只在另外兩份 disposable DB 明確開啟原公開活動 opt-in、抑制 pacing／quiet、恢復捕捉的正式政策並映射主動通知來源；主來源與保存候選不改，mock 沒有網路路徑。另一個允許來源尚未 adopt，非空正式 pending、真 QQ 投遞、runtime status 與完整 legacy retry 遷移不屬於這批驗收。
 
 完整 maintenance／native runtime 與前端群路由尚未完成，schema 20 startup guard 與 `releaseEligible:false` 保持。繼續前端 captured context／切群／cache／draft／PWA、群 maintenance／panels、正式停機遷移／history 安全投影／回退、平台保全入口與外部依賴，再做最新一致性副本、原群 UI、B01–B15 及實際運行版本組合驗收；這批仍不具部署條件。
+
+## P5 接入進展：逐群維運政策與面板權威
+
+發布範圍 `both`，本機隔離驗證；沒有推送、合併、部署或外部投遞。
+
+- 維運 worker 只新增明確 app ID，仍不接收 secret 或父程序環境。owned maintenance state 依資料庫 schema 選擇群處理，按 active app／verified binding 枚舉群，逐群記錄 applied revision／checked time；不使用 deployment group 推斷來源。政策失效只清該群 applied marker，保留其他群，SQL／儲存失敗繼續拒絕。群健康採完整版本向量摘要與逐群狀態，不能以最大 revision 代表所有群。
+- 群面板權威固定 app／內部群／QQ 目的地／綁定／群與政策 revision／政策 digest。實際 runtime 同步邏輯逐群處理且保留未改群的成功狀態；任一面板失敗不阻止其餘群。token 取得後、每個 GET 與 POST 前後重验捕捉權威；停用、重綁與 ABA 拒絕。schema 19 保留原面板選配行為，新增固定 destination／revision 核對。
+- 群面板查詢依官方 list／detail 契約讀完分頁，詳細關聯須精確對應單一目的群與原指令內容；不依任一 group panel 判為已設定，不修改共用／外群面板。缺失／循環分頁、失敗或含糊回應不建立新面板。原 `setupPanels` 相容路徑保留。
+
+維運狀態／原 runtime／平台 API／群 dispatch／consumer／store 6 檔 50 項通過。先前 fixture 把原政策 revision 0 誤當 1，已修正預期且仍確認完整版本摘要、乾跑群不含面板及另一群權威不變。完整建置另行核對，不以單元測試取代。
+
+保存的 2026-12-06 私人一致性副本上，獨立記憶體候選明確映射主動通知來源，核對原 applied revision／checked time／dry-run，三群新增及單群壞政策不改主來源。發現保存候選尚未承接原 bot last_attempt_at；驗證只在 disposable image 明確承接後確認 refresh 保留，未冒稱正式限流遷移完成。來源／保存候選 bytes 與 FK 核對通過；另一個正式允許來源仍未 adopt，無外部投遞或完整 runtime 啟動。
+
+完整 schema 20 startup guard 與 `releaseEligible:false` 保持。維運核心及同步路徑已完成，本批尚未解除完整部署門檻；前端、正式停機遷移／歷史投遞／限流／回退、平台保全及最新副本成套驗收繼續。

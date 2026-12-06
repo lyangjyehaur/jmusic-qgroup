@@ -10,7 +10,7 @@ import { checkAbort, delay, within } from './lifecycle';
 import { persistentBotObserver, safeError, writeBotHealth, type BotObserver } from './observability';
 import { BotOwnership } from './ownership';
 import { BOT_COMMANDS } from './commands';
-import type { RuntimePolicy, RuntimeState } from './maintenance-types';
+import type { RuntimePolicy, RuntimeState, PanelTarget } from './maintenance-types';
 export interface BotRuntimeOptions {
   observer?:BotObserver;defaults?:BotPolicyDefaults;composition?:ActivityBotDefaults;
   request?:BotRequest;tokenHosts?:readonly string[];dispatchWorkerURL?:URL;maintenanceWorkerURL?:URL;
@@ -42,7 +42,7 @@ export async function runBot(config:BotConfig,parent:AbortSignal,options:BotRunt
   let failure:unknown,maintenance:BotMaintenance|undefined,dispatcher:BotDispatcher|undefined,api:QQBotAPI|undefined;
   let lastPoll:number|null=null;
   let state:RuntimeState='starting',policy:RuntimePolicy|undefined,gatewayState:GatewayState={connected:false,last_ack:null,last_ready:null,reconnects:0,sequence:null};
-  let healthDirty=false,healthTask:Promise<void>|undefined,panelTask:Promise<void>|undefined,panelsRevision:number|undefined;
+  let healthDirty=false,healthTask:Promise<void>|undefined,panelTask:Promise<void>|undefined,registeredPanels=new Set<string>();
   const tasks:Promise<unknown>[]=[];
   const fail=(error:unknown)=>{failure??=error;stop.abort();};
   const health=()=>{
@@ -52,17 +52,25 @@ export async function runBot(config:BotConfig,parent:AbortSignal,options:BotRunt
     })().catch(error=>{if(!signal.aborted)observer.event('health_state_unavailable',safeError(error));}).finally(()=>{healthTask=undefined;});
   };
   const syncPanels=(current:RuntimePolicy)=>{
-    if(current.dryRun){panelsRevision=undefined;return;}
-    if(!config.setupPanels||panelsRevision===current.revision||panelTask)return;
+    const targets:PanelTarget[]=current.groups?current.groups.flatMap(group=>group.panel?[group.panel]:[]):current.dryRun?[]:[{key:String(current.revision),group:current.group}];
+    const active=new Set(targets.map(target=>target.key));
+    for(const key of registeredPanels)if(!active.has(key))registeredPanels.delete(key);
+    if(!config.setupPanels||panelTask)return;
     panelTask=(async()=>{
-      const done=await api!.setupPanels([...BOT_COMMANDS],config.group,signal,async()=>{owner.assert();await maintenance!.panelsGuard(signal);checkAbort(signal);});
-      if(done){
-        const latest=await maintenance!.policy(signal);
-        panelsRevision=!latest.dryRun&&latest.revision===current.revision?current.revision:undefined;
-        observer.event(panelsRevision!==undefined?'panels_registered':'panels_registration_superseded');
+      for(const target of targets){
+        if(registeredPanels.has(target.key))continue;
+        checkAbort(signal);
+        try{
+          const beforeSend=async()=>{owner.assert();await maintenance!.panelsGuard(target,signal);checkAbort(signal);};
+          const done=await (current.groups?api!.setupGroupPanels([...BOT_COMMANDS],target.group,signal,beforeSend):api!.setupPanels([...BOT_COMMANDS],target.group,signal,beforeSend));
+          if(done){
+            await beforeSend();registeredPanels.add(target.key);observer.event('panels_registered');
+          }else observer.event('panels_failed');
+        }catch(error){if(!signal.aborted)observer.event('panels_failed',safeError(error));}
       }
-      else observer.event('panels_failed');
-    })().catch(error=>{if(!signal.aborted)observer.event('panels_failed',safeError(error));}).finally(()=>{panelTask=undefined;});
+    })().finally(()=>{panelTask=undefined;});
+    // Shutdown owns this task; cancellation must not become an unhandled rejection.
+    void panelTask.catch(()=>{});
   };
   try{
     api=new QQBotAPI(config,{observer,tokenHosts:options.tokenHosts,request:async(...args)=>{
@@ -105,7 +113,7 @@ export async function runBot(config:BotConfig,parent:AbortSignal,options:BotRunt
     }
     if(!graceful)failure??=Error('Bot shutdown required worker termination; review sending work before restart');
     // Publish a final timestamp even if the worker failed. No last_poll/ACK is invented.
-    if(!finalHealthPublished||!graceful)writeBotHealth(config.logDirectory,{dry_run:policy?.dryRun??config.dryRun,deployment_dry_run:config.dryRun,policy_resolved:!!policy,policy_revision:policy?.revision,last_ack:gatewayState.last_ack,last_ready:gatewayState.last_ready,last_poll:lastPoll,reconnects:gatewayState.reconnects,gateway_connected:false,runtime_state:failure?'failed':'stopped'},observer);
+    if(!finalHealthPublished||!graceful)writeBotHealth(config.logDirectory,{dry_run:policy?.dryRun??config.dryRun,deployment_dry_run:config.dryRun,policy_resolved:!!policy,policy_revision:policy?.revision,group_policies:policy?.groups?.map(({panel:_panel,...group})=>group),last_ack:gatewayState.last_ack,last_ready:gatewayState.last_ready,last_poll:lastPoll,reconnects:gatewayState.reconnects,gateway_connected:false,runtime_state:failure?'failed':'stopped'},observer);
     owner.close();observer.event('bot_stopped',{graceful,failed:!!failure});
   }
   if(failure)throw failure;
