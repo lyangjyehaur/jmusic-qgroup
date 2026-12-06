@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-06 23:53:32（Asia/Taipei），以實際 systemd 程序、版本包、健康／版本 API、門檻設定及 release manifest 核對；解析及直接依賴沿用 2026-12-03 11:17–11:22 快照，其他版本來源沿用同日 08:49–08:50 快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
+網站／官方 bot 最後核對：2026-12-07 00:17:30（Asia/Taipei），以實際 systemd 程序、版本包、健康／版本 API、設定及 release manifest 核對；成分門檻沿用 2026-12-06 23:53:32 核對，解析及直接依賴沿用 2026-12-03 11:17–11:22 快照，其他版本來源沿用同日 08:49–08:50 快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
 
-本次文件變更範圍為 `none`，記錄已完成的[bot 排行、消息排版與歡迎設定發布](releases/2026-12-06-bot-ranking-layout.md)，實際發布範圍為 `both`。web／官方 bot 繼續由 systemd 管理，前端與 API pin 已更新，成分門檻保持開啟；parser、imgproxy 與轉送常駐服務未切換。資料位置與健康 timer 不變；文件同步不再次部署。保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
+本次文件變更範圍為 `none`，記錄已完成的[排行獨立編號修正](releases/2026-12-07-bot-ranking-numbering.md)，實際發布範圍為 `bot`。web／官方 bot 繼續由 systemd 管理，API 與前端保持前輪版本及原 API pin；parser、imgproxy 與轉送常駐服務未切換。資料位置與健康 timer 不變；文件同步不再次部署。保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
 
 ## 主機分工
 
@@ -87,7 +87,7 @@ flowchart LR
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
 | server2 web API | `c044f114e1331c0e155be48a784792cd8491f2ed`，manifest schema 19；成分門檻已開啟 | `releases/web-c044f114e1331c0e155be48a784792cd8491f2ed-cec43efc1c15c1ec` |
-| server2 官方 bot | `c044f114e1331c0e155be48a784792cd8491f2ed`，成分排行與歡迎設定；systemd | `releases/bot-c044f114e1331c0e155be48a784792cd8491f2ed-0db64becc0f4efc1` |
+| server2 官方 bot | `267f4e7c3ba6b6e77e2982d28d87b72675e97bcd`，排行各自編號、成分排行與歡迎設定；systemd | `releases/bot-267f4e7c3ba6b6e77e2982d28d87b72675e97bcd-0679e5d8cd987209` |
 | server2 前端 | source `c044f114e1331c0e155be48a784792cd8491f2ed`／相容 API `c044f114e1331c0e155be48a784792cd8491f2ed` | `releases/c044f114e1331c0e155be48a784792cd8491f2ed-dc079c3a3630d0b6` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
@@ -96,7 +96,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次 web、官方 bot 均 systemd active／healthy，PID 分別 860516／859549，restart 0，連線／poll／ACK 正常。兩個舊 Docker 容器 stopped／restart no，固定映像保留；原生工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`，不代表應用版本。imgproxy、QQ runtime、parser 與轉送／群名提醒的運行狀態沿用前次核對，番劇轉送版本沿用更早快照。這是運行狀態核對，平台功能驗收另看各發布紀錄。server5 同機 Hindsight 先前已有自行重啟異常，屬另一工作負載，不因本文件變更處理。
+本次 web、官方 bot 均 systemd active／healthy，PID 分別 860516／870926，restart 0，連線／poll／ACK 正常；web 未重啟，前端未切換。兩個舊 Docker 容器沿用前輪 stopped／restart no 核對，固定映像保留；原生工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`，不代表應用版本。imgproxy、QQ runtime、parser 與轉送／群名提醒的運行狀態沿用前次核對，番劇轉送版本沿用更早快照。這是運行狀態核對，平台功能驗收另看各發布紀錄。server5 同機 Hindsight 先前已有自行重啟異常，屬另一工作負載，不因本文件變更處理。
 
 ## 先查什麼
 
