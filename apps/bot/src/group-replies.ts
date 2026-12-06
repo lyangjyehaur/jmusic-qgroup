@@ -1,0 +1,38 @@
+import Database from 'better-sqlite3';
+import {resolve} from 'node:path';
+import {requireBotGroup,withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
+import {groupPagePath} from '@qgroup/domain';
+import {groupBotActivityURL,groupBotRosterLines} from '../../api/src/group-activity-bot';
+import type {PublicBotCommand} from './commands';
+import {composePublicBotReply,type BotReplyOptions} from './replies';
+import {currentGroupBotEvent,groupBotCandidates,groupBotPublicCounts,groupBotPublicTasks,groupBotTogetherWaiting,groupBotAttendanceCounts,groupBotSettlement} from './group-public-queries';
+
+/** A coherent source-group snapshot uses the exact same command templates,
+ * aliases and sanitizers as the retained bot, without inferring user identity. */
+export function answerGroupPublicBotCommand(db:DB,context:GroupContext,command:PublicBotCommand|null,argument='',options:BotReplyOptions={}) {
+ return withGroupTransaction(db,context,()=>{
+  if(context.authority!=='bot')throw Error('Public bot replies require a sealed QQ group binding');
+  return composePublicBotReply({
+   current:(argument,command,now)=>currentGroupBotEvent(db,context,argument,command,now),
+   candidates:(command,now)=>groupBotCandidates(db,context,command,now),
+   counts:id=>groupBotPublicCounts(db,context,id),
+   roster:event=>groupBotRosterLines(db,context,event.id),
+   tasks:(event,now)=>groupBotPublicTasks(db,context,event,now),
+   togetherWaiting:id=>groupBotTogetherWaiting(db,context,id),
+   attendance:id=>groupBotAttendanceCounts(db,context,id),
+   settlement:event=>groupBotSettlement(db,context,event.id),
+   activityURL:(site,event,action)=>groupBotActivityURL(context.groupId,event.id,action,{baseURL:site}),
+   homeURL:(site,action)=>site+groupPagePath(context.groupId,'/activities')+(action?'?action='+encodeURIComponent(action):''),
+  },command,argument,options);
+ });
+}
+
+/** An explicit app/source-group binding is mandatory. Never create or migrate
+ * a database, consult deployment_group, or fall back to an unscoped query. */
+export function readGroupPublicBotReply(path:string,appId:string,platformGroupId:string,command:PublicBotCommand|null,argument='',options:BotReplyOptions={}) {
+ const db=new Database(resolve(path),{readonly:true,fileMustExist:true});
+ try{
+  db.pragma('query_only = ON');db.pragma('busy_timeout = 5000');
+  return answerGroupPublicBotCommand(db,requireBotGroup(db,appId,platformGroupId),command,argument,options);
+ }finally{db.close();}
+}

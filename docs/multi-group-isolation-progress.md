@@ -540,3 +540,15 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 真實 Chromium IndexedDB 的隔離儲存邊界另有 4 項通過：同帳號雙群原稿／版本分開、舊 session bytes 不自動匯入、禁止跨群 retire、單群 music／整群／admin 清理與跨分頁遲到 handle fence、全站清理所有 namespace，以及私人庫／另一群操作保留。此測試只載入本機儲存模組，不連接 API／bot／正式資料；最小邊界案例不冒充正式副本頁面效果驗收。
 
 這批是待接入頁面的共用基礎，不表示完整切群 UI、既有 pending 原稿遷移、PWA 或 bot 已完成；仍須持續 P4–P6。schema 20 startup guard 與 `releaseEligible:false` 保持。
+
+## P5 接入進展：bot 群公開查詢與回覆
+
+發布範圍 `both`，本機實作及隔離副本驗證，沒有推送、正式部署或外部投遞。
+
+- 群公開指令只接受由 app／QQ 來源群綁定建立的 sealed bot context。活動列表、短碼、序號、名冊、出席、待辦與結算均在同群一致性交易內查詢；其他群相同短碼、非公開／草稿／刪除活動不混入。指定資源 facts 重新核對活動存取，不相信呼叫者傳入的舊或外群內容。
+- 與原版共用回覆 composer、別名、模板和 sanitizer。活動及 home／mine／create 連結統一使用 canonical 群 URL，privacy／contact 保留全站入口。公開回覆與活動 broadcast opt-in 分開，實際指令 admission 尚須接入 runtime。
+- readonly wrapper 必須有明確 app／來源群綁定，不讀 deployment group 或回退全站資料。既有 schema 19 回覆仍由原交易及來源 callbacks 提供。
+
+群及原回覆、outbox、dispatch 和群 bot DB 邊界共 5 個檔案、66 項通過；其中原回覆保留 Python 精確比較。TypeScript、424 HTTP contracts／122 browser bindings 及 API／web／bot 建置通過。私人副本核對 850 份回覆，只正規化 canonical URL，其餘逐項一致；全部前批業務及 media 比較通過，原群 72 表不變。
+
+本批 library 尚未由 gateway／dispatch／outbox runtime 使用，不能視為 bot 驗收完成。持續接入群政策、送出前固定綁定、welcome／buttons／縮寫、排程與 consumer；schema 20 完整 startup guard 及 `releaseEligible:false` 保持。

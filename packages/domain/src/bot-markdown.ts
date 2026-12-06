@@ -91,14 +91,14 @@ export function renderBotTasks(title:string,when:string,tasks:readonly string[],
     '认领、退出审批、款项申报及个人补退款，请登录网站按权限查看。',BOT_BLANK,'[查看待办]('+url+')');
   return lines.join('\n');
 }
-export function renderBotSelection(items:readonly (readonly [string,string,string])[],command:string,site:string,more=false) {
+export function renderBotSelection(items:readonly (readonly [string,string,string])[],command:string,site:string,more=false,homeURL=site+'/') {
   const cmd=botPlainText(command),lines=['## 选择活动','点对应链接继续，或发送 **/'+cmd+' 序号**（例如 **/'+cmd+' 1**）。',BOT_BLANK];
   items.forEach(([title,when,url],index)=>lines.push((index+1)+'. '+botPlainText(title)+' · '+when+' · [打开活动]('+url+')'));
   lines.push(BOT_BLANK,'> 序号以最近一次 **/'+cmd+'** 清单为准；活动增减后会变，可重新 /'+cmd+' 查看。仍可输入 8 位活动短码。');
-  if(more)lines.push(BOT_BLANK,'[更多活动请到网站查看]('+site+'/)');return lines.join('\n');
+  if(more)lines.push(BOT_BLANK,'[更多活动请到网站查看]('+homeURL+')');return lines.join('\n');
 }
-export function renderBotNoEvents(site:string) {
-  return ['## 暂无可查询的活动','目前没有进行中的公开活动，或该分类暂无已发布的公开活动。',BOT_BLANK,'[到网站查看]('+site+'/)'].join('\n');
+export function renderBotNoEvents(site:string,homeURL=site+'/') {
+  return ['## 暂无可查询的活动','目前没有进行中的公开活动，或该分类暂无已发布的公开活动。',BOT_BLANK,'[到网站查看]('+homeURL+')'].join('\n');
 }
 export function renderBotWelcome(message:string,site:string,mention='') {
   const base=site.replace(/\/+$/,''),notice=botPlainText(message),lines=['## 👋 欢迎加入本群'];
