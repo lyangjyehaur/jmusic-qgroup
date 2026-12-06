@@ -22,6 +22,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
+from .bot_markdown import excerpt
 from .common import now, APIError
 from . import bot_views, bot_settings, bot_groups
 
@@ -206,17 +207,8 @@ def _available(db):
 def _keyboard(buttons):
     if not keyboard_enabled():
         return None
-    rows = []
-    for index, (label, data, jump) in enumerate(buttons, 1):
-        action = ({'type': 0, 'permission': {'type': 2}, 'data': jump}
-                  if jump else
-                  {'type': 1, 'permission': {'type': 2}, 'data': data})
-        rows.append({'buttons': [{
-            'id': str(index),
-            'render_data': {'label': label, 'visited_label': label, 'style': 1},
-            'action': action,
-        }]})
-    return {'content': {'rows': rows}}
+    from . import bot_markdown as md
+    return md.render_keyboard(buttons)
 
 
 def enqueue(db, event_id, kind, text, *, channel='group', target='',
@@ -285,7 +277,7 @@ def build_poll_message(db,poll,*,config=None,candidates=None):
     if not candidates:return None
     zone=poll['timezone']
     date_only='time_mode' in poll.keys() and poll['time_mode']=='date'
-    title=str(poll['title'])[:40]
+    title=excerpt(str(poll['title']),40)
     label='活动时间投票'
     heading='【%s】%s' % (label,title)
     days=sorted({datetime.fromisoformat(option['starts_at']).astimezone(ZoneInfo(zone)).date().isoformat() for option in candidates})
@@ -304,7 +296,7 @@ def build_poll_message(db,poll,*,config=None,candidates=None):
     context=dict.fromkeys(bot_settings.VARIABLES,'')
     context.update(heading=heading,details='\n'.join(lines),url=url,title=title,
         starts_at='待投票确定',deadline=local_time(poll['deadline'],zone),location=poll['location'],
-        description=str(poll['description'])[:120],fee_policy=str(poll['fee_policy'])[:120],
+        description=excerpt(str(poll['description']),120),fee_policy=excerpt(str(poll['fee_policy']),120),
         _label=label,_details_lines=lines,_default_text=heading+'\n'+'\n'.join(lines)+'\n\n'+url)
     config=config or bot_settings.read(db)['config']
     text=render_message(config,'time_poll_published',context)
@@ -443,7 +435,7 @@ def _compose_default(db, event, kind, *, source='', after=None):
     zone = event['timezone'] or ''
     when = local_time(event['starts_at'], zone)
     deadline = local_time(event['deadline'], zone)
-    title = str(event['title'])[:40]
+    title = excerpt(str(event['title']),40)
     confirmed, waiting, pending = _counts(db, event['id'])
     head = '【%s】%s' % (LABELS.get(kind, '群聚看板'), title)
 
@@ -451,17 +443,17 @@ def _compose_default(db, event, kind, *, source='', after=None):
         lines = [head, '时间：%s' % when, '地点：%s' % event['location'],
                  '报名截止：%s' % deadline]
         if event['fee_policy']:
-            lines.append('费用：%s' % str(event['fee_policy'])[:120])
+            lines.append('费用：%s' % excerpt(str(event['fee_policy']),120))
         if event['minimum_participants']:
             lines.append('最低成团：%d 人' % event['minimum_participants'])
         if event['description']:
-            lines.append(str(event['description'])[:120])
+            lines.append(excerpt(str(event['description']),120))
         lines += ['', url]
-        buttons = [('我要报名', '', url), ('看名额', '/名额', ''), ('待办', '/待办', '')]
+        buttons = [('报名入口', '', url), ('查看名额', '/名额', ''), ('活动待办', '/待办', '')]
     elif kind == 'formation_confirmed':
         lines = [head, '发起者已确认成团，当前正式报名 %d 人' % confirmed,
                  '时间：%s' % when, '地点：%s' % event['location'], '', url]
-        buttons = [('活动详情', '', url), ('看名额', '/名额', '')]
+        buttons = [('活动详情', '', url), ('查看名额', '/名额', '')]
     elif kind == 'registration_added':
         added = after.get('attendee_ids') if isinstance(after, dict) else None
         new_people = (bot_views.roster_lines(db, event, attendee_ids=set(added), prefix='本次')
@@ -469,7 +461,7 @@ def _compose_default(db, event, kind, *, source='', after=None):
         lines = [head, '时间：%s' % when, '地点：%s' % event['location']]
         lines += new_people
         lines += ['当前正式报名 %d 人，候补 %d 人' % (confirmed, waiting), '', url]
-        buttons = [('活动详情', '', url), ('看名额', '/名额', '')]
+        buttons = [('活动详情', '', url), ('查看名额', '/名额', '')]
     elif kind == 'registration_changed':
         changed = after.get('attendee_ids') if isinstance(after, dict) else None
         changes = (bot_views.roster_lines(db, event, attendee_ids=set(changed),
@@ -478,27 +470,27 @@ def _compose_default(db, event, kind, *, source='', after=None):
         lines = [head, '时间：%s' % when, '地点：%s' % event['location']]
         lines += changes
         lines += ['当前正式报名 %d 人，候补 %d 人' % (confirmed, waiting), '', url]
-        buttons = [('活动详情', '', url), ('看名额', '/名额', '')]
+        buttons = [('活动详情', '', url), ('查看名额', '/名额', '')]
     elif kind == 'conditions_changed':
         version = event['conditions_version']
         lines = [head + '（第 %d 版）' % version,
-                 str(event['change_summary'] or '重要安排有变更')[:120],
+                 excerpt(str(event['change_summary'] or '重要安排有变更'),120),
                  '原报名与原约定保留，请到站内逐人确认。']
         if pending:
             lines.append('待确认：%d 人' % pending)
         lines += ['', url]
-        buttons = [('去确认', '', url), ('待办', '/待办', '')]
+        buttons = [('去确认', '', url), ('活动待办', '/待办', '')]
     elif kind == 'event_started':
         lines = [head, '时间：%s' % when, '地点：%s' % event['location'],
                  '现场如需补录，请到站内「现场补录」操作。', '', url]
         buttons = [('现场补录', '', event_url(event['id'], action='onsite')), ('出席', '/出席', '')]
     elif kind == 'event_finished':
         lines = [head, '请核对出席与款项申报；结算由发起者发布后另行通知。', '', url]
-        buttons = [('活动页', '', url), ('待办', '/待办', '')]
+        buttons = [('活动详情', '', url), ('活动待办', '/待办', '')]
     elif kind == 'event_cancelled':
-        lines = [head, '原因：%s' % (event['cancellation_reason'] or '未填写')[:120],
+        lines = [head, '原因：%s' % excerpt(event['cancellation_reason'] or '未填写',120),
                  '名单与账务保留，费用以公布的结算为准。', '', url]
-        buttons = [('活动页', '', url)]
+        buttons = [('活动详情', '', url)]
     elif kind == 'settlement_updated':
         version = _version(db, event['id'])
         lines = [head + ('（第 %d 版）' % version if version else ''),
@@ -507,20 +499,20 @@ def _compose_default(db, event, kind, *, source='', after=None):
         if detail:
             lines += ['', '逐人应付：'] + detail
         lines += ['', url]
-        buttons = [('查看我的', '/我的', ''), ('活动页', '', url)]
+        buttons = [('查看我的', '/我的', ''), ('活动详情', '', url)]
     elif kind == 'deadline_reminder':
         lines = [head, '报名截止：%s' % deadline,
                  '当前正式报名 %d 人' % confirmed,
                  ('候补 %d 人' % waiting) if waiting else '', url]
         lines = [line for line in lines if line]
-        buttons = [('我要报名', '', url), ('看名额', '/名额', '')]
+        buttons = [('报名入口', '', url), ('查看名额', '/名额', '')]
     elif kind == 'estimated_over_reminder':
         lines = [head, '已超过预计结束时间，请发起者确认实际结束或延长。', '', url]
-        buttons = [('活动页', '', url), ('待办', '/待办', '')]
+        buttons = [('活动详情', '', url), ('活动待办', '/待办', '')]
     elif kind in ('registration_paused', 'registration_resumed'):
         lines = [head, bot_views.registration_label(event),
                  '原名单与候补保留，名额按当前队列分配。', '', event_url(event['id'], action='join')]
-        buttons = [('看名额', '/名额', '')]
+        buttons = [('查看名额', '/名额', '')]
     elif kind == 'finance_closed':
         lines = [head, '发起者已确认本版账务结清；原账单与账本记录保留。', '',
                  event_url(event['id'], action='finance')]
@@ -532,7 +524,7 @@ def _compose_default(db, event, kind, *, source='', after=None):
     elif kind == 'ownership_changed':
         lines = [head, '发起者交接已完成，当前管理者请到活动页查看。',
                  '管理交接不代表实际代收资金已移交。', '', url]
-        buttons = [('活动页', '', url)]
+        buttons = [('活动详情', '', url)]
     else:
         return None
     return '\n'.join(line for line in lines if line is not None), buttons
@@ -568,14 +560,14 @@ def build_message(db, event, kind, *, source='', after=None, config=None):
     # into a statement about the activity's newer state.
     confirmed, waiting, _ = _counts(db, event['id'])
     context = dict(heading=lines[0], details='\n'.join(lines[1:-1]).strip(), url=lines[-1],
-                   title=str(event['title'])[:40], starts_at=local_time(event['starts_at'], event['timezone']),
+                   title=excerpt(str(event['title']),40), starts_at=local_time(event['starts_at'], event['timezone']),
                    previous_starts_at=_previous_starts_at(db, event),
                    deadline=local_time(event['deadline'], event['timezone']), location=event['location'],
-                   confirmed=str(confirmed), waiting=str(waiting), fee_policy=str(event['fee_policy'] or '')[:120],
-                   description=str(event['description'] or '')[:120],
+                   confirmed=str(confirmed), waiting=str(waiting), fee_policy=excerpt(str(event['fee_policy'] or ''),120),
+                   description=excerpt(str(event['description'] or ''),120),
                    version=str(_version(db, event['id']) or '') if kind == 'settlement_updated' else str(event['conditions_version']),
-                   change_summary=str(event['change_summary'] or '')[:120],
-                   cancellation_reason=str(event['cancellation_reason'] or '')[:120])
+                   change_summary=excerpt(str(event['change_summary'] or ''),120),
+                   cancellation_reason=excerpt(str(event['cancellation_reason'] or ''),120))
     context['_default_text'] = original
     context['_countdown_event'] = _countdown_event(event)
     if kind in ROSTER_KINDS:
@@ -605,6 +597,9 @@ def _without_settlement_notice(lines, notice):
             start = index - 1 if index and result[index - 1] == '逐人应付：' else index
             del result[start:index + len(notice)]
     return result
+
+
+LINK_LABELS = {'time_poll_published':'选择活动时间', 'activity_published': '查看安排并报名', 'deadline_reminder': '查看安排并报名', 'registration_paused': '查看报名', 'registration_resumed': '查看报名', 'conditions_changed': '核对新版安排', 'event_finished': '查看结算', 'event_cancelled': '查看款项', 'estimated_over_reminder': '管理活动', 'finance_closed': '查看账本', 'finance_reopened': '查看账本', 'settlement_updated': '查看结算'}
 
 
 def render_message(config,kind,context,markdown=False):
@@ -659,7 +654,13 @@ def render_message(config,kind,context,markdown=False):
                       if kind == 'conditions_changed' else None)
         text = md.render_broadcast(str(context.get('_label') or LABELS.get(kind, '群聚看板')),
                                    str(context.get('title') or ''), facts, url, notice=notice,
-                                   system_facts=(['- **%s**' % countdown] if countdown else [])
+                                   link_label=LINK_LABELS.get(kind, '查看活动'),
+                                   system_facts=(['- **版本**　第 %s 版' % context['version']]
+                                                 if kind in ('conditions_changed', 'settlement_updated')
+                                                 and str(context.get('version') or '').isascii()
+                                                 and str(context.get('version') or '').isdigit()
+                                                 and int(context['version']) > 0 else [])
+                                   + (['- **%s**' % countdown] if countdown else [])
                                    + ([comparison] if comparison else []))
     if countdown and len(text) > md.MAX_CHARS:
         # Preserve required facts and settlement notices when decoration would

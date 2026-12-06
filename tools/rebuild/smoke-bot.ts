@@ -52,7 +52,9 @@ try {
     assert.deepEqual(replies!.parseBotCommand('<@synthetic> /名額 abcdef12'),['名额','abcdef12']);
     const reply=replies!.readPublicBotReply(path,'名额','abcdef12',{baseURL:'https://example.test'});
     assert.match(reply.text,/built public reply/);assert.match(reply.text,/上限 10/);
-    assert.match(reply.markdown!,/## \/名额/);assert.equal(reply.keyboard,null);
+    assert.match(reply.markdown!,/## 报名名额/);
+    const buttons=reply.keyboard!.content.rows.flatMap(row=>row.buttons);assert.equal(buttons.length,2);
+    assert.equal(buttons[0]!.action.type,0);assert.equal(buttons[0]!.action.data,'https://example.test/?event=abcdef1234567890&action=join');
     db.exec("INSERT INTO music_entries VALUES('synthetic-term','built ranking term','sub'); INSERT INTO music_profiles(id,user_id,revision,updated_at) VALUES('synthetic-profile','synthetic-user',0,'before'); INSERT INTO music_selections VALUES('synthetic-profile','synthetic-term',4,0)");
     assert.deepEqual(replies!.parseBotCommand('<@synthetic> /排行 細分'),['排行','細分']);
     const ranking=replies!.readPublicBotReply(path,'排行','細分',{baseURL:'https://example.test'});

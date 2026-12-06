@@ -1,5 +1,5 @@
 import { musicProfileActiveSQL, type DB } from '@qgroup/database';
-import { BOT_BLANK, botPlainText, botStrip, rankMusic } from '@qgroup/domain';
+import { BOT_BLANK, botPlainText, botStrip, renderBotLinkKeyboard, rankMusic } from '@qgroup/domain';
 import type { PublicBotReply } from './replies';
 
 type Kind = 'main' | 'sub';
@@ -49,13 +49,14 @@ export function answerBotMusicRanking(db: DB, argument: string, site: string): P
   const text = [title, explanation], markdown = ['## ' + title, explanation];
   for (const kind of selected) {
     text.push('', labels[kind]);
-    markdown.push(BOT_BLANK, '### ' + labels[kind]);
+    markdown.push(BOT_BLANK, '**' + labels[kind] + '**', BOT_BLANK);
     const rows = ranked[kind].map((entry, index) => (index + 1) + '. ' + name(entry.name) + ' · ' + entry.count + ' 人');
     const lines = rows.length ? rows : ['暂无' + labels[kind] + '词条。'];
-    text.push(...lines); markdown.push(...lines);
+    text.push(...lines);
+    markdown.push(...(rows.length?ranked[kind].map((entry,index)=>(index+1)+'. '+name(entry.name)+' · **'+entry.count+' 人**'):lines));
   }
   const url = site + '/music?explorer=popular' + (selection === 'all' ? '' : '#music-library-' + selection);
   text.push('', '查看完整排行：' + url);
   markdown.push(BOT_BLANK, '[查看完整排行](' + url + ')');
-  return { text: text.join('\n'), markdown: markdown.join('\n'), keyboard: null };
+  return { text: text.join('\n'), markdown: markdown.join('\n'), keyboard: renderBotLinkKeyboard([['查看完整排行',url]]) };
 }

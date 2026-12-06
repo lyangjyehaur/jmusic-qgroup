@@ -1,0 +1,94 @@
+/** Offline message review on a sanitized, immutable production snapshot.
+ * Writes private examples and an HTML approximation, never queues or sends QQ work.
+ */
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import Database from 'better-sqlite3';
+import { BOT_KINDS, type BotKind } from '../../packages/contracts/src/bot-policy';
+import { BOT_BLANK, botContentProblem, renderBotKeyboard, renderBotWelcome, renderBotWelcomeKeyboard, type BotKeyboard } from '../../packages/domain/src/bot-markdown';
+import { BOT_ALIASES, type PublicBotCommand } from '../../apps/bot/src/commands';
+import { answerPublicBotCommand } from '../../apps/bot/src/replies';
+import { activityBotPolicy, buildActivityBotMessage } from '../../apps/api/src/activity-bot';
+import { eventRow } from '../../apps/api/src/activity-arrangements';
+import { composeTimePollBotMessage } from '../../apps/api/src/time-poll-bot';
+import { pollOptions, type PollRow } from '../../apps/api/src/time-poll-context';
+
+const folder=resolve(process.argv[2]??''),privateRoot=resolve('artifacts/private');
+assert(folder.startsWith(privateRoot+'/'),'Use a private snapshot directory');
+const manifest=JSON.parse(readFileSync(join(folder,'preview-snapshot.json'),'utf8')) as {
+  capturedAt:string; credentialsReplaced:boolean; deliveryDisabled:boolean;
+  counts:Record<string,number>; files:{path:string;size:number;sha256:string}[];
+};
+assert(manifest.credentialsReplaced&&manifest.deliveryDisabled);
+function verifyFiles(){for(const file of manifest.files){
+  const path=resolve(folder,file.path);assert(path.startsWith(folder+'/'));
+  const bytes=readFileSync(path);assert.equal(bytes.length,file.size);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),file.sha256);
+}}
+verifyFiles();
+const db=new Database(join(folder,'state.sqlite3'),{readonly:true,fileMustExist:true});
+const fetcher=globalThis.fetch;globalThis.fetch=async()=>{throw Error('External delivery is forbidden during preview');};
+const site='https://kanban.danndann.cn',now=new Date(manifest.capturedAt);
+const cards:{source:string;text:string;markdown:string;keyboard:BotKeyboard|null}[]=[];
+function add(source:string,text:string,markdown:string|null,keyboard:BotKeyboard|null=null){
+  assert(markdown,source+' has no Markdown');assert.equal(botContentProblem(markdown,['kanban.danndann.cn']),null,source);
+  assert(!markdown.includes(BOT_BLANK+'\n'+BOT_BLANK),source+' has redundant blank lines');
+  assert(!/^###/m.test(markdown),source+' uses unsupported heading levels');
+  if(keyboard){
+    assert(keyboard.content.rows.length<=5);const ids=new Set<string>();
+    for(const row of keyboard.content.rows){assert(row.buttons.length<=2);
+      for(const button of row.buttons){assert(!ids.has(button.id));ids.add(button.id);
+        assert.equal(button.action.permission.type,2);
+        if(button.action.type===0)assert.equal(new URL(button.action.data).hostname,'kanban.danndann.cn');
+      }
+    }
+  }
+  cards.push({source,text,markdown,keyboard});
+}
+try{
+  db.pragma('query_only=ON');assert.deepEqual(db.prepare('SELECT count(*) AS n FROM bot_outbox').get(),{n:0});
+  assert.deepEqual(db.prepare('SELECT count(*) AS n FROM events WHERE bot_enabled!=0').get(),{n:0});
+  const selected=db.prepare("SELECT id FROM events WHERE visibility='public' AND lifecycle!='draft' AND status!='deleted' ORDER BY starts_at DESC LIMIT 1").get() as {id:string}|undefined;
+  assert(selected,'Snapshot needs a public published activity');
+  const event=eventRow(db,selected.id)!;
+  for(const command of [...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写')){
+    const reply=answerPublicBotCommand(db,command,['帮助','发起','排行','我的'].includes(command)?'':event.id,{baseURL:site,now});
+    add('command:'+command,reply.text,reply.markdown,reply.keyboard);
+  }
+  const config=activityBotPolicy(db).config;
+  const settlement=db.prepare("SELECT e.id FROM events e JOIN settlement_history h ON h.event_id=e.id WHERE e.visibility='public' AND e.lifecycle!='draft' AND e.status!='deleted' ORDER BY h.updated_at DESC LIMIT 1").get() as {id:string}|undefined;
+  for(const kind of (Object.keys(BOT_KINDS) as BotKind[]).filter((k):k is Exclude<BotKind,'time_poll_published'>=>k!=='time_poll_published')){
+    const sourceEvent=kind==='settlement_updated'&&settlement?eventRow(db,settlement.id)!:event;
+    // Presentation-only object; the read-only snapshot's opt-out stays untouched.
+    const message=buildActivityBotMessage(db,{...sourceEvent,bot_enabled:1},kind,config,now,{baseURL:site});assert(message);
+    if(['conditions_changed','settlement_updated'].includes(kind)&&message.context.version){
+      assert(message.markdown?.includes('第 '+message.context.version+' 版'),kind+' lost its version');
+    }
+    add('notification:'+kind,message.text,message.markdown,renderBotKeyboard(message.buttons.map(([label,data,jump])=>[label,data?data+' '+sourceEvent.id:'',jump])));
+  }
+  const poll=db.prepare('SELECT * FROM time_polls ORDER BY created_at DESC LIMIT 1').get() as PollRow|undefined;
+  assert(poll,'Snapshot needs a real poll for the seventeenth notification kind');
+  const message=composeTimePollBotMessage(poll,pollOptions(db,poll.id),config,{baseURL:site,keyboard:true});
+  add('notification:time_poll_published',message.text,message.markdown,message.payload.keyboard as BotKeyboard);
+  add('welcome',config.welcome_message,renderBotWelcome(config.welcome_message,site),renderBotWelcomeKeyboard(site));
+  for(const [source,command,arg] of [['selection','活动',''],['selection-error','活动','invalid'],['unknown',null,'']] as const){
+    const reply=answerPublicBotCommand(db,command,arg,{baseURL:site,now});add(source,reply.text,reply.markdown,reply.keyboard);
+  }
+  const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+  const inline=(s:string)=>escape(s).replace(/\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2">$1</a>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/~~([^~]+)~~/g,'<s>$1</s>');
+  function html(markdown:string){return markdown.split('\n').map(line=>{
+    if(line===BOT_BLANK||!line)return '<div class="gap"></div>';
+    if(line.startsWith('## '))return '<h2>'+inline(line.slice(3))+'</h2>';
+    if(line.startsWith('> '))return '<blockquote>'+inline(line.slice(2))+'</blockquote>';
+    if(/^    - /.test(line))return '<div class="nested">'+inline(line.slice(6))+'</div>';
+    if(line.startsWith('- '))return '<div class="fact">'+inline(line.slice(2))+'</div>';
+    return '<div>'+inline(line)+'</div>';
+  }).join('');}
+  const htmlText='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Bot 消息排版預覽</title><style>body{margin:0;padding:24px;background:#f0f2f5;font:15px/1.6 system-ui,sans-serif;color:#202124}.note{margin-bottom:20px}.grid{display:grid;grid-template-columns:repeat(3,390px);align-items:start;gap:24px}.source{font-size:13px;color:#666;margin-bottom:6px}.card{background:white;padding:20px;border-radius:12px;overflow-wrap:anywhere}h2{font-size:21px;margin:0 0 8px}a{color:#1768ac;text-decoration:none}.gap{height:12px}.fact{padding-left:16px;position:relative}.fact:before{content:"•";position:absolute;left:0}.nested{margin-left:18px;font-size:14px}blockquote{border-left:3px solid #ddd;padding-left:10px;margin:0;color:#666}.buttons{display:flex;gap:8px;margin-top:8px}.button{border:1px solid #ddd;padding:5px 8px;border-radius:5px;text-align:center;flex:1;font-size:14px}.primary{border-color:#1768ac;color:#1768ac}</style><div class="note">'+escape('資料擷取：'+manifest.capturedAt+'；HTML 排版近似預覽，並非 QQ 客戶端實測。')+'</div><div class="grid">'+cards.map(card=>'<section data-source="'+escape(card.source)+'"><div class="source">'+escape(card.source)+'</div><div class="card">'+html(card.markdown)+(card.keyboard?.content.rows.map(row=>'<div class="buttons">'+row.buttons.map(button=>'<div class="button '+(button.render_data.style===1?'primary':'')+'">'+escape(button.render_data.label)+'</div>').join('')+'</div>').join('')??'')+'</div></section>').join('')+'</div></html>';
+  for(const [file,body] of [['messages.json',JSON.stringify(cards,null,2)],['messages.html',htmlText]] as const){const path=join(folder,file);writeFileSync(path,body,{mode:0o600});chmodSync(path,0o600);}
+  verifyFiles();
+  const report={capturedAt:manifest.capturedAt,verifiedAt:new Date().toISOString(),counts:manifest.counts,commands:cards.filter(card=>card.source.startsWith('command:')).length,notificationKinds:Object.keys(BOT_KINDS).length,messageExamples:cards.length,snapshotUnchanged:true,externalDelivery:false,preview:'HTML approximation; QQ device rendering not tested'};
+  writeFileSync(join(folder,'formatting-verification.json'),JSON.stringify(report,null,2),{mode:0o600});console.log(JSON.stringify(report,null,2));
+}finally{globalThis.fetch=fetcher;db.close();}

@@ -1,0 +1,77 @@
+import { execFileSync } from 'node:child_process';
+import { describe, expect, it } from 'vitest';
+import {
+  BOT_BLANK, botContentProblem, botExcerpt, renderBotBroadcast, renderBotCommand, renderBotEvent,
+  renderBotHelp, renderBotKeyboard, renderBotNoEvents, renderBotSelection,
+  renderBotSelectionError, renderBotTasks, renderBotWelcome, renderBotWelcomeKeyboard,
+} from './bot-markdown';
+
+const url='https://example.test/?event=opaque&action=join',site='https://example.test';
+const title='## 周末 **活动** [地点](https://evil.test) <qqbot-at-everyone />';
+const context={title,when:'2026-12-08 18:00',countdown:'距开始：2 天'};
+describe('shared QQ message layout',()=>{
+  it('keeps all system card layouts identical in TypeScript and retained Python',()=>{
+    const commands=[{name:'/活动',desc:'查看时间与地点'}];
+    const actual=[
+      renderBotCommand('报名','ignored',['目前尚未替你占位。'],url,context),
+      renderBotEvent(title,context.when,[['地点','**某处**']],url,context.countdown),
+      renderBotTasks(title,context.when,['尚未确认成团'],url,context.countdown),
+      renderBotSelection([[title,context.when,url]],'报名',site,true),
+      renderBotSelectionError('找不到指定活动','报名'),renderBotNoEvents(site),
+      renderBotHelp(commands,site,'/名额 /待办','未识别指令'),renderBotWelcome('请先查看群规。',site),
+      renderBotWelcomeKeyboard(site),renderBotKeyboard([['报名入口','',url],['查看名额','/名额 opaque','']]),
+    ];
+    const expected=JSON.parse(execFileSync('python3',['-c',`import json,sys
+from qgroup_core import bot_markdown as md
+v=json.load(sys.stdin);t=v['title'];u=v['url'];s=v['site'];c=v['context']
+print(json.dumps([
+ md.render_command('报名','ignored',['目前尚未替你占位。'],u,context=c),
+ md.render_event(t,c['when'],[('地点','**某处**')],u,countdown=c['countdown']),
+ md.render_tasks(t,c['when'],['尚未确认成团'],u,countdown=c['countdown']),
+ md.render_selection([(t,c['when'],u)],'报名',s,more=True),
+ md.render_selection_error('找不到指定活动','报名'),md.render_no_events(s),
+ md.render_help(v['commands'],s,'/名额 /待办','未识别指令'),md.render_welcome('请先查看群规。',s),
+ md.render_welcome_keyboard(s),md.render_keyboard([('报名入口','',u),('查看名额','/名额 opaque','')])]))`],
+      {input:JSON.stringify({title,url,site,context,commands}),encoding:'utf8'}));
+    expect(actual).toEqual(expected);
+    for(const card of actual.filter((value):value is string=>typeof value==='string')){
+      expect(card).not.toContain('evil.test');expect(card).not.toContain('qqbot-at-everyone');
+      expect(card).not.toContain('###');expect(card).not.toContain(BOT_BLANK+'\n'+BOT_BLANK);
+      expect(botContentProblem(card,['example.test'])).toBeNull();
+    }
+  });
+  it('highlights facts without adding empty filler or duplicating operation warnings',()=>{
+    const card=renderBotCommand('报名','old combined summary',['查看安排并在网站提交报名；目前尚未替你占位。'],url,context);
+    expect(card).toContain('活动名称：周末 活动 地点');expect(card).toContain('- **时间**　2026-12-08 18:00');
+    expect(card).toContain('- **距开始：2 天**');expect(card).toContain('[查看安排并报名]('+url+')');
+    expect(card).not.toContain('查询结果');expect(card).not.toContain('old combined summary');
+    expect(card.match(/尚未替你占位/g)).toHaveLength(1);
+    const empty=renderBotBroadcast('已成团',title,[],url);
+    expect(empty).not.toContain('暂无其他说明');expect(empty).not.toContain('指令只提供');
+  });
+  it('does not truncate URL hosts into unapproved links or weaken full-link checks',()=>{
+    const cases=[{text:'说明：'+url+'/very-long-path'.repeat(10),limit:40},
+      {text:'🧑‍🎤𠀀'.repeat(20)+' '+url,limit:95},{text:url,limit:5},
+      {text:'普通说明'.repeat(20),limit:40},{text:'https://evil.test',limit:120},
+      {text:'https://example.test/a\u001c后文',limit:26}];
+    const actual=cases.map(c=>botExcerpt(c.text,c.limit));
+    const expected=JSON.parse(execFileSync('python3',['-c',`import json,sys
+from qgroup_core.bot_markdown import excerpt
+print(json.dumps([excerpt(c['text'],c['limit']) for c in json.load(sys.stdin)]))`],{input:JSON.stringify(cases),encoding:'utf8'}));
+    expect(actual).toEqual(expected);
+    for(const [index,value] of actual.entries())expect(Array.from(value).length).toBeLessThanOrEqual(cases[index]!.limit);
+    expect(actual[0]).toContain('链接请到活动页查看');expect(actual[0]).not.toContain('https://');
+    expect(botContentProblem(actual[0],['example.test'])).toBeNull();
+    expect(botContentProblem(actual[4],['example.test'])).toBe('markdown 含未报备域名');
+  });
+  it('packs two buttons per row, keeps callback data opaque and distinguishes the primary action',()=>{
+    const items=Array.from({length:8},(_,i):[string,string,string]=>['活动 '+i,'/名额 opaque-'+i,i%2?'':url]);
+    const keyboard=renderBotKeyboard(items),buttons=keyboard.content.rows.flatMap(row=>row.buttons);
+    expect(keyboard.content.rows).toHaveLength(4);expect(keyboard.content.rows.every(row=>row.buttons.length===2)).toBe(true);
+    expect(new Set(buttons.map(button=>button.id)).size).toBe(8);
+    expect(buttons.map(button=>button.render_data.style)).toEqual([1,0,0,0,0,0,0,0]);
+    expect(buttons[0]!.action).toMatchObject({type:0,data:url,permission:{type:2}});
+    expect(buttons[1]!.action).toMatchObject({type:1,data:'/名额 opaque-1',permission:{type:2}});
+    expect(buttons.every(button=>button.action.unsupport_tips.length>0)).toBe(true);
+  });
+});

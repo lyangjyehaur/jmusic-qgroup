@@ -117,6 +117,22 @@ print(json.dumps({t:[dict(r) for r in db.execute('SELECT * FROM '+t)] for t in j
      const events=value.events as {id:string;invite_token:string}[],event=events.find(e=>e.id === (value.time_polls as {event_id:string|null}[]).find(p=>p.event_id)?.event_id);let raw=JSON.stringify(value);
      if(event){const attendee=(value.attendees as {id:string;party_id:string;event_id:string}[]).find(a=>a.event_id===event.id)!;for(const [from,to] of [[event.id,'EVENT'],[event.invite_token,'INVITE'],[attendee.id,'PERSON'],[attendee.party_id,'PARTY']])raw=raw.replaceAll(from!,to!);}
      const v=JSON.parse(raw);for(const rows of Object.values(v))if(Array.isArray(rows))for(const row of rows)for(const key of ['snapshot_json','details_json','before_json','after_json','payload_json','result_json'])if(typeof row[key]==='string')row[key]=JSON.parse(row[key]);
+     // Compare all facts, destinations and business records across the fixed
+     // source. Presentation now has labeled facts, compact rows and no generic footer.
+     const prose=(text:string)=>text.replaceAll('\u200b','').split('\n')
+      .filter(line=>!line.includes('指令只提供查询或操作入口；报名、确认及款项仍须在网站核对提交。')&&line!=='**报名名单**')
+      .map(line=>line.replace(/\[([^\]]*)\]\((https?:[^)]+)\)/g,'$2').replaceAll('**','').trim().replace(/^- /,'')
+       .replace(/^(时间|地点|报名截止|费用|费用约定|最低成团|退出期限|人数|当前阶段)[：　]/,'$1 ')).filter(Boolean);
+     const labels:Record<string,string>={'我要报名':'报名入口','看名额':'查看名额','活动页':'活动详情','待办':'活动待办'};
+     for(const row of v.bot_outbox){const p=row.payload_json;
+      if(p.markdown_text)p.markdown_text=prose(p.markdown_text);
+      if(p.keyboard?.content?.rows){const buttons=p.keyboard.content.rows.flatMap((r:{buttons:Record<string,any>[]})=>r.buttons);
+       buttons.forEach((button:Record<string,any>,i:number)=>{button.render_data.label=labels[button.render_data.label]??button.render_data.label;
+        button.render_data.visited_label=labels[button.render_data.visited_label]??button.render_data.visited_label;
+        button.render_data.style=i===0?1:0;button.action.unsupport_tips??='请使用消息中的链接或文字指令。';});
+       p.keyboard.content.rows=[];for(let i=0;i<buttons.length;i+=2)p.keyboard.content.rows.push({buttons:buttons.slice(i,i+2)});
+      }
+     }
      if(action==='bot_retry')v.bot_outbox.at(-1).dedupe_key='RANDOM_RETRY';return v;
     }
     expect(normalize(actual),action).toEqual(normalize(expected));

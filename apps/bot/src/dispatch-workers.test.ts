@@ -142,18 +142,26 @@ describe('isolated bot dispatch workers',()=>{
     s.db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify({...s.policy,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:false}]}));release();await work;
     expect(posts).toBe(0);
   },10000);
+  it('carries public query link keyboards from the read-only worker to the send boundary',async()=>{
+    const s=setup(),calls:Parameters<QQBotAPI['replyGroup']>[]=[];
+    const workers=new BotDispatchWorkers({...s.config,markdownReplies:true,keyboard:true,baseURL:'https://example.test',allowedLinkHosts:['example.test']},
+      {workerURL,api:{replyGroup:async(...args)=>{calls.push(args);return ok;}}});cleanup.push(()=>workers.close());
+    await workers.reply({group:'group',command:'发起',argument:'',msgId:'opaque-message'},new AbortController().signal);
+    expect(calls).toHaveLength(1);expect(calls[0]![2]?.markdown).toContain('## 发起活动');
+    expect(calls[0]![2]?.keyboard).toMatchObject({content:{rows:[{buttons:[{action:{type:0,data:'https://example.test/?action=create'}}]}]}});
+  });
   it('keeps the official welcome Markdown and keyboard across the worker boundary',async()=>{
     const s=setup();s.policy={...s.policy,enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'欢迎加入本群。',welcome_mention:true};
     s.db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify(s.policy));
     const calls:Parameters<QQBotAPI['replyGroup']>[]=[],config={...s.config,markdownReplies:true,keyboard:true,baseURL:'https://example.test',allowedLinkHosts:['example.test']};
     const workers=new BotDispatchWorkers(config,{workerURL,api:{replyGroup:async(...args)=>{calls.push(args);return ok;}}});cleanup.push(()=>workers.close());
     await workers.welcome({group:'group',member:'member',timestamp:1785600000},new AbortController().signal);
-    expect(calls).toHaveLength(1);expect(calls[0]![2]?.markdown).toContain('## 👋 欢迎加入本群');
+    expect(calls).toHaveLength(1);expect(calls[0]![2]?.markdown).toContain('## 欢迎加入本群');
     expect(calls[0]![2]?.markdown).toContain('[填写成分后查看群友](https://example.test/welcome)');
     expect(calls[0]![2]?.markdown).not.toContain('https://example.test/people');
     const keyboard=calls[0]![2]?.keyboard as {content:{rows:{buttons:unknown[]}[]}};
-    expect(keyboard.content.rows).toHaveLength(3);expect(keyboard.content.rows[0]!.buttons[0]).toMatchObject({render_data:{label:'查看活动'},action:{type:0,data:'https://example.test/activities'}});
-    expect(keyboard.content.rows[2]!.buttons[0]).toMatchObject({render_data:{label:'填写成分'},action:{type:0,data:'https://example.test/welcome'}});
+    expect(keyboard.content.rows).toHaveLength(2);expect(keyboard.content.rows[0]!.buttons[0]).toMatchObject({render_data:{label:'查看活动'},action:{type:0,data:'https://example.test/activities'}});
+    expect(keyboard.content.rows[1]!.buttons[0]).toMatchObject({render_data:{label:'填写成分'},action:{type:0,data:'https://example.test/welcome'}});
   });
   it('ACKs buttons while SQLite is locked, then obeys connection shutdown',async()=>{
     const s=setup();s.db.exec('BEGIN EXCLUSIVE');

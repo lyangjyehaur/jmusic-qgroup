@@ -1,6 +1,6 @@
 import type { DB } from '@qgroup/database';
 import type { BotPolicy } from '@qgroup/contracts';
-import { botLocalTime } from '@qgroup/domain';
+import { botLocalTime, renderBotKeyboard } from '@qgroup/domain';
 import { buildActivityBotMessage,renderActivityBot,type ActivityBotDefaults } from './activity-bot';
 import { eventRow,type EventRow } from './activity-arrangements';
 import { composeTimePollBotMessage } from './time-poll-bot';
@@ -55,21 +55,7 @@ export function prepareOutboxPayload(
       markdown_text: message.markdown,
       ...(defaults.keyboard
         ? {
-            keyboard: {
-              content: {
-                rows: message.buttons.map(([label, data, jump], index) => ({
-                  buttons: [
-                    {
-                      id: String(index + 1),
-                      render_data: { label, visited_label: label, style: 1 },
-                      action: jump
-                        ? { type: 0, permission: { type: 2 }, data: jump }
-                        : { type: 1, permission: { type: 2 }, data: data ? data + ' ' + row.event_id : '' },
-                    },
-                  ],
-                })),
-              },
-            },
+            keyboard: renderBotKeyboard(message.buttons.map(([label,data,jump])=>[label,data?data+' '+row.event_id:'',jump])),
           }
         : {}),
     };

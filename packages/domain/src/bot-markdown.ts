@@ -1,4 +1,4 @@
-// Shared by the future web outbox producer and TypeScript worker. User text
+// Shared by the web outbox producer and TypeScript worker. User text
 // never contributes QQ Markdown syntax; only system fragments / admin templates do.
 export const BOT_BLANK='\u200b';
 export const BOT_MAX_CHARS=4000;
@@ -13,6 +13,18 @@ export function botPlainText(text:unknown):string {
   value=value.replace(pyRegex('<\\s*/?\\s*qqbot-at-[^>]*>','gi'),'').replace(pyRegex('<\\s*https?://[^>]*>','gi'),'');
   value=value.replace(/!?\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_`~<>\[\]!|\\#]/g,'').replace(/ {2,}/g,' ');
   return botStrip(botStrip(value).replace(pyRegex('^\\s*(?:[-+]\\s+|\\p{Decimal_Number}+[.)]\\s+)','u'),''));
+}
+/** A bounded summary must never turn a URL into a different (partial) host. */
+export function botExcerpt(text:string,limit:number):string {
+  const chars=Array.from(text);if(chars.length<=limit)return text;
+  for(const match of text.matchAll(pyRegex('https?://\\S+','gi'))){
+    const prefix=text.slice(0,match.index),start=botLength(prefix);
+    if(start<limit&&start+botLength(match[0])>limit){
+      const notice=limit>=12?'（链接请到活动页查看）':'…';
+      return botExcerpt(prefix,Math.max(0,limit-botLength(notice)))+notice;
+    }
+  }
+  return chars.slice(0,limit).join('');
 }
 export function botTimeChange(previous:unknown,current:unknown){
   const before=botPlainText(previous),after=botPlainText(current);
@@ -34,22 +46,28 @@ export function botHasUnapprovedLink(text:string,allowedHosts:readonly string[]=
   }
   return false;
 }
+/** Only fixed, system-owned labels receive emphasis; user prose stays plain. */
+const factLabels=new Set(['时间','地点','报名截止','费用','费用约定','最低成团','退出期限','人数','当前阶段','正式报名','候补','版本']);
+export function botFact(line:string){
+  const plain=botPlainText(line),split=plain.indexOf('：'),label=plain.slice(0,split);
+  return '- '+(split>0&&factLabels.has(label)?'**'+label+'**　'+plain.slice(split+1):plain);
+}
 export function renderBotBroadcast(label:string,title:string,details:readonly string[],url:string,options:{linkLabel?:string;notice?:readonly string[];systemFacts?:readonly string[];footnote?:string}={}){
-  const facts=[...(options.systemFacts??[]).filter(line=>botStrip(line)),...details.filter(line=>botStrip(line)).map(line=>'- '+botPlainText(line))];
-  const lines=['## '+botPlainText(label),'活动名称：'+botPlainText(title),BOT_BLANK,...(facts.length?facts:['- 暂无其他说明'])];
-  if(options.notice?.length)lines.push(BOT_BLANK,'## 逐人应付',...options.notice.filter(line=>botStrip(line)).map(line=>'- '+botPlainText(line)));
-  lines.push(BOT_BLANK,'['+botPlainText(options.linkLabel??'打开活动')+']('+url+')');
-  const footnote=options.footnote??'指令只提供查询或操作入口；报名、确认及款项仍须在网站核对提交。';
-  if(footnote)lines.push(BOT_BLANK,'> '+botPlainText(footnote));
+  const facts=[...(options.systemFacts??[]).filter(line=>botStrip(line)),...details.filter(line=>botStrip(line)).map(botFact)];
+  const lines=['## '+botPlainText(label),'活动名称：'+botPlainText(title)];
+  if(facts.length)lines.push(BOT_BLANK,...facts);
+  if(options.notice?.length)lines.push(BOT_BLANK,'## 逐人应付',...options.notice.filter(line=>botStrip(line)).map(botFact));
+  lines.push(BOT_BLANK,'['+botPlainText(options.linkLabel??'查看活动')+']('+url+')');
+  if(options.footnote)lines.push(BOT_BLANK,'> '+botPlainText(options.footnote));
   return lines.join('\n');
 }
 export function withBotRoster(text:string,lines:readonly string[]|null|undefined,markdown=false):string {
   if(!lines?.length)return text;
-  const section=markdown?lines.map(line=>'- '+botPlainText(line)).join('\n'):lines.join('\n');
+  const section=markdown?['**报名名单**',...lines.map(botFact)].join('\n'):lines.join('\n');
   const gap=markdown?'\n'+BOT_BLANK+'\n':'\n\n';const parts=text.split('\n');let link=-1;
   for(let i=parts.length-1;i>=0;i--){const line=parts[i]!;if(line.startsWith('https://')||line.startsWith('http://')||pyRegex('^\\[[^\\]]+\\]\\(https?://[^\\s]+\\)$','').test(line)){link=i;break;}}
   for(const content of [section,'报名名单较长，请到活动页查看完整名单。']){
-    const decorated=link>=0?parts.slice(0,link).join('\n')+gap+content+gap+parts.slice(link).join('\n'):text+gap+content;
+    const decorated=link>=0?parts.slice(0,link).join('\n').replace(/(?:\n\u200b)+$/,'')+gap+content+gap+parts.slice(link).join('\n'):text+gap+content;
     if(botLength(decorated)<=BOT_MAX_CHARS)return decorated;
   }
   return text;
@@ -61,64 +79,84 @@ export function botRosterName(raw:string){
   return Array.from(name).slice(0,24).join('')||'未填写称呼';
 }
 
-const botCommandFootnote = '> 指令只提供查询或操作入口；报名、确认及款项仍须在网站核对提交。';
+/** Compact cards use ## headings, a single blank separator and explicit destinations. */
+export const BOT_COMMAND_PRESENTATION:Record<string,readonly [string,string]>={
+  报名:['报名入口','查看安排并报名'],我的:['我的报名与款项','查看我的'],结算:['活动结算','查看结算'],
+  管理:['活动管理','管理活动'],名额:['报名名额','查看报名'],出席:['出席记录','核对出席'],
+  同行:['同行报名','管理同行'],退出:['退出报名','申请退出'],发起:['发起活动','填写活动'],再约:['再次发起','复制安排'],
+  待确认:['待确认参加','登记待确认'],确认安排:['确认安排','核对新版安排'],地点:['活动地点','查看地点与导航'],
+  规则:['活动规则','查看费用与规则'],款项:['个人款项','查看我的款项'],账本:['活动账本','查看账本'],
+  已付款:['付款申报','申报实际转账'],申报:['款项申报','核对并申报'],补报:['补报名入口','查看补报名'],
+  认领:['报名认领','查看认领入口'],协办:['协办与交接','查看协办权限'],
+};
+export interface BotCardContext {title:string;when:string;countdown?:string}
+function activityContext(context:BotCardContext){
+  return ['活动名称：'+botPlainText(context.title),BOT_BLANK,botFact('时间：'+context.when),
+    ...(context.countdown?['- **'+botPlainText(context.countdown)+'**']:[])];
+}
 export function renderBotHelp(commands: readonly {name:string;desc:string}[], site:string, shortcuts:string, prefix='') {
-  const lines=['## 群聚看板 · 常用指令'];
+  const lines=['## 使用帮助'];
   if(prefix)lines.push('> '+botPlainText(prefix));
-  lines.push(BOT_BLANK,'指令简繁均可，在群里 @ 机器人后发送：',BOT_BLANK);
+  lines.push(BOT_BLANK,'在群里 @ 机器人后发送指令，简繁均可。',BOT_BLANK,'**常用指令**',BOT_BLANK);
   for(const item of commands)lines.push('- **'+botPlainText(item.name)+'**　'+botPlainText(item.desc));
-  lines.push(BOT_BLANK,'***',BOT_BLANK);
+  lines.push(BOT_BLANK,'**更多指令**',BOT_BLANK);
   for(const line of shortcuts.split('\n'))if(botStrip(line))lines.push('- '+botPlainText(line));
-  lines.push(BOT_BLANK,'多场活动点对应链接，或发送 **/名额 2** 选择清单里的第 2 场。',BOT_BLANK,'***',BOT_BLANK,
-    '[隐私政策]('+site+'/privacy) · [联络与问题反馈]('+site+'/contact)',BOT_BLANK,
-    '> 群内消息只提供入口；不会替你报名、确认安排或登记付款。报名、确认及款项仍须在网站核对提交。');
+  lines.push(BOT_BLANK,'多场活动点对应链接，或发送 **/名额 2** 选择第 2 场。',BOT_BLANK,
+    '> 机器人尚未绑定站内身份；报名、确认及款项请登录网站核对提交。',BOT_BLANK,
+    '[查看活动]('+site+'/activities) · [隐私政策]('+site+'/privacy) · [问题反馈]('+site+'/contact)');
   return lines.join('\n');
 }
-export function renderBotCommand(command:string,head:string,body:readonly string[],url:string) {
-  const lines=['## /'+botPlainText(command)];if(head)lines.push('查询结果：'+botPlainText(head));
-  lines.push(BOT_BLANK,...(body.length?body.map(line=>'- '+botPlainText(line)):['- 暂无其他说明']));
-  if(url)lines.push(BOT_BLANK,'[打开活动]('+url+')');
-  return [...lines,BOT_BLANK,botCommandFootnote].join('\n');
+export function renderBotCommand(command:string,head:string,body:readonly string[],url:string,context?:BotCardContext) {
+  const [heading,link]=BOT_COMMAND_PRESENTATION[command]??[command,'查看活动'];
+  const lines=['## '+botPlainText(heading)];
+  if(context)lines.push(...activityContext(context));
+  else if(head)lines.push(BOT_BLANK,botPlainText(head));
+  if(body.length)lines.push(BOT_BLANK,...body.map(botFact));
+  if(url)lines.push(BOT_BLANK,'['+link+']('+url+')');
+  return lines.join('\n');
 }
 export function renderBotEvent(title:string,when:string,facts:readonly (readonly [string,string])[],url:string,countdown='') {
-  const lines=['## 活动详情','活动名称：'+botPlainText(title),'**'+when+'**'];if(countdown)lines.push('**'+countdown+'**');
-  lines.push(BOT_BLANK,...facts.map(([label,value])=>'- **'+label+'**　'+botPlainText(value)),BOT_BLANK,'[打开活动]('+url+')',BOT_BLANK,botCommandFootnote);
-  return lines.join('\n');
+  return ['## 活动详情',...activityContext({title,when,countdown}),...facts.map(([label,value])=>'- **'+botPlainText(label)+'**　'+botPlainText(value)),
+    BOT_BLANK,'[查看活动]('+url+')'].join('\n');
 }
 export function renderBotTasks(title:string,when:string,tasks:readonly string[],url:string,countdown='') {
-  const lines=['## 待办','活动名称：'+botPlainText(title),'**'+when+'** · 活动状态摘要（不是你的个人待办）'];if(countdown)lines.push('**'+countdown+'**');
-  lines.push(BOT_BLANK,...(tasks.length?tasks.map(task=>'- '+botPlainText(task)):['- 暂无公开状态提醒']),BOT_BLANK,
-    '认领、退出审批、款项申报及个人补退款，请登录网站按权限查看。',BOT_BLANK,'[查看待办]('+url+')');
-  return lines.join('\n');
+  return ['## 活动待办',...activityContext({title,when,countdown}),BOT_BLANK,
+    '> 这是活动公开状态摘要，不是你的个人待办。',BOT_BLANK,...(tasks.length?tasks.map(botFact):['- 暂无公开状态提醒']),BOT_BLANK,
+    '认领、退出审批、款项申报及个人补退款，请登录网站按权限查看。',BOT_BLANK,'[查看待办]('+url+')'].join('\n');
 }
 export function renderBotSelection(items:readonly (readonly [string,string,string])[],command:string,site:string,more=false) {
-  const cmd=botPlainText(command),lines=['## 选择活动','点对应链接继续，或发送 **/'+cmd+' 序号**（例如 **/'+cmd+' 1**）。',BOT_BLANK];
-  items.forEach(([title,when,url],index)=>lines.push((index+1)+'. '+botPlainText(title)+' · '+when+' · [打开活动]('+url+')'));
-  lines.push(BOT_BLANK,'> 序号以最近一次 **/'+cmd+'** 清单为准；活动增减后会变，可重新 /'+cmd+' 查看。仍可输入 8 位活动短码。');
-  if(more)lines.push(BOT_BLANK,'[更多活动请到网站查看]('+site+'/)');return lines.join('\n');
+  const cmd=botPlainText(command),lines=['## 选择活动','点击活动链接，或发送 **/'+cmd+' 序号**（例如 **/'+cmd+' 1**）。',BOT_BLANK];
+  items.forEach(([title,when,url],index)=>lines.push((index+1)+'. ['+botPlainText(title)+']('+url+')','    '+botFact('时间：'+when)));
+  lines.push(BOT_BLANK,'> 序号以最近一次 **/'+cmd+'** 清单为准；活动增减后请重新查询。也可输入 8 位活动短码。');
+  if(more)lines.push(BOT_BLANK,'[查看更多活动]('+site+'/)');return lines.join('\n');
 }
 export function renderBotNoEvents(site:string) {
-  return ['## 暂无可查询的活动','目前没有进行中的公开活动，或该分类暂无已发布的公开活动。',BOT_BLANK,'[到网站查看]('+site+'/)'].join('\n');
+  return ['## 暂无可查询的活动','目前没有进行中的公开活动，或该分类暂无已发布的公开活动。',BOT_BLANK,'[查看网站活动]('+site+'/)'].join('\n');
+}
+export function renderBotSelectionError(message:string,command:string){
+  return ['## 无法选择活动',botPlainText(message),BOT_BLANK,'请发送 **/'+botPlainText(command)+'** 重新查看清单，或输入 8 位活动短码。'].join('\n');
 }
 export function renderBotWelcome(message:string,site:string,mention='') {
-  const base=site.replace(/\/+$/,''),notice=botPlainText(message),lines=['## 👋 欢迎加入本群'];
+  const base=site.replace(/\/+$/,''),notice=botPlainText(message),lines=['## 欢迎加入本群'];
   if(mention)lines.push(mention);
   if(notice&&!['欢迎加入本群。','歡迎加入本群。'].includes(notice))lines.push(notice);
-  lines.push(BOT_BLANK,'在活动看板，你可以：',BOT_BLANK,
-    '- [查看活动并报名]('+base+'/activities)',
-    '- [发起活动]('+base+'/activities/new)',
+  lines.push(BOT_BLANK,'- [查看活动并报名]('+base+'/activities)','- [发起活动]('+base+'/activities/new)',
     '- [填写成分后查看群友]('+base+'/welcome)');
   return lines.join('\n');
 }
+export function renderBotKeyboard(items:readonly (readonly [string,string,string?])[]){
+  const buttons=items.slice(0,10).map(([label,data,jump],index)=>({
+    id:String(index+1),render_data:{label:botPlainText(label),visited_label:botPlainText(label),style:index===0?1:0},
+    action:{type:jump?0:1,permission:{type:2},data:jump||data,unsupport_tips:'请使用消息中的链接或文字指令。'},
+  }));
+  const rows=[];for(let i=0;i<buttons.length;i+=2)rows.push({buttons:buttons.slice(i,i+2)});
+  return {content:{rows}};
+}
+export type BotKeyboard=ReturnType<typeof renderBotKeyboard>;
+export function renderBotLinkKeyboard(items:readonly (readonly [string,string])[]){
+  return renderBotKeyboard(items.map(([label,url])=>[label,'',url]));
+}
 export function renderBotWelcomeKeyboard(site:string) {
   const base=site.replace(/\/+$/,'');
-  const button=(id:string,label:string,path:string)=>({
-    id,render_data:{label,visited_label:label,style:1},
-    action:{type:0,permission:{type:2},data:base+path},
-  });
-  return {content:{rows:[
-    {buttons:[button('1','查看活动','/activities')]},
-    {buttons:[button('2','发起活动','/activities/new')]},
-    {buttons:[button('3','填写成分','/welcome')]},
-  ]}};
+  return renderBotLinkKeyboard([['查看活动',base+'/activities'],['发起活动',base+'/activities/new'],['填写成分',base+'/welcome']]);
 }

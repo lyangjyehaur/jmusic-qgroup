@@ -7,12 +7,12 @@ import { openDatabase } from '@qgroup/database';
 import { botLocalTime, botMoment, botStartCountdown } from '@qgroup/domain';
 import { fixture } from '../testsupport/fixture';
 import { nicknameFixture } from '../testsupport/nickname-fixture';
-import { activityBotPolicy, buildActivityBotMessage, createActivityBot } from './activity-bot';
+import { activityBotPolicy, buildActivityBotMessage, createActivityBot, renderActivityBot } from './activity-bot';
 import { eventRow } from './activity-arrangements';
 const at=new Date('2026-11-17T00:00:00Z');const stamp='2026-11-17T00:00:00+00:00';
 const cleanups:(()=>void)[]=[];afterEach(()=>{for(const close of cleanups.splice(0).reverse())close();});
 function setup(){const db=openDatabase(':memory:');fixture(db);nicknameFixture(db);db.exec(`UPDATE events SET starts_at='2026-11-20T10:00:00+00:00',deadline='2026-11-19T10:00:00+00:00',revision=7,conditions_version=2,change_summary='時間與地點已變更',minimum_participants=4,fee_policy='原費用 <qqbot-at-everyone />',cancellation_reason='取消原因',title='活動 **標題** 𠀀' WHERE id='listen'; UPDATE users SET nickname='<@123> [稱呼](https://evil.example) @everyone'; INSERT INTO event_conditions VALUES('listen',1,'{"starts_at":"2026-11-19T10:00:00+00:00"}','初始安排','原發起者','before'); DELETE FROM bot_outbox;`);cleanups.push(()=>db.close());return db;}
-const kinds=['activity_published','formation_confirmed','conditions_changed','event_started','event_finished','event_cancelled','deadline_reminder','estimated_over_reminder','registration_paused','registration_resumed','registration_added','registration_changed','finance_closed','finance_reopened'] as const;
+const kinds=['activity_published','formation_confirmed','conditions_changed','event_started','event_finished','event_cancelled','deadline_reminder','estimated_over_reminder','registration_paused','registration_resumed','registration_added','registration_changed','ownership_changed','finance_closed','finance_reopened','settlement_updated'] as const;
 const source=`import datetime,json,sqlite3,sys
 from qgroup_core import bot_outbox as out,bot_views,bot_settings
 db=sqlite3.connect(sys.argv[1]);db.row_factory=sqlite3.Row
@@ -26,8 +26,23 @@ bot_settings.now=lambda:'${stamp}'
 event=db.execute("SELECT * FROM events WHERE id='listen'").fetchone()
 `;
 describe('activity outbox compatibility with the retained Python bot',()=>{
+  it('keeps arrangement and bill versions visible without inventing absent versions',()=>{
+    const db=setup(),config=activityBotPolicy(db).config,event=eventRow(db,'listen')!;
+    const change=buildActivityBotMessage(db,event,'conditions_changed',config,at)!;
+    expect(change.text).toContain('第 2 版');expect(change.markdown).toContain('- **版本**　第 2 版');
+    expect(change.markdown).toContain('~~2026-11-19 18:00~~ → **2026-11-20 18:00**');
+    expect(buildActivityBotMessage(db,event,'settlement_updated',config,at)!.markdown).not.toContain('**版本**');
+    db.prepare("INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES('listen',3,1000,2,'','before','alice','owner','published','[]')").run();
+    const bill=buildActivityBotMessage(db,event,'settlement_updated',config,at)!;
+    expect(bill.text).toContain('第 3 版');expect(bill.markdown).toContain('- **版本**　第 3 版');
+    expect(bill.markdown).toContain('[查看结算]');
+    // Old frozen contexts already carried version; formatting requires no new outbox field.
+    const before=JSON.stringify(bill.context);
+    expect(renderActivityBot(config,'settlement_updated',bill.context,at,true)).toBe(bill.markdown);
+    expect(JSON.stringify(bill.context)).toBe(before);
+  });
   it('matches all activity card text, frozen context, rich template and button variants against original Python',async()=>{
-    const db=setup();const folder=mkdtempSync(join(tmpdir(),'qgroup-card-diff-'));const path=join(folder,'synthetic.sqlite3');
+    const db=setup();db.prepare("INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES('listen',3,1000,2,'','before','alice','owner','published','[]')").run();const folder=mkdtempSync(join(tmpdir(),'qgroup-card-diff-'));const path=join(folder,'synthetic.sqlite3');
     try{
       for(const templates of [{},{activity_published:'{{公開}} {heading}\n{details}\n{url}','activity_published@md':'## 自訂\n{title}\n{details}\n[活動]({url})',finance_closed:'結清 {title}\n{details}\n{url}','finance_reopened@md':'## 核對 {title}\n{details}\n[帳本]({url})',conditions_changed:'{previous_starts_at} → {starts_at}\n{url}','conditions_changed@md':'~~{previous_starts_at}~~ → **{starts_at}**\n[確認]({url})'}]){
         db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify({enabled:true,templates}));await db.backup(path);

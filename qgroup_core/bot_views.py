@@ -88,7 +88,7 @@ def with_roster(text, lines, *, markdown=False):
     if not lines:
         return text
     from . import bot_markdown as md
-    section = ('\n'.join('- ' + md.plain_text(line) for line in lines)
+    section = ('\n'.join(['**报名名单**'] + [md.fact(line) for line in lines])
                if markdown else '\n'.join(lines))
     gap = '\n' + md.BLANK + '\n' if markdown else '\n\n'
     parts = text.split('\n')
@@ -97,7 +97,7 @@ def with_roster(text, lines, *, markdown=False):
                        if parts[i].startswith(('https://', 'http://'))
                        or re.fullmatch(r'\[[^\]]+\]\(https?://[^\s]+\)', parts[i])), None)
     for content in (section, '报名名单较长，请到活动页查看完整名单。'):
-        decorated = ('\n'.join(parts[:link_index]) + gap + content + gap
+        decorated = (re.sub(r'(?:\n\u200b)+$', '', '\n'.join(parts[:link_index])) + gap + content + gap
                      + '\n'.join(parts[link_index:]) if link_index is not None
                      else text + gap + content)
         if len(decorated) <= md.MAX_CHARS:

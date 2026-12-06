@@ -158,7 +158,7 @@ def _selection(db, command):
     lines = ['请选择活动，点对应链接继续，或发送 /%s 序号（例如 /%s 1）：' % (command, command)]
     action = LINK_ACTIONS.get(command, ('settlement' if command == '结算' else 'detail', ''))[0]
     for index, event in enumerate(rows[:8], 1):
-        lines += ['%d. %s · %s' % (index, str(event['title'])[:40],
+        lines += ['%d. %s · %s' % (index, md.excerpt(str(event['title']),40),
                   _event_when(event)),
                   bot_outbox.event_url(event['id'], action=action)]
     if len(rows) > 8:
@@ -187,7 +187,7 @@ def answer(db, command, argument=''):
         return _selection(db, command)
     url = bot_outbox.event_url(event['id'])
     c = bot_views.counts(db, event['id'])
-    head = '【%s】%s' % (event['title'][:40], bot_outbox.local_time(event['starts_at'], event['timezone']))
+    head = '【%s】%s' % (md.excerpt(event['title'],40), bot_outbox.local_time(event['starts_at'], event['timezone']))
     countdown = bot_outbox.start_countdown(event)
     if countdown:
         head += '\n' + countdown
@@ -265,14 +265,14 @@ def _selection_markdown(db, command):
     if not rows:
         return md.render_no_events(site)
     action = LINK_ACTIONS.get(command, ('settlement' if command == '结算' else 'detail', ''))[0]
-    items = [(str(event['title'])[:40],
+    items = [(md.excerpt(str(event['title']),40),
               _event_when(event),
               bot_outbox.event_url(event['id'], action=action))
              for event in rows[:8]]
     return md.render_selection(items, command, site, more=len(rows) > 8)
 
 
-def _generic_markdown(db, command, argument):
+def _generic_markdown(db, command, argument, event=None):
     """Turn any remaining plain command answer into one consistent card.
 
     Reusing ``answer()`` guarantees the Markdown body never states a different
@@ -286,7 +286,19 @@ def _generic_markdown(db, command, argument):
     head = ''
     if lines and (lines[0].startswith('【') or len(lines[0]) <= 42):
         head = lines.pop(0)
-    return md.render_command(command, head, lines, url)
+    context = None
+    if event is not None:
+        when = bot_outbox.local_time(event['starts_at'], event['timezone'])
+        countdown = bot_outbox.start_countdown(event)
+        context = dict(title=md.excerpt(str(event['title']),40), when=when, countdown=countdown)
+        if countdown and lines and lines[0] == countdown:
+            lines.pop(0)
+    roster = bot_views.roster_lines(db,event) if event is not None and command in ('报名','名额') else []
+    has_roster = bool(roster) and lines[-len(roster):] == roster
+    if has_roster:
+        del lines[-len(roster):]
+    text = md.render_command(command, head, lines, url, context=context)
+    return bot_views.with_roster(text,roster,markdown=True) if has_roster else text
 
 
 def answer_markdown(db, command, argument=''):
@@ -303,15 +315,15 @@ def answer_markdown(db, command, argument=''):
     if command is None or command not in ALIASES.values() or command == '帮助':
         prefix = '' if command == '帮助' else '未识别这条指令，请使用下列指令：'
         return md.render_help(COMMANDS, site, QUICK_COMMANDS, prefix=prefix)
-    if command in ('我的', '发起') and not argument:
+    if command == '发起' or (command == '我的' and not argument):
         return _generic_markdown(db, command, argument)
     try:
         event = current_event(db, argument, command)
-    except SelectionError:
-        return None
+    except SelectionError as error:
+        return md.render_selection_error(str(error), command)
     if event is None:
         return _selection_markdown(db, command)
-    title = str(event['title'])[:40]
+    title = md.excerpt(str(event['title']),40)
     when = bot_outbox.local_time(event['starts_at'], event['timezone'])
     countdown = bot_outbox.start_countdown(event)
     if command in ('活动', '往期'):
@@ -321,7 +333,7 @@ def answer_markdown(db, command, argument=''):
         if event['formation_state'] == 'unformed' and event['lifecycle'] == 'cancelled':
             phase = '未成团 · 已取消'
         text = md.render_event(title, when, [
-            ('地点', str(event['location'] or '')[:120]),
+            ('地点', md.excerpt(str(event['location'] or ''),120)),
             ('报名截止', bot_outbox.local_time(event['deadline'], event['timezone'])),
             ('人数', '正式 %d 人，候补 %d 人' % (c['confirmed'], c['waiting'])),
             ('当前阶段', '%s · %s' % (phase, bot_views.registration_label(event))),
@@ -333,4 +345,4 @@ def answer_markdown(db, command, argument=''):
         return md.render_tasks(title, when, tasks,
                                bot_outbox.event_url(event['id'], action='todos'),
                                countdown=countdown)
-    return _generic_markdown(db, command, argument)
+    return _generic_markdown(db, command, argument, event)

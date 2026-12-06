@@ -23,10 +23,10 @@ function setup(){
   db.exec("UPDATE events SET starts_at='2026-11-19T10:00:00+00:00',deadline='2026-11-18T10:00:00+00:00',bot_enabled=0; UPDATE events SET starts_at='2026-11-01T10:00:00+00:00' WHERE lifecycle='ended'");
   cleanup.push(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
   // Compare the retained behavior with Python, excluding only the new TS help line.
-  // The new command and unmodified help output are covered by music-ranking.test.ts.
+  // The ranking command and its additional help line are covered by music-ranking.test.ts.
   const answer=(command:PublicBotCommand|null,argument='')=>{
     const result=answerPublicBotCommand(db,command,argument,options);
-    return {...result,text:result.text.replace('\n'+BOT_RANKING_HELP,''),markdown:result.markdown?.replace('\n- '+BOT_RANKING_HELP,'')??null};
+    return {...result,keyboard:null,text:result.text.replace('\n'+BOT_RANKING_HELP,''),markdown:result.markdown?.replace('\n- '+BOT_RANKING_HELP,'')??null};
   };
   return {db,dir,path,answer};
 }
@@ -62,6 +62,24 @@ function bill(db:DB,closed=false,version=1){
 }
 const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写'&&c!=='排行');
 describe('native public bot commands',()=>{
+  it('keeps selection buttons bounded and uses stable activity URLs rather than list positions',()=>{
+    const s=setup(),base=eventRow(s.db,ids.listen)!;
+    for(let i=0;i<10;i++){
+      const row={...base,id:'selection-'+i,title:'候选 '+i};
+      s.db.prepare('INSERT INTO events('+Object.keys(row).join(',')+') VALUES('+Object.keys(row).map(()=>'?').join(',')+')').run(...Object.values(row));
+    }
+    const reply=answerPublicBotCommand(s.db,'报名','',options),buttons=reply.keyboard!.content.rows.flatMap(row=>row.buttons);
+    expect(buttons).toHaveLength(8);expect(reply.keyboard!.content.rows).toHaveLength(4);
+    expect(new Set(buttons.map(button=>button.id)).size).toBe(8);
+    for(const button of buttons){
+      expect(button.action.type).toBe(0);expect(button.action.permission.type).toBe(2);
+      const link=new URL(button.action.data);expect(link.host).toBe('example.test');
+      expect(link.searchParams.get('event')).toBeTruthy();expect(link.searchParams.get('action')).toBe('join');
+      expect(reply.markdown).toContain(']('+button.action.data+')');
+    }
+    const invalid=answerPublicBotCommand(s.db,'报名','bad',options);
+    expect(invalid.markdown).toContain('## 无法选择活动');expect(invalid.markdown).not.toContain('活动名称：');
+  });
   it.each(['formed','unformed'])('matches saved %s decisions with the retained Python bot', state=>{
     const s=setup();roster(s.db);
     s.db.prepare('UPDATE events SET formation_state=?,lifecycle=? WHERE id=?').run(state,state==='formed'?'ongoing':'cancelled',ids.listen);
@@ -94,9 +112,7 @@ describe('native public bot commands',()=>{
     const s=setup();roster(s.db);bill(s.db);
     const values=commands.flatMap(command=>['','1','2',ids.listen.slice(0,8),ids.past,'bad','9','8',ids.invite,ids.draft,ids.deleted].map(argument=>({command,argument})));
     values.push({command:null as unknown as PublicBotCommand,argument:''});
-    // Legacy Markdown /发起 with an argument can contradict its own plain
-    // answer. Test no-argument command here; explicit consistency is below.
-    const requests=values.filter(v=>v.command!=='发起'||!v.argument);
+    const requests=values;
     const expected=python(s.path,`print(json.dumps([dict(text=replies.answer(db,v['command'],v['argument'])[0],markdown=replies.answer_markdown(db,v['command'],v['argument']),keyboard=None) for v in values]))`,requests);
     for(const [i,request] of requests.entries())expect(s.answer(request.command,request.argument),JSON.stringify(request)).toEqual(expected[i]);
   });

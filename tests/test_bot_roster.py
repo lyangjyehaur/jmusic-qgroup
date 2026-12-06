@@ -87,7 +87,9 @@ class RosterMessageTests(Fixture, unittest.TestCase):
             with storage.connect(self.path) as writer:
                 writer.execute("UPDATE events SET visibility='invite' WHERE id=?", (self.event_id,))
             self.assertNotIn('独有名字', answer(db, '活动', self.event_id[:8])[0])
-            self.assertIsNone(answer_markdown(db, '活动', self.event_id[:8]))
+            rich = answer_markdown(db, '活动', self.event_id[:8])
+            self.assertTrue(rich.startswith('## 无法选择活动'))
+            self.assertNotIn('活动名称：', rich)
 
     def test_untrusted_names_cannot_add_markdown_mentions_or_urls(self):
         with storage.connect(self.path) as db:

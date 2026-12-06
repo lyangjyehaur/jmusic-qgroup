@@ -127,7 +127,7 @@ class ListNumberTests(Fixture, unittest.TestCase):
         self.assertNotIn('[' + self.first[:8] + ']', plain)
         self.assertIn('序号以最近一次', plain)
         self.assertTrue(rich.startswith('## 选择活动'))
-        self.assertIn('1. 第一场', rich)
+        self.assertIn('1. [第一场', rich)
         self.assertNotIn('1. **', rich)
         self.assertIn('/活动 1', rich)
         self.assertNotIn('短码 **', rich)
@@ -157,7 +157,7 @@ class ListNumberTests(Fixture, unittest.TestCase):
                     self.assertTrue(rich.startswith('## '))
                     self.assertIsNone(bot_markdown.content_problem(rich, ('example.test',)))
             numbered = answer_markdown(db, '名额', '2')
-            self.assertTrue(numbered.startswith('## /名额'))
+            self.assertTrue(numbered.startswith('## 报名名额'))
             self.assertIn('第二场活动', numbered)
         finally:
             db.close()
@@ -177,7 +177,7 @@ class BroadcastMarkdownTests(Fixture, unittest.TestCase):
         self.assertNotIn('evil.test', rich)
         self.assertNotIn('\\', rich)
         self.assertNotIn('<qqbot-at-everyone />', rich)
-        self.assertIn('[打开活动](https://example.test/?event=', rich)
+        self.assertIn('[查看安排并报名](https://example.test/?event=', rich)
         # User-authored Markdown can no longer produce a clickable off-site
         # link, so the allowlist does not need to downgrade this card.
         self.assertIsNone(bot_markdown.content_problem(rich, ('example.test',)))

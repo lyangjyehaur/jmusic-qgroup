@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from qgroup_core import bot_groups, bot_settings, bot_outbox, storage
+from qgroup_core import bot_groups, bot_settings, bot_outbox, bot_markdown, storage
 from qgroup_core.common import APIError
 from qgroup_bot.main import Bot
 from qgroup_bot.config import Config
@@ -181,16 +181,11 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
         call=instance.api.reply_group.call_args
         self.assertEqual(call.args,('TEST','<qqbot-at-user id="NEW_MEMBER" />\n欢迎加入本群。'))
         self.assertEqual(call.kwargs['markdown'], '\n'.join([
-            '## 👋 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','\u200b',
-            '在活动看板，你可以：','\u200b',
+            '## 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','\u200b',
             '- [查看活动并报名](https://kanban.danndann.cn/activities)',
             '- [发起活动](https://kanban.danndann.cn/activities/new)',
             '- [填写成分后查看群友](https://kanban.danndann.cn/welcome)']))
-        self.assertEqual(call.kwargs['keyboard'], {'content': {'rows': [
-            {'buttons': [{'id': '1', 'render_data': {'label': '查看活动', 'visited_label': '查看活动', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/activities'}}]},
-            {'buttons': [{'id': '2', 'render_data': {'label': '发起活动', 'visited_label': '发起活动', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/activities/new'}}]},
-            {'buttons': [{'id': '3', 'render_data': {'label': '填写成分', 'visited_label': '填写成分', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/welcome'}}]},
-        ]}})
+        self.assertEqual(call.kwargs['keyboard'], bot_markdown.render_welcome_keyboard('https://kanban.danndann.cn'))
 
     def test_switching_broadcast_target_invalidates_old_claims_without_replaying_announcements(self):
         self.save(groups=[group('A', broadcast=True)])

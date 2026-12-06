@@ -103,7 +103,7 @@ export class BotDispatchService {
         const markdown=this.config.markdownReplies&&reply.markdown&&!botContentProblem(reply.markdown,this.config.allowedLinkHosts)?reply.markdown:undefined;
         if(!markdown&&botHasUnapprovedLink(reply.text,this.config.allowedLinkHosts)){this.#observer.event('reply_skipped',{reason:'unreported_link_host'});return;}
         this.#observer.event('reply_prepared',{command:command??'unknown',msg_type:markdown?2:0,text_hash:reference(markdown||reply.text)});
-        beforeSend();const result=await api.replyGroup(group,reply.text,{msgId,eventId,seq:1,markdown,signal});
+        beforeSend();const result=await api.replyGroup(group,reply.text,{msgId,eventId,seq:1,markdown,keyboard:this.config.keyboard&&markdown?reply.keyboard??undefined:undefined,signal});
         this.#observer.event(result.ok?'reply_sent':'reply_failed',{api_code:result.code});
         // Never retry a rejected Markdown reply as plain text: acceptance may be uncertain.
       }

@@ -1,6 +1,6 @@
 import type { BotPolicy } from '@qgroup/contracts';
 import type { DB } from '@qgroup/database';
-import { botContentProblem, botLocalTime, botStrip, renderBotBroadcast, renderBotTemplate } from '@qgroup/domain';
+import { botContentProblem, botExcerpt, botLocalTime, botStrip, renderBotBroadcast, renderBotLinkKeyboard, renderBotTemplate } from '@qgroup/domain';
 import { activityBotPolicy, type ActivityBotDefaults } from './activity-bot';
 import { legacyStamp } from './activity-arrangements';
 import { hash } from './security';
@@ -54,7 +54,7 @@ export function composeTimePollBotMessage(
   previewURL?: string,
 ) {
   const kind = 'time_poll_published';
-  const title = Array.from(poll.title).slice(0, 40).join(''),
+  const title = botExcerpt(poll.title,40),
     label = '活动时间投票',
     heading = '【' + label + '】' + title;
   const days = [...new Set(candidates.map((o) => pollDate(o, poll.timezone)))].sort(),
@@ -104,8 +104,8 @@ export function composeTimePollBotMessage(
     starts_at: '待投票确定',
     deadline: botLocalTime(poll.deadline, poll.timezone),
     location: poll.location,
-    description: Array.from(poll.description).slice(0, 120).join(''),
-    fee_policy: Array.from(poll.fee_policy).slice(0, 120).join(''),
+    description: botExcerpt(poll.description,120),
+    fee_policy: botExcerpt(poll.fee_policy,120),
     _label: label,
     _details_lines: lines,
     _default_text: heading + '\n' + lines.join('\n') + '\n\n' + url,
@@ -115,7 +115,7 @@ export function composeTimePollBotMessage(
     : context._default_text;
   let rich: string | null = null;
   try {
-    rich = renderBotTemplate(policy.templates, kind, context, true) || renderBotBroadcast(label, title, lines, url);
+    rich = renderBotTemplate(policy.templates, kind, context, true) || renderBotBroadcast(label, title, lines, url,{linkLabel:'选择活动时间'});
     if (botContentProblem(rich)) rich = null;
   } catch {
     /* plain fallback */
@@ -127,21 +127,7 @@ export function composeTimePollBotMessage(
     ...(rich && botStrip(rich) ? { markdown_text: rich } : {}),
     ...(defaults.keyboard
       ? {
-          keyboard: {
-            content: {
-              rows: [
-                {
-                  buttons: [
-                    {
-                      id: '1',
-                      render_data: { label: '选择活动时间', visited_label: '选择活动时间', style: 1 },
-                      action: { type: 0, permission: { type: 2 }, data: url },
-                    },
-                  ],
-                },
-              ],
-            },
-          },
+          keyboard: renderBotLinkKeyboard([['选择活动时间',url]]),
         }
       : {}),
   };
