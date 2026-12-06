@@ -424,7 +424,7 @@ export function BotSettings({ info: original }: { info: A.BotInfo }) {
             maxLength={500}
             onChange={(event) => change("welcome_message", event.target.value)}
           />
-          <Text size="sm">正文以普通文字显示，保留换行与空行；不另外追加固定说明。启用按钮时省略重复入口链接。</Text>
+          <Text size="sm">正文以普通文字显示，保留换行与空行。启用按钮时省略重复入口链接；无按钮时补上帮助指令提示。</Text>
           <Button variant="secondary" onClick={() => {
             change("welcome_title", info.default_welcome_title);
             change("welcome_message", info.default_welcome_message);

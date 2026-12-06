@@ -536,7 +536,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
                 onChange={(e) => edit({ welcome_message: e.target.value })}
               />
             </Field>
-            <Text>正文以普通文字顯示，保留換行與空行；不另外追加固定說明。啟用按鈕時省略重複入口連結。</Text>
+            <Text>正文以普通文字顯示，保留換行與空行。啟用按鈕時省略重複入口連結；無按鈕時補上幫助指令提示。</Text>
             <Button variant="secondary" onClick={() => edit({
               welcome_title: BOT_DEFAULT_WELCOME_TITLE, welcome_message: BOT_DEFAULT_WELCOME_MESSAGE,
             })}>使用預設歡迎文案</Button>
