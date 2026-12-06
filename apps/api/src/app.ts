@@ -19,6 +19,7 @@ import type { AnimeProvider } from './anime-provider';
 import { registerActivityPlaylist } from './activity-playlist';
 import { registerGroupPlaylists } from './group-playlists';
 import { registerGroupParticipation } from './group-participation';
+import {registerGroupMusicFields} from './group-music-fields';
 import { playlistDiagnosticId } from './playlist-parser';
 import { MyActivitiesQuery } from '@qgroup/contracts';
 import { registerLegacyPersonal } from './legacy-personal';
@@ -273,6 +274,7 @@ export function createApp(options: AppOptions) {
     registerActivityPlaylist(app, db, security, now, undefined, undefined, playlistParser);
     registerGroupPlaylists(app, db, security, now, undefined, undefined, playlistParser);
     registerGroupParticipation(app, db, security, now, options.qqProfileClientId);
+    registerGroupMusicFields(app,db,security,now,options.botEnabledDefault);
     registerAnimePosters(app, options.animePosterFetcher, {db,transform:options.animePosterTransform});
     registerAnime(app, db, security, now, options.animeProvider);
     registerMusicCatalog(app, db, security, now, musicQQClient);

@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
 import {
   listAccountGroups, readGroupPolicy, readGroupAccountProfile, listGroupMemberships,
-  updateGroupNickname, updateGroupPolicy, changeGroupMemberships, readPlatformAccess,
+  updateGroupPolicy, changeGroupMemberships, readPlatformAccess,
   requirePlatformRole, withPlatformTransaction, createAuthorizedGroup, updateGroupState,
   withGroupTransaction, type PlatformContext,
 } from '@qgroup/database';
@@ -16,7 +16,10 @@ import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { hash, type Security } from './security';
 import { groupAuthorityScope, groupMemberRead, groupMutation, requireGroupReady, requireContextAdmin } from './group-security';
-import { groupMusicEpoch } from './group-music-repository';
+import { getGroupProfile, groupMusicEpoch } from './group-music-repository';
+import {saveGroupRosterNickname} from './group-account-nickname';
+import {ownGroupMusicFields} from './group-music-profile-data';
+import {saveGroupMusicFields} from './group-music-fields';
 
 export function registerGroups(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
   app.get('/api/v2/me/groups', async request => {
@@ -48,7 +51,16 @@ export function registerGroups(app: FastifyInstance, db: DB, security: Security,
   app.put('/api/v2/groups/:groupId/me/profile', limited, async (request, reply) => {
     const { groupId } = GroupPath.parse(request.params), input = UpdateGroupNickname.parse(request.body), time = now();
     return groupMutation(db, security, request, reply, groupId, 'PUT me/profile', input,
-      context => updateGroupNickname(db, context, input, time), time);
+      context => {
+        if(readGroupAccountProfile(db,context).revision!==input.revision)throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));
+        const hookError=(id:string)=>request.log.error({eventId:id},'Nickname bot hook failed; group write preserved');
+        if(getGroupProfile(db,context)){
+          const fields=ownGroupMusicFields(db,context);
+          saveGroupMusicFields(db,context,{...fields,musicEpoch:groupMusicEpoch(db,context),name:input.nickname},time,false,hookError);
+          return readGroupAccountProfile(db,context);
+        }
+        return saveGroupRosterNickname(db,context,input.nickname,()=>time,false,hookError);
+      }, time);
   });
   app.put('/api/v2/groups/:groupId/admin/policy', limited, async (request, reply) => {
     const { groupId } = GroupPath.parse(request.params), input = UpdateGroupPolicy.parse(request.body), time = now();

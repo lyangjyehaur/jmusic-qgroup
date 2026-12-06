@@ -281,3 +281,18 @@
 同日清理副本另建參與驗證候選，18 場既有活動、114 人次、46 位已綁定參加者的統計與原服務相同，本人紀錄亦一致。29 場活動歌單（2 首既有歌／2 筆回覆）及前批活動、成分、詞條、投票、結算、圖片描述、私人庫比較仍通過。新群完成建立／投票／定案／歌單操作並轉為本機過往活動後，其參與與本人紀錄只含本群活動，原群 72 張表摘要不變，外鍵有效且無投遞。既有草稿／claims／非空 finance 仍為 0，舊外部圖片 bytes 仍未擷取；未宣稱 UI 或完整版本組合驗收。
 
 完整 legacy recovery、其餘群成分／設定／保全、前端切群／舊 URL／草稿／PWA、bot 消費者與實際版本組合尚未完成。候選保持 `releaseEligible:false`，schema 20 runtime 防護不解除。
+
+## P3 接入進展：成分欄位、聯絡 QQ、群稱呼與結果恢復
+
+本批發布範圍為 `both`，僅本機開發與隔離候選驗證；沒有推送、部署或正式投遞。
+
+- 新增 5 個群 HTTP operations，總數為 349：本人欄位與聯絡 QQ 讀寫，以及 selection／fields／contact 操作結果查回。姓名、備註、性別公開規則、聯絡來源、revision 與群 epoch 沿用既有契約，SQL、歷史與回執限定群。保留原匯入超長欄位的未更動值、Unicode 正規化、固定 legacy 聯絡及 orphan reservation；查重只在同群進行。
+- 群稱呼與成分名稱兩個入口共用同一更新規則。只修改該群 profile，不改共用 `users.nickname`、身份、報名人員或付款責任；同群受影響名冊與管理人名稱保存 event revision／audit。原關閉公開同步時的 bot skip 行為以同群 SQL／optional savepoint 保留，不新增廣播。
+- 群稱呼歷史一般操作不可改寫、替換或刪除；帳號註銷清除本人全部群稱呼及名稱歷史，不刪其他成員。擴大回歸曾發現新歷史 FK 阻擋註銷，已改為引用群資格身份並在既有註銷交易內清除，原參加者隱私回歸重新通過。這不是全部群成分刪除／恢復流程已接入的宣告。
+- 同一交易保存欄位、群稱呼、名冊 audit、結果與 profile 關聯；任何必要寫入失敗皆回滾。精確重試回傳原結果，不覆蓋後續編輯；查回重新驗證本人目前群資格、active profile、ownership 與 epoch。錯群、他人、撤權、退役或移交不能讀取原私人內容。無法辨識的舊 opaque 回執仍保全，不猜測其 operation。
+
+新增群欄位／聯絡／稱呼／註銷邊界 12 項通過；相關回歸共 19 個檔案、135 項通過，涵蓋原欄位、聯絡、稱呼、群資格、名冊／邀請／認領／協辦、bot producer、遷移與 HTTP／browser contracts。TypeScript、349 個 HTTP contracts／OpenAPI、117 個 browser bindings 及 API／web／bot 本機建置通過。權限 metadata 生成仍標明 `permissionBindingsComplete:false`／`openapiComplete:false`；完整 runtime 及全套穩定驗收尚未完成。
+
+以同日已清理的一致性正式副本重新建立獨立候選，68 位有效本人 profile 的欄位及聯絡讀取均與 schema 19 原結果一致。新群保存成分欄位、聯絡、透過兩個入口改名與結果查回後，原群 72 張表摘要不變，共用帳號名稱不變，外鍵有效，沒有正式投遞。既有活動／帳務／結算／投票／歌單／參與／私人碼比對也通過；真實舊草稿與非空 finance entries／reports 仍為 0，舊外部圖片 bytes 未擷取，不能宣稱這些真實內容或 UI 已驗收。私人候選／報告保留於忽略版控目錄，仍為 `releaseEligible:false`。
+
+schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的全站 fallback、其餘成分與保全領域、完整 legacy／前端／bot 入口及成套驗收；目前不可開放正式第二群。

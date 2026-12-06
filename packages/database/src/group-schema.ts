@@ -46,6 +46,22 @@ CREATE TABLE group_membership_history(
   UNIQUE(group_id,user_id,revision),
   FOREIGN KEY(group_id,user_id) REFERENCES group_memberships(group_id,user_id)
 );
+CREATE TABLE group_member_profile_history(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,revision INTEGER NOT NULL CHECK(revision>0),actor_ref TEXT NOT NULL,
+ before_json TEXT,after_json TEXT NOT NULL,created_at TEXT NOT NULL,
+ PRIMARY KEY(group_id,user_id,revision),FOREIGN KEY(group_id,user_id) REFERENCES group_memberships(group_id,user_id)
+);
+CREATE TRIGGER group_profile_history_no_replace BEFORE INSERT ON group_member_profile_history
+ WHEN EXISTS(SELECT 1 FROM group_member_profile_history WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND revision=NEW.revision)
+ BEGIN SELECT RAISE(ABORT,'Group profile history is append-only'); END;
+CREATE TRIGGER group_profile_history_no_update BEFORE UPDATE ON group_member_profile_history
+ BEGIN SELECT RAISE(ABORT,'Group profile history is append-only'); END;
+CREATE TRIGGER group_profile_history_no_delete BEFORE DELETE ON group_member_profile_history
+ WHEN NOT EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=OLD.user_id)
+ BEGIN SELECT RAISE(ABORT,'Group profile history is append-only'); END;
+CREATE TRIGGER group_profile_history_closed_account BEFORE INSERT ON group_member_profile_history
+ WHEN EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=NEW.user_id)
+ BEGIN SELECT RAISE(ABORT,'Account is closed'); END;
 CREATE TABLE group_settings(
   group_id TEXT PRIMARY KEY REFERENCES groups(id),revision INTEGER NOT NULL CHECK(revision>0),
   policy_json TEXT NOT NULL CHECK(json_valid(policy_json)),updated_at TEXT NOT NULL
@@ -131,6 +147,18 @@ CREATE TABLE group_activity_operations(
     OR (operation='onsite' AND action='add' AND person_id IS NULL)
     OR (operation NOT IN ('registration','consent','lifecycle','attendance','onsite') AND action IS NULL AND person_id IS NULL))
 );
+CREATE TABLE group_music_operations(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,profile_id TEXT NOT NULL,
+ operation TEXT NOT NULL CHECK(operation IN ('selection','fields','contact')),music_epoch INTEGER NOT NULL CHECK(music_epoch>=0),
+ PRIMARY KEY(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,profile_id) REFERENCES music_profiles(group_id,id)
+);
+CREATE TRIGGER group_music_operation_no_replace BEFORE INSERT ON group_music_operations
+ WHEN EXISTS(SELECT 1 FROM group_music_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Music result replacement is forbidden'); END;
+CREATE TRIGGER group_music_operation_no_update BEFORE UPDATE ON group_music_operations
+ BEGIN SELECT RAISE(ABORT,'Music result identity is immutable'); END;
 CREATE TABLE group_playlist_operations(
  group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
  command TEXT NOT NULL CHECK(command IN ('settings','add','import','edit','decide','remove','move','reply','copy')),
@@ -256,6 +284,7 @@ CREATE TRIGGER group_membership_account_erasure AFTER INSERT ON privacy_requests
     FROM group_memberships WHERE user_id=NEW.user_id AND status!='left';
   UPDATE group_memberships SET status='left',revision=revision+1,updated_at=NEW.created_at
     WHERE user_id=NEW.user_id AND status!='left';
+  DELETE FROM group_member_profile_history WHERE user_id=NEW.user_id;
   DELETE FROM group_member_profiles WHERE user_id=NEW.user_id;
   UPDATE platform_roles SET active=0,revision=revision+1,updated_at=NEW.created_at WHERE user_id=NEW.user_id AND active=1;
 END;

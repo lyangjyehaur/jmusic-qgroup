@@ -16,6 +16,7 @@ import { groupCatalog, getGroupProfile, saveGroupProfile, groupMusicEpoch } from
 import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import { groupActivityCapabilities } from './group-activity-capabilities';
 import {requireGroupPoll} from './group-time-poll-context';
+import {recordGroupMusicOperation} from './group-music-results';
 
 export function activityGroupContext(db: DB, groupId: string, userId: string | null, eventId?: string): GroupContext {
   requireGroupReady(db);
@@ -81,6 +82,7 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
         if (getGroupProfile(db, context)?.id !== result.id) throw withApiError(new DomainError('PROFILE_REASSIGNED', '成分關聯已變更，請核對目前成分；原操作不會重新保存', 410));
         db.prepare('INSERT OR IGNORE INTO music_profile_receipts(group_id,user_id,request_key,profile_id) VALUES(?,?,?,?)')
           .run(groupId, user.id, requestKey, result.id);
+        recordGroupMusicOperation(db,context,requestKey,result.id,'selection',input.musicEpoch);
       }
       return result;
     }).immediate();

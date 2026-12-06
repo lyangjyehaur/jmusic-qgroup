@@ -161,6 +161,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         const role = member.is_admin ? 'admin' : 'member';
         db.prepare("INSERT INTO group_memberships VALUES(?,?,?,'active',1,?,?,?)").run(input.groupId, member.id, role, 'migration:' + input.sourceId, stamp, stamp);
         db.prepare('INSERT INTO group_member_profiles VALUES(?,?,?,1,?)').run(input.groupId, member.id, member.nickname, stamp);
+        db.prepare('INSERT INTO group_member_profile_history VALUES(?,?,1,?,NULL,?,?)').run(input.groupId,member.id,input.actorRef,JSON.stringify({nickname:member.nickname,revision:1}),stamp);
         db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,1,?,NULL,?,?)')
           .run(input.groupId, member.id, input.actorRef, JSON.stringify({ role, status: 'active', revision: 1 }), stamp);
       }

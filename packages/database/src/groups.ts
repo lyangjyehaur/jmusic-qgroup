@@ -188,7 +188,10 @@ export function changeGroupMemberships(db: DB, context: GroupContext, raw: z.inp
         .run(member.role, member.status, revision, stamp, context.groupId, member.userId, member.revision);
       else db.prepare(`INSERT INTO group_memberships(group_id,user_id,role,status,revision,source,created_at,updated_at) VALUES(?,?,?,?,?,'assignment',?,?)`)
         .run(context.groupId, member.userId, member.role, member.status, revision, stamp, stamp);
-      if (!before) db.prepare('INSERT INTO group_member_profiles VALUES(?,?,?,1,?)').run(context.groupId, member.userId, account.nickname, stamp);
+      if (!before) {
+        db.prepare('INSERT INTO group_member_profiles VALUES(?,?,?,1,?)').run(context.groupId, member.userId, account.nickname, stamp);
+        db.prepare('INSERT INTO group_member_profile_history VALUES(?,?,1,?,NULL,?,?)').run(context.groupId,member.userId,'account:'+context.actorId,JSON.stringify({nickname:account.nickname,revision:1}),stamp);
+      }
       db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)')
         .run(context.groupId, member.userId, revision, 'account:' + context.actorId, before ? JSON.stringify(before) : null,
           JSON.stringify({ role: member.role, status: member.status, revision }), stamp);
@@ -221,6 +224,7 @@ export function provisionGroup(db: DB, raw: z.input<typeof CreateGroup>, actorRe
       if (!account) throw unavailable();
       db.prepare("INSERT INTO group_memberships VALUES(?,?,'admin','active',1,'provisioning',?,?)").run(id, userId, stamp, stamp);
       db.prepare('INSERT INTO group_member_profiles VALUES(?,?,?,1,?)').run(id, userId, account.nickname, stamp);
+      db.prepare('INSERT INTO group_member_profile_history VALUES(?,?,1,?,NULL,?,?)').run(id,userId,actorRef,JSON.stringify({nickname:account.nickname,revision:1}),stamp);
       db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,1,?,NULL,?,?)')
         .run(id, userId, actorRef, JSON.stringify({ role: 'admin', status: 'active', revision: 1 }), stamp);
     }
@@ -256,9 +260,11 @@ export function updateGroupNickname(db: DB, context: GroupContext, raw: z.input<
   const input = UpdateGroupNickname.parse(raw);
   return withGroupTransaction(db, context, () => {
     if (context.authority !== 'member') throw unavailable();
+    const before=db.prepare('SELECT nickname,revision FROM group_member_profiles WHERE group_id=? AND user_id=?').get(context.groupId,context.actorId);
     const result = db.prepare('UPDATE group_member_profiles SET nickname=?,revision=revision+1,updated_at=? WHERE group_id=? AND user_id=? AND revision=?')
       .run(input.nickname, now.toISOString(), context.groupId, context.actorId, input.revision);
     if (result.changes !== 1) throw changed();
+    db.prepare('INSERT INTO group_member_profile_history VALUES(?,?,?,?,?,?,?)').run(context.groupId,context.actorId,input.revision+1,'account:'+context.actorId,JSON.stringify(before),JSON.stringify({nickname:input.nickname,revision:input.revision+1}),now.toISOString());
     return GroupAccountProfile.parse({ nickname: input.nickname, revision: input.revision + 1 });
   }, true);
 }
