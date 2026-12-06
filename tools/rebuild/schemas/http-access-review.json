@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "60838902d9ab32560cc8784933a2da8c68b012ae9f8d74ea2da175981029e839",
+    "apps/api/src/app.ts": "ed5fc18647e8a5c29e9831f156a5b3b99753f80c8f683e3957651c9fe008310f",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -91,7 +91,7 @@
     "apps/api/src/music-shouts.ts": "f0b20e7ed45a0b3d3291ee053cd48e41f56418983ece8e261fd8f4d16c7a6aa9",
     "apps/api/src/music-trend.ts": "1d425dd68d80b488761470f8423c9a852be40aecc3eac4943da07c97c4b77a2d",
     "apps/api/src/onboarding.ts": "d4119ffeba5bd51bd57a249abfb2636eb7ffadcb83b76cb5ee59ff30c7442e51",
-    "apps/api/src/participation.ts": "2c8e434dd72880c61c028023d0d74342bcefa752924d1acf772c38b08bc6d73d",
+    "apps/api/src/participation.ts": "a745cdc69856dbf1c4a8a9d045884b6521a4ccaf64ed47f1692ef3082879bd14",
     "apps/api/src/payment-codes.ts": "80ac81c6db83fb251ffbbffd7927b7f74d72ac73ad156ef994e0d07488d81a5b",
     "apps/api/src/payment-media.ts": "e6a5661767834fab3cb6ae91fe9038896ea76ebcaed3cb52660c57391c3a62f9",
     "apps/api/src/personal-songs.ts": "c583f7abdf46771f48892314d41b1254a94617267367473d41383bc26d7c917e",
@@ -133,9 +133,9 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "3ed1a869fed0477a88f4ea39265e7cc3cac3cd10f6bace401a54804ba4d0d7fd",
+    "packages/contracts/src/http/operations.generated.ts": "77ce0bef52db042ad9a922441f5b43fe4fa9e8cc23647e093b56372a8cf0201c",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "1ca2de4f9d769b6c1cfd407dcbc18d05cf9b0a9fb0715246abdd74ec6380bd76",
+    "packages/contracts/src/http/responses.ts": "1d55220c7a38ee3794b6d05eb7b9ceb73e5e8db6ba806265de65471eaa37e4f1",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -232,7 +232,9 @@
     "apps/api/src/group-playlists.ts": "fe565e760e14b6df5c8b157e47ca885edc78afc070d6f018115227661cc181ad",
     "apps/api/src/group-playlist-context.ts": "47d08a77747a24150e6f80e7ee5e6f23df76e39fdf9aa7c5b5668270131dda4f",
     "apps/api/src/group-playlist-results.ts": "272e4e66cfa29b43a7fdad8f9d3e56c0f8f8e488532f384525cf5839237fc8f3",
-    "apps/api/src/playlist-model.ts": "624b5573b4e35914cd009dfd9ebee69e8c52160316481a6a6cc3e5a5f6468d71"
+    "apps/api/src/playlist-model.ts": "624b5573b4e35914cd009dfd9ebee69e8c52160316481a6a6cc3e5a5f6468d71",
+    "apps/api/src/participation-model.ts": "5c2d77aa5c3bd2dbe652ba785b1a82f45882c6fcb38f9335427b5fdd87a2b0c2",
+    "apps/api/src/group-participation.ts": "a11bfa0408865cf4e4bbef74ac5a88e302f314464bae57b7c7f0f36f15a50716"
   },
   "operations": [
     {
@@ -1200,7 +1202,8 @@
         "packages/contracts/src/participation.ts",
         "packages/contracts/src/http-paths.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/participation-model.ts"
       ]
     },
     {
@@ -1218,7 +1221,8 @@
         "packages/domain/src/index.ts",
         "packages/contracts/src/participation.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/participation-model.ts"
       ]
     },
     {
@@ -1980,7 +1984,8 @@
         "packages/domain/src/index.ts",
         "packages/contracts/src/participation.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/participation-model.ts"
       ]
     },
     {
@@ -8182,6 +8187,72 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/activity-playlist.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/participation",
+      "file": "apps/api/src/group-participation.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/participation-model.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/participation.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/participation/members/:id",
+      "file": "apps/api/src/group-participation.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/participation-model.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/participation.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/me/participation",
+      "file": "apps/api/src/group-participation.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/participation-model.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/participation.ts"
       ],
       "additionalHeaders": []
     }
