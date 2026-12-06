@@ -1,4 +1,5 @@
 import {registerGroupMusicCatalog} from './group-music-catalog';
+import {registerGroupMusicShouts} from './group-music-shouts';
 import {registerGroupMusicCircles} from './group-music-circles';
 import {registerGroupMusicTrend} from './group-music-trend';
 import { registerOnboarding } from './onboarding';
@@ -146,7 +147,7 @@ export function createApp(options: AppOptions) {
   });
   const musicClaims = createMusicClaims(db, now);
   const playlistParser = options.playlistParser ?? createPlaylistParser();
-  const app = Fastify({ logger: options.logger ? { serializers: { req(request) { return { method: request.method, url: redactRequestURL(request.url), remoteAddress: clientAddress(request) }; } }, redact: ['req.headers.cookie', 'req.headers.authorization'] } : false, bodyLimit: 32768, trustProxy: false });
+  const app = Fastify({ logger: options.logger ? { serializers: { req(request) { return { method: request.method, url: redactRequestURL(request.url), remoteAddress: clientAddress(request) }; } }, redact: ['req.headers.cookie', 'req.headers.authorization'] } : false, bodyLimit: 32768, trustProxy: false, routerOptions: {maxParamLength:256} });
   app.register(cookie);
   const groupNameWebhook = options.groupNameWebhook && new GroupNameWebhook(db, options.groupNameWebhook,
     event => app.log.info({ event: 'group_name_webhook', outcome: event }, 'Group name refresh notification'));
@@ -282,7 +283,8 @@ export function createApp(options: AppOptions) {
     registerGroupParticipation(app, db, security, now, options.qqProfileClientId);
     registerGroupMusicFields(app,db,security,now,options.botEnabledDefault);
     registerGroupMusicMatches(app,db,security,musicQQClient);
-  registerGroupMusicCatalog(app, db, security, now, musicQQClient);
+    registerGroupMusicCatalog(app, db, security, now, musicQQClient);
+    registerGroupMusicShouts(app, db, security, now, musicQQClient);
     registerAnimePosters(app, options.animePosterFetcher, {db,transform:options.animePosterTransform});
     registerAnime(app, db, security, now, options.animeProvider);
     registerMusicCatalog(app, db, security, now, musicQQClient);

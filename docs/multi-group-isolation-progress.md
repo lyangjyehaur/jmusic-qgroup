@@ -339,7 +339,7 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 
 以同日清理來源重建最新獨立 schema 20 候選，完整目錄、74 個帳號自建清單及 762 次詞條選取者讀取與原 schema 19 結果一致；68 個帳號配對／分享、130 次卡片／比較與原活動等先前驗證仍通過。新群建立詞條、精確重試及查回後，原群 72 張表摘要不變、外鍵有效、無正式投遞。來源與保存候選保持不變；真實非空舊草稿／finance、舊圖片 bytes、UI 與實際版本組合尚未驗收。
 
-其餘群成分／管理／保全、完整 legacy、前端與 bot runtime 仍待接入。runtime 防護未解除，候選 `releaseEligible:false`，不能開放正式第二群。固定提交 `25e1567` 的單 worker 完整回歸仍在執行，已看到一個舊 legacy reset recovery 失敗，結論待完整結果後記錄，不宣稱全套通過。
+其餘群成分／管理／保全、完整 legacy、前端與 bot runtime 仍待接入。runtime 防護未解除，候選 `releaseEligible:false`，不能開放正式第二群。固定提交 `25e1567` 的普通 archive 回歸已中止（exit 130）：測試呼叫 Git 時誤認父工作樹，後段 legacy snapshot 失敗；另有 reset recovery 失敗根因未證明。已改在固定 `027ab29` 的真實 detached Git 工作樹執行單 worker 全套，待完整結果記錄。
 
 ## P3 接入進展：群同好圈子、趨勢與抽樣
 
@@ -354,4 +354,19 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 
 私人候選的全新暫存副本比對原群 4 種圈子門檻、完整趨勢與 68 次新增成員讀取，結果與原 schema 19 一致；前批 74 個自建清單／762 次選取者、配對／欄位／活動／帳務等比對仍通過。新群圈子、趨勢讀取及去重抽樣通過，原群 72 張表摘要不變、外鍵有效、無正式投遞；來源與保存候選不改。仍沒有 UI、真實非空舊草稿／finance、外部舊圖片 bytes 或實際版本組合的完整驗收證據。
 
-其餘群找搭子／詞條管理／番劇／保全、完整 legacy、前端與 bot runtime 尚未完成。固定 `25e1567` 單 worker 完整回歸仍在執行，已有舊 reset recovery 失敗，未將以上相關回歸冒稱為全套。候選維持 `releaseEligible:false`，不可開放正式第二群。
+其餘群找搭子／詞條管理／番劇／保全、完整 legacy、前端與 bot runtime 尚未完成。固定 `25e1567` 的普通 archive 回歸已中止，改以固定 `027ab29` 的真實 Git 工作樹執行單 worker 全套；已有舊 board account merge、source vault 與 account business 測試失敗，結論待整套結束，未將以上相關回歸冒稱為全套。候選維持 `releaseEligible:false`，不可開放正式第二群。
+
+## P3 接入進展：群找搭子與管理刪除
+
+本批範圍為 `both`，只有本機實作與私人副本核對，沒有推送、部署或正式投遞。
+
+- 新增群發布、列表／歷史／詳情、群管理列表／詳情／刪除與管理結果恢復 8 個 HTTP operations，總數為 370；本人結果恢復新增發布 acknowledgment。SQL、TTL 歸檔、500 筆歷史裁切、ordinal、本人冷卻、名稱／聯絡來源與頭像全部限定本群。保留浮點期限、24 小時邊界與未觸動的匯入歷史；群管理可無成分，只有目前本群角色可管理。
+- 匯入文件與平台來源 map 之間新增不可改寫的來源對應。更新 map 須符合來源群、原根資源 ID、原 map target／digest 及同群文件；另一群相同 kind／position 或同群重用刪除位置都不會改寫來源紀錄。profile erasure 的找搭子 trigger 也使用此邊界，只刪本群作者的內容、副本及最後發布時間。此項不代表完整群隱私恢復已接入。
+- 發布／刪除、body-free audit、回執與同群結果關聯同交易保存；任何必要保存失敗整筆回滾。精確重試不重發，刪除後可查回 acknowledgment；本人恢復重驗原 profile ownership／epoch，管理恢復重驗本群管理角色。撤權、移交、退休與錯群拒絕，原 opaque hash 不猜操作，所有新入口 no-store。
+- 統一路由參數上限提高至 256，配合既有 path 契約逐項驗證；128 字元的來源 ID 不再先被 router 的 100 字元預設值擋下，沒有另設原群路由或預設群。
+
+新增 12 項隔離案例通過；原找搭子／完整權限矩陣、群詞條／欄位、資料庫遷移與成分門檻相關回歸 8 個檔案、142 項全部通過。初次新測試誤用不存在的 cohost 表、忘記 erased profile 必須解除帳號，並揭露 router 長度不足；修正 fixture 與 router 後重跑。TypeScript、370 個 HTTP contracts／邊界、117 個 browser bindings、錯誤／analytics 產物及 API／web／bot 建置通過。
+
+以同日清理正式副本重新建立獨立候選：1 筆既有找搭子、204 次列表／歷史／詳情讀取與原 schema 19 一致；原配對、詞條、圈子／趨勢、活動、帳務、結算、參與及私人庫比較亦通過。先完成兩邊相同的來源歸檔，再保存原群基準；新群發布、精確重試、刪除及兩類結果查回後，原群 72 張表與平台來源 map 不變、外鍵有效、沒有正式投遞。來源與保存候選不改；真實非空草稿／finance、舊外部圖片 bytes、UI 及實際版本組合尚未驗收。
+
+固定 `027ab29` 的完整回歸仍在獨立 Git 工作樹執行，已有 3 個舊保全測試失敗；其中 altered metadata 單項重跑通過，尚未確認全套失敗原因，未改斷言或 timeout。其餘群管理／番劇／保全、完整 legacy、前端及 bot runtime 尚待接入。schema 20 runtime 防護保持啟用，候選 `releaseEligible:false`，不可開放正式第二群。

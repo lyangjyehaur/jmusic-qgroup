@@ -20,6 +20,7 @@ export const GroupRequestIdPath = GroupPath.extend({ requestId: z.string().uuid(
 // string delivery IDs intact; callers validate without rewriting URL values.
 export const ActivityPath = z.object({ id: z.string().min(1).max(80) });
 export const Identifier128Path = z.object({ id: z.string().min(1).max(128) });
+export const GroupIdentifier128Path = Identifier128Path.extend({groupId:GroupId});
 export const MusicProfilePath = z.object({ id: z.string().regex(/^m_[a-f0-9]{24,40}$/) });
 export const GroupMusicProfilePath = MusicProfilePath.extend({groupId:GroupId});
 export const ActivityTokenPath = ActivityPath.extend({ token: z.string().regex(/^[A-Za-z0-9_-]{32}$/) });

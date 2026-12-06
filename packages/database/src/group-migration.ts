@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { assertDatabaseUsable, type DB } from './index';
 import { GroupId, GroupPolicy } from '@qgroup/contracts';
-import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, GROUP_SCHEMA_VERSION } from './group-schema';
+import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, groupMusicShoutsErasureTrigger, GROUP_SCHEMA_VERSION } from './group-schema';
 import { globalTables, groupOwnedTables } from './group-tables';
 
 export const GroupMigrationInput = z.object({
@@ -132,7 +132,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         const sql = trigger.name === 'music_creation_insert'
           ? trigger.sql.replace('INSERT INTO music_profile_creation VALUES(NEW.id,NEW.updated_at)',
             'INSERT INTO music_profile_creation(profile_id,created_at,group_id) VALUES(NEW.id,NEW.updated_at,NEW.group_id)')
-          : trigger.sql;
+          : trigger.name === 'music_shouts_erasure' ? groupMusicShoutsErasureTrigger : trigger.sql;
         db.exec(sql);
       }
       for (const table of groupOwnedTables) db.exec('CREATE TRIGGER ' + ident(table + '_group_immutable') + ' BEFORE UPDATE OF group_id ON ' + ident(table) +
@@ -415,6 +415,11 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare("INSERT INTO group_poll_operations VALUES(?,?,?,?,'create',NULL)").run(input.groupId,receipt.user_id,alias,result.data.id);
       }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
+      db.prepare(`INSERT INTO group_music_document_sources
+        SELECT d.group_id,d.kind,d.position,?,m.target_id,m.payload_digest,
+          CASE WHEN d.kind IN ('shouts','shoutHistory') THEN COALESCE(json_extract(d.payload_json,'$.id'),'') ELSE '' END FROM music_documents d
+        JOIN migration_map m ON m.source='music' AND m.entity_type=d.kind AND m.source_id=CAST(d.position AS TEXT)
+        WHERE d.group_id=?`).run(input.sourceId,input.groupId);
       for (const original of before) {
         if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);
       }

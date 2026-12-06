@@ -1676,6 +1676,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "这位参加者的回复已有更新，请重新核对",
     "這位參加者的回覆已有更新，請重新核對"
   ],
+  "[\"REQUEST_CONFLICT\",\"原操作結果無法辨識，請保留操作編號\"]": [
+    "原操作结果无法辨识，请保留操作编号",
+    "原操作結果無法辨識，請保留操作編號"
+  ],
   "[\"REQUEST_CONFLICT\",\"操作編號已用於另一份內容\"]": [
     "操作编号已用于另一份内容",
     "操作編號已用於另一份內容"

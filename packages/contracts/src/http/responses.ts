@@ -15,6 +15,14 @@ const image = (mediaTypes: readonly string[]) => Object.freeze({ kind: 'image' a
 /** Success wire contracts. Domain permissions and completed receipts remain
  * server-authoritative; validation must never replace or truncate wire data. */
 export const HttpResponses = Object.freeze({
+  "GET /api/v2/groups/:groupId/music/shouts": json("MusicShouts", contracts.MusicShouts),
+  "GET /api/v2/groups/:groupId/music/shouts/history": json("MusicShouts", contracts.MusicShouts),
+  "GET /api/v2/groups/:groupId/music/shouts/:id": json("MusicShout", contracts.MusicShout),
+  "POST /api/v2/groups/:groupId/me/music/shouts": json("PublishedMusicShout", contracts.PublishedMusicShout),
+  "GET /api/v2/groups/:groupId/admin/shouts": json("AdminMusicShouts", contracts.AdminMusicShouts),
+  "GET /api/v2/groups/:groupId/admin/shouts/:id": json("AdminMusicShout", contracts.AdminMusicShout),
+  "POST /api/v2/groups/:groupId/admin/shouts/:id/delete": json("Ok", contracts.Ok),
+  "GET /api/v2/groups/:groupId/admin/shout-operation-results/:requestId": json("GroupShoutModerationResult", contracts.GroupShoutModerationResult),
   "GET /api/v2/groups/:groupId/music/trend": json("MusicTrend", contracts.MusicTrend),
   "GET /api/v2/groups/:groupId/music/trend/members": json("MusicTrendMembers", contracts.MusicTrendMembers),
   "GET /api/v2/groups/:groupId/music/circles": json("MusicCircles", contracts.MusicCircles),

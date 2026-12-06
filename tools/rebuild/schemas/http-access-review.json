@@ -40,7 +40,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "6dea3e2adc98fb6d0a5f78ce6d382a25135c7788da1c765cd5f011c649a4c9e8",
+    "apps/api/src/app.ts": "28e5f7352ba41f9a81f8f3ca6d93c836374847d42c28c5c5379465ed06256e9e",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -86,7 +86,7 @@
     "apps/api/src/group-music-matches.ts": "e59ecbe0a4e4c8ec05453434efe44313b2f318d9f0cb69a72e29e0ccffd50993",
     "apps/api/src/group-music-profile-data.ts": "a08883863cd1bd09faae66ca1ec90fd5eeea5b01b8303260ce8d44fdd0d848cd",
     "apps/api/src/group-music-repository.ts": "38caee88013a12797b20f23ce05ad237477a7459b39acc07d3f9d8bdc217ef9e",
-    "apps/api/src/group-music-results.ts": "39d0581985dcf0e672f336b69f9b7c6b919b153a586a1b62eea17f15cc5c9ed3",
+    "apps/api/src/group-music-results.ts": "09aa1adc9893c95d5b2c06eb770397551fcba1a4481383c446fbb041f5af1b40",
     "apps/api/src/group-music-room-source.ts": "e4e181800ad72cae016d72458bb34270688ad11d35e80f6f8d9d416c54f51770",
     "apps/api/src/group-music-rooms.ts": "cd7a9471802f458446463d6536a9a95290976a40eb6e4ed981ca76f3821ebdbd",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
@@ -194,13 +194,13 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
     "packages/contracts/src/groups.ts": "f22fce9609605f7af2d0efc44d1e654714363cd3cc4c37923594e3a6eb4a034c",
-    "packages/contracts/src/http-paths.ts": "ab66918c6690d6cab9da889d08dcf06c79dac7c07e74de3c06a47924b3df19bf",
+    "packages/contracts/src/http-paths.ts": "115789d6a2fe9af2d632a265bfd401b9d963c5c4a6bae5b3b2ac14425c4c92a1",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "e75cf42291a14419d92df9a847ffd51228e26453417f574f9139054eebd3292d",
+    "packages/contracts/src/http/operations.generated.ts": "8aa72985ae347dc914d33c6725fc964eb73681960f400ee28ed293da65cb6f8a",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "ca7e84929889a07e2c26427a90e8b889ef844df177c3a79f88496aac8419ebc9",
+    "packages/contracts/src/http/responses.ts": "ec7dcad84cd5cdc577c9e065dd24cbf75a95f1257b21a733c2dacc21335beb73",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -223,7 +223,7 @@
     "packages/contracts/src/payment-assets.ts": "32e34ab6e4d451ea9434aabb7501ceb7ccd87e3cb70cd64259cc1bb694ecd2f5",
     "packages/contracts/src/privacy-consent.ts": "cdf2828f2bf413fd62fd34460f323c840fbb4ab2be95679e47ab481684e72ca1",
     "packages/contracts/src/privacy.ts": "a038c351d9cd6dbe5babe8af94eb415ab34f7aca572d46609583c31c73d067ec",
-    "packages/contracts/src/profile-fields.ts": "67f194ec223755bf89919fd0ecac2ab278e9d561e0c956f4f65c212a7746830a",
+    "packages/contracts/src/profile-fields.ts": "3505ff8389d0e02e418f60fcb063354b0e72c815d1fe3428c0db0b4174237e89",
     "packages/contracts/src/profile.ts": "84f85d43b3ec689acd1be5a107118732a94bf6edef4a02bf342562f86323653f",
     "packages/contracts/src/search-query.ts": "a400b540524a34e30e3723f7642850a8e9bb7ba4e7a4aab454465165dd3f715f",
     "packages/contracts/src/search.ts": "dc79d7926056d7b8c95d0531e2d92bca30d3488c3ce34327547370782e3857a1",
@@ -232,8 +232,8 @@
     "packages/contracts/src/time-polls.ts": "a5cb3725e9cb09b611e511d76ba7433f952da5984fd9e9cc3084ffe8088b52bf",
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-migration.ts": "b0ccbfc47a4b1012bcf31c4c2b00f21791dea13ec270bbeb03ea2401362e95ae",
-    "packages/database/src/group-schema.ts": "9e9b86755e7a9136853130bca280f62569470f94750ec19caa57ef2b120d729d",
+    "packages/database/src/group-migration.ts": "d1617ce0766b88583507f5b001e0b552b053c22156d7c872f1d47265659dc83d",
+    "packages/database/src/group-schema.ts": "0fd803a309ca636afd940d13290f922aab2af5e469021fc507adede94708e501",
     "packages/database/src/groups.ts": "1d75e81d619b22c52b769a36a56bcc22090bb8ca9b10d4c59aeedb7dc3b70cb4",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
@@ -249,7 +249,10 @@
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "apps/api/src/group-music-circles.ts": "d7d901faab52e4544c168a07f4633d7867851fe47d03d3e11db246c27361ecaa",
     "apps/api/src/group-music-trend.ts": "da5bd9d086f86e46a44d0c432d9e102a6705a98ac74f23dcbe62c0f34f52383c",
-    "apps/api/src/music-trend-model.ts": "6c9682fee185d4e777c6b02d88dec621e67a209916fd7a49d97063bc115e76ed"
+    "apps/api/src/music-trend-model.ts": "6c9682fee185d4e777c6b02d88dec621e67a209916fd7a49d97063bc115e76ed",
+    "apps/api/src/group-music-shouts.ts": "0369bb2f84b86a7cfe6dbf7940844d635b6c9f563ea1c7879a5297bd1a247c48",
+    "apps/api/src/group-music-shouts-data.ts": "691c9b38f1c39534328130492bb27d25f8cbfe3d3024d86226f428953e23b0e8",
+    "packages/contracts/src/music-shouts.ts": "6f7e3e51faf78008fabaad014747c87c0d6c998155ecc6effec8a88784bc0468"
   },
   "operations": [
     {
@@ -1772,7 +1775,7 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the current account and this device’s previously authorized active accounts are returned."
+        "Only the current account and this device\u2019s previously authorized active accounts are returned."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3572,7 +3575,7 @@
       "mode": "device-write",
       "conditions": [
         "Use a verified unexpired attempt belonging to the current device and provider.",
-        "Binding requires a member and rejects another account’s identity; login does not merge accounts."
+        "Binding requires a member and rejects another account\u2019s identity; login does not merge accounts."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -4571,7 +4574,7 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
+        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person\u2019s vote does not invalidate the token.",
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
@@ -6277,7 +6280,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -6302,7 +6305,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -8929,6 +8932,242 @@
         "packages/database/src/groups.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/music/shouts",
+      "file": "apps/api/src/group-music-shouts.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-shouts-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/music-shouts.ts",
+        "packages/contracts/src/profile-fields.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/music/shouts/history",
+      "file": "apps/api/src/group-music-shouts.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-shouts-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/music-shouts.ts",
+        "packages/contracts/src/profile-fields.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/music/shouts/:id",
+      "file": "apps/api/src/group-music-shouts.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-shouts-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/music-shouts.ts",
+        "packages/contracts/src/profile-fields.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/me/music/shouts",
+      "file": "apps/api/src/group-music-shouts.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-shouts-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/music-shouts.ts",
+        "packages/contracts/src/profile-fields.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/shouts",
+      "file": "apps/api/src/group-music-shouts.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-shouts-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/music-shouts.ts",
+        "packages/contracts/src/profile-fields.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/shouts/:id",
+      "file": "apps/api/src/group-music-shouts.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-shouts-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/music-shouts.ts",
+        "packages/contracts/src/profile-fields.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/shouts/:id/delete",
+      "file": "apps/api/src/group-music-shouts.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-shouts-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/music-shouts.ts",
+        "packages/contracts/src/profile-fields.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/shout-operation-results/:requestId",
+      "file": "apps/api/src/group-music-shouts.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-music-shouts-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-match-data.ts",
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/music-identity.ts",
+        "apps/api/src/qq-provider.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/music-shouts.ts",
+        "packages/contracts/src/profile-fields.ts",
         "packages/contracts/src/http/responses.ts"
       ],
       "additionalHeaders": []

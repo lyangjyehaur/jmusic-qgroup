@@ -117,8 +117,29 @@ CREATE TABLE group_service_grants(
 );
 CREATE TABLE group_migration_sources(
   source_id TEXT PRIMARY KEY,group_id TEXT NOT NULL REFERENCES groups(id),
-  source_digest TEXT NOT NULL CHECK(length(source_digest)=64),created_at TEXT NOT NULL
+  source_digest TEXT NOT NULL CHECK(length(source_digest)=64),created_at TEXT NOT NULL,
+  UNIQUE(group_id,source_id)
 );
+CREATE TABLE group_music_document_sources(
+  group_id TEXT NOT NULL,kind TEXT NOT NULL,position INTEGER NOT NULL,source_id TEXT NOT NULL,
+  map_target_id TEXT NOT NULL,map_payload_digest TEXT NOT NULL,resource_id TEXT NOT NULL,
+  PRIMARY KEY(group_id,kind,position),UNIQUE(kind,position),
+  FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
+);
+CREATE TRIGGER group_music_document_source_no_replace BEFORE INSERT ON group_music_document_sources
+  WHEN EXISTS(SELECT 1 FROM group_music_document_sources WHERE kind=NEW.kind AND position=NEW.position)
+  BEGIN SELECT RAISE(ABORT,'Document source replacement is forbidden'); END;
+CREATE TABLE group_shout_moderation_operations(
+  group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,deletion_id INTEGER NOT NULL,
+  PRIMARY KEY(group_id,user_id,request_key),
+  FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+  FOREIGN KEY(group_id,deletion_id) REFERENCES music_shout_deletions(group_id,id)
+);
+CREATE TRIGGER group_shout_moderation_no_replace BEFORE INSERT ON group_shout_moderation_operations
+ WHEN EXISTS(SELECT 1 FROM group_shout_moderation_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Moderation result replacement is forbidden'); END;
+CREATE TRIGGER group_shout_moderation_no_update BEFORE UPDATE ON group_shout_moderation_operations
+ BEGIN SELECT RAISE(ABORT,'Moderation result identity is immutable'); END;
 CREATE TABLE group_request_result_scopes(
   user_id TEXT NOT NULL,request_key TEXT NOT NULL,
   scope_kind TEXT NOT NULL CHECK(scope_kind IN ('group','account','unresolved')),group_id TEXT REFERENCES groups(id),
@@ -149,7 +170,7 @@ CREATE TABLE group_activity_operations(
 );
 CREATE TABLE group_music_operations(
  group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,profile_id TEXT NOT NULL,
- operation TEXT NOT NULL CHECK(operation IN ('selection','fields','contact','entries')),music_epoch INTEGER NOT NULL CHECK(music_epoch>=0),
+ operation TEXT NOT NULL CHECK(operation IN ('selection','fields','contact','entries','shout')),music_epoch INTEGER NOT NULL CHECK(music_epoch>=0),
  PRIMARY KEY(group_id,user_id,request_key),
  FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
  FOREIGN KEY(group_id,profile_id) REFERENCES music_profiles(group_id,id)
@@ -346,5 +367,25 @@ END;
 
 export const groupAppendOnlyTables = [
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
-  'group_migration_sources', 'group_isolation_migration',
+  'group_migration_sources', 'group_music_document_sources', 'music_shout_deletions', 'group_isolation_migration',
 ] as const;
+
+/** Source-map rows are platform records; only frozen document provenance may update them. */
+export const groupMusicShoutsErasureTrigger = `
+CREATE TRIGGER group_shout_deletion_no_replace BEFORE INSERT ON music_shout_deletions
+ WHEN EXISTS(SELECT 1 FROM music_shout_deletions WHERE id=NEW.id)
+ BEGIN SELECT RAISE(ABORT,'Moderation audit replacement is forbidden'); END;
+CREATE TRIGGER music_shouts_erasure AFTER UPDATE OF erased_at ON music_profiles
+ WHEN NEW.erased_at IS NOT NULL BEGIN
+  UPDATE migration_map SET status='erased' WHERE source='music' AND EXISTS(
+   SELECT 1 FROM group_music_document_sources x JOIN music_documents d ON d.group_id=x.group_id AND d.kind=x.kind AND d.position=x.position
+    JOIN music_shouts s ON s.group_id=d.group_id AND s.id=json_extract(d.payload_json,'$.id')
+   WHERE x.group_id=NEW.group_id AND s.profile_id=NEW.id AND x.resource_id=s.id AND d.kind IN ('shouts','shoutHistory')
+    AND x.kind=migration_map.entity_type AND CAST(x.position AS TEXT)=migration_map.source_id
+    AND x.map_target_id=migration_map.target_id AND x.map_payload_digest=migration_map.payload_digest);
+  DELETE FROM music_documents WHERE group_id=NEW.group_id AND kind IN ('shouts','shoutHistory')
+   AND json_extract(payload_json,'$.id') IN (SELECT id FROM music_shouts WHERE group_id=NEW.group_id AND profile_id=NEW.id);
+  DELETE FROM music_shouts WHERE group_id=NEW.group_id AND profile_id=NEW.id;
+  DELETE FROM music_shout_authors WHERE group_id=NEW.group_id AND profile_id=NEW.id;
+ END;
+`;
