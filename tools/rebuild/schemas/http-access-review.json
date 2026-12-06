@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "74ba4b1d5f0141235644efbef165067c0c9cf568c6c3f4564189f086b8bc7277",
+    "apps/api/src/app.ts": "71f8ad2044cf86b1770f253dee6967a00d6302eab3aa903fead1c6da62e4dedd",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -49,11 +49,11 @@
     "apps/api/src/finance-projection.ts": "72319b1660347bb8332491748ee7cafd5ac240d16d4107d6a650fd37e5c8b622",
     "apps/api/src/finance.ts": "752858484b8104b1ed2d768ca9f5c2284a12be16ea5221e1a5b3bce2698248aa",
     "apps/api/src/group-activities-repository.ts": "2d930d3def03c01f09ee5c52319fd24cbca5da306fd17786ca0ba8856fd99743",
-    "apps/api/src/group-business.ts": "12e996ca488ee44833e58a7c0853b8a1bc0ae630acfacccab62d86f511fc2806",
+    "apps/api/src/group-business.ts": "e24bcf417f5240bb97ce37873ae337d05a4ac6f25cf003429d7c8ced892d5a1a",
     "apps/api/src/group-music-repository.ts": "17f47ba150f242f10256306bf2f3cb34575686b2854af7b9de4b9ab2a1d74aab",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
-    "apps/api/src/group-operation-access.ts": "fbe4baed255595e8539e4c32b2ae92f8ea1ca72135b0eeefbdf284096deb5db1",
-    "apps/api/src/group-security.ts": "02228f09f9fcf7150c528661366521ecd4dba263368293e9cdfeb31e1df9a642",
+    "apps/api/src/group-operation-access.ts": "6c02f9619e17930c226c5e874489625c1487fe7d13aceab8763c0733c60a2f3e",
+    "apps/api/src/group-security.ts": "18464db74f9c433ddf3d726a517c09798ea3900c81732f09c021a1ea7358f9fc",
     "apps/api/src/groups.ts": "30ca5fa75c6d6ab29fc24ad7db1b1673bb9ea0a36b341ff6c8bc2389e21345de",
     "apps/api/src/inbox.ts": "76d17b870ba72d13fff50d9783502a9aeaa301612c9cabe1c5a931ad6a83bc88",
     "apps/api/src/legacy-activity-create.ts": "6ab62748774965e51fe340aaa2fb90c28b77524850a81e91b4061c326496d33c",
@@ -128,14 +128,14 @@
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
-    "packages/contracts/src/groups.ts": "78b4de35de7687c2e29c5e5710bf53dbc03f9fccb573568d9a59db4c5a034659",
-    "packages/contracts/src/http-paths.ts": "938e93694374195b6313750114b538b9c4cee7e94c152d1808fd83e4f39f841c",
+    "packages/contracts/src/groups.ts": "79ee74cea08a2b2c358a6603d4652a81d2110c7fa4e13d750c5a9ad244d84826",
+    "packages/contracts/src/http-paths.ts": "39402b5a4a9e32d424f13eb18cc134b28b91be0d248f5e527445d5e4954bb3f8",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "81d0e596fea7c0cfec269bd2498821beb513fddad27eed753cb5d17a27461ae2",
+    "packages/contracts/src/http/operations.generated.ts": "c737c3601095d2b2ead1b47dc961180b9dfd85b355d4ad10248fb9fc01178f32",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "4f446e1e493b9085c78e087d96a882a52cd024ed09d636b1c15974c0ee56c233",
+    "packages/contracts/src/http/responses.ts": "bb224788aa4997069259fe80c59b7e2edd32541bebbf7492aa848d6f7cc8ba1c",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -166,8 +166,8 @@
     "packages/contracts/src/settlements.ts": "76ae1443fc3559f60ab4be3b49e415f62b169977ca57ac338c673a8339840a34",
     "packages/contracts/src/time-polls.ts": "1d3456b0fc74d9a74eb7320af98b8e4114a289dc6f065b23080fa4c8fce89ec4",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-schema.ts": "790cec396a668e24d9738f1b1465b764a5e69964b6815b60bb6674aeff4ff0c2",
-    "packages/database/src/groups.ts": "9b59b57ae7583b81b0f14a9cd44eae6ef4bd64800efd8f6b9d7aa86e3219bf61",
+    "packages/database/src/group-schema.ts": "c3b35cf8b9c556ab018a101f6a59193cd0aa34fcff4c9eb36b091034b4e23686",
+    "packages/database/src/groups.ts": "6674b9c9c6e3233d762ea0e3a6ad636f99b6bdb93c89b23ad3bfc0cf10e65d26",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
     "packages/domain/src/group-navigation.ts": "42f9d16ea6a8ed5ecdcac51b6afff1e9246313373e82cd7f15575d597ae7f531",
@@ -180,29 +180,34 @@
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "apps/api/src/group-settlement-context.ts": "6177ff58d550b6da376b823d812006b7a1c9e61b1cf260d4bf67171b523b93a9",
-    "packages/database/src/group-bot.ts": "33c890e04b8a3a71ffe9824ea46489bd54ad78c6ec226058b617fdcbcefb2990",
+    "packages/database/src/group-bot.ts": "76d78af5796f6ef99469bd724f569018e6885fbac8610191772d26ceef1c3edb",
     "apps/api/src/activity-bot-message.ts": "f3dfa46498417f01e2405fdcc5d80cc96d16853d8441b06920991d16ea30cda6",
-    "apps/api/src/group-activity-results.ts": "e79ccca2847307c04577b4220bec64bdd6f8867b5eb22cb6788b28c2ae020f54",
+    "apps/api/src/group-activity-results.ts": "ee7517f23c47f1372746e05d871133b685e545328733c897b89f7e5628e175b3",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "apps/api/src/group-activity-arrangements.ts": "617d237f237876d10f3254804753ca9ee17586f19a6c7cc9947823376cdda9a7",
     "apps/api/src/group-activity-bot.ts": "c41240c0233521ad622e67197d5b05689bd3a565f1a0bf85f984609039d60e77",
-    "apps/api/src/group-activity-commands.ts": "669b8662c94b19aafb02a20f6f108a0bdec1779ab0c495f84899b2b18c626f7c",
-    "apps/api/src/group-activity-drafts.ts": "7c56c552f6abfecc89744c6f95143b6b07aa124e990deaacb8c032385a7677b5",
-    "apps/api/src/group-activity-registration.ts": "a1d31e7206466943bf3f45f66eefe551b20ee8deb91ba2f3588b56d29d0e3305",
-    "apps/api/src/group-activity-registration-routes.ts": "1d82d29acfe5026f93ff32befee97b6c3c6ab33612778213afaa3a3ea1ab5f4e",
-    "apps/api/src/group-activity-state.ts": "ff4691d7d4641c0660d3605a672d3bce9682882bf04a10b56a8cc761afcb53b7",
-    "apps/api/src/group-activity-lifecycle.ts": "a2fe15a75a13de099a1570639d399d5e1478ca6ebbd8d492d2a265d38b8d6116",
+    "apps/api/src/group-activity-commands.ts": "9143e67d347696e0ba4de1adc36a99e9501c897196e7c661063d0eef73a31cfe",
+    "apps/api/src/group-activity-drafts.ts": "c875a5e55111938f2fd7074bc28342b27cfbe2492d6a1cbd9b55954563334495",
+    "apps/api/src/group-activity-registration.ts": "98243cef0f5afafe51f952082a6517671760fc45305d34e9c9d316192664ac13",
+    "apps/api/src/group-activity-registration-routes.ts": "48014f9623f4c191b50acf2957445e7c39b534b49efa94535972f640a628fb79",
+    "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
+    "apps/api/src/group-activity-lifecycle.ts": "c39106be75a53e27fa57785a4b30b2180cfd1bfb729b8c1a3a5f7c3f9e9e7df8",
     "apps/api/src/group-activity-conditions.ts": "d24295a7c7228f11d02f81ed6df7f6a1628d9976240c718066809bb7490c2a11",
     "apps/api/src/group-activity-roster.ts": "7c23846b20b9c8e9ae3d0c1706a3c81e3a36106c4b91f771ce684d92103a5cef",
-    "apps/api/src/group-activity-attendance-routes.ts": "544539b4d10fe659ba01d75ddc60cdedef39a13d03116deac736c08b45f58cd8",
+    "apps/api/src/group-activity-attendance-routes.ts": "1f0fd5ecbfb273cb5767c49d48efb43a444bf861df1f80359335d54002e99153",
     "apps/api/src/group-activity-attendance.ts": "dc894b274f786f1068ee73befe5b9c501e0b9f6e8f384987d1a9a4aece7fac86",
-    "apps/api/src/group-activity-rooms.ts": "f0960e0c16c69cc62e3ce56fea47fc78f4cf48b48ed393c11400b9fc88a5ea1d",
+    "apps/api/src/group-activity-rooms.ts": "639dba9bba57942a8747a385b110c4a37031c5b0a90297dccd57d908e2ff6779",
     "apps/api/src/group-activity-capabilities.ts": "29161f3e7059dfca65f6d1d028838e1a9008af91bc377289abe5bd00704b04a0",
     "apps/api/src/group-music-rooms.ts": "cd7a9471802f458446463d6536a9a95290976a40eb6e4ed981ca76f3821ebdbd",
     "apps/api/src/group-room-plan-command.ts": "c3be9c0d2d9054c6a7eea6dbb4012a1fa07e43b68d359f39acd3eb47690adec1",
     "apps/api/src/group-finance-context.ts": "bae2a7637dfcb2d723218a778838eb9befbf8191e11c4425985a4f6077688f7c",
     "apps/api/src/group-music-room-source.ts": "7550dad126d10231e28f1bd3cc2db19f56d6c93b8ffbe62c3f042bdfc4780f7b",
-    "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02"
+    "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02",
+    "packages/database/src/group-migration.ts": "85f9cb7b1556e9e406e8df92e6d0400c4509f2451e5c7fb90f3535730df4193f",
+    "packages/contracts/src/activity-delegation.ts": "c4e46286ef7afeee47135558bb16d27c51087085a7d6b3e4f08289ce61adc7ad",
+    "apps/api/src/group-activity-delegation.ts": "a9a269732d3e251f20e01a423e35a6c8cc04b6242fc26148043f0bdc71742dc7",
+    "apps/api/src/group-activity-token-context.ts": "adf4c6cf842ede94d5a6ee2c1b09fa1a8ce721a1fc869565e742baa186148509",
+    "apps/api/src/group-activity-authority-results.ts": "b4e6e945f3e3245554afdb06d638d0624154469f6155081a08787eeedfdc766b"
   },
   "operations": [
     {
@@ -5407,7 +5412,7 @@
       "file": "apps/api/src/group-activity-drafts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires explicitly migrated schema 20 and current membership in the named group; no session/default-group routing fallback.",
+        "Requires explicitly migrated schema 20 and current membership or exact retained activity authority in the named group; no session/default-group routing fallback.",
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
         "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned."
@@ -5429,7 +5434,8 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5438,10 +5444,12 @@
       "file": "apps/api/src/group-activity-drafts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires explicitly migrated schema 20 and current membership in the named group; no session/default-group routing fallback.",
+        "Requires explicitly migrated schema 20 and current membership or exact retained activity authority in the named group; no session/default-group routing fallback.",
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
-        "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned."
+        "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
+        "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5460,7 +5468,8 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5469,10 +5478,12 @@
       "file": "apps/api/src/group-activity-drafts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires explicitly migrated schema 20 and current membership in the named group; no session/default-group routing fallback.",
+        "Requires explicitly migrated schema 20 and current membership or exact retained activity authority in the named group; no session/default-group routing fallback.",
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
-        "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned."
+        "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
+        "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5491,7 +5502,8 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5500,10 +5512,11 @@
       "file": "apps/api/src/group-activity-drafts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires explicitly migrated schema 20 and current membership in the named group; no session/default-group routing fallback.",
+        "Requires explicitly migrated schema 20 and current membership or exact retained activity authority in the named group; no session/default-group routing fallback.",
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
-        "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned."
+        "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5522,7 +5535,8 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5531,7 +5545,7 @@
       "file": "apps/api/src/group-activity-drafts.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires explicitly migrated schema 20 and current membership in the named group; no session/default-group routing fallback.",
+        "Requires explicitly migrated schema 20 and current membership or exact retained activity authority in the named group; no session/default-group routing fallback.",
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
         "Reauthorizes account, group authority scope and current activity permissions inside the write transaction before mutation and receipt replay; event, conditions, roster, audit and result linkage commit atomically.",
@@ -5554,7 +5568,8 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5565,11 +5580,13 @@
       "file": "apps/api/src/group-activity-drafts.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires explicitly migrated schema 20 and current membership in the named group; no session/default-group routing fallback.",
+        "Requires explicitly migrated schema 20 and current membership or exact retained activity authority in the named group; no session/default-group routing fallback.",
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
         "Reauthorizes account, group authority scope and current activity permissions inside the write transaction before mutation and receipt replay; event, conditions, roster, audit and result linkage commit atomically.",
-        "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates."
+        "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
+        "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5588,7 +5605,8 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5599,11 +5617,13 @@
       "file": "apps/api/src/group-activity-drafts.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires explicitly migrated schema 20 and current membership in the named group; no session/default-group routing fallback.",
+        "Requires explicitly migrated schema 20 and current membership or exact retained activity authority in the named group; no session/default-group routing fallback.",
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
         "Reauthorizes account, group authority scope and current activity permissions inside the write transaction before mutation and receipt replay; event, conditions, roster, audit and result linkage commit atomically.",
-        "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates."
+        "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
+        "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5622,7 +5642,8 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5633,11 +5654,13 @@
       "file": "apps/api/src/group-activity-drafts.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires explicitly migrated schema 20 and current membership in the named group; no session/default-group routing fallback.",
+        "Requires explicitly migrated schema 20 and current membership or exact retained activity authority in the named group; no session/default-group routing fallback.",
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
         "Reauthorizes account, group authority scope and current activity permissions inside the write transaction before mutation and receipt replay; event, conditions, roster, audit and result linkage commit atomically.",
-        "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates."
+        "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
+        "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5656,7 +5679,8 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5667,11 +5691,13 @@
       "file": "apps/api/src/group-activity-drafts.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires explicitly migrated schema 20 and current membership in the named group; no session/default-group routing fallback.",
+        "Requires explicitly migrated schema 20 and current membership or exact retained activity authority in the named group; no session/default-group routing fallback.",
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
         "Reauthorizes account, group authority scope and current activity permissions inside the write transaction before mutation and receipt replay; event, conditions, roster, audit and result linkage commit atomically.",
-        "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates."
+        "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
+        "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5690,7 +5716,8 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5701,7 +5728,7 @@
       "file": "apps/api/src/group-activity-drafts.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires explicitly migrated schema 20 and current membership in the named group; no session/default-group routing fallback.",
+        "Requires explicitly migrated schema 20 and current membership or exact retained activity authority in the named group; no session/default-group routing fallback.",
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
         "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
@@ -5724,7 +5751,8 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5736,7 +5764,8 @@
         "Requires current membership in the explicitly named group, the group operation music gate and migrated schema 20.",
         "Registration/party/consent/payment-origin/notification SQL is scoped to the same group and activity; preview tokens bind the current group and activity facts.",
         "Writes and receipt replay reauthorize group authority and person management/decision scopes inside the transaction; roster changes, audit and same-group result linkage are atomic.",
-        "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints."
+        "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5754,7 +5783,8 @@
         "apps/api/src/activity-bot-message.ts",
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5766,7 +5796,8 @@
         "Requires current membership in the explicitly named group, the group operation music gate and migrated schema 20.",
         "Registration/party/consent/payment-origin/notification SQL is scoped to the same group and activity; preview tokens bind the current group and activity facts.",
         "Writes and receipt replay reauthorize group authority and person management/decision scopes inside the transaction; roster changes, audit and same-group result linkage are atomic.",
-        "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints."
+        "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5784,7 +5815,8 @@
         "apps/api/src/activity-bot-message.ts",
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5798,7 +5830,8 @@
         "Requires current membership in the explicitly named group, the group operation music gate and migrated schema 20.",
         "Registration/party/consent/payment-origin/notification SQL is scoped to the same group and activity; preview tokens bind the current group and activity facts.",
         "Writes and receipt replay reauthorize group authority and person management/decision scopes inside the transaction; roster changes, audit and same-group result linkage are atomic.",
-        "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints."
+        "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5816,7 +5849,8 @@
         "apps/api/src/activity-bot-message.ts",
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5830,7 +5864,8 @@
         "Requires current membership in the explicitly named group, the group operation music gate and migrated schema 20.",
         "Registration/party/consent/payment-origin/notification SQL is scoped to the same group and activity; preview tokens bind the current group and activity facts.",
         "Writes and receipt replay reauthorize group authority and person management/decision scopes inside the transaction; roster changes, audit and same-group result linkage are atomic.",
-        "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints."
+        "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5848,7 +5883,8 @@
         "apps/api/src/activity-bot-message.ts",
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-lifecycle.ts",
-        "apps/api/src/group-activity-conditions.ts"
+        "apps/api/src/group-activity-conditions.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5862,7 +5898,9 @@
         "Requires migrated schema 20, the current named group authority, explicit public/resource audience where supported, and the group-local music gate.",
         "Lifecycle reads/writes use current owner/schedule scope; group administration alone never grants activity ownership or consent on behalf of another manager.",
         "Condition responses require the current manager of the exact same-group/activity attendee; decline retains original signup, accepted arrangement and payment responsibility.",
-        "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination."
+        "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
+        "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5881,7 +5919,8 @@
         "apps/api/src/group-activity-conditions.ts",
         "apps/api/src/activity-lifecycle.ts",
         "apps/api/src/group-business.ts",
-        "apps/api/src/group-activity-registration.ts"
+        "apps/api/src/group-activity-registration.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5893,7 +5932,8 @@
         "Requires migrated schema 20, the current named group authority, explicit public/resource audience where supported, and the group-local music gate.",
         "Lifecycle reads/writes use current owner/schedule scope; group administration alone never grants activity ownership or consent on behalf of another manager.",
         "Condition responses require the current manager of the exact same-group/activity attendee; decline retains original signup, accepted arrangement and payment responsibility.",
-        "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination."
+        "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5912,7 +5952,8 @@
         "apps/api/src/group-activity-conditions.ts",
         "apps/api/src/activity-lifecycle.ts",
         "apps/api/src/group-business.ts",
-        "apps/api/src/group-activity-registration.ts"
+        "apps/api/src/group-activity-registration.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5924,7 +5965,9 @@
         "Requires migrated schema 20, the current named group authority, explicit public/resource audience where supported, and the group-local music gate.",
         "Lifecycle reads/writes use current owner/schedule scope; group administration alone never grants activity ownership or consent on behalf of another manager.",
         "Condition responses require the current manager of the exact same-group/activity attendee; decline retains original signup, accepted arrangement and payment responsibility.",
-        "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination."
+        "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
+        "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5943,7 +5986,8 @@
         "apps/api/src/group-activity-conditions.ts",
         "apps/api/src/activity-lifecycle.ts",
         "apps/api/src/group-business.ts",
-        "apps/api/src/group-activity-registration.ts"
+        "apps/api/src/group-activity-registration.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5957,7 +6001,8 @@
         "Requires migrated schema 20, the current named group authority, explicit public/resource audience where supported, and the group-local music gate.",
         "Lifecycle reads/writes use current owner/schedule scope; group administration alone never grants activity ownership or consent on behalf of another manager.",
         "Condition responses require the current manager of the exact same-group/activity attendee; decline retains original signup, accepted arrangement and payment responsibility.",
-        "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination."
+        "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5976,7 +6021,8 @@
         "apps/api/src/group-activity-conditions.ts",
         "apps/api/src/activity-lifecycle.ts",
         "apps/api/src/group-business.ts",
-        "apps/api/src/group-activity-registration.ts"
+        "apps/api/src/group-activity-registration.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6033,10 +6079,11 @@
       "file": "apps/api/src/group-activity-attendance-routes.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires schema 20, current membership in the named group, same-group activity access and the operation music gate.",
+        "Requires schema 20, current membership or exact retained activity authority in the named group, same-group activity access and the operation music gate.",
         "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes; group administrators do not inherit either.",
         "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
-        "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction."
+        "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -6051,7 +6098,8 @@
         "apps/api/src/group-activity-attendance.ts",
         "apps/api/src/activity-attendance.ts",
         "apps/api/src/group-activity-bot.ts",
-        "packages/database/src/group-bot.ts"
+        "packages/database/src/group-bot.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -6060,10 +6108,11 @@
       "file": "apps/api/src/group-activity-attendance-routes.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires schema 20, current membership in the named group, same-group activity access and the operation music gate.",
+        "Requires schema 20, current membership or exact retained activity authority in the named group, same-group activity access and the operation music gate.",
         "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes; group administrators do not inherit either.",
         "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
-        "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction."
+        "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -6078,7 +6127,8 @@
         "apps/api/src/group-activity-attendance.ts",
         "apps/api/src/activity-attendance.ts",
         "apps/api/src/group-activity-bot.ts",
-        "packages/database/src/group-bot.ts"
+        "packages/database/src/group-bot.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6089,10 +6139,11 @@
       "file": "apps/api/src/group-activity-attendance-routes.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires schema 20, current membership in the named group, same-group activity access and the operation music gate.",
+        "Requires schema 20, current membership or exact retained activity authority in the named group, same-group activity access and the operation music gate.",
         "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes; group administrators do not inherit either.",
         "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
-        "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction."
+        "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -6107,7 +6158,8 @@
         "apps/api/src/group-activity-attendance.ts",
         "apps/api/src/activity-attendance.ts",
         "apps/api/src/group-activity-bot.ts",
-        "packages/database/src/group-bot.ts"
+        "packages/database/src/group-bot.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6120,7 +6172,8 @@
       "conditions": [
         "Requires schema 20, the named group authority, same-group activity access and the group-local operation music gate.",
         "Anonymous and resource readers use explicit audience policy; room plans, versions, actual room projections and live attendee identities never fall back to another group.",
-        "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection."
+        "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -6140,7 +6193,8 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
-        "apps/api/src/settlement-context.ts"
+        "apps/api/src/settlement-context.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -6151,7 +6205,8 @@
       "conditions": [
         "Requires schema 20, the named group authority, same-group activity access and the group-local operation music gate.",
         "Anonymous and resource readers use explicit audience policy; room plans, versions, actual room projections and live attendee identities never fall back to another group.",
-        "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection."
+        "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -6171,7 +6226,8 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
-        "apps/api/src/settlement-context.ts"
+        "apps/api/src/settlement-context.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -6182,7 +6238,8 @@
       "conditions": [
         "Requires schema 20, the named group authority, same-group activity access and the group-local operation music gate.",
         "Anonymous and resource readers use explicit audience policy; room plans, versions, actual room projections and live attendee identities never fall back to another group.",
-        "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection."
+        "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -6202,7 +6259,8 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
-        "apps/api/src/settlement-context.ts"
+        "apps/api/src/settlement-context.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -6211,10 +6269,11 @@
       "file": "apps/api/src/group-activity-rooms.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires schema 20, current group membership, exact activity access and the operation music gate.",
+        "Requires schema 20, current group membership or exact retained activity authority, exact activity access and the operation music gate.",
         "The editor requires settlement scope; saving and result recovery require current activity ownership. Group administration alone grants neither.",
         "Roster, payer identity, original payment origins, journal rooms, history and calculation source are restricted to the named group and activity. Foreign people and payer IDs are rejected before save.",
-        "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation."
+        "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -6231,7 +6290,8 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
-        "apps/api/src/settlement-context.ts"
+        "apps/api/src/settlement-context.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -6240,10 +6300,11 @@
       "file": "apps/api/src/group-activity-rooms.ts",
       "mode": "member-write",
       "conditions": [
-        "Requires schema 20, current group membership, exact activity access and the operation music gate.",
+        "Requires schema 20, current group membership or exact retained activity authority, exact activity access and the operation music gate.",
         "The editor requires settlement scope; saving and result recovery require current activity ownership. Group administration alone grants neither.",
         "Roster, payer identity, original payment origins, journal rooms, history and calculation source are restricted to the named group and activity. Foreign people and payer IDs are rejected before save.",
-        "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation."
+        "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -6260,7 +6321,8 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
-        "apps/api/src/settlement-context.ts"
+        "apps/api/src/settlement-context.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6271,10 +6333,11 @@
       "file": "apps/api/src/group-activity-rooms.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires schema 20, current group membership, exact activity access and the operation music gate.",
+        "Requires schema 20, current group membership or exact retained activity authority, exact activity access and the operation music gate.",
         "The editor requires settlement scope; saving and result recovery require current activity ownership. Group administration alone grants neither.",
         "Roster, payer identity, original payment origins, journal rooms, history and calculation source are restricted to the named group and activity. Foreign people and payer IDs are rejected before save.",
-        "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation."
+        "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
+        "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -6291,7 +6354,8 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
-        "apps/api/src/settlement-context.ts"
+        "apps/api/src/settlement-context.ts",
+        "apps/api/src/group-activity-authority-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -6340,6 +6404,201 @@
         "apps/api/src/music-compute-budget.ts",
         "apps/api/src/music-room-jobs.ts",
         "apps/api/src/music-room-task.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/session",
+      "file": "apps/api/src/group-business.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires current named-group membership or an exact retained activity grant, same-group activity access and the explicit group operation music gate.",
+        "The scope binds account, group, authority kind, resource, purpose and revisions; it never grants membership or authorizes another activity."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/activity-delegation.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/delegation",
+      "file": "apps/api/src/group-activity-delegation.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires reviewed schema 20 and current account identity. The named group and activity are authorized through explicit membership, retained activity authority or the exact purpose-bound token.",
+        "Token preview and acceptance grant only this activity; recipient restrictions, expiry, initiator ownership and single-use state are checked inside the transaction. They never create group membership or authorize generic activity reads before acceptance.",
+        "Owner-only invitation and revocation preserve existing responsibilities. Settlement cohost replacement, ownership transfer, immutable audit, notification producers and receipt linkage share an immediate transaction.",
+        "Authority revisions are independent of content revisions. Post-transition audit uses newly issued authority for the same actor and group; completed-token replay checks exact input signature, original request scope and current resource access."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/activity-delegation.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/delegation/preview/:token",
+      "file": "apps/api/src/group-activity-delegation.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires reviewed schema 20 and current account identity. The named group and activity are authorized through explicit membership, retained activity authority or the exact purpose-bound token.",
+        "Token preview and acceptance grant only this activity; recipient restrictions, expiry, initiator ownership and single-use state are checked inside the transaction. They never create group membership or authorize generic activity reads before acceptance.",
+        "Owner-only invitation and revocation preserve existing responsibilities. Settlement cohost replacement, ownership transfer, immutable audit, notification producers and receipt linkage share an immediate transaction.",
+        "Authority revisions are independent of content revisions. Post-transition audit uses newly issued authority for the same actor and group; completed-token replay checks exact input signature, original request scope and current resource access."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/activity-delegation.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/delegation/invitations",
+      "file": "apps/api/src/group-activity-delegation.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires reviewed schema 20 and current account identity. The named group and activity are authorized through explicit membership, retained activity authority or the exact purpose-bound token.",
+        "Token preview and acceptance grant only this activity; recipient restrictions, expiry, initiator ownership and single-use state are checked inside the transaction. They never create group membership or authorize generic activity reads before acceptance.",
+        "Owner-only invitation and revocation preserve existing responsibilities. Settlement cohost replacement, ownership transfer, immutable audit, notification producers and receipt linkage share an immediate transaction.",
+        "Authority revisions are independent of content revisions. Post-transition audit uses newly issued authority for the same actor and group; completed-token replay checks exact input signature, original request scope and current resource access."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/activity-delegation.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/delegation/preview/:token/accept",
+      "file": "apps/api/src/group-activity-delegation.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires reviewed schema 20 and current account identity. The named group and activity are authorized through explicit membership, retained activity authority or the exact purpose-bound token.",
+        "Token preview and acceptance grant only this activity; recipient restrictions, expiry, initiator ownership and single-use state are checked inside the transaction. They never create group membership or authorize generic activity reads before acceptance.",
+        "Owner-only invitation and revocation preserve existing responsibilities. Settlement cohost replacement, ownership transfer, immutable audit, notification producers and receipt linkage share an immediate transaction.",
+        "Authority revisions are independent of content revisions. Post-transition audit uses newly issued authority for the same actor and group; completed-token replay checks exact input signature, original request scope and current resource access."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/activity-delegation.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/delegation/invitations/:itemId/revoke",
+      "file": "apps/api/src/group-activity-delegation.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires reviewed schema 20 and current account identity. The named group and activity are authorized through explicit membership, retained activity authority or the exact purpose-bound token.",
+        "Token preview and acceptance grant only this activity; recipient restrictions, expiry, initiator ownership and single-use state are checked inside the transaction. They never create group membership or authorize generic activity reads before acceptance.",
+        "Owner-only invitation and revocation preserve existing responsibilities. Settlement cohost replacement, ownership transfer, immutable audit, notification producers and receipt linkage share an immediate transaction.",
+        "Authority revisions are independent of content revisions. Post-transition audit uses newly issued authority for the same actor and group; completed-token replay checks exact input signature, original request scope and current resource access."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/activity-delegation.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/delegation/roles/:itemId/revoke",
+      "file": "apps/api/src/group-activity-delegation.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires reviewed schema 20 and current account identity. The named group and activity are authorized through explicit membership, retained activity authority or the exact purpose-bound token.",
+        "Token preview and acceptance grant only this activity; recipient restrictions, expiry, initiator ownership and single-use state are checked inside the transaction. They never create group membership or authorize generic activity reads before acceptance.",
+        "Owner-only invitation and revocation preserve existing responsibilities. Settlement cohost replacement, ownership transfer, immutable audit, notification producers and receipt linkage share an immediate transaction.",
+        "Authority revisions are independent of content revisions. Post-transition audit uses newly issued authority for the same actor and group; completed-token replay checks exact input signature, original request scope and current resource access."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/activity-delegation.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"

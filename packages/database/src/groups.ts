@@ -9,8 +9,10 @@ import { GROUP_SCHEMA_VERSION } from './group-schema';
 declare const groupContextBrand: unique symbol;
 export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
-  authority: 'member' | 'bot' | 'service' | 'public' | 'resource'; actorId: string; role: GroupRoleValue | 'reader';
+  authority: 'member' | 'bot' | 'service' | 'public' | 'resource' | 'invitation'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
+  purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request'; credentialHash?: string;
+  removedOwner?: boolean;
   policyRevision: number;
   [groupContextBrand]: true;
 }>;
@@ -49,7 +51,8 @@ export function assertGroupContext(db: DB, context: GroupContext) {
   if (!proof || proof.db !== db) throw unavailable();
   const current = proof.check();
   if (current.groupRevision !== context.groupRevision || current.authorityRevision !== context.authorityRevision ||
-    current.policyRevision !== context.policyRevision || current.role !== context.role) throw changed();
+    current.policyRevision !== context.policyRevision || current.role !== context.role || current.authority!==context.authority || current.actorId!==context.actorId ||
+    current.resourceId!==context.resourceId || current.resourceKind!==context.resourceKind || current.purpose!==context.purpose || current.credentialHash!==context.credentialHash || current.removedOwner!==context.removedOwner) throw changed();
 }
 export function withGroupTransaction<T>(db: DB, context: GroupContext, work: () => T, write = false): T {
   const transaction = db.transaction(() => {
@@ -77,17 +80,56 @@ export function requirePublicActivityGroup(db: DB, groupId: string): GroupContex
 }
 
 /** A retained activity grant authorizes only that resource, never group lists or music. */
-export function requireActivityGrantGroup(db: DB, groupId: string, eventId: string, userId: string): GroupContext {
+export function requireActivityGrantGroup(db: DB, groupId: string, eventId: string, userId: string, allowRemovedOwner=false): GroupContext {
   const group = groupRevision(db, groupId);
-  const row = db.prepare(`SELECT e.revision FROM events e WHERE e.group_id=? AND e.id=? AND e.status!='deleted'
+  const row = db.prepare(`SELECT v.revision,e.status FROM events e JOIN group_activity_authority v ON v.group_id=e.group_id AND v.event_id=e.id
+    WHERE e.group_id=? AND e.id=? AND (e.status!='deleted' OR (?=1 AND e.owner_id=?))
     AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id))
     AND (e.owner_id=? OR EXISTS(SELECT 1 FROM event_roles r WHERE r.group_id=e.group_id AND r.event_id=e.id AND r.user_id=? AND json_array_length(r.permissions_json)>0)
       OR (e.lifecycle!='draft' AND EXISTS(SELECT 1 FROM event_access a WHERE a.group_id=e.group_id AND a.event_id=e.id AND a.user_id=?)))`)
-    .get(groupId, eventId, userId, userId, userId, userId) as { revision: number } | undefined;
+    .get(groupId, eventId, Number(allowRemovedOwner),userId,userId, userId, userId, userId) as { revision: number;status:string } | undefined;
   if (!row) throw unavailable();
   return seal(db, { groupId, groupRevision: group.revision, authorityRevision: row.revision,
-    policyRevision: group.policy_revision, authority: 'resource', actorId: userId, role: 'reader', resourceId: eventId, resourceKind: 'activity' },
-  () => requireActivityGrantGroup(db, groupId, eventId, userId));
+    policyRevision: group.policy_revision, authority: 'resource', actorId: userId, role: 'reader', resourceId: eventId, resourceKind: 'activity',removedOwner:row.status==='deleted' },
+  () => requireActivityGrantGroup(db, groupId, eventId, userId,allowRemovedOwner));
+}
+
+/** A token has one purpose and cannot be used as an activity reader or group membership. */
+export function requireActivityInvitationGroup(db: DB, groupId: string, eventId: string, token: string,
+  purpose: NonNullable<GroupContext['purpose']>, userId: string | null, now: () => Date): GroupContext {
+  const group = groupRevision(db, groupId);
+  if (userId && !db.prepare('SELECT 1 FROM users u WHERE id=? AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id)').get(userId)) throw unavailable();
+  const event = db.prepare(`SELECT e.owner_id,e.lifecycle,v.revision FROM events e JOIN group_activity_authority v ON v.group_id=e.group_id AND v.event_id=e.id
+    WHERE e.group_id=? AND e.id=? AND e.status!='deleted'`).get(groupId,eventId) as {owner_id:string;lifecycle:string;revision:number}|undefined;
+  if (!event) throw unavailable();
+  let valid: unknown;
+  if (purpose === 'delegation_accept') valid = db.prepare(`SELECT 1 FROM management_invitations WHERE group_id=? AND event_id=? AND token=?
+    AND status='pending' AND initiator_id=? AND julianday(expires_at)>julianday(?) AND (recipient_id IS NULL OR recipient_id=?)`)
+    .get(groupId,eventId,token,event.owner_id,now().toISOString(),userId);
+  else if (purpose === 'roster_accept') valid = db.prepare(`SELECT 1 FROM attendees a WHERE a.group_id=? AND a.event_id=? AND a.invitation_token=? AND a.status='invited'`)
+    .get(groupId,eventId,token);
+  else valid = db.prepare(`SELECT 1 FROM attendee_claims c JOIN attendees a ON a.group_id=c.group_id AND a.event_id=c.event_id AND a.id=c.attendee_id
+    WHERE c.group_id=? AND c.event_id=? AND c.token=? AND c.status IN ('invited','requested') AND julianday(c.expires_at)>julianday(?)
+      AND a.user_id IS NULL AND a.status IN ('confirmed','waiting','tentative')
+      AND (c.issuer_id=a.manager_id OR c.issuer_id=? OR EXISTS(SELECT 1 FROM event_roles r WHERE r.group_id=c.group_id AND r.event_id=c.event_id AND r.user_id=c.issuer_id AND EXISTS(SELECT 1 FROM json_each(r.permissions_json) WHERE value='roster')))`)
+    .get(groupId,eventId,token,now().toISOString(),event.owner_id);
+  if (!valid) throw unavailable();
+  return seal(db, {groupId,groupRevision:group.revision,authorityRevision:event.revision,policyRevision:group.policy_revision,
+    authority:'invitation',actorId:userId??'anonymous',role:'reader',resourceKind:'activity',resourceId:eventId,purpose,credentialHash:hash(token)},
+    () => requireActivityInvitationGroup(db,groupId,eventId,token,purpose,userId,now));
+}
+
+/** Only a transaction which validated the old proof can reissue after changing grants. */
+export function transitionActivityAuthority<T,R>(db: DB, context: GroupContext, change: () => T, finish: (current: GroupContext, result: T) => R,allowRemovedOwner=false): R {
+  return withGroupTransaction(db,context,()=>{
+    if (!['member','resource','invitation'].includes(context.authority) || context.actorId==='anonymous') throw unavailable();
+    const result=change();
+    if(result&&typeof result==='object'&&'then' in result)throw Error('Authority transitions require synchronous work');
+    const current=context.authority==='member' ? requireGroupMember(db,context.groupId,context.actorId)
+      : requireActivityGrantGroup(db,context.groupId,context.resourceId!,context.actorId,allowRemovedOwner);
+    if (current.groupRevision!==context.groupRevision || current.policyRevision!==context.policyRevision || current.actorId!==context.actorId || current.groupId!==context.groupId) throw changed();
+    return finish(current,result);
+  },true);
 }
 export function listAccountGroups(db: DB, userId: string) {
   assertGroupSchema(db);

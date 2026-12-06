@@ -11,7 +11,7 @@ import { requireGroupActivityAccess } from './group-activities-repository';
 import { activityGroupContext } from './group-business';
 import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import type { Security } from './security';
-import { groupMemberRead,groupMutation } from './group-security';
+import { groupActivityRead,groupActivityWrite,groupActivityResultRead,groupMutation } from './group-security';
 import { requireGroupEventScope } from './group-activity-arrangements';
 import { groupRoomPlan,groupSettlementRoster } from './group-settlement-context';
 import { groupRoomPlanBlocker,saveGroupRoomPlan } from './group-room-plan-command';
@@ -55,7 +55,7 @@ export function groupRoomPlanHistory(db:DB,context:GroupContext,id:string,before
 }
 export function registerGroupActivityRooms(app:FastifyInstance,db:DB,security:Security,now:()=>Date=()=>new Date()) {
   app.get('/api/v2/groups/:groupId/activities/:id/rooms',groupActivityReadOptions,async request=>{
-    const {groupId,id}=GroupActivityPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);
+    const {groupId,id}=GroupActivityPath.parse(request.params),{context}=groupActivityRead(db,security,request,groupId,id);
     return withGroupTransaction(db,context,()=>{
       requireGroupOperationAccess(db,context,request);const event=requireGroupEventScope(db,context,id,'settlement'),plan=groupRoomPlan(db,context,id),roster=groupSettlementRoster(db,context,id);
       const owner=event.owner_id===context.actorId,blocker=groupRoomPlanBlocker(db,context,id);
@@ -68,12 +68,12 @@ export function registerGroupActivityRooms(app:FastifyInstance,db:DB,security:Se
     return db.transaction(()=>{
       const time=now(),result=groupMutation(db,security,request,reply,groupId,'rooms:'+id,input,context=>saveGroupRoomPlan(db,context,id,input,time),time,
         context=>{requireGroupOperationAccess(db,context,request);requireGroupEventScope(db,context,id,'owner');},
-        (context,prior)=>{const linked=readGroupActivityResult(db,context,key);if(!linked||linked.id!==prior.id)throw Error('Invalid room result linkage');});
-      recordGroupActivityOperation(db,groupMemberRead(db,security,request,groupId).context,key,{...result,removed:false},'rooms');return result;
+        (context,prior)=>{const linked=readGroupActivityResult(db,context,key);if(!linked||linked.id!==prior.id)throw Error('Invalid room result linkage');},()=>groupActivityWrite(db,security,request,groupId,id));
+      recordGroupActivityOperation(db,groupActivityRead(db,security,request,groupId,id).context,key,{...result,removed:false},'rooms');return result;
     }).immediate();
   });
   app.get('/api/v2/groups/:groupId/activities/rooms-results/:requestId',groupActivityReadOptions,async request=>{
-    const {groupId,requestId}=GroupRequestIdPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);
+    const {groupId,requestId}=GroupRequestIdPath.parse(request.params),{context}=groupActivityResultRead(db,security,request,groupId,requestId);
     return withGroupTransaction(db,context,()=>{
       requireGroupOperationAccess(db,context,request);
       const row=db.prepare(`SELECT r.response_json FROM group_request_results r JOIN group_activity_operations o ON o.group_id=r.group_id AND o.user_id=r.user_id AND o.request_key=r.request_key

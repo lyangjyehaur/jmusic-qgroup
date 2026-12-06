@@ -10,8 +10,8 @@ import { DomainError, groupPagePath } from '@qgroup/domain';
 import { z } from 'zod';
 import { type Security } from './security';
 import { activityViewer } from './activity-roster';
-import { groupMemberRead, groupMutation, requireGroupReady } from './group-security';
-import { getGroupActivity, listGroupActivities, listMyGroupActivities } from './group-activities-repository';
+import { groupMemberRead, groupActivityRead, groupAuthorityScope, groupMutation, requireGroupReady } from './group-security';
+import { getGroupActivity, listGroupActivities, listMyGroupActivities, requireGroupActivityAccess } from './group-activities-repository';
 import { groupCatalog, getGroupProfile, saveGroupProfile, groupMusicEpoch } from './group-music-repository';
 import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import { groupActivityCapabilities } from './group-activity-capabilities';
@@ -30,6 +30,11 @@ export function activityGroupContext(db: DB, groupId: string, userId: string | n
 }
 
 export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
+  app.get('/api/v2/groups/:groupId/activities/:id/session',groupActivityReadOptions,async request=>{
+    const {groupId,id}=GroupActivityPath.parse(request.params),{context,user}=groupActivityRead(db,security,request,groupId,id);
+    return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);requireGroupActivityAccess(db,context,id);
+      return {groupId,id,authority:context.authority,authorityRevision:context.authorityRevision,scope:groupAuthorityScope(user.scope,context)};});
+  });
   app.get('/api/v2/groups/:groupId/activities', groupActivityReadOptions, async request => {
     const { groupId } = GroupPath.parse(request.params), query = ActivitiesQuery.parse(request.query);
     const context = activityGroupContext(db, groupId, activityViewer(security, request));

@@ -552,6 +552,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "群空间尚未完成迁移",
     "群空間尚未完成遷移"
   ],
+  "[\"GROUP_NOT_FOUND\",\"找不到群空間或沒有存取權限\"]": [
+    "找不到群空间或没有存取权限",
+    "找不到群空間或沒有存取權限"
+  ],
   "[\"GROUP_OPERATION_UNAVAILABLE\",\"群內投票建立尚未完成接入\"]": [
     "群内投票建立尚未完成接入",
     "群內投票建立尚未完成接入"
@@ -863,6 +867,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
   "[\"MANAGEMENT_INVITATION_NOT_FOUND\",\"沒有這份待接受邀請\"]": [
     "没有这份待接受邀请",
     "沒有這份待接受邀請"
+  ],
+  "[\"MANAGEMENT_INVITATION_NOT_FOUND\",\"沒有這份待接受邀請或協辦\"]": [
+    "没有这份待接受邀请或协办",
+    "沒有這份待接受邀請或協辦"
   ],
   "[\"MANAGEMENT_RECIPIENT\",\"對方尚未綁定本人報名，請使用專屬交接連結\"]": [
     "对方尚未绑定本人报名，请使用专属交接连结",

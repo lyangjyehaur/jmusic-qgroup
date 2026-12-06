@@ -8,6 +8,7 @@ export const GroupPolicy = z.object({
   admission: z.enum(['listed', 'self_join']).default('listed'),
   publicActivities: z.boolean().default(false),
   musicAccessRequired: z.boolean().default(false),
+  resourceActivityMusicRequired: z.boolean().default(false),
   nameRegistrationAllowed: z.boolean().default(false),
 }).strict();
 export const GroupSummary = z.object({
@@ -48,6 +49,10 @@ export const GroupSession = z.object({
   group: GroupSummary, profile: GroupAccountProfile, policy: GroupPolicyView,
   musicEpoch: z.number().int().nonnegative(),
   scope: z.string().regex(/^[a-f0-9]{64}$/),
+}).strict();
+export const GroupActivitySession = z.object({
+  groupId:GroupId, id:z.string(), authority:z.enum(['member','resource']),
+  authorityRevision:z.number().int().positive(), scope:z.string().regex(/^[a-f0-9]{64}$/),
 }).strict();
 export const CreatedGroup = z.object({ id: GroupId, name: z.string(), revision: z.number().int().positive() }).strict();
 export const PlatformRole = z.enum(['group_operations', 'maintenance']);

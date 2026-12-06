@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
+import { withGroupTransaction, transitionActivityAuthority, type DB, type GroupContext } from '@qgroup/database';
 import { type PreviewRegistration, type SubmitRegistration, type ChangeRegistration } from '@qgroup/contracts';
 import { activityState, botMoment, DomainError } from '@qgroup/domain';
 import type { z } from 'zod';
@@ -91,9 +91,12 @@ export function submitGroupRegistration(db: DB, context: GroupContext, id: strin
       db.prepare("INSERT INTO attendee_consents(group_id,attendee_id,event_id,version,decision,actor_id,actor_name,reason,created_at) VALUES(?,?,?,?,'accepted',?,?,'报名时接受当前安排',?)")
         .run(context.groupId, personId, id, event.conditions_version, user.id, user.nickname, stamp);
     });
-    db.prepare('INSERT OR IGNORE INTO event_access(group_id,event_id,user_id,created_at) VALUES(?,?,?,?)').run(context.groupId, id, user.id, stamp);
-    rebalanceGroupActivity(db, context, id, time, defaults, hookError); effects(db, context, id, time, defaults, hookError).record('signup', before, '');
-    return { id, revision: readGroupEvent(db, context, id).revision, removed: false };
+    return transitionActivityAuthority(db,context,()=>{
+      db.prepare('INSERT OR IGNORE INTO event_access(group_id,event_id,user_id,created_at) VALUES(?,?,?,?)').run(context.groupId, id, user.id, stamp);
+    },current=>{
+      rebalanceGroupActivity(db, current, id, time, defaults, hookError); effects(db, current, id, time, defaults, hookError).record('signup', before, '');
+      return { id, revision: readGroupEvent(db, current, id).revision, removed: false };
+    });
   }, true);
 }
 export function changeGroupRegistration(db: DB, context: GroupContext, id: string, personId: string, input: z.infer<typeof ChangeRegistration>, time: Date,

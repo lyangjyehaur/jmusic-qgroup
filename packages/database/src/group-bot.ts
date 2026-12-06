@@ -60,7 +60,7 @@ export type GroupDeliveryInput = {
 };
 export function enqueueGroupDelivery(db: DB, context: GroupContext, input: GroupDeliveryInput, now = new Date(), defaults: BotPolicyDefaults = {}) {
   return withGroupTransaction(db, context, () => {
-    if (context.authority === 'public' || context.authority === 'service') throw unavailable();
+    if (!['member','resource','bot'].includes(context.authority)) throw unavailable();
     if (context.authority === 'resource' && (context.resourceKind !== 'activity' || input.entity.kind !== 'activity' || context.resourceId !== input.entity.id)) throw unavailable();
     if (!input.factKey || input.factKey.length > 256) throw Error('Invalid delivery fact');
     const table = input.entity.kind === 'activity' ? 'events' : 'time_polls';

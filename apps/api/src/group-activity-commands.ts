@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
+import { withGroupTransaction, transitionActivityAuthority, type DB, type GroupContext } from '@qgroup/database';
 import type { z } from 'zod';
 import { type ActivityArrangementInput, type CreateActivityDraft, type SaveActivityDraft } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
@@ -154,10 +154,13 @@ export function removeGroupActivityDraft(db: DB, context: GroupContext, id: stri
     const event = requireGroupEventScope(db, context, id, 'owner'); requireEventRevision(event, revision);
     if (event.lifecycle !== 'draft') throw withApiError(new DomainError('NOT_A_DRAFT', '只有草稿可以移除', 409));
     const blocked = groupRemovalBlocker(db, context, id); if (blocked) throw new DomainError('ACTIVITY_HAS_RECORDS', blocked, 409);
-    db.prepare("UPDATE events SET status='deleted',registration_open=0,bot_enabled=0 WHERE group_id=? AND id=?").run(context.groupId, id);
-    db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已删除' WHERE group_id=? AND event_id=? AND status IN ('pending','sending')").run(context.groupId, id);
-    appendGroupEventAudit(db, context, id, 'event_remove', { event: eventSnapshot(event), participants: [] },
-      { event: eventSnapshot(readGroupEvent(db, context, id)), participants: [] }, '', legacyStamp(time));
-    return { id, revision: readGroupEvent(db, context, id).revision, removed: true };
+    return transitionActivityAuthority(db,context,()=>{
+      db.prepare("UPDATE events SET status='deleted',registration_open=0,bot_enabled=0 WHERE group_id=? AND id=?").run(context.groupId, id);
+      db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已删除' WHERE group_id=? AND event_id=? AND status IN ('pending','sending')").run(context.groupId, id);
+    },current=>{
+      appendGroupEventAudit(db, current, id, 'event_remove', { event: eventSnapshot(event), participants: [] },
+        { event: eventSnapshot(readGroupEvent(db, current, id)), participants: [] }, '', legacyStamp(time));
+      return { id, revision: readGroupEvent(db, current, id).revision, removed: true };
+    },true);
   }, true);
 }

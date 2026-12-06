@@ -1,7 +1,7 @@
 import { withApiError } from './error-display';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import {
-  assertGroupSchema, requireGroupMember, withGroupTransaction,
+  assertGroupSchema, requireGroupMember, requireActivityGrantGroup, withGroupTransaction,
   type DB, type GroupContext,
 } from '@qgroup/database';
 import { DomainError } from '@qgroup/domain';
@@ -15,8 +15,39 @@ export function requireGroupReady(db: DB) {
 }
 
 export const groupAuthorityScope = (accountScope: string, context: GroupContext) =>
-  hash(['qgroup-group-v1', accountScope, context.groupId, context.groupRevision,
-    context.authorityRevision, context.policyRevision, context.role].join(':'));
+  hash(JSON.stringify(['qgroup-group-v2', accountScope, context.groupId, context.groupRevision,
+    context.authority, context.authorityRevision, context.policyRevision, context.role,
+    context.resourceKind ?? null, context.resourceId ?? null, context.purpose ?? null, context.credentialHash ?? null,context.removedOwner??false]));
+
+export function groupActivityRead(db: DB, security: Security, request: FastifyRequest, groupId: string, eventId: string,allowRemovedOwner=false) {
+  requireGroupReady(db);
+  const user=security.scopedMember(request);
+  let context:GroupContext;
+  try { context=requireGroupMember(db,groupId,user.id); }
+  catch (error) {
+    if (!(error instanceof DomainError) || error.code!=='GROUP_NOT_FOUND') throw error;
+    context=requireActivityGrantGroup(db,groupId,eventId,user.id,allowRemovedOwner);
+  }
+  return {user,context};
+}
+export function groupActivityWrite(db: DB, security: Security, request: FastifyRequest, groupId: string, eventId: string,allowRemovedOwner=false) {
+  security.memberWrite(request);
+  const resolved=groupActivityRead(db,security,request,groupId,eventId,allowRemovedOwner);
+  if (request.headers['x-group-scope']!==groupAuthorityScope(resolved.user.scope,resolved.context))
+    throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));
+  return resolved;
+}
+/** Locate only the caller's receipt ownership, then authorize the exact resource. */
+export function groupActivityResultRead(db:DB,security:Security,request:FastifyRequest,groupId:string,key:string) {
+  requireGroupReady(db);const user=security.scopedMember(request);
+  try{return {user,context:requireGroupMember(db,groupId,user.id)};}
+  catch(error){if(!(error instanceof DomainError)||error.code!=='GROUP_NOT_FOUND')throw error;}
+  const row=db.prepare(`SELECT event_id FROM group_activity_operations WHERE group_id=? AND user_id=? AND request_key=?
+    UNION ALL SELECT event_id FROM group_activity_authority_operations WHERE group_id=? AND user_id=? AND request_key=?`)
+    .get(groupId,user.id,key,groupId,user.id,key) as {event_id:string}|undefined;
+  if(!row)throw withApiError(new DomainError('GROUP_NOT_FOUND','找不到群空間或沒有存取權限',404));
+  return {user,context:requireActivityGrantGroup(db,groupId,row.event_id,user.id,true)};
+}
 
 export function groupMemberRead(db: DB, security: Security, request: FastifyRequest, groupId: string) {
   requireGroupReady(db);
@@ -33,16 +64,19 @@ export function groupMemberWrite(db: DB, security: Security, request: FastifyReq
 }
 
 /** Authorization is repeated before both a mutation and its receipt replay. */
+export const groupMutationSignature=(groupId:string,operation:string,input:unknown)=>'group-v1:'+hash(JSON.stringify([groupId,operation,input]));
 export function groupMutation<T>(db: DB, security: Security, request: FastifyRequest, reply: FastifyReply, groupId: string,
   operation: string, input: unknown, work: (context: GroupContext) => T, now: Date,
   authorize: (context: GroupContext) => void = () => {},
-  authorizeReplay: (context: GroupContext, result: T) => void = () => {}) {
-  const { user, context } = groupMemberWrite(db, security, request, groupId);
+  authorizeReplay: (context: GroupContext, result: T) => void = () => {},
+  resolve = () => groupMemberWrite(db, security, request, groupId)) {
+  const { user, context } = resolve();
+  if(context.groupId!==groupId || context.actorId!==user.id) throw Error('Invalid mutation authority');
   const key = z.string().uuid().parse(request.headers['idempotency-key']);
-  const signature = 'group-v1:' + hash(JSON.stringify([groupId, operation, input]));
+  const signature = groupMutationSignature(groupId,operation,input);
   return withGroupTransaction(db, context, () => {
     // Session changes are separate from group membership changes.
-    const current = groupMemberWrite(db, security, request, groupId);
+    const current = resolve();
     if (current.user.id !== user.id) throw withApiError(new DomainError('ACCOUNT_CHANGED', '帳號已變更', 409));
     authorize(context);
     const previous = db.prepare('SELECT signature,response_json,response_status FROM group_request_results WHERE group_id=? AND user_id=? AND request_key=?')

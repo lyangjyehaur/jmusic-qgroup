@@ -136,6 +136,32 @@ CREATE TRIGGER group_activity_operation_no_replace BEFORE INSERT ON group_activi
   BEGIN SELECT RAISE(ABORT,'Activity result replacement is forbidden'); END;
 CREATE TRIGGER group_activity_operation_no_update BEFORE UPDATE ON group_activity_operations
   BEGIN SELECT RAISE(ABORT,'Activity result identity is immutable'); END;
+CREATE TABLE group_activity_authority_operations(
+  group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
+  protocol TEXT NOT NULL CHECK(protocol IN ('delegation','claim','invitation')),
+  action TEXT NOT NULL,item_id TEXT,request_scope TEXT NOT NULL CHECK(length(request_scope)=64 AND request_scope NOT GLOB '*[^a-f0-9]*'),
+  PRIMARY KEY(group_id,user_id,request_key),
+  FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+  FOREIGN KEY(group_id,event_id) REFERENCES events(group_id,id),
+  CHECK((protocol='delegation' AND action IN ('invite','accept','revoke-invitation','revoke-role') AND item_id IS NOT NULL)
+    OR (protocol='claim' AND action IN ('issue','request','approve','reject','revoke') AND item_id IS NOT NULL)
+    OR (protocol='invitation' AND ((action='issue' AND item_id IS NULL) OR (action='accept' AND item_id IS NOT NULL))))
+);
+CREATE TRIGGER group_activity_authority_operation_no_replace BEFORE INSERT ON group_activity_authority_operations
+  WHEN EXISTS(SELECT 1 FROM group_activity_authority_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+  BEGIN SELECT RAISE(ABORT,'Activity authority result replacement is forbidden'); END;
+CREATE TRIGGER group_activity_authority_operation_no_update BEFORE UPDATE ON group_activity_authority_operations
+  BEGIN SELECT RAISE(ABORT,'Activity authority result identity is immutable'); END;
+CREATE TRIGGER group_activity_authority_operation_resource_check BEFORE INSERT ON group_activity_authority_operations
+  WHEN (NEW.protocol='delegation' AND NEW.action IN ('invite','accept','revoke-invitation') AND NOT EXISTS(
+    SELECT 1 FROM management_invitations WHERE group_id=NEW.group_id AND event_id=NEW.event_id AND id=NEW.item_id))
+  OR (NEW.protocol='delegation' AND NEW.action='revoke-role' AND NOT EXISTS(
+    SELECT 1 FROM event_audit a JOIN group_request_results r ON r.group_id=a.group_id AND r.user_id=NEW.user_id AND r.request_key=NEW.request_key
+    WHERE a.group_id=NEW.group_id AND a.event_id=NEW.event_id AND a.action='cohost_removed' AND a.version=json_extract(r.response_json,'$.revision')
+      AND EXISTS(SELECT 1 FROM json_each(a.before_json,'$.roles') WHERE json_extract(value,'$.id')=NEW.item_id)))
+  OR (NEW.protocol='claim' AND NOT EXISTS(SELECT 1 FROM attendee_claims WHERE group_id=NEW.group_id AND event_id=NEW.event_id AND id=NEW.item_id))
+  OR (NEW.protocol='invitation' AND NEW.action='accept' AND NOT EXISTS(SELECT 1 FROM attendees WHERE group_id=NEW.group_id AND event_id=NEW.event_id AND id=NEW.item_id))
+  BEGIN SELECT RAISE(ABORT,'Activity authority receipt requires the same group and resource'); END;
 CREATE TABLE group_isolation_migration(
   id INTEGER PRIMARY KEY CHECK(id=1),source_digest TEXT NOT NULL,report_json TEXT NOT NULL,created_at TEXT NOT NULL
 );
@@ -181,6 +207,52 @@ CREATE TRIGGER bot_outbox_destination_immutable BEFORE UPDATE OF target,channel,
     (NEW.recipient_user_id IS NOT OLD.recipient_user_id AND NOT(NEW.recipient_user_id IS NULL
       AND EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=OLD.recipient_user_id)))
   BEGIN SELECT RAISE(ABORT,'Delivery destination is immutable'); END;
+`;
+
+/** Installed after rebuilding the owned tables. Content revisions never revoke grants. */
+export const groupActivityAuthoritySchema = `
+CREATE TABLE group_activity_authority(
+  group_id TEXT NOT NULL,event_id TEXT NOT NULL,revision INTEGER NOT NULL CHECK(revision>0),
+  PRIMARY KEY(group_id,event_id),FOREIGN KEY(group_id,event_id) REFERENCES events(group_id,id)
+);
+INSERT INTO group_activity_authority SELECT group_id,id,1 FROM events;
+CREATE TRIGGER group_activity_authority_monotonic BEFORE UPDATE ON group_activity_authority
+  WHEN NEW.revision<=OLD.revision OR NEW.group_id IS NOT OLD.group_id OR NEW.event_id IS NOT OLD.event_id
+  BEGIN SELECT RAISE(ABORT,'Activity authority identity and revision are immutable'); END;
+CREATE TRIGGER group_activity_authority_no_replace BEFORE INSERT ON group_activity_authority
+  WHEN EXISTS(SELECT 1 FROM group_activity_authority WHERE group_id=NEW.group_id AND event_id=NEW.event_id)
+  BEGIN SELECT RAISE(ABORT,'Activity authority replacement is forbidden'); END;
+CREATE TRIGGER group_activity_authority_no_delete BEFORE DELETE ON group_activity_authority
+  BEGIN SELECT RAISE(ABORT,'Activity authority requires revocation, not deletion'); END;
+CREATE TRIGGER events_initialize_authority AFTER INSERT ON events BEGIN
+  INSERT INTO group_activity_authority VALUES(NEW.group_id,NEW.id,1);
+END;
+CREATE TRIGGER events_owner_authority AFTER UPDATE OF owner_id ON events
+  WHEN NEW.owner_id IS NOT OLD.owner_id BEGIN
+  UPDATE group_activity_authority SET revision=revision+1 WHERE group_id=NEW.group_id AND event_id=NEW.id;
+END;
+` + ['event_roles','event_access','management_invitations','attendee_claims'].map(table => `
+CREATE TRIGGER ${table}_authority_insert AFTER INSERT ON ${table} BEGIN
+  UPDATE group_activity_authority SET revision=revision+1 WHERE group_id=NEW.group_id AND event_id=NEW.event_id;
+END;
+CREATE TRIGGER ${table}_authority_update AFTER UPDATE ON ${table} BEGIN
+  UPDATE group_activity_authority SET revision=revision+1 WHERE group_id=NEW.group_id AND event_id=NEW.event_id;
+END;
+CREATE TRIGGER ${table}_authority_delete AFTER DELETE ON ${table} BEGIN
+  UPDATE group_activity_authority SET revision=revision+1 WHERE group_id=OLD.group_id AND event_id=OLD.event_id;
+END;
+`).join('') + `
+CREATE TRIGGER attendees_invitation_authority_insert AFTER INSERT ON attendees WHEN NEW.invitation_token IS NOT NULL BEGIN
+  UPDATE group_activity_authority SET revision=revision+1 WHERE group_id=NEW.group_id AND event_id=NEW.event_id;
+END;
+CREATE TRIGGER attendees_invitation_authority_update AFTER UPDATE OF invitation_token,status,manager_id ON attendees
+  WHEN NEW.invitation_token IS NOT OLD.invitation_token OR
+    ((NEW.invitation_token IS NOT NULL OR OLD.invitation_token IS NOT NULL) AND (NEW.status IS NOT OLD.status OR NEW.manager_id IS NOT OLD.manager_id)) BEGIN
+  UPDATE group_activity_authority SET revision=revision+1 WHERE group_id=NEW.group_id AND event_id=NEW.event_id;
+END;
+CREATE TRIGGER attendees_invitation_authority_delete AFTER DELETE ON attendees WHEN OLD.invitation_token IS NOT NULL BEGIN
+  UPDATE group_activity_authority SET revision=revision+1 WHERE group_id=OLD.group_id AND event_id=OLD.event_id;
+END;
 `;
 
 export const groupAppendOnlyTables = [

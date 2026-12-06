@@ -4,7 +4,7 @@ import { PreviewRegistration, SubmitRegistration, ChangeRegistration } from '@qg
 import { GroupActivityPath, GroupActivityPersonPath } from '@qgroup/contracts/http-paths';
 import { z } from 'zod';
 import type { Security } from './security';
-import { groupMemberRead, groupMemberWrite, groupMutation } from './group-security';
+import { groupActivityRead, groupActivityWrite, groupMutation } from './group-security';
 import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import { authorizeGroupRegistration, groupRegistrationContext, previewGroupRegistration, submitGroupRegistration, changeGroupRegistration } from './group-activity-registration';
 import { readGroupActivityResult, recordGroupActivityOperation } from './group-activity-results';
@@ -13,14 +13,14 @@ import type { ActivityBotDefaults } from './activity-bot';
 export function registerGroupActivityRegistration(app: FastifyInstance, db: DB, security: Security, now: () => Date, defaults: ActivityBotDefaults = {}) {
   const hookError = (eventId: string) => app.log.error({ eventId }, 'Group registration bot hook failed; business write preserved');
   app.get('/api/v2/groups/:groupId/activities/:id/registration', groupActivityReadOptions, async request => {
-    const { groupId, id } = GroupActivityPath.parse(request.params), { context } = groupMemberRead(db, security, request, groupId);
+    const { groupId, id } = GroupActivityPath.parse(request.params), { context } = groupActivityRead(db, security, request, groupId,id);
     requireGroupOperationAccess(db, context, request); return groupRegistrationContext(db, context, id, now());
   });
   const options = { config: { groupMusicAccess: 'required' as const, rateLimit: { max: 30, timeWindow: '1 minute' } } };
   app.post('/api/v2/groups/:groupId/activities/:id/registration/preview', options, async request => {
     const { groupId, id } = GroupActivityPath.parse(request.params), input = PreviewRegistration.parse(request.body);
     return db.transaction(() => {
-      const { context } = groupMemberWrite(db, security, request, groupId); requireGroupOperationAccess(db, context, request);
+      const { context } = groupActivityWrite(db, security, request, groupId,id); requireGroupOperationAccess(db, context, request);
       return previewGroupRegistration(db, context, id, input, now());
     })();
   });
@@ -34,8 +34,8 @@ export function registerGroupActivityRegistration(app: FastifyInstance, db: DB, 
         }, (context, prior) => {
           const linked = readGroupActivityResult(db, context, key);
           if (!linked || linked.id !== prior.id) throw Error('Invalid registration result linkage');
-        });
-      recordGroupActivityOperation(db, groupMemberRead(db, security, request, groupId).context, key, result, 'registration', { personId, action });
+        },()=>groupActivityWrite(db,security,request,groupId,id));
+      recordGroupActivityOperation(db, groupActivityRead(db, security, request, groupId,id).context, key, result, 'registration', { personId, action });
       return result;
     }).immediate();
   }

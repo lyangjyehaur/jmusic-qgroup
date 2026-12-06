@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { assertDatabaseUsable, type DB } from './index';
 import { GroupId, GroupPolicy } from '@qgroup/contracts';
-import { groupSchema, groupDeliveryGuards, groupAppendOnlyTables, GROUP_SCHEMA_VERSION } from './group-schema';
+import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, GROUP_SCHEMA_VERSION } from './group-schema';
 import { globalTables, groupOwnedTables } from './group-tables';
 
 export const GroupMigrationInput = z.object({
@@ -117,6 +117,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         JSON.stringify({ name: input.name, status: 'active', revision: 1 }), stamp);
       for (const table of tables.filter(table => owned.has(table.name))) rebuildTable(db, table, input.groupId);
       db.exec('CREATE UNIQUE INDEX attendees_group_event_identity ON attendees(group_id,event_id,id)');
+      db.exec(groupActivityAuthoritySchema);
       db.exec(groupDeliveryGuards);
       db.prepare('INSERT INTO group_bot_runtime(group_id) VALUES(?)').run(input.groupId);
       const botConfig = db.prepare('SELECT config_json FROM bot_settings WHERE group_id=? AND id=1').get(input.groupId) as { config_json: string };
@@ -265,6 +266,36 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'").run(input.groupId,receipt.user_id,receipt.request_key);
         db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
         db.prepare("INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation) VALUES(?,?,?,?,'rooms')").run(input.groupId,receipt.user_id,receipt.request_key,eventId);
+      }
+      const delegationResult=z.object({id:z.string().min(1).max(80),revision:z.number().int().nonnegative(),operationId:z.string().regex(/^[a-f0-9]{16}$/)}).strict();
+      const delegationReceipts=db.prepare("SELECT * FROM request_results WHERE signature LIKE 'activity-delegation:%'").all() as
+        {user_id:string;request_key:string;signature:string;response_json:string;response_status:number;created_at:string}[];
+      for(const receipt of delegationReceipts){
+        const parts=receipt.signature.split(':');
+        if(parts.length!==5||!['invite','accept','revoke-invitation','revoke-role'].includes(parts[2]!)||!parts.slice(3).every(p=>/^[a-f0-9]{64}$/.test(p)))continue;
+        let result:ReturnType<typeof delegationResult.safeParse>,eventId:string;
+        try{result=delegationResult.safeParse(JSON.parse(receipt.response_json));eventId=decodeURIComponent(parts[1]!);}catch{continue;}
+        if(receipt.response_status!==200||!result.success||result.data.id!==eventId||!db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(input.groupId,eventId))continue;
+        const action=parts[2]!,itemId=result.data.operationId,hashText=(text:string)=>createHash('sha256').update(text).digest('hex');
+        let proven=false;
+        if(action==='revoke-role'){
+          proven=parts[3]===hashText(itemId)&&!!db.prepare(`SELECT 1 FROM event_audit a WHERE a.group_id=? AND a.event_id=? AND a.version=? AND a.actor_id=? AND a.action='cohost_removed'
+            AND EXISTS(SELECT 1 FROM json_each(a.before_json,'$.roles') WHERE json_extract(value,'$.id')=?)`).get(input.groupId,eventId,result.data.revision,receipt.user_id,itemId);
+        }else{
+          const invitation=db.prepare('SELECT token,initiator_id,status,accepted_by FROM management_invitations WHERE group_id=? AND event_id=? AND id=?')
+            .get(input.groupId,eventId,itemId) as {token:string;initiator_id:string;status:string;accepted_by:string|null}|undefined;
+          if(invitation){
+            if(action==='invite')proven=parts[3]===hashText('')&&invitation.initiator_id===receipt.user_id;
+            else if(action==='accept')proven=parts[3]===hashText(invitation.token)&&invitation.status==='accepted'&&invitation.accepted_by===receipt.user_id;
+            else proven=parts[3]===hashText(itemId)&&invitation.status==='revoked'&&invitation.initiator_id===receipt.user_id;
+          }
+        }
+        if(!proven)continue;
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'").run(input.groupId,receipt.user_id,receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
+        // Legacy clients had no group scope. This marker is not a write authority;
+        // current resource authorization is required for result lookup.
+        db.prepare('INSERT INTO group_activity_authority_operations VALUES(?,?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,eventId,'delegation',action,itemId,hashText('legacy-receipt:'+receipt.signature+':'+receipt.request_key));
       }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for (const original of before) {

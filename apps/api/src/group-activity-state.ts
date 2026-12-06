@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { Security } from './security';
 import { activityViewer } from './activity-roster';
 import { activityGroupContext } from './group-business';
-import { groupMemberRead, groupMutation } from './group-security';
+import { groupActivityRead, groupActivityWrite, groupMutation } from './group-security';
 import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import { authorizeGroupLifecycle, groupActivityLifecycle, changeGroupActivityLifecycle } from './group-activity-lifecycle';
 import { authorizeGroupConsent, groupActivityConditions, respondGroupActivityConditions } from './group-activity-conditions';
@@ -16,7 +16,7 @@ import type { ActivityBotDefaults } from './activity-bot';
 export function registerGroupActivityState(app: FastifyInstance, db: DB, security: Security, now: () => Date, defaults: ActivityBotDefaults = {}) {
   const hookError = (eventId: string) => app.log.error({ eventId }, 'Group state bot hook failed; business write preserved');
   app.get('/api/v2/groups/:groupId/activities/:id/lifecycle', groupActivityReadOptions, async request => {
-    const { groupId, id } = GroupActivityPath.parse(request.params), { context } = groupMemberRead(db, security, request, groupId);
+    const { groupId, id } = GroupActivityPath.parse(request.params), { context } = groupActivityRead(db, security, request, groupId,id);
     requireGroupOperationAccess(db, context, request); return groupActivityLifecycle(db, context, id, now());
   });
   app.get('/api/v2/groups/:groupId/activities/:id/conditions', groupActivityReadOptions, async request => {
@@ -34,8 +34,8 @@ export function registerGroupActivityState(app: FastifyInstance, db: DB, securit
           requireGroupOperationAccess(db, context, request);
           if (operation === 'lifecycle') authorizeGroupLifecycle(db, context, id, ActivityLifecycleAction.parse(action));
           else authorizeGroupConsent(db, context, id, personId!);
-        }, (context, prior) => { const linked = readGroupActivityResult(db, context, key); if (!linked || linked.id !== prior.id) throw Error('Invalid activity state result linkage'); });
-      recordGroupActivityOperation(db, groupMemberRead(db, security, request, groupId).context, key, result, operation, { personId, action }); return result;
+        }, (context, prior) => { const linked = readGroupActivityResult(db, context, key); if (!linked || linked.id !== prior.id) throw Error('Invalid activity state result linkage'); },()=>groupActivityWrite(db,security,request,groupId,id,operation==='lifecycle'&&action==='remove'));
+      recordGroupActivityOperation(db, groupActivityRead(db, security, request, groupId,id,operation==='lifecycle'&&action==='remove').context, key, result, operation, { personId, action }); return result;
     }).immediate();
   }
   app.post('/api/v2/groups/:groupId/activities/:id/lifecycle', options, async (request, reply) => {

@@ -1,4 +1,4 @@
-import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
+import { withGroupTransaction, transitionActivityAuthority, type DB, type GroupContext } from '@qgroup/database';
 import { ActivityLifecycleAction, type ChangeActivityLifecycle } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import type { z } from 'zod';
@@ -46,6 +46,15 @@ export function changeGroupActivityLifecycle(db: DB, context: GroupContext, id: 
     const stamp = legacyStamp(time), before = eventSnapshot(event), peopleBefore = groupActivityPeopleSnapshot(db, context, id);
     const noOp = (action === 'start' && event.lifecycle === 'ongoing' && !!event.actual_started_at) || (action === 'finish' && event.lifecycle === 'ended')
       || (action === 'cancel' && event.lifecycle === 'cancelled' && event.cancellation_reason === reason) || (action === 'formation' && event.formation_state === 'confirmed');
+    if(action==='remove')return transitionActivityAuthority(db,context,()=>{
+      db.prepare("UPDATE events SET status='deleted',registration_open=0,bot_enabled=0 WHERE group_id=? AND id=?").run(context.groupId,id);
+      db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已删除' WHERE group_id=? AND event_id=? AND status IN ('pending','sending')").run(context.groupId,id);
+    },current=>{
+      const delta=rosterDelta(peopleBefore,groupActivityPeopleSnapshot(db,current,id));
+      const changed=appendGroupEventAudit(db,current,id,'event_remove',{event:before,participants:delta.prior},{event:eventSnapshot(readGroupEvent(db,current,id)),participants:delta.current},reason,stamp);
+      if(changed)try{db.transaction(()=>createGroupActivityBot(db,current,()=>time,defaults).lifecycleUpdated(id,action,[]))();}catch{hookError(id);}
+      return {id,revision:readGroupEvent(db,current,id).revision,removed:true};
+    },true);
     if (!noOp) {
       let notice: { kind: string; message: string } | undefined;
       if (action === 'pause' || action === 'resume') db.prepare('UPDATE events SET registration_open=?,status=? WHERE group_id=? AND id=?').run(Number(action === 'resume'), action === 'resume' ? 'open' : 'closed', context.groupId, id);
@@ -66,10 +75,6 @@ export function changeGroupActivityLifecycle(db: DB, context: GroupContext, id: 
         db.prepare("UPDATE events SET formation_state='confirmed' WHERE group_id=? AND id=?").run(context.groupId, id);
         notice = { kind: 'formation_confirmed', message: event.title + ' 已由发起者确认成团' };
       }
-      if (action === 'remove') {
-        db.prepare("UPDATE events SET status='deleted',registration_open=0,bot_enabled=0 WHERE group_id=? AND id=?").run(context.groupId, id);
-        db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已删除' WHERE group_id=? AND event_id=? AND status IN ('pending','sending')").run(context.groupId, id);
-      }
       if (notice) {
         const targets = db.prepare(`SELECT manager_id AS id FROM attendees WHERE group_id=? AND event_id=? AND status!='withdrawn'
           UNION SELECT user_id AS id FROM event_roles WHERE group_id=? AND event_id=? ORDER BY id`).all(context.groupId, id, context.groupId, id) as { id: string }[];
@@ -80,6 +85,6 @@ export function changeGroupActivityLifecycle(db: DB, context: GroupContext, id: 
         { event: eventSnapshot(readGroupEvent(db, context, id)), participants: delta.current }, reason, stamp);
       if (changed) try { db.transaction(() => createGroupActivityBot(db, context, () => time, defaults).lifecycleUpdated(id, action, promoted))(); } catch { hookError(id); }
     }
-    return { id, revision: readGroupEvent(db, context, id).revision, removed: action === 'remove' };
+    return { id, revision: readGroupEvent(db, context, id).revision, removed: false };
   }, true);
 }

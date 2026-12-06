@@ -13,7 +13,8 @@ export const groupActivityReadOptions = { config: { groupMusicAccess: 'required'
 export function requireGroupOperationAccess(db: DB, context: GroupContext, request: FastifyRequest) {
   if (request.routeOptions.config.groupMusicAccess !== 'required') return;
   return withGroupTransaction(db, context, () => {
-    if (!readGroupPolicy(db, context).policy.musicAccessRequired) return;
+    const policy=readGroupPolicy(db,context).policy;
+    if(context.authority==='resource' ? !policy.resourceActivityMusicRequired : !policy.musicAccessRequired) return;
     const hasMusic = ['member', 'resource'].includes(context.authority) && !!db.prepare(`SELECT 1 FROM music_profiles p
       WHERE p.group_id=? AND p.user_id=? AND p.erased_at IS NULL
         AND NOT EXISTS(SELECT 1 FROM music_documents m WHERE m.group_id=p.group_id AND m.kind='profile_retirement' AND json_extract(m.payload_json,'$.profileId')=p.id)

@@ -6,7 +6,7 @@ import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { withApiError } from './error-display';
 import type { Security } from './security';
-import { groupMemberRead, groupMutation } from './group-security';
+import { groupMemberRead, groupMemberWrite, groupActivityRead, groupActivityWrite, groupActivityResultRead, groupMutation } from './group-security';
 import { groupEventScopes, requireGroupActivityAccess } from './group-activities-repository';
 import { groupRemovalBlocker, requireGroupEventScope } from './group-activity-arrangements';
 import { createGroupActivity, saveGroupActivity, publishGroupActivityDraft, removeGroupActivityDraft, requireGroupActivitySchedule, canAssistGroupActivitySchedule } from './group-activity-commands';
@@ -58,15 +58,15 @@ export function registerGroupActivityDrafts(app: FastifyInstance, db: DB, securi
     });
   });
   app.get('/api/v2/groups/:groupId/activities/:id/draft', groupActivityReadOptions, async request => {
-    const { groupId, id } = GroupActivityPath.parse(request.params), { context } = groupMemberRead(db, security, request, groupId);
+    const { groupId, id } = GroupActivityPath.parse(request.params), { context } = groupActivityRead(db, security, request, groupId,id);
     requireGroupOperationAccess(db, context, request); return groupActivityDraft(db, context, id);
   });
   app.get('/api/v2/groups/:groupId/activities/:id/arrangements', groupActivityReadOptions, async request => {
-    const { groupId, id } = GroupActivityPath.parse(request.params), { context } = groupMemberRead(db, security, request, groupId);
+    const { groupId, id } = GroupActivityPath.parse(request.params), { context } = groupActivityRead(db, security, request, groupId,id);
     requireGroupOperationAccess(db, context, request); return groupActivityArrangements(db, context, id);
   });
   app.get('/api/v2/groups/:groupId/activities/operation-results/:requestId', groupActivityReadOptions, async request => {
-    const { groupId, requestId } = GroupRequestIdPath.parse(request.params), { context } = groupMemberRead(db, security, request, groupId);
+    const { groupId, requestId } = GroupRequestIdPath.parse(request.params), { context } = groupActivityResultRead(db, security, request, groupId,requestId);
     requireGroupOperationAccess(db, context, request); const result = readGroupActivityResult(db, context, requestId);
     return result ? { state: 'completed' as const, result } : { state: 'not_found' as const };
   });
@@ -86,8 +86,8 @@ export function registerGroupActivityDrafts(app: FastifyInstance, db: DB, securi
           const linked = readGroupActivityResult(db, context, key);
           if (!linked || linked.id !== prior.id) throw Error('Invalid activity result linkage');
           authorizeGroupActivityResult(db, context, prior, operation);
-        });
-      const { context } = groupMemberRead(db, security, request, groupId);
+        },()=>id?groupActivityWrite(db,security,request,groupId,id,operation==='remove'):groupMemberWrite(db,security,request,groupId));
+      const { context } = id?groupActivityRead(db, security, request, groupId,id,operation==='remove'):groupMemberRead(db,security,request,groupId);
       recordGroupActivityOperation(db, context, key, result, operation);
       return result;
     }).immediate();

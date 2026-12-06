@@ -12,6 +12,7 @@ import { authorizeGroupRegistration } from './group-activity-registration';
 import { authorizeGroupLifecycle } from './group-activity-lifecycle';
 import { authorizeGroupConsent } from './group-activity-conditions';
 import { authorizeGroupAttendance } from './group-activity-attendance';
+import { readGroupAuthorityResult } from './group-activity-authority-results';
 
 export type GroupActivityOperation = 'create' | 'draft' | 'arrangement' | 'publish' | 'remove' | 'legacy_draft' | 'registration' | 'consent' | 'lifecycle' | 'attendance' | 'onsite' | 'rooms';
 export type GroupActivityOperationDetail = { personId?: string; action?: string };
@@ -51,7 +52,7 @@ export function authorizeGroupActivityResult(db: DB, context: GroupContext, resu
 
 export function recordGroupActivityOperation(db: DB, context: GroupContext, key: string, result: Result, operation: GroupActivityOperation, detail: GroupActivityOperationDetail = {}) {
   return withGroupTransaction(db, context, () => {
-    if (context.authority !== 'member') throw conflict();
+    if (!['member','resource'].includes(context.authority)) throw conflict();
     ActivityDraftResult.parse(result); readGroupEvent(db, context, result.id);
     const previous = db.prepare('SELECT event_id,operation,person_id,action FROM group_activity_operations WHERE group_id=? AND user_id=? AND request_key=?')
       .get(context.groupId, context.actorId, key) as { event_id: string; operation: string; person_id: string | null; action: string | null } | undefined;
@@ -66,12 +67,12 @@ export function recordGroupActivityOperation(db: DB, context: GroupContext, key:
 
 export function readGroupActivityResult(db: DB, context: GroupContext, key: string) {
   return withGroupTransaction(db, context, () => {
-    if (context.authority !== 'member') throw conflict();
+    if (!['member','resource'].includes(context.authority)) throw conflict();
     const row = db.prepare(`SELECT r.response_json,o.event_id,o.operation,o.person_id,o.action FROM group_request_results r
       JOIN group_activity_operations o ON o.group_id=r.group_id AND o.user_id=r.user_id AND o.request_key=r.request_key
       WHERE r.group_id=? AND r.user_id=? AND r.request_key=?`).get(context.groupId, context.actorId, key) as
       { response_json: string; event_id: string; operation: GroupActivityOperation; person_id: string | null; action: string | null } | undefined;
-    if (!row) return undefined;
+    if (!row) {const authority=readGroupAuthorityResult(db,context,key);return authority?{id:authority.id,revision:authority.revision,removed:false}:undefined;}
     const raw = JSON.parse(row.response_json);
     // Attendance keeps its original wire/receipt shape. The shared recovery
     // endpoint projects the common activity outcome without rewriting receipts.

@@ -7,6 +7,7 @@ import { registerGroupActivityState } from './group-activity-state';
 import { registerGroupActivityRoster } from './group-activity-roster';
 import { registerGroupActivityAttendance } from './group-activity-attendance-routes';
 import { registerGroupActivityRooms } from './group-activity-rooms';
+import { registerGroupActivityDelegation } from './group-activity-delegation';
 import { registerAnimePosters } from './anime-poster';
 import { registerAnime } from './anime';
 import type { AnimeProvider } from './anime-provider';
@@ -208,6 +209,7 @@ export function createApp(options: AppOptions) {
     registerGroupActivityRoster(app, db, security, options.qqProfileClientId);
     registerGroupActivityAttendance(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
     registerGroupActivityRooms(app, db, security, now);
+    registerGroupActivityDelegation(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     registerRegistrationSettings(app, db, admin, now);
