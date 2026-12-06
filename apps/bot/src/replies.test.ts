@@ -12,6 +12,7 @@ import { BOT_ALIASES, BOT_COMMANDS, parseBotCommand, type PublicBotCommand } fro
 import { botCandidates, botEstimatedOver, botPublicTasks, currentBotEvent } from './public-queries';
 import { answerPublicBotCommand, readPublicBotReply } from './replies';
 import { BOT_RANKING_HELP } from './music-ranking';
+import { BOT_SCRIPT_COMMAND_CASES } from '../testsupport/command-cases';
 const stamp='2026-11-17T10:00:00+00:00',now=new Date(stamp),options={now,baseURL:'https://example.test'};
 const cleanup:(()=>void)[]=[];
 afterEach(()=>{for(const close of cleanup.splice(0).reverse())close();});
@@ -71,9 +72,23 @@ describe('native public bot commands',()=>{
   });
   it('matches every legacy alias, panel label, mention and Unicode parsing variant',()=>{
     const s=setup(),values=[...Object.keys(BOT_ALIASES).filter(alias=>BOT_ALIASES[alias as keyof typeof BOT_ALIASES]!=='排行').flatMap(alias=>[alias,'<@!BOT_12> ／'+alias+'  abcdef12','＠@  /'+alias.toUpperCase()+'\u0085 2']),null,'','  ','<@BOT>','<@!BOT>','随便聊天','/unknown arg','///活动 2','／ / 活动','/ 帮助','\ufeff/help','/help\ufeff x','\u001c/名额\u001f 2','/活动\n 2','@\u200b','/活动\u2028二'];
-    const expected=python(s.path,"print(json.dumps(dict(commands=replies.COMMANDS,parsed=[replies.parse(v) for v in values])))",values);
+    const expected=python(s.path,"print(json.dumps(dict(commands=replies.COMMANDS,aliases=replies.ALIASES,parsed=[replies.parse(v) for v in values])))",values);
+    expect(Object.fromEntries(Object.entries(BOT_ALIASES).filter(([,command])=>command!=='排行'))).toEqual(expected.aliases);
     expect(BOT_COMMANDS).toEqual(expected.commands);expect(values.map(parseBotCommand)).toEqual(expected.parsed);
     for(const command of BOT_COMMANDS){expect(Array.from(command.name).length).toBeLessThanOrEqual(14);expect(Array.from(command.desc).length).toBeLessThanOrEqual(30);}
+  });
+  it('returns identical plain and Markdown replies for every simplified/traditional public command',()=>{
+    const s=setup();roster(s.db);bill(s.db);
+    for(const [command,simplified,traditional] of BOT_SCRIPT_COMMAND_CASES){
+      if(command==='缩写')continue;
+      for(const argument of ['',ids.listen,'bad']){
+        const expected=s.answer(command,argument);
+        for(const spelling of new Set([simplified,traditional])){
+          const [parsed,selected]=parseBotCommand('／'+spelling+' '+argument);
+          expect(s.answer(parsed as PublicBotCommand,selected),spelling+' '+argument).toEqual(expected);
+        }
+      }
+    }
   });
   it('matches all 25 public commands in plain and Markdown, including invalid selections and public rosters',()=>{
     const s=setup();roster(s.db);bill(s.db);

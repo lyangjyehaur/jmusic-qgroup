@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 from qgroup_core import events, storage
 from qgroup_core.common import now
 from qgroup_bot.main import Bot
-from qgroup_bot.replies import (COMMANDS, HELP, _estimated_over, answer, answer_markdown,
+from qgroup_bot.replies import (ALIASES, COMMANDS, HELP, _estimated_over, answer, answer_markdown,
                                candidates, current_event, parse, read_db)
 
 
@@ -203,12 +203,29 @@ class CommandTests(unittest.TestCase):
         self.assertIn('唱K活动', self.answer('活动'))
 
     def test_simplified_and_traditional_commands_use_the_same_actions(self):
-        pairs = [('活动','活動'),('报名','報名'),('名额','名額'),('待办','待辦'),
-                 ('出席','簽到'),('结算','結算'),('帮助','幫助'),('发起','發起'),
-                 ('再约','再約'),('规则','規則'),('账本','帳本'),('申报','申報'),
-                 ('补报','補報'),('认领','認領'),('协办','協辦'),('确认安排','確認安排')]
-        for simplified, traditional in pairs:
-            self.assertEqual(parse('/'+simplified), parse('／'+traditional))
+        pairs = [('活动','活動'),('报名','報名'),('我的','我的'),('结算','結算'),
+                 ('管理','管理'),('帮助','幫助'),('名额','名額'),('待办','待辦'),
+                 ('出席','出席'),('同行','同行'),('退出','退出'),('发起','發起'),
+                 ('再约','再約'),('待确认','待確認'),('确认安排','確認安排'),
+                 ('地点','地點'),('规则','規則'),('款项','款項'),('账本','賬本'),
+                 ('已付款','已付款'),('申报','申報'),('补报','補報'),
+                 ('认领','認領'),('协办','協辦'),('往期','往期'),('缩写','縮寫')]
+        self.assertEqual({simplified for simplified, _ in pairs}, set(ALIASES.values()))
+        cases = [(simplified, simplified, traditional) for simplified, traditional in pairs]
+        cases.extend([('出席','签到','簽到'),('账本','帐本','帳本')])
+        with read_db(self.path) as db:
+            for command, simplified, traditional in cases:
+                for spelling in {simplified, traditional}:
+                    with self.subTest(command=command, spelling=spelling):
+                        for prefix in ('', '/', '／'):
+                            self.assertEqual(parse('<@!BOT_12> '+prefix+spelling+'  opaque_領域-A1'),
+                                             (command, 'opaque_領域-A1'))
+                        if command == '缩写':
+                            continue
+                        parsed, argument = parse('／'+spelling+' '+self.event_id)
+                        self.assertEqual(answer(db, parsed, argument), answer(db, command, self.event_id))
+                        self.assertEqual(answer_markdown(db, parsed, argument),
+                                         answer_markdown(db, command, self.event_id))
         self.assertEqual(parse('<@BOT>'), ('活动',''))
         self.assertIn('未识别', self.answer(None))
 

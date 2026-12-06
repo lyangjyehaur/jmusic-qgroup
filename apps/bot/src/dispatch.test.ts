@@ -14,6 +14,7 @@ import { createBotObserver, type LogFields } from './observability';
 import { until } from '../testsupport/platform';
 import type { BotAPIResult, QQBotAPI } from './api';
 import type { GatewayDispatch } from './gateway';
+import { BOT_SCRIPT_COMMAND_CASES, BOT_CONTINUATION_CASES } from '../testsupport/command-cases';
 const ok:BotAPIResult={ok:true,code:0,data:{},status:200,kind:'ok',platformTrace:null};
 const cleanup:(()=>void|Promise<void>)[]=[];
 afterEach(async()=>{for(const close of cleanup.splice(0).reverse())await close();});
@@ -64,6 +65,24 @@ print(json.dumps([[bool(mentions_bot(v.get('mentions') or [],'BOT',v.get('conten
     for(const type of [18,19,20])await s.dispatch.onDispatch(event('INTERACTION_CREATE',{...payload,id:'auth'+type,type}),lifetime());
     await s.dispatch.drain();expect(s.calls).toEqual([['ack','interaction'],['observe','group','INTERACTION_CREATE',undefined],['reply',{group:'group',command:'名额',argument:'2',eventId:'event-id'}]]);
     await s.dispatch.onDispatch(event('INTERACTION_CREATE',{...payload,id:'second',type:12},''),lifetime());await s.dispatch.drain();expect(s.calls.filter(c=>c[0]==='reply')).toHaveLength(1);
+  });
+  it('routes both scripts to the same command from messages and acknowledged button callbacks',async()=>{
+    const s=await setupRouting();let index=0;
+    const cases=BOT_SCRIPT_COMMAND_CASES.flatMap(([command,simplified,traditional])=>
+      [...new Set([simplified,traditional])].map(spelling=>({command,spelling,argument:command==='缩写'?'yyds':'2'})));
+    cases.push(...(['缩写','縮寫'] as const).flatMap(spelling=>BOT_CONTINUATION_CASES.map(phrase=>
+      ({command:'缩写' as const,spelling,argument:phrase+' abcdef0123456789abcdef01'}))));
+    for(const {command,spelling,argument} of cases){
+      const msgId='script-message-'+index,interactionId='script-button-'+index,eventId='script-event-'+index++;
+      await s.dispatch.onDispatch(event('GROUP_AT_MESSAGE_CREATE',{id:msgId,content:'<@BOT> ／'+spelling+' '+argument}),lifetime());
+      await s.dispatch.drain();
+      expect(s.calls.filter(c=>c[0]==='reply').at(-1)).toEqual(['reply',{group:'group',command,argument,msgId}]);
+      const before=s.calls.length;
+      await s.dispatch.onDispatch(event('INTERACTION_CREATE',{id:interactionId,type:11,data:{resolved:{button_data:'／'+spelling+' '+argument}}},eventId),lifetime());
+      await s.dispatch.drain();
+      expect(s.calls.slice(before)).toEqual([['ack',interactionId],['observe','group','INTERACTION_CREATE',undefined],['reply',{group:'group',command,argument,eventId}]]);
+    }
+    expect(s.calls.filter(c=>c[0]==='reply')).toHaveLength(cases.length*2);
   });
   it('preserves opaque reply tokens and deduplicates long punctuated message IDs across event types',async()=>{
     const s=await setupRouting(),msgId='ROBOT1.0_'+ 'synthetic/+=:'.repeat(20),eventId='event.reply:'+ 'synthetic/+=.'.repeat(20);

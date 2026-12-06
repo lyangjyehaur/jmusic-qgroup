@@ -8,6 +8,7 @@ import { AbbreviationText, maskAbbreviationText } from './abbreviation-text';
 import { BotWordMask } from './word-mask';
 import { classifyAPIError } from './protocol';
 import type { BotAPIResult, QQBotAPI } from './api';
+import { BOT_CONTINUATION_CASES } from '../testsupport/command-cases';
 vi.mock('node:fs',async original=>{const actual=await original<typeof import('node:fs')>();return {...actual,renameSync:vi.fn(actual.renameSync)};});
 const cleanups:(()=>void|Promise<void>)[]=[];afterEach(async()=>{for(const close of cleanups.splice(0).reverse())await close();vi.mocked(renameSync).mockRestore();});
 const token='abcdef0123456789abcdef01',empty=new BotWordMask([]),clock=()=>1000;
@@ -15,6 +16,17 @@ function result(ok=true,code:number|null=0,data:Record<string,unknown>={}):BotAP
 function setup(pageBytes=200){const dir=mkdtempSync(join(tmpdir(),'native-abbrev-delivery-')),root=join(dir,'results');let mask=empty;const loadMask=()=>mask;const delivery=new AbbreviationDelivery(root,{pageBytes,loadMask,token:()=>token,clock});cleanups.push(()=>rmSync(dir,{recursive:true,force:true}));return {dir,root,delivery,loadMask,setMask:(value:BotWordMask)=>{mask=value;},next:()=>new AbbreviationDelivery(root,{pageBytes,loadMask,clock}),meta:()=>JSON.parse(readFileSync(join(root,token+'.json'),'utf8'))};}
 function normalized(calls:{group:string;text:string;seq:number;msg_id:string|null;event_id:string|null}[]){return calls.map(c=>({...c,text:c.text.replace(/[0-9a-f]{24}$/,'TOKEN')}));}
 describe('native complete abbreviation delivery',()=>{
+  it('reads the same pending result for simplified/traditional continuation phrases',async()=>{
+    const s=setup(),api={replyGroup:vi.fn(async(_group:string,text:string)=>Buffer.byteLength(text)>220?result(false,40054007):result())};
+    await s.delivery.send(api,'group',{text:'长'.repeat(1500)},{msgId:'first'});
+    const expected=await s.delivery.continuation('group','继续 '+token),before=s.meta(),calls=api.replyGroup.mock.calls.length;
+    expect(expected?.token).toBe(token);
+    for(const phrase of BOT_CONTINUATION_CASES){
+      expect(await s.delivery.continuation('group',phrase+' '+token)).toEqual(expected);
+      expect((await s.delivery.continuation('other',phrase+' '+token))?.token).toBeUndefined();
+    }
+    expect(s.meta()).toEqual(before);expect(api.replyGroup.mock.calls).toHaveLength(calls);
+  });
   it('matches the retained Python calls, cursors, bodies, boundaries and outcomes for success, length rejection, uncertain and failed sends',()=>{
     return (async()=>{
       const scenarios=[{name:'success',text:'完整结果'.repeat(3000),responses:[result()]},{name:'length',text:'长'.repeat(500)+'🙂',responses:[result(false,40054007)]},

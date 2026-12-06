@@ -65,10 +65,12 @@ describe('public bot music rankings', () => {
     for (const category of ['领域', '領域', 'main']) {
       const reply = s.answer(category); expect(reply.text.match(/^\d+\. /gm)).toHaveLength(10);
       expect(reply.text).not.toContain('sub00'); expect(reply.text).toContain('#music-library-main');
+      expect(reply).toEqual(s.answer('领域'));
     }
     for (const category of ['细分', '細分', 'sub']) {
       const reply = s.answer(category); expect(reply.text.match(/^\d+\. /gm)).toHaveLength(10);
       expect(reply.text).not.toContain('main00'); expect(reply.text).toContain('#music-library-sub');
+      expect(reply).toEqual(s.answer('细分'));
     }
     expect(s.answer('全部')).toEqual(s.answer()); expect(s.answer('ALL')).toEqual(s.answer());
   });

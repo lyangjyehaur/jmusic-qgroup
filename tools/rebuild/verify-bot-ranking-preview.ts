@@ -8,6 +8,8 @@ import { musicProfileActiveSQL } from '../../packages/database/src/index';
 import { musicCatalog } from '../../apps/api/src/music-catalog';
 import { readBotMusicRanking } from '../../apps/bot/src/music-ranking';
 import { readPublicBotReply } from '../../apps/bot/src/replies';
+import { parseBotCommand } from '../../apps/bot/src/commands';
+import { BOT_SCRIPT_COMMAND_CASES } from '../../apps/bot/testsupport/command-cases';
 
 const folder = resolve(process.argv[2] ?? ''), privateRoot = resolve('artifacts/private');
 assert(folder.startsWith(privateRoot + '/'), 'Use a private captured snapshot');
@@ -48,8 +50,22 @@ try {
     assert(reply.text.includes('全站成分排行')); assert.equal(botContentProblem(reply.markdown, ['kanban.danndann.cn']), null);
     assert(Array.from(reply.text).length <= 4000);
   }
-  for (const command of ['活动', '名额', '结算', '帮助'] as const) {
-    assert(readPublicBotReply(path, command, '', { now: new Date(manifest.capturedAt) }).text.length > 0);
+  const replyOptions = { now: new Date(manifest.capturedAt), baseURL: 'https://kanban.danndann.cn' };
+  let publicCommandPairs = 0;
+  for (const [command, simplified, traditional] of BOT_SCRIPT_COMMAND_CASES) {
+    if (command === '缩写') continue;
+    const expected = readPublicBotReply(path, command, '', replyOptions);
+    assert(expected.text.length > 0);
+    for (const spelling of new Set([simplified, traditional])) {
+      const [parsed, argument] = parseBotCommand('<@BOT> ／' + spelling);
+      assert.equal(parsed, command);
+      assert.deepEqual(readPublicBotReply(path, command, argument, replyOptions), expected);
+    }
+    publicCommandPairs++;
+  }
+  for (const [simplified, traditional] of [['领域', '領域'], ['细分', '細分']]) {
+    assert.deepEqual(readPublicBotReply(path, '排行', simplified, replyOptions),
+      readPublicBotReply(path, '排行', traditional, replyOptions));
   }
   const profiles = db.prepare(`SELECT count(*) AS n FROM music_profiles p WHERE ${musicProfileActiveSQL('p')}`).get() as { n: number };
   verifyFiles();
@@ -57,6 +73,6 @@ try {
     capturedAt: manifest.capturedAt, verifiedAt: new Date().toISOString(), apiCommit: manifest.apiCommit,
     counts: manifest.counts, activeMusicProfiles: profiles.n, musicEntries: catalog.entries.length,
     rankingGroups: { main: ranked.main.length, sub: ranked.sub.length }, rankingMilliseconds,
-    matchesWebsite: true, snapshotUnchanged: true, externalDelivery: false,
+    matchesWebsite: true, publicCommandPairs, scriptsEquivalent: true, snapshotUnchanged: true, externalDelivery: false,
   }, null, 2));
 } finally { globalThis.fetch = fetcher; db.close(); }
