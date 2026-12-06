@@ -17,6 +17,7 @@ import { groupActivityReadOptions, requireGroupOperationAccess } from './group-o
 import { groupActivityCapabilities } from './group-activity-capabilities';
 import {requireGroupPoll} from './group-time-poll-context';
 import {recordGroupMusicOperation} from './group-music-results';
+import {groupTokenRead} from './group-activity-token-context';
 
 export function activityGroupContext(db: DB, groupId: string, userId: string | null, eventId?: string): GroupContext {
   requireGroupReady(db);
@@ -87,7 +88,8 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
       return result;
     }).immediate();
   });
-  app.get('/api/v2/navigation/resource', groupActivityReadOptions, async request => {
+  app.get('/api/v2/navigation/resource', groupActivityReadOptions, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
     const query = LegacyResourceQuery.parse(request.query); requireGroupReady(db);
     // This ownership lookup is the sole unscoped locator. No resource data is returned before authorization.
     return db.transaction(() => {
@@ -96,6 +98,9 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
       const row = db.prepare('SELECT group_id FROM '+table+' WHERE id=?').get(query.id) as { group_id: string } | undefined;
       if (!row) throw withApiError(new DomainError('NOT_FOUND', '找不到活動或尚未公開', 404));
       try {
+        if(query.purpose){const {context}=groupTokenRead(db,security,request,row.group_id,query.id,query.token!,query.purpose,now);
+          return withGroupTransaction(db,context,()=>GroupResourceNavigation.parse({groupId:row.group_id,path:groupPagePath(row.group_id,'/activities/'+encodeURIComponent(query.id)+'/'+({access_accept:'access',roster_accept:'invitations',delegation_accept:'delegation',claim_request:'claims'}[query.purpose!])+'/'+query.token)}));
+        }
         const context = activityGroupContext(db, row.group_id, viewer, query.kind==='activity'?query.id:undefined);
         return withGroupTransaction(db, context, () => {
           requireGroupOperationAccess(db, context, request);

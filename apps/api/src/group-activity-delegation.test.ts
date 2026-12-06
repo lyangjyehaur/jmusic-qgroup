@@ -88,6 +88,19 @@ it('binds invitation proofs to the exact group, resource, purpose and recipient;
   expect((await app.inject({url:base+'/delegation/preview/'+token,headers:headers('bob')})).statusCode).toBe(404);
   expect(()=>withGroupTransaction(db,context,()=>{})).toThrow();
 });
+it('locates a manager invitation with recipient restrictions and expiry intact',async()=>{
+ const s=await setup(),{token}=s.invite(),query={kind:'activity',id:s.id,purpose:'delegation_accept',token};
+ const url='/api/v2/navigation/resource?'+new URLSearchParams(query);
+ s.db.prepare('UPDATE management_invitations SET recipient_id=? WHERE group_id=? AND token=?').run('bob',s.groupB,token);
+ const before=s.db.serialize(),located=await s.app.inject({url,headers:s.headers('bob')});
+ expect(located.statusCode,located.body).toBe(200);
+ expect(located.json()).toEqual({groupId:s.groupB,path:'/g/'+s.groupB+'/activities/'+s.id+'/delegation/'+token});
+ expect(s.db.serialize()).toEqual(before);
+ expect((await s.app.inject({url})).statusCode).toBe(404);
+ expect((await s.app.inject({url,headers:s.headers('alice')})).statusCode).toBe(404);
+ s.db.prepare('UPDATE management_invitations SET expires_at=? WHERE group_id=? AND token=?').run('2020-01-01T00:00:00Z',s.groupB,token);
+ expect((await s.app.inject({url,headers:s.headers('bob')})).statusCode).toBe(404);
+});
 
 it('accepts a cohost without group membership, retains exact scopes, commits receipts and leaves every A table unchanged',async()=>{
   const {db,app,groupB,id,base,headers,writeHeaders,invite}=await setup(),before=capture(db,groupA),{token}=invite('cohost',['schedule','attendance']);

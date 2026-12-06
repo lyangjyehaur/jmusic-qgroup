@@ -438,14 +438,15 @@ CREATE TRIGGER group_finance_operation_resource_check BEFORE INSERT ON group_fin
  BEGIN SELECT RAISE(ABORT,'Finance receipt requires the same group and resource'); END;
 CREATE TABLE group_activity_authority_operations(
   group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
-  protocol TEXT NOT NULL CHECK(protocol IN ('delegation','claim','invitation')),
+  protocol TEXT NOT NULL CHECK(protocol IN ('delegation','claim','invitation','access')),
   action TEXT NOT NULL,item_id TEXT,request_scope TEXT NOT NULL CHECK(length(request_scope)=64 AND request_scope NOT GLOB '*[^a-f0-9]*'),
   PRIMARY KEY(group_id,user_id,request_key),
   FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
   FOREIGN KEY(group_id,event_id) REFERENCES events(group_id,id),
   CHECK((protocol='delegation' AND action IN ('invite','accept','revoke-invitation','revoke-role') AND item_id IS NOT NULL)
     OR (protocol='claim' AND action IN ('issue','request','approve','reject','revoke') AND item_id IS NOT NULL)
-    OR (protocol='invitation' AND ((action='issue' AND item_id IS NULL) OR (action='accept' AND item_id IS NOT NULL))))
+    OR (protocol='invitation' AND ((action='issue' AND item_id IS NULL) OR (action='accept' AND item_id IS NOT NULL)))
+    OR (protocol='access' AND action='accept' AND item_id IS NULL))
 );
 CREATE TRIGGER group_activity_authority_operation_no_replace BEFORE INSERT ON group_activity_authority_operations
   WHEN EXISTS(SELECT 1 FROM group_activity_authority_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
@@ -461,6 +462,7 @@ CREATE TRIGGER group_activity_authority_operation_resource_check BEFORE INSERT O
       AND EXISTS(SELECT 1 FROM json_each(a.before_json,'$.roles') WHERE json_extract(value,'$.id')=NEW.item_id)))
   OR (NEW.protocol='claim' AND NOT EXISTS(SELECT 1 FROM attendee_claims WHERE group_id=NEW.group_id AND event_id=NEW.event_id AND id=NEW.item_id))
   OR (NEW.protocol='invitation' AND NEW.action='accept' AND NOT EXISTS(SELECT 1 FROM attendees WHERE group_id=NEW.group_id AND event_id=NEW.event_id AND id=NEW.item_id))
+  OR (NEW.protocol='access' AND NOT EXISTS(SELECT 1 FROM event_access WHERE group_id=NEW.group_id AND event_id=NEW.event_id AND user_id=NEW.user_id))
   BEGIN SELECT RAISE(ABORT,'Activity authority receipt requires the same group and resource'); END;
 CREATE TABLE group_isolation_migration(
   id INTEGER PRIMARY KEY CHECK(id=1),source_digest TEXT NOT NULL,report_json TEXT NOT NULL,created_at TEXT NOT NULL
@@ -530,6 +532,10 @@ CREATE TRIGGER events_initialize_authority AFTER INSERT ON events BEGIN
 END;
 CREATE TRIGGER events_owner_authority AFTER UPDATE OF owner_id ON events
   WHEN NEW.owner_id IS NOT OLD.owner_id BEGIN
+  UPDATE group_activity_authority SET revision=revision+1 WHERE group_id=NEW.group_id AND event_id=NEW.id;
+END;
+CREATE TRIGGER events_access_authority AFTER UPDATE OF invite_token ON events
+  WHEN NEW.invite_token IS NOT OLD.invite_token BEGIN
   UPDATE group_activity_authority SET revision=revision+1 WHERE group_id=NEW.group_id AND event_id=NEW.id;
 END;
 ` + ['event_roles','event_access','management_invitations','attendee_claims'].map(table => `

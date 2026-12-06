@@ -58,6 +58,19 @@ async function setup(payerKind='manager'){
   return {db,app,groupB,id:activity.id,base,headers,writeHeaders,revision,issue,requestClaim,decision};
 }
 
+it('locates an unexpired attendee claim without exposing roster data or assigning group membership',async()=>{
+ const s=await setup(),{claim}=await s.issue(),query={kind:'activity',id:s.id,purpose:'claim_request',token:claim.token};
+ const url='/api/v2/navigation/resource?'+new URLSearchParams(query),before=s.db.serialize();
+ for(const headers of [undefined,s.headers('bob')]){
+  const located=await s.app.inject({url,headers});expect(located.statusCode,located.body).toBe(200);
+  expect(located.json()).toEqual({groupId:s.groupB,path:'/g/'+s.groupB+'/activities/'+s.id+'/claims/'+claim.token});
+ }
+ expect(s.db.serialize()).toEqual(before);
+ expect((await s.app.inject({url:s.base,headers:s.headers('bob')})).statusCode).toBe(404);
+ s.db.prepare('UPDATE attendee_claims SET expires_at=? WHERE group_id=? AND id=?').run('2020-01-01T00:00:00Z',s.groupB,claim.id);
+ expect((await s.app.inject({url})).statusCode).toBe(404);
+});
+
 it.each(['self','manager'])('grants only receipt access while pending, preserves %s payment origins on approval and leaves A unchanged',async payerKind=>{
   const s=await setup(payerKind),before=capture(s.db,groupA),{claim}=await s.issue(),request=await s.requestClaim(claim.token);
   const accepted=await s.app.inject(request);expect(accepted.statusCode,accepted.body).toBe(200);

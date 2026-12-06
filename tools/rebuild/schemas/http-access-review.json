@@ -41,7 +41,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
-    "apps/api/src/app.ts": "397adf8edf58b2d01314f65becd5546ae0e56097da32dee884f5eb8933964362",
+    "apps/api/src/app.ts": "ee2f28c1b41a94e5386b6779c27a8d0afd453fb79ea5a83fd1efe36e6995bdd3",
     "apps/api/src/appearance.ts": "ed3b649b7d49834447020da8bfbf55355c4076b4cc944c9e25676abca956c29b",
     "apps/api/src/auth.ts": "ff2c68f7b78937e021f0c8b2d7dcd5254861369c21695ab9071a453a4794d972",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -55,7 +55,7 @@
     "apps/api/src/group-activity-arrangements.ts": "2ae699c438ffd6443a847b303fc9b0725a6a28ab73c069cd54233b03f7ad2f09",
     "apps/api/src/group-activity-attendance-routes.ts": "1f0fd5ecbfb273cb5767c49d48efb43a444bf861df1f80359335d54002e99153",
     "apps/api/src/group-activity-attendance.ts": "dc894b274f786f1068ee73befe5b9c501e0b9f6e8f384987d1a9a4aece7fac86",
-    "apps/api/src/group-activity-authority-results.ts": "85bf06def3da1eefee85e28f3b836f4e322e0661384522e5ae6c1467d7a5c2a5",
+    "apps/api/src/group-activity-authority-results.ts": "2862d8309cc963d24a118b13e192ff681a61b2cf9d3144181dfcde0a72c4aaf0",
     "apps/api/src/group-activity-bot.ts": "c41240c0233521ad622e67197d5b05689bd3a565f1a0bf85f984609039d60e77",
     "apps/api/src/group-activity-capabilities.ts": "3270d663ed1bcf86b8197233e3f4b4cf423e56c685383276b220f363d4d23dfd",
     "apps/api/src/group-activity-claim-context.ts": "39ee4563b27b278511bf88815843268887376153fa1cae0d4a973feb8fa3fe54",
@@ -79,7 +79,7 @@
     "apps/api/src/group-anime-data.ts": "df1509b983fe6c0345fac4ec266cd5a97dc4379353d9e2c9e72ca3f363085f6c",
     "apps/api/src/group-anime-write.ts": "a617f6b5413282c82c2932f79f7a3f3872be2af5fa7cf4b2af06125c7a36b021",
     "apps/api/src/group-anime.ts": "982f0206fa9a0553c6f9d4080d09975ff2135f160e57f6a21f565f9d052aaf21",
-    "apps/api/src/group-business.ts": "2cd5bf1fc23b49feef7e5ef8ef6c13b6842f45c28ebf5ddd1befa86b39e28385",
+    "apps/api/src/group-business.ts": "a8c812ecda1719ee9c034a0baa5edc48a8880ade50266cb10a0eafede5f22240",
     "apps/api/src/group-finance-command.ts": "178a4aaa4b9f63320513480e22a0ced12ecf87c972653d937a5abf7980a30d0d",
     "apps/api/src/group-finance-context.ts": "4317fe57d4c19dc2b28728d1f75a2a4ca45ae36804268f5cbd5a8cffadd2b2d2",
     "apps/api/src/group-finance-results.ts": "56065748ad2ed9f13c457e6247149837a141736333ca048faacd5df1c75c8044",
@@ -209,14 +209,14 @@
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
-    "packages/contracts/src/groups.ts": "001a8d12846cd00dd72c39a6866e18519fa17ec4ba60a0ffc6eb8ac625801d39",
+    "packages/contracts/src/groups.ts": "be18a3281ed25f3cdedd4b9ca5b5383efa8de4d2396c2bf3b6b97f674bcbfef5",
     "packages/contracts/src/http-paths.ts": "114832ad0c86325f3e3f1b5cca66d38d572ba89369598bb2bef844bdc8a66a22",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "e8e8edb6779dd763fe3747c77673fea3ab21a52db63bb1162614e65f923a8640",
+    "packages/contracts/src/http/operations.generated.ts": "5d5ccf7e2a92291f8a5b3d6a520d890656668a81299b749154f6f7514826b863",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "219936c2967236b62c4ee8c9e659b0cc2c3ead8ba8dc2350a39f8bf2beb6be45",
+    "packages/contracts/src/http/responses.ts": "a2f3c33f151c0209df1d10a5fb5058ade11f7b157822e33c5744e95f18c7c34e",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -250,8 +250,8 @@
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
     "packages/database/src/group-migration.ts": "4110c981263a13be5b4f9239b8251c2dc06f1439616b0093e2cb62ad14e8c770",
-    "packages/database/src/group-schema.ts": "edf680327c76930eccf3cdc57e6735b36ba0034065e4899afef1c6ea28ba5bb3",
-    "packages/database/src/groups.ts": "222d3588e0e396737a91b956aece6914cce6383aa34ea7e66ec3138dcb048e48",
+    "packages/database/src/group-schema.ts": "9d08ab6381ced6ae5478dd45d634d1cc8aac066313ec4b5f7e8b0c3c108033f4",
+    "packages/database/src/groups.ts": "464ccf1cdf8d029722b96569bca41e1ebd107dbab3dbc70c5b5bff75fb632f53",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
@@ -279,7 +279,8 @@
     "apps/api/src/group-backups.ts": "9501753d36fedea27eb52d4a5b304a8cd6cbac087c45984dc5ebd7af140f0efe",
     "apps/api/src/group-music-export.ts": "f1822a32e1577d81a52a102c767a6dcc23ac57c6f8ae039f886ed62cfaa277b4",
     "apps/api/src/paired-backups.ts": "5a90803fc9cd893dbdd24bb56b79c0b0be5f4fe6723e546422a26521880ccc19",
-    "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2"
+    "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2",
+    "apps/api/src/group-activity-access.ts": "af008af4d597bcfa317ac129ef5690d36096a9c5ea31bbb25244005d6a7fdd68"
   },
   "operations": [
     {
@@ -5554,8 +5555,9 @@
       "conditions": [
         "An ID-only ownership locator finds the activity group; authorization and activity visibility are checked before returning a canonical route. No list preference or implicit source group is consulted.",
         "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
-        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation.",
-        "Activity and poll locators read only group ownership before current group/resource authorization. Polls never receive an activity-only grant. Missing, removed and unauthorized resources share a not-found result; only authorized callers receive a canonical group path."
+        "The normal activity/poll locator enforces the named group music gate; a paired token purpose and credential instead validates an exact invitation, without granting group or general resource access.",
+        "Activity and poll locators read only group ownership before current group/resource authorization. Polls never receive an activity-only grant. Missing, removed and unauthorized resources share a not-found result; only authorized callers receive a canonical group path.",
+        "Token locators require current group status, exact resource, purpose, recipient and expiry; return only a no-store canonical token page. Missing and invalid token resources share the same not-found result."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5570,7 +5572,8 @@
         "apps/api/src/group-time-poll-context.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-activity-token-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -11150,6 +11153,89 @@
         "apps/api/src/group-checkpoint.ts"
       ],
       "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/access/:token",
+      "file": "apps/api/src/group-activity-access.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Token authorizes only the same active group and activity preview; member observations require current account scope.",
+        "Returns minimal preview and captured token authority scope; no group qualification or business access is granted."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/copy-source",
+      "file": "apps/api/src/group-activity-access.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current same-group membership, activity access and music policy are required.",
+        "Returns arrangements only; dates and notification consent require a new explicit command."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/share",
+      "file": "apps/api/src/group-activity-access.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Current same-group resource access and group music policy are required; invitation links are available only to the event owner.",
+        "All share destinations use the canonical group path."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/access/:token/accept",
+      "file": "apps/api/src/group-activity-access.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires current member session, Origin, CSRF, account scope, same-group invitation token, captured authority scope and event revision.",
+        "Grants only this activity, never group membership; grant, receipt and immutable access evidence commit together.",
+        "Exact receipt replay requires current resource access and original or current authority scope; revoked grants cannot be recreated by replay."
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ],
+      "dependencies": [
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts"
+      ]
     }
   ],
   "requireAllOperations": true,

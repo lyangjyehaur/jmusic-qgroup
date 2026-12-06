@@ -6,6 +6,7 @@ import {createGroupMusicClaims,registerGroupMusicClaims} from './group-music-cla
 import {registerGroupAppearance} from './group-appearance';
 import {registerGroupMusicErasure} from './group-music-erasure-routes';
 import {registerGroupBackups} from './group-backups';
+import {registerGroupActivityAccess} from './group-activity-access';
 import {registerGroupMusicCircles} from './group-music-circles';
 import {registerGroupMusicTrend} from './group-music-trend';
 import { registerOnboarding } from './onboarding';
@@ -278,6 +279,7 @@ export function createApp(options: AppOptions) {
   registerMusicFields(app, db, security, now, options.botEnabledDefault ?? false);
     registerActivityRoster(app, db, security, musicQQClient);
     registerActivityAccess(app, db, security, now);
+    registerGroupActivityAccess(app, db, security, now);
     registerActivityDrafts(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerActivityManagement(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerActivityLifecycle(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});

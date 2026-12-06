@@ -11,7 +11,7 @@ export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
   authority: 'member' | 'admission' | 'erasure' | 'account_erasure' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'appearance_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
-  purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request'; credentialHash?: string;
+  purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request' | 'access_accept'; credentialHash?: string;
   removedOwner?: boolean;
   receiptId?: string;
   taskKind?: 'music_trend';
@@ -173,12 +173,13 @@ export function requireActivityInvitationGroup(db: DB, groupId: string, eventId:
     WHERE e.group_id=? AND e.id=? AND e.status!='deleted'`).get(groupId,eventId) as {owner_id:string;lifecycle:string;revision:number}|undefined;
   if (!event) throw unavailable();
   let valid: unknown;
-  if (purpose === 'delegation_accept') valid = db.prepare(`SELECT 1 FROM management_invitations WHERE group_id=? AND event_id=? AND token=?
+  if(purpose==='access_accept')valid=event.lifecycle!=='draft'&&/^[A-Za-z0-9_-]{32}$/.test(token)&&db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=? AND invite_token=?').get(groupId,eventId,token);
+  else if (purpose === 'delegation_accept') valid = db.prepare(`SELECT 1 FROM management_invitations WHERE group_id=? AND event_id=? AND token=?
     AND status='pending' AND initiator_id=? AND julianday(expires_at)>julianday(?) AND (recipient_id IS NULL OR recipient_id=?)`)
     .get(groupId,eventId,token,event.owner_id,now().toISOString(),userId);
   else if (purpose === 'roster_accept') valid = db.prepare(`SELECT 1 FROM attendees a WHERE a.group_id=? AND a.event_id=? AND a.invitation_token=? AND a.status='invited'`)
     .get(groupId,eventId,token);
-  else valid = db.prepare(`SELECT 1 FROM attendee_claims c JOIN attendees a ON a.group_id=c.group_id AND a.event_id=c.event_id AND a.id=c.attendee_id
+  else if(purpose==='claim_request')valid = db.prepare(`SELECT 1 FROM attendee_claims c JOIN attendees a ON a.group_id=c.group_id AND a.event_id=c.event_id AND a.id=c.attendee_id
     WHERE c.group_id=? AND c.event_id=? AND c.token=? AND c.status IN ('invited','requested') AND julianday(c.expires_at)>julianday(?)
       AND a.user_id IS NULL AND a.status IN ('confirmed','waiting','tentative')
       AND (c.issuer_id=a.manager_id OR c.issuer_id=? OR EXISTS(SELECT 1 FROM event_roles r WHERE r.group_id=c.group_id AND r.event_id=c.event_id AND r.user_id=c.issuer_id AND EXISTS(SELECT 1 FROM json_each(r.permissions_json) WHERE value='roster')))`)

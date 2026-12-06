@@ -510,3 +510,18 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 群啟用、原啟用／邊界與 retained 群權威回歸 4 個檔案、60 項通過；加入無群新增拒絕後，群權威／群啟用 2 個檔案、24 項再次通過。首輪首項測試在同時跑多份重複完整核對時超過 5 秒；改以獨立 SQL 比較全部 rowid／表／DDL，移除同案例重複呼叫同一 verifier，原保全斷言保留，未修改 timeout。
 
 尚須完成完整正式 quiescent migration、舊历史安全投影、平台保全入口、通用 legacy／unknown pending、前端路由／切群／cache／draft／PWA、bot scoped runtime／排程／consumer、外部服務與最新副本成套驗收。schema 20 完整 startup guard 及 `releaseEligible:false` 保持；本批不是部署條件完成，繼續 P4–P6。
+
+## P2／P4 接入進展：活動可見邀請、分享、複製與舊邀請導航
+
+本批發布範圍為 `both`，沒有推送、部署或正式投遞。
+
+- 補齊活動可見邀請預覽／接受、分享與複製來源，共 424 個 HTTP operations。有效 token 僅預覽指定活動的標題與版本；接受後只取得該活動的 event_access，不建立群資格。群範圍、token 用途、權限 revision、CSRF、確認與操作結果在同一交易核對；grant／receipt／不可變 authority evidence 同時保存，撤權後不能靠舊回執重建。
+- 分享一律產生 canonical 群路徑；邀請可見連結只限發起者取得。複製來源要求該群資格與活動存取，保留既有安排欄位，不帶入日期或 bot 通知同意。邀請 token 輪替再恢復會增加 authority revision，拒絕 ABA 舊權威。
+- 通用 legacy resource locator 支援活動可見、補報名、協辦與代報認領四種 token。必須同時提供 purpose／token，逐項核對原資源、用途、收件人、到期與群狀態，只回 no-store canonical 頁面；不授予一般活動或整群存取。錯 token／用途／活動與缺失資源使用同一 404。普通導航繼續執行群成分門檻，token 導航與專用預覽保持一致。
+- 恢復 verifier 只快取程式生成的 schema 19／20 參考 DDL 字串；每份外部資料庫與權威 evidence 仍完整驗證。避免同 process 重複建構參考 schema，沒有快取來源驗證或延長 timeout。
+
+群邀請、導航、舊恢復與資料庫回歸 8 個檔案、117 項全部通過；恢復 guard／共享 HTTP 與 browser bindings 4 個檔案、62 項通過；群／原 retained authority、原活動邀請與 HTTP responses 4 個檔案、67 項通過；完整 HTTP inventory／access／OpenAPI／browser bindings 4 個檔案、27 項通過。TypeScript、424 個 HTTP contracts／122 個 browser binding 檔案及 API／web／bot 完整建置通過。未將相關回歸視為最終全套或 UI／實際服務組合驗收。
+
+同日正式一致性清理副本重新建立候選，29 場既有活動的分享與複製安排結果及 29 個有效邀請內容均與原 schema 19 一致。另核對 29 個原匿名入口因全站成分門檻返回 401，而群版 token 預覽只回指定活動的最小內容；這是明確的資源邀請邊界調整，不冒稱原匿名行為完全相同。前批活動、成分、番劇、帳務、結算、參與與 media 比對仍通過，原群 72 張表、根歸屬及來源 map 不變，外鍵有效。私人結果不提交，候選仍為 `releaseEligible:false`。
+
+繼續完成前端 captured 群上下文／路由／草稿／PWA、bot runtime、正式遷移與維運入口，再做最新副本、原群 UI 流程、B01–B15 與成套升級／回退驗收。schema 20 startup guard 保持，尚未達到部署條件。

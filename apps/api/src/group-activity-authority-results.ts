@@ -1,5 +1,5 @@
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
-import { ActivityDelegationResult, ActivityInvitationResult,AttendeeClaimResult } from '@qgroup/contracts';
+import { ActivityDelegationResult, ActivityInvitationResult,AttendeeClaimResult,ActivityAccessResult } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { withApiError } from './error-display';
@@ -10,7 +10,7 @@ import type { Security } from './security';
 import { requireGroupReady,groupActivityRead,groupActivityResultRead,groupAuthorityScope,groupMutationSignature } from './group-security';
 import {readGroupClaim,requireGroupClaimManagement} from './group-activity-claim-context';
 
-type Protocol='delegation'|'claim'|'invitation';
+type Protocol='delegation'|'claim'|'invitation'|'access';
 type Link={event_id:string;protocol:Protocol;action:string;item_id:string|null;response_json:string;request_scope:string};
 const invalid=()=>withApiError(new DomainError('CREATE_INTENT_CONFLICT','原建立識別的結果無法辨識，請保留原稿',409));
 export function recordGroupAuthorityOperation(db:DB,context:GroupContext,key:string,result:{id:string;revision:number},protocol:Protocol,action:string,itemId:string|null,requestScope:string) {
@@ -33,6 +33,11 @@ export function readGroupAuthorityResult(db:DB,context:GroupContext,key:string,p
     if(!row)return undefined;
     if(protocol&&row.protocol!==protocol)return undefined;
     if(context.authority==='receipt'&&(row.protocol!=='claim'||row.action!=='request'||context.resourceId!==row.event_id||context.receiptId!==row.item_id))throw invalid();
+    if(row.protocol==='access'){
+      const result=ActivityAccessResult.parse(JSON.parse(row.response_json));
+      if(result.id!==row.event_id||row.action!=='accept'||row.item_id!==null||!db.prepare('SELECT 1 FROM event_access WHERE group_id=? AND event_id=? AND user_id=?').get(context.groupId,result.id,context.actorId))throw invalid();
+      const event=requireGroupActivityAccess(db,context,result.id);return {...result,revision:event.revision};
+    }
     if(row.protocol==='claim'){
       const result=AttendeeClaimResult.parse(JSON.parse(row.response_json));
       if(result.id!==row.event_id||result.claimId!==row.item_id)throw invalid();

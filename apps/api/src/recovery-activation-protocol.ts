@@ -48,6 +48,14 @@ function canonical(value:unknown):string {
   return JSON.stringify(normalize(value));
 }
 function ddl(db:DB){return db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").all();}
+const referenceSchemas=new Map<number,string>();
+function referenceSchema(grouped:boolean){
+ const version=grouped?20:REBUILD_SCHEMA_VERSION,cached=referenceSchemas.get(version);if(cached!==undefined)return cached;
+ const reference=openDatabase(':memory:');try{
+  if(grouped)migrateGroupIsolation(reference,{sourceId:'schema-reference',groupId:'g_'+'f'.repeat(32),name:'Schema reference',membershipBasis:'existing_site_accounts',actorRef:'offline:schema-reference'});
+  const value=canonical(ddl(reference));referenceSchemas.set(version,value);return value;
+ }finally{reference.close();}
+}
 function tableHash(db:DB,name:string){
   const columns=db.prepare('PRAGMA table_xinfo('+quote(name)+')').all() as {name:string;hidden:number}[];
   if(columns.some(c=>c.hidden))throw Error('Unsupported recovery storage columns');
@@ -67,10 +75,7 @@ function inspected(bytes:Buffer,journal:Buffer,required:number,review:RecoveryRe
   standalone(bytes);const db=new Database(bytes);
   try{
     db.pragma('foreign_keys=ON');
-    const reference=openDatabase(':memory:');try{
-      if(review.version===2)migrateGroupIsolation(reference,{sourceId:'schema-reference',groupId:'g_'+'f'.repeat(32),name:'Schema reference',membershipBasis:'existing_site_accounts',actorRef:'offline:schema-reference'});
-      if(canonical(ddl(db))!==canonical(ddl(reference)))throw Error('Recovery schema requires explicit migration');
-    }finally{reference.close();}
+    if(canonical(ddl(db))!==referenceSchema(review.version===2))throw Error('Recovery schema requires explicit migration');
     const storage=db.prepare('SELECT * FROM rebuild_storage').all() as {id:number;lineage_id:string;recovery_required:number}[];
     if(storage.length!==1||storage[0]?.id!==1||storage[0].lineage_id!==review.lineageId||storage[0].recovery_required!==required)throw Error('Recovery activation storage state differs');
     if(db.pragma('integrity_check',{simple:true})!=='ok'||(db.pragma('foreign_key_check') as unknown[]).length)throw Error('Recovery activation integrity failure');

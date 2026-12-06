@@ -56,6 +56,17 @@ it('accepts only the invited activity, retains the original note/conditions and 
   const result=await app.inject({url:'/api/v2/groups/'+groupB+'/activities/operation-results/'+request.headers['idempotency-key'],headers:headers('bob')});expect(result.json()).toEqual({state:'completed',result:{id,revision:accepted.json().revision,removed:false}});
   expect(capture(db,groupA)).toEqual(before);expect(db.pragma('foreign_key_check')).toEqual([]);
 });
+it('locates a roster invitation using only its exact activity and purpose before acceptance',async()=>{
+ const s=await setup(),{person}=await s.issue(),before=s.db.serialize();
+ const query={kind:'activity',id:s.id,purpose:'roster_accept',token:person.token};
+ const located=await s.app.inject({url:'/api/v2/navigation/resource?'+new URLSearchParams(query)});
+ expect(located.statusCode,located.body).toBe(200);
+ expect(located.json()).toEqual({groupId:s.groupB,path:'/g/'+s.groupB+'/activities/'+s.id+'/invitations/'+person.token});
+ expect(s.db.serialize()).toEqual(before);
+ expect((await s.app.inject({url:'/api/v2/navigation/resource?'+new URLSearchParams({...query,purpose:'access_accept'})})).statusCode).toBe(404);
+ const {request}=await s.acceptRequest(person.token);expect((await s.app.inject(request)).statusCode).toBe(200);
+ expect((await s.app.inject({url:'/api/v2/navigation/resource?'+new URLSearchParams(query)})).statusCode).toBe(404);
+});
 it('rejects foreign group tokens and changed conditions without consuming invitations, and prevents duplicate own registrations',async()=>{
   const {db,app,groupB,id,issue,acceptRequest}=await setup(),{person}=await issue(),{request}=await acceptRequest(person.token);
   expect((await app.inject({...request,url:request.url.replace(groupB,groupA)})).statusCode).toBe(404);

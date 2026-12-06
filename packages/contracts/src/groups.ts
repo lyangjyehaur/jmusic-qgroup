@@ -62,7 +62,9 @@ export const PlatformRole = z.enum(['group_operations', 'maintenance']);
 export const PlatformAccess = z.object({ roles: z.array(PlatformRole) }).strict();
 export const UpdateGroupState = z.object({ status: GroupStatus, revision: z.number().int().positive() }).strict();
 export const GroupStateResult = z.object({ id: GroupId, status: GroupStatus, revision: z.number().int().positive() }).strict();
-export const LegacyResourceQuery = z.object({ kind: z.enum(['activity','poll']), id: z.string().min(1).max(80) }).strict();
+export const LegacyResourceQuery = z.object({kind:z.enum(['activity','poll']),id:z.string().min(1).max(80),
+ purpose:z.enum(['access_accept','roster_accept','delegation_accept','claim_request']).optional(),token:z.string().regex(/^[A-Za-z0-9_-]{32}$/).optional(),
+}).strict().refine(value=>(value.purpose===undefined)===(value.token===undefined)&&(value.purpose===undefined||value.kind==='activity'),'完整活動邀請目的與 token 必須一起提供');
 export const GroupResourceNavigation = z.object({ groupId: GroupId, path: z.string().regex(/^\/g\/g_[a-f0-9]{32}\//) }).strict();
 export const GroupBotBinding = z.object({
   provider: z.literal('qq'), appId: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
