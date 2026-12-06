@@ -121,7 +121,12 @@ export const BotPolicyView = z.object({
     ignores: z.array(z.object({ group_id: z.string(), reason: z.string(), created_at: z.string() })),
   }),
 });
+export const BotPolicyOperationResult=z.discriminatedUnion('state',[
+  z.object({state:z.literal('not_found')}).strict(),
+  z.object({state:z.literal('completed'),result:BotPolicyResult}).strict(),
+]);
 export type BotPolicyView = z.infer<typeof BotPolicyView>;
+export const GroupBotPolicyView=BotPolicyView.extend({bindingReviewRequired:z.boolean()});
 
 // Preview keeps its existing validation order: body shape, policy, then kind.
 export const PreviewBotPolicy = /* @__PURE__ */ (() => z.object({

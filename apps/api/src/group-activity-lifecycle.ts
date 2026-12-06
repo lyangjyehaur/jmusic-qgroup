@@ -48,7 +48,7 @@ export function changeGroupActivityLifecycle(db: DB, context: GroupContext, id: 
       || (action === 'cancel' && event.lifecycle === 'cancelled' && event.cancellation_reason === reason) || (action === 'formation' && event.formation_state === 'confirmed');
     if(action==='remove')return transitionActivityAuthority(db,context,()=>{
       db.prepare("UPDATE events SET status='deleted',registration_open=0,bot_enabled=0 WHERE group_id=? AND id=?").run(context.groupId,id);
-      db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已删除' WHERE group_id=? AND event_id=? AND status IN ('pending','sending')").run(context.groupId,id);
+      db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已删除' WHERE group_id=? AND event_id=? AND status='pending'").run(context.groupId,id);
     },current=>{
       const delta=rosterDelta(peopleBefore,groupActivityPeopleSnapshot(db,current,id));
       const changed=appendGroupEventAudit(db,current,id,'event_remove',{event:before,participants:delta.prior},{event:eventSnapshot(readGroupEvent(db,current,id)),participants:delta.current},reason,stamp);

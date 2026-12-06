@@ -44,7 +44,7 @@ export function prepareGroupPollManagement(db:DB,context:GroupContext,id:string,
 }
 export function manageGroupTimePoll(db:DB,context:GroupContext,id:string,input:z.infer<typeof ManageTimePoll>,time:Date,defaults:ActivityBotDefaults={},onError:(id:string)=>void=()=>{}){
  return withGroupTransaction(db,context,()=>{const user=actor(db,context),plan=prepareGroupPollManagement(db,context,id,input,time,defaults),poll=plan.poll,stamp=legacyStamp(time),details:z.infer<typeof PollHistoryDetails>={reason:input.reason};
-  const skip=(message:string)=>db.prepare("UPDATE bot_outbox SET status='skipped',last_error=? WHERE group_id=? AND poll_id=? AND status IN ('pending','sending')").run(message,context.groupId,id);
+  const skip=(message:string)=>db.prepare("UPDATE bot_outbox SET status='skipped',last_error=? WHERE group_id=? AND poll_id=? AND status='pending'").run(message,context.groupId,id);
   if(input.action==='remove'){db.prepare("UPDATE time_polls SET status='deleted',bot_enabled=0,revision=revision+1 WHERE group_id=? AND id=?").run(context.groupId,id);skip('时间投票已删除');recordGroupPoll(db,context,id,input.action,{previous_status:poll.status},stamp);return id;}
   if(input.action==='close')db.prepare("UPDATE time_polls SET status='closed' WHERE group_id=? AND id=?").run(context.groupId,id);
   else if(input.action==='extend'){db.prepare("UPDATE time_polls SET deadline=?,status='open' WHERE group_id=? AND id=?").run(plan.deadline!,context.groupId,id);details.deadline=plan.deadline!;}

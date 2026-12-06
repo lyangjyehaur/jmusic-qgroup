@@ -41,31 +41,31 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
-    "apps/api/src/app.ts": "ee2f28c1b41a94e5386b6779c27a8d0afd453fb79ea5a83fd1efe36e6995bdd3",
+    "apps/api/src/app.ts": "b62850c2cdb4f0acab227db433678952706ee93ef33479464d1d1936fe983345",
     "apps/api/src/appearance.ts": "ed3b649b7d49834447020da8bfbf55355c4076b4cc944c9e25676abca956c29b",
     "apps/api/src/auth.ts": "ff2c68f7b78937e021f0c8b2d7dcd5254861369c21695ab9071a453a4794d972",
-    "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
+    "apps/api/src/bot-deliveries.ts": "9b833ad60e6ea16477bd53e01a2ac745e94c8567a3df74b0a03a28bf18cf7e76",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
     "apps/api/src/create-intents.ts": "87a0eebeccfeee1c9b8c2350f1824b92676e44c8c058d99ed14d0b5b7d6b767a",
     "apps/api/src/finance-context.ts": "66f8757393af19b736333bcec5a613ef92f0d21f6b05e3cb27857c17109ab113",
     "apps/api/src/finance-projection.ts": "72319b1660347bb8332491748ee7cafd5ac240d16d4107d6a650fd37e5c8b622",
     "apps/api/src/finance.ts": "752858484b8104b1ed2d768ca9f5c2284a12be16ea5221e1a5b3bce2698248aa",
-    "apps/api/src/group-account-nickname.ts": "03ccfeba225e0fc57304e5c5316421ed6bce65329b0611dfdc64b32997518acb",
+    "apps/api/src/group-account-nickname.ts": "95fda6ef010abe4313fcce7c29eed0a4d249bbfda6a676ea7a99e01cb835ddc2",
     "apps/api/src/group-activities-repository.ts": "a93cc5ba0a65bc074701cffcb0596034582aecb1c1c062abd8e6654279db2004",
     "apps/api/src/group-activity-arrangements.ts": "2ae699c438ffd6443a847b303fc9b0725a6a28ab73c069cd54233b03f7ad2f09",
     "apps/api/src/group-activity-attendance-routes.ts": "1f0fd5ecbfb273cb5767c49d48efb43a444bf861df1f80359335d54002e99153",
     "apps/api/src/group-activity-attendance.ts": "dc894b274f786f1068ee73befe5b9c501e0b9f6e8f384987d1a9a4aece7fac86",
     "apps/api/src/group-activity-authority-results.ts": "2862d8309cc963d24a118b13e192ff681a61b2cf9d3144181dfcde0a72c4aaf0",
-    "apps/api/src/group-activity-bot.ts": "c41240c0233521ad622e67197d5b05689bd3a565f1a0bf85f984609039d60e77",
+    "apps/api/src/group-activity-bot.ts": "f107489393292cbac73d73c594a7d1fad88eec0e109ad6c86ab136073ec4c1db",
     "apps/api/src/group-activity-capabilities.ts": "3270d663ed1bcf86b8197233e3f4b4cf423e56c685383276b220f363d4d23dfd",
     "apps/api/src/group-activity-claim-context.ts": "39ee4563b27b278511bf88815843268887376153fa1cae0d4a973feb8fa3fe54",
     "apps/api/src/group-activity-claims.ts": "35b88c618d3e66884407e48975c42153ccdd97e4f875e3d2107858fddf433c54",
-    "apps/api/src/group-activity-commands.ts": "9143e67d347696e0ba4de1adc36a99e9501c897196e7c661063d0eef73a31cfe",
+    "apps/api/src/group-activity-commands.ts": "f1ac51f28d9f8a13a006b063e2bfa3b6d256d91ddedff1a1e1f5e187fcad9b04",
     "apps/api/src/group-activity-conditions.ts": "d24295a7c7228f11d02f81ed6df7f6a1628d9976240c718066809bb7490c2a11",
     "apps/api/src/group-activity-delegation.ts": "cdf3e80f3f2474f3e340cb33b2a0b9ddb1227c1fa8ac5b269a3c9a1e1c06ec3d",
     "apps/api/src/group-activity-drafts.ts": "60a94fd141c90e2875cc8b70ba516fca6840688e5fc1b89f47dd885534e90bff",
     "apps/api/src/group-activity-invitations.ts": "57836c8de5e54cf52b37354f0a1cd4a72afea2b96916c84d3b9b564cd1b7d2a4",
-    "apps/api/src/group-activity-lifecycle.ts": "c39106be75a53e27fa57785a4b30b2180cfd1bfb729b8c1a3a5f7c3f9e9e7df8",
+    "apps/api/src/group-activity-lifecycle.ts": "0c8070d9c5c3dc2d2882fd41288762d0f0a10d4603d24e97598f1156d144b8a4",
     "apps/api/src/group-activity-names.ts": "e0ab70f32339f915c55fc1cac27c0bb2f6e5239758704084b7c32b9c2181e6c1",
     "apps/api/src/group-activity-registration-routes.ts": "48014f9623f4c191b50acf2957445e7c39b534b49efa94535972f640a628fb79",
     "apps/api/src/group-activity-registration.ts": "98243cef0f5afafe51f952082a6517671760fc45305d34e9c9d316192664ac13",
@@ -118,7 +118,7 @@
     "apps/api/src/group-settlement-results.ts": "c45cb9385da03d72e65ce3aa23bab727305c4548a5ea993d315e613f8457222d",
     "apps/api/src/group-settlements.ts": "181717f6d42ab2041e95cb3bdad279f3b35ebb3275abe0b8970bbd8e01a9ea96",
     "apps/api/src/group-time-poll-bot.ts": "a7c14335d31ef25e6d28fa6398410392142da42511556b2e23f27789d2589536",
-    "apps/api/src/group-time-poll-command.ts": "eb07c0c520cec464f189331f256bcfe1b1344357fc03971c1201aa7a9c353e47",
+    "apps/api/src/group-time-poll-command.ts": "cf15ac640eda052112205c147db02859a4d4b7d4fc4081a0a9d6d3db5c303fff",
     "apps/api/src/group-time-poll-context.ts": "6698a9bdc12a4e85a233179c3cb825f74478952d58eb1a114a3e008efe7b632d",
     "apps/api/src/group-time-poll-results.ts": "666983af1bd49f23ee3facf9c32b9feba4bfa1dd70a754af210491b4f86d14a0",
     "apps/api/src/group-time-polls.ts": "d9c70de4b9afc3cfbf2d7f3fc4df99f4ee3d8ae7732cc03da605c74e1ff737e4",
@@ -210,13 +210,13 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
     "packages/contracts/src/groups.ts": "be18a3281ed25f3cdedd4b9ca5b5383efa8de4d2396c2bf3b6b97f674bcbfef5",
-    "packages/contracts/src/http-paths.ts": "114832ad0c86325f3e3f1b5cca66d38d572ba89369598bb2bef844bdc8a66a22",
+    "packages/contracts/src/http-paths.ts": "a44b5dd1801f49590be97df2d84049ef1f92e0f0b6b64cb0ceec4c4bca71a8ec",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "5d5ccf7e2a92291f8a5b3d6a520d890656668a81299b749154f6f7514826b863",
+    "packages/contracts/src/http/operations.generated.ts": "9c022ba22c85408baf01750e5d2a705a5bec45e4f86701e67364de809b0424d8",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "a2f3c33f151c0209df1d10a5fb5058ade11f7b157822e33c5744e95f18c7c34e",
+    "packages/contracts/src/http/responses.ts": "295478993af73bcab213314dfa92c148fb0779cdc5277b08b2aa8a6a40fac8a3",
     "packages/contracts/src/http/transport.ts": "6857060854676327e5c2dff9021b09643821cf44f214d7582dcb54303b1763cb",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -250,7 +250,7 @@
     "packages/database/src/group-bot.ts": "e1bb5b28ba94ffdf226f46941b1ff247bed680fca1e5413b00234deecda4f673",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
     "packages/database/src/group-migration.ts": "4110c981263a13be5b4f9239b8251c2dc06f1439616b0093e2cb62ad14e8c770",
-    "packages/database/src/group-schema.ts": "9d08ab6381ced6ae5478dd45d634d1cc8aac066313ec4b5f7e8b0c3c108033f4",
+    "packages/database/src/group-schema.ts": "d24cb051c8b459f13c3667746ccda2944ae6ed722e61b5e63af6163e4ba79ff7",
     "packages/database/src/groups.ts": "464ccf1cdf8d029722b96569bca41e1ebd107dbab3dbc70c5b5bff75fb632f53",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
@@ -280,7 +280,13 @@
     "apps/api/src/group-music-export.ts": "f1822a32e1577d81a52a102c767a6dcc23ac57c6f8ae039f886ed62cfaa277b4",
     "apps/api/src/paired-backups.ts": "5a90803fc9cd893dbdd24bb56b79c0b0be5f4fe6723e546422a26521880ccc19",
     "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2",
-    "apps/api/src/group-activity-access.ts": "af008af4d597bcfa317ac129ef5690d36096a9c5ea31bbb25244005d6a7fdd68"
+    "apps/api/src/group-activity-access.ts": "af008af4d597bcfa317ac129ef5690d36096a9c5ea31bbb25244005d6a7fdd68",
+    "packages/contracts/src/bot-policy.ts": "ca93301d59c16ce59c59085b97f538d86abe13311b8dedf2848e058a03ce763e",
+    "apps/api/src/group-admin-bot.ts": "26d3299093bc0450432e3e5826021c60b61672b86b4c13c5f4a7bb6baa7764ce",
+    "apps/api/src/group-bot-deliveries.ts": "bb817429a97942561ff3974f627e023cf81dd6d59f1d569cfdd8cdb903f422e3",
+    "apps/api/src/group-bot-delivery-plan.ts": "7619e7be3ac6088269aa58087019872711a60e9631675df86f1789977fcef054",
+    "apps/api/src/bot-delivery-plan.ts": "89058535000b061bb72d6223ec409f4864675bbfbfa81efac3cf24fc5be06896",
+    "apps/api/src/bot-delivery-rules.ts": "538120d73bf593bc66589147e79a60246cf06fd6b2a6bd46d51c1ea688865954"
   },
   "operations": [
     {
@@ -11236,6 +11242,394 @@
         "packages/database/src/groups.ts",
         "packages/database/src/group-schema.ts"
       ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/bot",
+      "file": "apps/api/src/group-admin-bot.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Active membership and administrator role in the URL group are required; account administrator, rescue session and platform role do not grant this group role.",
+        "Policy sources are limited to the verified current group binding. Writes require group scope, CAS and confirmation; receipts recheck current group administrator authority and immutable operation evidence."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/admin-bot.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-checkpoint.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/bot",
+      "file": "apps/api/src/group-admin-bot.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Active membership and administrator role in the URL group are required; account administrator, rescue session and platform role do not grant this group role.",
+        "Policy sources are limited to the verified current group binding. Writes require group scope, CAS and confirmation; receipts recheck current group administrator authority and immutable operation evidence."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/admin-bot.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-checkpoint.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/bot/preview",
+      "file": "apps/api/src/group-admin-bot.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Active membership and administrator role in the URL group are required; account administrator, rescue session and platform role do not grant this group role.",
+        "Policy sources are limited to the verified current group binding. Writes require group scope, CAS and confirmation; receipts recheck current group administrator authority and immutable operation evidence."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/admin-bot.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-checkpoint.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/bot/operation-results/:requestId",
+      "file": "apps/api/src/group-admin-bot.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Active membership and administrator role in the URL group are required; account administrator, rescue session and platform role do not grant this group role.",
+        "Policy sources are limited to the verified current group binding. Writes require group scope, CAS and confirmation; receipts recheck current group administrator authority and immutable operation evidence."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/admin-bot.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-checkpoint.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/bot/deliveries",
+      "file": "apps/api/src/group-bot-deliveries.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current administrator membership in this group is required; only group-local group-channel delivery rows are returned.",
+        "Administrator review is read-only; retries require the authorized activity or poll entry."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/group-bot-delivery-plan.ts",
+        "apps/api/src/bot-deliveries.ts",
+        "apps/api/src/bot-delivery-plan.ts",
+        "apps/api/src/bot-delivery-rules.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-activity-arrangements.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/bot/deliveries/:deliveryId",
+      "file": "apps/api/src/group-bot-deliveries.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current administrator membership in this group is required; only group-local group-channel delivery rows are returned.",
+        "Administrator review is read-only; retries require the authorized activity or poll entry."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/group-bot-delivery-plan.ts",
+        "apps/api/src/bot-deliveries.ts",
+        "apps/api/src/bot-delivery-plan.ts",
+        "apps/api/src/bot-delivery-rules.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-activity-arrangements.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/bot-deliveries",
+      "file": "apps/api/src/group-bot-deliveries.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current membership or an exact activity grant in this group is required. Activity owner or settlement scope limited to settlement_updated, or the poll owner, is required.",
+        "When enabled, the group music access policy is enforced. Retry requires confirmation, unchanged review scope and verified fixed group delivery contract; sent, pending, sending, unknown and unadopted work cannot be retried.",
+        "Receipts recheck group and entity authority and immutable original/queued identity; a replay never recreates a job."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/group-bot-delivery-plan.ts",
+        "apps/api/src/bot-deliveries.ts",
+        "apps/api/src/bot-delivery-plan.ts",
+        "apps/api/src/bot-delivery-rules.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-activity-arrangements.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/bot-deliveries/:deliveryId",
+      "file": "apps/api/src/group-bot-deliveries.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current membership or an exact activity grant in this group is required. Activity owner or settlement scope limited to settlement_updated, or the poll owner, is required.",
+        "When enabled, the group music access policy is enforced. Retry requires confirmation, unchanged review scope and verified fixed group delivery contract; sent, pending, sending, unknown and unadopted work cannot be retried.",
+        "Receipts recheck group and entity authority and immutable original/queued identity; a replay never recreates a job."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/group-bot-delivery-plan.ts",
+        "apps/api/src/bot-deliveries.ts",
+        "apps/api/src/bot-delivery-plan.ts",
+        "apps/api/src/bot-delivery-rules.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-activity-arrangements.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/bot-deliveries/:deliveryId/retry",
+      "file": "apps/api/src/group-bot-deliveries.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Current membership or an exact activity grant in this group is required. Activity owner or settlement scope limited to settlement_updated, or the poll owner, is required.",
+        "When enabled, the group music access policy is enforced. Retry requires confirmation, unchanged review scope and verified fixed group delivery contract; sent, pending, sending, unknown and unadopted work cannot be retried.",
+        "Receipts recheck group and entity authority and immutable original/queued identity; a replay never recreates a job."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/group-bot-delivery-plan.ts",
+        "apps/api/src/bot-deliveries.ts",
+        "apps/api/src/bot-delivery-plan.ts",
+        "apps/api/src/bot-delivery-rules.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-activity-arrangements.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/time-polls/:id/bot-deliveries",
+      "file": "apps/api/src/group-bot-deliveries.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current membership or an exact activity grant in this group is required. Activity owner or settlement scope limited to settlement_updated, or the poll owner, is required.",
+        "When enabled, the group music access policy is enforced. Retry requires confirmation, unchanged review scope and verified fixed group delivery contract; sent, pending, sending, unknown and unadopted work cannot be retried.",
+        "Receipts recheck group and entity authority and immutable original/queued identity; a replay never recreates a job."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/group-bot-delivery-plan.ts",
+        "apps/api/src/bot-deliveries.ts",
+        "apps/api/src/bot-delivery-plan.ts",
+        "apps/api/src/bot-delivery-rules.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-activity-arrangements.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/time-polls/:id/bot-deliveries/:deliveryId",
+      "file": "apps/api/src/group-bot-deliveries.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current membership or an exact activity grant in this group is required. Activity owner or settlement scope limited to settlement_updated, or the poll owner, is required.",
+        "When enabled, the group music access policy is enforced. Retry requires confirmation, unchanged review scope and verified fixed group delivery contract; sent, pending, sending, unknown and unadopted work cannot be retried.",
+        "Receipts recheck group and entity authority and immutable original/queued identity; a replay never recreates a job."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/group-bot-delivery-plan.ts",
+        "apps/api/src/bot-deliveries.ts",
+        "apps/api/src/bot-delivery-plan.ts",
+        "apps/api/src/bot-delivery-rules.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-activity-arrangements.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/time-polls/:id/bot-deliveries/:deliveryId/retry",
+      "file": "apps/api/src/group-bot-deliveries.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Current membership or an exact activity grant in this group is required. Activity owner or settlement scope limited to settlement_updated, or the poll owner, is required.",
+        "When enabled, the group music access policy is enforced. Retry requires confirmation, unchanged review scope and verified fixed group delivery contract; sent, pending, sending, unknown and unadopted work cannot be retried.",
+        "Receipts recheck group and entity authority and immutable original/queued identity; a replay never recreates a job."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/group-bot-delivery-plan.ts",
+        "apps/api/src/bot-deliveries.ts",
+        "apps/api/src/bot-delivery-plan.ts",
+        "apps/api/src/bot-delivery-rules.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-activity-arrangements.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/bot-delivery-results/:requestId",
+      "file": "apps/api/src/group-bot-deliveries.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Lookup is bounded to this group, current account and request key before resolving the exact resource authority.",
+        "Current group or exact activity-grant authority and the group music access policy are rechecked; receipt content must match immutable original and queued notification identity."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/bot-policy.ts",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "apps/api/src/group-bot-delivery-plan.ts",
+        "apps/api/src/bot-deliveries.ts",
+        "apps/api/src/bot-delivery-plan.ts",
+        "apps/api/src/bot-delivery-rules.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-activity-arrangements.ts"
+      ],
+      "additionalHeaders": []
     }
   ],
   "requireAllOperations": true,

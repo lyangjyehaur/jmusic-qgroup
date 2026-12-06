@@ -6,6 +6,8 @@ import {createGroupMusicClaims,registerGroupMusicClaims} from './group-music-cla
 import {registerGroupAppearance} from './group-appearance';
 import {registerGroupMusicErasure} from './group-music-erasure-routes';
 import {registerGroupBackups} from './group-backups';
+import {registerGroupAdminBot} from './group-admin-bot';
+import {registerGroupBotDeliveries} from './group-bot-deliveries';
 import {registerGroupActivityAccess} from './group-activity-access';
 import {registerGroupMusicCircles} from './group-music-circles';
 import {registerGroupMusicTrend} from './group-music-trend';
@@ -253,6 +255,8 @@ export function createApp(options: AppOptions) {
     registerAdminOperations(app, db, admin);
     registerAppearance(app, db, admin, now);
     registerAdminBot(app, db, admin, now, { enabled: options.botEnabledDefault, ...options.activityBot });
+    registerGroupAdminBot(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
+    registerGroupBotDeliveries(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
     registerBotDeliveries(app, db, security, admin, now, { enabled: options.botEnabledDefault, ...options.activityBot });
     registerAdminBackups(app, db, admin, journal, backups, now, history);
     registerAdminPrivacy(app, db, admin, now);

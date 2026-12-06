@@ -207,8 +207,12 @@ CREATE TABLE group_delivery_contracts(
 );
 CREATE TABLE group_bot_runtime(
   group_id TEXT PRIMARY KEY REFERENCES groups(id),last_attempt_at TEXT,
-  applied_revision INTEGER,checked_at TEXT
+  applied_revision INTEGER,checked_at TEXT,
+  claim_sequence INTEGER NOT NULL DEFAULT 0 CHECK(claim_sequence>=0)
 );
+CREATE TRIGGER group_bot_claim_sequence_monotonic BEFORE UPDATE OF claim_sequence ON group_bot_runtime
+  WHEN NEW.claim_sequence<=OLD.claim_sequence
+  BEGIN SELECT RAISE(ABORT,'Group claim turn must increase'); END;
 CREATE TRIGGER group_bot_runtime_no_move BEFORE UPDATE OF group_id ON group_bot_runtime
   WHEN NEW.group_id IS NOT OLD.group_id BEGIN SELECT RAISE(ABORT,'Group runtime identity is immutable'); END;
 CREATE TRIGGER group_bot_runtime_no_replace BEFORE INSERT ON group_bot_runtime
@@ -343,6 +347,29 @@ CREATE TABLE group_request_results(
   signature TEXT NOT NULL,response_json TEXT NOT NULL,response_status INTEGER NOT NULL,created_at TEXT NOT NULL,
   PRIMARY KEY(group_id,user_id,request_key)
 );
+CREATE TABLE group_bot_policy_operations(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,result_revision INTEGER NOT NULL CHECK(result_revision>=0),
+ command TEXT NOT NULL CHECK(command IN ('save','revert')),changed INTEGER NOT NULL CHECK(changed IN (0,1)),
+ PRIMARY KEY(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key)
+);
+CREATE TRIGGER group_bot_policy_operation_no_replace BEFORE INSERT ON group_bot_policy_operations
+ WHEN EXISTS(SELECT 1 FROM group_bot_policy_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Bot policy result replacement is forbidden'); END;
+CREATE TRIGGER group_bot_policy_operation_no_update BEFORE UPDATE ON group_bot_policy_operations
+ BEGIN SELECT RAISE(ABORT,'Bot policy result identity is immutable'); END;
+CREATE TABLE group_bot_retry_operations(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,original_id INTEGER NOT NULL,queued_id INTEGER NOT NULL,
+ PRIMARY KEY(group_id,user_id,request_key),CHECK(original_id!=queued_id),
+ FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,original_id) REFERENCES bot_outbox(group_id,id),
+ FOREIGN KEY(group_id,queued_id) REFERENCES bot_outbox(group_id,id)
+);
+CREATE TRIGGER group_bot_retry_operation_no_replace BEFORE INSERT ON group_bot_retry_operations
+ WHEN EXISTS(SELECT 1 FROM group_bot_retry_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Bot retry result replacement is forbidden'); END;
+CREATE TRIGGER group_bot_retry_operation_no_update BEFORE UPDATE ON group_bot_retry_operations
+ BEGIN SELECT RAISE(ABORT,'Bot retry result identity is immutable'); END;
 CREATE TABLE group_activity_operations(
   group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
   operation TEXT NOT NULL CHECK(operation IN ('create','draft','arrangement','publish','remove','legacy_draft','registration','consent','lifecycle','attendance','onsite','rooms')),

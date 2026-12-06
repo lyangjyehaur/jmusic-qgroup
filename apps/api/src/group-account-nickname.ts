@@ -12,7 +12,7 @@ export function saveGroupRosterNickname(db:DB,context:GroupContext,nickname:stri
    db.prepare('UPDATE events SET revision=revision+1 WHERE group_id=? AND id=?').run(context.groupId,event.id);const revision=readGroupEvent(db,context,event.id).revision;
    db.prepare("INSERT INTO event_audit(group_id,event_id,version,actor_id,actor_name,action,before_json,after_json,reason,created_at) VALUES(?,?,?,?,?,'nickname_changed',?,?,'',?)").run(context.groupId,event.id,revision,context.actorId,before.nickname,JSON.stringify(prior),JSON.stringify(current),stamp);
    try{db.transaction(()=>{const row=db.prepare('SELECT config_json FROM bot_settings WHERE group_id=? AND id=1').get(context.groupId) as {config_json:string}|undefined;if(!row)return;const policy=z.object({enabled:z.boolean().optional()}).parse(JSON.parse(row.config_json));if(!(policy.enabled??enabledDefault))return;
-    const value=readGroupEvent(db,context,event.id);if(value.visibility!=='public'||value.lifecycle==='draft'||value.status==='deleted'||!value.bot_enabled)db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已关闭公开群同步' WHERE group_id=? AND event_id=? AND channel='group' AND status IN ('pending','sending')").run(context.groupId,event.id);
+    const value=readGroupEvent(db,context,event.id);if(value.visibility!=='public'||value.lifecycle==='draft'||value.status==='deleted'||!value.bot_enabled)db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已关闭公开群同步' WHERE group_id=? AND event_id=? AND channel='group' AND status='pending'").run(context.groupId,event.id);
    })();}catch{hookError(event.id);}
   }return result;
  },true);

@@ -156,7 +156,7 @@ export function removeGroupActivityDraft(db: DB, context: GroupContext, id: stri
     const blocked = groupRemovalBlocker(db, context, id); if (blocked) throw new DomainError('ACTIVITY_HAS_RECORDS', blocked, 409);
     return transitionActivityAuthority(db,context,()=>{
       db.prepare("UPDATE events SET status='deleted',registration_open=0,bot_enabled=0 WHERE group_id=? AND id=?").run(context.groupId, id);
-      db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已删除' WHERE group_id=? AND event_id=? AND status IN ('pending','sending')").run(context.groupId, id);
+      db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已删除' WHERE group_id=? AND event_id=? AND status='pending'").run(context.groupId, id);
     },current=>{
       appendGroupEventAudit(db, current, id, 'event_remove', { event: eventSnapshot(event), participants: [] },
         { event: eventSnapshot(readGroupEvent(db, current, id)), participants: [] }, '', legacyStamp(time));

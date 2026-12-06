@@ -15,6 +15,19 @@ const image = (mediaTypes: readonly string[]) => Object.freeze({ kind: 'image' a
 /** Success wire contracts. Domain permissions and completed receipts remain
  * server-authoritative; validation must never replace or truncate wire data. */
 export const HttpResponses = Object.freeze({
+  "GET /api/v2/groups/:groupId/admin/bot": json("GroupBotPolicyView", contracts.GroupBotPolicyView),
+  "POST /api/v2/groups/:groupId/admin/bot": json("BotPolicyResult", contracts.BotPolicyResult),
+  "POST /api/v2/groups/:groupId/admin/bot/preview": json("HttpBotPreview", HttpBotPreview),
+  "GET /api/v2/groups/:groupId/admin/bot/operation-results/:requestId": json("BotPolicyOperationResult", contracts.BotPolicyOperationResult),
+  "GET /api/v2/groups/:groupId/admin/bot/deliveries": json("BotDeliveries", contracts.BotDeliveries),
+  "GET /api/v2/groups/:groupId/admin/bot/deliveries/:deliveryId": json("BotDeliveryReview", contracts.BotDeliveryReview),
+  "GET /api/v2/groups/:groupId/activities/:id/bot-deliveries": json("BotDeliveries", contracts.BotDeliveries),
+  "GET /api/v2/groups/:groupId/activities/:id/bot-deliveries/:deliveryId": json("BotDeliveryReview", contracts.BotDeliveryReview),
+  "POST /api/v2/groups/:groupId/activities/:id/bot-deliveries/:deliveryId/retry": json("BotDeliveryResult", contracts.BotDeliveryResult),
+  "GET /api/v2/groups/:groupId/time-polls/:id/bot-deliveries": json("BotDeliveries", contracts.BotDeliveries),
+  "GET /api/v2/groups/:groupId/time-polls/:id/bot-deliveries/:deliveryId": json("BotDeliveryReview", contracts.BotDeliveryReview),
+  "POST /api/v2/groups/:groupId/time-polls/:id/bot-deliveries/:deliveryId/retry": json("BotDeliveryResult", contracts.BotDeliveryResult),
+  "GET /api/v2/groups/:groupId/bot-delivery-results/:requestId": json("BotDeliveryReceipt", contracts.BotDeliveryReceipt),
   "GET /api/v2/account/privacy": json("AccountPrivacySummary", contracts.AccountPrivacySummary),
   "POST /api/v2/account/privacy/erase": json("ErasureResult", contracts.ErasureResult),
   "POST /api/v2/account/privacy/receipt": json("ErasureResult", contracts.ErasureResult),

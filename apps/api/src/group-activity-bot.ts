@@ -81,7 +81,7 @@ export function createGroupActivityBot(db: DB, context: GroupContext, now: () =>
   }
   function skipClosed(current: EventRow) {
     if (!botShareable(current)) db.prepare(`UPDATE bot_outbox SET status='skipped',last_error='活动已关闭公开群同步'
-      WHERE group_id=? AND event_id=? AND channel='group' AND status IN ('pending','sending')`).run(context.groupId, current.id);
+      WHERE group_id=? AND event_id=? AND channel='group' AND status='pending'`).run(context.groupId, current.id);
   }
   function schedule(id: string) {
     return write(() => {
@@ -92,7 +92,7 @@ export function createGroupActivityBot(db: DB, context: GroupContext, now: () =>
           .all(context.groupId, id, kind) as { id: number; payload_json: string; status: string; last_error: string; simulated_at: string | null }[];
         for (const row of rows) {
           let key: unknown = null; try { key = JSON.parse(row.payload_json)?._schedule_key; } catch { /* Obsolete malformed work is skipped. */ }
-          if ((!plan || key !== plan.key) && ['pending', 'sending'].includes(row.status))
+          if ((!plan || key !== plan.key) && row.status === 'pending')
             db.prepare("UPDATE bot_outbox SET status='skipped',last_error='安排或群同步设置已变更，旧提醒作废' WHERE group_id=? AND id=?").run(context.groupId, row.id);
           else if (plan && key === plan.key && (row.status !== 'skipped' || row.last_error === 'dry-run' || row.simulated_at)) retained = true;
         }

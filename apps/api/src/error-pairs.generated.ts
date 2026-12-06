@@ -712,6 +712,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "群资格或设定已变更，请重新读取后确认",
     "群資格或設定已變更，請重新讀取後確認"
   ],
+  "[\"GROUP_BOT_BINDING_REQUIRED\",\"只能設定本群已驗證的 QQ bot 綁定\"]": [
+    "只能设定本群已验证的 QQ bot 绑定",
+    "只能設定本群已驗證的 QQ bot 綁定"
+  ],
   "[\"GROUP_MIGRATION_REQUIRED\",\"群空間尚未完成遷移\"]": [
     "群空间尚未完成迁移",
     "群空間尚未完成遷移"
@@ -1687,6 +1691,14 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
   "[\"REQUEST_CONFLICT\",\"原操作結果無法辨識，請保留操作編號\"]": [
     "原操作结果无法辨识，请保留操作编号",
     "原操作結果無法辨識，請保留操作編號"
+  ],
+  "[\"REQUEST_CONFLICT\",\"操作回執與本群 bot 紀錄不符\"]": [
+    "操作回执与本群 bot 纪录不符",
+    "操作回執與本群 bot 紀錄不符"
+  ],
+  "[\"REQUEST_CONFLICT\",\"操作回執與本群通知紀錄不符\"]": [
+    "操作回执与本群通知纪录不符",
+    "操作回執與本群通知紀錄不符"
   ],
   "[\"REQUEST_CONFLICT\",\"操作編號已用於另一份內容\"]": [
     "操作编号已用于另一份内容",

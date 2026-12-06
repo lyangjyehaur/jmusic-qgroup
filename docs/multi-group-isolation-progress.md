@@ -567,3 +567,19 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 私人副本原有 sanitized policy 含人工加入、非正式契約的 `send_mode=simulate`；首次实际 dispatch verifier 因此拒絕，沒有放寬正式解析器。唯讀補取正式 bot policy 與兩個原生服務路徑，policy 擷取時間 `2026-12-06T18:40:43.302958Z`。正式 policy 有兩個允許來源，只有一個主動通知來源；scratch 明確選擇主動通知來源的群旗標映射為 synthetic binding，停用 broadcasts、mock API 無網路路徑，核對 850 份实际 dispatch 回覆及送出前權威，與原公開回覆除 canonical URL 外完全一致。scratch 完成後恢复原 sanitized policy；原來源／保存候選不改、原群 72 表及全部前批比較通過。
 
 仍須正式 quiescent migration 明確拆分原允許群清單與固定 delivery contracts，不能把整份舊政策塞進原群。outbox／公平排程／maintenance、前端、外部依賴、完整遷移／回退與最新副本驗收繼續；`releaseEligible:false` 保持，本批不是上線條件完成。
+
+## P5 接入進展：群通知 consumer 與管理操作
+
+本批發布範圍 `both`；只做本機實作、私人副本與無外部投遞驗證，沒有推送、合併或部署。
+
+- 實際 `BotOutboxWorker` 依可信 schema 選擇群 consumer，保留 schema 19 原路徑。群工作使用同 DB 的 sealed claim、不可變 intent／delivery contract 與固定 app／QQ 目的地；領取、續租、關閉及 proof 核對同 writer transaction。pending 按群交錯，持久 monotonic claim sequence 保證 batch=1 或 clock 不變時仍輪流；壞 metadata 只標記該群工作失敗。不 reclaim 過期 sending，不領已送、模擬、失敗或未 adopt 的舊工作。
+- 每個 QQ POST 前重新核對 binding／policy revision 與 digest、活動公開存取、投票取消、提醒安排、結算版本與發布者權限、authorization block。token 取得後才保留平台與本群 pacing；上傳與圖片訊息沿用同一工作 reservation。實際 POST barrier 才標記開始送出，token acquisition 的取消不冒充不確定投遞。結算 parent、版本及 media 先按本群核對；private 工作不改發群。維持原 composer、模板、retry／limits、confirmed-save failure containment 與未知投遞保全。
+- 提醒 due 比較使用實際時間，避免 ISO 與 `+00:00` 字串格式把有效提醒判作失效；schema 19 規則不改。群排程、活動移除／關閉、群稱呼更新、投票取消及 bot 政策改動只取消 pending，sending 保留由 consumer 記錄確認／未知结果，避免管理操作抹去平台已收到請求的證據。
+- 補齊本群 bot 設定、預覽、歷史／runtime／observe、投遞清單、單場核對、重送與操作回執，增加 13 個 HTTP operations（共 437）。設定須目前本群 admin；全站 admin、救援 session 或平台角色不授予本群權限。政策只接受本群目前 verified binding，不列出其他群來源；重綁後有獨立的停用管理投影與 `bindingReviewRequired`，必須明確保存有效設定。worker 的嚴格 policy parser 不放寬，舊版設定不能恢復外群／已失效來源。
+- 政策 CAS 後、業務變更前完成配對 checkpoint；精確重播不重做備份或業務。設定及 retry 回執各有 immutable group／user／request evidence；讀回與重播重新驗目前群及單場 authority。活動 owner 或僅 settlement 的協辦只能核對對應通知，poll 僅 owner；群 admin 的投遞清單為唯讀。review token 固定群資格／binding／policy／entity／prepared payload；已送、pending、sending、未知及未 adopt legacy 契約都禁止直接重送。新工作固定原目的地、同群 audit 與 contract，不能搬去別群。
+
+群 consumer／store、原 outbox、dispatch、producer 與資料庫回歸 7 檔 67 項通過；HTTP／完整 OpenAPI／browser bindings 與配對備份／恢復回歸 7 檔 61 項通過。補管理 API 後，群／原管理及 consumer 回歸 5 檔 46 項通過；account erasure／備份／離線恢復／啟用回歸 5 檔 66 項通過。最後原 runtime、群 dispatch／consumer／store 與 4 個契約檔案共 8 檔 61 項通過；加入 sending 保全後的 contracts／account erasure／backup／restore／activation 8 檔 79 項通過，群政策／投票／活動／資格 6 檔 49 項通過。各批有重疊，不相加為總數。TypeScript、437 HTTP operations、browser bindings 及 API／web／bot 完整建置通過。沒有把局部回歸當作全套部署驗收。
+
+以同日保存的正式一致性清理副本重建 `candidate-outbox-20261206-v1` 及 `candidate-bot-admin-20261206-v1`。私人 verifier 比較 29 場既有公開活動、406 次通知組合、388 筆工作；381 筆到期工作中 380 次 mock API 請求與 schema 19 除 canonical URL／synthetic destination 外完全一致，兩版同有 1 筆失敗，7 筆未到期不領取。immutable payload、狀態及原群 72 表保持一致，全部前批業務與媒體比較通過；另核對 bot 設定／歷史及 31 份管理／活動／投票投遞清單 HTTP、新群設定保存／精確重播／回執，外鍵有效。最初投票非 owner 錯誤文案與原版不同，已修正並再次通過。通知比較只在另外兩份 disposable DB 明確開啟原公開活動 opt-in、抑制 pacing／quiet、恢復捕捉的正式政策並映射主動通知來源；主來源與保存候選不改，mock 沒有網路路徑。另一個允許來源尚未 adopt，非空正式 pending、真 QQ 投遞、runtime status 與完整 legacy retry 遷移不屬於這批驗收。
+
+完整 maintenance／native runtime 與前端群路由尚未完成，schema 20 startup guard 與 `releaseEligible:false` 保持。繼續前端 captured context／切群／cache／draft／PWA、群 maintenance／panels、正式停機遷移／history 安全投影／回退、平台保全入口與外部依賴，再做最新一致性副本、原群 UI、B01–B15 及實際運行版本組合驗收；這批仍不具部署條件。
