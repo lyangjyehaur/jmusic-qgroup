@@ -14,6 +14,7 @@ import { authorizeGroupConsent } from './group-activity-conditions';
 import { authorizeGroupAttendance } from './group-activity-attendance';
 import { readGroupAuthorityResult } from './group-activity-authority-results';
 import { readGroupFinanceResult } from './group-finance-results';
+import {readGroupSettlementResult} from './group-settlement-results';
 
 export type GroupActivityOperation = 'create' | 'draft' | 'arrangement' | 'publish' | 'remove' | 'legacy_draft' | 'registration' | 'consent' | 'lifecycle' | 'attendance' | 'onsite' | 'rooms';
 export type GroupActivityOperationDetail = { personId?: string; action?: string };
@@ -78,7 +79,9 @@ export function readGroupActivityResult(db: DB, context: GroupContext, key: stri
       if(authority)return {id:authority.id,revision:authority.revision,removed:false};
       if(context.authority==='receipt')return undefined;
       const finance=readGroupFinanceResult(db,context,key);
-      return finance?{id:finance.id,revision:finance.revision,removed:false}:undefined;
+      if(finance)return {id:finance.id,revision:finance.revision,removed:false};
+      const settlement=readGroupSettlementResult(db,context,key);
+      return settlement?{id:settlement.id,revision:settlement.revision,removed:false}:undefined;
     }
     if(context.authority==='receipt')throw conflict();
     const raw = JSON.parse(row.response_json);

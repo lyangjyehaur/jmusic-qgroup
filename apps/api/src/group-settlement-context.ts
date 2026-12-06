@@ -1,15 +1,16 @@
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
-import { StoredSettlementSnapshot, ConditionArrangement, SettlementRosterPerson, SettlementRoom } from '@qgroup/contracts';
+import { StoredSettlementSnapshot, ConditionArrangement, SettlementRosterPerson, SettlementRoom, SettlementBill } from '@qgroup/contracts';
 import { z } from 'zod';
 import { storedFinance, accountKey } from './finance-context';
-import { readGroupEvent } from './group-activities-repository';
-import { groupActivityActor } from './group-activity-arrangements';
+import { readGroupEvent,requireGroupActivityAccess } from './group-activities-repository';
+import { groupActivityActor,requireGroupEventScope } from './group-activity-arrangements';
+import {money} from './settlement-context';
 import { groupFinanceEntries } from './group-finance-context';
 import { projectJournal } from './finance-projection';
 
 export function groupSettlementVersion(db: DB, context: GroupContext, id: string) {
   return withGroupTransaction(db, context, () => {
-    readGroupEvent(db, context, id);
+    requireGroupActivityAccess(db, context, id);
     return (db.prepare('SELECT COALESCE(MAX(version),0) AS version FROM settlement_history WHERE group_id=? AND event_id=?')
       .get(context.groupId, id) as { version: number }).version;
   });
@@ -17,7 +18,7 @@ export function groupSettlementVersion(db: DB, context: GroupContext, id: string
 
 export function groupSettlementDetail(db: DB, context: GroupContext, id: string, version?: number) {
   return withGroupTransaction(db, context, () => {
-    readGroupEvent(db, context, id);
+    requireGroupActivityAccess(db, context, id);
     const row = db.prepare('SELECT snapshot_json FROM settlement_details WHERE group_id=? AND event_id=? AND version=?')
       .get(context.groupId, id, version ?? groupSettlementVersion(db, context, id)) as { snapshot_json: string } | undefined;
     return row ? storedFinance(StoredSettlementSnapshot, row.snapshot_json) : null;
@@ -63,4 +64,15 @@ export function groupSettlementRoster(db:DB,context:GroupContext,id:string) {
     people.forEach((p,i)=>{p.label=p.name+(people.filter(q=>q.name===p.name).length>1?'（报名 '+(i+1)+'）':'');});
     return {people,payers:[...payers].map(([id,name],i)=>({id,name,label:name+([...payers.values()].filter(n=>n===name).length>1?'（付款人 '+(i+1)+'）':'')})),collector:{id:accountKey(id,user.id),name:user.nickname}};
   });
+}
+
+export function requireGroupSettlement(db:DB,context:GroupContext,id:string){return requireGroupEventScope(db,context,id,'settlement');}
+export function groupCurrentRooms(db:DB,context:GroupContext,id:string){
+ return withGroupTransaction(db,context,()=>{const detail=groupSettlementDetail(db,context,id);return detail?detail.rooms??[]:groupRoomPlan(db,context,id).rooms;});
+}
+export function groupSettlementBill(db:DB,context:GroupContext,id:string,version?:number){
+ return withGroupTransaction(db,context,()=>{requireGroupActivityAccess(db,context,id);
+ const row=db.prepare('SELECT version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields FROM settlement_history WHERE group_id=? AND event_id=? AND version=?').get(context.groupId,id,version??groupSettlementVersion(db,context,id)) as {version:number;total_cents:number;headcount:number;note:string;updated_at:string;actor_id:string|null;actor_name:string;kind:string;changed_fields:string}|undefined;
+ if(!row)return null;const detail=groupSettlementDetail(db,context,id,row.version),per=Math.floor((row.total_cents+Math.floor(row.headcount/2))/row.headcount);
+ return SettlementBill.parse({...row,total_amount:money(row.total_cents),headcount:detail?detail.people.length:row.headcount,per_person_amount:detail?null:money(per),rounding_difference_cents:detail?0:per*row.headcount-row.total_cents,changed_fields:JSON.parse(row.changed_fields),mode:detail?'detailed':'legacy',publisher_key:row.actor_id?accountKey(id,row.actor_id):null,detail});});
 }

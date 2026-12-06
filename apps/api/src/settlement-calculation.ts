@@ -112,6 +112,21 @@ export function settlementChanges(before: ReturnType<typeof settlementDetail>, a
     result.push('收款码或收款方式已变更，旧图仍可在历史版本查看');
   return result;
 }
+export interface SettlementCalculationSources {
+  authorize(): void;
+  version(): number;
+  roster(): ReturnType<typeof settlementRoster>;
+  detail(version: number): ReturnType<typeof settlementDetail>;
+  roomPlan(): ReturnType<typeof roomPlan>;
+  currentRooms(): ReturnType<typeof currentRooms>;
+  hasBill(): boolean;
+  journalRoomIds(): Set<string>;
+  receipt(version: number, choice: Parameters<typeof resolveSettlementReceipt>[3]): Buffer | null;
+  codes(version: number, choices: Parameters<typeof resolvePaymentCodes>[4]): ReturnType<typeof resolvePaymentCodes>;
+  entries(): ReturnType<typeof financeEntries>;
+  parties(): ReturnType<typeof financeParties>['parties'];
+  transaction(input: Parameters<typeof financeTransaction>[3], now: Date, rooms?: Parameters<typeof financeTransaction>[6]): ReturnType<typeof financeTransaction>;
+}
 export function calculateSettlement(
   db: DB,
   event: EventRow,
@@ -119,16 +134,31 @@ export function calculateSettlement(
   raw: z.infer<typeof SettlementInput>,
   now: Date,
 ) {
-  requireSettlement(db, event, user.id);
+  return calculateSettlementWithSources(event,user,raw,now,{
+    authorize:()=>requireSettlement(db,event,user.id),version:()=>settlementVersion(db,event.id),
+    roster:()=>settlementRoster(db,event,user),detail:version=>settlementDetail(db,event.id,version),
+    roomPlan:()=>roomPlan(db,event.id),currentRooms:()=>currentRooms(db,event.id),
+    hasBill:()=>!!db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id),
+    journalRoomIds:()=>journalRoomIds(db,event.id),
+    receipt:(version,choice)=>resolveSettlementReceipt(db,event.id,version,choice),
+    codes:(version,choices)=>resolvePaymentCodes(db,event.id,user.id,version,choices),
+    entries:()=>financeEntries(db,event.id),parties:()=>financeParties(db,event,user.id).parties,
+    transaction:(input,at,rooms)=>financeTransaction(db,event,user,input,false,at,rooms),
+  });
+}
+/** Allocation rules depend only on explicitly authorized sources. */
+export function calculateSettlementWithSources(event: EventRow,user: SettlementUser,
+  raw: z.infer<typeof SettlementInput>,now: Date,sources: SettlementCalculationSources) {
+  sources.authorize();
   const data = SettlementInput.parse(raw),
-    version = settlementVersion(db, event.id);
+    version = sources.version();
   if (!['ended', 'cancelled'].includes(event.lifecycle)) fail('實際結束或取消後才能發布結算', 409);
   if (data.base_version !== version) fail('結算已有更新；請保留輸入後載入最新版本重新核對', 409);
-  const ctx = settlementRoster(db, event, user),
-    previous = settlementDetail(db, event.id, version);
-  if (data.rooms === undefined && (roomPlan(db, event.id).rooms.length || previous?.rooms?.length))
+  const ctx = sources.roster(),
+    previous = sources.detail(version);
+  if (data.rooms === undefined && (sources.roomPlan().rooms.length || previous?.rooms?.length))
     fail('活動已設定包間，請核對實際包間後結算', 409);
-  if (db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id) && !previous && !data.convert_legacy)
+  if (sources.hasBill() && !previous && !data.convert_legacy)
     fail('舊人均帳單需要明確確認轉換；舊版本將完整保留');
   const payers = new Map(ctx.payers.map((p) => [p.id, p.name])),
     customSeen = new Set<string>();
@@ -187,7 +217,7 @@ export function calculateSettlement(
     people.push({ ...original, share: p.share, reason: p.reason, due_cents: 0, allocations: [], payments: [] });
     inputs.push({ id: p.id, share: p.share, reason: p.reason, payment_mode: p.payment_mode, payments: normalized });
   }
-  if (!data.rooms?.length && journalRoomIds(db, event.id).size)
+  if (!data.rooms?.length && sources.journalRoomIds().size)
     fail('已有包間款項，請保留包間結算並核對各包間費用', 409);
   const rooms = data.rooms?.length
     ? normalizeRooms(data.rooms, new Map(people.map((p) => [p.id, p])), payers, true).map((r) => ({
@@ -198,7 +228,7 @@ export function calculateSettlement(
     : [];
   const arrangement = (rows: { id: string; name: string; payer_id: string; person_ids: string[] }[]) =>
     rows.map(({ id, name, payer_id, person_ids }) => ({ id, name, payer_id, person_ids }));
-  if (event.owner_id !== user.id && !equal(arrangement(rooms), arrangement(currentRooms(db, event.id))))
+  if (event.owner_id !== user.id && !equal(arrangement(rooms), arrangement(sources.currentRooms())))
     fail('只有發起者可以調整實際包間人員及付款人', 403);
   const items: z.infer<typeof SettlementInput>['items'] = rooms.length
     ? rooms.map((r) => ({
@@ -263,7 +293,7 @@ export function calculateSettlement(
     if (item.mode === 'fixed' && weights.reduce((a, b) => a + b, 0n) !== unsigned)
       fail('固定指定金額合計必須等於這項費用');
     const allocated = splitCents(signed, weights),
-      image = resolveSettlementReceipt(db, event.id, version, item.receipt);
+      image = sources.receipt(version, item.receipt);
     if (image) {
       images.set(item.id, image);
       if (images.size > 3) fail('每版最多三張消費憑證');
@@ -316,7 +346,7 @@ export function calculateSettlement(
     });
   }
   if (rooms.length && data.payment_codes.length) fail('包間結算請按各包間收款人轉帳，本版不附統一收款碼');
-  const codes = resolvePaymentCodes(db, event.id, user.id, version, data.payment_codes);
+  const codes = sources.codes(version, data.payment_codes);
   if ([...images.values(), ...codes.map((c) => c.raw)].reduce((n, b) => n + b.length, 0) > 6 * 1024 * 1024)
     fail('本版圖片合計超過 6 MiB，請壓縮後重試');
   if (version && !data.reason) fail('修改或轉換結算請填寫原因');
@@ -326,7 +356,7 @@ export function calculateSettlement(
       ...rooms.map((r) => r.payer_id),
     ]),
     custom = data.custom_payers.filter((p) => usedPayers.has(p.id));
-  let journal = financeEntries(db, event.id),
+  let journal = sources.entries(),
     state = projectJournal(journal);
   const seq = journal.at(-1)?.seq ?? 0n;
   const snapshot: Invoice = {
@@ -375,7 +405,7 @@ export function calculateSettlement(
     });
     state = projectJournal(journal);
   };
-  const knownFinance = financeParties(db, event, user.id).parties;
+  const knownFinance = sources.parties();
   function merchantTx(
     payment: {
       amount?: string;
@@ -389,10 +419,7 @@ export function calculateSettlement(
     room?: { id: string; name: string },
   ) {
     if (!payment.amount || !payment.payer_id) fail('請填寫實際付款金額及付款人');
-    return financeTransaction(
-      db,
-      event,
-      user,
+    return sources.transaction(
       FinanceTransaction.parse({
         kind: 'expense',
         amount: payment.amount,
@@ -406,7 +433,6 @@ export function calculateSettlement(
         ...(room ? { room_id: room.id, merchant: room.name } : {}),
         custom_parties: custom.filter((p) => p.id === payment.payer_id && !knownFinance.has(p.id)),
       }),
-      false,
       now,
       snapshot.rooms,
     );

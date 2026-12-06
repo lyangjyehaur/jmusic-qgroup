@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "060371544848aa261cfeb87bcda69b3786ed872ebad4d26efbc62cac332b8c47",
+    "apps/api/src/app.ts": "a68462f41e207424e03934734bfdf440fab0444a240adf9ed6c58377cfca45f8",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -53,7 +53,7 @@
     "apps/api/src/group-music-repository.ts": "17f47ba150f242f10256306bf2f3cb34575686b2854af7b9de4b9ab2a1d74aab",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
     "apps/api/src/group-operation-access.ts": "dacf1d639c0700b19cebbc94b5147f04bdc02cf65684157e11444ae709c43010",
-    "apps/api/src/group-security.ts": "4a687fd08a5af881596bf01618526075609057f2ed4f89cd9409d05d502a57d5",
+    "apps/api/src/group-security.ts": "259ee5b20ac87a476f1eb9db59269e6e7365b0684f3fe636a17a62a519e0ba7d",
     "apps/api/src/groups.ts": "30ca5fa75c6d6ab29fc24ad7db1b1673bb9ea0a36b341ff6c8bc2389e21345de",
     "apps/api/src/inbox.ts": "76d17b870ba72d13fff50d9783502a9aeaa301612c9cabe1c5a931ad6a83bc88",
     "apps/api/src/legacy-activity-create.ts": "6ab62748774965e51fe340aaa2fb90c28b77524850a81e91b4061c326496d33c",
@@ -104,7 +104,7 @@
     "apps/api/src/room-plan-command.ts": "70f540303955a965f9be4227064012954a77768372d42d19bdeb7eb66e281210",
     "apps/api/src/search.ts": "855ba0bbee2f73f6fa76b639fc1ec76b056fa5ab321843b70023ae1518a52770",
     "apps/api/src/security.ts": "c932d7b550e85a0cd10e6a43f7f15b30d37786ca9fb5a4e618688cd25dd3e088",
-    "apps/api/src/settlement-calculation.ts": "48dee4867e0fd53875bd6b60033b95dfbee8bbc801fd858443add540ccf19afe",
+    "apps/api/src/settlement-calculation.ts": "fc3b3817d4f752b1b28cd250ec94dd541cf956bdd21ef25a4f29f8ddd228ae5b",
     "apps/api/src/settlement-command.ts": "b58a88734b4c1fa4a1726f56d5c775372045f5a516ba6aab926d35961c4d9613",
     "apps/api/src/settlement-context.ts": "50fa9525f375fef49fefe9743c5b1062f0e49fb15f275d7997ffbac1787e7701",
     "apps/api/src/settlement-notice.ts": "3765f4116434e868839b9e67ef34e0f6dd8b16571fe56d3fd5a30c23c0773cf5",
@@ -129,13 +129,13 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
     "packages/contracts/src/groups.ts": "79ee74cea08a2b2c358a6603d4652a81d2110c7fa4e13d750c5a9ad244d84826",
-    "packages/contracts/src/http-paths.ts": "6061b0484cf76331a3760537bcebaff212f2bc9ea7f560658f44b86828ce526b",
+    "packages/contracts/src/http-paths.ts": "eb80aea67c9df574eb40a917d1bf1e60231b0d893bc2e8c0dad2b3cd8c26c523",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "3ba9a391c39c40fa9806ba961b541f2d1aa395e2d92a0af2103e535604afaddb",
+    "packages/contracts/src/http/operations.generated.ts": "ce57be0b8fc21b761dc5be3c6ab633998a1ca46fb166f76b0ed39b52f3e53896",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "d437e6b34a6a200cf96a836834a66fd1572e839efed14d44668ee3df0285681e",
+    "packages/contracts/src/http/responses.ts": "08523b334c921d955cc6e509d57712dc3e4ea065e40b7a8f06a623e233170fa4",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -163,10 +163,10 @@
     "packages/contracts/src/search-query.ts": "a400b540524a34e30e3723f7642850a8e9bb7ba4e7a4aab454465165dd3f715f",
     "packages/contracts/src/search.ts": "dc79d7926056d7b8c95d0531e2d92bca30d3488c3ce34327547370782e3857a1",
     "packages/contracts/src/session.ts": "e2076eb0a18cab6bc1b8b1a407fcf9d23bc03a71c6588f1515b8ee8add3976da",
-    "packages/contracts/src/settlements.ts": "76ae1443fc3559f60ab4be3b49e415f62b169977ca57ac338c673a8339840a34",
+    "packages/contracts/src/settlements.ts": "44737d60001e0f1b3cffc84f22b05697cfaa0f0d8de5c9fe18c172604200dba4",
     "packages/contracts/src/time-polls.ts": "1d3456b0fc74d9a74eb7320af98b8e4114a289dc6f065b23080fa4c8fce89ec4",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-schema.ts": "d227a86587cd138ee06a71571f8dac758457dc8f2af1dea532aa4cedbe3749c5",
+    "packages/database/src/group-schema.ts": "d9c55b7b2391fb33594f65d26395bb66130837c4368cf214f8da0e2e5f859ddb",
     "packages/database/src/groups.ts": "c0bc29f1646d6a255cfa93586e485812deffe70a2d7f5a2a4aabed299b9edf9b",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
@@ -179,10 +179,10 @@
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
-    "apps/api/src/group-settlement-context.ts": "6177ff58d550b6da376b823d812006b7a1c9e61b1cf260d4bf67171b523b93a9",
+    "apps/api/src/group-settlement-context.ts": "931e07a3df831769549ebc87da6b4a805e2953669513b3c6687ec094d2342892",
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "apps/api/src/activity-bot-message.ts": "f3dfa46498417f01e2405fdcc5d80cc96d16853d8441b06920991d16ea30cda6",
-    "apps/api/src/group-activity-results.ts": "1b260c687dbf916c364b4e9bb8c48403e9d883e3c64eeec907a659a12a1e1c28",
+    "apps/api/src/group-activity-results.ts": "dfa3c181079f72cce9b73f657c8d19dd5380c754aeec791bc47d5390e6ce4658",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "apps/api/src/group-activity-arrangements.ts": "e5dd66fea3f39294741bf2c7eaf7ce32ddecdd26c15473161b099d12710631dd",
     "apps/api/src/group-activity-bot.ts": "c41240c0233521ad622e67197d5b05689bd3a565f1a0bf85f984609039d60e77",
@@ -203,7 +203,7 @@
     "apps/api/src/group-finance-context.ts": "ecbc0e452dd05332b612665379bdc3d0a3dda8371a2ddac368f52991e0696e14",
     "apps/api/src/group-music-room-source.ts": "7550dad126d10231e28f1bd3cc2db19f56d6c93b8ffbe62c3f042bdfc4780f7b",
     "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02",
-    "packages/database/src/group-migration.ts": "84c998f85b8176bdfa90cc2b8c9ecffa607c6da156e791eb42dce1683b08d274",
+    "packages/database/src/group-migration.ts": "df0b1439bbce91bc674f4fa1ef306df1dc333c235190028e36d7d34502640f6c",
     "packages/contracts/src/activity-delegation.ts": "c4e46286ef7afeee47135558bb16d27c51087085a7d6b3e4f08289ce61adc7ad",
     "apps/api/src/group-activity-delegation.ts": "63b3aa46e61587d8ddc342e1f0da886ce393b2d6ebc92ba6e02bc0e0527ca238",
     "apps/api/src/group-activity-token-context.ts": "adf4c6cf842ede94d5a6ee2c1b09fa1a8ce721a1fc869565e742baa186148509",
@@ -215,7 +215,13 @@
     "apps/api/src/group-activity-claim-context.ts": "4b65d17aa388501661f029b3e3abc5635f1611ccdd44b26ee25d57f91e444b05",
     "apps/api/src/group-finance-command.ts": "178a4aaa4b9f63320513480e22a0ced12ecf87c972653d937a5abf7980a30d0d",
     "apps/api/src/group-finance-results.ts": "56065748ad2ed9f13c457e6247149837a141736333ca048faacd5df1c75c8044",
-    "apps/api/src/group-finance.ts": "6f338ae52739d4dbd66b01e61a4c5aaa42a20c207ca588acf7aea1e6d470c779"
+    "apps/api/src/group-finance.ts": "6f338ae52739d4dbd66b01e61a4c5aaa42a20c207ca588acf7aea1e6d470c779",
+    "apps/api/src/group-settlements.ts": "181717f6d42ab2041e95cb3bdad279f3b35ebb3275abe0b8970bbd8e01a9ea96",
+    "apps/api/src/group-payment-assets-routes.ts": "03b5243285114604aa654a3d000576cd99cee1cb9efa081e32523fa69773c066",
+    "apps/api/src/group-payment-assets.ts": "4dc5f1acafc7fee6f5cbb804c6cb96514d14be155d6756d248ef00e38eb825a8",
+    "apps/api/src/group-settlement-calculation.ts": "357dad822004b7051b06cfe6971767fe59098448a08b54e450847790e75b6781",
+    "apps/api/src/group-settlement-command.ts": "9ffcc69b271b260a56ad585c27d64797cc375cde0a8cff716ad1e1f842e7964c",
+    "apps/api/src/group-settlement-results.ts": "c45cb9385da03d72e65ce3aa23bab727305c4548a5ea993d315e613f8457222d"
   },
   "operations": [
     {
@@ -5446,7 +5452,8 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5483,7 +5490,8 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5520,7 +5528,8 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5556,7 +5565,8 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5592,7 +5602,8 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5632,7 +5643,8 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5672,7 +5684,8 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5712,7 +5725,8 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5752,7 +5766,8 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5790,7 +5805,8 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -5825,7 +5841,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5860,7 +5878,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5897,7 +5917,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5934,7 +5956,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5973,7 +5997,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6009,7 +6035,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6046,7 +6074,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6084,7 +6114,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6164,7 +6196,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6196,7 +6230,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6230,7 +6266,9 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6267,7 +6305,8 @@
         "apps/api/src/settlement-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
-        "apps/api/src/group-finance-command.ts"
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -6302,7 +6341,8 @@
         "apps/api/src/settlement-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
-        "apps/api/src/group-finance-command.ts"
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -6337,7 +6377,8 @@
         "apps/api/src/settlement-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
-        "apps/api/src/group-finance-command.ts"
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -6370,7 +6411,8 @@
         "apps/api/src/settlement-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
-        "apps/api/src/group-finance-command.ts"
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -6403,7 +6445,8 @@
         "apps/api/src/settlement-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
-        "apps/api/src/group-finance-command.ts"
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6438,7 +6481,8 @@
         "apps/api/src/settlement-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-finance-results.ts",
-        "apps/api/src/group-finance-command.ts"
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-settlement-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -7148,6 +7192,517 @@
       "additionalHeaders": [
         "x-group-scope"
       ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/settlement",
+      "file": "apps/api/src/group-settlements.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/settlement/context",
+      "file": "apps/api/src/group-settlements.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/settlement/history",
+      "file": "apps/api/src/group-settlements.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/settlement/history/:version",
+      "file": "apps/api/src/group-settlements.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/settlement-results/:requestId",
+      "file": "apps/api/src/group-settlements.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/settlement/preview",
+      "file": "apps/api/src/group-settlements.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/settlement",
+      "file": "apps/api/src/group-settlements.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/settlement/asset-versions",
+      "file": "apps/api/src/group-payment-assets-routes.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/settlement/history/:version/assets",
+      "file": "apps/api/src/group-payment-assets-routes.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/settlement/history/:version/payment-code",
+      "file": "apps/api/src/group-payment-assets-routes.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/settlement/history/:version/payment-codes/:kind",
+      "file": "apps/api/src/group-payment-assets-routes.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/settlement/history/:version/receipts/:itemId",
+      "file": "apps/api/src/group-payment-assets-routes.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/payment-code",
+      "file": "apps/api/src/group-payment-assets-routes.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
+        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
+        "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-settlement-calculation.ts",
+        "apps/api/src/group-settlement-command.ts",
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/payment-media.ts",
+        "apps/api/src/payment-codes.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-context.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
     }
   ],
   "requireAllOperations": true,

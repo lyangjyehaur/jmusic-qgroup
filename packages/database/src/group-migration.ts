@@ -377,6 +377,24 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
         db.prepare('INSERT INTO group_finance_operations VALUES(?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,eventId,command,targetId);
       }
+      const settlementResult=z.object({id:z.string().min(1).max(80),revision:z.number().int().nonnegative(),version:z.number().int().positive(),changed:z.boolean()}).strict();
+      const settlementReceipts=db.prepare("SELECT * FROM request_results WHERE signature LIKE 'settlement:%'").all() as
+        {user_id:string;request_key:string;signature:string;response_json:string;response_status:number;created_at:string}[];
+      for(const receipt of settlementReceipts){
+        const parts=receipt.signature.split(':');if(parts.length!==3||!/^[a-f0-9]{64}$/.test(parts[2]!))continue;
+        let result:ReturnType<typeof settlementResult.safeParse>,eventId:string;
+        try{result=settlementResult.safeParse(JSON.parse(receipt.response_json));eventId=decodeURIComponent(parts[1]!);}catch{continue;}
+        if(receipt.response_status!==200||!result.success||result.data.id!==eventId||!db.prepare('SELECT 1 FROM settlement_history WHERE group_id=? AND event_id=? AND version=?').get(input.groupId,eventId,result.data.version))continue;
+        if(result.data.changed){
+          const audit=db.prepare("SELECT after_json FROM event_audit WHERE group_id=? AND event_id=? AND version=? AND actor_id=? AND action='settlement_saved'").get(input.groupId,eventId,result.data.revision,receipt.user_id) as {after_json:string}|undefined;
+          if(!audit)continue;let after:{version?:number;mode?:string}|null;
+          try{after=JSON.parse(audit.after_json) as typeof after;}catch{continue;}
+          if(!after||after.version!==result.data.version||after.mode!=='detailed')continue;
+        }
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'").run(input.groupId,receipt.user_id,receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
+        db.prepare('INSERT INTO group_settlement_operations VALUES(?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,eventId,result.data.version);
+      }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for (const original of before) {
         if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);

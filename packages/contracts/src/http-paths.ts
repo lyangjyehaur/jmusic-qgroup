@@ -11,6 +11,8 @@ export const GroupActivityVersionPath = GroupActivityPath.extend({ version: z.co
 export const GroupActivityTokenPath = GroupActivityPath.extend({ token: z.string().min(1).max(256) });
 export const GroupActivityItemPath = GroupActivityPath.extend({ itemId: z.string().regex(/^[a-f0-9]{16}$/) });
 export const GroupActivityClaimPath = GroupActivityPath.extend({ claimId: z.string().regex(/^[a-f0-9]{16}$/) });
+export const GroupPaymentHistoryKindPath = GroupActivityVersionPath.extend({ kind: PaymentKind });
+export const GroupPaymentHistoryReceiptPath = GroupActivityVersionPath.extend({ itemId: PaymentCodeId });
 export const GroupRequestIdPath = GroupPath.extend({ requestId: z.string().uuid() });
 
 // These are the existing decoded Fastify path rules. Keep Number coercion and

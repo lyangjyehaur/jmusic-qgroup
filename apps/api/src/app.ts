@@ -11,6 +11,8 @@ import { registerGroupActivityDelegation } from './group-activity-delegation';
 import { registerGroupActivityInvitations } from './group-activity-invitations';
 import { registerGroupActivityClaims } from './group-activity-claims';
 import { registerGroupFinance } from './group-finance';
+import {registerGroupSettlements} from './group-settlements';
+import {registerGroupPaymentAssets} from './group-payment-assets-routes';
 import { registerAnimePosters } from './anime-poster';
 import { registerAnime } from './anime';
 import type { AnimeProvider } from './anime-provider';
@@ -216,6 +218,8 @@ export function createApp(options: AppOptions) {
     registerGroupActivityInvitations(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
     registerGroupActivityClaims(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
     registerGroupFinance(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
+    registerGroupSettlements(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
+    registerGroupPaymentAssets(app,db,security);
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     registerRegistrationSettings(app, db, admin, now);

@@ -136,6 +136,17 @@ CREATE TRIGGER group_activity_operation_no_replace BEFORE INSERT ON group_activi
   BEGIN SELECT RAISE(ABORT,'Activity result replacement is forbidden'); END;
 CREATE TRIGGER group_activity_operation_no_update BEFORE UPDATE ON group_activity_operations
   BEGIN SELECT RAISE(ABORT,'Activity result identity is immutable'); END;
+CREATE TABLE group_settlement_operations(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,version INTEGER NOT NULL CHECK(version>0),
+ PRIMARY KEY(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,event_id,version) REFERENCES settlement_history(group_id,event_id,version)
+);
+CREATE TRIGGER group_settlement_operation_no_replace BEFORE INSERT ON group_settlement_operations
+ WHEN EXISTS(SELECT 1 FROM group_settlement_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Settlement result replacement is forbidden'); END;
+CREATE TRIGGER group_settlement_operation_no_update BEFORE UPDATE ON group_settlement_operations
+ BEGIN SELECT RAISE(ABORT,'Settlement result identity is immutable'); END;
 CREATE TABLE group_finance_operations(
  group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
  command TEXT NOT NULL CHECK(command IN ('record','report','accept','reject','withdraw','reverse','close','reopen')),target_id TEXT,
