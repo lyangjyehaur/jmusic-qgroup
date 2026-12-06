@@ -53,17 +53,17 @@ export function renderActivityBot(config:Policy,kind:Kind,context:Context,now:Da
   if(notice.length)context={...context,details:withoutNotice(String(context.details??'').split('\n').filter(line=>botStrip(line))).join('\n')};
   let custom:string|null;try{custom=renderBotTemplate(config.templates,kind,context,true);}catch{return null;}
   let text:string;
-  if(custom){text=withCountdown(custom,countdown,true);if(notice.length)text+='\n'+BOT_BLANK+'\n## 逐人应付\n'+notice.map(line=>'- '+botPlainText(line)).join('\n');}
+  if(custom){text=withCountdown(custom,countdown,true);if(notice.length)text+='\n'+BOT_BLANK+'\n## 逐人应付\n'+notice.map(botPlainText).join('\n');}
   else{
     const url=String(context.url??'');if(!url)return null;
     const facts=withoutNotice(Array.isArray(context._details_lines)?context._details_lines:String(context.details??'').split('\n').filter(line=>botStrip(line)));
     const comparison=kind==='conditions_changed'?botTimeChange(context.previous_starts_at,context.starts_at):null;
     const version=String(context.version??'');
     const versionFact=['conditions_changed','settlement_updated'].includes(kind)&&/^\d+$/.test(version)&&Number(version)>0
-      ?['- **版本**　第 '+version+' 版']:[];
+      ?['**版本**　第 '+version+' 版']:[];
     text=renderBotBroadcast(String(context._label??labels[kind]),String(context.title??''),facts,url,{
       notice,linkLabel:linkLabels[kind]??'查看活动',
-      systemFacts:[...versionFact,...(countdown?['- **'+countdown+'**']:[]),...(comparison?[comparison]:[])],
+      systemFacts:[...versionFact,...(countdown?['**'+countdown+'**']:[]),...(comparison?[comparison]:[])],
     });
   }
   if(countdown&&botLength(text)>BOT_MAX_CHARS)return renderActivityBot(config,kind,{...context,_countdown_event:null},now,true);

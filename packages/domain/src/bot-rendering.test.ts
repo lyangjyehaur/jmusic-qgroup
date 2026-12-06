@@ -17,9 +17,19 @@ def name(raw):
 print(json.dumps(dict(plain=[md.plain_text(v) for v in values],names=[name(v) for v in values])))`,strings);
     expect(strings.map(botPlainText)).toEqual(expected.plain);expect(strings.map(botRosterName)).toEqual(expected.names);
   });
+  it('leaves administrator list syntax intact while inserting details as plain lines',()=>{
+    const template='## 自订\n- 管理者保留的项目\n{details}\n[活动]({url})';
+    const context={details:'- 时间：周六\n+ 地点：某处',url:'https://kanban.example'};
+    const rich=renderBotTemplate({'activity_published@md':template},'activity_published',context,true);
+    expect(rich).toBe('## 自订\n- 管理者保留的项目\n时间：周六\n地点：某处\n[活动](https://kanban.example)');
+    expect(rich).toEqual(python(`import json,sys
+from qgroup_core import bot_settings
+value=json.load(sys.stdin)
+print(json.dumps(bot_settings.render(dict(templates={'activity_published@md':value['template']}),'activity_published',value['context'],markdown=True)))`,{template,context}));
+  });
   it('preserves default rich cards, system time changes, roster placement and bounded fallback exactly',()=>{
     const inputs=[
-      {label:'活动发起',title:strings[1]!,details:['时间：2099-01-01 18:00',strings[2]!,strings[3]!,''],url:'https://kanban.example/?event=abc&action=join',roster:['正式报名（1 人）：小青','候补（0 人）：暂无'],systemFacts:['- **距开始：1 天**'],notice:[]},
+      {label:'活动发起',title:strings[1]!,details:['时间：2099-01-01 18:00',strings[2]!,strings[3]!,''],url:'https://kanban.example/?event=abc&action=join',roster:['正式报名（1 人）：小青','候补（0 人）：暂无'],systemFacts:['**距开始：1 天**'],notice:[]},
       {label:'结算发布',title:'🧑‍🎤',details:['甲 3.00 元',''],url:'https://kanban.example/?event=abc',roster:[],systemFacts:[],notice:['甲 → 乙：3.00 元']},
     ];
     const expected=python<{rich:string[];rosters:string[];changes:(string|null)[] }>(`import json,sys

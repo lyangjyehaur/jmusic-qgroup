@@ -80,9 +80,9 @@ def plain_text(text):
     value = _LINK.sub(lambda match: match.group(1), value)
     value = _SYNTAX.sub('', value)
     value = re.sub(r' {2,}', ' ', value).strip()
-    # A leading "- " / "1. " would still read as a nested list once a renderer
-    # prefixes the fact line with its own bullet. Time strings like 11-13 and
-    # negative numbers have no following space, so they are unaffected.
+    # A leading "- " / "1. " could turn a plain line into an unwanted list.
+    # Time strings like 11-13 and negative numbers have no following space,
+    # so they are unaffected.
     return re.sub(r'^\s*(?:[-+]\s+|\d+[.)]\s+)', '', value).strip()
 
 
@@ -117,7 +117,7 @@ def system_time_change(previous, current):
     before, after = plain_text(previous), plain_text(current)
     if not before or not after or before == after:
         return None
-    return '- **时间** ~~%s~~ → **%s**' % (before, after)
+    return '**时间** ~~%s~~ → **%s**' % (before, after)
 
 
 def has_unapproved_link(text, allowed_hosts=()):
@@ -157,7 +157,7 @@ FACT_LABELS = {'时间', '地点', '报名截止', '费用', '费用约定', '�
 def fact(line):
     value = plain_text(line)
     label, sep, rest = value.partition('：')
-    return '- ' + ('**'+label+'**　'+rest if sep and label in FACT_LABELS else value)
+    return '**'+label+'**　'+rest if sep and label in FACT_LABELS else value
 
 
 def render_broadcast(label, title, details, url, *, link_label='查看活动',
@@ -192,7 +192,7 @@ COMMAND_PRESENTATION = {
 
 def activity_context(title, when, countdown=''):
     return [plain_line('活动名称：', title), BLANK, fact('时间：'+when)] + (
-        ['- **'+plain_text(countdown)+'**'] if countdown else [])
+        ['**'+plain_text(countdown)+'**'] if countdown else [])
 
 
 def render_help(commands, site, shortcuts, prefix='', selection_hint=None):
@@ -200,9 +200,9 @@ def render_help(commands, site, shortcuts, prefix='', selection_hint=None):
     if prefix:
         lines.append('> '+plain_text(prefix))
     lines += [BLANK, '在群里 @ 机器人后发送指令，简繁均可。', BLANK, '**常用指令**', BLANK]
-    lines += ['- **%s**　%s' % (plain_text(item['name']), plain_text(item['desc'])) for item in commands]
+    lines += ['**%s**　%s' % (plain_text(item['name']), plain_text(item['desc'])) for item in commands]
     lines += [BLANK, '**更多指令**', BLANK]
-    lines += ['- '+plain_text(line) for line in str(shortcuts).split('\n') if line.strip()]
+    lines += [plain_text(line) for line in str(shortcuts).split('\n') if line.strip()]
     lines += [BLANK, selection_hint or '多场活动点对应链接，或发送 **/名额 2** 选择第 2 场。', BLANK,
               '> 机器人尚未绑定站内身份；报名、确认及款项请登录网站核对提交。', BLANK,
               '[查看活动](%s/activities) · [隐私政策](%s/privacy) · [问题反馈](%s/contact)' % (site, site, site)]
@@ -225,14 +225,14 @@ def render_command(command, head, body, url, link_label=None, *, context=None):
 
 def render_event(title, when, facts, url, link_label='查看活动', *, countdown=''):
     return '\n'.join(['## 活动详情']+activity_context(title, when, countdown)+[
-        '- **%s**　%s' % (plain_text(label), plain_text(value)) for label, value in facts
+        '**%s**　%s' % (plain_text(label), plain_text(value)) for label, value in facts
     ]+[BLANK, '[%s](%s)' % (link_label, url)])
 
 
 def render_tasks(title, when, tasks, url, *, countdown=''):
     return '\n'.join(['## 活动待办']+activity_context(title, when, countdown)+[
         BLANK, '> 这是活动公开状态摘要，不是你的个人待办。', BLANK
-    ]+([fact(task) for task in tasks] or ['- 暂无公开状态提醒'])+[
+    ]+([fact(task) for task in tasks] or ['暂无公开状态提醒'])+[
         BLANK, '认领、退出审批、款项申报及个人补退款，请登录网站按权限查看。', BLANK,
         '[查看待办](%s)' % url])
 
@@ -241,7 +241,9 @@ def render_selection(items, command, site, *, more=False):
     cmd = plain_text(command)
     lines = ['## 选择活动', '点击活动链接，或发送 **/%s 序号**（例如 **/%s 1**）。' % (cmd, cmd), BLANK]
     for index, (title, when, url) in enumerate(items, 1):
-        lines += ['%d. [%s](%s)' % (index, plain_text(title), url), '    '+fact('时间：'+when)]
+        if index > 1:
+            lines.append(BLANK)
+        lines += ['%d. [%s](%s)' % (index, plain_text(title), url), fact('时间：'+when)]
     lines += [BLANK, '> 序号以最近一次 **/%s** 清单为准；活动增减后请重新查询。也可输入 8 位活动短码。' % cmd]
     if more:
         lines += [BLANK, '[查看更多活动](%s/)' % site]
@@ -265,8 +267,8 @@ def render_welcome(message, site, mention=''):
         lines.append(mention)
     if notice and notice not in ('欢迎加入本群。', '歡迎加入本群。'):
         lines.append(notice)
-    lines += [BLANK, '- [查看活动并报名](%s/activities)' % base,
-              '- [发起活动](%s/activities/new)' % base, '- [填写成分后查看群友](%s/welcome)' % base]
+    lines += [BLANK, '[查看活动并报名](%s/activities)' % base,
+              '[发起活动](%s/activities/new)' % base, '[填写成分后查看群友](%s/welcome)' % base]
     return '\n'.join(lines)
 
 

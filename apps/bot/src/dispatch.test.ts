@@ -154,8 +154,8 @@ describe('native dispatched replies and current policy',()=>{
     ]);
     expect(s.calls[0]!.options?.markdown).toBe([
       '## 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','請先查看群規。','\u200b',
-      '- [查看活动并报名](https://example.test/activities)',
-      '- [发起活动](https://example.test/activities/new)','- [填写成分后查看群友](https://example.test/welcome)',
+      '[查看活动并报名](https://example.test/activities)',
+      '[发起活动](https://example.test/activities/new)','[填写成分后查看群友](https://example.test/welcome)',
     ].join('\n'));
     expect(s.calls[0]!.options?.keyboard).toEqual(renderBotWelcomeKeyboard('https://example.test'));
     s.setPolicy({enabled:true,dry_run:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}]});await s.service.welcome({group:'group',member:'OTHER',timestamp:1785600001},s.api,lifetime());

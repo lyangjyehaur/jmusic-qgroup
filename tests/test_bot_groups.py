@@ -182,9 +182,9 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
         self.assertEqual(call.args,('TEST','<qqbot-at-user id="NEW_MEMBER" />\n欢迎加入本群。'))
         self.assertEqual(call.kwargs['markdown'], '\n'.join([
             '## 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','\u200b',
-            '- [查看活动并报名](https://kanban.danndann.cn/activities)',
-            '- [发起活动](https://kanban.danndann.cn/activities/new)',
-            '- [填写成分后查看群友](https://kanban.danndann.cn/welcome)']))
+            '[查看活动并报名](https://kanban.danndann.cn/activities)',
+            '[发起活动](https://kanban.danndann.cn/activities/new)',
+            '[填写成分后查看群友](https://kanban.danndann.cn/welcome)']))
         self.assertEqual(call.kwargs['keyboard'], bot_markdown.render_welcome_keyboard('https://kanban.danndann.cn'))
 
     def test_switching_broadcast_target_invalidates_old_claims_without_replaying_announcements(self):

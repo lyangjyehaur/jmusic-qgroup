@@ -167,8 +167,8 @@ def render(config, kind, context, *, markdown=False):
     sanitised by ``bot_markdown.plain_text``: QQ Markdown syntax is removed,
     newlines are folded and platform mention tags are dropped. ``{url}`` stays
     a bare, already-system-generated URL so ``[文字]({url})`` works;
-    ``{details}`` becomes a bullet list, because QQ Markdown has no code fences
-    or tables. The template body itself is trusted and may carry Markdown, so
+    ``{details}`` keeps its line breaks without adding list markers.
+    The template body itself is trusted and may carry Markdown, so
     ``~~{previous_starts_at}~~ → **{starts_at}**`` renders a reschedule while
     both substituted timestamps remain plain words.
     """
@@ -188,7 +188,7 @@ def render(config, kind, context, *, markdown=False):
             if name == 'url' or not isinstance(raw, str):
                 continue
             if name == 'details':
-                fields[name] = '\n'.join('- ' + bot_markdown.plain_text(line)
+                fields[name] = '\n'.join(bot_markdown.plain_text(line)
                                          for line in raw.split('\n') if line.strip())
             else:
                 fields[name] = bot_markdown.plain_text(raw)

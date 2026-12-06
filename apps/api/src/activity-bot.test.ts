@@ -29,12 +29,12 @@ describe('activity outbox compatibility with the retained Python bot',()=>{
   it('keeps arrangement and bill versions visible without inventing absent versions',()=>{
     const db=setup(),config=activityBotPolicy(db).config,event=eventRow(db,'listen')!;
     const change=buildActivityBotMessage(db,event,'conditions_changed',config,at)!;
-    expect(change.text).toContain('第 2 版');expect(change.markdown).toContain('- **版本**　第 2 版');
+    expect(change.text).toContain('第 2 版');expect(change.markdown).toContain('**版本**　第 2 版');
     expect(change.markdown).toContain('~~2026-11-19 18:00~~ → **2026-11-20 18:00**');
     expect(buildActivityBotMessage(db,event,'settlement_updated',config,at)!.markdown).not.toContain('**版本**');
     db.prepare("INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES('listen',3,1000,2,'','before','alice','owner','published','[]')").run();
     const bill=buildActivityBotMessage(db,event,'settlement_updated',config,at)!;
-    expect(bill.text).toContain('第 3 版');expect(bill.markdown).toContain('- **版本**　第 3 版');
+    expect(bill.text).toContain('第 3 版');expect(bill.markdown).toContain('**版本**　第 3 版');
     expect(bill.markdown).toContain('[查看结算]');
     // Old frozen contexts already carried version; formatting requires no new outbox field.
     const before=JSON.stringify(bill.context);
@@ -53,7 +53,11 @@ for kind in json.loads(sys.argv[2]):
  result[kind]=dict(text=text,markdown=rich,context=context,buttons=buttons)
 print(json.dumps(result))`,path,JSON.stringify(kinds)],{encoding:'utf8',env:{...process.env,KANBAN_BOT_BASE_URL:'https://kanban.example',KANBAN_BOT_ENABLED:'1'}}));
         const config=activityBotPolicy(db).config;
-        for(const kind of kinds){const actual=buildActivityBotMessage(db,eventRow(db,'listen')!,kind,config,at,{baseURL:'https://kanban.example'},['self-listen','managed-listen']);expect(actual,kind).toEqual(expected[kind]);}
+        for(const kind of kinds){
+          const actual=buildActivityBotMessage(db,eventRow(db,'listen')!,kind,config,at,{baseURL:'https://kanban.example'},['self-listen','managed-listen']);
+          expect(actual,kind).toEqual(expected[kind]);
+          if(!Object.keys(templates).length)expect(actual!.markdown,kind).not.toMatch(/^[ \t]*[-+*] /m);
+        }
       }
     }finally{rmSync(folder,{recursive:true,force:true});}
   });

@@ -36,7 +36,7 @@ export function renderBotTemplate(templates:Readonly<Record<string,string>>,kind
   const fields:Record<string,unknown>={previous_starts_at:'',...context};
   if(markdown)for(const [name,raw] of Object.entries(fields)){
     if(name==='url'||typeof raw!=='string')continue;
-    fields[name]=name==='details'?raw.split('\n').filter(line=>botStrip(line)).map(line=>'- '+botPlainText(line)).join('\n'):botPlainText(raw);
+    fields[name]=name==='details'?raw.split('\n').filter(line=>botStrip(line)).map(botPlainText).join('\n'):botPlainText(raw);
   }
   const text=parse(value).map(part=>{
     if('literal' in part)return part.literal;

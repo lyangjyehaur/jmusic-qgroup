@@ -635,7 +635,7 @@ def render_message(config,kind,context,markdown=False):
         # decoration: always append it when an operator opted into showing it.
         if notice:
             text += ('\n'+md.BLANK+'\n## 逐人应付\n'
-                     + '\n'.join('- ' + md.plain_text(line) for line in notice))
+                     + '\n'.join(md.plain_text(line) for line in notice))
     else:
         url = str(context.get('url') or '')
         if not url:
@@ -655,12 +655,12 @@ def render_message(config,kind,context,markdown=False):
         text = md.render_broadcast(str(context.get('_label') or LABELS.get(kind, '群聚看板')),
                                    str(context.get('title') or ''), facts, url, notice=notice,
                                    link_label=LINK_LABELS.get(kind, '查看活动'),
-                                   system_facts=(['- **版本**　第 %s 版' % context['version']]
+                                   system_facts=(['**版本**　第 %s 版' % context['version']]
                                                  if kind in ('conditions_changed', 'settlement_updated')
                                                  and str(context.get('version') or '').isascii()
                                                  and str(context.get('version') or '').isdigit()
                                                  and int(context['version']) > 0 else [])
-                                   + (['- **%s**' % countdown] if countdown else [])
+                                   + (['**%s**' % countdown] if countdown else [])
                                    + ([comparison] if comparison else []))
     if countdown and len(text) > md.MAX_CHARS:
         # Preserve required facts and settlement notices when decoration would

@@ -36,6 +36,7 @@ function add(source:string,text:string,markdown:string|null,keyboard:BotKeyboard
   assert(markdown,source+' has no Markdown');assert.equal(botContentProblem(markdown,['kanban.danndann.cn']),null,source);
   assert(!markdown.includes(BOT_BLANK+'\n'+BOT_BLANK),source+' has redundant blank lines');
   assert(!/^###/m.test(markdown),source+' uses unsupported heading levels');
+  assert(!/^[ \t]*[-+*] /m.test(markdown),source+' still has unordered list markers');
   if(keyboard){
     assert(keyboard.content.rows.length<=5);const ids=new Set<string>();
     for(const row of keyboard.content.rows){assert(row.buttons.length<=2);

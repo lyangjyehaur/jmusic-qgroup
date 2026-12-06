@@ -197,7 +197,7 @@ class BroadcastMarkdownTests(Fixture, unittest.TestCase):
         self.assertNotIn('*特别*', rich)         # substituted value is sanitised
         self.assertNotIn('\\', rich)
         self.assertNotIn('<qqbot-at-everyone />', rich)
-        self.assertIn('- 时间：周六', rich)
+        self.assertIn('\n时间：周六', rich)
         self.assertIn('[打开活动](https://example.test/?event=abc)', rich)
         # Plain rendering keeps the admin's original text verbatim.
         config['templates']['activity_published'] = '{title}\n{details}\n{url}'
@@ -224,7 +224,7 @@ class BroadcastMarkdownTests(Fixture, unittest.TestCase):
 
     def test_system_time_change_is_the_only_styled_user_adjacent_fact(self):
         line = bot_markdown.system_time_change('11-13 18:00', '11-14 19:00')
-        self.assertEqual(line, '- **时间** ~~11-13 18:00~~ → **11-14 19:00**')
+        self.assertEqual(line, '**时间** ~~11-13 18:00~~ → **11-14 19:00**')
         self.assertIsNone(bot_markdown.system_time_change('', '11-14 19:00'))
         self.assertIsNone(bot_markdown.system_time_change('11-13 18:00', '11-13 18:00'))
         # User-looking syntax in a system value can never escape the line.
@@ -245,7 +245,7 @@ class BroadcastMarkdownTests(Fixture, unittest.TestCase):
         context = planned[2]
         self.assertTrue(context['previous_starts_at'])
         self.assertNotEqual(context['previous_starts_at'], context['starts_at'])
-        self.assertIn('- **时间** ~~%s~~ → **%s**' % (
+        self.assertIn('**时间** ~~%s~~ → **%s**' % (
             context['previous_starts_at'], context['starts_at']), context['_markdown'])
         self.assertIsNone(bot_markdown.content_problem(context['_markdown'], ('example.test',)))
 

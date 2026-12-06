@@ -37,13 +37,20 @@ print(json.dumps([
     for(const card of actual.filter((value):value is string=>typeof value==='string')){
       expect(card).not.toContain('evil.test');expect(card).not.toContain('qqbot-at-everyone');
       expect(card).not.toContain('###');expect(card).not.toContain(BOT_BLANK+'\n'+BOT_BLANK);
+      expect(card).not.toMatch(/^[ \t]*[-+*] /m);
       expect(botContentProblem(card,['example.test'])).toBeNull();
     }
   });
+  it('keeps actionable selection numbers with unindented times and a gap between activities',()=>{
+    const card=renderBotSelection([['第一场',context.when,url],['第二场','2026-12-09 18:00',site+'/?event=second']],'报名',site);
+    expect(card).toContain('1. [第一场]('+url+')\n**时间**　'+context.when+'\n'+BOT_BLANK+'\n2. [第二场]');
+    expect(card).not.toMatch(/^[ \t]+\S/m);
+    expect(card).not.toMatch(/^[ \t]*[-+*] /m);
+  });
   it('highlights facts without adding empty filler or duplicating operation warnings',()=>{
     const card=renderBotCommand('报名','old combined summary',['查看安排并在网站提交报名；目前尚未替你占位。'],url,context);
-    expect(card).toContain('活动名称：周末 活动 地点');expect(card).toContain('- **时间**　2026-12-08 18:00');
-    expect(card).toContain('- **距开始：2 天**');expect(card).toContain('[查看安排并报名]('+url+')');
+    expect(card).toContain('活动名称：周末 活动 地点');expect(card).toContain('**时间**　2026-12-08 18:00');
+    expect(card).toContain('**距开始：2 天**');expect(card).toContain('[查看安排并报名]('+url+')');
     expect(card).not.toContain('查询结果');expect(card).not.toContain('old combined summary');
     expect(card.match(/尚未替你占位/g)).toHaveLength(1);
     const empty=renderBotBroadcast('已成团',title,[],url);
