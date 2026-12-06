@@ -15,6 +15,17 @@ const image = (mediaTypes: readonly string[]) => Object.freeze({ kind: 'image' a
 /** Success wire contracts. Domain permissions and completed receipts remain
  * server-authoritative; validation must never replace or truncate wire data. */
 export const HttpResponses = Object.freeze({
+  "GET /api/v2/groups/:groupId/anime": json("AnimeCatalog", contracts.AnimeCatalog),
+  "GET /api/v2/groups/:groupId/anime/:id": json("AnimeDetail", contracts.AnimeDetail),
+  "GET /api/v2/groups/:groupId/me/anime": json("MyAnime", contracts.MyAnime),
+  "GET /api/v2/groups/:groupId/anime/matches": json("AnimeMatches", contracts.AnimeMatches),
+  "GET /api/v2/groups/:groupId/anime/search": json("AnimeSearch", contracts.AnimeSearch),
+  "GET /api/v2/groups/:groupId/anime/:id/theme-search": json("AnimeThemeSearch", contracts.AnimeThemeSearch),
+  "GET /api/v2/groups/:groupId/anime/:id/theme-preview": json("AnimeThemePreview", contracts.AnimeThemePreview),
+  "POST /api/v2/groups/:groupId/anime": json("AnimeResult", contracts.AnimeResult),
+  "POST /api/v2/groups/:groupId/anime/:id": json("AnimeResult", contracts.AnimeResult),
+  "POST /api/v2/groups/:groupId/me/anime": json("AnimeResult", contracts.AnimeResult),
+  "GET /api/v2/groups/:groupId/anime/operation-results/:requestId": json("GroupAnimeOperationResult", contracts.GroupAnimeOperationResult),
   "GET /api/v2/groups/:groupId/admin/music-entries": json("AdminMusicCatalog", contracts.AdminMusicCatalog),
   "POST /api/v2/groups/:groupId/admin/music-entries": json("AdminMusicEntryResult", contracts.AdminMusicEntryResult),
   "GET /api/v2/groups/:groupId/admin/music-entry-operation-results/:requestId": json("GroupAdminMusicEntryOperationResult", contracts.GroupAdminMusicEntryOperationResult),

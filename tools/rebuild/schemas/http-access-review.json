@@ -37,10 +37,11 @@
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
     "apps/api/src/admin-users.ts": "7b7f2567326ecd37f0a66a3ddedaf6abd1386dbdb518c39ea2a3773b17833e16",
+    "apps/api/src/anime-model.ts": "f27bad3a70c3c9660e9728f37150c21ae8353b09e2cb855ee9d412fddfacbf7f",
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
-    "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "1f54dda8c1aa23c8b282591c37d421112ce953411ccaa384768a928fca9a45f2",
+    "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
+    "apps/api/src/app.ts": "751b464c3b03002175f1926dfcaab7c43f7737029718d2eee2b17e43e8df9ebc",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -73,6 +74,10 @@
     "apps/api/src/group-activity-roster.ts": "f83002ca9de3a52e1905060f5d2b1ba015d6df4c03ecc449dde65b05c9cf706d",
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
     "apps/api/src/group-activity-token-context.ts": "f9111a89c5b39405895ee50c1cd2ad76c908d31a3aa707d7b3bee1c8cbc3b6fe",
+    "apps/api/src/group-admin-music-catalog.ts": "63f774fa6942e77e4064e2b814bae63632c1f43e763acb19a150e3fe28d818d7",
+    "apps/api/src/group-anime-data.ts": "df1509b983fe6c0345fac4ec266cd5a97dc4379353d9e2c9e72ca3f363085f6c",
+    "apps/api/src/group-anime-write.ts": "a617f6b5413282c82c2932f79f7a3f3872be2af5fa7cf4b2af06125c7a36b021",
+    "apps/api/src/group-anime.ts": "982f0206fa9a0553c6f9d4080d09975ff2135f160e57f6a21f565f9d052aaf21",
     "apps/api/src/group-business.ts": "2cd5bf1fc23b49feef7e5ef8ef6c13b6842f45c28ebf5ddd1befa86b39e28385",
     "apps/api/src/group-finance-command.ts": "178a4aaa4b9f63320513480e22a0ced12ecf87c972653d937a5abf7980a30d0d",
     "apps/api/src/group-finance-context.ts": "4317fe57d4c19dc2b28728d1f75a2a4ca45ae36804268f5cbd5a8cffadd2b2d2",
@@ -80,6 +85,7 @@
     "apps/api/src/group-finance.ts": "6f338ae52739d4dbd66b01e61a4c5aaa42a20c207ca588acf7aea1e6d470c779",
     "apps/api/src/group-music-catalog-data.ts": "75825453ea23e0e7acc2f6123cefadcb32fd244f140c74171169bd89e0bf76e8",
     "apps/api/src/group-music-catalog.ts": "8fbe4e9b05db5ac493af98122a2cc724caaa39e9ccc911e047d9ec6e738cda1d",
+    "apps/api/src/group-music-circles.ts": "d7d901faab52e4544c168a07f4633d7867851fe47d03d3e11db246c27361ecaa",
     "apps/api/src/group-music-entry-documents.ts": "b541ca6b6d95fddd5aace9c5dac6ebbecc787866484b8b1f5203176d8b21ecd7",
     "apps/api/src/group-music-fields.ts": "6d6d6cce512ebb372b9255282085ff3ef6e922ff77b56b687a705ea4a183dc9c",
     "apps/api/src/group-music-match-data.ts": "d7a4dc93aded64dcb6b6fdc6a7733cb5e5b1bb4aca3ac4ff516f9adf3878e54f",
@@ -89,6 +95,9 @@
     "apps/api/src/group-music-results.ts": "09aa1adc9893c95d5b2c06eb770397551fcba1a4481383c446fbb041f5af1b40",
     "apps/api/src/group-music-room-source.ts": "e4e181800ad72cae016d72458bb34270688ad11d35e80f6f8d9d416c54f51770",
     "apps/api/src/group-music-rooms.ts": "cd7a9471802f458446463d6536a9a95290976a40eb6e4ed981ca76f3821ebdbd",
+    "apps/api/src/group-music-shouts-data.ts": "691c9b38f1c39534328130492bb27d25f8cbfe3d3024d86226f428953e23b0e8",
+    "apps/api/src/group-music-shouts.ts": "0369bb2f84b86a7cfe6dbf7940844d635b6c9f563ea1c7879a5297bd1a247c48",
+    "apps/api/src/group-music-trend.ts": "da5bd9d086f86e46a44d0c432d9e102a6705a98ac74f23dcbe62c0f34f52383c",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
     "apps/api/src/group-operation-access.ts": "2dfa713f3eb31cc403b39dc3ea6ecd06cb1655df7c4200d8c56c8e29cee12730",
     "apps/api/src/group-participation.ts": "a11bfa0408865cf4e4bbef74ac5a88e302f314464bae57b7c7f0f36f15a50716",
@@ -147,6 +156,7 @@
     "apps/api/src/music-rooms.ts": "993a5ecd2cac2320dbd68ce5af4a7af956eee80176f8f1e3c6e3e18de9c5d674",
     "apps/api/src/music-shouts.ts": "f0b20e7ed45a0b3d3291ee053cd48e41f56418983ece8e261fd8f4d16c7a6aa9",
     "apps/api/src/music-stats.ts": "ee7d47bdce7417532a5c443a2b19940df901c8321a37693bb75768ae1398d758",
+    "apps/api/src/music-trend-model.ts": "6c9682fee185d4e777c6b02d88dec621e67a209916fd7a49d97063bc115e76ed",
     "apps/api/src/music-trend.ts": "68e96fa5c7d37f1b47e604614244d0a455983cfe74571b71d05545a449d08afb",
     "apps/api/src/onboarding.ts": "d4119ffeba5bd51bd57a249abfb2636eb7ffadcb83b76cb5ee59ff30c7442e51",
     "apps/api/src/participation-model.ts": "5c2d77aa5c3bd2dbe652ba785b1a82f45882c6fcb38f9335427b5fdd87a2b0c2",
@@ -184,23 +194,24 @@
     "packages/contracts/src/activity-playlist.ts": "16d944c220d4e08a94b4c973e69c3f9a3f3be10fb1d0adb78d57636087c64d3c",
     "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02",
     "packages/contracts/src/activity-roster.ts": "82b43e7a494e17f5605c164eac83e47ff671cf7ea2fc0d211d9ae1463e95f07f",
+    "packages/contracts/src/admin-music-catalog.ts": "10056cc471cea4822d08a80e803e175aa0982596b3685075daf7527c97acff5b",
     "packages/contracts/src/admin-music.ts": "a5e060016d2f7807b5e56e8b2ca59072969662c20b5ecb991e40ebb23c6e5a6b",
     "packages/contracts/src/admin-privacy.ts": "1950a0158fdeae5ce17be15efa7cdc801b6cfee3a9e0fa71d97570cddc97c234",
     "packages/contracts/src/admin-users.ts": "b97e59e827bd5bbe471ddd42673ceaa1377d44738dbeae685855942a1a36cabe",
-    "packages/contracts/src/anime.ts": "02bd0f87917f95f674d6d200b02f4949ab4fc0acfb73193dcc3ae68a0898e686",
+    "packages/contracts/src/anime.ts": "26abb89e7c98cc723bd1c7399b9f550250649850b9e73e8eb23d40b1e8a8adb4",
     "packages/contracts/src/api-failure.ts": "e4418cb9f041f77bee220ff174496ce46161f488a6f7a6232d482042eb35ce0a",
     "packages/contracts/src/auth.ts": "52da360db6d3df5b239714ba84f4e18165d0e37d137a369c692ddf9e690371e8",
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
-    "packages/contracts/src/groups.ts": "f22fce9609605f7af2d0efc44d1e654714363cd3cc4c37923594e3a6eb4a034c",
-    "packages/contracts/src/http-paths.ts": "115789d6a2fe9af2d632a265bfd401b9d963c5c4a6bae5b3b2ac14425c4c92a1",
+    "packages/contracts/src/groups.ts": "6967aa03d401139c52bc18b493d6769b06f5270754bd61447a4ded36df1fe374",
+    "packages/contracts/src/http-paths.ts": "daa6415826634b337e8af95fba14a3b7fa697e8fc2c7a8c3e101d7a5940a0af0",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "2fee6bc5274b55a8848f2f35f288cdb76fb9dc2edf60b75a710f18260f8be8b7",
+    "packages/contracts/src/http/operations.generated.ts": "76c66d4c257725d73040a5f0155c9c48ab0e52df04530c26681b8a9a4260c314",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "ee75d9da9030a01d2ecf95da5f324eff2c905fe4510aea49c3274cddbf894236",
+    "packages/contracts/src/http/responses.ts": "f12f10fa68c45ba471ae17895f7ea39c7c2eda89b3ed8603466b7830039b4225",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -218,6 +229,7 @@
     "packages/contracts/src/music-catalog.ts": "3ae3aef351709ad1672306042f2f4b76066433fe48eb102e11b9ae8798345061",
     "packages/contracts/src/music-claim.ts": "a4b8c3be65807349c5dc9c53aa4a0915404d2d0bcbe2e8dfbcaf92c4b1915803",
     "packages/contracts/src/music-rooms.ts": "e3586904cb9da91b42c0393727444d8ca984dcd5acb4ebaad72d96f5870f0d5e",
+    "packages/contracts/src/music-shouts.ts": "6f7e3e51faf78008fabaad014747c87c0d6c998155ecc6effec8a88784bc0468",
     "packages/contracts/src/onboarding.ts": "0c223cfe30f106b880db4c43c308f0a027f08ff6b8c5a8de8eb1592dc2dc28c8",
     "packages/contracts/src/participation.ts": "c6978529be27de42f407251a291ffe711dacca9bae78906c51cd5d7dcbbd0831",
     "packages/contracts/src/payment-assets.ts": "32e34ab6e4d451ea9434aabb7501ceb7ccd87e3cb70cd64259cc1bb694ecd2f5",
@@ -232,9 +244,9 @@
     "packages/contracts/src/time-polls.ts": "a5cb3725e9cb09b611e511d76ba7433f952da5984fd9e9cc3084ffe8088b52bf",
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-migration.ts": "53b5309e18b13ac8b735c11bf888b0ef3c6fd9e6bb75da8ec0eff908afe65a47",
-    "packages/database/src/group-schema.ts": "cd6eeeb2510ecaf2d91ca1be5bff11eeb12be10b99e5d1c515402c31c0f916e2",
-    "packages/database/src/groups.ts": "1d75e81d619b22c52b769a36a56bcc22090bb8ca9b10d4c59aeedb7dc3b70cb4",
+    "packages/database/src/group-migration.ts": "479746b44bc03c6ec06fe1524ea7cf7bb5f0ff85f14fd23da18fbe098c367a0a",
+    "packages/database/src/group-schema.ts": "1eeb3d5e615f4a4ba2035fa57b0b6d9658c97a67418c97fc437ca3faf676af0e",
+    "packages/database/src/groups.ts": "fa7df724b51e8161ba62962d04f23b2231b6af37f3c6a768b0cadd49f29ac546",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
@@ -246,15 +258,7 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
-    "apps/api/src/group-music-circles.ts": "d7d901faab52e4544c168a07f4633d7867851fe47d03d3e11db246c27361ecaa",
-    "apps/api/src/group-music-trend.ts": "da5bd9d086f86e46a44d0c432d9e102a6705a98ac74f23dcbe62c0f34f52383c",
-    "apps/api/src/music-trend-model.ts": "6c9682fee185d4e777c6b02d88dec621e67a209916fd7a49d97063bc115e76ed",
-    "apps/api/src/group-music-shouts.ts": "0369bb2f84b86a7cfe6dbf7940844d635b6c9f563ea1c7879a5297bd1a247c48",
-    "apps/api/src/group-music-shouts-data.ts": "691c9b38f1c39534328130492bb27d25f8cbfe3d3024d86226f428953e23b0e8",
-    "packages/contracts/src/music-shouts.ts": "6f7e3e51faf78008fabaad014747c87c0d6c998155ecc6effec8a88784bc0468",
-    "apps/api/src/group-admin-music-catalog.ts": "63f774fa6942e77e4064e2b814bae63632c1f43e763acb19a150e3fe28d818d7",
-    "packages/contracts/src/admin-music-catalog.ts": "10056cc471cea4822d08a80e803e175aa0982596b3685075daf7527c97acff5b"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
   },
   "operations": [
     {
@@ -4773,7 +4777,8 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/anime-model.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests.",
@@ -4790,7 +4795,8 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/anime-model.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
@@ -4806,7 +4812,8 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/anime-model.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
@@ -4822,7 +4829,8 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/anime-model.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
@@ -4838,7 +4846,8 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/anime-model.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
@@ -4854,7 +4863,8 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/anime-model.ts"
       ],
       "conditions": [
         "An active scoped member must be the entry creator or a current account administrator before starting any external music lookup. Entry existence, authority and bound subject identity are rechecked after successful or failed asynchronous responses; other members cannot trigger provider requests."
@@ -4870,7 +4880,8 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/anime-model.ts"
       ],
       "conditions": [
         "An active scoped member must be the entry creator or a current account administrator before starting any external music lookup. Entry existence, authority and bound subject identity are rechecked after successful or failed asynchronous responses; other members cannot trigger provider requests."
@@ -4886,7 +4897,8 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/anime-model.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests.",
@@ -4903,7 +4915,8 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/anime-model.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests.",
@@ -4920,7 +4933,8 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
-        "packages/contracts/src/http-paths.ts"
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/anime-model.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
@@ -9253,6 +9267,309 @@
         "packages/contracts/src/http/responses.ts"
       ],
       "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/anime",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/anime/:id",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/anime/:id/theme-preview",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/anime/:id/theme-search",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/anime/matches",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/anime/operation-results/:requestId",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/anime/search",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/me/anime",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/anime",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/anime/:id",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/me/anime",
+      "file": "apps/api/src/group-anime.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Catalog and detail require current sealed membership in the route group or its explicit publicAnimeCatalog policy. Imported public source visibility is preserved; new groups default private. Public anime authority returns metadata only, with null viewing counts, no editor capability, preferences, matches or writes; it grants neither public music nor activity access. All entries, related metadata, songs, associations, music links, preferences, skills, sharing, viewer counts, matching candidates, names and profile links are selected in this group in SQL. Matching includes only current opted-in active group accounts and same-group names; global nicknames and admin roles do not grant access. Edits require this group creator or current admin. Imports retrieve metadata and relations only; songs require nonempty explicit stable selections bound to source identity, parsed song fields and attribution. Awaited provider calls revalidate the original sealed authority, account/write scope and editor/source snapshot on both success and failure, rejecting revocation/regrant ABA and same-group late edits while other groups remain independent. Writes, no-content operation evidence, permanent root ownership and receipts commit atomically. Exact replay and recovery verify current membership/editor rights and original result metadata without repeating newer edits or fetching the source again. Recovery cannot guess unresolved source receipts; all responses are no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/anime-provider.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
     }
   ],
   "requireAllOperations": true,

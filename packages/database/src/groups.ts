@@ -9,7 +9,7 @@ import { GROUP_SCHEMA_VERSION } from './group-schema';
 declare const groupContextBrand: unique symbol;
 export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
-  authority: 'member' | 'bot' | 'service' | 'public' | 'catalog_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
+  authority: 'member' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
   purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request'; credentialHash?: string;
   removedOwner?: boolean;
@@ -86,6 +86,13 @@ export function requirePublicMusicCatalogGroup(db:DB,groupId:string):GroupContex
  const group=groupRevision(db,groupId),row=db.prepare('SELECT policy_json FROM group_settings WHERE group_id=?').get(groupId) as {policy_json:string};
  if(!GroupPolicy.parse(JSON.parse(row.policy_json)).publicMusicCatalog)throw unavailable();
  return seal(db,{groupId,groupRevision:group.revision,authorityRevision:group.policy_revision,policyRevision:group.policy_revision,authority:'catalog_public',actorId:'anonymous',role:'reader'},()=>requirePublicMusicCatalogGroup(db,groupId));
+}
+
+/** Public anime metadata grants no viewing counts, preferences, matches or writes. */
+export function requirePublicAnimeCatalogGroup(db:DB,groupId:string):GroupContext {
+ const group=groupRevision(db,groupId),row=db.prepare('SELECT policy_json FROM group_settings WHERE group_id=?').get(groupId) as {policy_json:string};
+ if(!GroupPolicy.parse(JSON.parse(row.policy_json)).publicAnimeCatalog)throw unavailable();
+ return seal(db,{groupId,groupRevision:group.revision,authorityRevision:group.policy_revision,policyRevision:group.policy_revision,authority:'anime_public',actorId:'anonymous',role:'reader'},()=>requirePublicAnimeCatalogGroup(db,groupId));
 }
 
 /** Internal scheduler authority; never derive this from an HTTP or partner request. */

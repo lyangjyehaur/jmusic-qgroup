@@ -1,28 +1,26 @@
-import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
 import { DomainError } from '@qgroup/domain';
-import { AnimeCatalog, AnimeCreate, AnimeDetail, AnimeEdit, AnimeEntry, AnimeMatches, AnimeMetadata, AnimeResult, AnimeSearch, AnimeSearchQuery, AnimeSongInput, AnimeThemePreview, AnimeThemeQuery, AnimeThemeSearch, MyAnime, SaveMyAnime } from '@qgroup/contracts';
+import { AnimeCatalog, AnimeCreate, AnimeDetail, AnimeEdit, AnimeMatches, AnimeMetadata, AnimeResult, AnimeSearch, AnimeSearchQuery, AnimeThemePreview, AnimeThemeQuery, AnimeThemeSearch, MyAnime, SaveMyAnime } from '@qgroup/contracts';
 import { AnimePath } from '@qgroup/contracts/http-paths';
 import { hash, type Security } from './security';
 import { withApiError } from './error-display';
 import { createAnimeProvider, type AnimeProvider } from './anime-provider';
 import { administratorRevision } from './admin-security';
+import { id, identity, entry, assertRevision, checkThemeSource, themeSourceUrl, themeSelectionKey, type EntryRow, type ThemeData } from './anime-model';
 
-type EntryRow = { id: string; source_id: number | null; identity_key: string; title: string; original_title: string; aliases_json: string; air_date: string; format: string; episodes: number | null; summary: string; poster_url: string | null; creator_id: string | null; revision: number; created_at: string };
-const id = (prefix: string) => prefix + randomBytes(12).toString('hex');
-const normalized = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
-const identity = (...parts: unknown[]) => hash(JSON.stringify(parts.map(value => typeof value === 'string' ? normalized(value) : value)));
+function legacySchema(db: DB) {
+  if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version !== 19) throw Error('Legacy anime adapter requires schema 19');
+}
 function row(db: DB, entryId: string) {
+  legacySchema(db);
   const value = db.prepare('SELECT * FROM anime_entries WHERE id=?').get(entryId) as EntryRow | undefined;
   if (!value) throw withApiError(new DomainError('ANIME_NOT_FOUND', '這個番劇詞條不存在，請回到番劇庫重新選擇。', 404));
   return value;
 }
-function entry(value: EntryRow): z.infer<typeof AnimeEntry> {
-  return { id: value.id, sourceId: value.source_id, title: value.title, originalTitle: value.original_title, aliases: JSON.parse(value.aliases_json) as string[], airDate: value.air_date, format: value.format, episodes: value.episodes, summary: value.summary, posterUrl: value.poster_url, revision: value.revision, createdAt: value.created_at };
-}
 function myAnime(db: DB, userId: string) {
+  legacySchema(db);
   const sharing = db.prepare('SELECT shared,revision FROM anime_sharing WHERE user_id=?').get(userId) as { shared: number; revision: number } | undefined;
   const preferences = db.prepare('SELECT entry_id AS entryId,status,liking,progress,revision FROM anime_preferences WHERE user_id=?').all(userId);
   const skills = db.prepare('SELECT song_id AS songId,level,revision FROM anime_song_skills WHERE user_id=?').all(userId);
@@ -36,9 +34,6 @@ function detail(db: DB, entryId: string, userId?: string) {
   const songs = db.prepare(`SELECT s.id,s.title,s.artist,s.version,s.music_entry_id AS musicEntryId,t.role,t.sequence,t.note,t.source_url AS sourceUrl FROM anime_themes t JOIN anime_songs s ON s.id=t.song_id WHERE t.entry_id=? ORDER BY CASE t.role WHEN 'OP' THEN 0 WHEN 'ED' THEN 1 WHEN 'insert' THEN 2 WHEN 'character' THEN 3 WHEN 'image' THEN 4 WHEN 'soundtrack' THEN 5 ELSE 6 END,t.sequence,s.title`).all(entryId);
   const related = db.prepare('SELECT source_id AS sourceId,title,relation FROM anime_related WHERE entry_id=? ORDER BY source_id').all(entryId);
   return AnimeDetail.parse({ entry: entry(value), canEdit: canEdit(db, value, userId), songs, related });
-}
-function assertRevision(actual: number, expected: number) {
-  if (actual !== expected) throw withApiError(new DomainError('ANIME_CHANGED', '資料已在其他頁面更新，請重新讀取後再修改。', 409));
 }
 function assertEditor(db: DB, entryId: string, userId: string) {
   const value = row(db, entryId);
@@ -59,18 +54,6 @@ function addSong(db: DB, entryId: string, song: z.infer<typeof import('@qgroup/c
   if (sourceUrl && db.prepare('SELECT 1 FROM anime_themes WHERE entry_id=? AND song_id=? AND role=?').get(entryId, existing.id, song.role)) return existing.id;
   db.prepare('INSERT OR IGNORE INTO anime_themes(entry_id,song_id,role,sequence,note,source_url) VALUES(?,?,?,?,?,?)').run(entryId, existing.id, song.role, song.sequence, song.note, sourceUrl);
   return existing.id;
-}
-type ThemeData = Awaited<ReturnType<AnimeProvider['themes']>>;
-function checkThemeSource(value: EntryRow, sourceId: number | string) {
-  if (value.source_id !== null && sourceId !== 'bgm_' + value.source_id) throw withApiError(new DomainError('ANIME_SOURCE_BOUND', '歌曲必須來自這個番劇的公開資料，請重新讀取後再取得歌曲。', 409));
-}
-function themeSourceUrl(themes: ThemeData, index: number) {
-  const sourceId = themes.candidate.sourceId;
-  const fallback = typeof sourceId === 'string' && sourceId.startsWith('bgm_') ? 'https://bgm.tv/subject/' + sourceId.slice(4) : (typeof sourceId === 'string' ? 'https://animethemes.moe/anime/' : 'https://myanimelist.net/anime/') + sourceId;
-  return themes.sourceUrls?.[index] ?? fallback;
-}
-function themeSelectionKey(themes: ThemeData, index: number) {
-  return hash(JSON.stringify([themes.candidate.sourceId, AnimeSongInput.parse(themes.songs[index]), themeSourceUrl(themes, index)]));
 }
 function addThemes(db: DB, entryId: string, themes: ThemeData, selectedKeys: string[]) {
   const selected = new Set(selectedKeys), available = new Set(themes.songs.map((_, index) => themeSelectionKey(themes, index)));
@@ -101,6 +84,7 @@ export function animeMatches(db: DB, userId: string) {
   return AnimeMatches.parse({ shared: true, matches });
 }
 export function registerAnime(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: AnimeProvider = createAnimeProvider()) {
+  legacySchema(db);
   app.get('/api/v2/anime', async request => {
     const device = security.read(request), member = device?.kind === 'member' ? security.scopedMember(request) : undefined;
     return db.transaction(() => {

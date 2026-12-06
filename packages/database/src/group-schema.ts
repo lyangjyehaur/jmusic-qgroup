@@ -153,11 +153,30 @@ CREATE TRIGGER group_catalog_operation_no_update BEFORE UPDATE ON group_catalog_
  BEGIN SELECT RAISE(ABORT,'Catalog result identity is immutable'); END;
 CREATE TABLE group_resource_ownership(
  table_name TEXT NOT NULL,resource_id TEXT NOT NULL,group_id TEXT NOT NULL REFERENCES groups(id),
- PRIMARY KEY(table_name,resource_id)
+ PRIMARY KEY(table_name,resource_id),UNIQUE(table_name,resource_id,group_id)
 );
 CREATE TRIGGER group_resource_owner_no_replace BEFORE INSERT ON group_resource_ownership
  WHEN EXISTS(SELECT 1 FROM group_resource_ownership WHERE table_name=NEW.table_name AND resource_id=NEW.resource_id)
  BEGIN SELECT RAISE(ABORT,'Resource ownership replacement is forbidden'); END;
+CREATE TABLE group_anime_operations(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,
+ operation TEXT NOT NULL CHECK(operation IN('create','edit','personal')),command TEXT NOT NULL,
+ root_table TEXT,root_id TEXT,response_id TEXT NOT NULL,response_revision INTEGER NOT NULL CHECK(response_revision>=0),
+ duplicate INTEGER NOT NULL CHECK(duplicate IN(0,1)),source_complete INTEGER NOT NULL CHECK(source_complete IN(0,1)),
+ PRIMARY KEY(group_id,user_id,request_key),
+ CHECK((operation='personal' AND command='sharing' AND root_table IS NULL AND root_id IS NULL) OR (root_table IS NOT NULL AND root_id IS NOT NULL)),
+ CHECK((operation='create' AND command IN('import','manual') AND root_table='anime_entries' AND root_id=response_id)
+  OR (operation='edit' AND command IN('source','metadata','song','remove-song','themes','link-music') AND root_table='anime_entries' AND root_id=response_id)
+  OR (operation='personal' AND ((command='sharing' AND root_table IS NULL AND root_id IS NULL AND response_id=user_id)
+    OR (command='watch' AND root_table='anime_entries' AND root_id=response_id) OR (command='skill' AND root_table='anime_songs' AND root_id=response_id)))),
+ FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+ FOREIGN KEY(root_table,root_id,group_id) REFERENCES group_resource_ownership(table_name,resource_id,group_id)
+);
+CREATE TRIGGER group_anime_operation_no_replace BEFORE INSERT ON group_anime_operations
+ WHEN EXISTS(SELECT 1 FROM group_anime_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Anime result replacement is forbidden'); END;
+CREATE TRIGGER group_anime_operation_no_update BEFORE UPDATE ON group_anime_operations
+ BEGIN SELECT RAISE(ABORT,'Anime result identity is immutable'); END;
 CREATE TABLE group_request_result_scopes(
   user_id TEXT NOT NULL,request_key TEXT NOT NULL,
   scope_kind TEXT NOT NULL CHECK(scope_kind IN ('group','account','unresolved')),group_id TEXT REFERENCES groups(id),

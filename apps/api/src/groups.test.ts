@@ -94,7 +94,7 @@ describe('group membership HTTP boundary', () => {
     expect(db.prepare('SELECT * FROM group_settings WHERE group_id=?').get(groupA)).toEqual(aPolicy);
     expect((await app.inject({ method: 'PUT', url: '/api/v2/groups/' + groupA + '/admin/policy', headers, payload })).statusCode).toBe(409);
     const refreshed = await writeHeaders('alice', b.id);
-    expect((await app.inject({ method: 'PUT', url: '/api/v2/groups/' + b.id + '/admin/policy', headers: { ...refreshed, 'idempotency-key': headers['idempotency-key'] }, payload })).json()).toEqual({ policy: { ...payload.policy, publicMusicCatalog: false, resourceActivityMusicRequired: false }, revision: 2 });
+    expect((await app.inject({ method: 'PUT', url: '/api/v2/groups/' + b.id + '/admin/policy', headers: { ...refreshed, 'idempotency-key': headers['idempotency-key'] }, payload })).json()).toEqual({ policy: { ...payload.policy, publicMusicCatalog: false, publicAnimeCatalog: false, resourceActivityMusicRequired: false }, revision: 2 });
     expect(db.prepare('SELECT count(*) AS n FROM group_settings_history WHERE group_id=?').get(b.id)).toEqual({ n: 2 });
   });
 

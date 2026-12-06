@@ -8,6 +8,7 @@ export const GroupPolicy = z.object({
   admission: z.enum(['listed', 'self_join']).default('listed'),
   publicActivities: z.boolean().default(false),
   publicMusicCatalog: z.boolean().default(false),
+  publicAnimeCatalog: z.boolean().default(false),
   musicAccessRequired: z.boolean().default(false),
   resourceActivityMusicRequired: z.boolean().default(false),
   nameRegistrationAllowed: z.boolean().default(false),

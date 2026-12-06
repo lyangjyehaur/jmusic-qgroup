@@ -42,3 +42,4 @@ export const PaymentHistoryKindPath = PaymentHistoryPath.extend({ kind: PaymentK
 export const PaymentHistoryReceiptPath = PaymentHistoryPath.extend({ itemId: PaymentCodeId });
 
 export const AnimePath = z.object({ id: z.string().regex(/^a_[a-f0-9]{24}$/) });
+export const GroupAnimePath = GroupPath.extend(AnimePath.shape);

@@ -20,6 +20,7 @@ import {registerGroupSettlements} from './group-settlements';
 import {registerGroupPaymentAssets} from './group-payment-assets-routes';
 import { registerAnimePosters } from './anime-poster';
 import { registerAnime } from './anime';
+import { registerGroupAnime } from './group-anime';
 import type { AnimeProvider } from './anime-provider';
 import { registerActivityPlaylist } from './activity-playlist';
 import { registerGroupPlaylists } from './group-playlists';
@@ -219,6 +220,7 @@ export function createApp(options: AppOptions) {
     registerAuth(app, db, security, now, options.qq, musicClaims);
     registerGroups(app, db, security, now);
     registerGroupBusiness(app, db, security, now);
+    registerGroupAnime(app, db, security, now, options.animeProvider);
     registerGroupActivityDrafts(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
     registerGroupActivityRegistration(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
     registerGroupActivityState(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });

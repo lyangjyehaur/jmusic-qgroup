@@ -159,7 +159,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       }
       const nameRegistration = db.prepare('SELECT allow_name_registration FROM site_settings WHERE group_id=? AND id=1').get(input.groupId) as { allow_name_registration: number };
       const musicGate = db.prepare("SELECT after_value FROM admin_audit WHERE group_id=? AND action='music_access_required' ORDER BY id DESC LIMIT 1").get(input.groupId) as { after_value: number } | undefined;
-      const policy = GroupPolicy.parse({ admission: 'self_join', publicActivities: true, publicMusicCatalog: true,
+      const policy = GroupPolicy.parse({ admission: 'self_join', publicActivities: true, publicMusicCatalog: true, publicAnimeCatalog: true,
         nameRegistrationAllowed: !!nameRegistration.allow_name_registration, musicAccessRequired: musicGate?.after_value === 1 });
       db.prepare('INSERT INTO group_settings VALUES(?,1,?,?)').run(input.groupId, JSON.stringify(policy), stamp);
       db.prepare('INSERT INTO group_settings_history VALUES(?,1,?,?,?)').run(input.groupId, JSON.stringify(policy), input.actorRef, stamp);
