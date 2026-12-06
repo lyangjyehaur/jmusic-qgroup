@@ -16,6 +16,11 @@ CREATE TRIGGER ${table}_identity_guard BEFORE UPDATE OF ${keys.join(',')} ON ${t
   BEGIN SELECT RAISE(ABORT,'Authority identity is immutable'); END;
 `).join('');
 export const groupSchema = `
+CREATE TABLE group_operation_security(
+ id INTEGER PRIMARY KEY CHECK(id=1),secret TEXT NOT NULL CHECK(length(secret)=64 AND secret NOT GLOB '*[^a-f0-9]*')
+);
+CREATE TRIGGER group_operation_security_no_replace BEFORE INSERT ON group_operation_security WHEN EXISTS(SELECT 1 FROM group_operation_security WHERE id=NEW.id)
+ BEGIN SELECT RAISE(ABORT,'Operation security replacement is forbidden'); END;
 CREATE TABLE groups(
   id TEXT PRIMARY KEY CHECK(length(id)=34 AND substr(id,1,2)='g_' AND substr(id,3) NOT GLOB '*[^a-f0-9]*'),
   name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 80),
@@ -126,6 +131,47 @@ CREATE TABLE group_music_document_sources(
   PRIMARY KEY(group_id,kind,position),UNIQUE(kind,position),
   FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
 );
+CREATE TABLE group_music_identity_sources(
+  group_id TEXT NOT NULL,table_name TEXT NOT NULL,row_number INTEGER NOT NULL,source_id TEXT NOT NULL,
+  map_target_id TEXT NOT NULL,map_payload_digest TEXT NOT NULL,payload_digest TEXT NOT NULL,
+  PRIMARY KEY(group_id,table_name,row_number),UNIQUE(table_name,row_number),
+  FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
+);
+CREATE TRIGGER group_music_identity_source_no_replace BEFORE INSERT ON group_music_identity_sources
+  WHEN EXISTS(SELECT 1 FROM group_music_identity_sources WHERE table_name=NEW.table_name AND row_number=NEW.row_number)
+  BEGIN SELECT RAISE(ABORT,'Identity source replacement is forbidden'); END;
+CREATE TABLE group_music_admin_operations(
+  group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,
+  operation TEXT NOT NULL CHECK(operation IN('link','pin')),profile_id TEXT NOT NULL,
+  history_id INTEGER,profile_revision INTEGER NOT NULL CHECK(profile_revision>=0),
+  PRIMARY KEY(group_id,user_id,request_key),
+  FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+  FOREIGN KEY(group_id,profile_id) REFERENCES music_profiles(group_id,id),
+  CHECK(operation!='pin' OR history_id IS NOT NULL)
+);
+CREATE TABLE group_music_claim_authorities(
+ group_id TEXT NOT NULL,claim_id TEXT NOT NULL,group_revision INTEGER NOT NULL,policy_revision INTEGER NOT NULL,
+ authority TEXT NOT NULL CHECK(authority IN('member','admission')),authority_revision INTEGER NOT NULL,actor_id TEXT NOT NULL,role TEXT NOT NULL,
+ PRIMARY KEY(group_id,claim_id),FOREIGN KEY(group_id,claim_id) REFERENCES music_claim_intents(group_id,id) ON DELETE CASCADE
+);
+CREATE TRIGGER group_music_claim_authority_identity BEFORE UPDATE OF group_id,claim_id ON group_music_claim_authorities
+ WHEN NEW.group_id IS NOT OLD.group_id OR NEW.claim_id IS NOT OLD.claim_id BEGIN SELECT RAISE(ABORT,'Claim authority identity is immutable'); END;
+CREATE TRIGGER group_music_claim_authority_no_replace BEFORE INSERT ON group_music_claim_authorities
+ WHEN EXISTS(SELECT 1 FROM group_music_claim_authorities WHERE group_id=NEW.group_id AND claim_id=NEW.claim_id) BEGIN SELECT RAISE(ABORT,'Claim authority replacement is forbidden'); END;
+CREATE TABLE group_music_claim_attempts(
+ group_id TEXT NOT NULL REFERENCES groups(id),bucket TEXT NOT NULL CHECK(length(bucket)=67 AND substr(bucket,1,3)='qq:' AND substr(bucket,4) NOT GLOB '*[^a-f0-9]*'),
+ created REAL NOT NULL CHECK(typeof(created) IN('real','integer') AND created>=0 AND created<=9007199254740991)
+);
+CREATE INDEX group_music_claim_attempt_bucket ON group_music_claim_attempts(group_id,bucket,created);
+CREATE TRIGGER group_music_admin_operation_no_replace BEFORE INSERT ON group_music_admin_operations
+  WHEN EXISTS(SELECT 1 FROM group_music_admin_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+  BEGIN SELECT RAISE(ABORT,'Music administration result replacement is forbidden'); END;
+CREATE TRIGGER group_music_admin_operation_no_update BEFORE UPDATE ON group_music_admin_operations
+  BEGIN SELECT RAISE(ABORT,'Music administration result identity is immutable'); END;
+CREATE TRIGGER group_music_admin_operation_history_insert BEFORE INSERT ON group_music_admin_operations WHEN NEW.history_id IS NOT NULL AND
+  ((NEW.operation='link' AND NOT EXISTS(SELECT 1 FROM music_ownership_history h WHERE h.group_id=NEW.group_id AND h.id=NEW.history_id AND h.profile_id=NEW.profile_id AND h.revision=NEW.profile_revision AND h.actor_ref='account:'||NEW.user_id)) OR
+   (NEW.operation='pin' AND NOT EXISTS(SELECT 1 FROM music_pin_history h WHERE h.group_id=NEW.group_id AND h.id=NEW.history_id AND h.profile_id=NEW.profile_id AND h.revision=NEW.profile_revision AND h.actor_ref='account:'||NEW.user_id)))
+  BEGIN SELECT RAISE(ABORT,'Music administration history must belong to the same group'); END;
 CREATE TRIGGER group_music_document_source_no_replace BEFORE INSERT ON group_music_document_sources
   WHEN EXISTS(SELECT 1 FROM group_music_document_sources WHERE kind=NEW.kind AND position=NEW.position)
   BEGIN SELECT RAISE(ABORT,'Document source replacement is forbidden'); END;
@@ -404,7 +450,7 @@ END;
 
 export const groupAppendOnlyTables = [
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
-  'group_migration_sources', 'group_music_document_sources', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
+  'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_operation_security', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
 ] as const;
 
 /** Source-map rows are platform records; only frozen document provenance may update them. */

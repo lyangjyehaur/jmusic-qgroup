@@ -402,3 +402,21 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 同日已清理的一致性正式副本重建獨立候選：110 部既有作品、74 個帳號共 222 次目錄／本人／同好讀取與 8,140 次詳情讀取全部與原 schema 19 一致。前批管理目錄、成分、找搭子、圈子／趨勢、活動／歌單／參與／帳務／私人庫核對亦通過；新群新增作品、觀看／分享與查回結果後，原群 72 張表、根歸屬 ledger 及平台來源 map 不變，外鍵有效，沒有正式投遞。來源與保存候選未改動。仍無真實非空草稿／finance、舊外部圖片 bytes、UI 或實際版本組合的完整驗收證據；私人報告保持 `releaseEligible:false`。
 
 固定 `027ab29` 的 3 個超時保全檔案已保持原斷言及 timeout 在同一獨立 Git 工作樹重跑：3 個檔案、146 項全部通過，測試工作樹已清理。首次全套仍記錄 4 項失敗；重跑通過不等於一次全套通過。群 claims／管理成分／設定／保全、完整 legacy、前端與 bot runtime 尚未全部接入，不能開放正式第二群。
+
+## P3 接入進展：群成分認領、管理移交與 PIN
+
+本批發布範圍為 `both`。使用者已要求繼續到符合部署條件；以下是持續開發的驗證紀錄，沒有推送、部署或正式 QQ 投遞。
+
+- 加入群成分搜尋／詳情、關聯預覽／移交、PIN 重設／查回、兩種歷史及管理結果恢復 9 個 HTTP operations，另加入群認領 session／狀態／開始／完成／取消 5 個 operations。所有成分、選擇、聯絡、稱呼、資格、epoch、證據及結果均限群；管理移交只接受已有本群有效資格的目標，保留不覆蓋、明確解除與 no-op 行為。群管理與內部 proof retirement 都重新檢查本群角色／profile ownership；全站管理權不授予群管理能力。
+- PIN 不授予名單制群資格。既有 `self_join` 政策允许訪客取得僅供找回／加入的 sealed admission 權威，不能讀群業務；本次 QQ 授權及最終確認完成後才同交易加入並關聯。`listed` 預設維持資格名單限制，撤權／離群不能藉 PIN 或 OAuth 恢復。OAuth 明確攜帶 group ID 與 claim ID，返回 canonical 群路徑，不使用可變「目前群」或 union_openid。schema 20 全站 session 不讀群門檻／epoch／管理角色，無群名稱註冊維持拒絕，待明確群註冊入口接入。
+- 認領保存群、政策與資格 revision proof，每階段重驗 profile／PIN／ownership／epoch／目標與本次 OAuth。撤權再重授、PIN／政策變更、session 撤銷及十分钟過期均失效；失效狀態不輸出 profile／稱呼／QQ。已取消／刪除的 intent ID 由永久根 ledger 阻止重用，避免舊確認頁完成另一份認領。開始／取消只清本群 proof；全站登入輪替／登出仍清該裝置全部群 proof，保持帳號安全邊界。
+- QQ 猜 PIN 計數按群，遷移保留來源群既有計數；IP 防濫用保持全站。錯 PIN 與後續業務衝突先獨立消耗次數。PIN 操作的冪等簽名使用獨立持久密鑰，重啟或 CSRF secret 輪替不改簽名；回執／audit／查回不保存 PIN 原文或單獨 PIN digest。
+- 新增不可改写的 identity provenance，只有原群、table／row、payload digest 及來源 map target／digest 全部吻合才能標記平台來源 map。另一群相同 QQ／行號、刪後重建或變更原 payload 不取得來源權威。移交／認領只撤本群 proofs、epochs 與 member receipts；業務、audit、回執及結果證據同交易，必要保存失敗全部回滾。管理結果只回 acknowledgment，重新驗目前群 admin 與原 body-free history，精確重播不覆蓋後續移交。原 schema 19 成分管理／PIN／ownership／claims adapter 明確拒絕群候選。
+
+新增群認領 15 項及群管理 11 項案例；最新群／原認領、群／原管理、群入口／欄位／番劇、資料庫隔離及原 auth 回歸 9 個檔案、125 項全部通過。曾修正 fixture 使用空 selections、membership history 欄位與 proof UPSERT trigger 衝突；來源 map 比對保持原斷言，沒有改 timeout。HTTP review 的 header 名稱先誤用 scheme 名，完整 OpenAPI 檢查拒絕，已改成實際 `x-group-scope` header；未削弱檢查。
+
+最後將新入口接入現有 guarded 路由註冊，完整 `createApp` 的 schema 20 startup guard 保持原狀。HTTP runtime inventory 首次揭露遺漏的 14 個入口，已接入並保持逐項 equality 斷言；候選 factory 在註冊時不查資料，所有請求／OAuth hook 仍先檢查 schema 20。最終相關回歸含 HTTP contracts／access／完整 OpenAPI／response／browser bindings 共 14 個檔案、161 項全部通過；TypeScript、398 個 HTTP operations／邊界、118 個 browser binding files、固定錯誤／analytics 與 API／web／bot 建置通過。這不是最終全套回歸或完整 schema 20 runtime 驗收。
+
+同日清理正式副本在全新 `candidate-claims-20261206-v2` 建立最新候選；初次指定的目錄已存在，工具拒絕覆寫，沒有修改舊候選。私人 verifier 在全新暫存 fileDB 比對 92 份既有成分、92 次 ownership history 與 92 次 PIN history，全部與原 schema 19 一致；此前番劇／詞條／活動／歌單／帳務等比對亦通過。新群受控 OAuth 認領、重播、PIN 重設、解除關聯及結果查回後，原群 72 表、根 ledger 與平台來源 map 不變，外鍵有效；正式來源與保存候選不改。沒有真實非空舊認領／草稿／finance、舊外部圖片 bytes、UI 或實際版本組合的完整驗收證據。
+
+其餘群設定／外觀／保全、完整 legacy、前端與 bot runtime、最终完整回歸及成套升級／回退尚待完成。schema 20 完整 runtime 防護仍啟用，`releaseEligible:false`，不能開放正式第二群。

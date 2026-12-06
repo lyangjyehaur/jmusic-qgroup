@@ -15,6 +15,20 @@ const image = (mediaTypes: readonly string[]) => Object.freeze({ kind: 'image' a
 /** Success wire contracts. Domain permissions and completed receipts remain
  * server-authoritative; validation must never replace or truncate wire data. */
 export const HttpResponses = Object.freeze({
+  "GET /api/v2/groups/:groupId/music/claim/session": json("GroupMusicClaimSession", contracts.GroupMusicClaimSession),
+  "GET /api/v2/groups/:groupId/music/claim": json("MusicClaimStatus", contracts.MusicClaimStatus),
+  "POST /api/v2/groups/:groupId/music/claim/start": json("MusicClaimStatus", contracts.MusicClaimStatus),
+  "POST /api/v2/groups/:groupId/music/claim/finish": json("MusicClaimStatus", contracts.MusicClaimStatus),
+  "POST /api/v2/groups/:groupId/music/claim/cancel": json("MusicClaimStatus", contracts.MusicClaimStatus),
+  "POST /api/v2/groups/:groupId/admin/music/search": json("AdminMusicProfiles", contracts.AdminMusicProfiles),
+  "GET /api/v2/groups/:groupId/admin/music/:id": json("AdminMusicProfile", contracts.AdminMusicProfile),
+  "POST /api/v2/groups/:groupId/admin/music/:id/link-preview": json("AdminMusicLinkPreview", contracts.AdminMusicLinkPreview),
+  "POST /api/v2/groups/:groupId/admin/music/:id/link": json("Ok", contracts.Ok),
+  "POST /api/v2/groups/:groupId/admin/music/:id/pin": json("Ok", contracts.Ok),
+  "POST /api/v2/groups/:groupId/admin/music/:id/pin-result": json("MusicPinResult", contracts.MusicPinResult),
+  "GET /api/v2/groups/:groupId/admin/music/:id/history": json("AdminMusicHistory", contracts.AdminMusicHistory),
+  "GET /api/v2/groups/:groupId/admin/music/:id/pin-history": json("AdminMusicPinHistory", contracts.AdminMusicPinHistory),
+  "GET /api/v2/groups/:groupId/admin/music-operation-results/:requestId": json("GroupMusicAdminOperationResult", contracts.GroupMusicAdminOperationResult),
   "GET /api/v2/groups/:groupId/anime": json("AnimeCatalog", contracts.AnimeCatalog),
   "GET /api/v2/groups/:groupId/anime/:id": json("AnimeDetail", contracts.AnimeDetail),
   "GET /api/v2/groups/:groupId/me/anime": json("MyAnime", contracts.MyAnime),

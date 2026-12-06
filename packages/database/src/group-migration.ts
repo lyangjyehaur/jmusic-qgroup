@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { assertDatabaseUsable, type DB } from './index';
 import { GroupId, GroupPolicy } from '@qgroup/contracts';
@@ -112,10 +112,12 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       // Remove triggers only inside the transaction so copying never fires erasure or notification effects.
       for (const trigger of schema.filter(row => row.type === 'trigger')) db.exec('DROP TRIGGER ' + ident(trigger.name));
       db.exec(groupSchema);
+      db.prepare('INSERT INTO group_operation_security VALUES(1,?)').run(randomBytes(32).toString('hex'));
       db.prepare("INSERT INTO groups VALUES(?,?,'active',1,?,?)").run(input.groupId, input.name, stamp, stamp);
       db.prepare('INSERT INTO group_history VALUES(?,1,?,NULL,?,?)').run(input.groupId, input.actorRef,
         JSON.stringify({ name: input.name, status: 'active', revision: 1 }), stamp);
       for (const table of tables.filter(table => owned.has(table.name))) rebuildTable(db, table, input.groupId);
+      db.prepare("INSERT INTO group_music_claim_attempts SELECT ?,bucket,created FROM music_claim_attempts WHERE bucket LIKE 'qq:%'").run(input.groupId);
       db.exec('CREATE UNIQUE INDEX attendees_group_event_identity ON attendees(group_id,event_id,id)');
       db.exec('CREATE UNIQUE INDEX group_playlist_song_event ON activity_songs(group_id,event_id,id)');
       db.exec(groupActivityAuthoritySchema);
@@ -422,6 +424,11 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare("INSERT INTO group_poll_operations VALUES(?,?,?,?,'create',NULL)").run(input.groupId,receipt.user_id,alias,result.data.id);
       }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
+      const identities=db.prepare(`SELECT i.*,m.target_id,m.payload_digest AS map_digest FROM music_legacy_identity i
+        JOIN migration_map m ON m.source='music-identity' AND m.entity_type=i.table_name AND m.source_id=CAST(i.row_number AS TEXT)
+        WHERE i.group_id=?`).all(input.groupId) as {group_id:string;table_name:string;row_number:number;payload_json:string;target_id:string;map_digest:string}[];
+      for(const row of identities)db.prepare('INSERT INTO group_music_identity_sources VALUES(?,?,?,?,?,?,?)')
+        .run(row.group_id,row.table_name,row.row_number,input.sourceId,row.target_id,row.map_digest,digest(row.payload_json));
       db.prepare(`INSERT INTO group_music_document_sources
         SELECT d.group_id,d.kind,d.position,?,m.target_id,m.payload_digest,
           CASE WHEN d.kind IN ('shouts','shoutHistory') THEN COALESCE(json_extract(d.payload_json,'$.id'),'') ELSE '' END FROM music_documents d

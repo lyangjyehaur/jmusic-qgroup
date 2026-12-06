@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { PRIVACY_VERSION } from './privacy-consent';
+import {GroupId} from './groups';
 
-export const QQStart = z.object({ mode: z.enum(['bind', 'login']), confirm: z.literal(true), returnTo: z.string().max(4096).default('/'), acceptPrivacy: z.boolean().default(false), privacyVersion: z.string(), musicClaimId: z.string().uuid().optional() }).strict();
+export const QQStart = z.object({ mode: z.enum(['bind', 'login']), confirm: z.literal(true), returnTo: z.string().max(4096).default('/'), acceptPrivacy: z.boolean().default(false), privacyVersion: z.string(), musicClaimId: z.string().uuid().optional(),musicClaimGroupId:GroupId.optional() }).strict().refine(value=>!value.musicClaimGroupId||!!value.musicClaimId,'群找回授權須有指定操作編號');
 export const QQStartResult = z.object({ authorizeUrl: z.string().url() });
 export const QQFinish = z.object({ attemptId: z.string().regex(/^[a-f0-9]{64}$/), confirm: z.literal(true) }).strict();
 export const AuthResult = z.object({ returnTo: z.string(), switched: z.boolean(), newAccount: z.boolean(), qqUnionidBound: z.boolean().optional() });

@@ -31,8 +31,8 @@
     "apps/api/src/admin-bot.ts": "5a6207bd769086439c3b59052557eb310c2491ed953fbeae043065649cb2021d",
     "apps/api/src/admin-music-catalog.ts": "6482989a9ca7e8b0ea65fa72c47281c78e7f8a53a15245da31f5b0126011f3c3",
     "apps/api/src/admin-music-erasure.ts": "f07dda57f9beae672cf18b1d6cbf75c715f6fd73ddc50929e9628e9c7a1579ae",
-    "apps/api/src/admin-music-pins.ts": "31dec3887f6cbe39c3bf1f8afce991ab43e5617cb4a3ee6e7e063d0481beef23",
-    "apps/api/src/admin-music.ts": "6a6ec437ce4bb56fa2ce41a827cd732b15bc12c375c509604fdf059f56f26d82",
+    "apps/api/src/admin-music-pins.ts": "0ea7871b2752a014822b1afb089df65ca80cb4cce6aa9304e6506e066acb568a",
+    "apps/api/src/admin-music.ts": "08fdc2d1211bbbf0d99dc7cd7fa11ae0b27f26b9620b57789bf8a3660b5445ce",
     "apps/api/src/admin-operations.ts": "dbf3517c6a403b460a3dfaa5eda01a13c123312f5f87fd222fff55ec3edd1eb2",
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
@@ -41,9 +41,9 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
-    "apps/api/src/app.ts": "751b464c3b03002175f1926dfcaab7c43f7737029718d2eee2b17e43e8df9ebc",
+    "apps/api/src/app.ts": "2b46db10cf7aaeb244aaae343da730cae5fa2c85fc765a53cb87df0ac6fdfec9",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
-    "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
+    "apps/api/src/auth.ts": "40cd8f98f8d0faccb7f712f2c50ab08016fae9c452d9e7ce9514e305dcbd18f8",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
     "apps/api/src/create-intents.ts": "87a0eebeccfeee1c9b8c2350f1824b92676e44c8c058d99ed14d0b5b7d6b767a",
@@ -75,6 +75,7 @@
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
     "apps/api/src/group-activity-token-context.ts": "f9111a89c5b39405895ee50c1cd2ad76c908d31a3aa707d7b3bee1c8cbc3b6fe",
     "apps/api/src/group-admin-music-catalog.ts": "63f774fa6942e77e4064e2b814bae63632c1f43e763acb19a150e3fe28d818d7",
+    "apps/api/src/group-admin-music.ts": "3e1ab0f039e6b95680277a3a7b37c3b3755561df378ab37c2487d48b588f3437",
     "apps/api/src/group-anime-data.ts": "df1509b983fe6c0345fac4ec266cd5a97dc4379353d9e2c9e72ca3f363085f6c",
     "apps/api/src/group-anime-write.ts": "a617f6b5413282c82c2932f79f7a3f3872be2af5fa7cf4b2af06125c7a36b021",
     "apps/api/src/group-anime.ts": "982f0206fa9a0553c6f9d4080d09975ff2135f160e57f6a21f565f9d052aaf21",
@@ -86,10 +87,12 @@
     "apps/api/src/group-music-catalog-data.ts": "75825453ea23e0e7acc2f6123cefadcb32fd244f140c74171169bd89e0bf76e8",
     "apps/api/src/group-music-catalog.ts": "8fbe4e9b05db5ac493af98122a2cc724caaa39e9ccc911e047d9ec6e738cda1d",
     "apps/api/src/group-music-circles.ts": "d7d901faab52e4544c168a07f4633d7867851fe47d03d3e11db246c27361ecaa",
+    "apps/api/src/group-music-claim.ts": "0e6b86f27a3219f8f26a61cc638e9a7ff8902feaef14c21239788eede0c1543c",
     "apps/api/src/group-music-entry-documents.ts": "b541ca6b6d95fddd5aace9c5dac6ebbecc787866484b8b1f5203176d8b21ecd7",
     "apps/api/src/group-music-fields.ts": "6d6d6cce512ebb372b9255282085ff3ef6e922ff77b56b687a705ea4a183dc9c",
     "apps/api/src/group-music-match-data.ts": "d7a4dc93aded64dcb6b6fdc6a7733cb5e5b1bb4aca3ac4ff516f9adf3878e54f",
     "apps/api/src/group-music-matches.ts": "e59ecbe0a4e4c8ec05453434efe44313b2f318d9f0cb69a72e29e0ccffd50993",
+    "apps/api/src/group-music-ownership.ts": "98a9b5d1e441ed3026236e65ec51bcc6dd8972907330d7113ec601ea7bd7940a",
     "apps/api/src/group-music-profile-data.ts": "a08883863cd1bd09faae66ca1ec90fd5eeea5b01b8303260ce8d44fdd0d848cd",
     "apps/api/src/group-music-repository.ts": "38caee88013a12797b20f23ce05ad237477a7459b39acc07d3f9d8bdc217ef9e",
     "apps/api/src/group-music-results.ts": "09aa1adc9893c95d5b2c06eb770397551fcba1a4481383c446fbb041f5af1b40",
@@ -140,7 +143,8 @@
     "apps/api/src/music-circle-jobs.ts": "98a0533a8e34135907ef1ce92b46d4d27c5473237f58f48aa24900cabfdc4a4a",
     "apps/api/src/music-circle-task.ts": "d33f7a6d57e7439167db2f0fc1e5229a31d8051424159570c64003cfa828016b",
     "apps/api/src/music-circles.ts": "697135a514bc1868538f9b73d57a9c61db67c6f3e347bf8a55bd2a5a511fc051",
-    "apps/api/src/music-claim.ts": "ac89e7905919dd170019d755f3afd27a6a25cc778746f40ea0e0d5382ac37979",
+    "apps/api/src/music-claim-state.ts": "7beb5e7d53f8b8295215dfead35091d602747c02f1f909cd6b4ed15575438770",
+    "apps/api/src/music-claim.ts": "b64943e83edf761a36695dec2b2f30f968cb19e47fe9baf396e349857e81ec73",
     "apps/api/src/music-compute-budget.ts": "8ca496cb1ba1eefbecc2fe7981a55500921b92a93f832817df2a08b8bc27523e",
     "apps/api/src/music-contact.ts": "26f35a259f5c212596ae168f6ce03e843aa20bfae0a5156e3cb591225c56d250",
     "apps/api/src/music-entry-locks.ts": "e966b1fc28e3891a53617669c32424d86ccb35a81791d6995ba2146ebb967854",
@@ -150,6 +154,7 @@
     "apps/api/src/music-identity.ts": "bee3ee3711bcaf140f5a075d2c8df652cf13f40ad406debcb2ffbd579827d93e",
     "apps/api/src/music-match-data.ts": "7583a5b31acf409b066456f5accee301d7017512ddc40f754290dc6c89106b0f",
     "apps/api/src/music-matches.ts": "7baf65339a603ae47dfc4eaabd6beff00b48c49de82bbe68fa21067374fe3b67",
+    "apps/api/src/music-ownership.ts": "7f0531de14658da41cf90b609131ac056a9e2a434903fe5be7ad54480fa648af",
     "apps/api/src/music-room-jobs.ts": "8f9722bb60b8eb2ffa2dc81d62819e660225065ca84dd119630eb06a16e4c4e3",
     "apps/api/src/music-room-source.ts": "af8c23deaacdfb831c033dc1da6dc1aee327ce673f62d5e69f3f6138e162175c",
     "apps/api/src/music-room-task.ts": "1ea9522dae7432e415f027672f50e4b13dd1899ecef54cbff3969ae197bb6bb2",
@@ -173,7 +178,7 @@
     "apps/api/src/repositories.ts": "8731452c710ddde0fef124b497b97d47260039988895833a37937ff645eb56c2",
     "apps/api/src/room-plan-command.ts": "70f540303955a965f9be4227064012954a77768372d42d19bdeb7eb66e281210",
     "apps/api/src/search.ts": "855ba0bbee2f73f6fa76b639fc1ec76b056fa5ab321843b70023ae1518a52770",
-    "apps/api/src/security.ts": "c932d7b550e85a0cd10e6a43f7f15b30d37786ca9fb5a4e618688cd25dd3e088",
+    "apps/api/src/security.ts": "8685c8edcd904a069f89659781458d672a94d7c5b984f43f18a844374f60e9f4",
     "apps/api/src/settlement-calculation.ts": "fc3b3817d4f752b1b28cd250ec94dd541cf956bdd21ef25a4f29f8ddd228ae5b",
     "apps/api/src/settlement-command.ts": "b58a88734b4c1fa4a1726f56d5c775372045f5a516ba6aab926d35961c4d9613",
     "apps/api/src/settlement-context.ts": "50fa9525f375fef49fefe9743c5b1062f0e49fb15f275d7997ffbac1787e7701",
@@ -195,12 +200,12 @@
     "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02",
     "packages/contracts/src/activity-roster.ts": "82b43e7a494e17f5605c164eac83e47ff671cf7ea2fc0d211d9ae1463e95f07f",
     "packages/contracts/src/admin-music-catalog.ts": "10056cc471cea4822d08a80e803e175aa0982596b3685075daf7527c97acff5b",
-    "packages/contracts/src/admin-music.ts": "a5e060016d2f7807b5e56e8b2ca59072969662c20b5ecb991e40ebb23c6e5a6b",
+    "packages/contracts/src/admin-music.ts": "1e9ab9907fa70988101e82afddaa481b52b721270803ac46df2b4bc9225e2acc",
     "packages/contracts/src/admin-privacy.ts": "1950a0158fdeae5ce17be15efa7cdc801b6cfee3a9e0fa71d97570cddc97c234",
     "packages/contracts/src/admin-users.ts": "b97e59e827bd5bbe471ddd42673ceaa1377d44738dbeae685855942a1a36cabe",
     "packages/contracts/src/anime.ts": "26abb89e7c98cc723bd1c7399b9f550250649850b9e73e8eb23d40b1e8a8adb4",
     "packages/contracts/src/api-failure.ts": "e4418cb9f041f77bee220ff174496ce46161f488a6f7a6232d482042eb35ce0a",
-    "packages/contracts/src/auth.ts": "52da360db6d3df5b239714ba84f4e18165d0e37d137a369c692ddf9e690371e8",
+    "packages/contracts/src/auth.ts": "7965b1eaeea556b2fe14045a77ceba9e781bfc4b108c362bc8a2753e263536aa",
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
@@ -209,9 +214,9 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "76c66d4c257725d73040a5f0155c9c48ab0e52df04530c26681b8a9a4260c314",
+    "packages/contracts/src/http/operations.generated.ts": "d33c8e374d316c9cb8afa08e217e2917d1a0b5aa96e5111789b36d3d06c37da3",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "f12f10fa68c45ba471ae17895f7ea39c7c2eda89b3ed8603466b7830039b4225",
+    "packages/contracts/src/http/responses.ts": "c2b0c71f80eb76e5066205675bbbf63e9e3e453710cfbdb75198e8c961f7dc7c",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -227,7 +232,7 @@
     "packages/contracts/src/legacy-time-poll.ts": "4f3520d14921930dace557f62a390f9cbf8e419bbe38e365632ca1a5050f3662",
     "packages/contracts/src/legacy-values.ts": "6af476f4ae1ddf8609fb35a27c11cd7e2bcce49634670e4fed6a2125a9805514",
     "packages/contracts/src/music-catalog.ts": "3ae3aef351709ad1672306042f2f4b76066433fe48eb102e11b9ae8798345061",
-    "packages/contracts/src/music-claim.ts": "a4b8c3be65807349c5dc9c53aa4a0915404d2d0bcbe2e8dfbcaf92c4b1915803",
+    "packages/contracts/src/music-claim.ts": "6de3dceee43ef3cab5f815f4abee51c1741eb46b5a609e9b63a77d26547e67ef",
     "packages/contracts/src/music-rooms.ts": "e3586904cb9da91b42c0393727444d8ca984dcd5acb4ebaad72d96f5870f0d5e",
     "packages/contracts/src/music-shouts.ts": "6f7e3e51faf78008fabaad014747c87c0d6c998155ecc6effec8a88784bc0468",
     "packages/contracts/src/onboarding.ts": "0c223cfe30f106b880db4c43c308f0a027f08ff6b8c5a8de8eb1592dc2dc28c8",
@@ -244,9 +249,9 @@
     "packages/contracts/src/time-polls.ts": "a5cb3725e9cb09b611e511d76ba7433f952da5984fd9e9cc3084ffe8088b52bf",
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-migration.ts": "479746b44bc03c6ec06fe1524ea7cf7bb5f0ff85f14fd23da18fbe098c367a0a",
-    "packages/database/src/group-schema.ts": "1eeb3d5e615f4a4ba2035fa57b0b6d9658c97a67418c97fc437ca3faf676af0e",
-    "packages/database/src/groups.ts": "fa7df724b51e8161ba62962d04f23b2231b6af37f3c6a768b0cadd49f29ac546",
+    "packages/database/src/group-migration.ts": "e778ca0f20c9337332668f1542e2508483e5d2a4e3707a7974d966385bf65889",
+    "packages/database/src/group-schema.ts": "1e2838c4c36bb0d8bb0f3b977563734c7ba3050cce3f611329b05e94e7502fb0",
+    "packages/database/src/groups.ts": "3c8e5e629c87cb27ff4614e04dc3778ed8ec3167ff3d9c0661be80b7301cac4e",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
@@ -1781,7 +1786,7 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the current account and this device\u2019s previously authorized active accounts are returned."
+        "Only the current account and this device’s previously authorized active accounts are returned."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2473,7 +2478,8 @@
       "mode": "bootstrap",
       "conditions": [
         "Reuse a valid member or visitor session; otherwise issue a visitor session.",
-        "Music access setting and current member readiness are read with session fields in one transaction; bootstrap does not grant protected activity access."
+        "Music access setting and current member readiness are read with session fields in one transaction; bootstrap does not grant protected activity access.",
+        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3581,7 +3587,8 @@
       "mode": "device-write",
       "conditions": [
         "Use a verified unexpired attempt belonging to the current device and provider.",
-        "Binding requires a member and rejects another account\u2019s identity; login does not merge accounts."
+        "Binding requires a member and rejects another account’s identity; login does not merge accounts.",
+        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3596,7 +3603,8 @@
       "conditions": [
         "QQ provider must be configured.",
         "Binding requires a member; login permits a visitor or member.",
-        "Current privacy version and required consent must be supplied."
+        "Current privacy version and required consent must be supplied.",
+        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3609,7 +3617,8 @@
       "file": "apps/api/src/auth.ts",
       "mode": "device-write",
       "conditions": [
-        "Device must be a visitor; name registration must be enabled; privacy confirmation is required."
+        "Device must be a visitor; name registration must be enabled; privacy confirmation is required.",
+        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -4580,7 +4589,7 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person\u2019s vote does not invalidate the token.",
+        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
@@ -6296,7 +6305,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -6321,7 +6330,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9564,6 +9573,325 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/anime.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/music/search",
+      "file": "apps/api/src/group-admin-music.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/music/:id",
+      "file": "apps/api/src/group-admin-music.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/music/:id/link-preview",
+      "file": "apps/api/src/group-admin-music.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/music/:id/link",
+      "file": "apps/api/src/group-admin-music.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/music/:id/pin",
+      "file": "apps/api/src/group-admin-music.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/music/:id/pin-result",
+      "file": "apps/api/src/group-admin-music.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/music/:id/history",
+      "file": "apps/api/src/group-admin-music.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/music/:id/pin-history",
+      "file": "apps/api/src/group-admin-music.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/music-operation-results/:requestId",
+      "file": "apps/api/src/group-admin-music.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires an active account scope and current sealed member administrator role for the explicit route group; global administration, rescue sessions, public and activity authorities grant no access. Queries limit profiles, names, targets, selections, contacts, epochs and histories to this group. A link target must already be an active qualified account in this group; no admission is granted by a global account ID. Previews include target membership/nickname revisions and group epochs. Mutations require same-site Origin, CSRF, current group scope and explicit revision; ownership changes retire only this group proofs, epochs and member results, with immutable identity provenance required for platform source-map writes. PIN operation signatures use a server-keyed private signature and receipts never contain the PIN or its standalone digest. Business writes, proof invalidation, audit, receipt and result evidence commit atomically. Exact replay and recovery recheck current group administration and original body-free history evidence without changing later state; unresolved legacy receipts are not guessed. All responses are no-store, and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/music/claim/session",
+      "file": "apps/api/src/group-music-claim.ts",
+      "mode": "scoped-device",
+      "conditions": [
+        "Uses explicit route group and current account/device scope. Listed groups require existing active membership; self-join admission grants only recovery/join authority and cannot read business data. Suspended/left/closed accounts never regain membership via PIN or OAuth. PIN, profile ownership/revision, target group epoch and sealed group/policy/membership authority are rechecked during each stage; revoked/regranted authority cannot revive proof. OAuth requires explicit claim ID plus group ID, fresh matching attempt and account; callback stays global while return path is canonical for the fixed group. Admission is completed only after fresh QQ and explicit final confirmation, atomically with ownership, group epoch, audit and completion. Starting/cancelling another group proof affects only that group; account-wide session rotation/revocation clears every other proof. PIN invalid/conflicting attempts commit separately, QQ buckets are group-scoped and IP abuse limits are platform-scoped. Receipts and status never expose PIN/digests; invalid proofs expose no resource/name/contact data. Wrong group/owner/device identifiers are unavailable. Completed replay never overwrites later ownership. All responses are no-store and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/auth.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/music-claim.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/music/claim",
+      "file": "apps/api/src/group-music-claim.ts",
+      "mode": "scoped-device",
+      "conditions": [
+        "Uses explicit route group and current account/device scope. Listed groups require existing active membership; self-join admission grants only recovery/join authority and cannot read business data. Suspended/left/closed accounts never regain membership via PIN or OAuth. PIN, profile ownership/revision, target group epoch and sealed group/policy/membership authority are rechecked during each stage; revoked/regranted authority cannot revive proof. OAuth requires explicit claim ID plus group ID, fresh matching attempt and account; callback stays global while return path is canonical for the fixed group. Admission is completed only after fresh QQ and explicit final confirmation, atomically with ownership, group epoch, audit and completion. Starting/cancelling another group proof affects only that group; account-wide session rotation/revocation clears every other proof. PIN invalid/conflicting attempts commit separately, QQ buckets are group-scoped and IP abuse limits are platform-scoped. Receipts and status never expose PIN/digests; invalid proofs expose no resource/name/contact data. Wrong group/owner/device identifiers are unavailable. Completed replay never overwrites later ownership. All responses are no-store and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/auth.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/music-claim.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/music/claim/start",
+      "file": "apps/api/src/group-music-claim.ts",
+      "mode": "device-write",
+      "conditions": [
+        "Uses explicit route group and current account/device scope. Listed groups require existing active membership; self-join admission grants only recovery/join authority and cannot read business data. Suspended/left/closed accounts never regain membership via PIN or OAuth. PIN, profile ownership/revision, target group epoch and sealed group/policy/membership authority are rechecked during each stage; revoked/regranted authority cannot revive proof. OAuth requires explicit claim ID plus group ID, fresh matching attempt and account; callback stays global while return path is canonical for the fixed group. Admission is completed only after fresh QQ and explicit final confirmation, atomically with ownership, group epoch, audit and completion. Starting/cancelling another group proof affects only that group; account-wide session rotation/revocation clears every other proof. PIN invalid/conflicting attempts commit separately, QQ buckets are group-scoped and IP abuse limits are platform-scoped. Receipts and status never expose PIN/digests; invalid proofs expose no resource/name/contact data. Wrong group/owner/device identifiers are unavailable. Completed replay never overwrites later ownership. All responses are no-store and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/auth.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/music-claim.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/music/claim/finish",
+      "file": "apps/api/src/group-music-claim.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Uses explicit route group and current account/device scope. Listed groups require existing active membership; self-join admission grants only recovery/join authority and cannot read business data. Suspended/left/closed accounts never regain membership via PIN or OAuth. PIN, profile ownership/revision, target group epoch and sealed group/policy/membership authority are rechecked during each stage; revoked/regranted authority cannot revive proof. OAuth requires explicit claim ID plus group ID, fresh matching attempt and account; callback stays global while return path is canonical for the fixed group. Admission is completed only after fresh QQ and explicit final confirmation, atomically with ownership, group epoch, audit and completion. Starting/cancelling another group proof affects only that group; account-wide session rotation/revocation clears every other proof. PIN invalid/conflicting attempts commit separately, QQ buckets are group-scoped and IP abuse limits are platform-scoped. Receipts and status never expose PIN/digests; invalid proofs expose no resource/name/contact data. Wrong group/owner/device identifiers are unavailable. Completed replay never overwrites later ownership. All responses are no-store and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/auth.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/music-claim.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/music/claim/cancel",
+      "file": "apps/api/src/group-music-claim.ts",
+      "mode": "device-write",
+      "conditions": [
+        "Uses explicit route group and current account/device scope. Listed groups require existing active membership; self-join admission grants only recovery/join authority and cannot read business data. Suspended/left/closed accounts never regain membership via PIN or OAuth. PIN, profile ownership/revision, target group epoch and sealed group/policy/membership authority are rechecked during each stage; revoked/regranted authority cannot revive proof. OAuth requires explicit claim ID plus group ID, fresh matching attempt and account; callback stays global while return path is canonical for the fixed group. Admission is completed only after fresh QQ and explicit final confirmation, atomically with ownership, group epoch, audit and completion. Starting/cancelling another group proof affects only that group; account-wide session rotation/revocation clears every other proof. PIN invalid/conflicting attempts commit separately, QQ buckets are group-scoped and IP abuse limits are platform-scoped. Receipts and status never expose PIN/digests; invalid proofs expose no resource/name/contact data. Wrong group/owner/device identifiers are unavailable. Completed replay never overwrites later ownership. All responses are no-store and no delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/auth.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/music-claim.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts"
       ],

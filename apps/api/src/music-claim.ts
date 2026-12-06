@@ -1,4 +1,4 @@
-import {musicProfileActiveSQL} from '@qgroup/database';
+import {musicProfileActiveSQL,assertDatabaseUsable} from '@qgroup/database';
 import { withApiError } from './error-display';
 import { clientAddress } from './client-address';
 import { timingSafeEqual } from 'node:crypto';
@@ -17,6 +17,7 @@ interface Legacy { id: string; user_id: string | null; revision: number; name: s
 const unavailable = () => withApiError(new DomainError('CLAIM_UNAVAILABLE', '找回請求已失效、成分已變更或已有關聯；請重新找回或聯絡管理員', 409));
 const uid = (device: Device) => device.kind === 'member' ? device.id : null;
 export function createMusicClaims(db: DB, now: () => Date) {
+  assertDatabaseUsable(db);
   const epoch = (id: string) => (db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(id) as { epoch: number } | undefined)?.epoch ?? 0;
   const legacy = (id: string) => db.prepare(`SELECT p.id,p.user_id,p.revision,COALESCE(NULLIF(f.name,''),l.name) AS name,l.legacy_key,l.pin_hash FROM music_profiles p JOIN music_legacy_profiles l ON l.profile_id=p.id LEFT JOIN music_profile_fields f ON f.profile_id=p.id
     WHERE p.id=? AND ${musicProfileActiveSQL('p')}`).get(id) as Legacy | undefined;
@@ -83,7 +84,7 @@ export function createMusicClaims(db: DB, now: () => Date) {
     if (row.target_user_id && row.target_user_id !== userId || getProfile(db, userId) || db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(userId)) throw unavailable();
     return row;
   }
-  function authorize(row: Intent, tokenHash: string, userId: string, appId: string, subject: string) {
+  function authorize(row: { id: string }, tokenHash: string, userId: string, appId: string, subject: string) {
     db.prepare("UPDATE music_claim_intents SET current_token_hash=?,target_user_id=?,music_epoch=?,stage='authorized',app_id=?,subject=? WHERE id=?")
       .run(tokenHash, userId, epoch(userId), appId, subject, row.id);
   }
@@ -115,6 +116,12 @@ export function createMusicClaims(db: DB, now: () => Date) {
   return { charge, start, status, attach, forAttempt, authorize, finish, cancel };
 }
 export type MusicClaims = ReturnType<typeof createMusicClaims>;
+export interface MusicClaimHooks {
+  attach(device:Device,id:string,attemptId:string,mode:string,groupId?:string):void;
+  returnPath?(device:Device,id:string,groupId?:string):string;
+  forAttempt(device:Device,attemptId:string,userId:string):{id:string}|undefined;
+  authorize(row:{id:string},tokenHash:string,userId:string,appId:string,subject:string):void;
+}
 export function registerMusicClaims(app: FastifyInstance, db: DB, security: Security, claims: MusicClaims) {
   app.get('/api/v2/music/claim', async request => {const device=security.scoped(request),query=MusicClaimQuery.parse(request.query);return claims.status(device,query.requestId);});
   app.post('/api/v2/music/claim/start', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async request => {

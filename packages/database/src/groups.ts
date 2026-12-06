@@ -9,7 +9,7 @@ import { GROUP_SCHEMA_VERSION } from './group-schema';
 declare const groupContextBrand: unique symbol;
 export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
-  authority: 'member' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
+  authority: 'member' | 'admission' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
   purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request'; credentialHash?: string;
   removedOwner?: boolean;
@@ -46,6 +46,33 @@ export function requireGroupMember(db: DB, groupId: string, userId: string): Gro
   return seal(db, { groupId, groupRevision: group.revision, authorityRevision: row.revision,
     authority: 'member', actorId: userId, role: row.role, policyRevision: group.policy_revision },
   () => requireGroupMember(db, groupId, userId));
+}
+/** Admission permits only explicit joining/recovery. It grants no group business access. */
+export function requireGroupAdmission(db:DB,groupId:string,userId:string|null,visitorActor:string):GroupContext {
+ const group=groupRevision(db,groupId);
+ if(userId){
+  if(db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(userId))throw unavailable();
+  const member=db.prepare('SELECT status FROM group_memberships WHERE group_id=? AND user_id=?').get(groupId,userId) as {status:string}|undefined;
+  if(member){if(member.status!=='active')throw unavailable();return requireGroupMember(db,groupId,userId);}
+ }
+ const row=db.prepare('SELECT policy_json FROM group_settings WHERE group_id=?').get(groupId) as {policy_json:string};
+ if(GroupPolicy.parse(JSON.parse(row.policy_json)).admission!=='self_join')throw unavailable();
+ if(!userId&&!/^visitor:[a-f0-9]{64}$/.test(visitorActor))throw unavailable();
+ return seal(db,{groupId,groupRevision:group.revision,authorityRevision:group.policy_revision,policyRevision:group.policy_revision,authority:'admission',actorId:userId??visitorActor,role:'reader'},()=>requireGroupAdmission(db,groupId,userId,visitorActor));
+}
+export function completeGroupAdmission(db:DB,context:GroupContext,userId:string,now:Date):GroupContext {
+ return withGroupTransaction(db,context,()=>{
+  if(context.authority==='member'){if(context.actorId!==userId)throw unavailable();return context;}
+  if(context.authority!=='admission'||context.actorId!==userId)throw unavailable();
+  const account=db.prepare('SELECT nickname FROM users u WHERE id=? AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id)').get(userId) as {nickname:string}|undefined;
+  if(!account||db.prepare('SELECT 1 FROM group_memberships WHERE group_id=? AND user_id=?').get(context.groupId,userId))throw unavailable();
+  const stamp=now.toISOString(),after=JSON.stringify({role:'member',status:'active',revision:1});
+  db.prepare("INSERT INTO group_memberships VALUES(?,?,'member','active',1,'self_join',?,?)").run(context.groupId,userId,stamp,stamp);
+  db.prepare('INSERT INTO group_member_profiles VALUES(?,?,?,1,?)').run(context.groupId,userId,account.nickname,stamp);
+  db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,1,?,NULL,?,?)').run(context.groupId,userId,'account:'+userId,after,stamp);
+  db.prepare('INSERT INTO group_member_profile_history VALUES(?,?,1,?,NULL,?,?)').run(context.groupId,userId,'account:'+userId,JSON.stringify({nickname:account.nickname,revision:1}),stamp);
+  return requireGroupMember(db,context.groupId,userId);
+ },true);
 }
 /** Validate again inside every read/write transaction, including idempotent replay. */
 export function assertGroupContext(db: DB, context: GroupContext) {

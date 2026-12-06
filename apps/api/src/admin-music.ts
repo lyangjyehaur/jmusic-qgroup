@@ -1,5 +1,5 @@
 import { MusicProfilePath } from '@qgroup/contracts/http-paths';
-import {musicProfileActiveSQL} from '@qgroup/database';
+import {musicProfileActiveSQL,assertDatabaseUsable} from '@qgroup/database';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '@qgroup/database';
@@ -26,6 +26,7 @@ function serialize(db: DB, row: { id: string; name: string; legacyKey: string; c
     selections: db.prepare(`SELECT s.entry_id AS entryId,e.name,e.kind,s.level FROM music_selections s JOIN music_entries e ON e.id=s.entry_id WHERE s.profile_id=? ORDER BY s.position`).all(row.id) as Profile['selections'] };
 }
 export function adminMusicProfile(db: DB, id: string, includeRetired=false) {
+  assertDatabaseUsable(db);
   const row = db.prepare(projection + ` WHERE p.id=? AND ${includeRetired?'p.erased_at IS NULL':musicProfileActiveSQL('p')}`).get(id) as Parameters<typeof serialize>[1] | undefined;
   if (!row) throw withApiError(new DomainError('PROFILE_NOT_FOUND', '成分不存在或已刪除', 404));
   return serialize(db, row);
@@ -42,6 +43,7 @@ function preview(db: DB, id: string, targetUserId: string | null) {
   return { profile: music, target: target ?? null, revision: hash(JSON.stringify({ music, target, epochs })) };
 }
 export function registerAdminMusic(app: FastifyInstance, db: DB, admin: AdminSecurity, now: () => Date) {
+  assertDatabaseUsable(db);
   // Search keys may contain contact QQs; never put them into URLs or browser history.
   app.post('/api/v2/admin/music/search', async request => {
     admin.authority(request, true); const input = AdminMusicSearch.parse(request.body);
