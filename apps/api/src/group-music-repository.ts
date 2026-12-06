@@ -1,3 +1,4 @@
+import {retainGroupMusicEntryLocks} from './group-music-entry-documents';
 import { withApiError } from './error-display';
 import { randomUUID } from 'node:crypto';
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
@@ -34,21 +35,6 @@ export function groupMusicEpoch(db: DB, context: GroupContext) {
   });
 }
 
-function retainSelectionLocks(db: DB, context: GroupContext, profileId: string) {
-  const rows = db.prepare(`SELECT s.entry_id FROM music_selections s
-    JOIN music_entry_details d ON d.group_id=s.group_id AND d.entry_id=s.entry_id
-    LEFT JOIN music_legacy_profiles l ON l.group_id=s.group_id AND l.profile_id=s.profile_id
-    WHERE s.group_id=? AND s.profile_id=? AND d.created_by NOT IN ('','admin')
-      AND d.created_by<>s.profile_id AND d.created_by<>COALESCE(l.legacy_key,'')`).all(context.groupId, profileId) as { entry_id: string }[];
-  for (const row of rows) {
-    if (db.prepare("SELECT 1 FROM music_documents WHERE group_id=? AND kind='entry_lock' AND json_extract(payload_json,'$.entryId')=?").get(context.groupId, row.entry_id)) continue;
-    const maximum = (db.prepare("SELECT max(position) AS n FROM music_documents WHERE group_id=? AND kind='entry_lock'").get(context.groupId) as { n: number | null }).n ?? -1;
-    if (!Number.isSafeInteger(maximum) || maximum >= Number.MAX_SAFE_INTEGER) throw Error('Music lock positions exhausted');
-    db.prepare("INSERT INTO music_documents(group_id,kind,position,payload_json) VALUES(?,'entry_lock',?,?)")
-      .run(context.groupId, maximum + 1, JSON.stringify({ entryId: row.entry_id }));
-  }
-}
-
 /** Called in the same IMMEDIATE transaction as its group request result. */
 export function saveGroupProfile(db: DB, context: GroupContext, raw: z.input<typeof SaveProfile>, now: Date) {
   const input = SaveProfile.parse(raw);
@@ -73,11 +59,11 @@ export function saveGroupProfile(db: DB, context: GroupContext, raw: z.input<typ
       db.prepare(`INSERT INTO music_profile_fields(group_id,profile_id,name,note,note_at,gender,gender_public,revision,updated_at)
         VALUES(?,?,?,'',0,'',0,0,?)`).run(context.groupId, id, account.nickname, stamp);
     }
-    retainSelectionLocks(db, context, id);
+    retainGroupMusicEntryLocks(db, context);
     db.prepare('DELETE FROM music_selections WHERE group_id=? AND profile_id=?').run(context.groupId, id);
     const insert = db.prepare('INSERT INTO music_selections(group_id,profile_id,entry_id,level,position) VALUES(?,?,?,?,?)');
     input.selections.forEach((selection, position) => insert.run(context.groupId, id, selection.entryId, selection.level, position));
-    retainSelectionLocks(db, context, id);
+    retainGroupMusicEntryLocks(db, context);
     const after = { id, revision, updatedAt: stamp, selections: input.selections };
     db.prepare('INSERT INTO music_profile_audit(group_id,profile_id,revision,actor_id,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)')
       .run(context.groupId, id, revision, context.actorId, JSON.stringify(before), JSON.stringify(after), stamp);

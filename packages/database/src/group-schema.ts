@@ -149,7 +149,7 @@ CREATE TABLE group_activity_operations(
 );
 CREATE TABLE group_music_operations(
  group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,profile_id TEXT NOT NULL,
- operation TEXT NOT NULL CHECK(operation IN ('selection','fields','contact')),music_epoch INTEGER NOT NULL CHECK(music_epoch>=0),
+ operation TEXT NOT NULL CHECK(operation IN ('selection','fields','contact','entries')),music_epoch INTEGER NOT NULL CHECK(music_epoch>=0),
  PRIMARY KEY(group_id,user_id,request_key),
  FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
  FOREIGN KEY(group_id,profile_id) REFERENCES music_profiles(group_id,id)

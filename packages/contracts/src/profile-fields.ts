@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Selection } from './profile';
 import {Profile} from './profile';
+import {MusicEntryResult} from './music-catalog';
 
 export const ContactQQ = z.string().trim().refine(value => !value || /^[1-9][0-9]{3,11}$/.test(value), 'QQ 號須為 4–12 位數字，或留空');
 export const MusicContact = z.object({ profileId: z.string(), contactQQ: z.string(), source: z.enum(['legacy', 'self_reported']), revision: z.number().int().min(0) });
@@ -13,6 +14,7 @@ export const GroupMusicOperationResult = z.union([
   z.object({state:z.literal('completed'),operation:z.literal('selection'),result:Profile.unwrap()}).strict(),
   z.object({state:z.literal('completed'),operation:z.literal('fields'),result:MusicFields}).strict(),
   z.object({state:z.literal('completed'),operation:z.literal('contact'),result:MusicContact}).strict(),
+  z.object({state:z.literal('completed'),operation:z.literal('entries'),result:MusicEntryResult}).strict(),
   z.object({state:z.literal('not_found')}).strict(),
 ]);
 export const LookupMusicProfile = z.object({ query: z.string().trim().min(1).max(80) }).strict();

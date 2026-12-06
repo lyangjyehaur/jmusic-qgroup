@@ -130,7 +130,7 @@ describe('group authority and relational isolation', () => {
       const b = provisionGroup(db, { name: '新群', adminUserIds: ['member'] }, 'offline:provision', new Date(stamp));
       expect(db.prepare('SELECT * FROM groups WHERE id=?').get(groupA)).toEqual(aBefore);
       expect(db.prepare('SELECT 1 FROM music_entries WHERE group_id=?').get(b.id)).toBeUndefined();
-      expect(readGroupPolicy(db, requireGroupMember(db, b.id, 'member')).policy).toEqual({ admission: 'listed', publicActivities: false, musicAccessRequired: false, resourceActivityMusicRequired: false, nameRegistrationAllowed: false });
+      expect(readGroupPolicy(db, requireGroupMember(db, b.id, 'member')).policy).toEqual({ admission: 'listed', publicActivities: false, publicMusicCatalog: false, musicAccessRequired: false, resourceActivityMusicRequired: false, nameRegistrationAllowed: false });
       updateGroupNickname(db, requireGroupMember(db, b.id, 'member'), { nickname: '新群暱稱', revision: 1 });
       expect(db.prepare('SELECT nickname FROM group_member_profiles WHERE group_id=? AND user_id=?').get(groupA, 'member')).toEqual({ nickname: '成員' });
       expect(db.prepare('SELECT nickname FROM users WHERE id=?').get('member')).toEqual({ nickname: '成員' });

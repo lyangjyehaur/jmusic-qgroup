@@ -9,7 +9,7 @@ import { GROUP_SCHEMA_VERSION } from './group-schema';
 declare const groupContextBrand: unique symbol;
 export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
-  authority: 'member' | 'bot' | 'service' | 'public' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
+  authority: 'member' | 'bot' | 'service' | 'public' | 'catalog_public' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
   purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request'; credentialHash?: string;
   removedOwner?: boolean;
@@ -78,6 +78,13 @@ export function requirePublicActivityGroup(db: DB, groupId: string): GroupContex
   return seal(db, { groupId, groupRevision: group.revision, authorityRevision: group.policy_revision,
     policyRevision: group.policy_revision, authority: 'public', actorId: 'anonymous', role: 'reader' },
   () => requirePublicActivityGroup(db, groupId));
+}
+
+/** Public music catalog contains only its declared aggregate and entry projection. */
+export function requirePublicMusicCatalogGroup(db:DB,groupId:string):GroupContext {
+ const group=groupRevision(db,groupId),row=db.prepare('SELECT policy_json FROM group_settings WHERE group_id=?').get(groupId) as {policy_json:string};
+ if(!GroupPolicy.parse(JSON.parse(row.policy_json)).publicMusicCatalog)throw unavailable();
+ return seal(db,{groupId,groupRevision:group.revision,authorityRevision:group.policy_revision,policyRevision:group.policy_revision,authority:'catalog_public',actorId:'anonymous',role:'reader'},()=>requirePublicMusicCatalogGroup(db,groupId));
 }
 
 /** A retained activity grant authorizes only that resource, never group lists or music. */

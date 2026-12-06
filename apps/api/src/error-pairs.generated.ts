@@ -1176,6 +1176,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "找不到活动草稿",
     "找不到活動草稿"
   ],
+  "[\"NOT_FOUND\",\"找不到詞條或沒有存取權限\"]": [
+    "找不到词条或没有存取权限",
+    "找不到詞條或沒有存取權限"
+  ],
   "[\"NOT_FOUND\",\"找不到這份成分，請核對 QQ\"]": [
     "找不到这份成分，请核对 QQ",
     "找不到這份成分，請核對 QQ"

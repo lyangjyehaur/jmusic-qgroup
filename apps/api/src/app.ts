@@ -1,3 +1,4 @@
+import {registerGroupMusicCatalog} from './group-music-catalog';
 import { registerOnboarding } from './onboarding';
 import { registerGroups } from './groups';
 import { registerGroupBusiness } from './group-business';
@@ -277,6 +278,7 @@ export function createApp(options: AppOptions) {
     registerGroupParticipation(app, db, security, now, options.qqProfileClientId);
     registerGroupMusicFields(app,db,security,now,options.botEnabledDefault);
     registerGroupMusicMatches(app,db,security,musicQQClient);
+  registerGroupMusicCatalog(app, db, security, now, musicQQClient);
     registerAnimePosters(app, options.animePosterFetcher, {db,transform:options.animePosterTransform});
     registerAnime(app, db, security, now, options.animeProvider);
     registerMusicCatalog(app, db, security, now, musicQQClient);
