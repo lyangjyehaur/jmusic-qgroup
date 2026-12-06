@@ -1,3 +1,5 @@
+import {registerGroupOnboarding} from './group-onboarding';
+import {registerGroupSearch} from './group-search';
 import {registerGroupMusicCatalog} from './group-music-catalog';
 import {registerGroupMusicShouts} from './group-music-shouts';
 import {registerGroupAdminMusicCatalog} from './group-admin-music-catalog';
@@ -227,6 +229,8 @@ export function createApp(options: AppOptions) {
     app.get('/api/v2/version',async()=>options.runtimeInfo??runtimeInfo('web',{}));
     registerAuth(app, db, security, now, options.qq, musicClaims);
     registerGroups(app, db, security, now);
+    registerGroupOnboarding(app,db,security,now,options.botEnabledDefault);
+    registerGroupSearch(app,db,security,now);
     registerGroupMusicClaims(app,db,security,createGroupMusicClaims(db,now,security));
     registerGroupAdminMusic(app,db,security,now);
     registerGroupAppearance(app,db,security,now);

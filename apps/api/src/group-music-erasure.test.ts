@@ -10,6 +10,7 @@ import {z} from 'zod';
 import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,requireGroupErasure,changeGroupMemberships,type DB} from '@qgroup/database';
 import {DomainError} from '@qgroup/domain';
 import {fixture} from '../testsupport/fixture';
+import {saveGroupOnboarding} from './group-onboarding';
 import {groupOwnedTables} from '../../../packages/database/src/group-tables';
 import {accountScope,createSecurity,hash} from './security';
 import {groupAuthorityScope} from './group-security';
@@ -24,7 +25,7 @@ import {registerHttpResponseValidation} from './http-responses';
 
 const a='g_'+'a'.repeat(32),pa='m_'+'a'.repeat(24),pb='m_'+'b'.repeat(24),retired='m_'+'c'.repeat(24),origin='https://erasure.invalid',time=new Date('2026-12-06T08:00:00Z'),stamp=time.toISOString(),secret='ab'.repeat(32),cleanup:(()=>Promise<unknown>|void)[]=[];
 afterEach(async()=>{for(const close of cleanup.splice(0).reverse())await close();});
-const snapshot=(db:DB,g:string)=>[...groupOwnedTables,'group_request_results','group_resource_ownership','group_erasure_authorities','group_erasure_resources','group_erasure_results'].map(t=>db.prepare('SELECT * FROM '+t+' WHERE group_id=? ORDER BY rowid').all(g));
+const snapshot=(db:DB,g:string)=>[...groupOwnedTables,'group_onboarding_progress','group_onboarding_sequence','group_request_results','group_resource_ownership','group_erasure_authorities','group_erasure_resources','group_erasure_results'].map(t=>db.prepare('SELECT * FROM '+t+' WHERE group_id=? ORDER BY rowid').all(g));
 function seed(db:DB){fixture(db);db.prepare("INSERT INTO user_admin_roles VALUES('alice',1,1,'unit')").run();
  db.prepare('INSERT INTO music_profiles(id,user_id,revision,updated_at) VALUES(?,?,1,?)').run(pa,'bob',stamp);
  db.prepare("INSERT INTO music_legacy_profiles VALUES(?,?,'A成分',1,?,'','{}','[]','prelinked')").run(pa,'10001',hash('jpm-pin|123456'));
@@ -45,6 +46,7 @@ async function setup(options:{journal?:GroupErasureJournal;path?:string}={}){
  db.prepare("INSERT INTO music_shouts(group_id,id,profile_id,legacy_key,name,body,created_at,ordinal) VALUES(?,'shout-b',?,'10001','B成分','B內容',1,0)").run(b,pb);
  db.prepare('INSERT INTO music_shout_authors(group_id,profile_id,last_post_at) VALUES(?,?,1)').run(b,pb);
  db.prepare("INSERT INTO music_legacy_identity(group_id,table_name,row_number,payload_json) VALUES(?,'links',0,?)").run(b,JSON.stringify({qq:'10001',user_id:'bob',token_hash:'B proof'}));
+ for(const g of [a,b])saveGroupOnboarding(db,requireGroupMember(db,g,'bob'),{command:'start',revision:0,musicEpoch:0},time);
  const entries:GroupStoredIntent[]=[],journal=options.journal??(options.path?groupErasureJournal(db):{read:()=>structuredClone(entries),append:(e:GroupMusicIntent)=>entries.push(structuredClone(e))}),privacy=createGroupMusicPrivacy(db,journal);
  const app=Fastify(),security=createSecurity(db,origin,()=>time,'unit');await app.register(cookie);registerHttpResponseValidation(app);
  app.setErrorHandler((e,_req,reply)=>{if(e instanceof DomainError)return reply.code(e.status).send({code:e.code,message:e.message});if(e instanceof z.ZodError)return reply.code(400).send({code:'INVALID_INPUT'});return reply.code(500).send({code:'INTERNAL_ERROR'});});registerGroupMusicErasure(app,db,security,()=>time,privacy);await app.ready();cleanup.push(async()=>{await app.close();db.close();old.close();});
@@ -64,12 +66,12 @@ it('erases only this group music and proofs, retains the account and other group
  const s=await setup(),before=snapshot(s.db,a),maps=s.db.prepare('SELECT * FROM migration_map').all(),users=s.db.prepare('SELECT * FROM users').all(),input=s.input();
  const r=await s.post('me/privacy/erase',input);expect(r.statusCode,r.body).toBe(200);expect(r.json()).toEqual({groupId:s.b,requestId:input.requestId,target:'music',command:'delete_profile',status:'completed',profiles:1,entries:0});expect(r.headers['cache-control']).toBe('no-store');expect(r.body).not.toMatch(/bob|B成分|10001|secret|entry-b/);
  expect(snapshot(s.db,a)).toEqual(before);expect(s.db.prepare('SELECT * FROM migration_map').all()).toEqual(maps);expect(s.db.prepare('SELECT * FROM users').all()).toEqual(users);expect((await s.get('me/privacy')).json()).toEqual({groupId:s.b,profile:null,musicEpoch:1});
- for(const t of ['music_legacy_profiles','music_legacy_identity','music_selections','music_shouts','music_shout_authors','music_profile_creation'])expect(s.db.prepare('SELECT * FROM '+t+' WHERE group_id=?').all(s.b)).toEqual([]);
+ for(const t of ['group_onboarding_progress','music_legacy_profiles','music_legacy_identity','music_selections','music_shouts','music_shout_authors','music_profile_creation'])expect(s.db.prepare('SELECT * FROM '+t+' WHERE group_id=?').all(s.b)).toEqual([]);
  expect(s.db.prepare('SELECT id,user_id,erased_at FROM music_profiles WHERE group_id=?').get(s.b)).toEqual({id:pb,user_id:null,erased_at:stamp});expect(s.db.prepare('SELECT count(*) n FROM music_entries WHERE group_id=?').get(s.b)).toEqual({n:1});expect(()=>saveGroupProfile(s.db,requireGroupMember(s.db,s.b,'bob'),{profileId:pb,musicEpoch:0,revision:1,selections:[{entryId:'entry-b',level:3}]},time)).toThrow();expect(s.db.pragma('foreign_key_check')).toEqual([]);
 });
 it('retrieves minimal secret proof after membership revocation and never replays against a later profile',async()=>{
  const s=await setup(),input=s.input(),r=await s.post('me/privacy/erase',input);const next=saveGroupProfile(s.db,requireGroupMember(s.db,s.b,'bob'),{profileId:null,musicEpoch:1,revision:0,selections:[{entryId:'entry-b',level:3}]},time);expect(next.id).not.toBe(pb);
- expect((await s.post('me/privacy/erase',input)).json()).toEqual(r.json());expect(getGroupProfile(s.db,requireGroupMember(s.db,s.b,'bob'))?.id).toBe(next.id);expect((await s.post('me/privacy/erase',{...input,secret:'cd'.repeat(32)})).statusCode).toBe(409);
+ expect((await s.post('me/privacy/erase',input)).json()).toEqual(r.json());expect(getGroupProfile(s.db,requireGroupMember(s.db,s.b,'bob'))?.id).toBe(next.id);saveGroupOnboarding(s.db,requireGroupMember(s.db,s.b,'bob'),{command:'start',revision:0,musicEpoch:1},time);const progress=s.db.prepare('SELECT * FROM group_onboarding_progress WHERE group_id=?').all(s.b);s.privacy.guard();expect(s.db.prepare('SELECT * FROM group_onboarding_progress WHERE group_id=?').all(s.b)).toEqual(progress);expect((await s.post('me/privacy/erase',{...input,secret:'cd'.repeat(32)})).statusCode).toBe(409);
  changeGroupMemberships(s.db,requireGroupMember(s.db,s.b,'alice'),{members:[{userId:'bob',role:'member',status:'left',revision:1}]},time);
  const proof=await s.app.inject({method:'POST',url:'/api/v2/groups/'+s.b+'/privacy/receipt',payload:{requestId:input.requestId,secret}});expect(proof.json()).toEqual(r.json());expect(proof.headers['cache-control']).toBe('no-store');
  for(const [g,key,token] of [[a,input.requestId,secret],[s.b,input.requestId,'cd'.repeat(32)],[s.b,randomUUID(),secret]])expect((await s.app.inject({method:'POST',url:'/api/v2/groups/'+g+'/privacy/receipt',payload:{requestId:key,secret:token}})).statusCode).toBe(404);
@@ -136,6 +138,6 @@ it('detects incomplete/conflicting/missing journals and refuses unapplied legacy
 it('replays a private durable ledger against an older backup, idempotently and without exposing content',async()=>{
  const directory=mkdtempSync(join(tmpdir(),'group-erasure-'));cleanup.push(()=>rmSync(directory,{recursive:true,force:true}));const path=join(directory,'state.sqlite3'),s=await setup({path}),backup=join(directory,'backup.sqlite3');await s.db.backup(backup);const input=s.input();expect((await s.post('me/privacy/erase',input)).statusCode).toBe(200);
  const ledger=join(directory,'state.erasures.jsonl'),body=readFileSync(ledger,'utf8');expect(statSync(ledger).mode&0o777).toBe(0o600);expect(body).not.toMatch(/B成分|B內容|10001|fixture-bob/);expect(body).not.toContain(secret);const restore=join(directory,'restored.sqlite3');copyFileSync(backup,restore);copyFileSync(ledger,join(directory,'restored.erasures.jsonl'));const db=new Database(restore);db.pragma('foreign_keys=ON');cleanup.push(()=>{db.close();});
- for(let i=0;i<2;i++){createGroupMusicPrivacy(db).guard();expect(db.prepare('SELECT user_id,erased_at FROM music_profiles WHERE group_id=? AND id=?').get(s.b,pb)).toEqual({user_id:null,erased_at:stamp});expect(db.prepare('SELECT epoch FROM music_account_epochs WHERE group_id=?').get(s.b)).toEqual({epoch:1});expect(db.pragma('foreign_key_check')).toEqual([]);}
+ for(let i=0;i<2;i++){createGroupMusicPrivacy(db).guard();expect(db.prepare('SELECT * FROM group_onboarding_progress WHERE group_id=?').all(s.b)).toEqual([]);expect(db.prepare('SELECT count(*) n FROM group_onboarding_progress WHERE group_id=?').get(a)).toEqual({n:1});expect(db.prepare('SELECT last_id FROM group_onboarding_sequence WHERE group_id=?').get(s.b)).toEqual({last_id:1});expect(db.prepare('SELECT user_id,erased_at FROM music_profiles WHERE group_id=? AND id=?').get(s.b,pb)).toEqual({user_id:null,erased_at:stamp});expect(db.prepare('SELECT epoch FROM music_account_epochs WHERE group_id=?').get(s.b)).toEqual({epoch:1});expect(db.pragma('foreign_key_check')).toEqual([]);}
  writeFileSync(join(directory,'restored.erasures.jsonl'),body.trimEnd());expect(()=>createGroupMusicPrivacy(db)).toThrow('Incomplete');
 });

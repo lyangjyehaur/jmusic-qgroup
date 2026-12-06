@@ -205,6 +205,37 @@ CREATE TABLE group_delivery_contracts(
   FOREIGN KEY(group_id,outbox_id) REFERENCES bot_outbox(group_id,id),
   FOREIGN KEY(group_id,provider,binding_revision) REFERENCES group_bot_binding_history(group_id,provider,revision)
 );
+CREATE TABLE group_onboarding_sequence(
+ group_id TEXT PRIMARY KEY REFERENCES groups(id),last_id INTEGER NOT NULL CHECK(last_id>0)
+);
+CREATE TRIGGER group_onboarding_sequence_no_delete BEFORE DELETE ON group_onboarding_sequence
+ BEGIN SELECT RAISE(ABORT,'Onboarding sequence is permanent'); END;
+CREATE TRIGGER group_onboarding_sequence_monotonic BEFORE UPDATE ON group_onboarding_sequence
+ WHEN NEW.group_id IS NOT OLD.group_id OR NEW.last_id<=OLD.last_id
+ BEGIN SELECT RAISE(ABORT,'Onboarding sequence must increase'); END;
+CREATE TRIGGER group_onboarding_sequence_no_replace BEFORE INSERT ON group_onboarding_sequence
+ WHEN EXISTS(SELECT 1 FROM group_onboarding_sequence WHERE group_id=NEW.group_id)
+ BEGIN SELECT RAISE(ABORT,'Onboarding sequence replacement is forbidden'); END;
+CREATE TABLE group_onboarding_progress(
+ group_id TEXT NOT NULL REFERENCES groups(id),user_id TEXT NOT NULL REFERENCES users(id),
+ id INTEGER NOT NULL CHECK(id>0),profile_id TEXT,music_epoch INTEGER NOT NULL CHECK(music_epoch>=0),
+ details_json TEXT NOT NULL CHECK(json_valid(details_json)),created_at TEXT NOT NULL,
+ source_id TEXT,source_audit_id INTEGER,
+ PRIMARY KEY(group_id,id),CHECK((source_id IS NULL)=(source_audit_id IS NULL))
+);
+CREATE INDEX group_onboarding_user ON group_onboarding_progress(group_id,user_id,id DESC);
+CREATE TRIGGER group_onboarding_no_update BEFORE UPDATE ON group_onboarding_progress
+ BEGIN SELECT RAISE(ABORT,'Onboarding history is immutable'); END;
+CREATE TRIGGER group_onboarding_no_replace BEFORE INSERT ON group_onboarding_progress
+ WHEN EXISTS(SELECT 1 FROM group_onboarding_progress WHERE group_id=NEW.group_id AND id=NEW.id)
+ BEGIN SELECT RAISE(ABORT,'Onboarding history replacement is forbidden'); END;
+CREATE TRIGGER group_onboarding_id_monotonic BEFORE INSERT ON group_onboarding_progress
+ WHEN EXISTS(SELECT 1 FROM group_onboarding_sequence WHERE group_id=NEW.group_id AND last_id>=NEW.id)
+ BEGIN SELECT RAISE(ABORT,'Onboarding history ID cannot be reused'); END;
+CREATE TRIGGER group_onboarding_sequence_after_insert AFTER INSERT ON group_onboarding_progress BEGIN
+ INSERT INTO group_onboarding_sequence SELECT NEW.group_id,NEW.id WHERE NOT EXISTS(SELECT 1 FROM group_onboarding_sequence WHERE group_id=NEW.group_id);
+ UPDATE group_onboarding_sequence SET last_id=NEW.id WHERE group_id=NEW.group_id AND last_id<NEW.id;
+END;
 CREATE TABLE group_bot_runtime(
   group_id TEXT PRIMARY KEY REFERENCES groups(id),last_attempt_at TEXT,
   applied_revision INTEGER,checked_at TEXT,

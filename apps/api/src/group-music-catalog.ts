@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import type {FastifyInstance} from 'fastify';
-import {withGroupTransaction,readGroupAccountProfile,requireGroupMember,requirePublicMusicCatalogGroup,type DB,type GroupContext} from '@qgroup/database';
+import {withGroupTransaction,requireGroupMember,requirePublicMusicCatalogGroup,type DB,type GroupContext} from '@qgroup/database';
 import {MusicEntryCommand,MusicEntryResult} from '@qgroup/contracts';
 import {GroupPath,GroupActivityPath} from '@qgroup/contracts/http-paths';
 import {DomainError,musicEntryKey,musicText} from '@qgroup/domain';
@@ -8,8 +8,7 @@ import {z} from 'zod';
 import {withApiError} from './error-display';
 import {groupMusicCatalog,myGroupMusicEntries,groupMusicEntryMembers,groupMusicCatalogRows,groupMusicEntryOwnership} from './group-music-catalog-data';
 import {removeGroupMusicEntryDocuments,lockedGroupMusicEntries} from './group-music-entry-documents';
-import {groupMusicProfileActiveSQL} from './group-music-profile-data';
-import {getGroupProfile} from './group-music-repository';
+import {getGroupProfile,createGroupBlankProfile} from './group-music-repository';
 import {entryCategories,musicCatalogRevision} from './music-catalog-model';
 import {groupMemberRead,groupMutation,requireGroupReady} from './group-security';
 import {authorizeGroupMusicResult,recordGroupMusicOperation} from './group-music-results';
@@ -17,10 +16,6 @@ import {groupActivityReadOptions,requireGroupOperationAccess} from './group-oper
 import {activityViewer} from './activity-roster';
 import type {Security} from './security';
 
-function blankGroupProfile(db:DB,context:GroupContext,stamp:string){
- if(db.prepare(`SELECT 1 FROM music_claim_intents i JOIN music_profiles p ON p.group_id=i.group_id AND p.id=i.profile_id WHERE i.group_id=? AND i.target_user_id=? AND i.stage!='completed' AND i.expires_at>? AND ${groupMusicProfileActiveSQL()}`).get(context.groupId,context.actorId,stamp))throw withApiError(new DomainError('MUSIC_CLAIM_PENDING','正在找回成分；請先完成或取消找回，再建立詞條',409));
- const id='m_'+randomUUID().replaceAll('-','');db.prepare('INSERT INTO music_profiles(group_id,id,user_id,revision,updated_at) VALUES(?,?,?,0,?)').run(context.groupId,id,context.actorId,stamp);db.prepare("INSERT INTO music_profile_fields(group_id,profile_id,name,note,note_at,gender,gender_public,revision,updated_at) VALUES(?,?,?,'',0,'',0,0,?)").run(context.groupId,id,readGroupAccountProfile(db,context).nickname,stamp);return id;
-}
 export function saveGroupMusicEntry(db:DB,context:GroupContext,input:z.infer<typeof MusicEntryCommand>,time:Date){
  return withGroupTransaction(db,context,()=>{const {profile,legacy,epoch}=groupMusicEntryOwnership(db,context);if(input.profileId!==(profile?.id??null)||input.musicEpoch!==epoch)throw withApiError(new DomainError('PROFILE_ERASED','成分已刪除、重建或移交，請重新核對目前成分',409));
   const all=groupMusicCatalogRows(db,context),before=input.command==='create'?undefined:all.find(e=>e.id===input.id);
@@ -41,7 +36,7 @@ export function saveGroupMusicEntry(db:DB,context:GroupContext,input:z.infer<typ
    let category=before&&input.category===before.category?before.category:entryCategories.includes(input.category.trim())?input.category.trim():'其他';
    if(input.command==='create'){
     const mine=myGroupMusicEntries(db,context);if(mine.createdCounts[input.kind]>=mine.limits[input.kind])throw withApiError(new DomainError('ENTRY_LIMIT',input.kind==='main'?'領域最多自建 2 個詞條':'細分最多自建 8 個詞條',409));
-    if(input.kind==='main')category='领域';profileId??=blankGroupProfile(db,context,stamp);db.prepare('INSERT INTO music_entries(group_id,id,name,kind) VALUES(?,?,?,?)').run(context.groupId,id,name,input.kind);db.prepare('INSERT INTO music_entry_details(group_id,entry_id,category,aliases_json,created_by,created_at_json,updated_at_json) VALUES(?,?,?,\'[]\',?,?,\'null\')').run(context.groupId,id,category,profileId,JSON.stringify(Math.trunc(time.getTime()/1000)));
+    if(input.kind==='main')category='领域';profileId??=createGroupBlankProfile(db,context,stamp);db.prepare('INSERT INTO music_entries(group_id,id,name,kind) VALUES(?,?,?,?)').run(context.groupId,id,name,input.kind);db.prepare('INSERT INTO music_entry_details(group_id,entry_id,category,aliases_json,created_by,created_at_json,updated_at_json) VALUES(?,?,?,\'[]\',?,?,\'null\')').run(context.groupId,id,category,profileId,JSON.stringify(Math.trunc(time.getTime()/1000)));
     if(legacy){const list=z.array(z.string()).parse(JSON.parse(legacy.created_entries_json));db.prepare('UPDATE music_legacy_profiles SET created_entries_json=? WHERE group_id=? AND profile_id=?').run(JSON.stringify([...list,id]),context.groupId,profileId);}
    }else{
     changed=name!==before!.name||input.kind!==before!.kind||category!==before!.category;if(changed){db.prepare('UPDATE music_entries SET name=?,kind=? WHERE group_id=? AND id=?').run(name,input.kind,context.groupId,id);db.prepare('UPDATE music_entry_details SET category=?,updated_at_json=? WHERE group_id=? AND entry_id=?').run(category,JSON.stringify(Math.trunc(time.getTime()/1000)),context.groupId,id);}

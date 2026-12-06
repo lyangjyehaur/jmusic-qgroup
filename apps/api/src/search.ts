@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { musicProfileActiveSQL, type DB } from '@qgroup/database';
+import { musicProfileActiveSQL, assertDatabaseUsable, type DB } from '@qgroup/database';
 import { SearchQuery, SearchResults } from '@qgroup/contracts';
 import { createMusicSearch, createMusicSearchRank, DomainError, musicEntryKey } from '@qgroup/domain';
 import { requireActivityAccess } from './activity-access';
@@ -17,6 +17,7 @@ function page<T>(items: T[], number: number) {
  * private fields are neither search inputs nor result projections. No writes. */
 export function registerSearch(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
   app.get('/api/v2/search', { exposeHeadRoute: false }, async request => db.transaction(() => {
+    assertDatabaseUsable(db);
     const device = security.scoped(request), query = SearchQuery.parse(request.query), userId = device.kind === 'member' ? device.id : null;
     const key = musicEntryKey(query.q), number = (group: string) => query.group === group ? query.page : 1;
     const permitted = canBrowseWithMusic(db, userId);

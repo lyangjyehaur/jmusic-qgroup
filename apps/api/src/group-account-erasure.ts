@@ -79,7 +79,7 @@ export function closeGroupAccount(db:DB,entry:AccountIntent){
   SELECT group_id,user_id,revision+1,?,json_object('role',role,'status',status,'revision',revision),json_object('role',role,'status','left','revision',revision+1),?
   FROM group_memberships WHERE user_id=? AND status!='left'`).run('privacy:'+accountErasureMarker(entry),entry.createdAt,entry.userId);
  db.prepare("UPDATE group_memberships SET status='left',revision=revision+1,updated_at=? WHERE user_id=? AND status!='left'").run(entry.createdAt,entry.userId);
- for(const table of ['group_member_profile_history','group_member_profiles','unified_privacy_receipts','unified_privacy_consents'])db.prepare('DELETE FROM '+table+' WHERE user_id=?').run(entry.userId);
+ for(const table of ['group_member_profile_history','group_member_profiles','group_onboarding_progress','unified_privacy_receipts','unified_privacy_consents'])db.prepare('DELETE FROM '+table+' WHERE user_id=?').run(entry.userId);
  db.prepare('UPDATE platform_roles SET active=0,revision=revision+1,updated_at=? WHERE user_id=? AND active=1').run(entry.createdAt,entry.userId);
  db.prepare('DELETE FROM activity_song_replies WHERE attendee_id IN(SELECT id FROM attendees WHERE user_id=? OR (user_id IS NULL AND manager_id=?))').run(entry.userId,entry.userId);
  db.prepare('UPDATE activity_songs SET submitted_by=NULL WHERE submitted_by=?').run(entry.userId);

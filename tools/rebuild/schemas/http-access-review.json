@@ -41,7 +41,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
-    "apps/api/src/app.ts": "b62850c2cdb4f0acab227db433678952706ee93ef33479464d1d1936fe983345",
+    "apps/api/src/app.ts": "1af7f0571db58a4e6e52f13bda0d4b44ebdfbdbcfd42c82400f61c812f9a4e3b",
     "apps/api/src/appearance.ts": "ed3b649b7d49834447020da8bfbf55355c4076b4cc944c9e25676abca956c29b",
     "apps/api/src/auth.ts": "ff2c68f7b78937e021f0c8b2d7dcd5254861369c21695ab9071a453a4794d972",
     "apps/api/src/bot-deliveries.ts": "9b833ad60e6ea16477bd53e01a2ac745e94c8567a3df74b0a03a28bf18cf7e76",
@@ -85,7 +85,7 @@
     "apps/api/src/group-finance-results.ts": "56065748ad2ed9f13c457e6247149837a141736333ca048faacd5df1c75c8044",
     "apps/api/src/group-finance.ts": "6f338ae52739d4dbd66b01e61a4c5aaa42a20c207ca588acf7aea1e6d470c779",
     "apps/api/src/group-music-catalog-data.ts": "75825453ea23e0e7acc2f6123cefadcb32fd244f140c74171169bd89e0bf76e8",
-    "apps/api/src/group-music-catalog.ts": "8fbe4e9b05db5ac493af98122a2cc724caaa39e9ccc911e047d9ec6e738cda1d",
+    "apps/api/src/group-music-catalog.ts": "adbcc2c9bc783ade274cbf8a7db8cb9230c6bbdfd303a17601129683c8880886",
     "apps/api/src/group-music-circles.ts": "d7d901faab52e4544c168a07f4633d7867851fe47d03d3e11db246c27361ecaa",
     "apps/api/src/group-music-claim.ts": "0e6b86f27a3219f8f26a61cc638e9a7ff8902feaef14c21239788eede0c1543c",
     "apps/api/src/group-music-entry-documents.ts": "a84385d245c97ab3413a248e64f323421dd338a9712d2d36f7b21846e4b093dc",
@@ -94,7 +94,7 @@
     "apps/api/src/group-music-matches.ts": "e59ecbe0a4e4c8ec05453434efe44313b2f318d9f0cb69a72e29e0ccffd50993",
     "apps/api/src/group-music-ownership.ts": "cc75b3f2787c66a381553266e5cea405e82fe455c3e68db60fd5ce45447b6d87",
     "apps/api/src/group-music-profile-data.ts": "a08883863cd1bd09faae66ca1ec90fd5eeea5b01b8303260ce8d44fdd0d848cd",
-    "apps/api/src/group-music-repository.ts": "38caee88013a12797b20f23ce05ad237477a7459b39acc07d3f9d8bdc217ef9e",
+    "apps/api/src/group-music-repository.ts": "f0714916785f2d9361ca3ef92443efc87ab7feaf72f912bba1e49c27ed0d1533",
     "apps/api/src/group-music-results.ts": "09aa1adc9893c95d5b2c06eb770397551fcba1a4481383c446fbb041f5af1b40",
     "apps/api/src/group-music-room-source.ts": "e4e181800ad72cae016d72458bb34270688ad11d35e80f6f8d9d416c54f51770",
     "apps/api/src/group-music-rooms.ts": "cd7a9471802f458446463d6536a9a95290976a40eb6e4ed981ca76f3821ebdbd",
@@ -122,7 +122,7 @@
     "apps/api/src/group-time-poll-context.ts": "6698a9bdc12a4e85a233179c3cb825f74478952d58eb1a114a3e008efe7b632d",
     "apps/api/src/group-time-poll-results.ts": "666983af1bd49f23ee3facf9c32b9feba4bfa1dd70a754af210491b4f86d14a0",
     "apps/api/src/group-time-polls.ts": "d9c70de4b9afc3cfbf2d7f3fc4df99f4ee3d8ae7732cc03da605c74e1ff737e4",
-    "apps/api/src/groups.ts": "08c8ca0fa280a37a3edec870d90b5202714ce307ebf48fe31656df96686b1915",
+    "apps/api/src/groups.ts": "e59e28941b48eaab190a5ba9eb1258e632f15d238ceaf7197f88579f6182f944",
     "apps/api/src/inbox.ts": "76d17b870ba72d13fff50d9783502a9aeaa301612c9cabe1c5a931ad6a83bc88",
     "apps/api/src/legacy-activity-create.ts": "6ab62748774965e51fe340aaa2fb90c28b77524850a81e91b4061c326496d33c",
     "apps/api/src/legacy-activity-patch.ts": "5cbd54b4ed5971a8bcc0f01d1cfc5dd622dd8f1dba4b86aa659c36e558ece979",
@@ -163,7 +163,7 @@
     "apps/api/src/music-stats.ts": "ee7d47bdce7417532a5c443a2b19940df901c8321a37693bb75768ae1398d758",
     "apps/api/src/music-trend-model.ts": "6c9682fee185d4e777c6b02d88dec621e67a209916fd7a49d97063bc115e76ed",
     "apps/api/src/music-trend.ts": "68e96fa5c7d37f1b47e604614244d0a455983cfe74571b71d05545a449d08afb",
-    "apps/api/src/onboarding.ts": "d4119ffeba5bd51bd57a249abfb2636eb7ffadcb83b76cb5ee59ff30c7442e51",
+    "apps/api/src/onboarding.ts": "0413de6f00015fab9f8bf31fa364ac0fecc4bc9737a70ecab1199f45b2884861",
     "apps/api/src/participation-model.ts": "5c2d77aa5c3bd2dbe652ba785b1a82f45882c6fcb38f9335427b5fdd87a2b0c2",
     "apps/api/src/participation.ts": "a745cdc69856dbf1c4a8a9d045884b6521a4ccaf64ed47f1692ef3082879bd14",
     "apps/api/src/payment-codes.ts": "80ac81c6db83fb251ffbbffd7927b7f74d72ac73ad156ef994e0d07488d81a5b",
@@ -177,7 +177,7 @@
     "apps/api/src/registration-settings.ts": "d232fdb37ef6e2b92a271a8072afa4f9da8a0dc0ae54a17de32d6b9b04a17386",
     "apps/api/src/repositories.ts": "8731452c710ddde0fef124b497b97d47260039988895833a37937ff645eb56c2",
     "apps/api/src/room-plan-command.ts": "70f540303955a965f9be4227064012954a77768372d42d19bdeb7eb66e281210",
-    "apps/api/src/search.ts": "855ba0bbee2f73f6fa76b639fc1ec76b056fa5ab321843b70023ae1518a52770",
+    "apps/api/src/search.ts": "e6855215727ac0bda5d00d83b128209ad07179a31cc90c04f9836b7027631429",
     "apps/api/src/security.ts": "8685c8edcd904a069f89659781458d672a94d7c5b984f43f18a844374f60e9f4",
     "apps/api/src/settlement-calculation.ts": "fc3b3817d4f752b1b28cd250ec94dd541cf956bdd21ef25a4f29f8ddd228ae5b",
     "apps/api/src/settlement-command.ts": "b58a88734b4c1fa4a1726f56d5c775372045f5a516ba6aab926d35961c4d9613",
@@ -209,14 +209,14 @@
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
-    "packages/contracts/src/groups.ts": "be18a3281ed25f3cdedd4b9ca5b5383efa8de4d2396c2bf3b6b97f674bcbfef5",
+    "packages/contracts/src/groups.ts": "6e249fbe537cb7d5f0ab4496e771dde65566b3255c9745f1ce846a0915b228be",
     "packages/contracts/src/http-paths.ts": "a44b5dd1801f49590be97df2d84049ef1f92e0f0b6b64cb0ceec4c4bca71a8ec",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "9c022ba22c85408baf01750e5d2a705a5bec45e4f86701e67364de809b0424d8",
+    "packages/contracts/src/http/operations.generated.ts": "210fef38f7d94d59eec4b615abf7096ef7da224c3366b392753553a51a094fe5",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "295478993af73bcab213314dfa92c148fb0779cdc5277b08b2aa8a6a40fac8a3",
+    "packages/contracts/src/http/responses.ts": "31c41daa5521b55ccb92f308156d6392a9ad84706568ef4c9e63cce3db8b3d47",
     "packages/contracts/src/http/transport.ts": "6857060854676327e5c2dff9021b09643821cf44f214d7582dcb54303b1763cb",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -235,7 +235,7 @@
     "packages/contracts/src/music-claim.ts": "6de3dceee43ef3cab5f815f4abee51c1741eb46b5a609e9b63a77d26547e67ef",
     "packages/contracts/src/music-rooms.ts": "e3586904cb9da91b42c0393727444d8ca984dcd5acb4ebaad72d96f5870f0d5e",
     "packages/contracts/src/music-shouts.ts": "6f7e3e51faf78008fabaad014747c87c0d6c998155ecc6effec8a88784bc0468",
-    "packages/contracts/src/onboarding.ts": "0c223cfe30f106b880db4c43c308f0a027f08ff6b8c5a8de8eb1592dc2dc28c8",
+    "packages/contracts/src/onboarding.ts": "6c8bb5cf37352878afb5b24ecde7b9469653bc976430180376959231331d16ec",
     "packages/contracts/src/participation.ts": "c6978529be27de42f407251a291ffe711dacca9bae78906c51cd5d7dcbbd0831",
     "packages/contracts/src/payment-assets.ts": "32e34ab6e4d451ea9434aabb7501ceb7ccd87e3cb70cd64259cc1bb694ecd2f5",
     "packages/contracts/src/privacy-consent.ts": "cdf2828f2bf413fd62fd34460f323c840fbb4ab2be95679e47ab481684e72ca1",
@@ -243,14 +243,14 @@
     "packages/contracts/src/profile-fields.ts": "3505ff8389d0e02e418f60fcb063354b0e72c815d1fe3428c0db0b4174237e89",
     "packages/contracts/src/profile.ts": "84f85d43b3ec689acd1be5a107118732a94bf6edef4a02bf342562f86323653f",
     "packages/contracts/src/search-query.ts": "a400b540524a34e30e3723f7642850a8e9bb7ba4e7a4aab454465165dd3f715f",
-    "packages/contracts/src/search.ts": "dc79d7926056d7b8c95d0531e2d92bca30d3488c3ce34327547370782e3857a1",
+    "packages/contracts/src/search.ts": "7f36bbf07e156bc9c90e7c43d7dd21359888f1b4d3359c288dcf035e88386149",
     "packages/contracts/src/session.ts": "e2076eb0a18cab6bc1b8b1a407fcf9d23bc03a71c6588f1515b8ee8add3976da",
     "packages/contracts/src/settlements.ts": "44737d60001e0f1b3cffc84f22b05697cfaa0f0d8de5c9fe18c172604200dba4",
     "packages/contracts/src/time-polls.ts": "a5cb3725e9cb09b611e511d76ba7433f952da5984fd9e9cc3084ffe8088b52bf",
     "packages/database/src/group-bot.ts": "e1bb5b28ba94ffdf226f46941b1ff247bed680fca1e5413b00234deecda4f673",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-migration.ts": "4110c981263a13be5b4f9239b8251c2dc06f1439616b0093e2cb62ad14e8c770",
-    "packages/database/src/group-schema.ts": "d24cb051c8b459f13c3667746ccda2944ae6ed722e61b5e63af6163e4ba79ff7",
+    "packages/database/src/group-migration.ts": "1a1fef39fc8b715824d4748d23c1abbd81298b047a64ab9df9ac91ea06615d63",
+    "packages/database/src/group-schema.ts": "7ff284851dbb02c05810e80a5d555300d31b74952f956632aad4fb8b6acf0ee1",
     "packages/database/src/groups.ts": "464ccf1cdf8d029722b96569bca41e1ebd107dbab3dbc70c5b5bff75fb632f53",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
@@ -269,11 +269,11 @@
     "packages/contracts/src/appearance.ts": "dc0cf049c6ec34adc7b21b1a97a0caba73826faa10018e89dc4dead912461a8c",
     "apps/api/src/group-registration.ts": "d0f32fb6262f56e17b431c72dc4ca56b9afc8429a7cbef15d2bad1efbf1c4291",
     "packages/database/src/legacy-erasure.ts": "54fb0e901c04d0d32c82961dfda6d3c8bc2dd1f9e4f596473e32e4749f828670",
-    "apps/api/src/group-music-erasure.ts": "83f55ccbde3e037be53d688766af1aa78ede655f78a98ba54c4923298415e99c",
-    "apps/api/src/group-erasure-journal.ts": "97e6a3693e259b46629a0b28d5e378d621360e3c29e9e836f4cc806297c7be33",
+    "apps/api/src/group-music-erasure.ts": "b28c518cc57667394594c44b7d15ba08d07e05f297cd2c66e2cc8ba7bc22aaea",
+    "apps/api/src/group-erasure-journal.ts": "458d7604cc12f833f72946ba34853982dbd4713ad4e48700e133953510b44564",
     "apps/api/src/erasure-journal.ts": "7c6f9a6cef3ab52bcadba79e568ed1611b29ba4a7bace7a6bf5d5754d8910329",
     "apps/api/src/group-music-erasure-routes.ts": "e26dfcecdd161c47c3ed4a0386f69c926ddb8bc9e16270b6130cd42001043326",
-    "apps/api/src/group-account-erasure.ts": "bde9633745843fc458550e3cae81976015eb09696256fa7e11b1f51ac29dac85",
+    "apps/api/src/group-account-erasure.ts": "e674c0204e7f52e525f628b49b003a1b172b69ea6e3e8203c47ae9a4b729a804",
     "apps/api/src/privacy-assets.ts": "584767e1861e93921270214f2e63fd96597999689fafa1f594ae8feac3bae34a",
     "apps/api/src/account-privacy-routes.ts": "148269ad0bcfe5626d8c83edd08e8c2c18dc59bdd9fd58adb79c2b4db2097a0c",
     "apps/api/src/group-backups.ts": "9501753d36fedea27eb52d4a5b304a8cd6cbac087c45984dc5ebd7af140f0efe",
@@ -286,7 +286,9 @@
     "apps/api/src/group-bot-deliveries.ts": "bb817429a97942561ff3974f627e023cf81dd6d59f1d569cfdd8cdb903f422e3",
     "apps/api/src/group-bot-delivery-plan.ts": "7619e7be3ac6088269aa58087019872711a60e9631675df86f1789977fcef054",
     "apps/api/src/bot-delivery-plan.ts": "89058535000b061bb72d6223ec409f4864675bbfbfa81efac3cf24fc5be06896",
-    "apps/api/src/bot-delivery-rules.ts": "538120d73bf593bc66589147e79a60246cf06fd6b2a6bd46d51c1ea688865954"
+    "apps/api/src/bot-delivery-rules.ts": "538120d73bf593bc66589147e79a60246cf06fd6b2a6bd46d51c1ea688865954",
+    "apps/api/src/group-onboarding.ts": "77d66251723efd9279c476ef21ab46e5307a8a2d0c0a417c9496041e25e02649",
+    "apps/api/src/group-search.ts": "8b6ab2ffab24b27a23c9882f57642b91121af4669bd5c0ad3b64b82f30e6fbc0"
   },
   "operations": [
     {
@@ -11630,6 +11632,66 @@
         "apps/api/src/group-activity-arrangements.ts"
       ],
       "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/me/onboarding",
+      "file": "apps/api/src/group-onboarding.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current group membership; own group music identity and epoch; no unscoped account audit fallback."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-profile-data.ts"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/me/onboarding",
+      "file": "apps/api/src/group-onboarding.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Current group membership and group authority scope; exact request identity; own progress revision, profile and music epoch; replay reauthorizes current identity."
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-fields.ts",
+        "apps/api/src/group-operation-access.ts"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/music-access",
+      "file": "apps/api/src/group-onboarding.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Current group membership; only this group policy and own saved selections."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-operation-access.ts"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/search",
+      "file": "apps/api/src/group-search.ts",
+      "mode": "scoped-device",
+      "conditions": [
+        "Current device scope; membership or explicitly enabled public policy for each result domain; own group music qualification before member search; resource-only grants confer no enumeration."
+      ],
+      "additionalHeaders": [],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-music-catalog-data.ts",
+        "apps/api/src/group-operation-access.ts"
+      ]
     }
   ],
   "requireAllOperations": true,

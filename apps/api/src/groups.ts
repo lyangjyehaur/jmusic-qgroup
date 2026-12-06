@@ -1,3 +1,4 @@
+import {groupMusicAccess} from './group-onboarding';
 import { withApiError } from './error-display';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
@@ -36,7 +37,7 @@ export function registerGroups(app: FastifyInstance, db: DB, security: Security,
     return withGroupTransaction(db, context, () => {
       const group = listAccountGroups(db, user.id).groups.find(group => group.id === groupId);
       return GroupSession.parse({ group, profile: readGroupAccountProfile(db, context),
-        policy: readGroupPolicy(db, context), musicEpoch: groupMusicEpoch(db, context), scope: groupAuthorityScope(user.scope, context) });
+        policy: readGroupPolicy(db, context), musicAccess:groupMusicAccess(db,context), musicEpoch: groupMusicEpoch(db, context), scope: groupAuthorityScope(user.scope, context) });
     });
   });
   app.get('/api/v2/groups/:groupId/admin/members', async request => {

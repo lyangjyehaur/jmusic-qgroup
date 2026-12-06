@@ -1,7 +1,7 @@
 import {retainGroupMusicEntryLocks} from './group-music-entry-documents';
 import { withApiError } from './error-display';
 import { randomUUID } from 'node:crypto';
-import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
+import { withGroupTransaction, readGroupAccountProfile, type DB, type GroupContext } from '@qgroup/database';
 import { Profile, SaveProfile, Catalog } from '@qgroup/contracts';
 import { DomainError, validateSelections } from '@qgroup/domain';
 import type { z } from 'zod';
@@ -33,6 +33,19 @@ export function groupMusicEpoch(db: DB, context: GroupContext) {
     requireMember(context);
     return (db.prepare('SELECT epoch FROM music_account_epochs WHERE group_id=? AND user_id=?').get(context.groupId, context.actorId) as { epoch: number } | undefined)?.epoch ?? 0;
   });
+}
+
+/** Empty identity creation shared by term creation and the onboarding wizard. */
+export function createGroupBlankProfile(db:DB,context:GroupContext,stamp:string){
+ return withGroupTransaction(db,context,()=>{
+  requireMember(context);
+  if(getGroupProfile(db,context))throw withApiError(new DomainError('REVISION_CONFLICT','成分已有更新；你的選擇仍保留，請核對最新版本',409));
+  if(db.prepare(`SELECT 1 FROM music_claim_intents i JOIN music_profiles p ON p.group_id=i.group_id AND p.id=i.profile_id WHERE i.group_id=? AND i.target_user_id=? AND i.stage!='completed' AND i.expires_at>? AND ${active}`).get(context.groupId,context.actorId,stamp))throw withApiError(new DomainError('MUSIC_CLAIM_PENDING','正在找回成分；請先完成或取消找回，再建立詞條',409));
+  const id='m_'+randomUUID().replaceAll('-','');
+  db.prepare('INSERT INTO music_profiles(group_id,id,user_id,revision,updated_at) VALUES(?,?,?,0,?)').run(context.groupId,id,context.actorId,stamp);
+  db.prepare("INSERT INTO music_profile_fields(group_id,profile_id,name,note,note_at,gender,gender_public,revision,updated_at) VALUES(?,?,?,'',0,'',0,0,?)").run(context.groupId,id,readGroupAccountProfile(db,context).nickname,stamp);
+  return id;
+ },true);
 }
 
 /** Called in the same IMMEDIATE transaction as its group request result. */

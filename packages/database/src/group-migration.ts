@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { assertDatabaseUsable, type DB } from './index';
-import { GroupId, GroupPolicy } from '@qgroup/contracts';
+import { GroupId, GroupPolicy, StoredOnboarding } from '@qgroup/contracts';
 import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, groupMusicShoutsErasureTrigger, groupMusicCatalogGuards,groupMusicErasureGuards,groupAppearanceGuards, GROUP_SCHEMA_VERSION } from './group-schema';
 import { globalTables, groupOwnedTables } from './group-tables';
 
@@ -118,6 +118,12 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         JSON.stringify({ name: input.name, status: 'active', revision: 1 }), stamp);
       for (const table of tables.filter(table => owned.has(table.name))) rebuildTable(db, table, input.groupId);
       db.prepare("INSERT INTO group_music_claim_attempts SELECT ?,bucket,created FROM music_claim_attempts WHERE bucket LIKE 'qq:%'").run(input.groupId);
+      // Original progress is an account audit projection, explicitly assigned
+      // once to this source group. Runtime never consults unscoped audit rows.
+      for(const row of db.prepare("SELECT id,user_id,details_json,created_at FROM account_audit WHERE action='music_onboarding' AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=account_audit.user_id) ORDER BY id").all() as {id:number;user_id:string;details_json:string;created_at:string}[]){
+        const state=StoredOnboarding.parse(JSON.parse(row.details_json));
+        db.prepare('INSERT INTO group_onboarding_progress VALUES(?,?,?,?,?,?,?,?,?)').run(input.groupId,row.user_id,row.id,state.profileId,state.musicEpoch,row.details_json,row.created_at,input.sourceId,row.id);
+      }
       db.exec('CREATE UNIQUE INDEX attendees_group_event_identity ON attendees(group_id,event_id,id)');
       db.exec('CREATE UNIQUE INDEX group_playlist_song_event ON activity_songs(group_id,event_id,id)');
       db.exec(groupActivityAuthoritySchema);
