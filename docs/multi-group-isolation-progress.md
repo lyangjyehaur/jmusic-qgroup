@@ -466,3 +466,21 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 下一步仍須全站本人 account／both 註銷、群／平台保全與恢復、完整 legacy、前端及 bot runtime，再完成最終副本效果、升級／回退和完整回歸。schema 20 完整 startup 防護與 `releaseEligible:false` 保持，不能開放正式第二群；本批不是部署交付。
 
 本批最後 TypeScript、415 個 HTTP contracts／完整 OpenAPI、121 個 browser bindings、固定 errors／analytics 與 API／web／bot 建置通過；清理測試的 close 回傳型別及括號後，新增 20 項再次全部通過。建置與私人副本通過均不解除完整 runtime 啟動阻擋。
+
+## P3 接入進展：全站本人帳號註銷與成套刪除
+
+本批日期為 2026-12-07（Asia/Taipei），發布範圍 `both`；本機實作、隔離測試及 2026-12-06 正式一致性副本核對，沒有推送、部署或正式投遞。
+
+- 增加全站本人帳號隱私摘要、account／both 註銷及秘密回執 3 個 HTTP operations，總數 418。摘要只提供本人群成分 ID／revision／epoch 及活動／投票限制，不給成分內容、群名、其他帳號或登入憑證；退休成分與撤權／停用群仍列入本人隱私處理。寫入只用當前登入／account scope／Origin／CSRF、明確確認及本人資料 revision，仍有本人管理的活動或未定案／取消的投票時拒絕。
+- account 保留成分而清帳號關聯，both 在接受操作時固定本人各群成分 ID；全站帳號操作不根據「目前群」或群資格推斷範圍。單一 v5 fsynced 意圖與群刪除共用 journal，父／子 marker 分開；全站註銷、全部指定成分刪除、權威證據、回執與 marker 同交易。子操作 key 衝突及根歸屬先於 append 核對，拒絕操作不污染恢復紀錄。
+- v4／v5 意圖增加持久 journal 簽名，認證完整 lineage、群／本人身份、actor／audience、secret hash 與捕捉的根／document scope；v5 同時認證全部子意圖。由同一持久 operation key 簽名，CSRF 輪替不影響。舊備份尚無資料庫 proof 時，也先驗完整簽名才信任 journal。未部署的先前 v4 草稿格式不作為可接受來源；正式 schema 19 刪除紀錄仍用原 codec，在離線遷移前對帳。
+- 已接受的全站註銷不受撤權／群停用阻礙，清各群本人资格、稱呼／歷史、成分關聯與 proofs／epochs、偏好／觀看／私有結果正文，並撤平台與舊角色、QQ／登入裝置／同意、私人歌曲／收款碼及投票選票。引用中的操作證據與共享活動、帳務、歷史及 bot 工作保留；存在共享內容時回 shared_review，不宣稱已刪。秘密回執只回原 request ID／target／status，註銷後可查回，不互通群／管理回執。
+- 重啟恢復即使已有 completed marker，仍清從舊快照回來的帳號私有紀錄，其他持有人與較新的獨立成分根不被刪除。重播不輪替既有註銷 tombstone token 或增加已撤角色／資格 revision。帳號根、privacy request、秘密回執及 scoped marker 不可復活／改寫。共用圖片只在 DB 提交後按全站引用清理，不刪其他引用。
+
+新增 18 項本人跨群註銷／成套失敗／簽名／重啟案例。最後群／全站隱私、註冊／認領／管理、資料庫隔離與契約／OpenAPI／response／browser binding 共 13 個檔案、149 項通過；TypeScript、418 HTTP operations、122 browser bindings、errors／analytics 及 API／web／bot 建置通過。首輪兩項 fixture 預期被 revision guard 及 nested lineage 驗證先擋下，修正測試為有效 revision／一致的外來 lineage，保留邊界斷言；未改 timeout。子 key 衝突額外回歸亦通過。
+
+私人新候選 `candidate-account-20261207-v1` 在新暫存 fileDB 核對 74 個原帳號的群成分歸屬、活動／投票限制，與 schema 19 資料一致；92 次刪除預覽、整群重置及全部前批比較亦通過。新帳號在兩個新群建立成分後，both 註銷、秘密查回及登入撤銷全部通過，原群 72 表、永久根 ledger、來源 map 不變、外鍵有效。來源与保存候選不改；本批仍沒有 UI／實際服務版本組合／完整備份工具或正式部署證據。
+
+後續繼續群／平台備份与恢復保全、完整 legacy、前端及 bot／外部服務，再做最新副本效果、成套升級／回退與完整回歸。schema 20 完整 startup 防護與 `releaseEligible:false` 保持，不可開放正式第二群。
+
+最後將全站秘密回執取值綁定持久 account authority 與原 signature；全站隱私及兩個 HTTP 契約檔案再驗 36 項通過。接受前驗根與子 key 衝突後，私人 verifier 再跑一次，所有比較及原群摘要保持不變；全套最終 runtime／部署建置仍待後續完成。

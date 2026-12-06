@@ -9,7 +9,7 @@ import { GROUP_SCHEMA_VERSION } from './group-schema';
 declare const groupContextBrand: unique symbol;
 export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
-  authority: 'member' | 'admission' | 'erasure' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'appearance_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
+  authority: 'member' | 'admission' | 'erasure' | 'account_erasure' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'appearance_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
   purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request'; credentialHash?: string;
   removedOwner?: boolean;
@@ -54,6 +54,14 @@ export function requireGroupErasure(db:DB,groupId:string,requestId:string,signat
  const proof=db.prepare('SELECT actor_ref FROM group_erasure_authorities WHERE group_id=? AND request_id=? AND signature=?').get(groupId,requestId,signature) as {actor_ref:string}|undefined;
  if(!group||!proof)throw unavailable();
  return seal(db,{groupId,groupRevision:group.revision,policyRevision:group.policy_revision,authorityRevision:1,authority:'erasure',actorId:proof.actor_ref,role:'reader',receiptId:requestId},()=>requireGroupErasure(db,groupId,requestId,signature));
+}
+/** Own-account privacy may withdraw private links even from disabled or left groups. */
+export function requireAccountClosureGroup(db:DB,groupId:string,requestId:string,signature:string):GroupContext{
+ assertGroupSchema(db);GroupId.parse(groupId);
+ const group=db.prepare('SELECT g.revision,s.revision AS policy_revision FROM groups g JOIN group_settings s ON s.group_id=g.id WHERE g.id=?').get(groupId) as {revision:number;policy_revision:number}|undefined;
+ const proof=db.prepare('SELECT user_id FROM account_erasure_authorities WHERE request_id=? AND signature=?').get(requestId,signature) as {user_id:string}|undefined;
+ if(!group||!proof)throw unavailable();
+ return seal(db,{groupId,groupRevision:group.revision,policyRevision:group.policy_revision,authorityRevision:1,authority:'account_erasure',actorId:proof.user_id,role:'reader',receiptId:requestId},()=>requireAccountClosureGroup(db,groupId,requestId,signature));
 }
 /** Admission permits only explicit joining/recovery. It grants no group business access. */
 export function requireGroupAdmission(db:DB,groupId:string,userId:string|null,visitorActor:string):GroupContext {

@@ -4,6 +4,7 @@ import * as pathContracts from '../http-paths';
 
 export const HttpOperations = Object.freeze({
   "DELETE /api/v2/me/payment-codes/:codeId": Object.freeze({ method: "DELETE", path: "/api/v2/me/payment-codes/:codeId", body: contracts.ArchivePaymentCode, query: null, params: Object.freeze([pathContracts.PaymentLibraryPath] as const) } as const),
+  "GET /api/v2/account/privacy": Object.freeze({ method: "GET", path: "/api/v2/account/privacy", query: contracts.EmptyHttpQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/activities": Object.freeze({ method: "GET", path: "/api/v2/activities", query: contracts.ActivitiesQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/activities/:id": Object.freeze({ method: "GET", path: "/api/v2/activities/:id", query: null, params: Object.freeze([pathContracts.ActivityPath] as const) } as const),
   "GET /api/v2/activities/:id/access/:token": Object.freeze({ method: "GET", path: "/api/v2/activities/:id/access/:token", query: null, params: Object.freeze([pathContracts.ActivityTokenPath] as const) } as const),
@@ -238,6 +239,8 @@ export const HttpOperations = Object.freeze({
   "GET /api/v2/time-polls/:id/bot-deliveries/:deliveryId": Object.freeze({ method: "GET", path: "/api/v2/time-polls/:id/bot-deliveries/:deliveryId", query: contracts.EmptyHttpQuery, params: Object.freeze([pathContracts.BotDeliveryEntityPath] as const) } as const),
   "GET /api/v2/time-polls/:id/manage": Object.freeze({ method: "GET", path: "/api/v2/time-polls/:id/manage", query: null, params: Object.freeze([pathContracts.ActivityPath] as const) } as const),
   "GET /api/v2/version": Object.freeze({ method: "GET", path: "/api/v2/version", query: null, params: Object.freeze([] as const) } as const),
+  "POST /api/v2/account/privacy/erase": Object.freeze({ method: "POST", path: "/api/v2/account/privacy/erase", body: contracts.AccountErasureInput, query: null, params: Object.freeze([] as const) } as const),
+  "POST /api/v2/account/privacy/receipt": Object.freeze({ method: "POST", path: "/api/v2/account/privacy/receipt", body: contracts.ErasureProof, query: null, params: Object.freeze([] as const) } as const),
   "POST /api/v2/activities/:id/access/:token/accept": Object.freeze({ method: "POST", path: "/api/v2/activities/:id/access/:token/accept", body: contracts.AcceptActivityAccess, query: null, params: Object.freeze([pathContracts.ActivityTokenPath] as const) } as const),
   "POST /api/v2/activities/:id/attendance/:personId": Object.freeze({ method: "POST", path: "/api/v2/activities/:id/attendance/:personId", body: contracts.ChangeAttendance, query: null, params: Object.freeze([pathContracts.ActivityPersonPath] as const) } as const),
   "POST /api/v2/activities/:id/attendees/:personId/conditions": Object.freeze({ method: "POST", path: "/api/v2/activities/:id/attendees/:personId/conditions", body: contracts.RespondActivityConditions, query: null, params: Object.freeze([pathContracts.ActivityPersonPath] as const) } as const),

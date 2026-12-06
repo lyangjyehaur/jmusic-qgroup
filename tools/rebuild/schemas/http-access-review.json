@@ -92,7 +92,7 @@
     "apps/api/src/group-music-fields.ts": "6d6d6cce512ebb372b9255282085ff3ef6e922ff77b56b687a705ea4a183dc9c",
     "apps/api/src/group-music-match-data.ts": "d7a4dc93aded64dcb6b6fdc6a7733cb5e5b1bb4aca3ac4ff516f9adf3878e54f",
     "apps/api/src/group-music-matches.ts": "e59ecbe0a4e4c8ec05453434efe44313b2f318d9f0cb69a72e29e0ccffd50993",
-    "apps/api/src/group-music-ownership.ts": "10b7b0e7ab9b967cd3f1bd6920d8986a779eb6cd6ddc8e737c49c05f9a4a84c5",
+    "apps/api/src/group-music-ownership.ts": "cc75b3f2787c66a381553266e5cea405e82fe455c3e68db60fd5ce45447b6d87",
     "apps/api/src/group-music-profile-data.ts": "a08883863cd1bd09faae66ca1ec90fd5eeea5b01b8303260ce8d44fdd0d848cd",
     "apps/api/src/group-music-repository.ts": "38caee88013a12797b20f23ce05ad237477a7459b39acc07d3f9d8bdc217ef9e",
     "apps/api/src/group-music-results.ts": "09aa1adc9893c95d5b2c06eb770397551fcba1a4481383c446fbb041f5af1b40",
@@ -214,9 +214,9 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "3a5b5865b8e2194cace5758fa63e218516f0a47a5edd352d999cb00fd2c671cc",
+    "packages/contracts/src/http/operations.generated.ts": "21a457b36ab217163455590362cdc8b4fdd15bc8653e6e43270d5fb240d45045",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "c8fa6b3bd8429a72c8caa2af78c25ea4ad1d409241a6098eef9afe7da9894cad",
+    "packages/contracts/src/http/responses.ts": "ed22cabeef6f26c4a61285f72e7ea981e238e42cd15f8f6949f205678deedb80",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -239,7 +239,7 @@
     "packages/contracts/src/participation.ts": "c6978529be27de42f407251a291ffe711dacca9bae78906c51cd5d7dcbbd0831",
     "packages/contracts/src/payment-assets.ts": "32e34ab6e4d451ea9434aabb7501ceb7ccd87e3cb70cd64259cc1bb694ecd2f5",
     "packages/contracts/src/privacy-consent.ts": "cdf2828f2bf413fd62fd34460f323c840fbb4ab2be95679e47ab481684e72ca1",
-    "packages/contracts/src/privacy.ts": "f949d6b1ed5f6fd14b5a63ac6d59a8c2be923173d1815dc6e4645deb12699be5",
+    "packages/contracts/src/privacy.ts": "85bd85f86090bb6f8f7cce0bf32b001562f96da5cb0fbaec251707ebe0ab5dc2",
     "packages/contracts/src/profile-fields.ts": "3505ff8389d0e02e418f60fcb063354b0e72c815d1fe3428c0db0b4174237e89",
     "packages/contracts/src/profile.ts": "84f85d43b3ec689acd1be5a107118732a94bf6edef4a02bf342562f86323653f",
     "packages/contracts/src/search-query.ts": "a400b540524a34e30e3723f7642850a8e9bb7ba4e7a4aab454465165dd3f715f",
@@ -250,8 +250,8 @@
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
     "packages/database/src/group-migration.ts": "4110c981263a13be5b4f9239b8251c2dc06f1439616b0093e2cb62ad14e8c770",
-    "packages/database/src/group-schema.ts": "cac8e8240585e547173dcce33afca76766599fd254191c2a0adf782585655d9e",
-    "packages/database/src/groups.ts": "66aea6f25bafac05698752a439e0d6e617751179540cac77a3a03ff188b9098a",
+    "packages/database/src/group-schema.ts": "edf680327c76930eccf3cdc57e6735b36ba0034065e4899afef1c6ea28ba5bb3",
+    "packages/database/src/groups.ts": "222d3588e0e396737a91b956aece6914cce6383aa34ea7e66ec3138dcb048e48",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
@@ -269,10 +269,13 @@
     "packages/contracts/src/appearance.ts": "dc0cf049c6ec34adc7b21b1a97a0caba73826faa10018e89dc4dead912461a8c",
     "apps/api/src/group-registration.ts": "d0f32fb6262f56e17b431c72dc4ca56b9afc8429a7cbef15d2bad1efbf1c4291",
     "packages/database/src/legacy-erasure.ts": "54fb0e901c04d0d32c82961dfda6d3c8bc2dd1f9e4f596473e32e4749f828670",
-    "apps/api/src/group-music-erasure.ts": "cb5f2bc694af8e272853526dfc07d89931ceae67b132f4ef2e773195618c03e0",
-    "apps/api/src/group-erasure-journal.ts": "6f581398f6851552c7d9fe09140e19e81d9416a912881ff7a739200502031250",
+    "apps/api/src/group-music-erasure.ts": "83f55ccbde3e037be53d688766af1aa78ede655f78a98ba54c4923298415e99c",
+    "apps/api/src/group-erasure-journal.ts": "786b24623e027cd2087c283cf09dba5d406e845788b5990b6a46607afefc9114",
     "apps/api/src/erasure-journal.ts": "7c6f9a6cef3ab52bcadba79e568ed1611b29ba4a7bace7a6bf5d5754d8910329",
-    "apps/api/src/group-music-erasure-routes.ts": "6f3021fe00f9e314adb258f42c110c42a54a21d303810a5ab30b68017d1d9a03"
+    "apps/api/src/group-music-erasure-routes.ts": "838c99f7dd17a514464e50bc1cf652263d18b0bbdbf90b8e2cbe085401c05aa5",
+    "apps/api/src/group-account-erasure.ts": "bde9633745843fc458550e3cae81976015eb09696256fa7e11b1f51ac29dac85",
+    "apps/api/src/privacy-assets.ts": "584767e1861e93921270214f2e63fd96597999689fafa1f594ae8feac3bae34a",
+    "apps/api/src/account-privacy-routes.ts": "148269ad0bcfe5626d8c83edd08e8c2c18dc59bdd9fd58adb79c2b4db2097a0c"
   },
   "operations": [
     {
@@ -10224,7 +10227,8 @@
       "file": "apps/api/src/group-music-erasure-routes.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance."
+        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10241,7 +10245,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/account-privacy-routes.ts",
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/privacy-assets.ts"
       ],
       "additionalHeaders": []
     },
@@ -10250,7 +10257,8 @@
       "file": "apps/api/src/group-music-erasure-routes.ts",
       "mode": "member-write",
       "conditions": [
-        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance."
+        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10267,7 +10275,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/account-privacy-routes.ts",
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/privacy-assets.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10279,7 +10290,8 @@
       "mode": "erasure-proof",
       "conditions": [
         "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
-        "Receipt access needs only the body-carried 256-bit secret for the owner audience in this exact group. It remains available after revocation, exposes no content or identity, and rejects admin receipts, wrong group or secret. No browser session required."
+        "Receipt access needs only the body-carried 256-bit secret for the owner audience in this exact group. It remains available after revocation, exposes no content or identity, and rejects admin receipts, wrong group or secret. No browser session required.",
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10296,7 +10308,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/account-privacy-routes.ts",
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/privacy-assets.ts"
       ],
       "additionalHeaders": []
     },
@@ -10305,7 +10320,8 @@
       "file": "apps/api/src/group-music-erasure-routes.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance."
+        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10322,7 +10338,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/account-privacy-routes.ts",
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/privacy-assets.ts"
       ],
       "additionalHeaders": []
     },
@@ -10331,7 +10350,8 @@
       "file": "apps/api/src/group-music-erasure-routes.ts",
       "mode": "member-write",
       "conditions": [
-        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance."
+        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10348,7 +10368,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/account-privacy-routes.ts",
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/privacy-assets.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10359,7 +10382,8 @@
       "file": "apps/api/src/group-music-erasure-routes.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance."
+        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10376,7 +10400,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/account-privacy-routes.ts",
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/privacy-assets.ts"
       ],
       "additionalHeaders": []
     },
@@ -10385,7 +10412,8 @@
       "file": "apps/api/src/group-music-erasure-routes.ts",
       "mode": "member-write",
       "conditions": [
-        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance."
+        "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10402,7 +10430,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/account-privacy-routes.ts",
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/privacy-assets.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10414,7 +10445,8 @@
       "mode": "member-write",
       "conditions": [
         "Explicit route group only. Current sealed group membership and account scope are required for business reads/writes; platform administration grants no local administration. Owner erase checks matching profile, revision and group music epoch; administrator erase/reset checks current local admin, full same-group snapshot and DELETE/RESET confirmation. Accepted v4 intents carry lineage, fixed group and captured root IDs/document digests, with group-separated request markers. Fsynced journal acceptance precedes the atomic database erasure, body-free permanent authority/resource proofs, minimal secret receipt, admin audit and applied marker. Failures roll back database changes and block requests until recovery; uncertain journal durability requires restart. Recovery completes accepted scope after revocation or group disablement, rejects foreign lineage/roots and does not delete later roots or replaced documents. Source identity/map changes require frozen same-group provenance; recycled QQ keys do not grant access to newer proofs. Permanent tombstones prevent UPDATE/REPLACE/delete-and-reinsert revival. Other group data, account login and bot delivery remain unaffected. Old unscoped ledger intents must be reconciled before offline group migration; schema19 adapters reject schema20. Full schema20 runtime startup remains blocked until overall acceptance.",
-        "Admin receipt requires current local admin, account/write/group scope and the body-carried receipt secret. Owner receipts are rejected. Exact admin replay always checks current local administration before the original signature/actor/audience."
+        "Admin receipt requires current local admin, account/write/group scope and the body-carried receipt secret. Owner receipts are rejected. Exact admin replay always checks current local administration before the original signature/actor/audience.",
+        "The durable v4 journal signature seals every captured scope field with the persistent group-operation key; recovery verifies it before trusting journal-only roots in older backups. Account and group privacy share one ledger/service and distinct marker namespaces. Secret hashes and actor/audience/signature are authenticated along with all resource scopes."
       ],
       "dependencies": [
         "apps/api/src/group-music-erasure.ts",
@@ -10431,11 +10463,90 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http-paths.ts",
-        "packages/contracts/src/http/responses.ts"
+        "packages/contracts/src/http/responses.ts",
+        "apps/api/src/account-privacy-routes.ts",
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/privacy-assets.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
       ]
+    },
+    {
+      "id": "GET /api/v2/account/privacy",
+      "file": "apps/api/src/account-privacy-routes.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Global own-account privacy uses only current member/account scope and current device Origin/CSRF for writes. It never grants group business access. Summary exposes own profile/group identifiers, profile revisions/music epochs and aggregate active work, including retired profiles or revoked/disabled groups; no group names, profile content, credentials or other users are returned. Revision covers own membership/profile and account-private state; unrelated groups/accounts do not invalidate the review. Account/both closure requires explicit confirmation, matching review and no owned active event or open/closed poll in any group. Both captures fixed per-group own profile IDs at acceptance; account-only detaches ownership and keeps music. A single fsynced v5 ledger entry seals lineage/user/target and all nested captured group scopes using the persistent signing key; all captured fields and child signatures are verified before database recovery, including against older backups without authority rows. Global closure, nested music erasures, body-free authority proofs, privacy requests, minimal secret receipts and all applied markers commit atomically. Any database failure rolls everything back and blocks requests until recovery; uncertain append/fsync remains fail-closed until restart. Recovery needs no current membership, handles disabled groups and cleans restored account-private data even with a completed marker while preserving later distinct music roots and other owners. All group qualifications/names/history, platform/legacy privileges, devices/identity/consent, private libraries/payment codes, own ballots/preferences, pending claim proofs and private result bodies are revoked or removed. Referenced operation proofs and shared activity/finance/history/bot work remain; shared_review does not claim their erasure. Native source account links are redacted with frozen same-group provenance, recycled QQ identities do not authorize removal of newer proofs. Asset bytes are pruned only after commit and shared references survive. Permanent account/root/request/receipt/marker guards prevent revival or rewrites. All responses no-store; no bot delivery is generated. The full schema20 runtime startup guard remains enabled pending complete acceptance.",
+        "Root existence/ownership and nested group request-key conflicts are checked before accepting the durable journal entry; a rejected child collision does not poison recovery or block later account operations."
+      ],
+      "dependencies": [
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/group-music-erasure.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/privacy.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-entry-documents.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/privacy.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/account/privacy/erase",
+      "file": "apps/api/src/account-privacy-routes.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Global own-account privacy uses only current member/account scope and current device Origin/CSRF for writes. It never grants group business access. Summary exposes own profile/group identifiers, profile revisions/music epochs and aggregate active work, including retired profiles or revoked/disabled groups; no group names, profile content, credentials or other users are returned. Revision covers own membership/profile and account-private state; unrelated groups/accounts do not invalidate the review. Account/both closure requires explicit confirmation, matching review and no owned active event or open/closed poll in any group. Both captures fixed per-group own profile IDs at acceptance; account-only detaches ownership and keeps music. A single fsynced v5 ledger entry seals lineage/user/target and all nested captured group scopes using the persistent signing key; all captured fields and child signatures are verified before database recovery, including against older backups without authority rows. Global closure, nested music erasures, body-free authority proofs, privacy requests, minimal secret receipts and all applied markers commit atomically. Any database failure rolls everything back and blocks requests until recovery; uncertain append/fsync remains fail-closed until restart. Recovery needs no current membership, handles disabled groups and cleans restored account-private data even with a completed marker while preserving later distinct music roots and other owners. All group qualifications/names/history, platform/legacy privileges, devices/identity/consent, private libraries/payment codes, own ballots/preferences, pending claim proofs and private result bodies are revoked or removed. Referenced operation proofs and shared activity/finance/history/bot work remain; shared_review does not claim their erasure. Native source account links are redacted with frozen same-group provenance, recycled QQ identities do not authorize removal of newer proofs. Asset bytes are pruned only after commit and shared references survive. Permanent account/root/request/receipt/marker guards prevent revival or rewrites. All responses no-store; no bot delivery is generated. The full schema20 runtime startup guard remains enabled pending complete acceptance.",
+        "Root existence/ownership and nested group request-key conflicts are checked before accepting the durable journal entry; a rejected child collision does not poison recovery or block later account operations."
+      ],
+      "dependencies": [
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/group-music-erasure.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/privacy.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-entry-documents.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/privacy.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/account/privacy/receipt",
+      "file": "apps/api/src/account-privacy-routes.ts",
+      "mode": "erasure-proof",
+      "conditions": [
+        "Global own-account privacy uses only current member/account scope and current device Origin/CSRF for writes. It never grants group business access. Summary exposes own profile/group identifiers, profile revisions/music epochs and aggregate active work, including retired profiles or revoked/disabled groups; no group names, profile content, credentials or other users are returned. Revision covers own membership/profile and account-private state; unrelated groups/accounts do not invalidate the review. Account/both closure requires explicit confirmation, matching review and no owned active event or open/closed poll in any group. Both captures fixed per-group own profile IDs at acceptance; account-only detaches ownership and keeps music. A single fsynced v5 ledger entry seals lineage/user/target and all nested captured group scopes using the persistent signing key; all captured fields and child signatures are verified before database recovery, including against older backups without authority rows. Global closure, nested music erasures, body-free authority proofs, privacy requests, minimal secret receipts and all applied markers commit atomically. Any database failure rolls everything back and blocks requests until recovery; uncertain append/fsync remains fail-closed until restart. Recovery needs no current membership, handles disabled groups and cleans restored account-private data even with a completed marker while preserving later distinct music roots and other owners. All group qualifications/names/history, platform/legacy privileges, devices/identity/consent, private libraries/payment codes, own ballots/preferences, pending claim proofs and private result bodies are revoked or removed. Referenced operation proofs and shared activity/finance/history/bot work remain; shared_review does not claim their erasure. Native source account links are redacted with frozen same-group provenance, recycled QQ identities do not authorize removal of newer proofs. Asset bytes are pruned only after commit and shared references survive. Permanent account/root/request/receipt/marker guards prevent revival or rewrites. All responses no-store; no bot delivery is generated. The full schema20 runtime startup guard remains enabled pending complete acceptance.",
+        "Receipt needs only the body-carried 256-bit secret and original account request ID after session revocation. It exposes only request ID, account/both target and completed/shared_review state; group/admin receipts and wrong proof are rejected.",
+        "Root existence/ownership and nested group request-key conflicts are checked before accepting the durable journal entry; a rejected child collision does not poison recovery or block later account operations."
+      ],
+      "dependencies": [
+        "apps/api/src/group-account-erasure.ts",
+        "apps/api/src/group-music-erasure.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/privacy-assets.ts",
+        "apps/api/src/privacy.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-music-ownership.ts",
+        "apps/api/src/group-music-entry-documents.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/privacy.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
     }
   ],
   "requireAllOperations": true,

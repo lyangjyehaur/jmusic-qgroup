@@ -2,6 +2,7 @@
 export type HttpBindings = Parameters<typeof import('@qgroup/contracts/http-transport').createBoundHttpClient>[0];
 export const HttpRoutes = Object.freeze({
  "DELETE /api/v2/me/payment-codes/:codeId":Object.freeze({method:"DELETE",path:"/api/v2/me/payment-codes/:codeId",query:false}),
+ "GET /api/v2/account/privacy":Object.freeze({method:"GET",path:"/api/v2/account/privacy",query:true}),
  "GET /api/v2/activities":Object.freeze({method:"GET",path:"/api/v2/activities",query:true}),
  "GET /api/v2/activities/:id":Object.freeze({method:"GET",path:"/api/v2/activities/:id",query:false}),
  "GET /api/v2/activities/:id/access/:token":Object.freeze({method:"GET",path:"/api/v2/activities/:id/access/:token",query:false}),
@@ -236,6 +237,8 @@ export const HttpRoutes = Object.freeze({
  "GET /api/v2/time-polls/:id/bot-deliveries/:deliveryId":Object.freeze({method:"GET",path:"/api/v2/time-polls/:id/bot-deliveries/:deliveryId",query:true}),
  "GET /api/v2/time-polls/:id/manage":Object.freeze({method:"GET",path:"/api/v2/time-polls/:id/manage",query:false}),
  "GET /api/v2/version":Object.freeze({method:"GET",path:"/api/v2/version",query:false}),
+ "POST /api/v2/account/privacy/erase":Object.freeze({method:"POST",path:"/api/v2/account/privacy/erase",query:false}),
+ "POST /api/v2/account/privacy/receipt":Object.freeze({method:"POST",path:"/api/v2/account/privacy/receipt",query:false}),
  "POST /api/v2/activities/:id/access/:token/accept":Object.freeze({method:"POST",path:"/api/v2/activities/:id/access/:token/accept",query:false}),
  "POST /api/v2/activities/:id/attendance/:personId":Object.freeze({method:"POST",path:"/api/v2/activities/:id/attendance/:personId",query:false}),
  "POST /api/v2/activities/:id/attendees/:personId/conditions":Object.freeze({method:"POST",path:"/api/v2/activities/:id/attendees/:personId/conditions",query:false}),
@@ -418,6 +421,7 @@ export const HttpRoutes = Object.freeze({
  "PUT /api/v2/platform/groups/:groupId/state":Object.freeze({method:"PUT",path:"/api/v2/platform/groups/:groupId/state",query:false}),
 } as const);
 const loaders = {
+ "account-privacy":()=>import('./account-privacy.generated'),
  "activities-access":()=>import('./activities-access.generated'),
  "activities-arrangements":()=>import('./activities-arrangements.generated'),
  "activities-attendance":()=>import('./activities-attendance.generated'),
@@ -541,6 +545,7 @@ const loaders = {
 };
 const groups:Record<keyof typeof HttpRoutes,keyof typeof loaders> = {
  "DELETE /api/v2/me/payment-codes/:codeId":"me-payment-codes",
+ "GET /api/v2/account/privacy":"account-privacy",
  "GET /api/v2/activities":"core",
  "GET /api/v2/activities/:id":"activities-detail",
  "GET /api/v2/activities/:id/access/:token":"activities-access",
@@ -775,6 +780,8 @@ const groups:Record<keyof typeof HttpRoutes,keyof typeof loaders> = {
  "GET /api/v2/time-polls/:id/bot-deliveries/:deliveryId":"time-polls-bot-deliveries",
  "GET /api/v2/time-polls/:id/manage":"time-polls-manage",
  "GET /api/v2/version":"version",
+ "POST /api/v2/account/privacy/erase":"account-privacy",
+ "POST /api/v2/account/privacy/receipt":"account-privacy",
  "POST /api/v2/activities/:id/access/:token/accept":"activities-access",
  "POST /api/v2/activities/:id/attendance/:personId":"activities-attendance",
  "POST /api/v2/activities/:id/attendees/:personId/conditions":"activities-attendees",

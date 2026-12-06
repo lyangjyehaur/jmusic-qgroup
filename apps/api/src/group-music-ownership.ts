@@ -8,6 +8,7 @@ import {withApiError} from './error-display';
 function requireProfileAuthority(db:DB,context:GroupContext,profileId:string){
  if(context.authority==='erasure'&&db.prepare("SELECT 1 FROM group_erasure_resources WHERE group_id=? AND request_id=? AND table_name='music_profiles' AND resource_id=?").get(context.groupId,context.receiptId,profileId))return;
  const row=db.prepare('SELECT user_id FROM music_profiles WHERE group_id=? AND id=?').get(context.groupId,profileId) as {user_id:string|null}|undefined;
+ if(context.authority==='account_erasure'&&row?.user_id===context.actorId)return;
  if(context.authority!=='member'||!row||(context.role!=='admin'&&row.user_id!==context.actorId))throw withApiError(new DomainError('PROFILE_NOT_FOUND','成分不存在或已刪除',404));
 }
 

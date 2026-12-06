@@ -15,7 +15,7 @@ import {accountScope,createSecurity,hash} from './security';
 import {groupAuthorityScope} from './group-security';
 import {createGroupMusicPrivacy,groupErasureLineage} from './group-music-erasure';
 import {registerGroupMusicErasure,groupMusicErasureScope} from './group-music-erasure-routes';
-import {groupErasureJournal,groupErasureMarker,decodeGroupErasureJournal,type GroupErasureJournal,type GroupStoredIntent,type GroupMusicIntent} from './group-erasure-journal';
+import {groupErasureJournal,groupErasureMarker,decodeGroupErasureJournal,sealGroupErasureIntent,type GroupErasureJournal,type GroupStoredIntent,type GroupMusicIntent} from './group-erasure-journal';
 import {getGroupProfile,saveGroupProfile} from './group-music-repository';
 import {lockedGroupMusicEntries} from './group-music-entry-documents';
 import {musicErasureScope} from './admin-music-erasure';
@@ -116,7 +116,7 @@ it('permanently fails closed after append/fsync failure without applying databas
 });
 it('recovers accepted scope after group disable/revocation while preserving newer roots and replaced documents',async()=>{
  const s=await setup(),scope=groupMusicErasureScope(s.db,requireGroupMember(s.db,s.b,'alice')),intent:GroupMusicIntent={...s.intent(),audience:'admin',actorRef:'account:alice',command:'reset_music',profiles:scope.profiles,entries:scope.entries,shouts:scope.shouts,authors:scope.authors,documents:scope.documents};
- s.db.prepare("INSERT INTO music_documents(group_id,kind,position,payload_json) VALUES(?,'trend',0,?)").run(s.b,'{"before":true}');intent.documents.push({kind:'trend',position:0,digest:hash('{"before":true}')});s.journal.append(intent);
+ s.db.prepare("INSERT INTO music_documents(group_id,kind,position,payload_json) VALUES(?,'trend',0,?)").run(s.b,'{"before":true}');intent.documents.push({kind:'trend',position:0,digest:hash('{"before":true}')});s.journal.append(sealGroupErasureIntent(s.db,intent));
  s.db.prepare("UPDATE groups SET status='disabled',revision=revision+1 WHERE id=?").run(s.b);s.db.prepare("UPDATE group_memberships SET status='left',revision=revision+1 WHERE group_id=?").run(s.b);s.db.prepare("INSERT INTO music_entries(group_id,id,name,kind) VALUES(?,'later-entry','Later','sub')").run(s.b);s.db.prepare("UPDATE music_documents SET payload_json=? WHERE group_id=? AND kind='trend'").run('{"later":true}',s.b);
  s.privacy.guard();expect(s.privacy.receipt(s.b,intent.requestId,secret,'admin').status).toBe('completed');expect(s.db.prepare('SELECT id FROM music_entries WHERE group_id=?').all(s.b)).toEqual([{id:'later-entry'}]);expect(s.db.prepare("SELECT payload_json FROM music_documents WHERE group_id=? AND kind='trend'").get(s.b)).toEqual({payload_json:'{"later":true}'});
 });
@@ -126,7 +126,7 @@ it('never revives a tombstone through UPDATE, REPLACE or deletion then reinsert'
 });
 it('separates identical request UUIDs by group and rejects foreign roots, lineage and authority forgery',async()=>{
  const s=await setup(),first=s.intent(),second={...s.intent(a,pa),requestId:first.requestId};s.privacy.submit(first);s.privacy.guard();s.privacy.submit(second);s.privacy.guard();expect(s.db.prepare('SELECT request_id FROM erasure_applied').all()).toEqual([{request_id:groupErasureMarker(first)},{request_id:groupErasureMarker(second)}]);expect(()=>requireGroupErasure(s.db,a,first.requestId,first.signature)).toThrow();
- const t=await setup(),before=snapshot(t.db,a),foreign={...t.intent(),profiles:[{id:pa,userId:'bob'}]};expect(()=>t.privacy.submit(foreign)).toThrow('another group');expect(snapshot(t.db,a)).toEqual(before);expect(()=>createGroupMusicPrivacy(t.db,t.journal)).toThrow('another group');const other=await setup();expect(()=>other.privacy.submit({...other.intent(),lineageId:'f'.repeat(32)})).toThrow('操作編號');expect(other.entries).toEqual([]);
+ const t=await setup(),before=snapshot(t.db,a),foreign={...t.intent(),profiles:[{id:pa,userId:'bob'}]};expect(()=>t.privacy.submit(foreign)).toThrow('another group');expect(snapshot(t.db,a)).toEqual(before);expect(t.entries).toEqual([]);t.journal.append(sealGroupErasureIntent(t.db,foreign));expect(()=>createGroupMusicPrivacy(t.db,t.journal)).toThrow('another group');const other=await setup();expect(()=>other.privacy.submit({...other.intent(),lineageId:'f'.repeat(32)})).toThrow('操作編號');expect(other.entries).toEqual([]);
 });
 it('detects incomplete/conflicting/missing journals and refuses unapplied legacy unscoped intents',async()=>{
  const s=await setup(),intent=s.intent();s.privacy.submit(intent);s.privacy.guard();s.entries.push({...intent,signature:hash('different')});expect(()=>s.privacy.guard()).toThrow('暫停');s.entries.length=0;expect(()=>createGroupMusicPrivacy(s.db,s.journal)).toThrow('markers differ');

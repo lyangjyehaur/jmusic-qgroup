@@ -104,6 +104,9 @@ export const analyticsManifest = {
     "/welcome"
   ],
   "operations": [
+    "/api/v2/account/privacy",
+    "/api/v2/account/privacy/erase",
+    "/api/v2/account/privacy/receipt",
     "/api/v2/activities",
     "/api/v2/activities/:id",
     "/api/v2/activities/:id/access/:id",

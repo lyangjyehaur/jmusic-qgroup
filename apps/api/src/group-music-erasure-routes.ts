@@ -9,6 +9,7 @@ import {adminGroupMusicProfile} from './group-admin-music';
 import {groupMemberRead,groupMemberWrite,requireContextAdmin,requireGroupReady} from './group-security';
 import {withApiError} from './error-display';
 import {hash,type Security} from './security';
+import {registerAccountPrivacy} from './account-privacy-routes';
 
 const conflict=()=>withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));
 export function groupMusicErasureScope(db:DB,c:GroupContext,id?:string){return withGroupTransaction(db,c,()=>{
@@ -27,6 +28,7 @@ export function groupMusicErasureScope(db:DB,c:GroupContext,id?:string){return w
 export function registerGroupMusicErasure(app:FastifyInstance,db:DB,security:Security,now:()=>Date,provided?:GroupMusicPrivacy){
  let instance=provided;const service=()=>{requireGroupReady(db);return instance??=createGroupMusicPrivacy(db);};
  if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").get())app.addHook('preHandler',async()=>service().guard());
+ registerAccountPrivacy(app,db,security,now,service);
  const prior=(groupId:string,key:string,signature:string,actor:string,audience:string)=>{const row=db.prepare('SELECT signature,actor_ref,audience FROM group_erasure_authorities WHERE group_id=? AND request_id=?').get(groupId,key) as {signature:string;actor_ref:string;audience:string}|undefined;if(row&&(row.signature!==signature||row.actor_ref!==actor||row.audience!==audience))throw conflict();return !!row;};
  app.get('/api/v2/groups/:groupId/me/privacy',{exposeHeadRoute:false},async(request,reply)=>{const {groupId}=GroupPath.parse(request.params);EmptyHttpQuery.parse(request.query);reply.header('Cache-Control','no-store');service().guard();const {context}=groupMemberRead(db,security,request,groupId);return withGroupTransaction(db,context,()=>GroupMusicPrivacySummary.parse({groupId,profile:getGroupProfile(db,context),musicEpoch:groupMusicEpoch(db,context)}));});
  app.post('/api/v2/groups/:groupId/me/privacy/erase',{config:{rateLimit:{max:6,timeWindow:'1 minute'}}},async(request,reply)=>{

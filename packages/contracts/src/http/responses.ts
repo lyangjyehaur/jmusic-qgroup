@@ -15,6 +15,9 @@ const image = (mediaTypes: readonly string[]) => Object.freeze({ kind: 'image' a
 /** Success wire contracts. Domain permissions and completed receipts remain
  * server-authoritative; validation must never replace or truncate wire data. */
 export const HttpResponses = Object.freeze({
+  "GET /api/v2/account/privacy": json("AccountPrivacySummary", contracts.AccountPrivacySummary),
+  "POST /api/v2/account/privacy/erase": json("ErasureResult", contracts.ErasureResult),
+  "POST /api/v2/account/privacy/receipt": json("ErasureResult", contracts.ErasureResult),
   "GET /api/v2/groups/:groupId/me/privacy": json("GroupMusicPrivacySummary", contracts.GroupMusicPrivacySummary),
   "POST /api/v2/groups/:groupId/me/privacy/erase": json("GroupMusicErasureResult", contracts.GroupMusicErasureResult),
   "POST /api/v2/groups/:groupId/privacy/receipt": json("GroupMusicErasureResult", contracts.GroupMusicErasureResult),

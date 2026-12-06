@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {GroupId} from '@qgroup/contracts';
 import type {DB} from '@qgroup/database';
 import {decodeErasureJournal,openErasureJournal,type StoredIntent} from './erasure-journal';
@@ -8,16 +9,40 @@ export const GroupMusicErasureIntent=z.object({
  actorRef:id,audience:z.enum(['owner','admin']),command:z.enum(['delete_profile','reset_music']),
  profiles:z.array(z.object({id,userId:id.nullable()}).strict()),entries:z.array(id),shouts:z.array(id),authors:z.array(id),
  documents:z.array(z.object({kind:z.enum(['shouts','shoutHistory','trend','trend_sample']),position:z.number().int().nonnegative(),digest}).strict()),
- requestId:z.string().uuid(),createdAt:z.iso.datetime(),secretHash:digest,signature:digest,
+ requestId:z.string().uuid(),createdAt:z.iso.datetime(),secretHash:digest,signature:digest,journalSignature:digest.optional(),
 }).strict().superRefine((entry,ctx)=>{
  if(new Set(entry.profiles.map(p=>p.id)).size!==entry.profiles.length||new Set(entry.entries).size!==entry.entries.length||new Set(entry.shouts).size!==entry.shouts.length||new Set(entry.authors).size!==entry.authors.length||new Set(entry.documents.map(d=>d.kind+':'+d.position)).size!==entry.documents.length||entry.command==='delete_profile'&&(entry.profiles.length!==1||entry.entries.length!==0||entry.shouts.length!==0||entry.authors.length!==0||entry.documents.length!==0)||entry.audience==='owner'&&(entry.command!=='delete_profile'||entry.actorRef!=='account:'+entry.profiles[0]?.userId))ctx.addIssue({code:'custom',message:'Invalid group erasure scope'});
 });
 export type GroupMusicIntent=z.infer<typeof GroupMusicErasureIntent>;
-export type GroupStoredIntent=StoredIntent|GroupMusicIntent;
-export interface GroupErasureJournal{read():GroupStoredIntent[];append(entry:GroupMusicIntent):void;assertReadable?():void}
+export function accountMusicRequestId(requestId:string,groupId:string){const h=createHash('sha256').update('account-music-erasure:'+requestId+':'+groupId).digest('hex');return h.slice(0,8)+'-'+h.slice(8,12)+'-4'+h.slice(13,16)+'-a'+h.slice(17,20)+'-'+h.slice(20,32);}
+export const AccountErasureIntent=z.object({version:z.literal(5),kind:z.literal('account'),lineageId:z.string().regex(/^[a-f0-9]{32}$/),userId:id,
+ target:z.enum(['account','both']),music:z.array(GroupMusicErasureIntent),requestId:z.string().uuid(),createdAt:z.iso.datetime(),secretHash:digest,signature:digest,journalSignature:digest.optional(),
+}).strict().superRefine((entry,ctx)=>{
+ if(entry.target==='account'&&entry.music.length||new Set(entry.music.map(m=>m.groupId)).size!==entry.music.length||entry.music.some(m=>m.lineageId!==entry.lineageId||m.requestId!==accountMusicRequestId(entry.requestId,m.groupId)||m.actorRef!=='account:'+entry.userId||m.audience!=='owner'||m.command!=='delete_profile'||m.secretHash!==entry.secretHash||m.createdAt!==entry.createdAt))ctx.addIssue({code:'custom',message:'Invalid account erasure scope'});
+});
+export type AccountIntent=z.infer<typeof AccountErasureIntent>;
+export type GroupCurrentIntent=GroupMusicIntent|AccountIntent;
+export type GroupStoredIntent=StoredIntent|GroupCurrentIntent;
+export interface GroupErasureJournal{read():GroupStoredIntent[];append(entry:GroupCurrentIntent):void;assertReadable?():void}
+function journalSignature(db:DB,entry:GroupCurrentIntent){
+ const secret=(db.prepare('SELECT secret FROM group_operation_security WHERE id=1').get() as {secret:string}|undefined)?.secret;if(!secret)throw Error('Missing erasure journal signing key');
+ const {journalSignature:_seal,...body}=entry;return createHmac('sha256',secret).update('qgroup-erasure-journal-v'+entry.version+':'+JSON.stringify(body)).digest('hex');
+}
+/** Callers authorize the command; the journal seals its complete captured scope. */
+export function sealGroupErasureIntent(db:DB,raw:GroupCurrentIntent):GroupCurrentIntent{
+ const parsed=raw.version===5?AccountErasureIntent.parse(raw):GroupMusicErasureIntent.parse(raw);
+ const entry=parsed.version===5?{...parsed,music:parsed.music.map(m=>sealGroupErasureIntent(db,m) as GroupMusicIntent)}:parsed;
+ return {...entry,journalSignature:journalSignature(db,entry)};
+}
+export function verifyGroupErasureSignature(db:DB,entry:GroupCurrentIntent){
+ if(!entry.journalSignature||!timingSafeEqual(Buffer.from(entry.journalSignature,'hex'),Buffer.from(journalSignature(db,entry),'hex')))throw Error('Erasure journal signature differs');
+ if(entry.version===5)for(const music of entry.music)verifyGroupErasureSignature(db,music);
+}
+function storedGroupIntent(raw:GroupCurrentIntent){const entry=raw.version===5?AccountErasureIntent.parse(raw):GroupMusicErasureIntent.parse(raw);if(!entry.journalSignature||entry.version===5&&entry.music.some(m=>!m.journalSignature))throw Error('Unsigned erasure journal intent');return entry;}
 export function decodeGroupErasureJournal(source:string):GroupStoredIntent[]{
  if(source&&!source.endsWith('\n'))throw Error('Incomplete erasure journal line');
- return source.split('\n').filter(line=>line.trim()).map(line=>{const value:unknown=JSON.parse(line);return value&&typeof value==='object'&&'version'in value&&value.version===4?GroupMusicErasureIntent.parse(value):decodeErasureJournal(line+'\n')[0]!;});
+ return source.split('\n').filter(line=>line.trim()).map(line=>{const value:unknown=JSON.parse(line);return value&&typeof value==='object'&&'version'in value&&(value.version===5||value.version===4)?storedGroupIntent(value as GroupCurrentIntent):decodeErasureJournal(line+'\n')[0]!;});
 }
-export function groupErasureJournal(db:DB):GroupErasureJournal{return openErasureJournal(db,decodeGroupErasureJournal,entry=>GroupMusicErasureIntent.parse(entry));}
+export function groupErasureJournal(db:DB):GroupErasureJournal{return openErasureJournal(db,decodeGroupErasureJournal,storedGroupIntent);}
 export const groupErasureMarker=(entry:GroupMusicIntent)=>'group:'+entry.groupId+':'+entry.requestId;
+export const accountErasureMarker=(entry:Pick<AccountIntent,'requestId'>)=>'account:'+entry.requestId;

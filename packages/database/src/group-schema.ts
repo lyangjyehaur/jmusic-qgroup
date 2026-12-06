@@ -16,6 +16,45 @@ CREATE TRIGGER ${table}_identity_guard BEFORE UPDATE OF ${keys.join(',')} ON ${t
   BEGIN SELECT RAISE(ABORT,'Authority identity is immutable'); END;
 `).join('');
 export const groupSchema = `
+CREATE TABLE account_erasure_authorities(
+ request_id TEXT PRIMARY KEY,user_id TEXT NOT NULL,signature TEXT NOT NULL,intent_digest TEXT NOT NULL
+);
+CREATE TRIGGER account_erasure_authority_no_replace BEFORE INSERT ON account_erasure_authorities
+ WHEN EXISTS(SELECT 1 FROM account_erasure_authorities WHERE request_id=NEW.request_id)
+ BEGIN SELECT RAISE(ABORT,'Account erasure authority replacement is forbidden'); END;
+CREATE TRIGGER scoped_erasure_marker_no_update BEFORE UPDATE ON erasure_applied
+ WHEN OLD.request_id LIKE 'group:%' OR OLD.request_id LIKE 'account:%'
+ BEGIN SELECT RAISE(ABORT,'Erasure marker is immutable'); END;
+CREATE TRIGGER scoped_erasure_marker_no_delete BEFORE DELETE ON erasure_applied
+ WHEN OLD.request_id LIKE 'group:%' OR OLD.request_id LIKE 'account:%'
+ BEGIN SELECT RAISE(ABORT,'Erasure marker is immutable'); END;
+CREATE TRIGGER account_erasure_receipt_no_update BEFORE UPDATE ON privacy_receipts
+ WHEN OLD.request_id LIKE 'account:%'
+ BEGIN SELECT RAISE(ABORT,'Account erasure receipt is immutable'); END;
+CREATE TRIGGER account_erasure_receipt_no_delete BEFORE DELETE ON privacy_receipts
+ WHEN OLD.request_id LIKE 'account:%'
+ BEGIN SELECT RAISE(ABORT,'Account erasure receipt is immutable'); END;
+CREATE TRIGGER account_erasure_receipt_no_replace BEFORE INSERT ON privacy_receipts
+ WHEN NEW.request_id LIKE 'account:%' AND EXISTS(SELECT 1 FROM privacy_receipts WHERE request_id=NEW.request_id)
+ BEGIN SELECT RAISE(ABORT,'Account erasure receipt replacement is forbidden'); END;
+CREATE TRIGGER closed_account_root_insert BEFORE INSERT ON users
+ WHEN NEW.nickname!='已注销用户' AND EXISTS(SELECT 1 FROM account_erasure_authorities WHERE user_id=NEW.id)
+ BEGIN SELECT RAISE(ABORT,'Closed account cannot be restored'); END;
+CREATE TRIGGER closed_account_root_update BEFORE UPDATE ON users
+ WHEN NEW.nickname!='已注销用户' AND EXISTS(SELECT 1 FROM account_erasure_authorities WHERE user_id=NEW.id)
+ BEGIN SELECT RAISE(ABORT,'Closed account cannot be restored'); END;
+CREATE TRIGGER closed_account_root_delete BEFORE DELETE ON users
+ WHEN EXISTS(SELECT 1 FROM account_erasure_authorities WHERE user_id=OLD.id)
+ BEGIN SELECT RAISE(ABORT,'Closed account tombstone is immutable'); END;
+CREATE TRIGGER account_erasure_request_no_delete BEFORE DELETE ON privacy_requests
+ WHEN EXISTS(SELECT 1 FROM account_erasure_authorities WHERE user_id=OLD.user_id)
+ BEGIN SELECT RAISE(ABORT,'Account erasure request is immutable'); END;
+CREATE TRIGGER account_erasure_request_no_update BEFORE UPDATE ON privacy_requests
+ WHEN EXISTS(SELECT 1 FROM account_erasure_authorities WHERE user_id=OLD.user_id)
+ BEGIN SELECT RAISE(ABORT,'Account erasure request is immutable'); END;
+CREATE TRIGGER account_erasure_request_no_replace BEFORE INSERT ON privacy_requests
+ WHEN EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=NEW.user_id) AND EXISTS(SELECT 1 FROM account_erasure_authorities WHERE user_id=NEW.user_id)
+ BEGIN SELECT RAISE(ABORT,'Account erasure request replacement is forbidden'); END;
 CREATE TABLE group_music_profile_sources(
  group_id TEXT NOT NULL,profile_id TEXT NOT NULL,legacy_key TEXT NOT NULL,map_target_id TEXT,map_payload_digest TEXT,
  table_name TEXT NOT NULL DEFAULT 'music_profiles' CHECK(table_name='music_profiles'),
@@ -519,7 +558,7 @@ END;
 
 export const groupAppendOnlyTables = [
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
-  'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_music_profile_sources', 'group_operation_security', 'group_wallpaper_legacy_sources', 'group_erasure_authorities', 'group_erasure_resources', 'group_erasure_results', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
+  'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_music_profile_sources', 'group_operation_security', 'group_wallpaper_legacy_sources', 'account_erasure_authorities', 'group_erasure_authorities', 'group_erasure_resources', 'group_erasure_results', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
 ] as const;
 
 /** Source-map rows are platform records; only frozen document provenance may update them. */
