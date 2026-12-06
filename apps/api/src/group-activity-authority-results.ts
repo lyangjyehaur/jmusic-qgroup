@@ -1,5 +1,5 @@
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
-import { ActivityDelegationResult, ActivityInvitationResult } from '@qgroup/contracts';
+import { ActivityDelegationResult, ActivityInvitationResult,AttendeeClaimResult } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { withApiError } from './error-display';
@@ -7,27 +7,45 @@ import { requireGroupActivityAccess } from './group-activities-repository';
 import { requireGroupEventScope } from './group-activity-arrangements';
 import type { FastifyRequest } from 'fastify';
 import type { Security } from './security';
-import { requireGroupReady,groupActivityRead,groupAuthorityScope,groupMutationSignature } from './group-security';
+import { requireGroupReady,groupActivityRead,groupActivityResultRead,groupAuthorityScope,groupMutationSignature } from './group-security';
+import {readGroupClaim,requireGroupClaimManagement} from './group-activity-claim-context';
 
 type Protocol='delegation'|'claim'|'invitation';
 type Link={event_id:string;protocol:Protocol;action:string;item_id:string|null;response_json:string;request_scope:string};
 const invalid=()=>withApiError(new DomainError('CREATE_INTENT_CONFLICT','原建立識別的結果無法辨識，請保留原稿',409));
 export function recordGroupAuthorityOperation(db:DB,context:GroupContext,key:string,result:{id:string;revision:number},protocol:Protocol,action:string,itemId:string|null,requestScope:string) {
   return withGroupTransaction(db,context,()=>{
-    z.string().uuid().parse(key);requireGroupActivityAccess(db,context,result.id);
-    if(!['member','resource'].includes(context.authority))throw invalid();
+    z.string().uuid().parse(key);
+    if(context.authority==='receipt'){
+      if(protocol!=='claim'||action!=='request'||context.resourceId!==result.id||context.receiptId!==itemId)throw invalid();
+    }else{if(!['member','resource'].includes(context.authority))throw invalid();requireGroupActivityAccess(db,context,result.id);}
     const previous=db.prepare('SELECT event_id,protocol,action,item_id,request_scope FROM group_activity_authority_operations WHERE group_id=? AND user_id=? AND request_key=?').get(context.groupId,context.actorId,key) as Omit<Link,'response_json'>|undefined;
     if(previous){if(previous.event_id!==result.id||previous.protocol!==protocol||previous.action!==action||previous.item_id!==itemId)throw invalid();return;}
     db.prepare('INSERT INTO group_activity_authority_operations VALUES(?,?,?,?,?,?,?,?)').run(context.groupId,context.actorId,key,result.id,protocol,action,itemId,z.string().regex(/^[a-f0-9]{64}$/).parse(requestScope));
   },true);
 }
-export function readGroupAuthorityResult(db:DB,context:GroupContext,key:string) {
+export function readGroupAuthorityResult(db:DB,context:GroupContext,key:string,protocol?:Protocol) {
   return withGroupTransaction(db,context,()=>{
-    if(!['member','resource'].includes(context.authority))throw invalid();
+    if(!['member','resource','receipt'].includes(context.authority))throw invalid();
     const row=db.prepare(`SELECT o.event_id,o.protocol,o.action,o.item_id,r.response_json FROM group_activity_authority_operations o
       JOIN group_request_results r ON r.group_id=o.group_id AND r.user_id=o.user_id AND r.request_key=o.request_key
       WHERE o.group_id=? AND o.user_id=? AND o.request_key=?`).get(context.groupId,context.actorId,key) as Link|undefined;
     if(!row)return undefined;
+    if(protocol&&row.protocol!==protocol)return undefined;
+    if(context.authority==='receipt'&&(row.protocol!=='claim'||row.action!=='request'||context.resourceId!==row.event_id||context.receiptId!==row.item_id))throw invalid();
+    if(row.protocol==='claim'){
+      const result=AttendeeClaimResult.parse(JSON.parse(row.response_json));
+      if(result.id!==row.event_id||result.claimId!==row.item_id)throw invalid();
+      if(row.action==='request'){
+        if(!db.prepare('SELECT 1 FROM attendee_claims WHERE group_id=? AND event_id=? AND id=? AND requester_id=?').get(context.groupId,result.id,result.claimId,context.actorId))
+          throw withApiError(new DomainError('CLAIM_PERMISSION','此申請不屬於目前帳號',403));
+      }else{
+        const claim=readGroupClaim(db,context,result.id,result.claimId);
+        if(row.action==='approve'&&claim.status==='approved')requireGroupActivityAccess(db,context,result.id);
+        else requireGroupClaimManagement(db,context,result.id,claim.attendee_id);
+      }
+      return result;
+    }
     if(row.protocol==='invitation'){
       const result=ActivityInvitationResult.parse(JSON.parse(row.response_json));
       if(result.id!==row.event_id||result.attendeeId!==row.item_id)throw invalid();
@@ -58,7 +76,7 @@ export function replayGroupAuthorityMutation(db:DB,security:Security,request:Fas
     .get(groupId,user.id,key,id,protocol,action) as {signature:string;request_scope:string}|undefined;
   if(!previous)return undefined;
   if(previous.signature!==groupMutationSignature(groupId,operation,input))throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));
-  const {context}=groupActivityRead(db,security,request,groupId,id);
+  const {context}=protocol==='claim'&&action==='request'?groupActivityResultRead(db,security,request,groupId,key):groupActivityRead(db,security,request,groupId,id);
   return withGroupTransaction(db,context,()=>{
     if(request.headers['x-group-scope']!==previous.request_scope&&request.headers['x-group-scope']!==groupAuthorityScope(user.scope,context))
       throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));

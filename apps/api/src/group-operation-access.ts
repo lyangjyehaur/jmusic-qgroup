@@ -12,6 +12,7 @@ export const groupActivityReadOptions = { config: { groupMusicAccess: 'required'
 
 export function requireGroupOperationAccess(db: DB, context: GroupContext, request: FastifyRequest) {
   if (request.routeOptions.config.groupMusicAccess !== 'required') return;
+  if(context.authority==='receipt')return withGroupTransaction(db,context,()=>undefined);
   return withGroupTransaction(db, context, () => {
     const policy=readGroupPolicy(db,context).policy;
     if(context.authority==='resource' ? !policy.resourceActivityMusicRequired : !policy.musicAccessRequired) return;

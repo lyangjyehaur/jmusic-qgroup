@@ -67,12 +67,13 @@ export function recordGroupActivityOperation(db: DB, context: GroupContext, key:
 
 export function readGroupActivityResult(db: DB, context: GroupContext, key: string) {
   return withGroupTransaction(db, context, () => {
-    if (!['member','resource'].includes(context.authority)) throw conflict();
+    if (!['member','resource','receipt'].includes(context.authority)) throw conflict();
     const row = db.prepare(`SELECT r.response_json,o.event_id,o.operation,o.person_id,o.action FROM group_request_results r
       JOIN group_activity_operations o ON o.group_id=r.group_id AND o.user_id=r.user_id AND o.request_key=r.request_key
       WHERE r.group_id=? AND r.user_id=? AND r.request_key=?`).get(context.groupId, context.actorId, key) as
       { response_json: string; event_id: string; operation: GroupActivityOperation; person_id: string | null; action: string | null } | undefined;
     if (!row) {const authority=readGroupAuthorityResult(db,context,key);return authority?{id:authority.id,revision:authority.revision,removed:false}:undefined;}
+    if(context.authority==='receipt')throw conflict();
     const raw = JSON.parse(row.response_json);
     // Attendance keeps its original wire/receipt shape. The shared recovery
     // endpoint projects the common activity outcome without rewriting receipts.

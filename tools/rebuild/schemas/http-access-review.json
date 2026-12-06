@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "a915fdf01b1337ef3cc0d74ab6053f6046330a248f9b4e5b92b941e9ce66010a",
+    "apps/api/src/app.ts": "dc4d8a137fd0191ffd2c7087f1ae8240d7d3bf659f7b11c69eeda3de5de74d88",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -52,8 +52,8 @@
     "apps/api/src/group-business.ts": "e24bcf417f5240bb97ce37873ae337d05a4ac6f25cf003429d7c8ced892d5a1a",
     "apps/api/src/group-music-repository.ts": "17f47ba150f242f10256306bf2f3cb34575686b2854af7b9de4b9ab2a1d74aab",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
-    "apps/api/src/group-operation-access.ts": "6c02f9619e17930c226c5e874489625c1487fe7d13aceab8763c0733c60a2f3e",
-    "apps/api/src/group-security.ts": "18464db74f9c433ddf3d726a517c09798ea3900c81732f09c021a1ea7358f9fc",
+    "apps/api/src/group-operation-access.ts": "dacf1d639c0700b19cebbc94b5147f04bdc02cf65684157e11444ae709c43010",
+    "apps/api/src/group-security.ts": "3d3626fa2a69189f19c4102aeadca4df0ea0e4190949f4c0479471ebe6abc5f6",
     "apps/api/src/groups.ts": "30ca5fa75c6d6ab29fc24ad7db1b1673bb9ea0a36b341ff6c8bc2389e21345de",
     "apps/api/src/inbox.ts": "76d17b870ba72d13fff50d9783502a9aeaa301612c9cabe1c5a931ad6a83bc88",
     "apps/api/src/legacy-activity-create.ts": "6ab62748774965e51fe340aaa2fb90c28b77524850a81e91b4061c326496d33c",
@@ -129,13 +129,13 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
     "packages/contracts/src/groups.ts": "79ee74cea08a2b2c358a6603d4652a81d2110c7fa4e13d750c5a9ad244d84826",
-    "packages/contracts/src/http-paths.ts": "39402b5a4a9e32d424f13eb18cc134b28b91be0d248f5e527445d5e4954bb3f8",
+    "packages/contracts/src/http-paths.ts": "6061b0484cf76331a3760537bcebaff212f2bc9ea7f560658f44b86828ce526b",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "a8bad29e4b530220a39dac49e599998c9b00b11c505c4b0012c59bfbacdd32ad",
+    "packages/contracts/src/http/operations.generated.ts": "434e2fc5512aa5473bf259664efeef5d56c05d6b8dd22548444a3dd740ba5343",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "bf4bd3ce643b3978f091cc0e1e5d143125b406598239ef9620a375838a495834",
+    "packages/contracts/src/http/responses.ts": "d604afe70e964025f898d61f1d911fa31dd8fc5d85fa69b8678b424991c77128",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -167,7 +167,7 @@
     "packages/contracts/src/time-polls.ts": "1d3456b0fc74d9a74eb7320af98b8e4114a289dc6f065b23080fa4c8fce89ec4",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
     "packages/database/src/group-schema.ts": "c3b35cf8b9c556ab018a101f6a59193cd0aa34fcff4c9eb36b091034b4e23686",
-    "packages/database/src/groups.ts": "6674b9c9c6e3233d762ea0e3a6ad636f99b6bdb93c89b23ad3bfc0cf10e65d26",
+    "packages/database/src/groups.ts": "c0bc29f1646d6a255cfa93586e485812deffe70a2d7f5a2a4aabed299b9edf9b",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
     "packages/domain/src/group-navigation.ts": "42f9d16ea6a8ed5ecdcac51b6afff1e9246313373e82cd7f15575d597ae7f531",
@@ -180,9 +180,9 @@
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "apps/api/src/group-settlement-context.ts": "6177ff58d550b6da376b823d812006b7a1c9e61b1cf260d4bf67171b523b93a9",
-    "packages/database/src/group-bot.ts": "76d78af5796f6ef99469bd724f569018e6885fbac8610191772d26ceef1c3edb",
+    "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "apps/api/src/activity-bot-message.ts": "f3dfa46498417f01e2405fdcc5d80cc96d16853d8441b06920991d16ea30cda6",
-    "apps/api/src/group-activity-results.ts": "ee7517f23c47f1372746e05d871133b685e545328733c897b89f7e5628e175b3",
+    "apps/api/src/group-activity-results.ts": "15724f98deaa166f4ce619249d51fca07da0690e9d0079d5f625e0fb189c44d4",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "apps/api/src/group-activity-arrangements.ts": "15ff788da852c31b24b560808884d2a306ecd4087b2f42a08349112df197ad05",
     "apps/api/src/group-activity-bot.ts": "c41240c0233521ad622e67197d5b05689bd3a565f1a0bf85f984609039d60e77",
@@ -203,13 +203,16 @@
     "apps/api/src/group-finance-context.ts": "bae2a7637dfcb2d723218a778838eb9befbf8191e11c4425985a4f6077688f7c",
     "apps/api/src/group-music-room-source.ts": "7550dad126d10231e28f1bd3cc2db19f56d6c93b8ffbe62c3f042bdfc4780f7b",
     "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02",
-    "packages/database/src/group-migration.ts": "930cbff89c61abca28370c9f3c3a699835ad91347ccca724a8eea64ec755dcfe",
+    "packages/database/src/group-migration.ts": "1f11d7d67aca01a0980b04496b9f3a5dba45051a2091b5436b342d6431bedabb",
     "packages/contracts/src/activity-delegation.ts": "c4e46286ef7afeee47135558bb16d27c51087085a7d6b3e4f08289ce61adc7ad",
     "apps/api/src/group-activity-delegation.ts": "63b3aa46e61587d8ddc342e1f0da886ce393b2d6ebc92ba6e02bc0e0527ca238",
     "apps/api/src/group-activity-token-context.ts": "adf4c6cf842ede94d5a6ee2c1b09fa1a8ce721a1fc869565e742baa186148509",
-    "apps/api/src/group-activity-authority-results.ts": "7d54051951157d8ce6552c124f1090a92c7837def59556461c72f2dc42a939ad",
+    "apps/api/src/group-activity-authority-results.ts": "85bf06def3da1eefee85e28f3b836f4e322e0661384522e5ae6c1467d7a5c2a5",
     "packages/contracts/src/activity-invitations.ts": "66c86d18702aabaae9a3542d5f88877b3ca82723b3d2b534df6057725d98736a",
-    "apps/api/src/group-activity-invitations.ts": "70ee12a248d91b13a1d8c33c8483900dee7cae4cc0c67a2cb39a7c41914e7539"
+    "apps/api/src/group-activity-invitations.ts": "70ee12a248d91b13a1d8c33c8483900dee7cae4cc0c67a2cb39a7c41914e7539",
+    "packages/contracts/src/activity-claims.ts": "726510b75f2cc093601d6a5a1cdd4bf8dd20b2fb6973703965a68718c0926716",
+    "apps/api/src/group-activity-claims.ts": "76d9374724de7dfdde3143e75c010d40b5d724258ab1b4b216c0970efa2f97ef",
+    "apps/api/src/group-activity-claim-context.ts": "4b65d17aa388501661f029b3e3abc5635f1611ccdd44b26ee25d57f91e444b05"
   },
   "operations": [
     {
@@ -6717,6 +6720,186 @@
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-registration.ts",
         "apps/api/src/activity-publish.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/claims",
+      "file": "apps/api/src/group-activity-claims.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires schema 20, the named group and exact activity authority. Claim management requires the original attendee manager or roster scope; group admin alone does not suffice.",
+        "Preview/request uses the exact purpose-bound seven-day claim token. Request creates no activity access or group membership. Only the same requester can recover the minimal exact claim receipt, without an activity or music reader grant.",
+        "Approval preserves attendee/party/order/consent, freezes original payer identity, and changes only user/manager binding. It creates exact event access, with no group membership. Duplicate own registrations are checked at request and approval.",
+        "Claim, audit, notification, payment origin, grant and receipt linkage share an immediate transaction. A dedicated pending-claim producer can notify only its exact manager/owner privately; generic outbox rejects invitation and receipt proofs. Replay requires exact input/signature and original or current scope plus current resource/receipt authority."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/activity-claims.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-claim-context.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/activity-claims.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/claims/preview/:token",
+      "file": "apps/api/src/group-activity-claims.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20, the named group and exact activity authority. Claim management requires the original attendee manager or roster scope; group admin alone does not suffice.",
+        "Preview/request uses the exact purpose-bound seven-day claim token. Request creates no activity access or group membership. Only the same requester can recover the minimal exact claim receipt, without an activity or music reader grant.",
+        "Approval preserves attendee/party/order/consent, freezes original payer identity, and changes only user/manager binding. It creates exact event access, with no group membership. Duplicate own registrations are checked at request and approval.",
+        "Claim, audit, notification, payment origin, grant and receipt linkage share an immediate transaction. A dedicated pending-claim producer can notify only its exact manager/owner privately; generic outbox rejects invitation and receipt proofs. Replay requires exact input/signature and original or current scope plus current resource/receipt authority."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/activity-claims.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-claim-context.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/activity-claims.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/claim-results/:requestId",
+      "file": "apps/api/src/group-activity-claims.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires schema 20, the named group and exact activity authority. Claim management requires the original attendee manager or roster scope; group admin alone does not suffice.",
+        "Preview/request uses the exact purpose-bound seven-day claim token. Request creates no activity access or group membership. Only the same requester can recover the minimal exact claim receipt, without an activity or music reader grant.",
+        "Approval preserves attendee/party/order/consent, freezes original payer identity, and changes only user/manager binding. It creates exact event access, with no group membership. Duplicate own registrations are checked at request and approval.",
+        "Claim, audit, notification, payment origin, grant and receipt linkage share an immediate transaction. A dedicated pending-claim producer can notify only its exact manager/owner privately; generic outbox rejects invitation and receipt proofs. Replay requires exact input/signature and original or current scope plus current resource/receipt authority."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/activity-claims.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-claim-context.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/activity-claims.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/claims",
+      "file": "apps/api/src/group-activity-claims.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20, the named group and exact activity authority. Claim management requires the original attendee manager or roster scope; group admin alone does not suffice.",
+        "Preview/request uses the exact purpose-bound seven-day claim token. Request creates no activity access or group membership. Only the same requester can recover the minimal exact claim receipt, without an activity or music reader grant.",
+        "Approval preserves attendee/party/order/consent, freezes original payer identity, and changes only user/manager binding. It creates exact event access, with no group membership. Duplicate own registrations are checked at request and approval.",
+        "Claim, audit, notification, payment origin, grant and receipt linkage share an immediate transaction. A dedicated pending-claim producer can notify only its exact manager/owner privately; generic outbox rejects invitation and receipt proofs. Replay requires exact input/signature and original or current scope plus current resource/receipt authority."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/activity-claims.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-claim-context.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/activity-claims.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/claims/preview/:token/request",
+      "file": "apps/api/src/group-activity-claims.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20, the named group and exact activity authority. Claim management requires the original attendee manager or roster scope; group admin alone does not suffice.",
+        "Preview/request uses the exact purpose-bound seven-day claim token. Request creates no activity access or group membership. Only the same requester can recover the minimal exact claim receipt, without an activity or music reader grant.",
+        "Approval preserves attendee/party/order/consent, freezes original payer identity, and changes only user/manager binding. It creates exact event access, with no group membership. Duplicate own registrations are checked at request and approval.",
+        "Claim, audit, notification, payment origin, grant and receipt linkage share an immediate transaction. A dedicated pending-claim producer can notify only its exact manager/owner privately; generic outbox rejects invitation and receipt proofs. Replay requires exact input/signature and original or current scope plus current resource/receipt authority."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/activity-claims.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-claim-context.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/activity-claims.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/claims/:claimId",
+      "file": "apps/api/src/group-activity-claims.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20, the named group and exact activity authority. Claim management requires the original attendee manager or roster scope; group admin alone does not suffice.",
+        "Preview/request uses the exact purpose-bound seven-day claim token. Request creates no activity access or group membership. Only the same requester can recover the minimal exact claim receipt, without an activity or music reader grant.",
+        "Approval preserves attendee/party/order/consent, freezes original payer identity, and changes only user/manager binding. It creates exact event access, with no group membership. Duplicate own registrations are checked at request and approval.",
+        "Claim, audit, notification, payment origin, grant and receipt linkage share an immediate transaction. A dedicated pending-claim producer can notify only its exact manager/owner privately; generic outbox rejects invitation and receipt proofs. Replay requires exact input/signature and original or current scope plus current resource/receipt authority."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/activity-claims.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-claim-context.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/activity-claims.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"

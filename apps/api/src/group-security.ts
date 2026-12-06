@@ -1,7 +1,7 @@
 import { withApiError } from './error-display';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import {
-  assertGroupSchema, requireGroupMember, requireActivityGrantGroup, withGroupTransaction,
+  assertGroupSchema, requireGroupMember, requireActivityGrantGroup, requireClaimRequestGroup, withGroupTransaction,
   type DB, type GroupContext,
 } from '@qgroup/database';
 import { DomainError } from '@qgroup/domain';
@@ -17,7 +17,7 @@ export function requireGroupReady(db: DB) {
 export const groupAuthorityScope = (accountScope: string, context: GroupContext) =>
   hash(JSON.stringify(['qgroup-group-v2', accountScope, context.groupId, context.groupRevision,
     context.authority, context.authorityRevision, context.policyRevision, context.role,
-    context.resourceKind ?? null, context.resourceId ?? null, context.purpose ?? null, context.credentialHash ?? null,context.removedOwner??false]));
+    context.resourceKind ?? null, context.resourceId ?? null, context.purpose ?? null, context.credentialHash ?? null,context.removedOwner??false,context.receiptId??null]));
 
 export function groupActivityRead(db: DB, security: Security, request: FastifyRequest, groupId: string, eventId: string,allowRemovedOwner=false) {
   requireGroupReady(db);
@@ -40,6 +40,9 @@ export function groupActivityWrite(db: DB, security: Security, request: FastifyR
 /** Locate only the caller's receipt ownership, then authorize the exact resource. */
 export function groupActivityResultRead(db:DB,security:Security,request:FastifyRequest,groupId:string,key:string) {
   requireGroupReady(db);const user=security.scopedMember(request);
+  const claim=db.prepare("SELECT event_id,item_id FROM group_activity_authority_operations WHERE group_id=? AND user_id=? AND request_key=? AND protocol='claim' AND action='request'")
+    .get(groupId,user.id,key) as {event_id:string;item_id:string}|undefined;
+  if(claim)return {user,context:requireClaimRequestGroup(db,groupId,claim.event_id,claim.item_id,user.id)};
   try{return {user,context:requireGroupMember(db,groupId,user.id)};}
   catch(error){if(!(error instanceof DomainError)||error.code!=='GROUP_NOT_FOUND')throw error;}
   const row=db.prepare(`SELECT event_id FROM group_activity_operations WHERE group_id=? AND user_id=? AND request_key=?

@@ -9,10 +9,11 @@ import { GROUP_SCHEMA_VERSION } from './group-schema';
 declare const groupContextBrand: unique symbol;
 export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
-  authority: 'member' | 'bot' | 'service' | 'public' | 'resource' | 'invitation'; actorId: string; role: GroupRoleValue | 'reader';
+  authority: 'member' | 'bot' | 'service' | 'public' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
   purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request'; credentialHash?: string;
   removedOwner?: boolean;
+  receiptId?: string;
   policyRevision: number;
   [groupContextBrand]: true;
 }>;
@@ -52,7 +53,7 @@ export function assertGroupContext(db: DB, context: GroupContext) {
   const current = proof.check();
   if (current.groupRevision !== context.groupRevision || current.authorityRevision !== context.authorityRevision ||
     current.policyRevision !== context.policyRevision || current.role !== context.role || current.authority!==context.authority || current.actorId!==context.actorId ||
-    current.resourceId!==context.resourceId || current.resourceKind!==context.resourceKind || current.purpose!==context.purpose || current.credentialHash!==context.credentialHash || current.removedOwner!==context.removedOwner) throw changed();
+    current.resourceId!==context.resourceId || current.resourceKind!==context.resourceKind || current.purpose!==context.purpose || current.credentialHash!==context.credentialHash || current.removedOwner!==context.removedOwner || current.receiptId!==context.receiptId) throw changed();
 }
 export function withGroupTransaction<T>(db: DB, context: GroupContext, work: () => T, write = false): T {
   const transaction = db.transaction(() => {
@@ -117,6 +118,33 @@ export function requireActivityInvitationGroup(db: DB, groupId: string, eventId:
   return seal(db, {groupId,groupRevision:group.revision,authorityRevision:event.revision,policyRevision:group.policy_revision,
     authority:'invitation',actorId:userId??'anonymous',role:'reader',resourceKind:'activity',resourceId:eventId,purpose,credentialHash:hash(token)},
     () => requireActivityInvitationGroup(db,groupId,eventId,token,purpose,userId,now));
+}
+
+/** A pending/rejected claim never grants activity access. This proof permits its own receipt only. */
+export function requireClaimRequestGroup(db: DB, groupId: string, eventId: string, claimId: string, userId: string): GroupContext {
+  const group=groupRevision(db,groupId);
+  const row=db.prepare(`SELECT v.revision FROM attendee_claims c JOIN events e ON e.group_id=c.group_id AND e.id=c.event_id
+    JOIN group_activity_authority v ON v.group_id=e.group_id AND v.event_id=e.id
+    WHERE c.group_id=? AND c.event_id=? AND c.id=? AND c.requester_id=? AND e.status!='deleted'
+      AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id))`)
+    .get(groupId,eventId,claimId,userId,userId) as {revision:number}|undefined;
+  if(!row)throw unavailable();
+  return seal(db,{groupId,groupRevision:group.revision,authorityRevision:row.revision,policyRevision:group.policy_revision,
+    authority:'receipt',actorId:userId,role:'reader',resourceKind:'activity',resourceId:eventId,receiptId:claimId},
+    ()=>requireClaimRequestGroup(db,groupId,eventId,claimId,userId));
+}
+
+export function transitionClaimRequestAuthority<R>(db:DB,context:GroupContext,change:()=>string,finish:(current:GroupContext,claimId:string)=>R):R {
+  return withGroupTransaction(db,context,()=>{
+    if(context.authority!=='invitation'||context.purpose!=='claim_request'||context.actorId==='anonymous')throw unavailable();
+    const claimId=change();
+    const row=db.prepare("SELECT token FROM attendee_claims WHERE group_id=? AND event_id=? AND id=? AND requester_id=? AND status='requested'")
+      .get(context.groupId,context.resourceId,claimId,context.actorId) as {token:string}|undefined;
+    if(!row||hash(row.token)!==context.credentialHash)throw unavailable();
+    const current=requireClaimRequestGroup(db,context.groupId,context.resourceId!,claimId,context.actorId);
+    if(current.groupRevision!==context.groupRevision||current.policyRevision!==context.policyRevision)throw changed();
+    return finish(current,claimId);
+  },true);
 }
 
 /** Only a transaction which validated the old proof can reissue after changing grants. */

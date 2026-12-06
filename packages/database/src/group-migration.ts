@@ -318,6 +318,31 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
         db.prepare('INSERT INTO group_activity_authority_operations VALUES(?,?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,eventId,'invitation',action,itemId,hashText('legacy-receipt:'+receipt.signature+':'+receipt.request_key));
       }
+      const claimResult=z.object({id:z.string().min(1).max(80),revision:z.number().int().nonnegative(),claimId:z.string().regex(/^[a-f0-9]{16}$/)}).strict();
+      const claimReceipts=db.prepare("SELECT * FROM request_results WHERE signature LIKE 'attendee-claim:%'").all() as
+        {user_id:string;request_key:string;signature:string;response_json:string;response_status:number;created_at:string}[];
+      for(const receipt of claimReceipts){
+        const parts=receipt.signature.split(':');if(parts.length!==5||!['issue','request','approve','reject','revoke'].includes(parts[2]!)||!parts.slice(3).every(p=>/^[a-f0-9]{64}$/.test(p)))continue;
+        let result:ReturnType<typeof claimResult.safeParse>,eventId:string;
+        try{result=claimResult.safeParse(JSON.parse(receipt.response_json));eventId=decodeURIComponent(parts[1]!);}catch{continue;}
+        if(receipt.response_status!==200||!result.success||result.data.id!==eventId)continue;
+        const claim=db.prepare('SELECT * FROM attendee_claims WHERE group_id=? AND event_id=? AND id=?').get(input.groupId,eventId,result.data.claimId) as
+          {id:string;attendee_id:string;token:string;issuer_id:string;requester_id:string|null;status:string}|undefined;
+        if(!claim)continue;
+        const action=parts[2]!,hashText=(value:string)=>createHash('sha256').update(value).digest('hex');
+        const target=action==='issue'?claim.attendee_id:action==='request'?claim.token:claim.id;
+        if(parts[3]!==hashText(target)||(action==='issue'&&claim.issuer_id!==receipt.user_id)||(action==='request'&&claim.requester_id!==receipt.user_id)||(action==='approve'&&claim.status!=='approved'))continue;
+        const auditAction=action==='issue'?'claim_invited':action==='request'?'claim_requested':action==='approve'?'claim_approved':'claim_'+action;
+        const audit=db.prepare('SELECT before_json,after_json FROM event_audit WHERE group_id=? AND event_id=? AND version=? AND actor_id=? AND action=?')
+          .get(input.groupId,eventId,result.data.revision,receipt.user_id,auditAction) as {before_json:string;after_json:string}|undefined;
+        if(!audit)continue;
+        let reference:{claim_id?:string}|null;
+        try{reference=JSON.parse(action==='reject'||action==='revoke'?audit.before_json:audit.after_json) as {claim_id?:string}|null;}catch{continue;}
+        if(!reference||reference.claim_id!==claim.id)continue;
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'").run(input.groupId,receipt.user_id,receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
+        db.prepare('INSERT INTO group_activity_authority_operations VALUES(?,?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,eventId,'claim',action,claim.id,hashText('legacy-receipt:'+receipt.signature+':'+receipt.request_key));
+      }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for (const original of before) {
         if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);

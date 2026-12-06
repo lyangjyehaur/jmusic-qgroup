@@ -59,8 +59,27 @@ export type GroupDeliveryInput = {
   payload: Record<string, unknown>; factKey: string; dueAt?: Date;
 };
 export function enqueueGroupDelivery(db: DB, context: GroupContext, input: GroupDeliveryInput, now = new Date(), defaults: BotPolicyDefaults = {}) {
+  return withGroupTransaction(db,context,()=>{
+    if(!['member','resource','bot'].includes(context.authority))throw unavailable();
+    return enqueueVerifiedGroupDelivery(db,context,input,now,defaults);
+  },true);
+}
+
+/** A requester can notify only the manager/owner of this exact pending claim. */
+export function enqueueClaimRequestDelivery(db:DB,context:GroupContext,recipientUserId:string,payload:Record<string,unknown>,factKey:string,now=new Date(),defaults:BotPolicyDefaults={}) {
+  return withGroupTransaction(db,context,()=>{
+    if(context.authority!=='receipt'||!context.receiptId||context.resourceKind!=='activity')throw unavailable();
+    const related=db.prepare(`SELECT 1 FROM attendee_claims c JOIN attendees a ON a.group_id=c.group_id AND a.event_id=c.event_id AND a.id=c.attendee_id
+      JOIN events e ON e.group_id=c.group_id AND e.id=c.event_id WHERE c.group_id=? AND c.event_id=? AND c.id=? AND c.requester_id=?
+      AND c.status='requested' AND (a.manager_id=? OR e.owner_id=?)`)
+      .get(context.groupId,context.resourceId,context.receiptId,context.actorId,recipientUserId,recipientUserId);
+    if(!related)throw unavailable();
+    return enqueueVerifiedGroupDelivery(db,context,{entity:{kind:'activity',id:context.resourceId!},kind:'claim_requested',channel:'private',recipientUserId,payload,factKey},now,defaults);
+  },true);
+}
+
+function enqueueVerifiedGroupDelivery(db: DB, context: GroupContext, input: GroupDeliveryInput, now: Date, defaults: BotPolicyDefaults) {
   return withGroupTransaction(db, context, () => {
-    if (!['member','resource','bot'].includes(context.authority)) throw unavailable();
     if (context.authority === 'resource' && (context.resourceKind !== 'activity' || input.entity.kind !== 'activity' || context.resourceId !== input.entity.id)) throw unavailable();
     if (!input.factKey || input.factKey.length > 256) throw Error('Invalid delivery fact');
     const table = input.entity.kind === 'activity' ? 'events' : 'time_polls';
