@@ -144,7 +144,7 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
         event=dict(t='GROUP_MEMBER_ADD',d={'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600000})
         asyncio.run(instance.handle_dispatch(None,event));asyncio.run(instance.handle_dispatch(None,event))
         instance.api.reply_group.assert_called_once_with(
-            'TEST','欢迎加入雾都日音约K群\n<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。', markdown=None, keyboard=None)
+            'TEST','欢迎加入雾都日音约K群\n<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。', markdown=None, keyboard=None)
         with storage.connect(self.path) as db:
             self.assertEqual(db.execute("SELECT last_event FROM bot_groups WHERE group_id='TEST'").fetchone()[0],
                              'GROUP_MEMBER_ADD')
@@ -167,7 +167,7 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
             'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600002})
         asyncio.run(instance.handle_dispatch(None,event))
         event['d']['timestamp']+=1;asyncio.run(instance.handle_dispatch(None,event))
-        instance.api.reply_group.assert_called_once_with('TEST','欢迎加入雾都日音约K群\n歡迎加入。', markdown=None, keyboard=None)
+        instance.api.reply_group.assert_called_once_with('TEST','欢迎加入雾都日音约K群\n歡迎加入。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。', markdown=None, keyboard=None)
 
     def test_member_welcome_uses_official_markdown_card_when_enabled(self):
         instance=self.bot();instance.config.markdown_replies=True;instance.config.keyboard=True
@@ -179,10 +179,14 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
         with mock.patch.dict(os.environ,{'KANBAN_BOT_BASE_URL':'https://kanban.danndann.cn'}):
             asyncio.run(instance.handle_dispatch(None,event))
         call=instance.api.reply_group.call_args
-        self.assertEqual(call.args,('TEST','欢迎加入雾都日音约K群\n<qqbot-at-user id="NEW_MEMBER" />\n欢迎加入本群。'))
+        self.assertEqual(call.args,('TEST','欢迎加入雾都日音约K群\n<qqbot-at-user id="NEW_MEMBER" />\n欢迎加入本群。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。'))
         self.assertEqual(call.kwargs['markdown'], '\n'.join([
             '## 欢迎加入雾都日音约K群','<qqbot-at-user id="NEW_MEMBER" />','\u200b','欢迎加入本群。']))
         self.assertEqual(call.kwargs['keyboard'], bot_markdown.render_welcome_keyboard('https://kanban.danndann.cn'))
+        help_button=call.kwargs['keyboard']['content']['rows'][1]['buttons'][1]
+        self.assertEqual(help_button['render_data']['label'],'使用帮助')
+        self.assertEqual(help_button['action']['data'],'/帮助')
+        self.assertEqual(help_button['action']['type'],1)
 
     def test_welcome_uses_editable_title_body_and_link_fallback_with_destination_checks(self):
         instance=self.bot();instance.config.markdown_replies=True
@@ -195,7 +199,7 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
                 with mock.patch.dict(os.environ,{'KANBAN_BOT_BASE_URL':site}):
                     instance.welcome_member('TEST','NEW_MEMBER')
                 call=instance.api.reply_group.call_args
-                self.assertEqual(call.args,('TEST','歡迎新群友\n第一行。\n第二行。\n\n另一段。'))
+                self.assertEqual(call.args,('TEST','歡迎新群友\n第一行。\n第二行。\n\n另一段。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。'))
                 markdown=call.kwargs['markdown']
                 if site.endswith('unapproved.test'):
                     self.assertIsNone(markdown);self.assertIsNone(call.kwargs['keyboard'])
@@ -209,6 +213,7 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
                         self.assertIn('[查看活动并报名](https://kanban.danndann.cn/activities)',markdown)
                         self.assertIn('[发起活动](https://kanban.danndann.cn/activities/new)',markdown)
                         self.assertIn('[填写成分后查看群友](https://kanban.danndann.cn/welcome)',markdown)
+                        self.assertIn('使用帮助：在群里 @ 机器人发送 /帮助',markdown)
                         self.assertIsNone(call.kwargs['keyboard'])
 
     def test_switching_broadcast_target_invalidates_old_claims_without_replaying_announcements(self):

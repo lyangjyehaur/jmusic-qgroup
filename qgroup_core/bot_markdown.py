@@ -319,8 +319,14 @@ def render_selection_error(message, command):
     return '\n'.join(lines)
 
 
+def _welcome_help_hint(message):
+    return ('' if any(command in message.lower() for command in ('/帮助', '/幫助', '/help'))
+            else '使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。')
+
+
 def render_welcome_text(message, mention='', title=DEFAULT_WELCOME_TITLE):
-    return '\n'.join([title] + ([mention] if mention else []) + [message])
+    hint = _welcome_help_hint(message)
+    return '\n'.join([title] + ([mention] if mention else []) + [message] + (['', hint] if hint else []))
 
 
 def render_welcome(message, site, mention='', *, title=DEFAULT_WELCOME_TITLE, keyboard=False):
@@ -340,8 +346,11 @@ def render_welcome(message, site, mention='', *, title=DEFAULT_WELCOME_TITLE, ke
     if body:
         lines += [BLANK] + body
     if not keyboard:
+        hint = _welcome_help_hint(message)
         lines += [BLANK, '[查看活动并报名](%s/activities)' % base,
                   '[发起活动](%s/activities/new)' % base, '[填写成分后查看群友](%s/welcome)' % base]
+        if hint:
+            lines.append(hint)
     return '\n'.join(lines)
 
 
@@ -397,4 +406,4 @@ def render_keyboard(items):
 def render_welcome_keyboard(site):
     base = str(site).rstrip('/')
     return render_keyboard([('查看活动', '', base+'/activities'), ('发起活动', '', base+'/activities/new'),
-                            ('填写成分', '', base+'/welcome')])
+                            ('填写成分', '', base+'/welcome'), ('使用帮助', '/帮助', '')])

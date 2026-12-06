@@ -72,12 +72,24 @@ print(json.dumps([
     expect(card).not.toContain('这里可以聊喜欢的日音');expect(card).not.toContain('qqbot-at-everyone');
     expect(card).not.toContain(BOT_BLANK+'\n'+BOT_BLANK);
     expect(card.includes('[填写成分后查看群友]')).toBe(!keyboard);
+    expect(card.includes('使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。')).toBe(!keyboard);
     const text=renderBotWelcomeText('原文\n\n第二段。','',heading);
     const expected=JSON.parse(execFileSync('python3',['-c',`import json,sys
 from qgroup_core import bot_markdown as md
 v=json.load(sys.stdin)
 print(json.dumps([md.render_welcome(v['message'],v['site'],title=v['heading'],keyboard=v['keyboard']),md.render_welcome_text('原文\\n\\n第二段。',title=v['heading'])]))`],{input:JSON.stringify({message,site,heading,keyboard}),encoding:'utf8'}));
     expect([card,text]).toEqual(expected);
+  });
+  it('offers help as a public callback and avoids repeating existing help instructions in fallback text',()=>{
+    const keyboard=renderBotWelcomeKeyboard(site);
+    expect(keyboard.content.rows.map(row=>row.buttons.length)).toEqual([2,2]);
+    expect(keyboard.content.rows[1]!.buttons[1]).toMatchObject({id:'4',render_data:{label:'使用帮助',visited_label:'使用帮助'},action:{type:1,data:'/帮助',permission:{type:2}}});
+    for(const command of ['/帮助','/幫助','/HELP']){
+      const message='在群里 @ 机器人发送 '+command+'。';
+      expect(renderBotWelcomeText(message)).not.toContain('使用帮助：');
+      expect(renderBotWelcome(message,site)).not.toContain('使用帮助：');
+    }
+    expect(renderBotWelcomeText('请查看群规。')).toContain('\n\n使用帮助：在群里 @ 机器人发送 /帮助');
   });
   it.each([false,true])('separates poll metadata from voting rules, preserving date-only guidance (%s)',dateOnly=>{
     const details=['请一起选择方便参加的时段：','共 2 个候选'+(dateOnly?'日期（具体时间待定）':'时段'),'候选日期：2026-12-08、2026-12-09',

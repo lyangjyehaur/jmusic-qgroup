@@ -164,6 +164,7 @@ describe('isolated bot dispatch workers',()=>{
     const keyboard=calls[0]![2]?.keyboard as {content:{rows:{buttons:unknown[]}[]}};
     expect(keyboard.content.rows).toHaveLength(2);expect(keyboard.content.rows[0]!.buttons[0]).toMatchObject({render_data:{label:'查看活动'},action:{type:0,data:'https://example.test/activities'}});
     expect(keyboard.content.rows[1]!.buttons[0]).toMatchObject({render_data:{label:'填写成分'},action:{type:0,data:'https://example.test/welcome'}});
+    expect(keyboard.content.rows[1]!.buttons[1]).toMatchObject({render_data:{label:'使用帮助'},action:{type:1,data:'/帮助',permission:{type:2}}});
   });
   it('ACKs buttons while SQLite is locked, then obeys connection shutdown',async()=>{
     const s=setup();s.db.exec('BEGIN EXCLUSIVE');

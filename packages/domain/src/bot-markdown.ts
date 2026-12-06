@@ -179,8 +179,11 @@ export function renderBotSelectionError(message:string,command:string){
   if(!reason.includes('请重新发送 /'+cmd+' 查看最新序号。'))lines.push(BOT_BLANK,'请发送 **/'+cmd+'** 重新查看清单，或输入 8 位活动短码。');
   return lines.join('\n');
 }
+const welcomeHelpHint=(message:string)=>['/帮助','/幫助','/help'].some(command=>message.toLowerCase().includes(command))
+  ?'':'使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。';
 export function renderBotWelcomeText(message:string,mention='',title=BOT_DEFAULT_WELCOME_TITLE) {
-  return [title,...(mention?[mention]:[]),message].join('\n');
+  const hint=welcomeHelpHint(message);
+  return [title,...(mention?[mention]:[]),message,...(hint?['',hint]:[])].join('\n');
 }
 export function renderBotWelcome(message:string,site:string,mention='',options:{title?:string;keyboard?:boolean}={}) {
   const base=site.replace(/\/+$/,''),lines=['## '+botPlainText(options.title??BOT_DEFAULT_WELCOME_TITLE)];
@@ -193,8 +196,11 @@ export function renderBotWelcome(message:string,site:string,mention='',options:{
   }
   if(body.at(-1)===BOT_BLANK)body.pop();
   if(body.length)lines.push(BOT_BLANK,...body);
-  if(!options.keyboard)lines.push(BOT_BLANK,'[查看活动并报名]('+base+'/activities)','[发起活动]('+base+'/activities/new)',
-    '[填写成分后查看群友]('+base+'/welcome)');
+  if(!options.keyboard){
+    const hint=welcomeHelpHint(message);
+    lines.push(BOT_BLANK,'[查看活动并报名]('+base+'/activities)','[发起活动]('+base+'/activities/new)',
+      '[填写成分后查看群友]('+base+'/welcome)',...(hint?[hint]:[]));
+  }
   return lines.join('\n');
 }
 export function renderBotKeyboard(items:readonly (readonly [string,string,string?])[]){
@@ -237,5 +243,6 @@ export function renderBotLinkKeyboard(items:readonly (readonly [string,string])[
 }
 export function renderBotWelcomeKeyboard(site:string) {
   const base=site.replace(/\/+$/,'');
-  return renderBotLinkKeyboard([['查看活动',base+'/activities'],['发起活动',base+'/activities/new'],['填写成分',base+'/welcome']]);
+  return renderBotKeyboard([['查看活动','',base+'/activities'],['发起活动','',base+'/activities/new'],
+    ['填写成分','',base+'/welcome'],['使用帮助','/帮助','']]);
 }

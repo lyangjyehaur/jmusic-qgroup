@@ -66,6 +66,16 @@ print(json.dumps([[bool(mentions_bot(v.get('mentions') or [],'BOT',v.get('conten
     await s.dispatch.drain();expect(s.calls).toEqual([['ack','interaction'],['observe','group','INTERACTION_CREATE',undefined],['reply',{group:'group',command:'名额',argument:'2',eventId:'event-id'}]]);
     await s.dispatch.onDispatch(event('INTERACTION_CREATE',{...payload,id:'second',type:12},''),lifetime());await s.dispatch.drain();expect(s.calls.filter(c=>c[0]==='reply')).toHaveLength(1);
   });
+  it('routes the welcome help button through the existing acknowledged help command',async()=>{
+    const s=await setupRouting(),button=renderBotWelcomeKeyboard('https://example.test').content.rows[1]!.buttons[1]!;
+    const payload={id:'welcome-help',type:11,data:{resolved:{button_data:button.action.data}}};
+    await s.dispatch.onDispatch(event('INTERACTION_CREATE',payload,'welcome-help-event'),lifetime());
+    await s.dispatch.onDispatch(event('INTERACTION_CREATE',payload,'welcome-help-event'),lifetime());
+    await s.dispatch.drain();
+    expect(s.calls.filter(call=>['ack','reply'].includes(String(call[0])))).toEqual([
+      ['ack','welcome-help'],['reply',{group:'group',command:'帮助',argument:'',eventId:'welcome-help-event'}],
+    ]);
+  });
   it('routes both scripts to the same command from messages and acknowledged button callbacks',async()=>{
     const s=await setupRouting();let index=0;
     const cases=BOT_SCRIPT_COMMAND_CASES.flatMap(([command,simplified,traditional])=>
@@ -175,7 +185,9 @@ describe('native dispatched replies and current policy',()=>{
       expect(s.calls[0]!.options?.markdown).toContain('[查看活动并报名](https://example.test/activities)');
       expect(s.calls[0]!.options?.markdown).toContain('[发起活动](https://example.test/activities/new)');
       expect(s.calls[0]!.options?.markdown).toContain('[填写成分后查看群友](https://example.test/welcome)');
+      expect(s.calls[0]!.options?.markdown).toContain('使用帮助：在群里 @ 机器人发送 /帮助');
     }else expect(s.calls[0]!.options?.markdown).toBeUndefined();
+    expect(s.calls[0]!.text).toContain('使用帮助：在群里 @ 机器人发送 /帮助');
   });
   it('delivers useful read-only query buttons and respects the Markdown/keyboard switches',async()=>{
     const s=setupService();
@@ -193,7 +205,7 @@ describe('native dispatched replies and current policy',()=>{
   it('can welcome without a mention and persists an official active-send authorization rejection',async()=>{
     const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'歡迎加入。',welcome_mention:false});
     const rejected:BotAPIResult={...ok,ok:false,code:40034105,kind:'authorization'};
-    let requests=0;await s.service.welcome({group:'group',member:'FIRST',timestamp:1785600000},{replyGroup:async(_group,text)=>{requests++;expect(text).toBe('欢迎加入雾都日音约K群\n歡迎加入。');return rejected;}},lifetime());
+    let requests=0;await s.service.welcome({group:'group',member:'FIRST',timestamp:1785600000},{replyGroup:async(_group,text)=>{requests++;expect(text).toBe('欢迎加入雾都日音约K群\n歡迎加入。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。');return rejected;}},lifetime());
     await s.service.welcome({group:'group',member:'SECOND',timestamp:1785600001},{replyGroup:async()=>{requests++;return ok;}},lifetime());
     expect(requests).toBe(1);expect(s.rows.some(row=>row.event==='welcome_skipped'&&row.reason==='push_not_authorized')).toBe(true);
   });
