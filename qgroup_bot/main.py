@@ -363,7 +363,7 @@ class Bot:
             return
         mention = ('<qqbot-at-user id="%s" />' % member_id
                    if policy['welcome_mention'] else '')
-        text = ((mention + '\n') if mention else '') + policy['welcome_message']
+        text = md.render_welcome_text(policy['welcome_message'], mention, policy['welcome_title'])
         if (not text.strip() or len(text) > 4000
                 or any(ord(char) < 32 and char not in '\n\t' for char in text)
                 or md.has_unapproved_link(text, getattr(self.config, 'allowed_link_hosts', ()))):
@@ -380,10 +380,15 @@ class Bot:
         if postpone:
             obs.event('welcome_skipped', reason='send_window', group_ref=obs.reference(group_id))
             return
-        rich = md.render_welcome(policy['welcome_message'], bot_outbox.base_url(), mention)
+        # Keep destination checks when buttons replace the visible links.
+        rich = md.render_welcome(policy['welcome_message'], bot_outbox.base_url(), mention,
+                                 title=policy['welcome_title'])
         markdown = (rich if getattr(self.config, 'markdown_replies', False)
                     and not md.content_problem(
                         rich, getattr(self.config, 'allowed_link_hosts', ())) else None)
+        if markdown and getattr(self.config, 'keyboard', False):
+            markdown = md.render_welcome(policy['welcome_message'], bot_outbox.base_url(), mention,
+                                         title=policy['welcome_title'], keyboard=True)
         keyboard = (md.render_welcome_keyboard(bot_outbox.base_url())
                     if getattr(self.config, 'keyboard', False) and markdown else None)
         ok, code, _data = self.api.reply_group(

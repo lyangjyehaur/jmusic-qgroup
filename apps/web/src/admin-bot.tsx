@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Checkbox, Select, Disclosure, RadioGroup } from './kimi-ui';
 import { z } from 'zod';
-import { BotPolicy, BotPolicyCommand, BotPolicyView, type BotKind, type Viewer } from '@qgroup/contracts';
+import { BOT_DEFAULT_WELCOME_TITLE, BOT_DEFAULT_WELCOME_MESSAGE, BotPolicy, BotPolicyCommand, BotPolicyView, type BotKind, type Viewer } from '@qgroup/contracts';
 import { BOT_DEFAULT_TEMPLATE, BOT_TEMPLATE_LIMITS, validateBotPolicy } from '@qgroup/domain';
 import { AdminGate, adminHttp, adminReadHttp, type Access } from './admin';
 import { ApiError } from './api';
@@ -30,6 +30,7 @@ const policyLabels: Record<keyof BotPolicy, string> = {
   quiet_end: uiText("勿擾結束"),
   timezone: uiText("勿擾時區"),
   min_interval_seconds: uiText("發送間隔"),
+  welcome_title: uiText("歡迎標題"),
   welcome_message: uiText("入群歡迎訊息"),
   welcome_mention: uiText("提及新成員"),
   templates: uiText("消息模板"),
@@ -517,6 +518,10 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
               </div>
             )}
             <Heading level={2}>入群歡迎訊息</Heading>
+            <Field className="form-span-full" label="歡迎標題">
+              <input required maxLength={80} value={value.welcome_title??BOT_DEFAULT_WELCOME_TITLE}
+                onChange={(e) => edit({ welcome_title: e.target.value })} />
+            </Field>
             <Checkbox className="consent" checked={value.welcome_mention} onChange={(e) =>
                   edit({ welcome_mention: e.target.checked })
                 } label={<>
@@ -525,12 +530,16 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
             </>} />
             <Field className="form-span-full" label="歡迎訊息">
               <textarea
-                rows={4}
+                rows={8}
                 maxLength={500}
                 value={value.welcome_message}
                 onChange={(e) => edit({ welcome_message: e.target.value })}
               />
             </Field>
+            <Text>正文以普通文字顯示，保留換行與空行；不另外追加固定說明。啟用按鈕時省略重複入口連結。</Text>
+            <Button variant="secondary" onClick={() => edit({
+              welcome_title: BOT_DEFAULT_WELCOME_TITLE, welcome_message: BOT_DEFAULT_WELCOME_MESSAGE,
+            })}>使用預設歡迎文案</Button>
             <Text>須同時啟用主動通知、群歡迎開關與群主的主動發言權限。</Text>
             <Heading level={2}>消息模板</Heading>
             <Field label="模板類型">

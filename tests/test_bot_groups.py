@@ -144,7 +144,7 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
         event=dict(t='GROUP_MEMBER_ADD',d={'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600000})
         asyncio.run(instance.handle_dispatch(None,event));asyncio.run(instance.handle_dispatch(None,event))
         instance.api.reply_group.assert_called_once_with(
-            'TEST','<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。', markdown=None, keyboard=None)
+            'TEST','欢迎加入雾都日音约K群\n<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。', markdown=None, keyboard=None)
         with storage.connect(self.path) as db:
             self.assertEqual(db.execute("SELECT last_event FROM bot_groups WHERE group_id='TEST'").fetchone()[0],
                              'GROUP_MEMBER_ADD')
@@ -167,7 +167,7 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
             'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600002})
         asyncio.run(instance.handle_dispatch(None,event))
         event['d']['timestamp']+=1;asyncio.run(instance.handle_dispatch(None,event))
-        instance.api.reply_group.assert_called_once_with('TEST','歡迎加入。', markdown=None, keyboard=None)
+        instance.api.reply_group.assert_called_once_with('TEST','欢迎加入雾都日音约K群\n歡迎加入。', markdown=None, keyboard=None)
 
     def test_member_welcome_uses_official_markdown_card_when_enabled(self):
         instance=self.bot();instance.config.markdown_replies=True;instance.config.keyboard=True
@@ -179,17 +179,37 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
         with mock.patch.dict(os.environ,{'KANBAN_BOT_BASE_URL':'https://kanban.danndann.cn'}):
             asyncio.run(instance.handle_dispatch(None,event))
         call=instance.api.reply_group.call_args
-        self.assertEqual(call.args,('TEST','<qqbot-at-user id="NEW_MEMBER" />\n欢迎加入本群。'))
+        self.assertEqual(call.args,('TEST','欢迎加入雾都日音约K群\n<qqbot-at-user id="NEW_MEMBER" />\n欢迎加入本群。'))
         self.assertEqual(call.kwargs['markdown'], '\n'.join([
-            '## 欢迎加入雾都日音约K群','<qqbot-at-user id="NEW_MEMBER" />',
-            '\u200b','这里可以聊喜欢的日音，也可以一起约K、参加群内活动。',
-            '\u200b','可以先简单介绍一下自己的称呼、常听的歌手或想唱的歌，方便大家认识你。',
-            '\u200b','下方入口可以查看和发起活动；填写音乐成分后，也能看看群友的喜好。',
-            '\u200b','在群里 @ 机器人发送 **/帮助**，可以查看可用指令。活动报名请到网站确认。','\u200b',
-            '[查看活动并报名](https://kanban.danndann.cn/activities)',
-            '[发起活动](https://kanban.danndann.cn/activities/new)',
-            '[填写成分后查看群友](https://kanban.danndann.cn/welcome)']))
+            '## 欢迎加入雾都日音约K群','<qqbot-at-user id="NEW_MEMBER" />','\u200b','欢迎加入本群。']))
         self.assertEqual(call.kwargs['keyboard'], bot_markdown.render_welcome_keyboard('https://kanban.danndann.cn'))
+
+    def test_welcome_uses_editable_title_body_and_link_fallback_with_destination_checks(self):
+        instance=self.bot();instance.config.markdown_replies=True
+        instance.config.allowed_link_hosts=('kanban.danndann.cn',)
+        self.save(enabled=True,dry_run=False,groups=[group('TEST',welcome=True)],
+                  welcome_title='歡迎新群友',welcome_message='第一行。\n第二行。\n\n另一段。',welcome_mention=False)
+        for keyboard, site in ((True,'https://kanban.danndann.cn'),(False,'https://kanban.danndann.cn'),(True,'https://unapproved.test')):
+            with self.subTest(keyboard=keyboard,site=site):
+                instance.config.keyboard=keyboard
+                with mock.patch.dict(os.environ,{'KANBAN_BOT_BASE_URL':site}):
+                    instance.welcome_member('TEST','NEW_MEMBER')
+                call=instance.api.reply_group.call_args
+                self.assertEqual(call.args,('TEST','歡迎新群友\n第一行。\n第二行。\n\n另一段。'))
+                markdown=call.kwargs['markdown']
+                if site.endswith('unapproved.test'):
+                    self.assertIsNone(markdown);self.assertIsNone(call.kwargs['keyboard'])
+                else:
+                    self.assertTrue(markdown.startswith('## 歡迎新群友\n\u200b\n第一行。\n第二行。\n\u200b\n另一段。'))
+                    self.assertNotIn('这里可以聊喜欢的日音',markdown)
+                    if keyboard:
+                        self.assertNotIn('[查看活动并报名]',markdown)
+                        self.assertIsNotNone(call.kwargs['keyboard'])
+                    else:
+                        self.assertIn('[查看活动并报名](https://kanban.danndann.cn/activities)',markdown)
+                        self.assertIn('[发起活动](https://kanban.danndann.cn/activities/new)',markdown)
+                        self.assertIn('[填写成分后查看群友](https://kanban.danndann.cn/welcome)',markdown)
+                        self.assertIsNone(call.kwargs['keyboard'])
 
     def test_switching_broadcast_target_invalidates_old_claims_without_replaying_announcements(self):
         self.save(groups=[group('A', broadcast=True)])

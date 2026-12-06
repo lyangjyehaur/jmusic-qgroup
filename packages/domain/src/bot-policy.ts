@@ -1,4 +1,4 @@
-import { BOT_KINDS, BotPolicy, type BotGroup } from '@qgroup/contracts';
+import { BOT_KINDS, BOT_DEFAULT_WELCOME_TITLE, BOT_DEFAULT_WELCOME_MESSAGE, BotPolicy, type BotGroup } from '@qgroup/contracts';
 import { validateBotTemplate } from './bot-templates';
 import { botMoment } from './bot-clock';
 export type BotPolicyDefaults = Partial<BotPolicy>;
@@ -17,7 +17,8 @@ export function defaultBotPolicy(defaults: BotPolicyDefaults = {}): BotPolicy {
     quiet_end: '08:00',
     timezone: 'Asia/Taipei',
     min_interval_seconds: 0,
-    welcome_message: '歡迎加入本群。',
+    welcome_title: BOT_DEFAULT_WELCOME_TITLE,
+    welcome_message: BOT_DEFAULT_WELCOME_MESSAGE,
     welcome_mention: true,
     templates: {},
     groups: null,

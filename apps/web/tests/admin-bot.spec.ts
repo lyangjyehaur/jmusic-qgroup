@@ -48,6 +48,12 @@ test('administrator edits shared policy, previews templates, retains disabled gr
   await page.getByLabel('群名稱 1', { exact: true }).fill('合成群');
   await page.getByLabel('主動通知此群', { exact: true }).check();
   await page.getByLabel('主動發送最小間隔（秒）', { exact: true }).fill('60');
+  await page.getByRole('button',{name:'使用預設歡迎文案',exact:true}).click();
+  await expect(page.getByLabel('歡迎標題',{exact:true})).toHaveValue('欢迎加入雾都日音约K群');
+  expect(await page.getByLabel('歡迎訊息',{exact:true}).inputValue()).toContain('这里可以聊喜欢的日音');
+  expect((await value(context)).revision).toBe(0);
+  await page.getByLabel('歡迎標題',{exact:true}).fill('歡迎新群友');
+  await page.getByLabel('歡迎訊息',{exact:true}).fill('第一行。\n第二行。\n\n另一段。');
   await page.getByLabel('啟用勿擾時段', { exact: true }).check();
   await page.getByLabel('Markdown 模板', { exact: true }).check();
   await page.getByLabel('自訂模板', { exact: true }).fill('## {title}\n[查看活動]({url})');
@@ -62,6 +68,7 @@ test('administrator edits shared policy, previews templates, retains disabled gr
     dry_run: true,
     min_interval_seconds: 60,
     quiet_enabled: true,
+    welcome_title:'歡迎新群友',welcome_message:'第一行。\n第二行。\n\n另一段。',
     groups: [{ id: 'synthetic-group', name: '合成群', broadcast: true }],
   });
   expect(after.revision).toBe(1);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BOT_BLANK, botContentProblem, botExcerpt, renderBotBroadcast, renderBotCommand, renderBotEvent,
   renderBotHelp, renderBotKeyboard, renderBotNoEvents, renderBotSelection,
-  renderBotSelectionError, renderBotTasks, renderBotRules, renderBotWelcome, renderBotWelcomeKeyboard,
+  renderBotSelectionError, renderBotTasks, renderBotRules, renderBotWelcome, renderBotWelcomeText, renderBotWelcomeKeyboard,
 } from './bot-markdown';
 
 const url='https://example.test/?event=opaque&action=join',site='https://example.test';
@@ -61,6 +61,20 @@ print(json.dumps([
     expect(help).toContain('- /缩写 yyds 查询缩写 也可引用消息后只 @机器人，查询原文中的英文缩写。');expect(help).toContain('- /排行 查看排行');
     expect(help.match(/也可引用消息/g)).toHaveLength(1);
     expect(help).not.toContain('- /名额 /待办');
+  });
+  it.each([false,true])('uses only configured welcome prose, preserves line breaks and replaces links with enabled buttons (%s)',keyboard=>{
+    const message='\n第一行。\r\n第二行。\r\n\r\n\r\n**另一段** <qqbot-at-everyone />。\n\n',heading='## 自訂歡迎';
+    const card=renderBotWelcome(message,site,'',{title:heading,keyboard});
+    expect(card.startsWith('## 自訂歡迎\n'+BOT_BLANK+'\n第一行。\n第二行。\n'+BOT_BLANK+'\n另一段 。')).toBe(true);
+    expect(card).not.toContain('这里可以聊喜欢的日音');expect(card).not.toContain('qqbot-at-everyone');
+    expect(card).not.toContain(BOT_BLANK+'\n'+BOT_BLANK);
+    expect(card.includes('[填写成分后查看群友]')).toBe(!keyboard);
+    const text=renderBotWelcomeText('原文\n\n第二段。','',heading);
+    const expected=JSON.parse(execFileSync('python3',['-c',`import json,sys
+from qgroup_core import bot_markdown as md
+v=json.load(sys.stdin)
+print(json.dumps([md.render_welcome(v['message'],v['site'],title=v['heading'],keyboard=v['keyboard']),md.render_welcome_text('原文\\n\\n第二段。',title=v['heading'])]))`],{input:JSON.stringify({message,site,heading,keyboard}),encoding:'utf8'}));
+    expect([card,text]).toEqual(expected);
   });
   it.each([false,true])('separates poll metadata from voting rules, preserving date-only guidance (%s)',dateOnly=>{
     const details=['请一起选择方便参加的时段：','共 2 个候选'+(dateOnly?'日期（具体时间待定）':'时段'),'候选日期：2026-12-08、2026-12-09',

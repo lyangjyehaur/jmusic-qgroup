@@ -1,5 +1,6 @@
 // Shared by the web outbox producer and TypeScript worker. User text
 // never contributes QQ Markdown syntax; only system fragments / admin templates do.
+import { BOT_DEFAULT_WELCOME_TITLE } from '@qgroup/contracts';
 export const BOT_BLANK='\u200b';
 export const BOT_MAX_CHARS=4000;
 export const botLength=(value:string)=>Array.from(value).length;
@@ -171,15 +172,21 @@ export function renderBotNoEvents(site:string) {
 export function renderBotSelectionError(message:string,command:string){
   return ['## 无法选择活动',botPlainText(message),BOT_BLANK,'请发送 **/'+botPlainText(command)+'** 重新查看清单，或输入 8 位活动短码。'].join('\n');
 }
-export function renderBotWelcome(message:string,site:string,mention='') {
-  const base=site.replace(/\/+$/,''),notice=botPlainText(message),lines=['## 欢迎加入雾都日音约K群'];
+export function renderBotWelcomeText(message:string,mention='',title=BOT_DEFAULT_WELCOME_TITLE) {
+  return [title,...(mention?[mention]:[]),message].join('\n');
+}
+export function renderBotWelcome(message:string,site:string,mention='',options:{title?:string;keyboard?:boolean}={}) {
+  const base=site.replace(/\/+$/,''),lines=['## '+botPlainText(options.title??BOT_DEFAULT_WELCOME_TITLE)];
   if(mention)lines.push(mention);
-  if(notice&&!['欢迎加入本群。','歡迎加入本群。'].includes(notice))lines.push(BOT_BLANK,notice);
-  lines.push(BOT_BLANK,'这里可以聊喜欢的日音，也可以一起约K、参加群内活动。',
-    BOT_BLANK,'可以先简单介绍一下自己的称呼、常听的歌手或想唱的歌，方便大家认识你。',
-    BOT_BLANK,'下方入口可以查看和发起活动；填写音乐成分后，也能看看群友的喜好。',
-    BOT_BLANK,'在群里 @ 机器人发送 **/帮助**，可以查看可用指令。活动报名请到网站确认。',
-    BOT_BLANK,'[查看活动并报名]('+base+'/activities)','[发起活动]('+base+'/activities/new)',
+  const body:string[]=[];
+  for(const line of botStrip(message).replace(/\r\n?/g,'\n').split('\n')){
+    const plain=botPlainText(line);
+    if(plain)body.push(plain);
+    else if(body.length&&body.at(-1)!==BOT_BLANK)body.push(BOT_BLANK);
+  }
+  if(body.at(-1)===BOT_BLANK)body.pop();
+  if(body.length)lines.push(BOT_BLANK,...body);
+  if(!options.keyboard)lines.push(BOT_BLANK,'[查看活动并报名]('+base+'/activities)','[发起活动]('+base+'/activities/new)',
     '[填写成分后查看群友]('+base+'/welcome)');
   return lines.join('\n');
 }

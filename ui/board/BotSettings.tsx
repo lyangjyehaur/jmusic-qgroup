@@ -30,6 +30,7 @@ const configLabels: Record<string, string> = {
   quiet_end: "勿扰结束",
   timezone: "勿扰时区",
   min_interval_seconds: "发送间隔",
+  welcome_title: "欢迎标题",
   welcome_message: "入群欢迎消息",
   welcome_mention: "提及新成员",
   templates: "消息模板",
@@ -413,14 +414,21 @@ export function BotSettings({ info: original }: { info: A.BotInfo }) {
           </Fold>
         </Fold>
         <Fold title="入群欢迎消息">
+          <Input label="欢迎标题" value={v.welcome_title} required maxLength={80}
+            onChange={(event) => change("welcome_title", event.target.value)} />
           <Check form={fields} name="welcome_mention" label="提及新成员" />
           <Textarea
             label="欢迎消息"
             value={v.welcome_message}
-            rows={4}
+            rows={8}
             maxLength={500}
             onChange={(event) => change("welcome_message", event.target.value)}
           />
+          <Text size="sm">正文以普通文字显示，保留换行与空行；不另外追加固定说明。启用按钮时省略重复入口链接。</Text>
+          <Button variant="secondary" onClick={() => {
+            change("welcome_title", info.default_welcome_title);
+            change("welcome_message", info.default_welcome_message);
+          }}>使用默认欢迎文案</Button>
           <Text size="sm">需同时开启主动通知、群欢迎开关与群主的主动发言权限。</Text>
         </Fold>
         <Heading level={3}>功能开关</Heading>

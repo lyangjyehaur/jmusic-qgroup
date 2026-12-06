@@ -82,7 +82,7 @@ try{
   assert(poll,'Snapshot needs a real poll for the seventeenth notification kind');
   const message=composeTimePollBotMessage(poll,pollOptions(db,poll.id),config,{baseURL:site,keyboard:true});
   add('notification:time_poll_published',message.text,message.markdown,message.payload.keyboard as BotKeyboard,!!config.templates['time_poll_published@md']);
-  add('welcome',config.welcome_message,renderBotWelcome(config.welcome_message,site),renderBotWelcomeKeyboard(site));
+  add('welcome',config.welcome_message,renderBotWelcome(config.welcome_message,site,'',{title:config.welcome_title,keyboard:true}),renderBotWelcomeKeyboard(site));
   for(const [source,command,arg] of [['selection','活动',''],['selection-error','活动','invalid'],['unknown',null,'']] as const){
     const reply=answerPublicBotCommand(db,command,arg,{baseURL:site,now});add(source,reply.text,reply.markdown,reply.keyboard);
   }

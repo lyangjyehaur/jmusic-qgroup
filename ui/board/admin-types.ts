@@ -67,12 +67,15 @@ export interface BotConfig {
   quiet_end: string;
   timezone: string;
   min_interval_seconds: number;
+  welcome_title: string;
   welcome_message: string;
   welcome_mention: boolean;
   templates: Record<string, string>;
   groups: BotGroup[];
 }
 export interface BotInfo {
+  default_welcome_title: string;
+  default_welcome_message: string;
   config: BotConfig;
   revision: number;
   runtime: { applied_revision: number | null; checked_at: string | null };

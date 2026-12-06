@@ -9,7 +9,7 @@ from qgroup_core.bot_markdown import (  # noqa: F401  (re-exported API)
     BLANK, RULE, MAX_CHARS,
     plain_text, plain_line, excerpt, system_time_change, has_unapproved_link, content_problem,
     render_broadcast, render_help, render_command, render_event, render_tasks, render_rules,
-    render_selection, render_selection_error, render_keyboard, render_no_events, render_welcome, render_welcome_keyboard,
+    render_selection, render_selection_error, render_keyboard, render_no_events, render_welcome, render_welcome_text, render_welcome_keyboard,
 )
 
 # Platform codes that mean "this markdown payload was refused". They are only

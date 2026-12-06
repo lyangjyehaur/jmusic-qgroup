@@ -147,25 +147,35 @@ print(json.dumps([[bool(mentions_bot(v.get('mentions') or [],'BOT',v.get('conten
 });
 describe('native dispatched replies and current policy',()=>{
   it('sends an active official welcome only for an enabled group and supports an optional mention',async()=>{
-    const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'請先查看群規。',welcome_mention:true});
+    const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_title:'歡迎新群友',welcome_message:'請先查看群規。\n可以介紹喜歡的歌手。\n\n在群里发送 /帮助。',welcome_mention:true});
     await s.service.welcome({group:'group',member:'NEW_MEMBER',timestamp:1785600000},s.api,lifetime());
     expect(s.calls.map(call=>[call.group,call.text,call.options?.msgId,call.options?.eventId])).toEqual([
-      ['group','<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。',undefined,undefined],
+      ['group','歡迎新群友\n<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。\n可以介紹喜歡的歌手。\n\n在群里发送 /帮助。',undefined,undefined],
     ]);
     expect(s.calls[0]!.options?.markdown).toBe([
-      '## 欢迎加入雾都日音约K群','<qqbot-at-user id="NEW_MEMBER" />','\u200b','請先查看群規。',
-      '\u200b','这里可以聊喜欢的日音，也可以一起约K、参加群内活动。',
-      '\u200b','可以先简单介绍一下自己的称呼、常听的歌手或想唱的歌，方便大家认识你。',
-      '\u200b','下方入口可以查看和发起活动；填写音乐成分后，也能看看群友的喜好。',
-      '\u200b','在群里 @ 机器人发送 **/帮助**，可以查看可用指令。活动报名请到网站确认。','\u200b',
-      '[查看活动并报名](https://example.test/activities)',
-      '[发起活动](https://example.test/activities/new)','[填写成分后查看群友](https://example.test/welcome)',
+      '## 歡迎新群友','<qqbot-at-user id="NEW_MEMBER" />','\u200b','請先查看群規。','可以介紹喜歡的歌手。',
+      '\u200b','在群里发送 /帮助。',
     ].join('\n'));
     expect(s.calls[0]!.options?.keyboard).toEqual(renderBotWelcomeKeyboard('https://example.test'));
     s.setPolicy({enabled:true,dry_run:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}]});await s.service.welcome({group:'group',member:'OTHER',timestamp:1785600001},s.api,lifetime());
     s.setPolicy({dry_run:false,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:false}]});
     await s.service.welcome({group:'group',member:'THIRD',timestamp:1785600002},s.api,lifetime());
     expect(s.calls).toHaveLength(1);expect(s.rows.some(row=>row.event==='welcome_simulated')).toBe(true);
+  });
+  it.each([
+    {markdownReplies:true,keyboard:false,baseURL:'https://example.test',links:true},
+    {markdownReplies:false,keyboard:true,baseURL:'https://example.test',links:false},
+    {markdownReplies:true,keyboard:true,baseURL:'https://unapproved.test',links:false},
+  ])('keeps welcome entrances available without buttons and validates hidden button destinations (%j)',async switches=>{
+    const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'後台設定的正文。'});
+    const service=new BotDispatchService({...s.config,...switches},{},{});cleanup.push(()=>service.close());
+    await service.welcome({group:'group',member:'NEW_MEMBER',timestamp:1785600000},s.api,lifetime());
+    expect(s.calls).toHaveLength(1);expect(s.calls[0]!.options?.keyboard).toBeUndefined();
+    if(switches.links){
+      expect(s.calls[0]!.options?.markdown).toContain('[查看活动并报名](https://example.test/activities)');
+      expect(s.calls[0]!.options?.markdown).toContain('[发起活动](https://example.test/activities/new)');
+      expect(s.calls[0]!.options?.markdown).toContain('[填写成分后查看群友](https://example.test/welcome)');
+    }else expect(s.calls[0]!.options?.markdown).toBeUndefined();
   });
   it('delivers useful read-only query buttons and respects the Markdown/keyboard switches',async()=>{
     const s=setupService();
@@ -183,7 +193,7 @@ describe('native dispatched replies and current policy',()=>{
   it('can welcome without a mention and persists an official active-send authorization rejection',async()=>{
     const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'歡迎加入。',welcome_mention:false});
     const rejected:BotAPIResult={...ok,ok:false,code:40034105,kind:'authorization'};
-    let requests=0;await s.service.welcome({group:'group',member:'FIRST',timestamp:1785600000},{replyGroup:async(_group,text)=>{requests++;expect(text).toBe('歡迎加入。');return rejected;}},lifetime());
+    let requests=0;await s.service.welcome({group:'group',member:'FIRST',timestamp:1785600000},{replyGroup:async(_group,text)=>{requests++;expect(text).toBe('欢迎加入雾都日音约K群\n歡迎加入。');return rejected;}},lifetime());
     await s.service.welcome({group:'group',member:'SECOND',timestamp:1785600001},{replyGroup:async()=>{requests++;return ok;}},lifetime());
     expect(requests).toBe(1);expect(s.rows.some(row=>row.event==='welcome_skipped'&&row.reason==='push_not_authorized')).toBe(true);
   });

@@ -157,7 +157,9 @@ describe('isolated bot dispatch workers',()=>{
     const workers=new BotDispatchWorkers(config,{workerURL,api:{replyGroup:async(...args)=>{calls.push(args);return ok;}}});cleanup.push(()=>workers.close());
     await workers.welcome({group:'group',member:'member',timestamp:1785600000},new AbortController().signal);
     expect(calls).toHaveLength(1);expect(calls[0]![2]?.markdown).toContain('## 欢迎加入雾都日音约K群');
-    expect(calls[0]![2]?.markdown).toContain('[填写成分后查看群友](https://example.test/welcome)');
+    expect(calls[0]![2]?.markdown).toContain('欢迎加入本群。');
+    expect(calls[0]![2]?.markdown).not.toContain('[填写成分后查看群友]');
+    expect(calls[0]![2]?.markdown).not.toContain('这里可以聊喜欢的日音');
     expect(calls[0]![2]?.markdown).not.toContain('https://example.test/people');
     const keyboard=calls[0]![2]?.keyboard as {content:{rows:{buttons:unknown[]}[]}};
     expect(keyboard.content.rows).toHaveLength(2);expect(keyboard.content.rows[0]!.buttons[0]).toMatchObject({render_data:{label:'查看活动'},action:{type:0,data:'https://example.test/activities'}});

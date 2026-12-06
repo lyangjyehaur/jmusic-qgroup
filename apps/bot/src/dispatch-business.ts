@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import { assertDatabaseUsable, observeBotGroup, readBotPolicy, recordBotIgnore, reserveBotSend, type DB } from '@qgroup/database';
-import { botContentProblem, botDryRun, botHasUnapprovedLink, botReplyAllowed, botWelcomeAllowed, renderBotWelcome, renderBotWelcomeKeyboard, type BotPolicyDefaults } from '@qgroup/domain';
+import { botContentProblem, botDryRun, botHasUnapprovedLink, botReplyAllowed, botWelcomeAllowed, renderBotWelcome, renderBotWelcomeText, renderBotWelcomeKeyboard, type BotPolicyDefaults } from '@qgroup/domain';
 import type { QQBotAPI } from './api';
 import { AbbreviationSendBlocked } from './send-policy';
 import type { AbbreviationRequest } from './abbreviations';
@@ -72,10 +72,12 @@ export class BotDispatchService {
     try{const block=readBotAuthorizationBlock(this.config.logDirectory,group,this.config.group);if(block){this.#observer.event('welcome_skipped',{reason:'push_not_authorized',group_ref:reference(group)});return;}}
     catch(error){this.#observer.event('group_state_unavailable',{error_type:error instanceof Error?error.name:'UnknownError'});}
     const mention=policy.welcome_mention?'<qqbot-at-user id="'+member+'" />':'';
-    const text=(mention?mention+'\n':'')+policy.welcome_message;
+    const text=renderBotWelcomeText(policy.welcome_message,mention,policy.welcome_title);
     const problem=botContentProblem(text,this.config.allowedLinkHosts);if(problem){this.#observer.event('welcome_skipped',{reason:'invalid_content'});return;}
-    const rich=renderBotWelcome(policy.welcome_message,this.config.baseURL,mention);
-    const markdown=this.config.markdownReplies&&!botContentProblem(rich,this.config.allowedLinkHosts)?rich:undefined;
+    // Validate the destinations even when the visible links are replaced by buttons.
+    const rich=renderBotWelcome(policy.welcome_message,this.config.baseURL,mention,{title:policy.welcome_title});
+    const markdown=this.config.markdownReplies&&!botContentProblem(rich,this.config.allowedLinkHosts)?
+      (this.config.keyboard?renderBotWelcome(policy.welcome_message,this.config.baseURL,mention,{title:policy.welcome_title,keyboard:true}):rich):undefined;
     const keyboard=this.config.keyboard&&markdown?renderBotWelcomeKeyboard(this.config.baseURL):undefined;
     const reserved=this.#database(false,db=>{
       const latest=readBotPolicy(db,this.defaults).config;

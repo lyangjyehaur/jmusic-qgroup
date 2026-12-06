@@ -105,6 +105,12 @@ print(json.dumps([[bot_groups.reply_allowed(c,'legacy','legacy'),bot_groups.repl
         { deadline_hours: true },
         { estimated_over_delay_minutes: 1441 },
         { min_interval_seconds: 3601 },
+        { welcome_title: '' },
+        { welcome_title: '   ' },
+        { welcome_title: '𠀀'.repeat(80) },
+        { welcome_title: '𠀀'.repeat(81) },
+        { welcome_title: '第一行\n第二行' },
+        { welcome_title: 'bad\u007ftext' },
         { welcome_message: '' },
         { welcome_message: '   ' },
         { welcome_message: 'x'.repeat(501) },
@@ -139,6 +145,7 @@ print(json.dumps([[bot_groups.reply_allowed(c,'legacy','legacy'),bot_groups.repl
       null,
       [],
       ...patches.map((p) => ({ ...good, ...p })),
+      Object.fromEntries(Object.entries(good).filter(([key]) => key !== 'welcome_title')),
       Object.fromEntries(Object.entries(good).filter(([key]) => key !== 'dry_run')),
     ];
     const expected = python(

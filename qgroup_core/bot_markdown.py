@@ -36,6 +36,7 @@ too, but every substituted value is sanitised before substitution.
 """
 import re
 from urllib.parse import urlsplit
+from .bot_settings import DEFAULT_WELCOME_TITLE
 
 BLANK = '\u200B'
 RULE = '***'
@@ -311,19 +312,29 @@ def render_selection_error(message, command):
                        '请发送 **/%s** 重新查看清单，或输入 8 位活动短码。' % plain_text(command)])
 
 
-def render_welcome(message, site, mention=''):
-    base, notice = str(site).rstrip('/'), plain_text(message)
-    lines = ['## 欢迎加入雾都日音约K群']
+def render_welcome_text(message, mention='', title=DEFAULT_WELCOME_TITLE):
+    return '\n'.join([title] + ([mention] if mention else []) + [message])
+
+
+def render_welcome(message, site, mention='', *, title=DEFAULT_WELCOME_TITLE, keyboard=False):
+    base = str(site).rstrip('/')
+    lines = ['## '+plain_text(title)]
     if mention:
         lines.append(mention)
-    if notice and notice not in ('欢迎加入本群。', '歡迎加入本群。'):
-        lines += [BLANK, notice]
-    lines += [BLANK, '这里可以聊喜欢的日音，也可以一起约K、参加群内活动。',
-              BLANK, '可以先简单介绍一下自己的称呼、常听的歌手或想唱的歌，方便大家认识你。',
-              BLANK, '下方入口可以查看和发起活动；填写音乐成分后，也能看看群友的喜好。',
-              BLANK, '在群里 @ 机器人发送 **/帮助**，可以查看可用指令。活动报名请到网站确认。',
-              BLANK, '[查看活动并报名](%s/activities)' % base,
-              '[发起活动](%s/activities/new)' % base, '[填写成分后查看群友](%s/welcome)' % base]
+    body = []
+    for line in str(message).strip().replace('\r\n', '\n').replace('\r', '\n').split('\n'):
+        plain = plain_text(line)
+        if plain:
+            body.append(plain)
+        elif body and body[-1] != BLANK:
+            body.append(BLANK)
+    if body and body[-1] == BLANK:
+        body.pop()
+    if body:
+        lines += [BLANK] + body
+    if not keyboard:
+        lines += [BLANK, '[查看活动并报名](%s/activities)' % base,
+                  '[发起活动](%s/activities/new)' % base, '[填写成分后查看群友](%s/welcome)' % base]
     return '\n'.join(lines)
 
 
