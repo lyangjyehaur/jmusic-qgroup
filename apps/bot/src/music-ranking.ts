@@ -49,7 +49,8 @@ export function answerBotMusicRanking(db: DB, argument: string, site: string): P
   const text = [title, explanation], markdown = ['## ' + title, explanation];
   for (const kind of selected) {
     text.push('', labels[kind]);
-    markdown.push(BOT_BLANK, '**' + labels[kind] + '**', BOT_BLANK);
+    // Real blank lines close ordered lists; BOT_BLANK only adds visible QQ spacing.
+    markdown.push('', BOT_BLANK, '**' + labels[kind] + '**', BOT_BLANK, '');
     const rows = ranked[kind].map((entry, index) => (index + 1) + '. ' + name(entry.name) + ' · ' + entry.count + ' 人');
     const lines = rows.length ? rows : ['暂无' + labels[kind] + '词条。'];
     text.push(...lines);
@@ -57,6 +58,6 @@ export function answerBotMusicRanking(db: DB, argument: string, site: string): P
   }
   const url = site + '/music?explorer=popular' + (selection === 'all' ? '' : '#music-library-' + selection);
   text.push('', '查看完整排行：' + url);
-  markdown.push(BOT_BLANK, '[查看完整排行](' + url + ')');
+  markdown.push('', BOT_BLANK, '[查看完整排行](' + url + ')');
   return { text: text.join('\n'), markdown: markdown.join('\n'), keyboard: renderBotLinkKeyboard([['查看完整排行',url]]) };
 }
