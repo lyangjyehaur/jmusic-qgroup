@@ -216,15 +216,21 @@ describe('native dispatched replies and current policy',()=>{
     const s=setupService();
     await s.service.reply({...s.request,command:'排行',argument:'細分'},s.api,lifetime());
     expect(s.calls).toHaveLength(1);expect(s.calls[0]!.text).toContain('全站成分排行');
-    expect(s.calls[0]!.options?.markdown).toContain('[查看完整排行]');
+    expect(s.calls[0]!.options?.markdown).not.toContain('[查看完整排行]');
+    const keyboard=s.calls[0]!.options?.keyboard as ReturnType<typeof renderBotWelcomeKeyboard>;
+    expect(keyboard.content.rows[0]!.buttons[0]!.action.data).toContain('/music?explorer=popular');
+    const links=new BotDispatchService({...s.config,keyboard:false});cleanup.push(()=>links.close());
+    await links.reply({...s.request,command:'排行',argument:'細分',msgId:'no-ranking-buttons'},s.api,lifetime());
+    expect(s.calls.at(-1)!.options?.markdown).toContain('[查看完整排行]');
+    expect(s.calls.at(-1)!.options?.keyboard).toBeUndefined();
     s.setPolicy({groups:[]});
     await s.service.reply({...s.request,command:'排行',msgId:'blocked-ranking'},s.api,lifetime());
-    expect(s.calls).toHaveLength(1);expect(s.db.prepare('SELECT count(*) AS n FROM bot_outbox').get()).toEqual({n:0});
+    expect(s.calls).toHaveLength(2);expect(s.db.prepare('SELECT count(*) AS n FROM bot_outbox').get()).toEqual({n:0});
     const plain=new BotDispatchService({...s.config,markdownReplies:false});cleanup.push(()=>plain.close());
     s.setPolicy({groups:[{id:'group',name:'',replies:true,broadcast:false}]});
     await plain.reply({...s.request,command:'排行',msgId:'plain-ranking'},s.api,lifetime());
-    expect(s.calls).toHaveLength(2);expect(s.calls[1]!.options?.markdown).toBeUndefined();
-    expect(s.calls[1]!.text).toContain('https://example.test/music?explorer=popular');
+    expect(s.calls).toHaveLength(3);expect(s.calls[2]!.options?.markdown).toBeUndefined();
+    expect(s.calls[2]!.text).toContain('https://example.test/music?explorer=popular');
   });
   it('does not send after policy changes while external lookup is pending',async()=>{
     let release!:(raw:Uint8Array)=>void,started=false;

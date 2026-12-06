@@ -14,7 +14,7 @@ const money=(cents:number)=>{const value=BigInt(cents),absolute=value<0n?-value:
 const phases: Record<string,string> = { scheduled:'待开始', ongoing:'进行中', ended:'已结束', cancelled:'已取消' };
 const hasAction = (command:string): command is keyof typeof BOT_LINK_ACTIONS => Object.hasOwn(BOT_LINK_ACTIONS,command);
 export function botHelpText(site:string) {
-  return BOT_HELP + '\n' + BOT_RANKING_HELP + '\n\n隐私政策：' + site + '/privacy\n联络与问题反馈：' + site + '/contact\n群内消息只提供入口；不会替你报名、确认安排或登记付款。';
+  return BOT_HELP + '\n' + BOT_RANKING_HELP + '\n\n隐私政策：' + site + '/privacy\n联络与问题反馈：' + site + '/contact';
 }
 /** Coherent read transaction for both formats; no identity inferred or action executed.
  * Abbreviation queries belong to the separate asynchronous external lookup service.
@@ -63,7 +63,7 @@ export function answerPublicBotCommand(db:DB, command:PublicBotCommand|null, arg
       });
       if(rows.length>8)lines.push('更多活动请到网站查看：'+site+'/');
       lines.push('序号以最近一次 /'+command+' 清单为准；活动增减后会变，也可发送 8 位活动短码。');
-      return reply(lines.join('\n'),renderBotSelection(items,command,site,rows.length>8),items.map(([title,,link],i)=>[(i+1)+'. '+cut(title,18),link]));
+      return reply(lines.join('\n'),renderBotSelection(items,command,site,rows.length>8),items.map(([,,link],i)=>['选择第 '+(i+1)+' 场',link]));
     }
     const c=botPublicCounts(db,event.id),when=botLocalTime(event.starts_at,event.timezone),countdown=botStartCountdown(event,now),title=cut(event.title,40);
     const head='【'+title+'】'+when+(countdown?'\n'+countdown:'');

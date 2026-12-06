@@ -7,7 +7,7 @@ import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import Database from 'better-sqlite3';
 import { BOT_KINDS, type BotKind } from '../../packages/contracts/src/bot-policy';
-import { BOT_BLANK, botContentProblem, renderBotKeyboard, renderBotWelcome, renderBotWelcomeKeyboard, type BotKeyboard } from '../../packages/domain/src/bot-markdown';
+import { BOT_BLANK, botContentProblem, botReplaceButtonLinks, renderBotKeyboard, renderBotWelcome, renderBotWelcomeKeyboard, type BotKeyboard } from '../../packages/domain/src/bot-markdown';
 import { BOT_ALIASES, type PublicBotCommand } from '../../apps/bot/src/commands';
 import { answerPublicBotCommand } from '../../apps/bot/src/replies';
 import { activityBotPolicy, buildActivityBotMessage } from '../../apps/api/src/activity-bot';
@@ -32,6 +32,7 @@ const db=new Database(join(folder,'state.sqlite3'),{readonly:true,fileMustExist:
 const fetcher=globalThis.fetch;globalThis.fetch=async()=>{throw Error('External delivery is forbidden during preview');};
 const site='https://kanban.danndann.cn',now=new Date(manifest.capturedAt);
 const cards:{source:string;text:string;markdown:string;keyboard:BotKeyboard|null}[]=[];
+const replacedSources:string[]=[];
 function add(source:string,text:string,markdown:string|null,keyboard:BotKeyboard|null=null,customTemplate=false){
   assert(markdown,source+' has no Markdown');assert.equal(botContentProblem(markdown,['kanban.danndann.cn']),null,source);
   assert(!markdown.includes(BOT_BLANK+'\n'+BOT_BLANK),source+' has redundant blank lines');
@@ -53,6 +54,14 @@ function add(source:string,text:string,markdown:string|null,keyboard:BotKeyboard
         assert.equal(button.action.permission.type,2);
         if(button.action.type===0)assert.equal(new URL(button.action.data).hostname,'kanban.danndann.cn');
       }
+    }
+    if(!customTemplate){
+      const complete=markdown;markdown=botReplaceButtonLinks(markdown,keyboard);
+      assert.equal(botContentProblem(markdown,['kanban.danndann.cn']),null,source+' deduplicated body');
+      assert(!markdown.includes(BOT_BLANK+'\n'+BOT_BLANK),source+' deduplication left redundant gaps');
+      assert.equal(botReplaceButtonLinks(complete,null),complete,source+' lost links without buttons');
+      if(markdown!==complete)replacedSources.push(source);
+      if(source==='selection')assert.equal(markdown,complete,'Selection identity links must stay visible');
     }
   }
   cards.push({source,text,markdown,keyboard});
@@ -99,6 +108,6 @@ try{
   const htmlText='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Bot 消息排版預覽</title><style>body{margin:0;padding:24px;background:#f0f2f5;font:15px/1.6 system-ui,sans-serif;color:#202124}.note{margin-bottom:20px}.grid{display:grid;grid-template-columns:repeat(3,390px);align-items:start;gap:24px}.source{font-size:13px;color:#666;margin-bottom:6px}.card{background:white;padding:20px;border-radius:12px;overflow-wrap:anywhere}h2{font-size:21px;margin:0 0 8px}a{color:#1768ac;text-decoration:none}.gap{height:12px}.fact{padding-left:16px;position:relative}.fact:before{content:"•";position:absolute;left:0}.nested{margin-left:18px;font-size:14px}blockquote{border-left:3px solid #ddd;padding-left:10px;margin:0;color:#666}.buttons{display:flex;gap:8px;margin-top:8px}.button{border:1px solid #ddd;padding:5px 8px;border-radius:5px;text-align:center;flex:1;font-size:14px}.primary{border-color:#1768ac;color:#1768ac}</style><div class="note">'+escape('資料擷取：'+manifest.capturedAt+'；HTML 排版近似預覽，並非 QQ 客戶端實測。')+'</div><div class="grid">'+cards.map(card=>'<section data-source="'+escape(card.source)+'"><div class="source">'+escape(card.source)+'</div><div class="card">'+html(card.markdown)+(card.keyboard?.content.rows.map(row=>'<div class="buttons">'+row.buttons.map(button=>'<div class="button '+(button.render_data.style===1?'primary':'')+'">'+escape(button.render_data.label)+'</div>').join('')+'</div>').join('')??'')+'</div></section>').join('')+'</div></html>';
   for(const [file,body] of [['messages.json',JSON.stringify(cards,null,2)],['messages.html',htmlText]] as const){const path=join(folder,file);writeFileSync(path,body,{mode:0o600});chmodSync(path,0o600);}
   verifyFiles();
-  const report={capturedAt:manifest.capturedAt,verifiedAt:new Date().toISOString(),counts:manifest.counts,commands:cards.filter(card=>card.source.startsWith('command:')).length,notificationKinds:Object.keys(BOT_KINDS).length,messageExamples:cards.length,listSources:cards.filter(card=>/^- /m.test(card.markdown)).map(card=>card.source),snapshotUnchanged:true,externalDelivery:false,preview:'HTML approximation; QQ device rendering not tested'};
+  const report={capturedAt:manifest.capturedAt,verifiedAt:new Date().toISOString(),counts:manifest.counts,commands:cards.filter(card=>card.source.startsWith('command:')).length,notificationKinds:Object.keys(BOT_KINDS).length,messageExamples:cards.length,listSources:cards.filter(card=>/^- /m.test(card.markdown)).map(card=>card.source),buttonReplacementSources:replacedSources,linkFallbacksVerified:true,snapshotUnchanged:true,externalDelivery:false,preview:'HTML approximation; QQ device rendering not tested'};
   writeFileSync(join(folder,'formatting-verification.json'),JSON.stringify(report,null,2),{mode:0o600});console.log(JSON.stringify(report,null,2));
 }finally{globalThis.fetch=fetcher;db.close();}

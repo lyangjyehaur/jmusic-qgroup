@@ -1,4 +1,4 @@
-import { botContentProblem,botHasUnapprovedLink,botLength,botStrip } from '@qgroup/domain';
+import { botContentProblem,botHasUnapprovedLink,botLength,botReplaceButtonLinks,botStrip } from '@qgroup/domain';
 import { object,type APIObject } from './protocol';
 export { reminderKinds,outboxPayload,outboxSkipReason } from '../../api/src/bot-delivery-rules';
 export { deliveryContext,prepareOutboxPayload } from '../../api/src/bot-delivery-plan';
@@ -6,6 +6,7 @@ export function outboxBody(
   payload: APIObject,
   markdown: boolean,
   hosts: readonly string[],
+  replaceButtonLinks=false,
 ): { body: APIObject; problem?: undefined } | { problem: string; body?: undefined } {
   let body: APIObject = { msg_type: payload.msg_type ?? 0 };
   const rich = payload.markdown_text;
@@ -44,6 +45,8 @@ export function outboxBody(
       }
     }
     body.keyboard = payload.keyboard;
+    if(replaceButtonLinks&&body.msg_type===2&&object(body.markdown)&&typeof body.markdown.content==='string')
+      body.markdown={...body.markdown,content:botReplaceButtonLinks(body.markdown.content,payload.keyboard)};
   }
   return { body };
 }

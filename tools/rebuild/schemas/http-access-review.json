@@ -9,7 +9,7 @@
     "apps/api/src/activity-access.ts": "470811af82ce784174e5f50012780cfbec31be28a7cd0412d3467972a493ad5f",
     "apps/api/src/activity-arrangements.ts": "f7d1c04033300a965bdc34cc85b69c148605efb4c866aa50cb3242edf4e1cdd4",
     "apps/api/src/activity-attendance.ts": "997c1844888c9d9499f2042171db775d319aa98bbe12d69c56bbce3843c1898f",
-    "apps/api/src/activity-bot.ts": "610f241b576904091053a269812081dd0442ee06d62703d6a4be734e8f2dcc74",
+    "apps/api/src/activity-bot.ts": "8f3c46a42a2f6f2213f0debc58ba237f11fe7d03417f3932915686de309b7a4e",
     "apps/api/src/activity-capabilities.ts": "ab87238354f6fb1333a416e33fe914888bec7f37502e92b96a4ec931711750f1",
     "apps/api/src/activity-claims.ts": "2e3f308ed02a76a6e9487df8841020191f07151fcc68c7ca6aebebbd3ab58ba4",
     "apps/api/src/activity-create-command.ts": "57c3b0a0cedda4ac755a29a03d7bb35189369ad15b280d82941298b1031e3a57",

@@ -6,9 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase, readBotPolicy } from '@qgroup/database';
-import { defaultBotPolicy } from '@qgroup/domain';
+import { defaultBotPolicy, renderBotKeyboard } from '@qgroup/domain';
 import { fixture } from '../../api/testsupport/fixture';
-import { buildActivityBotMessage, createActivityBot } from '../../api/src/activity-bot';
+import { buildActivityBotMessage, createActivityBot, renderActivityBot } from '../../api/src/activity-bot';
 import { eventRow } from '../../api/src/activity-arrangements';
 import { attachPaymentCodes } from '../../api/src/payment-codes';
 import { imageDigest } from '../../api/src/payment-media';
@@ -428,6 +428,28 @@ print(json.dumps(dict(summary=summary,rows=rows,calls=calls,runtime=dict(db.exec
     );
     expect(await worker.pollOnce()).toMatchObject({ skipped: 1 });
     expect((await worker.pollOnce()).claimed).toBe(0);
+  });
+  it.each(['builtin','custom','opaque'] as const)('deduplicates known built-in entrances while preserving %s content and queued intent',async mode=>{
+    const s=setup();s.config.markdownReplies=true;
+    const event=eventRow(s.db,'listen')!,message=buildActivityBotMessage(s.db,event,'activity_published',s.policy,moment,{baseURL:'https://example.test'})!;
+    const url=String(message.context.url),custom='## 管理员说明\n[报名]({url})\n> 请先核对安排。';
+    if(mode==='custom')s.db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify({...s.policy,templates:{'activity_published@md':custom}}));
+    const rich='## 原有卡片\n[报名]('+url+')';
+    const payload={text:message.text,msg_type:0,markdown_text:mode==='opaque'?rich:message.markdown,
+      keyboard:renderBotKeyboard(message.buttons),...(mode==='opaque'?{}:{_template_context:message.context})};
+    s.queue(payload);const intent=s.rows()[0]!.payload_json;
+    expect((await s.worker.pollOnce()).sent).toBe(1);
+    const body=s.post.mock.calls[0]![1],content=(body.markdown as APIObject).content as string;
+    if(mode==='builtin')expect(content).not.toContain(']('+url+')');
+    if(mode==='custom')expect(content).toBe(renderActivityBot({...s.policy,templates:{'activity_published@md':custom}},'activity_published',deliveryContext(message.context,event),moment,true));
+    if(mode==='opaque')expect(content).toBe(rich);
+    expect(body.keyboard).toEqual(payload.keyboard);expect(s.rows()[0]!.payload_json).toBe(intent);
+  });
+  it('keeps fallback links and rejects button URLs before deduplicating entrances',()=>{
+    const url='https://example.test/join',payload={text:'请到网站报名：'+url,markdown_text:'## 报名\n[报名]('+url+')',keyboard:renderBotKeyboard([['报名','',url]])};
+    expect(outboxBody({...payload,keyboard:undefined},true,['example.test'],true).body?.markdown).toEqual({content:payload.markdown_text});
+    expect(outboxBody(payload,false,['example.test'],true).body?.content).toBe(payload.text);
+    expect(outboxBody({...payload,keyboard:renderBotKeyboard([['报名','','https://unknown.test']])},true,['example.test'],true).problem).toContain('按钮含未报备域名');
   });
   it('checks jump-button hosts, preserves Unicode limits and never falls back after a platform Markdown refusal', async () => {
     expect(outboxBody({ text: '😀'.repeat(4000) }, false, []).body?.content).toHaveLength(8000);

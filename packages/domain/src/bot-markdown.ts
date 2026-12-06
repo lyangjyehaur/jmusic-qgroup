@@ -117,20 +117,24 @@ function activityContext(context:BotCardContext){
 export function renderBotHelp(commands: readonly {name:string;desc:string}[], site:string, shortcuts:string, prefix='') {
   const lines=['## 使用帮助'];
   if(prefix)lines.push('> '+botPlainText(prefix));
-  lines.push(BOT_BLANK,'在群里 @ 机器人后发送指令，简繁均可。',BOT_BLANK,'**常用指令**',BOT_BLANK);
-  for(const item of commands)lines.push('- **'+botPlainText(item.name)+'**　'+botPlainText(item.desc));
-  lines.push(BOT_BLANK,'**更多指令**',BOT_BLANK);
-  let querySection=false;
+  lines.push(BOT_BLANK,'在群里 @ 机器人后发送指令，简繁均可。');
+  const queries:string[]=[],aliases:string[]=[];
   const shortcutLines=shortcuts.split('\n').filter(line=>botStrip(line));
   const quotationHint='也可引用消息后只 @机器人，查询原文中的英文缩写。';
   for(let i=0;i<shortcutLines.length;i++){
     let plain=botPlainText(shortcutLines[i]!);const entry=/^\/\S+\s+[^/\s]/.test(plain);
     if(plain.startsWith('/缩写 ')&&shortcutLines[i+1]===quotationHint){plain+=' '+botPlainText(quotationHint);i++;}
-    if(entry&&!querySection){if(lines.at(-1)!==BOT_BLANK)lines.push(BOT_BLANK);querySection=true;}
-    lines.push(entry?botListItem(plain):plain);
+    (entry?queries:aliases).push(entry?botListItem(plain):plain);
   }
+  if(queries.length)lines.push(BOT_BLANK,'**独立查询**',...queries.sort((a,b)=>Number(b.startsWith('- /排行 '))-Number(a.startsWith('- /排行 '))));
+  lines.push(BOT_BLANK,'**活动指令**');
+  for(const item of commands)lines.push('- **'+botPlainText(item.name)+'**　'+botPlainText(item.desc));
+  if(aliases.length)lines.push(BOT_BLANK,'**快捷指令**',...aliases.map(line=>{
+    const [label,...rest]=line.split('：');
+    return ['查看','报名','出席','款项','发起与交接'].includes(label!)?'**'+label+'**　'+rest.join('：'):line.replace(/^快捷指令：/,'');
+  }));
   lines.push(BOT_BLANK,'多场活动点对应链接，或发送 **/名额 2** 选择第 2 场。',BOT_BLANK,
-    '> 机器人尚未绑定站内身份；报名、确认及款项请登录网站核对提交。',BOT_BLANK,
+    '> 机器人尚未绑定站内身份，不会替你报名、确认安排或登记付款；请登录网站核对提交。',BOT_BLANK,
     '[查看活动]('+site+'/activities) · [隐私政策]('+site+'/privacy) · [问题反馈]('+site+'/contact)');
   return lines.join('\n');
 }
@@ -170,7 +174,10 @@ export function renderBotNoEvents(site:string) {
   return ['## 暂无可查询的活动','目前没有进行中的公开活动，或该分类暂无已发布的公开活动。',BOT_BLANK,'[查看网站活动]('+site+'/)'].join('\n');
 }
 export function renderBotSelectionError(message:string,command:string){
-  return ['## 无法选择活动',botPlainText(message),BOT_BLANK,'请发送 **/'+botPlainText(command)+'** 重新查看清单，或输入 8 位活动短码。'].join('\n');
+  const reason=botPlainText(message),cmd=botPlainText(command);
+  const lines=['## 无法选择活动',reason];
+  if(!reason.includes('请重新发送 /'+cmd+' 查看最新序号。'))lines.push(BOT_BLANK,'请发送 **/'+cmd+'** 重新查看清单，或输入 8 位活动短码。');
+  return lines.join('\n');
 }
 export function renderBotWelcomeText(message:string,mention='',title=BOT_DEFAULT_WELCOME_TITLE) {
   return [title,...(mention?[mention]:[]),message].join('\n');
@@ -193,12 +200,38 @@ export function renderBotWelcome(message:string,site:string,mention='',options:{
 export function renderBotKeyboard(items:readonly (readonly [string,string,string?])[]){
   const buttons=items.slice(0,10).map(([label,data,jump],index)=>({
     id:String(index+1),render_data:{label:botPlainText(label),visited_label:botPlainText(label),style:index===0?1:0},
-    action:{type:jump?0:1,permission:{type:2},data:jump||data,unsupport_tips:'请使用消息中的链接或文字指令。'},
+    action:{type:jump?0:1,permission:{type:2},data:jump||data,unsupport_tips:jump?'当前客户端不支持此按钮，请更新 QQ 后打开入口。':'请在群里 @ 机器人发送对应文字指令。'},
   }));
   const rows=[];for(let i=0;i<buttons.length;i+=2)rows.push({buttons:buttons.slice(i,i+2)});
   return {content:{rows}};
 }
 export type BotKeyboard=ReturnType<typeof renderBotKeyboard>;
+/** Only standalone entrance rows are replaceable. Named selections and prose stay linked.
+ * Call after validating the complete body and keyboard; never apply to admin templates.
+ */
+export function botReplaceButtonLinks(text:string,keyboard:unknown):string {
+  const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+  if(!record(keyboard)||!record(keyboard.content)||!Array.isArray(keyboard.content.rows))return text;
+  const urls=new Set<string>();
+  for(const row of keyboard.content.rows){
+    if(!record(row)||!Array.isArray(row.buttons))return text;
+    for(const button of row.buttons){
+      if(!record(button)||!record(button.action))return text;
+      if(button.action.type===0&&typeof button.action.data==='string')urls.add(button.action.data);
+    }
+  }
+  if(!urls.size)return text;
+  let changed=false;
+  const lines=text.split('\n').flatMap(line=>{
+    const links=line.split(' · ');
+    if(!links.every(link=>/^\[[^\]]+\]\(https?:\/\/[^\s]+\)$/.test(link)))return [line];
+    const kept=links.filter(link=>!urls.has(link.slice(link.indexOf('](')+2,-1)));
+    if(kept.length===links.length)return [line];
+    changed=true;return kept.length?[kept.join(' · ')]:[];
+  });
+  if(!changed)return text;
+  return lines.filter((line,index)=>line!==BOT_BLANK||lines[index-1]!==BOT_BLANK).join('\n').replace(/(?:\n\u200b)+$/,'');
+}
 export function renderBotLinkKeyboard(items:readonly (readonly [string,string])[]){
   return renderBotKeyboard(items.map(([label,url])=>[label,'',url]));
 }

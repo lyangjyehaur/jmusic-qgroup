@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import { assertDatabaseUsable, observeBotGroup, readBotPolicy, recordBotIgnore, reserveBotSend, type DB } from '@qgroup/database';
-import { botContentProblem, botDryRun, botHasUnapprovedLink, botReplyAllowed, botWelcomeAllowed, renderBotWelcome, renderBotWelcomeText, renderBotWelcomeKeyboard, type BotPolicyDefaults } from '@qgroup/domain';
+import { botContentProblem, botDryRun, botHasUnapprovedLink, botReplaceButtonLinks, botReplyAllowed, botWelcomeAllowed, renderBotWelcome, renderBotWelcomeText, renderBotWelcomeKeyboard, type BotPolicyDefaults } from '@qgroup/domain';
 import type { QQBotAPI } from './api';
 import { AbbreviationSendBlocked } from './send-policy';
 import type { AbbreviationRequest } from './abbreviations';
@@ -102,10 +102,12 @@ export class BotDispatchService {
         await service.reply(request,api,signal,beforeSend);
       }else {
         const reply=readPublicBotReply(this.config.database,command,argument,{baseURL:this.config.baseURL});checkAbort(signal);
-        const markdown=this.config.markdownReplies&&reply.markdown&&!botContentProblem(reply.markdown,this.config.allowedLinkHosts)?reply.markdown:undefined;
+        let markdown=this.config.markdownReplies&&reply.markdown&&!botContentProblem(reply.markdown,this.config.allowedLinkHosts)?reply.markdown:undefined;
         if(!markdown&&botHasUnapprovedLink(reply.text,this.config.allowedLinkHosts)){this.#observer.event('reply_skipped',{reason:'unreported_link_host'});return;}
+        const keyboard=this.config.keyboard&&markdown?reply.keyboard??undefined:undefined;
+        if(markdown&&keyboard)markdown=botReplaceButtonLinks(markdown,keyboard);
         this.#observer.event('reply_prepared',{command:command??'unknown',msg_type:markdown?2:0,text_hash:reference(markdown||reply.text)});
-        beforeSend();const result=await api.replyGroup(group,reply.text,{msgId,eventId,seq:1,markdown,keyboard:this.config.keyboard&&markdown?reply.keyboard??undefined:undefined,signal});
+        beforeSend();const result=await api.replyGroup(group,reply.text,{msgId,eventId,seq:1,markdown,keyboard,signal});
         this.#observer.event(result.ok?'reply_sent':'reply_failed',{api_code:result.code});
         // Never retry a rejected Markdown reply as plain text: acceptance may be uncertain.
       }

@@ -556,6 +556,8 @@ def build_message(db, event, kind, *, source='', after=None, config=None):
         return None
     original, buttons = planned
     lines = original.split('\n')
+    buttons = [(LINK_LABELS.get(kind, label) if jump == lines[-1] else label, data, jump)
+               for label, data, jump in buttons]
     # Capture facts at queue time; template edits must never turn an old fact
     # into a statement about the activity's newer state.
     confirmed, waiting, _ = _counts(db, event['id'])

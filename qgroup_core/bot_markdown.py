@@ -226,10 +226,8 @@ def render_help(commands, site, shortcuts, prefix='', selection_hint=None):
     lines = ['## 使用帮助']
     if prefix:
         lines.append('> '+plain_text(prefix))
-    lines += [BLANK, '在群里 @ 机器人后发送指令，简繁均可。', BLANK, '**常用指令**', BLANK]
-    lines += ['- **%s**　%s' % (plain_text(item['name']), plain_text(item['desc'])) for item in commands]
-    lines += [BLANK, '**更多指令**', BLANK]
-    query_section = False
+    lines += [BLANK, '在群里 @ 机器人后发送指令，简繁均可。']
+    queries, aliases = [], []
     shortcut_lines = [line for line in str(shortcuts).split('\n') if line.strip()]
     quotation_hint = '也可引用消息后只 @机器人，查询原文中的英文缩写。'
     i = 0
@@ -239,14 +237,20 @@ def render_help(commands, site, shortcuts, prefix='', selection_hint=None):
         if value.startswith('/缩写 ') and shortcut_lines[i+1:i+2] == [quotation_hint]:
             value += ' '+plain_text(quotation_hint)
             i += 1
-        if entry and not query_section:
-            if lines[-1] != BLANK:
-                lines.append(BLANK)
-            query_section = True
-        lines.append(list_item(value) if entry else value)
+        (queries if entry else aliases).append(list_item(value) if entry else value)
         i += 1
+    if queries:
+        lines += [BLANK, '**独立查询**'] + sorted(queries, key=lambda line: not line.startswith('- /排行 '))
+    lines += [BLANK, '**活动指令**']
+    lines += ['- **%s**　%s' % (plain_text(item['name']), plain_text(item['desc'])) for item in commands]
+    if aliases:
+        lines += [BLANK, '**快捷指令**']
+        for line in aliases:
+            label, sep, rest = line.partition('：')
+            lines.append('**'+label+'**　'+rest if sep and label in {'查看', '报名', '出席', '款项', '发起与交接'}
+                         else re.sub(r'^快捷指令：', '', line))
     lines += [BLANK, selection_hint or '多场活动点对应链接，或发送 **/名额 2** 选择第 2 场。', BLANK,
-              '> 机器人尚未绑定站内身份；报名、确认及款项请登录网站核对提交。', BLANK,
+              '> 机器人尚未绑定站内身份，不会替你报名、确认安排或登记付款；请登录网站核对提交。', BLANK,
               '[查看活动](%s/activities) · [隐私政策](%s/privacy) · [问题反馈](%s/contact)' % (site, site, site)]
     return '\n'.join(lines)
 
@@ -308,8 +312,11 @@ def render_no_events(site):
 
 
 def render_selection_error(message, command):
-    return '\n'.join(['## 无法选择活动', plain_text(message), BLANK,
-                       '请发送 **/%s** 重新查看清单，或输入 8 位活动短码。' % plain_text(command)])
+    reason, cmd = plain_text(message), plain_text(command)
+    lines = ['## 无法选择活动', reason]
+    if '请重新发送 /'+cmd+' 查看最新序号。' not in reason:
+        lines += [BLANK, '请发送 **/'+cmd+'** 重新查看清单，或输入 8 位活动短码。']
+    return '\n'.join(lines)
 
 
 def render_welcome_text(message, mention='', title=DEFAULT_WELCOME_TITLE):
@@ -338,13 +345,52 @@ def render_welcome(message, site, mention='', *, title=DEFAULT_WELCOME_TITLE, ke
     return '\n'.join(lines)
 
 
+def replace_button_links(text, keyboard):
+    """Replace standalone entrances after validation; never rewrite admin prose."""
+    if not isinstance(keyboard, dict) or not isinstance(keyboard.get('content'), dict):
+        return text
+    rows = keyboard['content'].get('rows')
+    if not isinstance(rows, list):
+        return text
+    urls = set()
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get('buttons'), list):
+            return text
+        for button in row['buttons']:
+            if not isinstance(button, dict) or not isinstance(button.get('action'), dict):
+                return text
+            action = button['action']
+            if action.get('type') == 0 and isinstance(action.get('data'), str):
+                urls.add(action['data'])
+    if not urls:
+        return text
+    changed, lines = False, []
+    for line in text.split('\n'):
+        links = line.split(' · ')
+        if not all(re.fullmatch(r'\[[^\]]+\]\(https?://[^\s]+\)', link) for link in links):
+            lines.append(line)
+            continue
+        kept = [link for link in links if link[link.index('](')+2:-1] not in urls]
+        if len(kept) == len(links):
+            lines.append(line)
+            continue
+        changed = True
+        if kept:
+            lines.append(' · '.join(kept))
+    if not changed:
+        return text
+    compact = [line for index, line in enumerate(lines) if line != BLANK or not index or lines[index-1] != BLANK]
+    return re.sub(r'(?:\n\u200b)+$', '', '\n'.join(compact))
+
+
 def render_keyboard(items):
     buttons = []
     for index, (label, data, jump) in enumerate(items[:10], 1):
         label = plain_text(label)
         buttons.append(dict(id=str(index), render_data=dict(label=label, visited_label=label, style=1 if index == 1 else 0),
                             action=dict(type=0 if jump else 1, permission=dict(type=2), data=jump or data,
-                                        unsupport_tips='请使用消息中的链接或文字指令。')))
+                                        unsupport_tips=('当前客户端不支持此按钮，请更新 QQ 后打开入口。'
+                                                        if jump else '请在群里 @ 机器人发送对应文字指令。'))))
     return dict(content=dict(rows=[dict(buttons=buttons[i:i+2]) for i in range(0, len(buttons), 2)]))
 
 

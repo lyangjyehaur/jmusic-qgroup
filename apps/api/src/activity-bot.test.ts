@@ -41,6 +41,18 @@ describe('activity outbox compatibility with the retained Python bot',()=>{
     expect(renderActivityBot(config,'settlement_updated',bill.context,at,true)).toBe(bill.markdown);
     expect(JSON.stringify(bill.context)).toBe(before);
   });
+  it('labels notification entrances by their actual destination and preserves callbacks and separate onsite links',()=>{
+    const db=setup(),config=activityBotPolicy(db).config,event=eventRow(db,'listen')!;
+    for(const [kind,label,action] of [['event_finished','查看结算','settlement'],['event_cancelled','查看款项','finance'],['estimated_over_reminder','管理活动','manage'],['settlement_updated','查看结算','settlement']] as const){
+      const message=buildActivityBotMessage(db,event,kind,config,at)!;
+      expect(message.buttons.find(([,data,jump])=>!data&&jump===message.context.url)?.[0]).toBe(label);
+      expect(new URL(String(message.context.url)).searchParams.get('action')).toBe(action);
+      expect(message.markdown).toContain('['+label+']('+message.context.url+')');
+    }
+    const settlement=buildActivityBotMessage(db,event,'settlement_updated',config,at)!;
+    expect(settlement.buttons[0]).toEqual(['查看我的','/我的','']);
+    expect(buildActivityBotMessage(db,event,'event_started',config,at)!.buttons[0]![0]).toBe('现场补录');
+  });
   it('matches all activity card text, frozen context, rich template and button variants against original Python',async()=>{
     const db=setup();db.prepare("INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES('listen',3,1000,2,'','before','alice','owner','published','[]')").run();const folder=mkdtempSync(join(tmpdir(),'qgroup-card-diff-'));const path=join(folder,'synthetic.sqlite3');
     try{

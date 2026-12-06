@@ -123,7 +123,7 @@ print(json.dumps({t:[dict(r) for r in db.execute('SELECT * FROM '+t)] for t in j
       .filter(line=>!line.includes('指令只提供查询或操作入口；报名、确认及款项仍须在网站核对提交。')&&line!=='**报名名单**'&&(!poll||line!=='**投票规则**'))
       .map(line=>line.replace(/\[([^\]]*)\]\((https?:[^)]+)\)/g,'$2').replaceAll('**','').trim().replace(/^- /,'')
        .replace(/^(时间|地点|报名截止|费用|费用约定|最低成团|退出期限|人数|当前阶段|时区|预计地点|投票截止|候选日期|候选日期范围)[：　]/,'$1 ')).filter(Boolean);
-     const labels:Record<string,string>={'我要报名':'报名入口','看名额':'查看名额','活动页':'活动详情','待办':'活动待办'};
+     const labels:Record<string,string>={'我要报名':'报名入口','查看安排并报名':'报名入口','看名额':'查看名额','活动页':'活动详情','待办':'活动待办'};
      for(const row of v.bot_outbox){const p=row.payload_json;
       if(p.markdown_text){
        const poll=row.kind==='time_poll_published';p.markdown_text=prose(p.markdown_text,poll);
@@ -132,9 +132,16 @@ print(json.dumps({t:[dict(r) for r in db.execute('SELECT * FROM '+t)] for t in j
        if(poll)p.markdown_text.sort();
       }
       if(p.keyboard?.content?.rows){const buttons=p.keyboard.content.rows.flatMap((r:{buttons:Record<string,any>[]})=>r.buttons);
-       buttons.forEach((button:Record<string,any>,i:number)=>{button.render_data.label=labels[button.render_data.label]??button.render_data.label;
-        button.render_data.visited_label=labels[button.render_data.visited_label]??button.render_data.visited_label;
-        button.render_data.style=i===0?1:0;button.action.unsupport_tips??='请使用消息中的链接或文字指令。';});
+       buttons.forEach((button:Record<string,any>,i:number)=>{
+        const label=(value:string)=>row.kind==='estimated_over_reminder'&&button.action.type===0&&value==='管理活动'
+         ?'活动详情':labels[value]??value;
+        button.render_data.label=label(button.render_data.label);
+        button.render_data.visited_label=label(button.render_data.visited_label);
+        button.render_data.style=i===0?1:0;
+        const tip=button.action.unsupport_tips??'请使用消息中的链接或文字指令。';
+        // Only the documented old fallback tip may normalize to the revised wording.
+        button.action.unsupport_tips=tip==='请使用消息中的链接或文字指令。'
+         ?button.action.type===0?'当前客户端不支持此按钮，请更新 QQ 后打开入口。':'请在群里 @ 机器人发送对应文字指令。':tip;});
        p.keyboard.content.rows=[];for(let i=0;i<buttons.length;i+=2)p.keyboard.content.rows.push({buttons:buttons.slice(i,i+2)});
       }
      }

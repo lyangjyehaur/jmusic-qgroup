@@ -100,6 +100,7 @@ export function buildActivityBotMessage(db:DB,event:EventRow,kind:Kind,config:Po
   if(settlementLines.length)context._settlement_notice=settlementLines.join('\n');
   if(rosterKinds.has(kind))context._roster_lines=creationPreview?['正式报名（'+Number(creationPreview.joinOwner)+' 人）：'+(creationPreview.joinOwner?botRosterName(creationPreview.ownerName):'暂无'),'候补（0 人）：暂无']:botRosterLines(db,event);
   const text=renderActivityBot(config,kind,context,now)!;const markdown=renderActivityBot(config,kind,context,now,true);
+  buttons=buttons.map(([label,data,jump])=>[jump===context.url?(linkLabels[kind]??label):label,data,jump]);
   return {text,markdown,context,buttons};
 }
 export function createActivityBot(db:DB,now:()=>Date,defaults:ActivityBotDefaults={}){

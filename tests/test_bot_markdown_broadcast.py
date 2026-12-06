@@ -466,6 +466,33 @@ class BroadcastMarkdownTests(Fixture, unittest.TestCase):
         self.assertNotIn('content', rich)
         self.assertTrue(rich['markdown']['content'].startswith('## 活动发起'))
 
+    def test_worker_replaces_builtin_entrances_but_preserves_custom_templates_and_intent(self):
+        for custom in (False, True):
+            with self.subTest(custom=custom), mock.patch.dict(os.environ, {'KANBAN_BOT_KEYBOARD': '1'}):
+                with storage.connect(self.path) as db:
+                    db.execute('DELETE FROM bot_outbox')
+                    policy = bot_settings.read(db)['config']
+                    policy['templates'] = {'activity_published@md': '## 自订\n[报名]({url})'} if custom else {}
+                    db.execute('UPDATE bot_settings SET config_json=?', (json.dumps(policy),))
+                self.event_id = self.event()
+                with storage.connect(self.path) as db:
+                    db.execute("DELETE FROM bot_outbox WHERE kind!='activity_published'")
+                intent = self.rows()[0]['payload_json']
+                queued = json.loads(intent)
+                url = queued['_template_context']['url']
+                api = mock.Mock()
+                api.post.return_value = (True, 0, {'id': 'sent'})
+                OutboxWorker(self.config(KANBAN_BOT_DRY_RUN='0', KANBAN_BOT_MARKDOWN='1',
+                                         KANBAN_BOT_KEYBOARD='1'), api).poll_once()
+                body = api.post.call_args_list[0].args[1]
+                self.assertEqual(body['msg_type'], 2)
+                self.assertEqual(body['keyboard'], queued['keyboard'])
+                if custom:
+                    self.assertEqual(body['markdown']['content'], queued['markdown_text'])
+                else:
+                    self.assertNotIn(']('+url+')', body['markdown']['content'])
+                self.assertEqual(self.rows()[0]['payload_json'], intent)
+
     def test_unsafe_markdown_or_bad_button_url_never_breaks_delivery(self):
         self.event_id = self.event()
         api = mock.Mock()

@@ -71,6 +71,7 @@ describe('native public bot commands',()=>{
     const reply=answerPublicBotCommand(s.db,'报名','',options),buttons=reply.keyboard!.content.rows.flatMap(row=>row.buttons);
     expect(buttons).toHaveLength(8);expect(reply.keyboard!.content.rows).toHaveLength(4);
     expect(new Set(buttons.map(button=>button.id)).size).toBe(8);
+    expect(buttons.map(button=>button.render_data.label)).toEqual(Array.from({length:8},(_,i)=>'选择第 '+(i+1)+' 场'));
     for(const button of buttons){
       expect(button.action.type).toBe(0);expect(button.action.permission.type).toBe(2);
       const link=new URL(button.action.data);expect(link.host).toBe('example.test');

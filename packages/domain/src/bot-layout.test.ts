@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import {
-  BOT_BLANK, botContentProblem, botExcerpt, renderBotBroadcast, renderBotCommand, renderBotEvent,
+  BOT_BLANK, botContentProblem, botExcerpt, botReplaceButtonLinks, renderBotBroadcast, renderBotCommand, renderBotEvent,
   renderBotHelp, renderBotKeyboard, renderBotNoEvents, renderBotSelection,
   renderBotSelectionError, renderBotTasks, renderBotRules, renderBotWelcome, renderBotWelcomeText, renderBotWelcomeKeyboard,
 } from './bot-markdown';
@@ -61,6 +61,9 @@ print(json.dumps([
     expect(help).toContain('- /缩写 yyds 查询缩写 也可引用消息后只 @机器人，查询原文中的英文缩写。');expect(help).toContain('- /排行 查看排行');
     expect(help.match(/也可引用消息/g)).toHaveLength(1);
     expect(help).not.toContain('- /名额 /待办');
+    expect(help.indexOf('- /排行 ')).toBeLessThan(help.indexOf('- /缩写 '));
+    expect(help.indexOf('**独立查询**')).toBeLessThan(help.indexOf('**活动指令**'));
+    expect(help).not.toContain('快捷指令：');
   });
   it.each([false,true])('uses only configured welcome prose, preserves line breaks and replaces links with enabled buttons (%s)',keyboard=>{
     const message='\n第一行。\r\n第二行。\r\n\r\n\r\n**另一段** <qqbot-at-everyone />。\n\n',heading='## 自訂歡迎';
@@ -109,6 +112,9 @@ print(json.dumps(md.render_broadcast('活动时间投票',v['title'],v['details'
     expect(card.match(/尚未替你占位/g)).toHaveLength(1);
     const empty=renderBotBroadcast('已成团',title,[],url);
     expect(empty).not.toContain('暂无其他说明');expect(empty).not.toContain('指令只提供');
+    const error=renderBotSelectionError('序号 3 不在本次清单（共 2 场）；请重新发送 /报名 查看最新序号。','报名');
+    expect(error.match(/\/报名/g)).toHaveLength(1);expect(error).toContain('共 2 场');
+    expect(renderBotSelectionError('找不到指定活动。','报名')).toContain('请发送 **/报名**');
   });
   it('does not truncate URL hosts into unapproved links or weaken full-link checks',()=>{
     const cases=[{text:'说明：'+url+'/very-long-path'.repeat(10),limit:40},
@@ -134,5 +140,28 @@ print(json.dumps([excerpt(c['text'],c['limit']) for c in json.load(sys.stdin)]))
     expect(buttons[0]!.action).toMatchObject({type:0,data:url,permission:{type:2}});
     expect(buttons[1]!.action).toMatchObject({type:1,data:'/名额 opaque-1',permission:{type:2}});
     expect(buttons.every(button=>button.action.unsupport_tips.length>0)).toBe(true);
+    expect(buttons[0]!.action.unsupport_tips).toContain('更新 QQ');
+    expect(buttons[1]!.action.unsupport_tips).toContain('@ 机器人');
+  });
+  it('replaces only matching entrance rows, keeping selection identity, prose, distinct destinations and callbacks',()=>{
+    const keyboard=renderBotKeyboard([['报名','',url],['查询','/名额 opaque','']]);
+    const cards=[
+      '## 报名\n说明\n'+BOT_BLANK+'\n[报名]('+url+')',
+      '## 帮助\n'+BOT_BLANK+'\n[报名]('+url+') · [隐私]('+site+'/privacy)\n'+BOT_BLANK+'\n> 登录网站确认。',
+      '## 活动\n[报名]('+url+')\n'+BOT_BLANK+'\n'+BOT_BLANK+'\n[活动详情]('+site+'/?event=opaque)\n'+BOT_BLANK,
+      '1. [活动名称]('+url+')\n时间：周六\n请核对 [报名]('+url+')。',
+      '[查询]('+site+'/?event=opaque&action=quota)',
+    ];
+    const actual=cards.map(card=>botReplaceButtonLinks(card,keyboard));
+    expect(actual[0]).toBe('## 报名\n说明');
+    expect(actual[1]).toContain('[隐私]('+site+'/privacy)');expect(actual[1]).not.toContain('[报名]');
+    expect(actual[2]).toBe('## 活动\n'+BOT_BLANK+'\n[活动详情]('+site+'/?event=opaque)');
+    expect(actual.slice(3)).toEqual(cards.slice(3));
+    expect(botReplaceButtonLinks(cards[0]!,null)).toBe(cards[0]);
+    const expected=JSON.parse(execFileSync('python3',['-c',`import json,sys
+from qgroup_core import bot_markdown as md
+v=json.load(sys.stdin)
+print(json.dumps([md.replace_button_links(card,v['keyboard']) for card in v['cards']]))`],{input:JSON.stringify({cards,keyboard}),encoding:'utf8'}));
+    expect(actual).toEqual(expected);
   });
 });

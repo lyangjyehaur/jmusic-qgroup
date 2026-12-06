@@ -29,7 +29,7 @@ import {
   renewOutbox,
   type OutboxRow,
 } from './outbox-store';
-import { outboxBody, outboxSkipReason, prepareOutboxPayload } from './outbox-planning';
+import { outboxBody, outboxSkipReason, prepareOutboxPayload, reminderKinds } from './outbox-planning';
 import { checkAbort, within } from './lifecycle';
 
 export type DeliveryResult = 'sent' | 'simulated' | 'skipped' | 'failed' | 'deferred' | 'pending';
@@ -235,7 +235,9 @@ export class BotOutboxWorker {
     if (reason) return this.#skip(row, reason);
     const payload = prepareOutboxPayload(this.db, row, policy, this.#now(), this.options.composition ?? {});
     if (!payload) return this.#skip(row, row.poll_id ? '投票已不适用' : '提醒已不适用');
-    const prepared = outboxBody(payload, this.config.markdownReplies, this.config.allowedLinkHosts);
+    // Unknown frozen bodies may be custom-authored; only deduplicate known built-in cards.
+    const replaceLinks=(!!row.poll_id||reminderKinds.has(row.kind)||object(payload._template_context))&&!Object.hasOwn(policy.templates,row.kind+'@md');
+    const prepared = outboxBody(payload, this.config.markdownReplies, this.config.allowedLinkHosts,replaceLinks);
     if (prepared.problem !== undefined) {
       this.#mark(row, 'failed', prepared.problem);
       return 'failed';
