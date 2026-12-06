@@ -1,7 +1,7 @@
 import { MusicProfilePath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
-import type { DB } from '@qgroup/database';
+import {assertDatabaseUsable,type DB} from '@qgroup/database';
 import { EmptyHttpQuery, AdminMusicErasureInput,AdminMusicErasurePreview,AdminMusicErasureResult,ErasureProof } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import type { AdminSecurity } from './admin-security';
@@ -10,6 +10,7 @@ import { adminMusicProfile } from "./admin-music";
 import { hash } from './security';
 
 export function musicErasureScope(db:DB,id?:string){
+  assertDatabaseUsable(db);
   const profile=id?adminMusicProfile(db,id,true):null;
   const profiles=db.prepare('SELECT id,user_id AS userId FROM music_profiles WHERE erased_at IS NULL'+(id?' AND id=?':'')+' ORDER BY id').all(...id?[id]:[]) as {id:string;userId:string|null}[];
   const entries=id?[]:(db.prepare('SELECT id FROM music_entries ORDER BY id').all() as {id:string}[]).map(row=>row.id);
@@ -24,6 +25,7 @@ export function musicErasureScope(db:DB,id?:string){
   return{preview,profiles,entries};
 }
 export function registerAdminMusicErasure(app:FastifyInstance,db:DB,admin:AdminSecurity,now:()=>Date,privacy:PrivacyService){
+  assertDatabaseUsable(db);
   for(const reset of [false,true]){
     const path=reset?'/api/v2/admin/music-reset':'/api/v2/admin/music/:id/erase';
     app.get(path,{exposeHeadRoute:false},async request=>db.transaction(()=>{

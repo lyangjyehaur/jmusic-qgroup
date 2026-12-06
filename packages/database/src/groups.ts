@@ -9,7 +9,7 @@ import { GROUP_SCHEMA_VERSION } from './group-schema';
 declare const groupContextBrand: unique symbol;
 export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
-  authority: 'member' | 'admission' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'appearance_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
+  authority: 'member' | 'admission' | 'erasure' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'appearance_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
   purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request'; credentialHash?: string;
   removedOwner?: boolean;
@@ -46,6 +46,14 @@ export function requireGroupMember(db: DB, groupId: string, userId: string): Gro
   return seal(db, { groupId, groupRevision: group.revision, authorityRevision: row.revision,
     authority: 'member', actorId: userId, role: row.role, policyRevision: group.policy_revision },
   () => requireGroupMember(db, groupId, userId));
+}
+/** A durable accepted intent remains effective after group disablement or revocation. */
+export function requireGroupErasure(db:DB,groupId:string,requestId:string,signature:string):GroupContext{
+ assertGroupSchema(db);GroupId.parse(groupId);
+ const group=db.prepare('SELECT g.revision,s.revision AS policy_revision FROM groups g JOIN group_settings s ON s.group_id=g.id WHERE g.id=?').get(groupId) as {revision:number;policy_revision:number}|undefined;
+ const proof=db.prepare('SELECT actor_ref FROM group_erasure_authorities WHERE group_id=? AND request_id=? AND signature=?').get(groupId,requestId,signature) as {actor_ref:string}|undefined;
+ if(!group||!proof)throw unavailable();
+ return seal(db,{groupId,groupRevision:group.revision,policyRevision:group.policy_revision,authorityRevision:1,authority:'erasure',actorId:proof.actor_ref,role:'reader',receiptId:requestId},()=>requireGroupErasure(db,groupId,requestId,signature));
 }
 /** Admission permits only explicit joining/recovery. It grants no group business access. */
 export function requireGroupAdmission(db:DB,groupId:string,userId:string|null,visitorActor:string):GroupContext {

@@ -448,3 +448,21 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 同日清理正式副本重建全新 `candidate-registration-20261206-v2`，私人 verifier 在新暫存 fileDB 比較來源註冊政策及前批業務資料。新群名稱註冊、受控 QQ 新帳號開通與本批前所有操作後，原群 72 表、根 ledger 與平台來源 map 不變、外鍵有效；來源及保存候選不改。初次 verifier 的 updateGroupPolicy import 位置錯誤，修正為公開 database export 後通過。此驗證仍是部分 HTTP 組裝，沒有 UI、既有非空外部壁紙或實際服務版本組合證據。
 
 仍須完成群／全站保全與恢復、通用 legacy、前端及 bot runtime，之後完整副本效果與成套升級／回退／全套回歸。schema 20 startup 防護與 `releaseEligible:false` 保持，本批不是部署交付。
+
+## P3 接入進展：群成分刪除、重置與持久恢復
+
+本批日期為 2026-12-07（Asia/Taipei），發布範圍 `both`；只有本機實作、隔離 HTTP、故障測試與 2026-12-06 清理正式副本核對，沒有推送、部署或正式投遞。
+
+- 新增群本人隱私摘要／刪除／秘密回執、群管理成分刪除／整群重置預覽與執行／秘密回執共 8 個 HTTP operations，總數 415。本人操作驗本群資格、成分／revision／music epoch；管理操作驗目前本群 admin、完整本群資料快照及 DELETE／RESET。平台管理權不授予群管理能力。回執只回最小結果；本人秘密回執可在撤權後查回，管理回執仍須目前本群 admin 與寫入 scope，兩種 audience 不互通。精確重試不刪後來的新成分，所有新入口 no-store。
+- v4 持久意圖固定 lineage、group、actor、根 ID 與歷史 document digest，沿用唯一 fsynced erasure journal，操作 marker 帶群，因此同 UUID 可分群使用。業務刪除、永久權威／根證據、管理 audit、秘密回執及 applied marker 同交易提交；任一必要保存失敗全部回滾，下一請求先恢復。append／fsync 不確定則持續拒絕操作，直到重啟核對。
+- 已接受意圖在撤權／群停用後仍可依持久 sealed authority 完成，只刪指定群及捕捉的範圍。恢復拒絕外來 lineage／根、缺失／衝突 ledger，保留後來新增的詞條及同位置替換的歷史 document。舊無群意圖須在離線遷移前已完成並有相符 marker／回執，群 runtime 不猜原群或重播無群刪除。
+- 保存匿名選用鎖；移除本群成分欄位、聯絡、歷史、認領／找回證據，撤本群 epochs／舊保存回執，保留 ID tombstone 與公開詞條並遮去建立者。整群重置亦清本群詞庫、找搭子、趨勢歷史及番劇歌曲的詞條連結。永久根刪除證據阻擋 UPDATE、REPLACE 及刪後重新插入復活。
+- 補凍結成分來源歸屬，舊投影已不存在仍能核對並清原身份證據；來源 map 必須符合凍結 target／digest。回收的 QQ key 不能授權刪較新的身份證據或其他群相同 QQ。schema 19 隱私／管理刪除／來源刪除 adapter 明確拒絕 schema 20。
+
+新增 20 項群刪除／故障／備份重播案例；群刪除／群成分管理／原隱私／資料庫隔離 4 個檔案、54 項通過。相關群詞條／找搭子／趨勢／番劇及 HTTP 回歸 10 個檔案、112 項通過，另 6 個契約／完整 OpenAPI／response／browser binding 檔案、45 項通過。首輪 fixture 欄位不符 schema 已修正；測試找出重置使用錯誤番劇欄位，改成 anime_songs.music_entry_id 並驗證清連結。未刪減斷言或改 timeout。新增入口尚未表示完整 schema 20 runtime、帳號註銷、備份工具、UI 或 bot 驗收完成。
+
+私人新候選 `candidate-erasure-20261206-v1` 在獨立暫存 fileDB 核對 92 次成分刪除預覽與整群重置預覽，結果除群專屬 revision 外與原服務一致；前批活動／歌單／帳務／番劇／認領／外觀／註冊比較亦通過。新群本人刪除、精確重播、錯群回執拒絕、管理重置及查回後，原群 72 表、根 ledger、平台來源 map 不變，外鍵有效。正式來源與保存候選不改；沒有真實非空舊草稿／finance、外部壁紙 bytes、UI 與實際服務版本組合的完整證據。
+
+下一步仍須全站本人 account／both 註銷、群／平台保全與恢復、完整 legacy、前端及 bot runtime，再完成最終副本效果、升級／回退和完整回歸。schema 20 完整 startup 防護與 `releaseEligible:false` 保持，不能開放正式第二群；本批不是部署交付。
+
+本批最後 TypeScript、415 個 HTTP contracts／完整 OpenAPI、121 個 browser bindings、固定 errors／analytics 與 API／web／bot 建置通過；清理測試的 close 回傳型別及括號後，新增 20 項再次全部通過。建置與私人副本通過均不解除完整 runtime 啟動阻擋。

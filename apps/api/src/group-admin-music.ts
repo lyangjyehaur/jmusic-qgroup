@@ -23,8 +23,8 @@ function serialize(db:DB,context:GroupContext,row:Row):Profile{
  return AdminMusicProfile.parse({...row,hasPin:!!row.hasPin,owner:row.userId?{id:row.userId,nickname:row.nickname??'未設定稱呼'}:null,
   selections:db.prepare(`SELECT s.entry_id AS entryId,e.name,e.kind,s.level FROM music_selections s JOIN music_entries e ON e.group_id=s.group_id AND e.id=s.entry_id WHERE s.group_id=? AND s.profile_id=? ORDER BY s.position`).all(context.groupId,row.id)});
 }
-export function adminGroupMusicProfile(db:DB,context:GroupContext,id:string){
- return withGroupTransaction(db,context,()=>{requireContextAdmin(context);const row=db.prepare(projection+` WHERE p.group_id=? AND p.id=? AND ${groupMusicProfileActiveSQL()}`).get(context.groupId,id) as Row|undefined;if(!row)throw profileMissing();return serialize(db,context,row);});
+export function adminGroupMusicProfile(db:DB,context:GroupContext,id:string,includeRetired=false){
+ return withGroupTransaction(db,context,()=>{requireContextAdmin(context);const row=db.prepare(projection+` WHERE p.group_id=? AND p.id=? AND ${includeRetired?'p.erased_at IS NULL':groupMusicProfileActiveSQL()}`).get(context.groupId,id) as Row|undefined;if(!row)throw profileMissing();return serialize(db,context,row);});
 }
 export function searchAdminGroupMusic(db:DB,context:GroupContext,input:z.infer<typeof AdminMusicSearch>){
  return withGroupTransaction(db,context,()=>{requireContextAdmin(context);

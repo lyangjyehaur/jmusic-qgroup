@@ -16,6 +16,38 @@ CREATE TRIGGER ${table}_identity_guard BEFORE UPDATE OF ${keys.join(',')} ON ${t
   BEGIN SELECT RAISE(ABORT,'Authority identity is immutable'); END;
 `).join('');
 export const groupSchema = `
+CREATE TABLE group_music_profile_sources(
+ group_id TEXT NOT NULL,profile_id TEXT NOT NULL,legacy_key TEXT NOT NULL,map_target_id TEXT,map_payload_digest TEXT,
+ table_name TEXT NOT NULL DEFAULT 'music_profiles' CHECK(table_name='music_profiles'),
+ PRIMARY KEY(group_id,profile_id),UNIQUE(group_id,legacy_key),
+ FOREIGN KEY(table_name,profile_id,group_id) REFERENCES group_resource_ownership(table_name,resource_id,group_id)
+);
+CREATE TRIGGER group_profile_source_no_replace BEFORE INSERT ON group_music_profile_sources
+ WHEN EXISTS(SELECT 1 FROM group_music_profile_sources WHERE group_id=NEW.group_id AND (profile_id=NEW.profile_id OR legacy_key=NEW.legacy_key))
+ BEGIN SELECT RAISE(ABORT,'Profile source replacement is forbidden'); END;
+CREATE TABLE group_erasure_authorities(
+ group_id TEXT NOT NULL REFERENCES groups(id),request_id TEXT NOT NULL,signature TEXT NOT NULL,intent_digest TEXT NOT NULL,
+ actor_ref TEXT NOT NULL,audience TEXT NOT NULL CHECK(audience IN ('owner','admin')),PRIMARY KEY(group_id,request_id)
+);
+CREATE TABLE group_erasure_resources(
+ group_id TEXT NOT NULL,request_id TEXT NOT NULL,table_name TEXT NOT NULL CHECK(table_name IN ('music_profiles','music_entries','music_shouts')),resource_id TEXT NOT NULL,
+ PRIMARY KEY(group_id,request_id,table_name,resource_id),
+ FOREIGN KEY(group_id,request_id) REFERENCES group_erasure_authorities(group_id,request_id),
+ FOREIGN KEY(table_name,resource_id,group_id) REFERENCES group_resource_ownership(table_name,resource_id,group_id)
+);
+CREATE TABLE group_erasure_results(
+ group_id TEXT NOT NULL,request_id TEXT NOT NULL,secret_hash TEXT NOT NULL,signature TEXT NOT NULL,result_json TEXT NOT NULL,
+ PRIMARY KEY(group_id,request_id),FOREIGN KEY(group_id,request_id) REFERENCES group_erasure_authorities(group_id,request_id)
+);
+CREATE TRIGGER group_erasure_authority_no_replace BEFORE INSERT ON group_erasure_authorities
+ WHEN EXISTS(SELECT 1 FROM group_erasure_authorities WHERE group_id=NEW.group_id AND request_id=NEW.request_id)
+ BEGIN SELECT RAISE(ABORT,'Erasure authority replacement is forbidden'); END;
+CREATE TRIGGER group_erasure_resource_no_replace BEFORE INSERT ON group_erasure_resources
+ WHEN EXISTS(SELECT 1 FROM group_erasure_resources WHERE group_id=NEW.group_id AND request_id=NEW.request_id AND table_name=NEW.table_name AND resource_id=NEW.resource_id)
+ BEGIN SELECT RAISE(ABORT,'Erasure resource replacement is forbidden'); END;
+CREATE TRIGGER group_erasure_result_no_replace BEFORE INSERT ON group_erasure_results
+ WHEN EXISTS(SELECT 1 FROM group_erasure_results WHERE group_id=NEW.group_id AND request_id=NEW.request_id)
+ BEGIN SELECT RAISE(ABORT,'Erasure result replacement is forbidden'); END;
 CREATE TABLE group_login_admissions(
  attempt_id TEXT PRIMARY KEY REFERENCES login_attempts(id) ON DELETE CASCADE,
  group_id TEXT NOT NULL REFERENCES groups(id),token_hash TEXT NOT NULL,user_id TEXT REFERENCES users(id),
@@ -487,7 +519,7 @@ END;
 
 export const groupAppendOnlyTables = [
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
-  'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_operation_security', 'group_wallpaper_legacy_sources', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
+  'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_music_profile_sources', 'group_operation_security', 'group_wallpaper_legacy_sources', 'group_erasure_authorities', 'group_erasure_resources', 'group_erasure_results', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
 ] as const;
 
 /** Source-map rows are platform records; only frozen document provenance may update them. */
@@ -514,6 +546,18 @@ export const groupMusicCatalogGuards = `
 CREATE TRIGGER group_catalog_action_no_replace BEFORE INSERT ON music_catalog_actions
  WHEN EXISTS(SELECT 1 FROM music_catalog_actions WHERE id=NEW.id)
  BEGIN SELECT RAISE(ABORT,'Catalog audit replacement is forbidden'); END;
+`;
+export const groupMusicErasureGuards = `
+CREATE TRIGGER group_profile_erasure_insert BEFORE INSERT ON music_profiles
+ WHEN (NEW.erased_at IS NULL OR NEW.user_id IS NOT NULL) AND (
+  EXISTS(SELECT 1 FROM music_profiles WHERE group_id=NEW.group_id AND id=NEW.id AND erased_at IS NOT NULL) OR
+  EXISTS(SELECT 1 FROM group_erasure_resources WHERE group_id=NEW.group_id AND table_name='music_profiles' AND resource_id=NEW.id))
+ BEGIN SELECT RAISE(ABORT,'Erased profile cannot be restored'); END;
+CREATE TRIGGER group_profile_erasure_update BEFORE UPDATE ON music_profiles
+ WHEN (NEW.erased_at IS NULL OR NEW.user_id IS NOT NULL) AND (
+  OLD.erased_at IS NOT NULL OR
+  EXISTS(SELECT 1 FROM group_erasure_resources WHERE group_id=NEW.group_id AND table_name='music_profiles' AND resource_id=NEW.id))
+ BEGIN SELECT RAISE(ABORT,'Erased profile cannot be restored'); END;
 `;
 export const groupAppearanceGuards=`
 CREATE TRIGGER group_appearance_action_no_replace BEFORE INSERT ON appearance_actions

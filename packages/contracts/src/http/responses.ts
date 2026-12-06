@@ -15,6 +15,14 @@ const image = (mediaTypes: readonly string[]) => Object.freeze({ kind: 'image' a
 /** Success wire contracts. Domain permissions and completed receipts remain
  * server-authoritative; validation must never replace or truncate wire data. */
 export const HttpResponses = Object.freeze({
+  "GET /api/v2/groups/:groupId/me/privacy": json("GroupMusicPrivacySummary", contracts.GroupMusicPrivacySummary),
+  "POST /api/v2/groups/:groupId/me/privacy/erase": json("GroupMusicErasureResult", contracts.GroupMusicErasureResult),
+  "POST /api/v2/groups/:groupId/privacy/receipt": json("GroupMusicErasureResult", contracts.GroupMusicErasureResult),
+  "GET /api/v2/groups/:groupId/admin/music/:id/erase": json("AdminMusicErasurePreview", contracts.AdminMusicErasurePreview),
+  "POST /api/v2/groups/:groupId/admin/music/:id/erase": json("GroupMusicErasureResult", contracts.GroupMusicErasureResult),
+  "GET /api/v2/groups/:groupId/admin/music-reset": json("AdminMusicErasurePreview", contracts.AdminMusicErasurePreview),
+  "POST /api/v2/groups/:groupId/admin/music-reset": json("GroupMusicErasureResult", contracts.GroupMusicErasureResult),
+  "POST /api/v2/groups/:groupId/admin/music-erasure/receipt": json("GroupMusicErasureResult", contracts.GroupMusicErasureResult),
   "GET /api/v2/groups/:groupId/auth/session": json("GroupRegistrationSession", contracts.GroupRegistrationSession),
   "POST /api/v2/groups/:groupId/auth/register-name": json("AuthResult", contracts.AuthResult),
   "POST /api/v2/groups/:groupId/auth/qq/start": json("QQStartResult", contracts.QQStartResult),

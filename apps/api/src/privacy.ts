@@ -1,7 +1,7 @@
 import { withApiError } from './error-display';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { eraseLegacyProfile, detachLegacyAccount, removeMusicShout, type DB } from '@qgroup/database';
+import { assertDatabaseUsable,eraseLegacyProfile, detachLegacyAccount, removeMusicShout, type DB } from '@qgroup/database';
 import { AdminMusicErasureResult, EraseData, ErasureProof, type ErasureResult } from '@qgroup/contracts';
 import { z } from 'zod';
 import { DomainError } from '@qgroup/domain';
@@ -44,6 +44,7 @@ function activeWork(db: DB, userId: string) {
   return { activeEvents, activePolls };
 }
 export function replayMusicErasure(db: DB, profileId: string, userId: string | null, createdAt: string) {
+  assertDatabaseUsable(db);
   const current = db.prepare('SELECT user_id FROM music_profiles WHERE id=?').get(profileId) as {user_id:string|null}|undefined;
   const owners = [...new Set([userId,current?.user_id].filter((id):id is string=>!!id&&!!db.prepare('SELECT 1 FROM users WHERE id=?').get(id)))];
   retainMusicSelectionLocks(db,profileId);
@@ -106,6 +107,7 @@ function closeAccount(db: DB, userId: string, requestId: string, createdAt: stri
   return status;
 }
 export function createPrivacy(db: DB, journal: ErasureJournal = erasureJournal(db)) {
+  assertDatabaseUsable(db);
   let recoveryRequired = false;
   let journalFailed = false;
   function apply(entry: StoredIntent) {
@@ -199,6 +201,7 @@ export function createPrivacy(db: DB, journal: ErasureJournal = erasureJournal(d
 }
 export type PrivacyService = ReturnType<typeof createPrivacy>;
 export function registerPrivacy(app: FastifyInstance, db: DB, security: Security, now: () => Date, privacy: PrivacyService) {
+  assertDatabaseUsable(db);
   app.get('/api/v2/me/privacy', async request => {
     const device = security.scopedMember(request);
     return { profile: getProfile(db, device.id), ...activeWork(db, device.id) };

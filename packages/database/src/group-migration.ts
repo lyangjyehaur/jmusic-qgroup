@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { assertDatabaseUsable, type DB } from './index';
 import { GroupId, GroupPolicy } from '@qgroup/contracts';
-import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, groupMusicShoutsErasureTrigger, groupMusicCatalogGuards,groupAppearanceGuards, GROUP_SCHEMA_VERSION } from './group-schema';
+import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, groupMusicShoutsErasureTrigger, groupMusicCatalogGuards,groupMusicErasureGuards,groupAppearanceGuards, GROUP_SCHEMA_VERSION } from './group-schema';
 import { globalTables, groupOwnedTables } from './group-tables';
 
 export const GroupMigrationInput = z.object({
@@ -138,6 +138,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.exec(sql);
       }
       db.exec(groupMusicCatalogGuards);
+      db.exec(groupMusicErasureGuards);
       db.exec(groupAppearanceGuards);
       for (const table of groupOwnedTables) db.exec('CREATE TRIGGER ' + ident(table + '_group_immutable') + ' BEFORE UPDATE OF group_id ON ' + ident(table) +
         " WHEN NEW.group_id IS NOT OLD.group_id BEGIN SELECT RAISE(ABORT,'Group ownership is immutable'); END");
@@ -425,6 +426,10 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare("INSERT INTO group_poll_operations VALUES(?,?,?,?,'create',NULL)").run(input.groupId,receipt.user_id,alias,result.data.id);
       }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
+      db.prepare(`INSERT INTO group_music_profile_sources(group_id,profile_id,legacy_key,map_target_id,map_payload_digest)
+       SELECT p.group_id,p.profile_id,p.legacy_key,m.target_id,m.payload_digest FROM music_legacy_profiles p
+       LEFT JOIN migration_map m ON m.source='music' AND m.entity_type='profile' AND m.target_id=p.profile_id AND m.source_id=p.legacy_key
+       WHERE p.group_id=?`).run(input.groupId);
       db.prepare('INSERT INTO group_wallpaper_legacy_sources SELECT source,group_id,id FROM wallpaper_items WHERE group_id=?').run(input.groupId);
       const identities=db.prepare(`SELECT i.*,m.target_id,m.payload_digest AS map_digest FROM music_legacy_identity i
         JOIN migration_map m ON m.source='music-identity' AND m.entity_type=i.table_name AND m.source_id=CAST(i.row_number AS TEXT)

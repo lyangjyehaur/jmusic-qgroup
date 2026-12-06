@@ -6,19 +6,24 @@ import {DomainError} from '@qgroup/domain';
 import {withApiError} from './error-display';
 
 function requireProfileAuthority(db:DB,context:GroupContext,profileId:string){
+ if(context.authority==='erasure'&&db.prepare("SELECT 1 FROM group_erasure_resources WHERE group_id=? AND request_id=? AND table_name='music_profiles' AND resource_id=?").get(context.groupId,context.receiptId,profileId))return;
  const row=db.prepare('SELECT user_id FROM music_profiles WHERE group_id=? AND id=?').get(context.groupId,profileId) as {user_id:string|null}|undefined;
  if(context.authority!=='member'||!row||(context.role!=='admin'&&row.user_id!==context.actorId))throw withApiError(new DomainError('PROFILE_NOT_FOUND','成分不存在或已刪除',404));
 }
 
 /** Only this source row can update its platform migration map. A recreated row has no proof. */
-export function removeGroupMusicIdentity(db:DB,context:GroupContext,tables:readonly string[],legacyKey:string,status='erased'){
+export function removeGroupMusicIdentity(db:DB,context:GroupContext,tables:readonly string[],legacyKey:string,status='erased',erasedProfileId?:string){
  return withGroupTransaction(db,context,()=>{
   const profile=db.prepare('SELECT profile_id FROM music_legacy_profiles WHERE group_id=? AND legacy_key=?').get(context.groupId,legacyKey) as {profile_id:string}|undefined;
-  if(!profile)throw withApiError(new DomainError('PROFILE_NOT_FOUND','成分不存在或已刪除',404));requireProfileAuthority(db,context,profile.profile_id);
+  const recovering=context.authority==='erasure'&&erasedProfileId&&db.prepare('SELECT 1 FROM group_music_profile_sources WHERE group_id=? AND profile_id=? AND legacy_key=?').get(context.groupId,erasedProfileId,legacyKey);
+  if(!profile&&!recovering||erasedProfileId&&profile&&profile.profile_id!==erasedProfileId&&!recovering)throw withApiError(new DomainError('PROFILE_NOT_FOUND','成分不存在或已刪除',404));
+  requireProfileAuthority(db,context,recovering?erasedProfileId!:profile!.profile_id);
   const rows=db.prepare(`SELECT i.table_name,i.row_number,i.payload_json,x.payload_digest,x.map_target_id,x.map_payload_digest
    FROM music_legacy_identity i LEFT JOIN group_music_identity_sources x ON x.group_id=i.group_id AND x.table_name=i.table_name AND x.row_number=i.row_number
    WHERE i.group_id=? AND json_extract(i.payload_json,'$.qq')=?`).all(context.groupId,legacyKey) as {table_name:string;row_number:number;payload_json:string;payload_digest:string|null;map_target_id:string|null;map_payload_digest:string|null}[];
   for(const row of rows){if(!tables.includes(row.table_name))continue;
+   // A recycled QQ key grants no authority over newer identity rows.
+   if(recovering&&(!profile||profile.profile_id!==erasedProfileId)&&row.payload_digest!==hash(row.payload_json))continue;
    if(row.payload_digest===hash(row.payload_json))db.prepare(`UPDATE migration_map SET status=? WHERE source='music-identity' AND entity_type=? AND source_id=? AND target_id=? AND payload_digest=?`)
     .run(status,row.table_name,String(row.row_number),row.map_target_id,row.map_payload_digest);
    db.prepare('DELETE FROM music_legacy_identity WHERE group_id=? AND table_name=? AND row_number=?').run(context.groupId,row.table_name,row.row_number);
@@ -39,7 +44,7 @@ export function invalidateGroupMusicClaimProofs(db:DB,context:GroupContext,profi
 export function invalidateGroupMusicOwnership(db:DB,context:GroupContext,profileId:string,userIds:readonly(string|null)[],exceptClaimId=''){
  return withGroupTransaction(db,context,()=>{
   requireProfileAuthority(db,context,profileId);
-  if(context.role!=='admin'&&userIds.some(id=>id!==null&&id!==context.actorId))throw withApiError(new DomainError('PROFILE_NOT_FOUND','成分不存在或已刪除',404));
+  if(context.authority!=='erasure'&&context.role!=='admin'&&userIds.some(id=>id!==null&&id!==context.actorId))throw withApiError(new DomainError('PROFILE_NOT_FOUND','成分不存在或已刪除',404));
   invalidateGroupMusicClaimProofs(db,context,profileId,exceptClaimId);
   for(const userId of new Set(userIds.filter((id):id is string=>!!id))){
    db.prepare('INSERT INTO music_account_epochs(group_id,user_id,epoch) VALUES(?,?,1) ON CONFLICT(group_id,user_id) DO UPDATE SET epoch=epoch+1').run(context.groupId,userId);
