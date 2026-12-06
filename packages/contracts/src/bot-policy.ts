@@ -40,10 +40,9 @@ export const BotGroups = z
   )
   .nullable();
 const clock = z.string().regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/);
-export const BOT_DEFAULT_WELCOME_TITLE = '欢迎加入雾都日音约K群';
+export const BOT_DEFAULT_WELCOME_TITLE = '欢迎加入本群';
 export const BOT_DEFAULT_WELCOME_MESSAGE = [
-  '这里可以聊喜欢的日音，也可以一起约K、参加群内活动。',
-  '可以先简单介绍一下自己的称呼、常听的歌手或想唱的歌，方便大家认识你。',
+  '请先查看群规和群公告。',
   '下方入口可以查看和发起活动；填写音乐成分后，也能看看群友的喜好。',
   '在群里 @ 机器人发送 /帮助，可以查看可用指令。活动报名请到网站确认。',
 ].join('\n\n');

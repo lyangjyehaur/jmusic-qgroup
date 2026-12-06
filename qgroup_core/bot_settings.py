@@ -42,10 +42,9 @@ VARIABLE_LIMITS = dict(heading=120, details=2500, url=512, title=40,
                        starts_at=32, previous_starts_at=32, deadline=32, location=120, confirmed=20, waiting=20,
                        fee_policy=120, description=120, version=20,
                        change_summary=120, cancellation_reason=120)
-DEFAULT_WELCOME_TITLE = '欢迎加入雾都日音约K群'
+DEFAULT_WELCOME_TITLE = '欢迎加入本群'
 DEFAULT_WELCOME_MESSAGE = '\n\n'.join([
-    '这里可以聊喜欢的日音，也可以一起约K、参加群内活动。',
-    '可以先简单介绍一下自己的称呼、常听的歌手或想唱的歌，方便大家认识你。',
+    '请先查看群规和群公告。',
     '下方入口可以查看和发起活动；填写音乐成分后，也能看看群友的喜好。',
     '在群里 @ 机器人发送 /帮助，可以查看可用指令。活动报名请到网站确认。',
 ])

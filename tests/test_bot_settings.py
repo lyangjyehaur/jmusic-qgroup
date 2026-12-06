@@ -29,13 +29,13 @@ class RuntimeSettingsTests(BotOutboxFixture, unittest.TestCase):
         with storage.connect(self.path) as db:
             saved=bot_settings.save(db,dict(base_revision=0,config=config),'admin-test')
             self.assertEqual(json.loads(db.execute('SELECT config_json FROM bot_settings').fetchone()[0]),config)
-            self.assertEqual(saved['bot']['config']['welcome_title'],'欢迎加入雾都日音约K群')
+            self.assertEqual(saved['bot']['config']['welcome_title'],'欢迎加入本群')
         self.save(welcome_title='歡迎新群友',welcome_message='第一行。\n第二行。\n\n另一段。')
         with storage.connect(self.path) as db:
             self.assertEqual(bot_settings.read(db)['config']['welcome_message'],'第一行。\n第二行。\n\n另一段。')
             reverted=bot_settings.save(db,dict(base_revision=2),'admin-test',revert=True)
             self.assertEqual(reverted['bot']['config']['welcome_message'],config['welcome_message'])
-            self.assertEqual(reverted['bot']['config']['welcome_title'],'欢迎加入雾都日音约K群')
+            self.assertEqual(reverted['bot']['config']['welcome_title'],'欢迎加入本群')
 
     def save(self, **changes):
         with storage.connect(self.path) as db:

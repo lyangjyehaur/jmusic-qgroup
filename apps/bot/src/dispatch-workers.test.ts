@@ -156,7 +156,7 @@ describe('isolated bot dispatch workers',()=>{
     const calls:Parameters<QQBotAPI['replyGroup']>[]=[],config={...s.config,markdownReplies:true,keyboard:true,baseURL:'https://example.test',allowedLinkHosts:['example.test']};
     const workers=new BotDispatchWorkers(config,{workerURL,api:{replyGroup:async(...args)=>{calls.push(args);return ok;}}});cleanup.push(()=>workers.close());
     await workers.welcome({group:'group',member:'member',timestamp:1785600000},new AbortController().signal);
-    expect(calls).toHaveLength(1);expect(calls[0]![2]?.markdown).toContain('## 欢迎加入雾都日音约K群');
+    expect(calls).toHaveLength(1);expect(calls[0]![2]?.markdown).toContain('## 欢迎加入本群');
     expect(calls[0]![2]?.markdown).toContain('欢迎加入本群。');
     expect(calls[0]![2]?.markdown).not.toContain('[填写成分后查看群友]');
     expect(calls[0]![2]?.markdown).not.toContain('这里可以聊喜欢的日音');

@@ -49,8 +49,8 @@ test('administrator edits shared policy, previews templates, retains disabled gr
   await page.getByLabel('主動通知此群', { exact: true }).check();
   await page.getByLabel('主動發送最小間隔（秒）', { exact: true }).fill('60');
   await page.getByRole('button',{name:'使用預設歡迎文案',exact:true}).click();
-  await expect(page.getByLabel('歡迎標題',{exact:true})).toHaveValue('欢迎加入雾都日音约K群');
-  expect(await page.getByLabel('歡迎訊息',{exact:true}).inputValue()).toContain('这里可以聊喜欢的日音');
+  await expect(page.getByLabel('歡迎標題',{exact:true})).toHaveValue('欢迎加入本群');
+  expect(await page.getByLabel('歡迎訊息',{exact:true}).inputValue()).toContain('请先查看群规和群公告。');
   expect((await value(context)).revision).toBe(0);
   await page.getByLabel('歡迎標題',{exact:true}).fill('歡迎新群友');
   await page.getByLabel('歡迎訊息',{exact:true}).fill('第一行。\n第二行。\n\n另一段。');

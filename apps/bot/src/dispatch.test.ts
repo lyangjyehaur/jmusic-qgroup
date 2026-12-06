@@ -205,7 +205,7 @@ describe('native dispatched replies and current policy',()=>{
   it('can welcome without a mention and persists an official active-send authorization rejection',async()=>{
     const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'歡迎加入。',welcome_mention:false});
     const rejected:BotAPIResult={...ok,ok:false,code:40034105,kind:'authorization'};
-    let requests=0;await s.service.welcome({group:'group',member:'FIRST',timestamp:1785600000},{replyGroup:async(_group,text)=>{requests++;expect(text).toBe('欢迎加入雾都日音约K群\n歡迎加入。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。');return rejected;}},lifetime());
+    let requests=0;await s.service.welcome({group:'group',member:'FIRST',timestamp:1785600000},{replyGroup:async(_group,text)=>{requests++;expect(text).toBe('欢迎加入本群\n歡迎加入。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。');return rejected;}},lifetime());
     await s.service.welcome({group:'group',member:'SECOND',timestamp:1785600001},{replyGroup:async()=>{requests++;return ok;}},lifetime());
     expect(requests).toBe(1);expect(s.rows.some(row=>row.event==='welcome_skipped'&&row.reason==='push_not_authorized')).toBe(true);
   });

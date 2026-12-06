@@ -69,7 +69,7 @@ print(json.dumps([
     const message='\n第一行。\r\n第二行。\r\n\r\n\r\n**另一段** <qqbot-at-everyone />。\n\n',heading='## 自訂歡迎';
     const card=renderBotWelcome(message,site,'',{title:heading,keyboard});
     expect(card.startsWith('## 自訂歡迎\n'+BOT_BLANK+'\n第一行。\n第二行。\n'+BOT_BLANK+'\n另一段 。')).toBe(true);
-    expect(card).not.toContain('这里可以聊喜欢的日音');expect(card).not.toContain('qqbot-at-everyone');
+    expect(card).not.toContain('请先查看群规和群公告。');expect(card).not.toContain('qqbot-at-everyone');
     expect(card).not.toContain(BOT_BLANK+'\n'+BOT_BLANK);
     expect(card.includes('[填写成分后查看群友]')).toBe(!keyboard);
     expect(card.includes('使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。')).toBe(!keyboard);

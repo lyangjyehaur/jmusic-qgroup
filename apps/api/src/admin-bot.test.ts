@@ -81,14 +81,14 @@ describe('transactional bot administration', () => {
     expect(BotPolicyCommand.parse(input)).toEqual(input);
     const saved=await s.send(input,key);expect(saved.statusCode,saved.body).toBe(200);
     expect((await s.send(input,key)).json()).toEqual(saved.json());
-    expect(readBotPolicy(s.db).config).toMatchObject({welcome_title:'欢迎加入雾都日音约K群',welcome_message:legacy.welcome_message});
+    expect(readBotPolicy(s.db).config).toMatchObject({welcome_title:'欢迎加入本群',welcome_message:legacy.welcome_message});
     const raw=JSON.parse((s.db.prepare('SELECT config_json FROM bot_settings WHERE id=1').get() as {config_json:string}).config_json);
     expect(raw).toEqual(legacy);
     const edited=await s.save({welcome_title:'歡迎新群友',welcome_message:'第一行。\n第二行。\n\n另一段。'});
     expect(edited.response.statusCode,edited.response.body).toBe(200);
     expect((await s.read()).config).toMatchObject({welcome_title:'歡迎新群友',welcome_message:'第一行。\n第二行。\n\n另一段。'});
     const reverted=await s.send({command:'revert',revision:2,confirm:true});expect(reverted.statusCode,reverted.body).toBe(200);
-    expect((await s.read()).config).toMatchObject({welcome_title:'欢迎加入雾都日音约K群',welcome_message:legacy.welcome_message});
+    expect((await s.read()).config).toMatchObject({welcome_title:'欢迎加入本群',welcome_message:legacy.welcome_message});
     expect(tableRows(s.db,'bot_outbox')).toEqual([]);
   });
   it('saves/reverts append-only versions, checks concurrent edits and recovers the exact uncertain command receipt', async () => {
