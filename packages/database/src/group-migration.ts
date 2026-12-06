@@ -253,6 +253,19 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare('INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation,person_id,action) VALUES(?,?,?,?,?,?,?)')
           .run(input.groupId,receipt.user_id,receipt.request_key,eventId,onsite?'onsite':'attendance',onsite?null:personId,onsite?'add':'change');
       }
+      const roomResult=z.object({id:z.string().min(1).max(80),revision:z.number().int().nonnegative(),version:z.number().int().nonnegative(),changed:z.boolean()}).strict();
+      const roomReceipts=db.prepare("SELECT * FROM request_results WHERE signature LIKE 'rooms:%'").all() as
+        {user_id:string;request_key:string;signature:string;response_json:string;response_status:number;created_at:string}[];
+      for(const receipt of roomReceipts){
+        const parts=receipt.signature.split(':');if(parts.length!==3||!/^[a-f0-9]{64}$/.test(parts[2]!))continue;
+        let result:ReturnType<typeof roomResult.safeParse>,eventId:string;
+        try{result=roomResult.safeParse(JSON.parse(receipt.response_json));eventId=decodeURIComponent(parts[1]!);}catch{continue;}
+        if(receipt.response_status!==200||!result.success||result.data.id!==eventId||!db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(input.groupId,eventId))continue;
+        if(result.data.version>0&&!db.prepare('SELECT 1 FROM event_room_plans WHERE group_id=? AND event_id=? AND version=?').get(input.groupId,eventId,result.data.version))continue;
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'").run(input.groupId,receipt.user_id,receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
+        db.prepare("INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation) VALUES(?,?,?,?,'rooms')").run(input.groupId,receipt.user_id,receipt.request_key,eventId);
+      }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for (const original of before) {
         if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);

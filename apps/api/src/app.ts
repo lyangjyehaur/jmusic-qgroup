@@ -30,7 +30,8 @@ import { registerAdminBot } from './admin-bot';
 import { registerAdminOperations } from './admin-operations';
 import { registerBotDeliveries } from './bot-deliveries';
 import { registerMusicRooms } from './music-rooms';
-import { createMusicComputeBudget } from './music-compute-budget';
+import { createMusicComputeBudget, createGroupMusicComputeBudget } from './music-compute-budget';
+import { registerGroupMusicRooms } from './group-music-rooms';
 import { registerAppearance } from './appearance';
 import { registerLegacyLocal } from './legacy-local';
 import { registerLegacyFinance } from './legacy-finance';
@@ -206,7 +207,7 @@ export function createApp(options: AppOptions) {
     registerGroupActivityState(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
     registerGroupActivityRoster(app, db, security, options.qqProfileClientId);
     registerGroupActivityAttendance(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
-    registerGroupActivityRooms(app, db, security);
+    registerGroupActivityRooms(app, db, security, now);
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     registerRegistrationSettings(app, db, admin, now);
@@ -229,6 +230,8 @@ export function createApp(options: AppOptions) {
     registerMusicContact(app, db, security, now, musicQQClient);
     registerMusicMatches(app, db, security, musicQQClient);
     const musicComputeBudget = createMusicComputeBudget();
+    const groupMusicComputeBudget = createGroupMusicComputeBudget(musicComputeBudget);
+    registerGroupMusicRooms(app, db, security, groupMusicComputeBudget);
     registerMusicRooms(app, db, security, musicComputeBudget);
     registerMusicCircles(app, db, security, musicComputeBudget, musicQQClient);
     registerMusicShouts(app, db, security, admin, now, musicQQClient);

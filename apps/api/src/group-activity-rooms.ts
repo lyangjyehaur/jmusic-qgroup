@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
-import { ActivityRoomOverview, RoomPlanHistory, SettlementRoom, PositiveVersionQuery } from '@qgroup/contracts';
-import { GroupActivityPath, GroupActivityVersionPath } from '@qgroup/contracts/http-paths';
+import { ActivityRoomOverview, RoomPlanHistory, SettlementRoom, PositiveVersionQuery, RoomPlanView, SaveRoomPlan, SettlementResult } from '@qgroup/contracts';
+import { GroupActivityPath, GroupActivityVersionPath, GroupRequestIdPath } from '@qgroup/contracts/http-paths';
 import { z } from 'zod';
 import { DomainError } from '@qgroup/domain';
 import { withApiError } from './error-display';
@@ -11,6 +11,11 @@ import { requireGroupActivityAccess } from './group-activities-repository';
 import { activityGroupContext } from './group-business';
 import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import type { Security } from './security';
+import { groupMemberRead,groupMutation } from './group-security';
+import { requireGroupEventScope } from './group-activity-arrangements';
+import { groupRoomPlan,groupSettlementRoster } from './group-settlement-context';
+import { groupRoomPlanBlocker,saveGroupRoomPlan } from './group-room-plan-command';
+import { readGroupActivityResult,recordGroupActivityOperation } from './group-activity-results';
 
 export function groupActivityRoomOverview(db:DB,context:GroupContext,id:string,historical?:number) {
   return withGroupTransaction(db,context,()=>{
@@ -48,7 +53,34 @@ export function groupRoomPlanHistory(db:DB,context:GroupContext,id:string,before
     return RoomPlanHistory.parse({id,title:event.title,revisions:rows.slice(0,50).map(r=>({version:r.version,created_at:r.created_at,room_count:z.array(SettlementRoom).parse(JSON.parse(r.snapshot_json)).length})),next_before:rows.length>50?rows[49]!.version:null});
   });
 }
-export function registerGroupActivityRooms(app:FastifyInstance,db:DB,security:Security) {
+export function registerGroupActivityRooms(app:FastifyInstance,db:DB,security:Security,now:()=>Date=()=>new Date()) {
+  app.get('/api/v2/groups/:groupId/activities/:id/rooms',groupActivityReadOptions,async request=>{
+    const {groupId,id}=GroupActivityPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);
+    return withGroupTransaction(db,context,()=>{
+      requireGroupOperationAccess(db,context,request);const event=requireGroupEventScope(db,context,id,'settlement'),plan=groupRoomPlan(db,context,id),roster=groupSettlementRoster(db,context,id);
+      const owner=event.owner_id===context.actorId,blocker=groupRoomPlanBlocker(db,context,id);
+      return RoomPlanView.parse({...roster,people:roster.people.filter(p=>p.status!=='withdrawn'),id,title:event.title,revision:event.revision,version:plan.version,can_manage:owner&&!blocker,
+        blocked_reason:owner?blocker:'只有發起者可以分配包間及指定付款人',rooms:plan.rooms});
+    });
+  });
+  app.post('/api/v2/groups/:groupId/activities/:id/rooms',{bodyLimit:10*1024*1024,config:{groupMusicAccess:'required' as const,rateLimit:{max:30,timeWindow:'1 minute'}}},async(request,reply)=>{
+    const {groupId,id}=GroupActivityPath.parse(request.params),input=SaveRoomPlan.parse(request.body),key=z.string().uuid().parse(request.headers['idempotency-key']);
+    return db.transaction(()=>{
+      const time=now(),result=groupMutation(db,security,request,reply,groupId,'rooms:'+id,input,context=>saveGroupRoomPlan(db,context,id,input,time),time,
+        context=>{requireGroupOperationAccess(db,context,request);requireGroupEventScope(db,context,id,'owner');},
+        (context,prior)=>{const linked=readGroupActivityResult(db,context,key);if(!linked||linked.id!==prior.id)throw Error('Invalid room result linkage');});
+      recordGroupActivityOperation(db,groupMemberRead(db,security,request,groupId).context,key,{...result,removed:false},'rooms');return result;
+    }).immediate();
+  });
+  app.get('/api/v2/groups/:groupId/activities/rooms-results/:requestId',groupActivityReadOptions,async request=>{
+    const {groupId,requestId}=GroupRequestIdPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);
+    return withGroupTransaction(db,context,()=>{
+      requireGroupOperationAccess(db,context,request);
+      const row=db.prepare(`SELECT r.response_json FROM group_request_results r JOIN group_activity_operations o ON o.group_id=r.group_id AND o.user_id=r.user_id AND o.request_key=r.request_key
+        WHERE r.group_id=? AND r.user_id=? AND r.request_key=? AND o.operation='rooms'`).get(groupId,context.actorId,requestId) as {response_json:string}|undefined;
+      if(!row)return {state:'not_found' as const};readGroupActivityResult(db,context,requestId);return {state:'completed' as const,result:SettlementResult.parse(JSON.parse(row.response_json))};
+    });
+  });
   app.get('/api/v2/groups/:groupId/activities/:id/rooms/overview',groupActivityReadOptions,async request=>{
     const {groupId,id}=GroupActivityPath.parse(request.params),context=activityGroupContext(db,groupId,activityViewer(security,request),id);
     requireGroupOperationAccess(db,context,request);return groupActivityRoomOverview(db,context,id);

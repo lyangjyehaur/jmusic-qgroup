@@ -303,6 +303,11 @@ export const HttpResponses = Object.freeze({
   "GET /api/v2/groups/:groupId/activities/:id/rooms/overview": json("ActivityRoomOverview", contracts.ActivityRoomOverview),
   "GET /api/v2/groups/:groupId/activities/:id/rooms/history/:version": json("ActivityRoomOverview", contracts.ActivityRoomOverview),
   "GET /api/v2/groups/:groupId/activities/:id/rooms/history": json("RoomPlanHistory", contracts.RoomPlanHistory),
+  "GET /api/v2/groups/:groupId/activities/:id/rooms": json("RoomPlanView", contracts.RoomPlanView),
+  "POST /api/v2/groups/:groupId/activities/:id/rooms": json("SettlementResult", contracts.SettlementResult),
+  "GET /api/v2/groups/:groupId/activities/rooms-results/:requestId": json("RoomPlanOperationResult", contracts.RoomPlanOperationResult),
+  "GET /api/v2/groups/:groupId/music/rooms/source": json("RoomLabSource", contracts.RoomLabSource),
+  "POST /api/v2/groups/:groupId/music/rooms/calculate": json("RoomLabResult", contracts.RoomLabResult),
 } as const satisfies Record<keyof typeof HttpOperations, HttpSuccessResponse>);
 
 export type HttpJsonKey = { [K in keyof typeof HttpResponses]: typeof HttpResponses[K] extends { kind: 'json' } ? K : never }[keyof typeof HttpResponses];

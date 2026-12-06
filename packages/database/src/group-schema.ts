@@ -117,7 +117,7 @@ CREATE TABLE group_request_results(
 );
 CREATE TABLE group_activity_operations(
   group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
-  operation TEXT NOT NULL CHECK(operation IN ('create','draft','arrangement','publish','remove','legacy_draft','registration','consent','lifecycle','attendance','onsite')),
+  operation TEXT NOT NULL CHECK(operation IN ('create','draft','arrangement','publish','remove','legacy_draft','registration','consent','lifecycle','attendance','onsite','rooms')),
   person_id TEXT,action TEXT,
   PRIMARY KEY(group_id,user_id,request_key),
   FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
