@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { BotDeliveryId } from './bot-deliveries';
 import { PaymentCodeId, PaymentKind } from './payment-assets';
+import { GroupId } from './groups';
+
+export const GroupPath = z.object({ groupId: GroupId });
+export const GroupActivityPath = GroupPath.extend({ id: z.string().min(1).max(80) });
 
 // These are the existing decoded Fastify path rules. Keep Number coercion and
 // string delivery IDs intact; callers validate without rewriting URL values.

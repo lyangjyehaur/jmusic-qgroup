@@ -1,4 +1,6 @@
 import { registerOnboarding } from './onboarding';
+import { registerGroups } from './groups';
+import { registerGroupBusiness } from './group-business';
 import { registerAnimePosters } from './anime-poster';
 import { registerAnime } from './anime';
 import type { AnimeProvider } from './anime-provider';
@@ -191,6 +193,8 @@ export function createApp(options: AppOptions) {
     app.get('/api/v2/health',health);app.get('/api/health',health);
     app.get('/api/v2/version',async()=>options.runtimeInfo??runtimeInfo('web',{}));
     registerAuth(app, db, security, now, options.qq, musicClaims);
+    registerGroups(app, db, security, now);
+    registerGroupBusiness(app, db, security, now);
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     registerRegistrationSettings(app, db, admin, now);

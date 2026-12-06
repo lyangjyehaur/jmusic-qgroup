@@ -1,5 +1,20 @@
 /** Installed only by the explicit offline isolation migration. */
 export const GROUP_SCHEMA_VERSION = 20;
+const revisionTables = {
+  groups: ['id'], group_memberships: ['group_id','user_id'], group_member_profiles: ['group_id','user_id'],
+  group_settings: ['group_id'], group_bot_bindings: ['group_id','provider'],
+  platform_roles: ['user_id','role'], group_service_grants: ['credential_hash','group_id','purpose'],
+};
+const revisionGuards = Object.entries(revisionTables).map(([table, keys]) => `
+CREATE TRIGGER ${table}_revision_monotonic BEFORE UPDATE ON ${table}
+  WHEN NEW.revision<=OLD.revision BEGIN SELECT RAISE(ABORT,'Authority revision must increase'); END;
+CREATE TRIGGER ${table}_no_replace BEFORE INSERT ON ${table}
+  WHEN EXISTS(SELECT 1 FROM ${table} WHERE ${keys.map(key=>key+'=NEW.'+key).join(' AND ')})
+  BEGIN SELECT RAISE(ABORT,'Authority replacement is forbidden'); END;
+CREATE TRIGGER ${table}_identity_guard BEFORE UPDATE OF ${keys.join(',')} ON ${table}
+  WHEN ${keys.map(key=>'NEW.'+key+' IS NOT OLD.'+key).join(' OR ')}
+  BEGIN SELECT RAISE(ABORT,'Authority identity is immutable'); END;
+`).join('');
 export const groupSchema = `
 CREATE TABLE groups(
   id TEXT PRIMARY KEY CHECK(length(id)=34 AND substr(id,1,2)='g_' AND substr(id,3) NOT GLOB '*[^a-f0-9]*'),
@@ -13,6 +28,11 @@ CREATE TABLE group_memberships(
   status TEXT NOT NULL CHECK(status IN ('active','suspended','left')),
   revision INTEGER NOT NULL CHECK(revision>0),source TEXT NOT NULL,
   created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(group_id,user_id)
+);
+CREATE TABLE group_history(
+  group_id TEXT NOT NULL REFERENCES groups(id),revision INTEGER NOT NULL CHECK(revision>0),
+  actor_ref TEXT NOT NULL,before_json TEXT,after_json TEXT NOT NULL,created_at TEXT NOT NULL,
+  PRIMARY KEY(group_id,revision)
 );
 CREATE INDEX group_memberships_account ON group_memberships(user_id,status,group_id);
 CREATE TABLE group_member_profiles(
@@ -92,6 +112,9 @@ CREATE TRIGGER group_member_profile_no_move BEFORE UPDATE OF group_id,user_id ON
   BEGIN SELECT RAISE(ABORT,'Group profile identity is immutable'); END;
 CREATE TRIGGER group_settings_no_move BEFORE UPDATE OF group_id ON group_settings
   WHEN NEW.group_id IS NOT OLD.group_id BEGIN SELECT RAISE(ABORT,'Group settings identity is immutable'); END;
+CREATE TRIGGER group_result_no_move BEFORE UPDATE OF group_id,user_id,request_key ON group_request_results
+  WHEN NEW.group_id IS NOT OLD.group_id OR NEW.user_id IS NOT OLD.user_id OR NEW.request_key IS NOT OLD.request_key
+  BEGIN SELECT RAISE(ABORT,'Group result identity is immutable'); END;
 CREATE TRIGGER group_membership_closed_account BEFORE INSERT ON group_memberships
   WHEN EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=NEW.user_id)
   BEGIN SELECT RAISE(ABORT,'Account is closed'); END;
@@ -109,9 +132,9 @@ CREATE TRIGGER group_membership_account_erasure AFTER INSERT ON privacy_requests
   DELETE FROM group_member_profiles WHERE user_id=NEW.user_id;
   UPDATE platform_roles SET active=0,revision=revision+1,updated_at=NEW.created_at WHERE user_id=NEW.user_id AND active=1;
 END;
-`;
+` + revisionGuards;
 
 export const groupAppendOnlyTables = [
-  'group_membership_history', 'group_settings_history', 'group_bot_binding_history',
+  'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history',
   'group_migration_sources', 'group_isolation_migration',
 ] as const;

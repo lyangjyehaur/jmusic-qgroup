@@ -1,0 +1,92 @@
+import { withApiError } from './error-display';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { DB } from '@qgroup/database';
+import {
+  listAccountGroups, readGroupPolicy, readGroupAccountProfile, listGroupMemberships,
+  updateGroupNickname, updateGroupPolicy, changeGroupMemberships, readPlatformAccess,
+  requirePlatformRole, withPlatformTransaction, createAuthorizedGroup, updateGroupState,
+  withGroupTransaction, type PlatformContext,
+} from '@qgroup/database';
+import {
+  GroupSession, GroupMembersQuery, UpdateGroupNickname, UpdateGroupPolicy,
+  ChangeGroupMemberships, CreateGroup, UpdateGroupState,
+} from '@qgroup/contracts';
+import { GroupPath } from '@qgroup/contracts/http-paths';
+import { DomainError } from '@qgroup/domain';
+import { z } from 'zod';
+import { hash, type Security } from './security';
+import { groupAuthorityScope, groupMemberRead, groupMutation, requireGroupReady, requireContextAdmin } from './group-security';
+import { groupMusicEpoch } from './group-music-repository';
+
+export function registerGroups(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
+  app.get('/api/v2/me/groups', async request => {
+    const user = security.scopedMember(request); requireGroupReady(db);
+    return listAccountGroups(db, user.id);
+  });
+  app.get('/api/v2/me/platform', async request => {
+    const user = security.scopedMember(request); requireGroupReady(db);
+    return readPlatformAccess(db, user.id);
+  });
+  app.get('/api/v2/groups/:groupId/session', async request => {
+    const { groupId } = GroupPath.parse(request.params);
+    const { user, context } = groupMemberRead(db, security, request, groupId);
+    return withGroupTransaction(db, context, () => {
+      const group = listAccountGroups(db, user.id).groups.find(group => group.id === groupId);
+      return GroupSession.parse({ group, profile: readGroupAccountProfile(db, context),
+        policy: readGroupPolicy(db, context), musicEpoch: groupMusicEpoch(db, context), scope: groupAuthorityScope(user.scope, context) });
+    });
+  });
+  app.get('/api/v2/groups/:groupId/admin/members', async request => {
+    const { groupId } = GroupPath.parse(request.params), query = GroupMembersQuery.parse(request.query);
+    return listGroupMemberships(db, groupMemberRead(db, security, request, groupId).context, query);
+  });
+  app.get('/api/v2/groups/:groupId/admin/policy', async request => {
+    const { groupId } = GroupPath.parse(request.params), { context } = groupMemberRead(db, security, request, groupId);
+    return withGroupTransaction(db, context, () => { requireContextAdmin(context); return readGroupPolicy(db, context); });
+  });
+  const limited = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
+  app.put('/api/v2/groups/:groupId/me/profile', limited, async (request, reply) => {
+    const { groupId } = GroupPath.parse(request.params), input = UpdateGroupNickname.parse(request.body), time = now();
+    return groupMutation(db, security, request, reply, groupId, 'PUT me/profile', input,
+      context => updateGroupNickname(db, context, input, time), time);
+  });
+  app.put('/api/v2/groups/:groupId/admin/policy', limited, async (request, reply) => {
+    const { groupId } = GroupPath.parse(request.params), input = UpdateGroupPolicy.parse(request.body), time = now();
+    return groupMutation(db, security, request, reply, groupId, 'PUT admin/policy', input,
+      context => updateGroupPolicy(db, context, input, time), time, requireContextAdmin);
+  });
+  app.post('/api/v2/groups/:groupId/admin/members', limited, async (request, reply) => {
+    const { groupId } = GroupPath.parse(request.params), input = ChangeGroupMemberships.parse(request.body), time = now();
+    return groupMutation(db, security, request, reply, groupId, 'POST admin/members', input,
+      context => changeGroupMemberships(db, context, input, time), time, requireContextAdmin);
+  });
+
+  function platformMutation<T>(request: FastifyRequest, operation: string, input: unknown, work: (context: PlatformContext) => T) {
+    requireGroupReady(db);
+    const user = security.memberWrite(request), context = requirePlatformRole(db, user.id, 'group_operations');
+    const key = z.string().uuid().parse(request.headers['idempotency-key']);
+    const signature = 'platform-v1:' + hash(JSON.stringify([operation, input]));
+    return withPlatformTransaction(db, context, () => {
+      const current = security.memberWrite(request);
+      if (current.id !== user.id) throw withApiError(new DomainError('ACCOUNT_CHANGED', '帳號已變更', 409));
+      const prior = db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?')
+        .get(user.id, key) as { signature: string; response_json: string } | undefined;
+      if (prior) {
+        if (prior.signature !== signature) throw withApiError(new DomainError('REQUEST_CONFLICT', '這個操作編號已用於另一份內容', 409));
+        return JSON.parse(prior.response_json) as T;
+      }
+      const result = work(context);
+      db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)')
+        .run(user.id, key, signature, JSON.stringify(result), 200, now().toISOString());
+      return result;
+    }, true);
+  }
+  app.post('/api/v2/platform/groups', limited, async request => {
+    const input = CreateGroup.parse(request.body);
+    return platformMutation(request, 'POST groups', input, context => createAuthorizedGroup(db, context, input, now()));
+  });
+  app.put('/api/v2/platform/groups/:groupId/state', limited, async request => {
+    const { groupId } = GroupPath.parse(request.params), input = UpdateGroupState.parse(request.body);
+    return platformMutation(request, 'PUT groups/' + groupId + '/state', input, context => updateGroupState(db, context, groupId, input, now()));
+  });
+}

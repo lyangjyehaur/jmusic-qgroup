@@ -15,6 +15,23 @@ const image = (mediaTypes: readonly string[]) => Object.freeze({ kind: 'image' a
 /** Success wire contracts. Domain permissions and completed receipts remain
  * server-authoritative; validation must never replace or truncate wire data. */
 export const HttpResponses = Object.freeze({
+  "GET /api/v2/me/groups": json("MyGroups", contracts.MyGroups),
+  "GET /api/v2/me/platform": json("PlatformAccess", contracts.PlatformAccess),
+  "GET /api/v2/groups/:groupId/session": json("GroupSession", contracts.GroupSession),
+  "GET /api/v2/groups/:groupId/admin/members": json("GroupMembers", contracts.GroupMembers),
+  "GET /api/v2/groups/:groupId/admin/policy": json("GroupPolicyView", contracts.GroupPolicyView),
+  "PUT /api/v2/groups/:groupId/me/profile": json("GroupAccountProfile", contracts.GroupAccountProfile),
+  "PUT /api/v2/groups/:groupId/admin/policy": json("GroupPolicyView", contracts.GroupPolicyView),
+  "POST /api/v2/groups/:groupId/admin/members": json("GroupMembershipsResult", contracts.GroupMembershipsResult),
+  "POST /api/v2/platform/groups": json("CreatedGroup", contracts.CreatedGroup),
+  "PUT /api/v2/platform/groups/:groupId/state": json("GroupStateResult", contracts.GroupStateResult),
+  "GET /api/v2/groups/:groupId/activities": json("ActivityList", contracts.ActivityList),
+  "GET /api/v2/groups/:groupId/me/activities": json("ActivityList", contracts.ActivityList),
+  "GET /api/v2/groups/:groupId/activities/:id": json("Activity", contracts.Activity),
+  "GET /api/v2/groups/:groupId/music/entries": json("Catalog", contracts.Catalog),
+  "GET /api/v2/groups/:groupId/me/music": json("Profile", contracts.Profile),
+  "PUT /api/v2/groups/:groupId/me/music": json("HttpSavedProfile", HttpSavedProfile),
+  "GET /api/v2/navigation/resource": json("GroupResourceNavigation", contracts.GroupResourceNavigation),
   "GET /api/v2/music-access": json("MusicAccess", contracts.MusicAccess),
   "GET /api/v2/admin/music-access": json("RegistrationSettings", contracts.RegistrationSettings),
   "POST /api/v2/admin/music-access": json("RegistrationSettings", contracts.RegistrationSettings),

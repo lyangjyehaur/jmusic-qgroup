@@ -149,6 +149,22 @@ describe('group authority and relational isolation', () => {
       expect(() => requireGroupService(db, groupA, credential, 'group_name')).toThrow();
     } finally { db.close(); }
   });
+  it('cannot revive an old authority through a decreasing revision or replacement', () => {
+    const db = migrated();
+    try {
+      const context = requireGroupMember(db, groupA, 'member');
+      changeGroupMemberships(db, requireGroupAdmin(db, groupA, 'admin'), { members: [
+        { userId: 'member', role: 'member', status: 'suspended', revision: 1 },
+      ] });
+      expect(() => db.prepare("UPDATE group_memberships SET status='active',revision=1 WHERE group_id=? AND user_id='member'").run(groupA)).toThrow('revision');
+      expect(() => db.prepare("INSERT OR REPLACE INTO group_memberships VALUES(?,'member','member','active',1,'replacement','now','now')").run(groupA)).toThrow('replacement');
+      changeGroupMemberships(db, requireGroupAdmin(db, groupA, 'admin'), { members: [
+        { userId: 'member', role: 'member', status: 'active', revision: 2 },
+      ] });
+      expect(() => assertGroupContext(db, context)).toThrow('已變更');
+      expect(() => db.prepare('UPDATE group_request_results SET group_id=? WHERE request_key=?').run('g_' + 'b'.repeat(32), 'saved')).toThrow('immutable');
+    } finally { db.close(); }
+  });
 });
 
 describe('candidate copy tool', () => {

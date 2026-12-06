@@ -30,6 +30,32 @@ export const ChangeGroupMemberships = z.object({
   }).strict()).min(1).max(200),
 }).strict().refine(value => new Set(value.members.map(member => member.userId)).size === value.members.length,
   '同一批次不能重複指定帳號');
+export const GroupPolicyView = z.object({ policy: GroupPolicy, revision: z.number().int().positive() }).strict();
+export const UpdateGroupPolicy = GroupPolicyView;
+export const GroupMembershipsResult = z.object({ members: z.array(z.object({
+  userId: z.string(), revision: z.number().int().positive(),
+}).strict()) }).strict();
+export const GroupMembershipView = z.object({
+  userId: z.string(), nickname: z.string(), role: GroupRole, status: GroupMembershipStatus,
+  revision: z.number().int().positive(),
+}).strict();
+export const GroupMembers = z.object({ members: z.array(GroupMembershipView), hasMore: z.boolean() }).strict();
+export const GroupMembersQuery = z.object({
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+  q: z.string().trim().max(80).default(''),
+}).strict();
+export const GroupSession = z.object({
+  group: GroupSummary, profile: GroupAccountProfile, policy: GroupPolicyView,
+  musicEpoch: z.number().int().nonnegative(),
+  scope: z.string().regex(/^[a-f0-9]{64}$/),
+}).strict();
+export const CreatedGroup = z.object({ id: GroupId, name: z.string(), revision: z.number().int().positive() }).strict();
+export const PlatformRole = z.enum(['group_operations', 'maintenance']);
+export const PlatformAccess = z.object({ roles: z.array(PlatformRole) }).strict();
+export const UpdateGroupState = z.object({ status: GroupStatus, revision: z.number().int().positive() }).strict();
+export const GroupStateResult = z.object({ id: GroupId, status: GroupStatus, revision: z.number().int().positive() }).strict();
+export const LegacyResourceQuery = z.object({ kind: z.literal('activity'), id: z.string().min(1).max(80) }).strict();
+export const GroupResourceNavigation = z.object({ groupId: GroupId, path: z.string().regex(/^\/g\/g_[a-f0-9]{32}\//) }).strict();
 export type GroupPolicyInput = z.infer<typeof GroupPolicy>;
 export type GroupIdValue = z.infer<typeof GroupId>;
 export type GroupRoleValue = z.infer<typeof GroupRole>;

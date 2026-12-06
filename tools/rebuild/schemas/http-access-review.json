@@ -39,15 +39,22 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "40ddb4347a846e10ad54dbe68bc2e13172f7b8c978906f08aca20745acb5f41f",
+    "apps/api/src/app.ts": "cf17b4f6e23787703be719ec4544709b392b40eb42eda70ea4de89ab9a8a1212",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
     "apps/api/src/create-intents.ts": "87a0eebeccfeee1c9b8c2350f1824b92676e44c8c058d99ed14d0b5b7d6b767a",
     "apps/api/src/finance-context.ts": "66f8757393af19b736333bcec5a613ef92f0d21f6b05e3cb27857c17109ab113",
+    "apps/api/src/finance-projection.ts": "72319b1660347bb8332491748ee7cafd5ac240d16d4107d6a650fd37e5c8b622",
     "apps/api/src/finance.ts": "752858484b8104b1ed2d768ca9f5c2284a12be16ea5221e1a5b3bce2698248aa",
+    "apps/api/src/group-activities-repository.ts": "0ef450fd255c052ea57712e6d957bb8ee48dffc17cfae3a8d09b1a194f92f7f9",
+    "apps/api/src/group-business.ts": "346545c5a9df3523e65290b70f4f82c450428a0c18db7940c44408250440148b",
+    "apps/api/src/group-music-repository.ts": "17f47ba150f242f10256306bf2f3cb34575686b2854af7b9de4b9ab2a1d74aab",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
+    "apps/api/src/group-operation-access.ts": "fbe4baed255595e8539e4c32b2ae92f8ea1ca72135b0eeefbdf284096deb5db1",
+    "apps/api/src/group-security.ts": "bdabcdc45111df37d7f2a98889d3fedf3b22319cab9706df7c08cdbe01b58e3e",
+    "apps/api/src/groups.ts": "30ca5fa75c6d6ab29fc24ad7db1b1673bb9ea0a36b341ff6c8bc2389e21345de",
     "apps/api/src/inbox.ts": "76d17b870ba72d13fff50d9783502a9aeaa301612c9cabe1c5a931ad6a83bc88",
     "apps/api/src/legacy-activity-create.ts": "6ab62748774965e51fe340aaa2fb90c28b77524850a81e91b4061c326496d33c",
     "apps/api/src/legacy-activity-patch.ts": "5cbd54b4ed5971a8bcc0f01d1cfc5dd622dd8f1dba4b86aa659c36e558ece979",
@@ -93,7 +100,7 @@
     "apps/api/src/privacy.ts": "c8cf8680b03d0283dd56a57f8e76d40faa18af7f73b6386a267e30301f00a4bd",
     "apps/api/src/qq-provider.ts": "150c75798935fae2563e5e163b406b6c789bf251ec8707e3959773c13cf65e0e",
     "apps/api/src/registration-settings.ts": "9859567ac170a0bff569bd3fb9d015efc30ed4f1b877d2ef3ed6cf3e3ec94e1f",
-    "apps/api/src/repositories.ts": "563d9bfe38e1adfae6545b8e9cdad50981c4ae46d6dbdf3fa0697ee3de9c22a5",
+    "apps/api/src/repositories.ts": "8731452c710ddde0fef124b497b97d47260039988895833a37937ff645eb56c2",
     "apps/api/src/room-plan-command.ts": "70f540303955a965f9be4227064012954a77768372d42d19bdeb7eb66e281210",
     "apps/api/src/search.ts": "855ba0bbee2f73f6fa76b639fc1ec76b056fa5ab321843b70023ae1518a52770",
     "apps/api/src/security.ts": "c932d7b550e85a0cd10e6a43f7f15b30d37786ca9fb5a4e618688cd25dd3e088",
@@ -121,14 +128,15 @@
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
-    "packages/contracts/src/http-paths.ts": "9f65c1f9b4868e14bbf1009fb48a8d8798bcf37ee65c23aed5bf7f98ed421aa5",
+    "packages/contracts/src/groups.ts": "ba2cd614b19f06c6b151a5ec9561f15c4dd0ecaa72c3e4d1550f7b47c18b8daa",
+    "packages/contracts/src/http-paths.ts": "269954421617a6a51957abab39475291f4fe65b9aebb85ea183446b80d1317cc",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
-    "packages/contracts/src/http/client.ts": "0b0463c688d759e7dd0ad01c6384cc0664818d123dd23aeeab6553e4ba64039a",
+    "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "e2d7dc9af548bf5bff0ba2aa59675d0a704d0cfb5f2671385c9cc657d19c7c06",
+    "packages/contracts/src/http/operations.generated.ts": "d5cc658863008b0615dbc0838e1d4f1cab020d98aa4010b8a893e6bd2d08abaa",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "e16e7c6544108e0bdca8979ee02143d981bb4b54c75fa8e5ec0de1c2111dce79",
-    "packages/contracts/src/http/transport.ts": "1960f69f17e10cf2502a700c377a50fbcaefebd9af9e9e2cd7363b5b1e0a4c20",
+    "packages/contracts/src/http/responses.ts": "aa626979388528b79c3a984d1da907046a0cd9b1a5f327dddbf3e7bb66025335",
+    "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
@@ -157,8 +165,12 @@
     "packages/contracts/src/session.ts": "e2076eb0a18cab6bc1b8b1a407fcf9d23bc03a71c6588f1515b8ee8add3976da",
     "packages/contracts/src/settlements.ts": "76ae1443fc3559f60ab4be3b49e415f62b169977ca57ac338c673a8339840a34",
     "packages/contracts/src/time-polls.ts": "1d3456b0fc74d9a74eb7320af98b8e4114a289dc6f065b23080fa4c8fce89ec4",
+    "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
+    "packages/database/src/group-schema.ts": "f84a130a093496b91187acab532bdb6d72e02bcbf1b10424e4b0425346f8dc30",
+    "packages/database/src/groups.ts": "504246a3cbda8b1864eea6dee26d5a0850af11bd88b1db207b4d61e9f01649bd",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
+    "packages/domain/src/group-navigation.ts": "42f9d16ea6a8ed5ecdcac51b6afff1e9246313373e82cd7f15575d597ae7f531",
     "packages/domain/src/index.ts": "7e0557fbf2cdd8f6cf4f763358bc25ddd66f56055ddc19e823bee84d8db6aa4d",
     "packages/domain/src/music-circles.ts": "ce4b93a8d42faaba36a2f5c253e039e89832c9570a8bcfa027120c180e9b953f",
     "packages/domain/src/music-kana.ts": "2455ede77b494c54299372de2e6d9e87d3e702e9a15c32728cdc607e6f448697",
@@ -4994,6 +5006,363 @@
         "apps/api/src/security.ts",
         "apps/api/src/admin-security.ts"
       ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities",
+      "file": "apps/api/src/group-business.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires active membership or explicitly enabled public audience of the named active group; list, counts, filters and pagination read only that group in SQL.",
+        "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
+        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/repositories.ts",
+        "apps/api/src/group-operation-access.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id",
+      "file": "apps/api/src/group-business.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires active group membership, explicitly enabled public audience or a retained grant limited to this activity; activity and all roster count queries match both group and resource.",
+        "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
+        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/repositories.ts",
+        "apps/api/src/group-operation-access.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/members",
+      "file": "apps/api/src/groups.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires the named group administrator role; membership search and pagination are constrained by group_id in SQL.",
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-music-repository.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/policy",
+      "file": "apps/api/src/groups.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires administration of the named group; revalidates group and membership before reading its policy.",
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-music-repository.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/me/activities",
+      "file": "apps/api/src/group-business.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires active membership of the named group; preserves event ownership, delegated roles, registration and invoice participation within that group.",
+        "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
+        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/repositories.ts",
+        "apps/api/src/finance-projection.ts",
+        "apps/api/src/group-operation-access.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/me/music",
+      "file": "apps/api/src/group-business.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires active membership; reads only the current account profile and selections in the named group, excluding erased or retired profiles.",
+        "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-operation-access.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/music/entries",
+      "file": "apps/api/src/group-business.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires active group membership; catalog SQL includes the specified group and does not expose other groups.",
+        "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-operation-access.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/session",
+      "file": "apps/api/src/groups.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires active membership in the named active group and returns its policy, nickname and authority revision scope.",
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-music-repository.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/me/groups",
+      "file": "apps/api/src/groups.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Lists only active memberships of the current account in active groups; shared login never confers other group memberships.",
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-music-repository.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/me/platform",
+      "file": "apps/api/src/groups.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Reports explicit active platform roles of the current account; neither group administration nor a rescue session grants a platform role.",
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-music-repository.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/navigation/resource",
+      "file": "apps/api/src/group-business.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "An ID-only ownership locator finds the activity group; authorization and activity visibility are checked before returning a canonical route. No list preference or implicit source group is consulted.",
+        "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
+        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "packages/domain/src/group-navigation.ts",
+        "apps/api/src/group-operation-access.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/members",
+      "file": "apps/api/src/groups.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires this group administrator role before mutation and replay; validates all member revisions atomically and refuses closed accounts.",
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-music-repository.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/platform/groups",
+      "file": "apps/api/src/groups.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires the explicit group_operations platform role, revalidated inside the transaction before creation and receipt replay; initial group administrators are explicitly supplied.",
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-music-repository.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "PUT /api/v2/groups/:groupId/admin/policy",
+      "file": "apps/api/src/groups.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires this group administrator role before mutation and replay; checks policy revision and preserves per-group policy history atomically.",
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-music-repository.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "PUT /api/v2/groups/:groupId/me/music",
+      "file": "apps/api/src/group-business.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Revalidates account, group authority, profile epoch and ownership before writing or receipt replay; profile, selections, audit, selection locks and group result linkage share an atomic transaction.",
+        "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-operation-access.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "PUT /api/v2/groups/:groupId/me/profile",
+      "file": "apps/api/src/groups.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Revalidates the session and current group scope inside the write transaction and before scoped receipt replay; changes only this group nickname.",
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-music-repository.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "PUT /api/v2/platform/groups/:groupId/state",
+      "file": "apps/api/src/groups.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires the explicit group_operations platform role and a matching group revision; changes only the specified group state and preserves its history, data and job destinations.",
+        "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-music-repository.ts"
+      ],
+      "additionalHeaders": []
     }
   ],
   "requireAllOperations": true,

@@ -1,3 +1,4 @@
+import { withDomainError } from '@qgroup/domain';
 import { randomUUID, createHash } from 'node:crypto';
 import type { DB } from './index';
 import { CreateGroup, GroupId, GroupPolicy, ChangeGroupMemberships, MyGroups, UpdateGroupNickname, GroupAccountProfile, type GroupRoleValue } from '@qgroup/contracts';
@@ -8,13 +9,14 @@ import { GROUP_SCHEMA_VERSION } from './group-schema';
 declare const groupContextBrand: unique symbol;
 export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
-  authority: 'member' | 'bot' | 'service'; actorId: string; role: GroupRoleValue | 'reader';
+  authority: 'member' | 'bot' | 'service' | 'public' | 'resource'; actorId: string; role: GroupRoleValue | 'reader';
+  resourceId?: string; resourceKind?: 'activity';
   policyRevision: number;
   [groupContextBrand]: true;
 }>;
 const contexts = new WeakMap<object, { db: DB; check: () => GroupContext }>();
-const unavailable = () => new DomainError('GROUP_NOT_FOUND', '找不到群空間或沒有存取權限', 404);
-const changed = () => new DomainError('GROUP_AUTHORITY_CHANGED', '群資格或設定已變更，請重新讀取後確認', 409);
+const unavailable = () => withDomainError(new DomainError('GROUP_NOT_FOUND', '找不到群空間或沒有存取權限', 404));
+const changed = () => withDomainError(new DomainError('GROUP_AUTHORITY_CHANGED', '群資格或設定已變更，請重新讀取後確認', 409));
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 function seal(db: DB, value: Omit<GroupContext, typeof groupContextBrand>, check: () => GroupContext): GroupContext {
   const context = Object.freeze(value) as GroupContext;
@@ -60,8 +62,32 @@ export function withGroupTransaction<T>(db: DB, context: GroupContext, work: () 
 }
 export function requireGroupAdmin(db: DB, groupId: string, userId: string) {
   const context = requireGroupMember(db, groupId, userId);
-  if (context.role !== 'admin') throw new DomainError('GROUP_ADMIN_REQUIRED', '需要本群管理權限', 403);
+  if (context.role !== 'admin') throw withDomainError(new DomainError('GROUP_ADMIN_REQUIRED', '需要本群管理權限', 403));
   return context;
+}
+
+/** Public audience is an explicit policy; an event's old visibility alone is insufficient. */
+export function requirePublicActivityGroup(db: DB, groupId: string): GroupContext {
+  const group = groupRevision(db, groupId);
+  const row = db.prepare('SELECT policy_json FROM group_settings WHERE group_id=?').get(groupId) as { policy_json: string };
+  if (!GroupPolicy.parse(JSON.parse(row.policy_json)).publicActivities) throw unavailable();
+  return seal(db, { groupId, groupRevision: group.revision, authorityRevision: group.policy_revision,
+    policyRevision: group.policy_revision, authority: 'public', actorId: 'anonymous', role: 'reader' },
+  () => requirePublicActivityGroup(db, groupId));
+}
+
+/** A retained activity grant authorizes only that resource, never group lists or music. */
+export function requireActivityGrantGroup(db: DB, groupId: string, eventId: string, userId: string): GroupContext {
+  const group = groupRevision(db, groupId);
+  const row = db.prepare(`SELECT e.revision FROM events e WHERE e.group_id=? AND e.id=? AND e.status!='deleted'
+    AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id))
+    AND (e.owner_id=? OR EXISTS(SELECT 1 FROM event_roles r WHERE r.group_id=e.group_id AND r.event_id=e.id AND r.user_id=? AND json_array_length(r.permissions_json)>0)
+      OR (e.lifecycle!='draft' AND EXISTS(SELECT 1 FROM event_access a WHERE a.group_id=e.group_id AND a.event_id=e.id AND a.user_id=?)))`)
+    .get(groupId, eventId, userId, userId, userId, userId) as { revision: number } | undefined;
+  if (!row) throw unavailable();
+  return seal(db, { groupId, groupRevision: group.revision, authorityRevision: row.revision,
+    policyRevision: group.policy_revision, authority: 'resource', actorId: userId, role: 'reader', resourceId: eventId, resourceKind: 'activity' },
+  () => requireActivityGrantGroup(db, groupId, eventId, userId));
 }
 export function listAccountGroups(db: DB, userId: string) {
   assertGroupSchema(db);
@@ -80,7 +106,7 @@ export function readGroupPolicy(db: DB, context: GroupContext) {
 export function changeGroupMemberships(db: DB, context: GroupContext, raw: z.input<typeof ChangeGroupMemberships>, now = new Date()) {
   const input = ChangeGroupMemberships.parse(raw), stamp = now.toISOString();
   return withGroupTransaction(db, context, () => {
-    if (context.authority !== 'member' || context.role !== 'admin') throw new DomainError('GROUP_ADMIN_REQUIRED', '需要本群管理權限', 403);
+    if (context.authority !== 'member' || context.role !== 'admin') throw withDomainError(new DomainError('GROUP_ADMIN_REQUIRED', '需要本群管理權限', 403));
     const result: { userId: string; revision: number }[] = [];
     for (const member of input.members) {
       const before = db.prepare('SELECT role,status,revision FROM group_memberships WHERE group_id=? AND user_id=?').get(context.groupId, member.userId) as { role: GroupRoleValue; status: string; revision: number } | undefined;
@@ -88,8 +114,9 @@ export function changeGroupMemberships(db: DB, context: GroupContext, raw: z.inp
       const account = db.prepare('SELECT nickname FROM users u WHERE id=? AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id)').get(member.userId) as { nickname: string } | undefined;
       if (!account) throw unavailable();
       const revision = member.revision + 1;
-      db.prepare(`INSERT INTO group_memberships(group_id,user_id,role,status,revision,source,created_at,updated_at) VALUES(?,?,?,?,?,'assignment',?,?)
-        ON CONFLICT(group_id,user_id) DO UPDATE SET role=excluded.role,status=excluded.status,revision=excluded.revision,updated_at=excluded.updated_at`)
+      if (before) db.prepare('UPDATE group_memberships SET role=?,status=?,revision=?,updated_at=? WHERE group_id=? AND user_id=? AND revision=?')
+        .run(member.role, member.status, revision, stamp, context.groupId, member.userId, member.revision);
+      else db.prepare(`INSERT INTO group_memberships(group_id,user_id,role,status,revision,source,created_at,updated_at) VALUES(?,?,?,?,?,'assignment',?,?)`)
         .run(context.groupId, member.userId, member.role, member.status, revision, stamp, stamp);
       if (!before) db.prepare('INSERT INTO group_member_profiles VALUES(?,?,?,1,?)').run(context.groupId, member.userId, account.nickname, stamp);
       db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)')
@@ -109,6 +136,8 @@ export function provisionGroup(db: DB, raw: z.input<typeof CreateGroup>, actorRe
   return db.transaction(() => {
     const id = 'g_' + randomUUID().replaceAll('-', '');
     db.prepare("INSERT INTO groups VALUES(?,?,'active',1,?,?)").run(id, input.name, stamp, stamp);
+    db.prepare('INSERT INTO group_history VALUES(?,1,?,NULL,?,?)').run(id, actorRef,
+      JSON.stringify({ name: input.name, status: 'active', revision: 1 }), stamp);
     db.prepare('INSERT INTO group_settings VALUES(?,1,?,?)').run(id, JSON.stringify(input.policy), stamp);
     db.prepare('INSERT INTO group_settings_history VALUES(?,1,?,?,?)').run(id, JSON.stringify(input.policy), actorRef, stamp);
     // Empty defaults are values belonging to this group, with no live inheritance.

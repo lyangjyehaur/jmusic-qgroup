@@ -536,6 +536,18 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "已有款项须保留所属包间；未分配款项请先冲正并按包间重新登记",
     "已有款項須保留所屬包間；未分配款項請先沖正並按包間重新登記"
   ],
+  "[\"GROUP_ADMIN_REQUIRED\",\"需要本群管理權限\"]": [
+    "需要本群管理权限",
+    "需要本群管理權限"
+  ],
+  "[\"GROUP_AUTHORITY_CHANGED\",\"群資格或設定已變更，請重新讀取後確認\"]": [
+    "群资格或设定已变更，请重新读取后确认",
+    "群資格或設定已變更，請重新讀取後確認"
+  ],
+  "[\"GROUP_MIGRATION_REQUIRED\",\"群空間尚未完成遷移\"]": [
+    "群空间尚未完成迁移",
+    "群空間尚未完成遷移"
+  ],
   "[\"HEALTH_UNAVAILABLE\",\"資料庫無法讀取\"]": [
     "资料库无法读取",
     "資料庫無法讀取"
@@ -976,6 +988,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "找不到原活动",
     "找不到原活動"
   ],
+  "[\"NOT_FOUND\",\"找不到成分或沒有存取權限\"]": [
+    "找不到成分或没有存取权限",
+    "找不到成分或沒有存取權限"
+  ],
   "[\"NOT_FOUND\",\"找不到活動或尚未公開\"]": [
     "找不到活动或尚未公开",
     "找不到活動或尚未公開"
@@ -1379,6 +1395,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
   "[\"PROFILE_NOT_FOUND\",\"成分不存在或已刪除\"]": [
     "成分不存在或已删除",
     "成分不存在或已刪除"
+  ],
+  "[\"PROFILE_REASSIGNED\",\"成分關聯已變更，請核對目前成分；原操作不會重新保存\"]": [
+    "成分关联已变更，请核对目前成分；原操作不会重新保存",
+    "成分關聯已變更，請核對目前成分；原操作不會重新保存"
   ],
   "[\"QQ_CONFLICT\",\"目前帳號已綁定另一個 QQ，不能直接替換\"]": [
     "目前帐号已绑定另一个 QQ，不能直接替换",

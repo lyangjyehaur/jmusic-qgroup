@@ -113,6 +113,8 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       for (const trigger of schema.filter(row => row.type === 'trigger')) db.exec('DROP TRIGGER ' + ident(trigger.name));
       db.exec(groupSchema);
       db.prepare("INSERT INTO groups VALUES(?,?,'active',1,?,?)").run(input.groupId, input.name, stamp, stamp);
+      db.prepare('INSERT INTO group_history VALUES(?,1,?,NULL,?,?)').run(input.groupId, input.actorRef,
+        JSON.stringify({ name: input.name, status: 'active', revision: 1 }), stamp);
       for (const table of tables.filter(table => owned.has(table.name))) rebuildTable(db, table, input.groupId);
       for (const index of schema.filter(row => row.type === 'index' && owned.has(row.tbl_name))) {
         const sql = index.sql.replace(/(\bON\s+(?:"[^"]+"|[a-z_]+)\s*\()/i, '$1group_id,'); db.exec(sql);
