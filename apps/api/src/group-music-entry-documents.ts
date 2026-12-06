@@ -12,6 +12,19 @@ export function groupMusicEntryNames(db:DB,context:GroupContext){
 export function removeGroupMusicEntryDocuments(db:DB,context:GroupContext,id:string){
  return withGroupTransaction(db,context,()=>{member(context);db.prepare("DELETE FROM music_documents WHERE group_id=? AND kind IN ('entry_names','entry_lock') AND json_extract(payload_json,'$.entryId')=?").run(context.groupId,id);},true);
 }
+export function saveGroupMusicEntryNames(db:DB,context:GroupContext,id:string,names:MusicNames){
+ return withGroupTransaction(db,context,()=>{member(context);if(!db.prepare('SELECT 1 FROM music_entries WHERE group_id=? AND id=?').get(context.groupId,id))throw withApiError(new DomainError('ENTRY_NOT_FOUND','詞條不存在或已刪除',404));
+  if(names.aliases.length>32)throw withApiError(new DomainError('ENTRY_ALIAS_LIMIT','其他別名最多 32 項；請先整理別名再保存或合併'));MusicEntryNames.parse(names);const payload=JSON.stringify({entryId:id,names}),existing=db.prepare("SELECT position FROM music_documents WHERE group_id=? AND kind='entry_names' AND json_extract(payload_json,'$.entryId')=?").get(context.groupId,id) as {position:number}|undefined;
+  if(existing)db.prepare("UPDATE music_documents SET payload_json=? WHERE group_id=? AND kind='entry_names' AND position=?").run(payload,context.groupId,existing.position);
+  else{const maximum=(db.prepare("SELECT max(position) AS n FROM music_documents WHERE group_id=? AND kind='entry_names'").get(context.groupId) as {n:number|null}).n??-1;if(!Number.isSafeInteger(maximum)||maximum>=Number.MAX_SAFE_INTEGER)throw Error('Group entry name positions exhausted');db.prepare("INSERT INTO music_documents(group_id,kind,position,payload_json) VALUES(?,'entry_names',?,?)").run(context.groupId,maximum+1,payload);}
+ },true);
+}
+export function lockGroupMusicEntry(db:DB,context:GroupContext,id:string){
+ return withGroupTransaction(db,context,()=>{member(context);if(!db.prepare('SELECT 1 FROM music_entries WHERE group_id=? AND id=?').get(context.groupId,id))throw withApiError(new DomainError('ENTRY_NOT_FOUND','詞條不存在或已刪除',404));
+  if(db.prepare("SELECT 1 FROM music_documents WHERE group_id=? AND kind='entry_lock' AND json_extract(payload_json,'$.entryId')=?").get(context.groupId,id))return;
+  const maximum=(db.prepare("SELECT max(position) AS n FROM music_documents WHERE group_id=? AND kind='entry_lock'").get(context.groupId) as {n:number|null}).n??-1;if(!Number.isSafeInteger(maximum)||maximum>=Number.MAX_SAFE_INTEGER)throw Error('Group lock positions exhausted');db.prepare("INSERT INTO music_documents(group_id,kind,position,payload_json) VALUES(?,'entry_lock',?,?)").run(context.groupId,maximum+1,JSON.stringify({entryId:id}));
+ },true);
+}
 const evidence=`WITH s AS (
  SELECT group_id,profile_id,entry_id FROM music_selections WHERE group_id=?
  UNION SELECT a.group_id,a.profile_id,json_extract(j.value,'$.entryId') FROM music_profile_audit a,json_each(a.before_json,'$.selections') j WHERE a.group_id=?

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { assertDatabaseUsable, type DB } from './index';
 import { GroupId, GroupPolicy } from '@qgroup/contracts';
-import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, groupMusicShoutsErasureTrigger, GROUP_SCHEMA_VERSION } from './group-schema';
+import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, groupMusicShoutsErasureTrigger, groupMusicCatalogGuards, GROUP_SCHEMA_VERSION } from './group-schema';
 import { globalTables, groupOwnedTables } from './group-tables';
 
 export const GroupMigrationInput = z.object({
@@ -135,15 +135,22 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
           : trigger.name === 'music_shouts_erasure' ? groupMusicShoutsErasureTrigger : trigger.sql;
         db.exec(sql);
       }
+      db.exec(groupMusicCatalogGuards);
       for (const table of groupOwnedTables) db.exec('CREATE TRIGGER ' + ident(table + '_group_immutable') + ' BEFORE UPDATE OF group_id ON ' + ident(table) +
         " WHEN NEW.group_id IS NOT OLD.group_id BEGIN SELECT RAISE(ABORT,'Group ownership is immutable'); END");
       for (const table of groupOwnedTables) {
         const pk = columns(db, table).filter(column => column.pk);
         if (pk.length !== 1 || !['id', 'seq'].includes(pk[0]!.name)) continue;
         const key = ident(pk[0]!.name);
+        db.prepare('INSERT INTO group_resource_ownership SELECT ?,CAST('+key+' AS TEXT),group_id FROM '+ident(table)).run(table);
         db.exec('CREATE TRIGGER ' + ident(table + '_group_replacement_guard') + ' BEFORE INSERT ON ' + ident(table) +
-          ' WHEN EXISTS(SELECT 1 FROM ' + ident(table) + ' WHERE ' + key + '=NEW.' + key + ' AND group_id IS NOT NEW.group_id)' +
+          ' WHEN EXISTS(SELECT 1 FROM group_resource_ownership WHERE table_name=\''+table+'\' AND resource_id=CAST(NEW.'+key+' AS TEXT) AND group_id IS NOT NEW.group_id)' +
           " BEGIN SELECT RAISE(ABORT,'Group ownership is immutable'); END");
+        db.exec('CREATE TRIGGER '+ident(table+'_root_identity_guard')+' BEFORE UPDATE OF '+key+' ON '+ident(table)+
+          ' WHEN NEW.'+key+' IS NOT OLD.'+key+" BEGIN SELECT RAISE(ABORT,'Resource identity is immutable'); END");
+        db.exec('CREATE TRIGGER '+ident(table+'_root_ownership_insert')+' AFTER INSERT ON '+ident(table)+
+          ' BEGIN INSERT INTO group_resource_ownership SELECT \''+table+'\',CAST(NEW.'+key+' AS TEXT),NEW.group_id'+
+          ' WHERE NOT EXISTS(SELECT 1 FROM group_resource_ownership WHERE table_name=\''+table+'\' AND resource_id=CAST(NEW.'+key+' AS TEXT)); END');
       }
       for (const table of groupAppendOnlyTables) for (const action of ['UPDATE', 'DELETE']) db.exec('CREATE TRIGGER ' + ident(table + '_no_' + action.toLowerCase()) +
         ' BEFORE ' + action + ' ON ' + ident(table) + " BEGIN SELECT RAISE(ABORT,'Group history is append-only'); END");

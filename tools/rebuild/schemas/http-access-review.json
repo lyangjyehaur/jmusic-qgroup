@@ -40,7 +40,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "28e5f7352ba41f9a81f8f3ca6d93c836374847d42c28c5c5379465ed06256e9e",
+    "apps/api/src/app.ts": "1f54dda8c1aa23c8b282591c37d421112ce953411ccaa384768a928fca9a45f2",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -80,7 +80,7 @@
     "apps/api/src/group-finance.ts": "6f338ae52739d4dbd66b01e61a4c5aaa42a20c207ca588acf7aea1e6d470c779",
     "apps/api/src/group-music-catalog-data.ts": "75825453ea23e0e7acc2f6123cefadcb32fd244f140c74171169bd89e0bf76e8",
     "apps/api/src/group-music-catalog.ts": "8fbe4e9b05db5ac493af98122a2cc724caaa39e9ccc911e047d9ec6e738cda1d",
-    "apps/api/src/group-music-entry-documents.ts": "6f6ddac2b84f4901eae84c1bba98ccfad81756dd87639418a2ac4f6a5da81a30",
+    "apps/api/src/group-music-entry-documents.ts": "b541ca6b6d95fddd5aace9c5dac6ebbecc787866484b8b1f5203176d8b21ecd7",
     "apps/api/src/group-music-fields.ts": "6d6d6cce512ebb372b9255282085ff3ef6e922ff77b56b687a705ea4a183dc9c",
     "apps/api/src/group-music-match-data.ts": "d7a4dc93aded64dcb6b6fdc6a7733cb5e5b1bb4aca3ac4ff516f9adf3878e54f",
     "apps/api/src/group-music-matches.ts": "e59ecbe0a4e4c8ec05453434efe44313b2f318d9f0cb69a72e29e0ccffd50993",
@@ -198,9 +198,9 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "8aa72985ae347dc914d33c6725fc964eb73681960f400ee28ed293da65cb6f8a",
+    "packages/contracts/src/http/operations.generated.ts": "2fee6bc5274b55a8848f2f35f288cdb76fb9dc2edf60b75a710f18260f8be8b7",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "ec7dcad84cd5cdc577c9e065dd24cbf75a95f1257b21a733c2dacc21335beb73",
+    "packages/contracts/src/http/responses.ts": "ee75d9da9030a01d2ecf95da5f324eff2c905fe4510aea49c3274cddbf894236",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -232,8 +232,8 @@
     "packages/contracts/src/time-polls.ts": "a5cb3725e9cb09b611e511d76ba7433f952da5984fd9e9cc3084ffe8088b52bf",
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-migration.ts": "d1617ce0766b88583507f5b001e0b552b053c22156d7c872f1d47265659dc83d",
-    "packages/database/src/group-schema.ts": "0fd803a309ca636afd940d13290f922aab2af5e469021fc507adede94708e501",
+    "packages/database/src/group-migration.ts": "53b5309e18b13ac8b735c11bf888b0ef3c6fd9e6bb75da8ec0eff908afe65a47",
+    "packages/database/src/group-schema.ts": "cd6eeeb2510ecaf2d91ca1be5bff11eeb12be10b99e5d1c515402c31c0f916e2",
     "packages/database/src/groups.ts": "1d75e81d619b22c52b769a36a56bcc22090bb8ca9b10d4c59aeedb7dc3b70cb4",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
@@ -252,7 +252,9 @@
     "apps/api/src/music-trend-model.ts": "6c9682fee185d4e777c6b02d88dec621e67a209916fd7a49d97063bc115e76ed",
     "apps/api/src/group-music-shouts.ts": "0369bb2f84b86a7cfe6dbf7940844d635b6c9f563ea1c7879a5297bd1a247c48",
     "apps/api/src/group-music-shouts-data.ts": "691c9b38f1c39534328130492bb27d25f8cbfe3d3024d86226f428953e23b0e8",
-    "packages/contracts/src/music-shouts.ts": "6f7e3e51faf78008fabaad014747c87c0d6c998155ecc6effec8a88784bc0468"
+    "packages/contracts/src/music-shouts.ts": "6f7e3e51faf78008fabaad014747c87c0d6c998155ecc6effec8a88784bc0468",
+    "apps/api/src/group-admin-music-catalog.ts": "63f774fa6942e77e4064e2b814bae63632c1f43e763acb19a150e3fe28d818d7",
+    "packages/contracts/src/admin-music-catalog.ts": "10056cc471cea4822d08a80e803e175aa0982596b3685075daf7527c97acff5b"
   },
   "operations": [
     {
@@ -9168,6 +9170,86 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/music-shouts.ts",
         "packages/contracts/src/profile-fields.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/music-entries",
+      "file": "apps/api/src/group-admin-music-catalog.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires the active account scope and current sealed group administrator role in the explicit route group. Global administrators, rescue credentials, public catalog and activity grants do not grant this authority; no own music profile or music gate is required for admin catalog maintenance. Catalog review binds only same-group entry metadata, names, active profiles, selections and creation lists. Writes require same-site Origin, CSRF, group scope and exact review. Creates keep admin quota semantics; corrections retain structured labels, aliases and ownership. Merge/delete changes only same-group selections, familiarity order, creation lists, profile revisions, names and creator locks, preserving anonymous historical protection and rejecting alias overflow atomically. Source-map changes require the same-group current root identity; root ownership is append-only after deletion and prohibits cross-group ID reuse or root renaming. Catalog/audit/result metadata commit atomically. Exact replay and recovery recheck the current group admin role and original body-free audit result without repeating later changes; deleted source/target results remain recoverable. Other group revisions do not invalidate this review; unresolved opaque legacy receipts are never guessed. All responses are no-store and no delivery work is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-catalog-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-entry-documents.ts",
+        "apps/api/src/music-catalog-model.ts",
+        "apps/api/src/music-entry-names.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music-catalog.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/music-entries",
+      "file": "apps/api/src/group-admin-music-catalog.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires the active account scope and current sealed group administrator role in the explicit route group. Global administrators, rescue credentials, public catalog and activity grants do not grant this authority; no own music profile or music gate is required for admin catalog maintenance. Catalog review binds only same-group entry metadata, names, active profiles, selections and creation lists. Writes require same-site Origin, CSRF, group scope and exact review. Creates keep admin quota semantics; corrections retain structured labels, aliases and ownership. Merge/delete changes only same-group selections, familiarity order, creation lists, profile revisions, names and creator locks, preserving anonymous historical protection and rejecting alias overflow atomically. Source-map changes require the same-group current root identity; root ownership is append-only after deletion and prohibits cross-group ID reuse or root renaming. Catalog/audit/result metadata commit atomically. Exact replay and recovery recheck the current group admin role and original body-free audit result without repeating later changes; deleted source/target results remain recoverable. Other group revisions do not invalidate this review; unresolved opaque legacy receipts are never guessed. All responses are no-store and no delivery work is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-catalog-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-entry-documents.ts",
+        "apps/api/src/music-catalog-model.ts",
+        "apps/api/src/music-entry-names.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music-catalog.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/music-entry-operation-results/:requestId",
+      "file": "apps/api/src/group-admin-music-catalog.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires the active account scope and current sealed group administrator role in the explicit route group. Global administrators, rescue credentials, public catalog and activity grants do not grant this authority; no own music profile or music gate is required for admin catalog maintenance. Catalog review binds only same-group entry metadata, names, active profiles, selections and creation lists. Writes require same-site Origin, CSRF, group scope and exact review. Creates keep admin quota semantics; corrections retain structured labels, aliases and ownership. Merge/delete changes only same-group selections, familiarity order, creation lists, profile revisions, names and creator locks, preserving anonymous historical protection and rejecting alias overflow atomically. Source-map changes require the same-group current root identity; root ownership is append-only after deletion and prohibits cross-group ID reuse or root renaming. Catalog/audit/result metadata commit atomically. Exact replay and recovery recheck the current group admin role and original body-free audit result without repeating later changes; deleted source/target results remain recoverable. Other group revisions do not invalidate this review; unresolved opaque legacy receipts are never guessed. All responses are no-store and no delivery work is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-music-catalog-data.ts",
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-music-entry-documents.ts",
+        "apps/api/src/music-catalog-model.ts",
+        "apps/api/src/music-entry-names.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/admin-music-catalog.ts",
+        "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts"
       ],
       "additionalHeaders": []

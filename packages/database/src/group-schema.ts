@@ -140,6 +140,24 @@ CREATE TRIGGER group_shout_moderation_no_replace BEFORE INSERT ON group_shout_mo
  BEGIN SELECT RAISE(ABORT,'Moderation result replacement is forbidden'); END;
 CREATE TRIGGER group_shout_moderation_no_update BEFORE UPDATE ON group_shout_moderation_operations
  BEGIN SELECT RAISE(ABORT,'Moderation result identity is immutable'); END;
+CREATE TABLE group_catalog_operations(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,action_id INTEGER NOT NULL,
+ PRIMARY KEY(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,action_id) REFERENCES music_catalog_actions(group_id,id)
+);
+CREATE TRIGGER group_catalog_operation_no_replace BEFORE INSERT ON group_catalog_operations
+ WHEN EXISTS(SELECT 1 FROM group_catalog_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Catalog result replacement is forbidden'); END;
+CREATE TRIGGER group_catalog_operation_no_update BEFORE UPDATE ON group_catalog_operations
+ BEGIN SELECT RAISE(ABORT,'Catalog result identity is immutable'); END;
+CREATE TABLE group_resource_ownership(
+ table_name TEXT NOT NULL,resource_id TEXT NOT NULL,group_id TEXT NOT NULL REFERENCES groups(id),
+ PRIMARY KEY(table_name,resource_id)
+);
+CREATE TRIGGER group_resource_owner_no_replace BEFORE INSERT ON group_resource_ownership
+ WHEN EXISTS(SELECT 1 FROM group_resource_ownership WHERE table_name=NEW.table_name AND resource_id=NEW.resource_id)
+ BEGIN SELECT RAISE(ABORT,'Resource ownership replacement is forbidden'); END;
 CREATE TABLE group_request_result_scopes(
   user_id TEXT NOT NULL,request_key TEXT NOT NULL,
   scope_kind TEXT NOT NULL CHECK(scope_kind IN ('group','account','unresolved')),group_id TEXT REFERENCES groups(id),
@@ -367,7 +385,7 @@ END;
 
 export const groupAppendOnlyTables = [
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
-  'group_migration_sources', 'group_music_document_sources', 'music_shout_deletions', 'group_isolation_migration',
+  'group_migration_sources', 'group_music_document_sources', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
 ] as const;
 
 /** Source-map rows are platform records; only frozen document provenance may update them. */
@@ -388,4 +406,10 @@ CREATE TRIGGER music_shouts_erasure AFTER UPDATE OF erased_at ON music_profiles
   DELETE FROM music_shouts WHERE group_id=NEW.group_id AND profile_id=NEW.id;
   DELETE FROM music_shout_authors WHERE group_id=NEW.group_id AND profile_id=NEW.id;
  END;
+`;
+
+export const groupMusicCatalogGuards = `
+CREATE TRIGGER group_catalog_action_no_replace BEFORE INSERT ON music_catalog_actions
+ WHEN EXISTS(SELECT 1 FROM music_catalog_actions WHERE id=NEW.id)
+ BEGIN SELECT RAISE(ABORT,'Catalog audit replacement is forbidden'); END;
 `;
