@@ -48,7 +48,7 @@ systemd-run --wait --pipe --collect --unit=qgroup-native-build \
 
 建置來源 checkout 須保持乾淨，更新發布工具時用 `qgroupbuild` 身份快轉至核准 main；每次應用建置仍由工具重新抓取 origin/main 並 archive 指定提交。建置工作完成後沒有 daemon；部署及資料保全只在 server2 進行。
 
-傳輸包先核對 `archiveSha256`，只解到新的私人 staging，再用完整 `manifestSha256` 驗證。不得把工作目錄或移動中的分支當成正式產物。
+傳輸包先核對 `archiveSha256`，只解到新的私人 staging，再用完整 `manifestSha256` 驗證。不得把工作目錄或移動中的分支當成正式產物。私人 staging 父目錄維持 0700，但解包後的程式包根目錄須為 0755；封裝不包含根目錄 mode，安裝會沿用其權限。切換前以正式服務帳號核對已安裝包的可進入性、來源與執行能力，避免 CHDIR 遭拒。
 
 ## 切換與回退
 

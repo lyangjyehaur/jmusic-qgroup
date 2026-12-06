@@ -1,6 +1,6 @@
 # Bot 改動發布準備核查
 
-日期：2026-12-06（Asia/Taipei）。狀態：本機驗證通過，尚未完成正式發布門檻。整個待整合分支的發布範圍為 `both`：web frontend／API、TypeScript bot、保留 Python 與共用歡迎設定。本次修正僅為 `web` frontend 的操作提示與其保留版生成產物；没有部署、推送或合併 main。
+日期：2026-12-06（Asia/Taipei）。狀態：已完成正式部署，應用來源 `c044f114e1331c0e155be48a784792cd8491f2ed`；23:53:32 核對健康、版本及保全通過，QQ 實機效果待驗收。發布範圍為 `both`：web frontend／API、TypeScript bot 與共用歡迎設定；保留 Python 原始碼同步但未啟動。詳見[正式發布紀錄](releases/2026-12-06-bot-ranking-layout.md)。以下保留發布前核查過程。
 
 ## 核查結論
 

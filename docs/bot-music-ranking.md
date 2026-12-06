@@ -1,6 +1,6 @@
 # 官方 bot 成分排行
 
-日期：2026-12-06（Asia/Taipei）。变更发布范围：`bot`，仅扩充 TypeScript bot 指令、公开唯读查询与帮助；本轮不正式部署。
+日期：2026-12-06（Asia/Taipei）。变更发布范围：`bot`，仅扩充 TypeScript bot 指令、公开唯读查询与帮助；本項已隨 `both` 成套變更正式部署，見[發布紀錄](releases/2026-12-06-bot-ranking-layout.md)。
 
 ## 操作
 

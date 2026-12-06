@@ -10,7 +10,8 @@ export async function verifyWorkerPrecache(root){
   const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
   const shell=await readFile(join(root,'index.html'),'utf8'),build=shell.match(/name="qgroup-build" content="([a-f0-9]{64})"/)?.[1];assert(build);
   const worker=await readFile(join(root,'sw.js')),origin='https://fixture.invalid',cacheName='qgroup-unified-shell-'+build;
-  const expected=[...(await readdir(join(root,'assets'))).filter(name=>! /\.(?:br|gz|deflate)$/.test(name)).map(name=>'/assets/'+name),'/icon.svg','/icon-192.png','/icon-512.png'].sort();
+  // The load-budget report is emitted after PWA compilation and is not a runtime dependency.
+  const expected=[...(await readdir(join(root,'assets'))).filter(name=>! /\.(?:br|gz|deflate)$/.test(name)&&! /^frontend-budget-[a-f0-9]{16}\.json$/.test(name)).map(name=>'/assets/'+name),'/icon.svg','/icon-192.png','/icon-512.png'].sort();
   const allowed=new Set(expected),handlers=new Map(),batches=[],assets=[],deleted=[];
   let completion,active=0,peakCacheOperations=0,activationCalls=0;
   runInNewContext(worker.toString(),{URL,Request,Response,location:{origin},
