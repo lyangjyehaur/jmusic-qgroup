@@ -43,7 +43,7 @@
     "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
     "apps/api/src/app.ts": "eea59a572a27752dd6d725c5879c4ce3f0d7357f53e2e0305e9c8bce94fadb78",
     "apps/api/src/appearance.ts": "ed3b649b7d49834447020da8bfbf55355c4076b4cc944c9e25676abca956c29b",
-    "apps/api/src/auth.ts": "40cd8f98f8d0faccb7f712f2c50ab08016fae9c452d9e7ce9514e305dcbd18f8",
+    "apps/api/src/auth.ts": "ff2c68f7b78937e021f0c8b2d7dcd5254861369c21695ab9071a453a4794d972",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
     "apps/api/src/create-intents.ts": "87a0eebeccfeee1c9b8c2350f1824b92676e44c8c058d99ed14d0b5b7d6b767a",
@@ -174,7 +174,7 @@
     "apps/api/src/privacy-consent.ts": "f296772294485e7eeefe2dc95b37f304c41aa3d2c0913469b3448316961c2e85",
     "apps/api/src/privacy.ts": "c8cf8680b03d0283dd56a57f8e76d40faa18af7f73b6386a267e30301f00a4bd",
     "apps/api/src/qq-provider.ts": "150c75798935fae2563e5e163b406b6c789bf251ec8707e3959773c13cf65e0e",
-    "apps/api/src/registration-settings.ts": "9859567ac170a0bff569bd3fb9d015efc30ed4f1b877d2ef3ed6cf3e3ec94e1f",
+    "apps/api/src/registration-settings.ts": "d232fdb37ef6e2b92a271a8072afa4f9da8a0dc0ae54a17de32d6b9b04a17386",
     "apps/api/src/repositories.ts": "8731452c710ddde0fef124b497b97d47260039988895833a37937ff645eb56c2",
     "apps/api/src/room-plan-command.ts": "70f540303955a965f9be4227064012954a77768372d42d19bdeb7eb66e281210",
     "apps/api/src/search.ts": "855ba0bbee2f73f6fa76b639fc1ec76b056fa5ab321843b70023ae1518a52770",
@@ -205,7 +205,7 @@
     "packages/contracts/src/admin-users.ts": "b97e59e827bd5bbe471ddd42673ceaa1377d44738dbeae685855942a1a36cabe",
     "packages/contracts/src/anime.ts": "26abb89e7c98cc723bd1c7399b9f550250649850b9e73e8eb23d40b1e8a8adb4",
     "packages/contracts/src/api-failure.ts": "e4418cb9f041f77bee220ff174496ce46161f488a6f7a6232d482042eb35ce0a",
-    "packages/contracts/src/auth.ts": "7965b1eaeea556b2fe14045a77ceba9e781bfc4b108c362bc8a2753e263536aa",
+    "packages/contracts/src/auth.ts": "57661d2af51ca366c3595e7dbe743909d403e9c7377592ce83df2555c01e26c1",
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
@@ -214,9 +214,9 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "db25b2e759de46f0f302b5faa5e5cab4b199bceb4d19ac280c7e46ccfae01d1c",
+    "packages/contracts/src/http/operations.generated.ts": "09d75978bacd5a3490d8b69d9f7c73b32d51316a561e2c6dc8170b606f2671cc",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "731547161bd4e0481a448c568b6251802a44827234129f28f2eb535632c88344",
+    "packages/contracts/src/http/responses.ts": "98b1b1863034775d8fdd765021085b02622fe47f4f1ea02e755b2448ee3f5e50",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -250,7 +250,7 @@
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
     "packages/database/src/group-migration.ts": "dcb84d19b0ead9094f9304f7826dbd536058a43c8a01dbaf577040a0f2907084",
-    "packages/database/src/group-schema.ts": "4664881e9a838460459c59a278071b1615bf0c64ba925845962b252613c8f9d5",
+    "packages/database/src/group-schema.ts": "5b2804c152c85d27859fb498f97c7c2477e4cfd7d761432c14806416f1bde17f",
     "packages/database/src/groups.ts": "051245a8266b81bdf51eb2c2cee9a7cd8d27108d36a6b3506ffe7379777e0357",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
@@ -266,7 +266,8 @@
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "packages/database/src/wallpapers.ts": "c95ec9bdd71679993228aa5e379a541b18aadc9a4fc44371f643975f2b71ad76",
     "apps/api/src/group-appearance.ts": "496d3aa25e7cfdd208f53fcb07dbb8e8552d7324f41c13d36a8e470c92432a38",
-    "packages/contracts/src/appearance.ts": "dc0cf049c6ec34adc7b21b1a97a0caba73826faa10018e89dc4dead912461a8c"
+    "packages/contracts/src/appearance.ts": "dc0cf049c6ec34adc7b21b1a97a0caba73826faa10018e89dc4dead912461a8c",
+    "apps/api/src/group-registration.ts": "d0f32fb6262f56e17b431c72dc4ca56b9afc8429a7cbef15d2bad1efbf1c4291"
   },
   "operations": [
     {
@@ -1727,11 +1728,22 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-device",
       "conditions": [
-        "QQ provider must be configured; attempts belong to the current device and provider."
+        "QQ provider must be configured; attempts belong to the current device and provider.",
+        "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
     },
@@ -1789,11 +1801,22 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the current account and this device\u2019s previously authorized active accounts are returned."
+        "Only the current account and this device\u2019s previously authorized active accounts are returned.",
+        "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
     },
@@ -2482,13 +2505,24 @@
       "conditions": [
         "Reuse a valid member or visitor session; otherwise issue a visitor session.",
         "Music access setting and current member readiness are read with session fields in one transaction; bootstrap does not grant protected activity access.",
-        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged."
+        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged.",
+        "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/music-access.ts",
-        "packages/contracts/src/index.ts"
+        "packages/contracts/src/index.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
     },
@@ -3566,10 +3600,22 @@
       "id": "POST /api/v2/auth/logout",
       "file": "apps/api/src/auth.ts",
       "mode": "device-write",
-      "conditions": [],
+      "conditions": [
+        "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
+      ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
     },
@@ -3577,10 +3623,22 @@
       "id": "POST /api/v2/auth/qq/cancel",
       "file": "apps/api/src/auth.ts",
       "mode": "device-write",
-      "conditions": [],
+      "conditions": [
+        "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
+      ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
     },
@@ -3591,11 +3649,22 @@
       "conditions": [
         "Use a verified unexpired attempt belonging to the current device and provider.",
         "Binding requires a member and rejects another account\u2019s identity; login does not merge accounts.",
-        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged."
+        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged.",
+        "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
     },
@@ -3607,11 +3676,22 @@
         "QQ provider must be configured.",
         "Binding requires a member; login permits a visitor or member.",
         "Current privacy version and required consent must be supplied.",
-        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged."
+        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged.",
+        "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
     },
@@ -3621,11 +3701,22 @@
       "mode": "device-write",
       "conditions": [
         "Device must be a visitor; name registration must be enabled; privacy confirmation is required.",
-        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged."
+        "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged.",
+        "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
     },
@@ -3660,11 +3751,22 @@
       "file": "apps/api/src/auth.ts",
       "mode": "member-write",
       "conditions": [
-        "Target must be an active account previously authorized on this device."
+        "Target must be an active account previously authorized on this device.",
+        "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
       ],
       "additionalHeaders": []
     },
@@ -10041,6 +10143,76 @@
         "packages/contracts/src/http/responses.ts"
       ],
       "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/auth/session",
+      "file": "apps/api/src/auth.ts",
+      "mode": "scoped-device",
+      "conditions": [
+        "Explicit route group uses sealed admission or current member authority and its device/account/group scope. Listed groups never admit an unknown account; self_join and nameRegistrationAllowed are independently required for visitor name registration. No group data is readable with admission authority. Global account login and arbitrary returnTo never confer group membership; legacy unscoped name registration is rejected under schema 20. Scoped name registration creates account, consent, same-group member/profile histories, session rotation and audit atomically. Scoped QQ start stores fixed originating group, group/policy/membership revisions, authority, actor, role and device; return path must be canonical within that same group, callback and finish remain global. Callback revalidates original scope after provider await and freezes the verified target identity/membership. Finish checks original and target authority revisions including revocation/regrant, unchanged binding, current account privacy state and policy before atomically adding only this group membership with identity/consent/session/audit. Suspended/left/closed accounts cannot rejoin through OAuth, PIN or name registration. Other-group edits or navigation cannot retarget an attempt. Proof identity cannot be replaced; cancel, failed/expired callback and later confirmation never create membership. Confirmation and privacy are explicit; no UnionID dependency or bot delivery. New routes are no-store, current group admin remains separate from platform roles."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/auth/register-name",
+      "file": "apps/api/src/auth.ts",
+      "mode": "device-write",
+      "conditions": [
+        "Explicit route group uses sealed admission or current member authority and its device/account/group scope. Listed groups never admit an unknown account; self_join and nameRegistrationAllowed are independently required for visitor name registration. No group data is readable with admission authority. Global account login and arbitrary returnTo never confer group membership; legacy unscoped name registration is rejected under schema 20. Scoped name registration creates account, consent, same-group member/profile histories, session rotation and audit atomically. Scoped QQ start stores fixed originating group, group/policy/membership revisions, authority, actor, role and device; return path must be canonical within that same group, callback and finish remain global. Callback revalidates original scope after provider await and freezes the verified target identity/membership. Finish checks original and target authority revisions including revocation/regrant, unchanged binding, current account privacy state and policy before atomically adding only this group membership with identity/consent/session/audit. Suspended/left/closed accounts cannot rejoin through OAuth, PIN or name registration. Other-group edits or navigation cannot retarget an attempt. Proof identity cannot be replaced; cancel, failed/expired callback and later confirmation never create membership. Confirmation and privacy are explicit; no UnionID dependency or bot delivery. New routes are no-store, current group admin remains separate from platform roles."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/auth/qq/start",
+      "file": "apps/api/src/auth.ts",
+      "mode": "device-write",
+      "conditions": [
+        "Explicit route group uses sealed admission or current member authority and its device/account/group scope. Listed groups never admit an unknown account; self_join and nameRegistrationAllowed are independently required for visitor name registration. No group data is readable with admission authority. Global account login and arbitrary returnTo never confer group membership; legacy unscoped name registration is rejected under schema 20. Scoped name registration creates account, consent, same-group member/profile histories, session rotation and audit atomically. Scoped QQ start stores fixed originating group, group/policy/membership revisions, authority, actor, role and device; return path must be canonical within that same group, callback and finish remain global. Callback revalidates original scope after provider await and freezes the verified target identity/membership. Finish checks original and target authority revisions including revocation/regrant, unchanged binding, current account privacy state and policy before atomically adding only this group membership with identity/consent/session/audit. Suspended/left/closed accounts cannot rejoin through OAuth, PIN or name registration. Other-group edits or navigation cannot retarget an attempt. Proof identity cannot be replaced; cancel, failed/expired callback and later confirmation never create membership. Confirmation and privacy are explicit; no UnionID dependency or bot delivery. New routes are no-store, current group admin remains separate from platform roles."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-registration.ts",
+        "apps/api/src/privacy-consent.ts",
+        "apps/api/src/music-claim-state.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/auth.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/domain/src/group-navigation.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
     }
   ],
   "requireAllOperations": true,

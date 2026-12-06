@@ -434,3 +434,17 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 以同日清理正式副本建立全新 `candidate-appearance-20261206-v1`；私人 verifier 在新暫存 fileDB 完成前批業務比較與本批新群操作，原群 72 表、根 ledger 與平台來源 map 不變，外鍵有效。此副本既有壁紙 item／asset 為零，只證明來源外觀設定一致及合成圖片隔離，不能宣稱已核對舊外部壁紙 bytes。真實非空草稿／finance、外部圖片、UI、完整 runtime 及實際服務版本組合驗收仍待完成。
 
 使用者要求持續做到部署條件，本批不是最終交付。schema 20 完整 startup 防護保持，候選 `releaseEligible:false`。下一步為明確群註冊／設定、保全、通用 legacy、前端及 bot 接入，再做完整成套驗收。
+
+## P3 接入進展：明確群註冊與 QQ 准入
+
+本批發布範圍為 `both`；只有本機實作、隔離 HTTP 與私人副本驗證，沒有推送、部署或正式投遞。
+
+- 增加群註冊 session、名稱註冊及 QQ 開通 3 個 HTTP operations，總數 407。群路由明確帶 groupId，讀寫驗當前裝置／帳號與 sealed admission／member scope；`listed` 不授予未知帳號資格，名稱註冊另須 `self_join` 及 `nameRegistrationAllowed`。來源群註冊政策從原設定遷移，同一 handler 處理任何群。全站登入及 returnTo 不授權入群，schema 20 無群名稱註冊仍拒絕。
+- QQ 開通證據固定保存原群／政策／資格 revision、authority、role、actor 及 device；callback 在 provider await 後重驗原權威，保存已驗證目標帳號／資格。全站 final confirmation 再驗原與目標 revision、綁定及帳號狀態，才同交易完成該群准入、identity、privacy consent、session rotation 與 audit。撤權重授、政策 ABA、session 撤銷、目標綁定／資格變更拒絕；另一群變更或導航不改目的地。停用／離群／註銷帳號不能藉此恢復，無 union_openid 前置依賴。
+- 名稱註冊同交易建立帳號、該群 membership／profile histories、同意與 session，不授予其他群。proof 身份及已驗證目標不可改寫／替換；不能單獨刪掉群證據而保留其 OAuth attempt，只有刪除 attempt 才一併清除。cancel、失效回呼及過期不授予資格。新入口 no-store、returnTo 限同群 canonical 路徑；原 schema 19 註冊設定 adapter 加明確防護。
+
+新增 17 項群註冊案例。群註冊／auth／claims／群入口／資料庫／外觀與 HTTP contracts／access／完整 OpenAPI／response 回歸 10 個檔案、112 項通過；加入 proof 刪除保護後，群註冊與 3 個契約檔案再驗 43 項全通過。曾因在 refined Zod schema 使用 omit 導致載入失敗，改由未加 refinement 的共用基底建構兩份 strict 契約；未修改既有斷言或 timeout。TypeScript、407 HTTP operations、120 browser bindings、錯誤／analytics 與 API／web／bot 建置通過。
+
+同日清理正式副本重建全新 `candidate-registration-20261206-v2`，私人 verifier 在新暫存 fileDB 比較來源註冊政策及前批業務資料。新群名稱註冊、受控 QQ 新帳號開通與本批前所有操作後，原群 72 表、根 ledger 與平台來源 map 不變、外鍵有效；來源及保存候選不改。初次 verifier 的 updateGroupPolicy import 位置錯誤，修正為公開 database export 後通過。此驗證仍是部分 HTTP 組裝，沒有 UI、既有非空外部壁紙或實際服務版本組合證據。
+
+仍須完成群／全站保全與恢復、通用 legacy、前端及 bot runtime，之後完整副本效果與成套升級／回退／全套回歸。schema 20 startup 防護與 `releaseEligible:false` 保持，本批不是部署交付。

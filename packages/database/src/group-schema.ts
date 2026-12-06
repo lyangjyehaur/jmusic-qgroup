@@ -16,6 +16,26 @@ CREATE TRIGGER ${table}_identity_guard BEFORE UPDATE OF ${keys.join(',')} ON ${t
   BEGIN SELECT RAISE(ABORT,'Authority identity is immutable'); END;
 `).join('');
 export const groupSchema = `
+CREATE TABLE group_login_admissions(
+ attempt_id TEXT PRIMARY KEY REFERENCES login_attempts(id) ON DELETE CASCADE,
+ group_id TEXT NOT NULL REFERENCES groups(id),token_hash TEXT NOT NULL,user_id TEXT REFERENCES users(id),
+ group_revision INTEGER NOT NULL,policy_revision INTEGER NOT NULL,authority TEXT NOT NULL CHECK(authority IN ('member','admission')),
+ authority_revision INTEGER NOT NULL,actor_id TEXT NOT NULL,role TEXT NOT NULL,
+ verified INTEGER NOT NULL DEFAULT 0 CHECK(verified IN (0,1)),target_user_id TEXT REFERENCES users(id),
+ target_authority TEXT CHECK(target_authority IN ('member','admission')),target_revision INTEGER,target_role TEXT
+);
+CREATE TRIGGER group_login_admission_no_replace BEFORE INSERT ON group_login_admissions
+ WHEN EXISTS(SELECT 1 FROM group_login_admissions WHERE attempt_id=NEW.attempt_id)
+ BEGIN SELECT RAISE(ABORT,'Admission proof replacement is forbidden'); END;
+CREATE TRIGGER group_login_admission_no_delete BEFORE DELETE ON group_login_admissions
+ WHEN EXISTS(SELECT 1 FROM login_attempts WHERE id=OLD.attempt_id)
+ BEGIN SELECT RAISE(ABORT,'Admission proof requires its OAuth attempt'); END;
+CREATE TRIGGER group_login_admission_identity BEFORE UPDATE ON group_login_admissions
+ WHEN NEW.attempt_id IS NOT OLD.attempt_id OR NEW.group_id IS NOT OLD.group_id OR NEW.token_hash IS NOT OLD.token_hash
+ OR NEW.user_id IS NOT OLD.user_id OR NEW.group_revision IS NOT OLD.group_revision OR NEW.policy_revision IS NOT OLD.policy_revision
+ OR NEW.authority IS NOT OLD.authority OR NEW.authority_revision IS NOT OLD.authority_revision OR NEW.actor_id IS NOT OLD.actor_id OR NEW.role IS NOT OLD.role
+ OR OLD.verified=1 OR NEW.verified!=1
+ BEGIN SELECT RAISE(ABORT,'Admission proof identity is immutable'); END;
 CREATE TABLE group_operation_security(
  id INTEGER PRIMARY KEY CHECK(id=1),secret TEXT NOT NULL CHECK(length(secret)=64 AND secret NOT GLOB '*[^a-f0-9]*')
 );
