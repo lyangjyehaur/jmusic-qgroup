@@ -21,6 +21,7 @@
     "activate:recovery-copy": "tsx tools/migration/activate-recovery-copy.ts",
     "import:rebuild": "tsx tools/migration/import-snapshot.ts",
     "capture:rebuild": "tsx tools/migration/capture-snapshot.ts",
+    "migrate:groups": "tsx tools/migration/migrate-groups.ts",
     "verify:rollback": "tsx tools/migration/read-rollback-package.ts",
     "inspect:rollback": "tsx tools/migration/rollback-service-evidence.ts",
     "capture:rollback": "tsx tools/migration/capture-rollback-package.ts",

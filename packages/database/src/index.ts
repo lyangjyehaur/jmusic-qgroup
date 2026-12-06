@@ -55,6 +55,9 @@ function migratePrivacy(db: DB) {
 }
 /** Recovery candidates require an offline review, including the Python bot. */
 export function assertDatabaseUsable(db: DB) {
+  // Unscoped services must never open an isolation candidate during the staged conversion.
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").get())
+    throw new Error('Group isolation storage requires scoped services; unscoped runtime refused');
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rebuild_storage'").get()) {
     if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rebuild_schema'").get() &&
       [14, 15, 16, 17, 18, REBUILD_SCHEMA_VERSION].includes((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}|undefined)?.version ?? 0)) throw new Error('Missing storage lineage');
@@ -129,3 +132,6 @@ export * from './bot-policy';
 export * from './music-retirements';
 
 export {musicSourceOrderSQL} from './music-source-order';
+export * from './groups';
+export { migrateGroupIsolation, GroupMigrationInput } from './group-migration';
+export { GROUP_SCHEMA_VERSION } from './group-schema';

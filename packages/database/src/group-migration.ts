@@ -1,0 +1,181 @@
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { assertDatabaseUsable, type DB } from './index';
+import { GroupId, GroupPolicy } from '@qgroup/contracts';
+import { groupSchema, groupAppendOnlyTables, GROUP_SCHEMA_VERSION } from './group-schema';
+import { globalTables, groupOwnedTables } from './group-tables';
+
+export const GroupMigrationInput = z.object({
+  sourceId: z.string().min(1).max(128), groupId: GroupId,
+  name: z.string().trim().min(1).max(80),
+  membershipBasis: z.literal('existing_site_accounts'),
+  actorRef: z.string().min(1).max(256),
+}).strict();
+type SchemaRow = { name: string; sql: string; type: string; tbl_name: string };
+type Column = { name: string; type: string; pk: number };
+type FK = { id: number; seq: number; table: string; from: string; to: string; on_update: string; on_delete: string };
+type Index = { name: string; unique: number; origin: string };
+const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
+const owned = new Set<string>(groupOwnedTables);
+const ident = (value: string) => '"' + value.replaceAll('"', '""') + '"';
+
+/** Split frozen DDL definitions, preserving commas inside CHECKs and quoted literals. */
+function definitions(sql: string) {
+  const body = sql.slice(sql.indexOf('(') + 1, sql.lastIndexOf(')'));
+  const parts: string[] = []; let depth = 0, quote = '', start = 0;
+  for (let index = 0; index < body.length; index++) {
+    const char = body[index]!;
+    if (quote) {
+      if (char === quote) { if (body[index + 1] === quote) index++; else quote = ''; }
+    } else if (char === "'" || char === '"' || char === '`') quote = char;
+    else if (char === '[') quote = ']';
+    else if (char === '(') depth++;
+    else if (char === ')') depth--;
+    else if (char === ',' && depth === 0) { parts.push(body.slice(start, index).trim()); start = index + 1; }
+  }
+  if (quote || depth !== 0) throw Error('Unsupported source table definition');
+  parts.push(body.slice(start).trim()); return parts;
+}
+function columns(db: DB, table: string) { return db.prepare('PRAGMA table_info(' + ident(table) + ')').all() as Column[]; }
+function projectionDigest(db: DB, table: string, names: string[]) {
+  const hash = createHash('sha256');
+  for (const row of db.prepare('SELECT ' + names.map(ident).join(',') + ' FROM ' + ident(table) + ' ORDER BY rowid').iterate())
+    hash.update(JSON.stringify(row) + '\n');
+  return hash.digest('hex');
+}
+function rebuildTable(db: DB, table: SchemaRow, groupId: string) {
+  const cols = columns(db, table.name), names = cols.map(column => column.name);
+  if (names.includes('group_id')) throw Error('Source table already contains group ownership');
+  const pk = cols.filter(column => column.pk).sort((a, b) => a.pk - b.pk).map(column => column.name);
+  const stablePK = pk.length === 1 && ['id', 'seq'].includes(pk[0]!) && !['bot_settings', 'site_settings', 'wallpaper_config'].includes(table.name);
+  const defs = definitions(table.sql).filter(def => !/^(?:PRIMARY\s+KEY|UNIQUE|FOREIGN\s+KEY)\s*\(/i.test(def)).map(def => {
+    if (/^CHECK\s*\(/i.test(def)) return def;
+    const stripped = def.replace(/\s+REFERENCES\s+(?:"[^"]+"|[a-z_]+)\s*\([^)]*\)(?:\s+ON\s+(?:DELETE|UPDATE)\s+(?:CASCADE|RESTRICT|NO\s+ACTION|SET\s+(?:NULL|DEFAULT)))*/gi, '')
+      .replace(/\s+UNIQUE\b/gi, '');
+    return stablePK ? stripped : stripped.replace(/\s+PRIMARY\s+KEY(?:\s+AUTOINCREMENT)?/gi, '');
+  });
+  defs.unshift('group_id TEXT NOT NULL REFERENCES groups(id)');
+  if (!stablePK) defs.push('PRIMARY KEY(group_id' + (pk.length ? ',' + pk.map(ident).join(',') : '') + ')');
+  else defs.push('UNIQUE(group_id,' + pk.map(ident).join(',') + ')');
+  for (const index of db.prepare('PRAGMA index_list(' + ident(table.name) + ')').all() as Index[]) {
+    if (!index.unique || index.origin === 'pk') continue;
+    const row = db.prepare('SELECT sql FROM sqlite_master WHERE name=?').get(index.name) as { sql: string | null };
+    // Partial indexes are rebuilt independently with their original predicate.
+    if (row.sql) continue;
+    const indexed = (db.prepare('PRAGMA index_info(' + ident(index.name) + ')').all() as { name: string }[]).map(column => column.name);
+    defs.push('UNIQUE(group_id,' + indexed.map(ident).join(',') + ')');
+    if (indexed.length === 1 && ['id', 'token', 'invitation_token', 'invite_token'].includes(indexed[0]!))
+      defs.push('UNIQUE(' + indexed.map(ident).join(',') + ')');
+  }
+  const foreignKeys = db.prepare('PRAGMA foreign_key_list(' + ident(table.name) + ')').all() as FK[];
+  for (const id of new Set(foreignKeys.map(fk => fk.id))) {
+    const fks = foreignKeys.filter(fk => fk.id === id).sort((a, b) => a.seq - b.seq), first = fks[0]!;
+    const target = table.name === 'music_profile_receipts' && first.table === 'request_results' ? 'group_request_results' : first.table;
+    const group = owned.has(target) || target === 'group_request_results' ? ['group_id'] : [];
+    defs.push('FOREIGN KEY(' + [...group, ...fks.map(fk => fk.from)].map(ident).join(',') + ') REFERENCES ' + ident(target) +
+      '(' + [...group, ...fks.map(fk => fk.to)].map(ident).join(',') + ') ON UPDATE ' + first.on_update + ' ON DELETE ' + first.on_delete);
+  }
+  const next = table.name + '_group_migration';
+  db.exec('CREATE TABLE ' + ident(next) + '(' + defs.join(',') + ')');
+  db.prepare('INSERT INTO ' + ident(next) + '(' + [...names, 'group_id'].map(ident).join(',') + ') SELECT ' +
+    names.map(ident).join(',') + ',? FROM ' + ident(table.name)).run(groupId);
+  db.exec('DROP TABLE ' + ident(table.name));
+  db.exec('ALTER TABLE ' + ident(next) + ' RENAME TO ' + ident(table.name));
+}
+
+/** Explicit offline operation. The v19 runtime is deliberately not upgraded here. */
+export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigrationInput>, now = new Date()) {
+  const input = GroupMigrationInput.parse(rawInput), stamp = now.toISOString();
+  if (db.inTransaction) throw Error('Group migration requires its own offline transaction');
+  const version = db.prepare('SELECT version FROM rebuild_schema').get() as { version: number } | undefined;
+  if (version?.version !== 19) throw Error('Group migration requires reviewed schema 19');
+  const schema = db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY type,name").all() as SchemaRow[];
+  const tables = schema.filter(row => row.type === 'table');
+  const classified = new Set<string>([...globalTables, ...groupOwnedTables]);
+  if (tables.some(table => !classified.has(table.name)) || classified.size !== tables.length)
+    throw Error('Unclassified or missing source table; migration refused');
+  assertDatabaseUsable(db);
+  if ((db.pragma('foreign_key_check') as unknown[]).length) throw Error('Source foreign key check failed');
+  if (db.pragma('integrity_check', { simple: true }) !== 'ok') throw Error('Source integrity check failed');
+  const before = tables.map(table => {
+    const names = columns(db, table.name).map(column => column.name);
+    return { table: table.name, columns: names, rows: (db.prepare('SELECT count(*) AS n FROM ' + ident(table.name)).get() as { n: number }).n,
+      digest: projectionDigest(db, table.name, names) };
+  });
+  const sourceDigest = digest(db.serialize());
+  const sequences = db.prepare('SELECT name,seq FROM sqlite_sequence').all() as { name: string; seq: number }[];
+  const foreignKeysEnabled = db.pragma('foreign_keys', { simple: true });
+  const legacyAlter = db.pragma('legacy_alter_table', { simple: true });
+  db.pragma('foreign_keys = OFF'); db.pragma('legacy_alter_table = ON');
+  try {
+    return db.transaction(() => {
+      // Remove triggers only inside the transaction so copying never fires erasure or notification effects.
+      for (const trigger of schema.filter(row => row.type === 'trigger')) db.exec('DROP TRIGGER ' + ident(trigger.name));
+      db.exec(groupSchema);
+      db.prepare("INSERT INTO groups VALUES(?,?,'active',1,?,?)").run(input.groupId, input.name, stamp, stamp);
+      for (const table of tables.filter(table => owned.has(table.name))) rebuildTable(db, table, input.groupId);
+      for (const index of schema.filter(row => row.type === 'index' && owned.has(row.tbl_name))) {
+        const sql = index.sql.replace(/(\bON\s+(?:"[^"]+"|[a-z_]+)\s*\()/i, '$1group_id,'); db.exec(sql);
+      }
+      for (const trigger of schema.filter(row => row.type === 'trigger')) {
+        const sql = trigger.name === 'music_creation_insert'
+          ? trigger.sql.replace('INSERT INTO music_profile_creation VALUES(NEW.id,NEW.updated_at)',
+            'INSERT INTO music_profile_creation(profile_id,created_at,group_id) VALUES(NEW.id,NEW.updated_at,NEW.group_id)')
+          : trigger.sql;
+        db.exec(sql);
+      }
+      for (const table of groupOwnedTables) db.exec('CREATE TRIGGER ' + ident(table + '_group_immutable') + ' BEFORE UPDATE OF group_id ON ' + ident(table) +
+        " WHEN NEW.group_id IS NOT OLD.group_id BEGIN SELECT RAISE(ABORT,'Group ownership is immutable'); END");
+      for (const table of groupOwnedTables) {
+        const pk = columns(db, table).filter(column => column.pk);
+        if (pk.length !== 1 || !['id', 'seq'].includes(pk[0]!.name)) continue;
+        const key = ident(pk[0]!.name);
+        db.exec('CREATE TRIGGER ' + ident(table + '_group_replacement_guard') + ' BEFORE INSERT ON ' + ident(table) +
+          ' WHEN EXISTS(SELECT 1 FROM ' + ident(table) + ' WHERE ' + key + '=NEW.' + key + ' AND group_id IS NOT NEW.group_id)' +
+          " BEGIN SELECT RAISE(ABORT,'Group ownership is immutable'); END");
+      }
+      for (const table of groupAppendOnlyTables) for (const action of ['UPDATE', 'DELETE']) db.exec('CREATE TRIGGER ' + ident(table + '_no_' + action.toLowerCase()) +
+        ' BEFORE ' + action + ' ON ' + ident(table) + " BEGIN SELECT RAISE(ABORT,'Group history is append-only'); END");
+      for (const sequence of sequences.filter(sequence => owned.has(sequence.name))) {
+        db.prepare('UPDATE sqlite_sequence SET seq=? WHERE name=?').run(sequence.seq, sequence.name);
+      }
+      const nameRegistration = db.prepare('SELECT allow_name_registration FROM site_settings WHERE group_id=? AND id=1').get(input.groupId) as { allow_name_registration: number };
+      const musicGate = db.prepare("SELECT after_value FROM admin_audit WHERE group_id=? AND action='music_access_required' ORDER BY id DESC LIMIT 1").get(input.groupId) as { after_value: number } | undefined;
+      const policy = GroupPolicy.parse({ admission: 'self_join', publicActivities: true,
+        nameRegistrationAllowed: !!nameRegistration.allow_name_registration, musicAccessRequired: musicGate?.after_value === 1 });
+      db.prepare('INSERT INTO group_settings VALUES(?,1,?,?)').run(input.groupId, JSON.stringify(policy), stamp);
+      db.prepare('INSERT INTO group_settings_history VALUES(?,1,?,?,?)').run(input.groupId, JSON.stringify(policy), input.actorRef, stamp);
+      const members = db.prepare('SELECT u.id,u.nickname,COALESCE(a.is_admin,0) AS is_admin FROM users u LEFT JOIN user_admin_roles a ON a.user_id=u.id WHERE NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id)').all() as { id: string; nickname: string; is_admin: number }[];
+      for (const member of members) {
+        const role = member.is_admin ? 'admin' : 'member';
+        db.prepare("INSERT INTO group_memberships VALUES(?,?,?,'active',1,?,?,?)").run(input.groupId, member.id, role, 'migration:' + input.sourceId, stamp, stamp);
+        db.prepare('INSERT INTO group_member_profiles VALUES(?,?,?,1,?)').run(input.groupId, member.id, member.nickname, stamp);
+        db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,1,?,NULL,?,?)')
+          .run(input.groupId, member.id, input.actorRef, JSON.stringify({ role, status: 'active', revision: 1 }), stamp);
+      }
+      // Receipt signatures are opaque. Only a verified relational link proves a group receipt.
+      db.prepare(`INSERT INTO group_request_result_scopes SELECT r.user_id,r.request_key,
+        CASE WHEN p.profile_id IS NULL THEN 'unresolved' ELSE 'group' END,
+        CASE WHEN p.profile_id IS NULL THEN NULL ELSE ? END
+        FROM request_results r LEFT JOIN music_profile_receipts p ON p.user_id=r.user_id AND p.request_key=r.request_key`).run(input.groupId);
+      db.prepare(`INSERT INTO group_request_results SELECT s.group_id,r.user_id,r.request_key,r.signature,r.response_json,r.response_status,r.created_at
+        FROM request_results r JOIN group_request_result_scopes s ON s.user_id=r.user_id AND s.request_key=r.request_key WHERE s.scope_kind='group'`).run();
+      db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
+      for (const original of before) {
+        if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);
+      }
+      if ((db.pragma('foreign_key_check') as unknown[]).length) throw Error('Group migration foreign key check failed');
+      if (db.pragma('integrity_check', { simple: true }) !== 'ok') throw Error('Group migration integrity check failed');
+      const report = { sourceId: input.sourceId, sourceDigest, groupId: input.groupId, schema: GROUP_SCHEMA_VERSION,
+        migratedTables: groupOwnedTables.length, members: members.length, tables: before.map(({ columns: _columns, ...table }) => table),
+        unresolvedReceipts: (db.prepare("SELECT count(*) AS n FROM group_request_result_scopes WHERE scope_kind='unresolved'").get() as { n: number }).n,
+        releaseEligible: false, remaining: ['scoped_business_api', 'frontend_and_drafts', 'bot_and_external_services', 'acceptance_and_safe_rollback'] };
+      db.prepare('INSERT INTO group_isolation_migration VALUES(1,?,?,?)').run(sourceDigest, JSON.stringify(report), stamp);
+      db.prepare('UPDATE rebuild_schema SET version=?').run(GROUP_SCHEMA_VERSION);
+      return report;
+    }).immediate();
+  } finally {
+    db.pragma('legacy_alter_table = ' + (legacyAlter ? 'ON' : 'OFF'));
+    db.pragma('foreign_keys = ' + (foreignKeysEnabled ? 'ON' : 'OFF'));
+  }
+}

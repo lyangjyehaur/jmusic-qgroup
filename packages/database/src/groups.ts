@@ -1,0 +1,164 @@
+import { randomUUID, createHash } from 'node:crypto';
+import type { DB } from './index';
+import { CreateGroup, GroupId, GroupPolicy, ChangeGroupMemberships, MyGroups, UpdateGroupNickname, GroupAccountProfile, type GroupRoleValue } from '@qgroup/contracts';
+import { DomainError } from '@qgroup/domain';
+import type { z } from 'zod';
+import { GROUP_SCHEMA_VERSION } from './group-schema';
+
+declare const groupContextBrand: unique symbol;
+export type GroupContext = Readonly<{
+  groupId: string; groupRevision: number; authorityRevision: number;
+  authority: 'member' | 'bot' | 'service'; actorId: string; role: GroupRoleValue | 'reader';
+  policyRevision: number;
+  [groupContextBrand]: true;
+}>;
+const contexts = new WeakMap<object, { db: DB; check: () => GroupContext }>();
+const unavailable = () => new DomainError('GROUP_NOT_FOUND', '找不到群空間或沒有存取權限', 404);
+const changed = () => new DomainError('GROUP_AUTHORITY_CHANGED', '群資格或設定已變更，請重新讀取後確認', 409);
+const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+function seal(db: DB, value: Omit<GroupContext, typeof groupContextBrand>, check: () => GroupContext): GroupContext {
+  const context = Object.freeze(value) as GroupContext;
+  contexts.set(context, { db, check }); return context;
+}
+export function assertGroupSchema(db: DB) {
+  const row = db.prepare('SELECT version,baseline FROM rebuild_schema').get() as { version: number; baseline: string } | undefined;
+  if (row?.version !== GROUP_SCHEMA_VERSION || row.baseline !== '8da877857f163853c449474e168534e2e493121b') throw Error('Explicit group isolation migration required');
+  const storage = db.prepare('SELECT recovery_required,lineage_id FROM rebuild_storage WHERE id=1').get() as { recovery_required: number; lineage_id: string } | undefined;
+  if (!storage || storage.recovery_required !== 0 || !/^[a-f0-9]{32}$/.test(storage.lineage_id)) throw Error('Recovery candidate requires offline review');
+}
+function groupRevision(db: DB, groupId: string) {
+  assertGroupSchema(db);
+  GroupId.parse(groupId);
+  const row = db.prepare("SELECT g.revision,s.revision AS policy_revision FROM groups g JOIN group_settings s ON s.group_id=g.id WHERE g.id=? AND g.status='active'").get(groupId) as { revision: number; policy_revision: number } | undefined;
+  if (!row) throw unavailable(); return row;
+}
+export function requireGroupMember(db: DB, groupId: string, userId: string): GroupContext {
+  const group = groupRevision(db, groupId);
+  const row = db.prepare(`SELECT m.role,m.revision FROM group_memberships m WHERE m.group_id=? AND m.user_id=? AND m.status='active'
+    AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=m.user_id)`).get(groupId, userId) as { role: GroupRoleValue; revision: number } | undefined;
+  if (!row) throw unavailable();
+  return seal(db, { groupId, groupRevision: group.revision, authorityRevision: row.revision,
+    authority: 'member', actorId: userId, role: row.role, policyRevision: group.policy_revision },
+  () => requireGroupMember(db, groupId, userId));
+}
+/** Validate again inside every read/write transaction, including idempotent replay. */
+export function assertGroupContext(db: DB, context: GroupContext) {
+  const proof = contexts.get(context);
+  if (!proof || proof.db !== db) throw unavailable();
+  const current = proof.check();
+  if (current.groupRevision !== context.groupRevision || current.authorityRevision !== context.authorityRevision ||
+    current.policyRevision !== context.policyRevision || current.role !== context.role) throw changed();
+}
+export function withGroupTransaction<T>(db: DB, context: GroupContext, work: () => T, write = false): T {
+  const transaction = db.transaction(() => {
+    assertGroupContext(db, context);
+    const result = work();
+    if (result && typeof result === 'object' && 'then' in result) throw Error('Group transactions require synchronous work');
+    return result;
+  });
+  return write ? transaction.immediate() : transaction();
+}
+export function requireGroupAdmin(db: DB, groupId: string, userId: string) {
+  const context = requireGroupMember(db, groupId, userId);
+  if (context.role !== 'admin') throw new DomainError('GROUP_ADMIN_REQUIRED', '需要本群管理權限', 403);
+  return context;
+}
+export function listAccountGroups(db: DB, userId: string) {
+  assertGroupSchema(db);
+  return MyGroups.parse({ groups: db.prepare(`SELECT g.id,g.name,g.revision,g.status,m.role,m.revision AS membershipRevision
+    FROM groups g JOIN group_memberships m ON m.group_id=g.id
+    WHERE m.user_id=? AND m.status='active' AND g.status='active'
+      AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=m.user_id)
+    ORDER BY g.name,g.id`).all(userId) });
+}
+export function readGroupPolicy(db: DB, context: GroupContext) {
+  return withGroupTransaction(db, context, () => {
+    const row = db.prepare('SELECT policy_json,revision FROM group_settings WHERE group_id=?').get(context.groupId) as { policy_json: string; revision: number };
+    return { policy: GroupPolicy.parse(JSON.parse(row.policy_json)), revision: row.revision };
+  });
+}
+export function changeGroupMemberships(db: DB, context: GroupContext, raw: z.input<typeof ChangeGroupMemberships>, now = new Date()) {
+  const input = ChangeGroupMemberships.parse(raw), stamp = now.toISOString();
+  return withGroupTransaction(db, context, () => {
+    if (context.authority !== 'member' || context.role !== 'admin') throw new DomainError('GROUP_ADMIN_REQUIRED', '需要本群管理權限', 403);
+    const result: { userId: string; revision: number }[] = [];
+    for (const member of input.members) {
+      const before = db.prepare('SELECT role,status,revision FROM group_memberships WHERE group_id=? AND user_id=?').get(context.groupId, member.userId) as { role: GroupRoleValue; status: string; revision: number } | undefined;
+      if ((before?.revision ?? 0) !== member.revision) throw changed();
+      const account = db.prepare('SELECT nickname FROM users u WHERE id=? AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id)').get(member.userId) as { nickname: string } | undefined;
+      if (!account) throw unavailable();
+      const revision = member.revision + 1;
+      db.prepare(`INSERT INTO group_memberships(group_id,user_id,role,status,revision,source,created_at,updated_at) VALUES(?,?,?,?,?,'assignment',?,?)
+        ON CONFLICT(group_id,user_id) DO UPDATE SET role=excluded.role,status=excluded.status,revision=excluded.revision,updated_at=excluded.updated_at`)
+        .run(context.groupId, member.userId, member.role, member.status, revision, stamp, stamp);
+      if (!before) db.prepare('INSERT INTO group_member_profiles VALUES(?,?,?,1,?)').run(context.groupId, member.userId, account.nickname, stamp);
+      db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)')
+        .run(context.groupId, member.userId, revision, 'account:' + context.actorId, before ? JSON.stringify(before) : null,
+          JSON.stringify({ role: member.role, status: member.status, revision }), stamp);
+      result.push({ userId: member.userId, revision });
+    }
+    return { members: result };
+  }, true);
+}
+
+/** Called after a platform authorization check, or by an explicit offline provisioning tool. */
+export function provisionGroup(db: DB, raw: z.input<typeof CreateGroup>, actorRef: string, now = new Date()) {
+  assertGroupSchema(db);
+  const input = CreateGroup.parse(raw), stamp = now.toISOString();
+  if (!actorRef || actorRef.length > 256) throw Error('Provisioning actor required');
+  return db.transaction(() => {
+    const id = 'g_' + randomUUID().replaceAll('-', '');
+    db.prepare("INSERT INTO groups VALUES(?,?,'active',1,?,?)").run(id, input.name, stamp, stamp);
+    db.prepare('INSERT INTO group_settings VALUES(?,1,?,?)').run(id, JSON.stringify(input.policy), stamp);
+    db.prepare('INSERT INTO group_settings_history VALUES(?,1,?,?,?)').run(id, JSON.stringify(input.policy), actorRef, stamp);
+    // Empty defaults are values belonging to this group, with no live inheritance.
+    db.prepare('INSERT INTO site_settings(group_id,id,allow_name_registration,revision) VALUES(?,1,?,0)').run(id, Number(input.policy.nameRegistrationAllowed));
+    db.prepare("INSERT INTO bot_settings(group_id,id,revision,config_json,updated_at) VALUES(?,1,0,'{}',?)").run(id, stamp);
+    db.prepare("INSERT INTO bot_settings_history(group_id,revision,config_json,created_at,actor_ref,action) VALUES(?,0,'{}',?,?,'baseline')").run(id, stamp, actorRef);
+    db.prepare('INSERT INTO wallpaper_config(group_id,id,rotate_seconds,revision,initialized,legacy_manifest_json) VALUES(?,1,60,0,0,NULL)').run(id);
+    for (const userId of new Set(input.adminUserIds)) {
+      const account = db.prepare('SELECT nickname FROM users u WHERE id=? AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id)').get(userId) as { nickname: string } | undefined;
+      if (!account) throw unavailable();
+      db.prepare("INSERT INTO group_memberships VALUES(?,?,'admin','active',1,'provisioning',?,?)").run(id, userId, stamp, stamp);
+      db.prepare('INSERT INTO group_member_profiles VALUES(?,?,?,1,?)').run(id, userId, account.nickname, stamp);
+      db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,1,?,NULL,?,?)')
+        .run(id, userId, actorRef, JSON.stringify({ role: 'admin', status: 'active', revision: 1 }), stamp);
+    }
+    return { id, name: input.name, revision: 1 };
+  }).immediate();
+}
+export function requireBotGroup(db: DB, appId: string, platformGroupId: string): GroupContext {
+  const row = db.prepare("SELECT group_id,revision FROM group_bot_bindings WHERE provider='qq' AND app_id=? AND platform_group_id=? AND status='active'")
+    .get(appId, platformGroupId) as { group_id: string; revision: number } | undefined;
+  if (!row) throw unavailable();
+  const group = groupRevision(db, row.group_id);
+  return seal(db, { groupId: row.group_id, groupRevision: group.revision, authorityRevision: row.revision, policyRevision: group.policy_revision,
+    authority: 'bot', actorId: appId + ':' + platformGroupId, role: 'reader' }, () => requireBotGroup(db, appId, platformGroupId));
+}
+export function requireGroupService(db: DB, groupId: string, credential: string, purpose: 'partner_read' | 'group_name'): GroupContext {
+  const group = groupRevision(db, groupId), credentialHash = hash(credential);
+  const row = db.prepare('SELECT revision FROM group_service_grants WHERE credential_hash=? AND group_id=? AND purpose=? AND active=1')
+    .get(credentialHash, groupId, purpose) as { revision: number } | undefined;
+  if (!row) throw unavailable();
+  return seal(db, { groupId, groupRevision: group.revision, authorityRevision: row.revision, policyRevision: group.policy_revision,
+    authority: 'service', actorId: purpose + ':' + credentialHash, role: 'reader' }, () => requireGroupService(db, groupId, credential, purpose));
+}
+
+export function readGroupRequestResult(db: DB, context: GroupContext, requestKey: string) {
+  return withGroupTransaction(db, context, () => {
+    if (context.authority !== 'member') throw unavailable();
+    return db.prepare('SELECT signature,response_json,response_status FROM group_request_results WHERE group_id=? AND user_id=? AND request_key=?')
+      .get(context.groupId, context.actorId, requestKey) as { signature: string; response_json: string; response_status: number } | undefined;
+  });
+}
+
+export function updateGroupNickname(db: DB, context: GroupContext, raw: z.input<typeof UpdateGroupNickname>, now = new Date()) {
+  const input = UpdateGroupNickname.parse(raw);
+  return withGroupTransaction(db, context, () => {
+    if (context.authority !== 'member') throw unavailable();
+    const result = db.prepare('UPDATE group_member_profiles SET nickname=?,revision=revision+1,updated_at=? WHERE group_id=? AND user_id=? AND revision=?')
+      .run(input.nickname, now.toISOString(), context.groupId, context.actorId, input.revision);
+    if (result.changes !== 1) throw changed();
+    return GroupAccountProfile.parse({ nickname: input.nickname, revision: input.revision + 1 });
+  }, true);
+}

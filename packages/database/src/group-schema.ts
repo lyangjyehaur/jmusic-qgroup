@@ -1,0 +1,117 @@
+/** Installed only by the explicit offline isolation migration. */
+export const GROUP_SCHEMA_VERSION = 20;
+export const groupSchema = `
+CREATE TABLE groups(
+  id TEXT PRIMARY KEY CHECK(length(id)=34 AND substr(id,1,2)='g_' AND substr(id,3) NOT GLOB '*[^a-f0-9]*'),
+  name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 80),
+  status TEXT NOT NULL CHECK(status IN ('active','disabled')),
+  revision INTEGER NOT NULL CHECK(revision>0),created_at TEXT NOT NULL,updated_at TEXT NOT NULL
+);
+CREATE TABLE group_memberships(
+  group_id TEXT NOT NULL REFERENCES groups(id),user_id TEXT NOT NULL REFERENCES users(id),
+  role TEXT NOT NULL CHECK(role IN ('member','admin')),
+  status TEXT NOT NULL CHECK(status IN ('active','suspended','left')),
+  revision INTEGER NOT NULL CHECK(revision>0),source TEXT NOT NULL,
+  created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(group_id,user_id)
+);
+CREATE INDEX group_memberships_account ON group_memberships(user_id,status,group_id);
+CREATE TABLE group_member_profiles(
+  group_id TEXT NOT NULL,user_id TEXT NOT NULL,nickname TEXT NOT NULL,
+  revision INTEGER NOT NULL CHECK(revision>0),updated_at TEXT NOT NULL,
+  PRIMARY KEY(group_id,user_id),FOREIGN KEY(group_id,user_id) REFERENCES group_memberships(group_id,user_id)
+);
+CREATE TABLE group_membership_history(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,group_id TEXT NOT NULL,user_id TEXT NOT NULL,
+  revision INTEGER NOT NULL,actor_ref TEXT NOT NULL,before_json TEXT,after_json TEXT NOT NULL,created_at TEXT NOT NULL,
+  UNIQUE(group_id,user_id,revision),
+  FOREIGN KEY(group_id,user_id) REFERENCES group_memberships(group_id,user_id)
+);
+CREATE TABLE group_settings(
+  group_id TEXT PRIMARY KEY REFERENCES groups(id),revision INTEGER NOT NULL CHECK(revision>0),
+  policy_json TEXT NOT NULL CHECK(json_valid(policy_json)),updated_at TEXT NOT NULL
+);
+CREATE TABLE group_settings_history(
+  group_id TEXT NOT NULL REFERENCES groups(id),revision INTEGER NOT NULL CHECK(revision>0),
+  policy_json TEXT NOT NULL CHECK(json_valid(policy_json)),actor_ref TEXT NOT NULL,created_at TEXT NOT NULL,
+  PRIMARY KEY(group_id,revision)
+);
+CREATE TABLE group_bot_bindings(
+  group_id TEXT NOT NULL REFERENCES groups(id),provider TEXT NOT NULL CHECK(provider='qq'),
+  app_id TEXT NOT NULL,platform_group_id TEXT NOT NULL,qq_group_number TEXT,
+  status TEXT NOT NULL CHECK(status IN ('active','disabled')),revision INTEGER NOT NULL CHECK(revision>0),
+  updated_at TEXT NOT NULL,PRIMARY KEY(group_id,provider),UNIQUE(provider,app_id,platform_group_id),
+  CHECK(length(app_id) BETWEEN 1 AND 128),CHECK(length(platform_group_id) BETWEEN 1 AND 128),
+  CHECK(qq_group_number IS NULL OR (length(qq_group_number) BETWEEN 5 AND 20 AND qq_group_number NOT GLOB '*[^0-9]*'))
+);
+CREATE TABLE group_bot_binding_history(
+  group_id TEXT NOT NULL REFERENCES groups(id),provider TEXT NOT NULL,revision INTEGER NOT NULL,
+  actor_ref TEXT NOT NULL,before_json TEXT,after_json TEXT NOT NULL,created_at TEXT NOT NULL,
+  PRIMARY KEY(group_id,provider,revision)
+);
+CREATE TABLE platform_roles(
+  user_id TEXT NOT NULL REFERENCES users(id),role TEXT NOT NULL CHECK(role IN ('group_operations','maintenance')),
+  revision INTEGER NOT NULL CHECK(revision>0),active INTEGER NOT NULL CHECK(active IN (0,1)),
+  updated_at TEXT NOT NULL,PRIMARY KEY(user_id,role)
+);
+CREATE TABLE group_service_grants(
+  credential_hash TEXT NOT NULL CHECK(length(credential_hash)=64 AND credential_hash NOT GLOB '*[^a-f0-9]*'),
+  group_id TEXT NOT NULL REFERENCES groups(id),purpose TEXT NOT NULL CHECK(purpose IN ('partner_read','group_name')),
+  active INTEGER NOT NULL CHECK(active IN (0,1)),revision INTEGER NOT NULL CHECK(revision>0),
+  updated_at TEXT NOT NULL,PRIMARY KEY(credential_hash,group_id,purpose)
+);
+CREATE TABLE group_migration_sources(
+  source_id TEXT PRIMARY KEY,group_id TEXT NOT NULL REFERENCES groups(id),
+  source_digest TEXT NOT NULL CHECK(length(source_digest)=64),created_at TEXT NOT NULL
+);
+CREATE TABLE group_request_result_scopes(
+  user_id TEXT NOT NULL,request_key TEXT NOT NULL,
+  scope_kind TEXT NOT NULL CHECK(scope_kind IN ('group','account','unresolved')),group_id TEXT REFERENCES groups(id),
+  PRIMARY KEY(user_id,request_key),
+  FOREIGN KEY(user_id,request_key) REFERENCES request_results(user_id,request_key) ON DELETE CASCADE,
+  CHECK((scope_kind='group' AND group_id IS NOT NULL) OR (scope_kind!='group' AND group_id IS NULL))
+);
+CREATE TABLE group_request_results(
+  group_id TEXT NOT NULL REFERENCES groups(id),user_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,
+  signature TEXT NOT NULL,response_json TEXT NOT NULL,response_status INTEGER NOT NULL,created_at TEXT NOT NULL,
+  PRIMARY KEY(group_id,user_id,request_key)
+);
+CREATE TABLE group_isolation_migration(
+  id INTEGER PRIMARY KEY CHECK(id=1),source_digest TEXT NOT NULL,report_json TEXT NOT NULL,created_at TEXT NOT NULL
+);
+CREATE TRIGGER group_identity_immutable BEFORE UPDATE OF id ON groups
+  WHEN NEW.id IS NOT OLD.id BEGIN SELECT RAISE(ABORT,'Group identity is immutable'); END;
+CREATE TRIGGER group_identity_no_delete BEFORE DELETE ON groups
+  BEGIN SELECT RAISE(ABORT,'Groups require archival, not deletion'); END;
+CREATE TRIGGER group_membership_no_move BEFORE UPDATE OF group_id,user_id ON group_memberships
+  WHEN NEW.group_id IS NOT OLD.group_id OR NEW.user_id IS NOT OLD.user_id
+  BEGIN SELECT RAISE(ABORT,'Membership identity is immutable'); END;
+CREATE TRIGGER group_membership_no_delete BEFORE DELETE ON group_memberships
+  BEGIN SELECT RAISE(ABORT,'Memberships require revocation, not deletion'); END;
+CREATE TRIGGER group_member_profile_no_move BEFORE UPDATE OF group_id,user_id ON group_member_profiles
+  WHEN NEW.group_id IS NOT OLD.group_id OR NEW.user_id IS NOT OLD.user_id
+  BEGIN SELECT RAISE(ABORT,'Group profile identity is immutable'); END;
+CREATE TRIGGER group_settings_no_move BEFORE UPDATE OF group_id ON group_settings
+  WHEN NEW.group_id IS NOT OLD.group_id BEGIN SELECT RAISE(ABORT,'Group settings identity is immutable'); END;
+CREATE TRIGGER group_membership_closed_account BEFORE INSERT ON group_memberships
+  WHEN EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=NEW.user_id)
+  BEGIN SELECT RAISE(ABORT,'Account is closed'); END;
+CREATE TRIGGER group_membership_closed_account_update BEFORE UPDATE ON group_memberships
+  WHEN NEW.status='active' AND EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=NEW.user_id)
+  BEGIN SELECT RAISE(ABORT,'Account is closed'); END;
+CREATE TRIGGER group_membership_account_erasure AFTER INSERT ON privacy_requests BEGIN
+  INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at)
+    SELECT group_id,user_id,revision+1,'privacy:'||NEW.id,
+      json_object('role',role,'status',status,'revision',revision),
+      json_object('role',role,'status','left','revision',revision+1),NEW.created_at
+    FROM group_memberships WHERE user_id=NEW.user_id AND status!='left';
+  UPDATE group_memberships SET status='left',revision=revision+1,updated_at=NEW.created_at
+    WHERE user_id=NEW.user_id AND status!='left';
+  DELETE FROM group_member_profiles WHERE user_id=NEW.user_id;
+  UPDATE platform_roles SET active=0,revision=revision+1,updated_at=NEW.created_at WHERE user_id=NEW.user_id AND active=1;
+END;
+`;
+
+export const groupAppendOnlyTables = [
+  'group_membership_history', 'group_settings_history', 'group_bot_binding_history',
+  'group_migration_sources', 'group_isolation_migration',
+] as const;
