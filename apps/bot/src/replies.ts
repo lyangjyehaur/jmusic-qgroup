@@ -63,7 +63,7 @@ export function answerPublicBotCommand(db:DB, command:PublicBotCommand|null, arg
       });
       if(rows.length>8)lines.push('更多活动请到网站查看：'+site+'/');
       lines.push('序号以最近一次 /'+command+' 清单为准；活动增减后会变，也可发送 8 位活动短码。');
-      return reply(lines.join('\n'),renderBotSelection(items,command,site,rows.length>8),items.map(([,,link],i)=>['选择第 '+(i+1)+' 场',link]));
+      return reply(lines.join('\n'),renderBotSelection(items,command,site,rows.length>8),items.map(([title,,link])=>[cut(title,18),link]));
     }
     const c=botPublicCounts(db,event.id),when=botLocalTime(event.starts_at,event.timezone),countdown=botStartCountdown(event,now),title=cut(event.title,40);
     const head='【'+title+'】'+when+(countdown?'\n'+countdown:'');
