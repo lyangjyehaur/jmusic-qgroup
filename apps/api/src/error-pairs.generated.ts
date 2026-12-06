@@ -1180,6 +1180,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "找不到词条或没有存取权限",
     "找不到詞條或沒有存取權限"
   ],
+  "[\"NOT_FOUND\",\"找不到趨勢或沒有存取權限\"]": [
+    "找不到趋势或没有存取权限",
+    "找不到趨勢或沒有存取權限"
+  ],
   "[\"NOT_FOUND\",\"找不到這份成分，請核對 QQ\"]": [
     "找不到这份成分，请核对 QQ",
     "找不到這份成分，請核對 QQ"

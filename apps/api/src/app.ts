@@ -1,4 +1,6 @@
 import {registerGroupMusicCatalog} from './group-music-catalog';
+import {registerGroupMusicCircles} from './group-music-circles';
+import {registerGroupMusicTrend} from './group-music-trend';
 import { registerOnboarding } from './onboarding';
 import { registerGroups } from './groups';
 import { registerGroupBusiness } from './group-business';
@@ -252,6 +254,8 @@ export function createApp(options: AppOptions) {
     const musicComputeBudget = createMusicComputeBudget();
     const groupMusicComputeBudget = createGroupMusicComputeBudget(musicComputeBudget);
     registerGroupMusicRooms(app, db, security, groupMusicComputeBudget);
+    registerGroupMusicCircles(app, db, security, groupMusicComputeBudget, musicQQClient);
+    registerGroupMusicTrend(app, db, security, now, musicQQClient);
     registerMusicRooms(app, db, security, musicComputeBudget);
     registerMusicCircles(app, db, security, musicComputeBudget, musicQQClient);
     registerMusicShouts(app, db, security, admin, now, musicQQClient);

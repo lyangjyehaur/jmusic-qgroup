@@ -9,11 +9,12 @@ import { GROUP_SCHEMA_VERSION } from './group-schema';
 declare const groupContextBrand: unique symbol;
 export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
-  authority: 'member' | 'bot' | 'service' | 'public' | 'catalog_public' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
+  authority: 'member' | 'bot' | 'service' | 'public' | 'catalog_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
   purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request'; credentialHash?: string;
   removedOwner?: boolean;
   receiptId?: string;
+  taskKind?: 'music_trend';
   policyRevision: number;
   [groupContextBrand]: true;
 }>;
@@ -53,7 +54,7 @@ export function assertGroupContext(db: DB, context: GroupContext) {
   const current = proof.check();
   if (current.groupRevision !== context.groupRevision || current.authorityRevision !== context.authorityRevision ||
     current.policyRevision !== context.policyRevision || current.role !== context.role || current.authority!==context.authority || current.actorId!==context.actorId ||
-    current.resourceId!==context.resourceId || current.resourceKind!==context.resourceKind || current.purpose!==context.purpose || current.credentialHash!==context.credentialHash || current.removedOwner!==context.removedOwner || current.receiptId!==context.receiptId) throw changed();
+    current.resourceId!==context.resourceId || current.resourceKind!==context.resourceKind || current.purpose!==context.purpose || current.credentialHash!==context.credentialHash || current.removedOwner!==context.removedOwner || current.receiptId!==context.receiptId || current.taskKind!==context.taskKind) throw changed();
 }
 export function withGroupTransaction<T>(db: DB, context: GroupContext, work: () => T, write = false): T {
   const transaction = db.transaction(() => {
@@ -85,6 +86,12 @@ export function requirePublicMusicCatalogGroup(db:DB,groupId:string):GroupContex
  const group=groupRevision(db,groupId),row=db.prepare('SELECT policy_json FROM group_settings WHERE group_id=?').get(groupId) as {policy_json:string};
  if(!GroupPolicy.parse(JSON.parse(row.policy_json)).publicMusicCatalog)throw unavailable();
  return seal(db,{groupId,groupRevision:group.revision,authorityRevision:group.policy_revision,policyRevision:group.policy_revision,authority:'catalog_public',actorId:'anonymous',role:'reader'},()=>requirePublicMusicCatalogGroup(db,groupId));
+}
+
+/** Internal scheduler authority; never derive this from an HTTP or partner request. */
+export function requireGroupTask(db:DB,groupId:string,taskKind:'music_trend'):GroupContext {
+ if(taskKind!=='music_trend')throw unavailable();const group=groupRevision(db,groupId);
+ return seal(db,{groupId,groupRevision:group.revision,authorityRevision:group.revision,policyRevision:group.policy_revision,authority:'scheduler',actorId:'scheduler:'+taskKind,role:'reader',taskKind},()=>requireGroupTask(db,groupId,taskKind));
 }
 
 /** A retained activity grant authorizes only that resource, never group lists or music. */
