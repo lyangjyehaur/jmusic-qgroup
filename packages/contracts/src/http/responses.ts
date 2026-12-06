@@ -297,6 +297,12 @@ export const HttpResponses = Object.freeze({
   "POST /api/v2/groups/:groupId/activities/:id/attendees/:personId/conditions": json("ActivityDraftResult", contracts.ActivityDraftResult),
   "GET /api/v2/groups/:groupId/activities/:id/roster": json("ActivityRoster", contracts.ActivityRoster),
   "GET /api/v2/groups/:groupId/activities/:id/attendees/:attendeeId/music": json("AttendeeMusic", contracts.AttendeeMusic),
+  "GET /api/v2/groups/:groupId/activities/:id/attendance": json("ActivityAttendance", contracts.ActivityAttendance),
+  "POST /api/v2/groups/:groupId/activities/:id/attendance/:personId": json("AttendanceResult", contracts.AttendanceResult),
+  "POST /api/v2/groups/:groupId/activities/:id/onsite": json("AttendanceResult", contracts.AttendanceResult),
+  "GET /api/v2/groups/:groupId/activities/:id/rooms/overview": json("ActivityRoomOverview", contracts.ActivityRoomOverview),
+  "GET /api/v2/groups/:groupId/activities/:id/rooms/history/:version": json("ActivityRoomOverview", contracts.ActivityRoomOverview),
+  "GET /api/v2/groups/:groupId/activities/:id/rooms/history": json("RoomPlanHistory", contracts.RoomPlanHistory),
 } as const satisfies Record<keyof typeof HttpOperations, HttpSuccessResponse>);
 
 export type HttpJsonKey = { [K in keyof typeof HttpResponses]: typeof HttpResponses[K] extends { kind: 'json' } ? K : never }[keyof typeof HttpResponses];

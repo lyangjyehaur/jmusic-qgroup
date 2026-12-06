@@ -14,6 +14,7 @@ import { groupMemberRead, groupMutation, requireGroupReady } from './group-secur
 import { getGroupActivity, listGroupActivities, listMyGroupActivities } from './group-activities-repository';
 import { groupCatalog, getGroupProfile, saveGroupProfile, groupMusicEpoch } from './group-music-repository';
 import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
+import { groupActivityCapabilities } from './group-activity-capabilities';
 
 export function activityGroupContext(db: DB, groupId: string, userId: string | null, eventId?: string): GroupContext {
   requireGroupReady(db);
@@ -44,8 +45,11 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
   app.get('/api/v2/groups/:groupId/activities/:id', groupActivityReadOptions, async request => {
     const { groupId, id } = GroupActivityPath.parse(request.params);
     const context = activityGroupContext(db, groupId, activityViewer(security, request), id);
-    requireGroupOperationAccess(db, context, request);
-    return getGroupActivity(db, context, id, now());
+    return withGroupTransaction(db,context,()=>{
+      requireGroupOperationAccess(db, context, request);
+      const time=now(),event=getGroupActivity(db, context, id, time);
+      return ['member','resource'].includes(context.authority)?{...event,capabilities:groupActivityCapabilities(db,context,id,time)}:event;
+    });
   });
   app.get('/api/v2/groups/:groupId/music/entries', async request => {
     const { groupId } = GroupPath.parse(request.params);

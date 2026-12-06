@@ -1,5 +1,5 @@
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
-import { ActivityDraftResult, ActivityLifecycleAction, RegistrationAction, type CreateIntentResult } from '@qgroup/contracts';
+import { ActivityDraftResult, ActivityLifecycleAction, RegistrationAction, AttendanceResult, type CreateIntentResult } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import type { z } from 'zod';
 import { withApiError } from './error-display';
@@ -11,14 +11,23 @@ import { requireGroupActivitySchedule } from './group-activity-commands';
 import { authorizeGroupRegistration } from './group-activity-registration';
 import { authorizeGroupLifecycle } from './group-activity-lifecycle';
 import { authorizeGroupConsent } from './group-activity-conditions';
+import { authorizeGroupAttendance } from './group-activity-attendance';
 
-export type GroupActivityOperation = 'create' | 'draft' | 'arrangement' | 'publish' | 'remove' | 'legacy_draft' | 'registration' | 'consent' | 'lifecycle';
+export type GroupActivityOperation = 'create' | 'draft' | 'arrangement' | 'publish' | 'remove' | 'legacy_draft' | 'registration' | 'consent' | 'lifecycle' | 'attendance' | 'onsite';
 export type GroupActivityOperationDetail = { personId?: string; action?: string };
 type Result = z.infer<typeof ActivityDraftResult>;
 const conflict = () => withApiError(new DomainError('CREATE_INTENT_CONFLICT', '原建立識別的結果無法辨識，請保留原稿', 409));
 export const groupActivityIntentKey = (groupId: string, intent: string) => 'intent:activity:' + hash(groupId + ':' + createIntentKey('activity', intent));
 
 export function authorizeGroupActivityResult(db: DB, context: GroupContext, result: Result, operation: GroupActivityOperation, detail: GroupActivityOperationDetail = {}) {
+  if (operation === 'attendance') {
+    if (!detail.personId || detail.action !== 'change') throw conflict();
+    return authorizeGroupAttendance(db,context,result.id,detail.personId);
+  }
+  if (operation === 'onsite') {
+    if (detail.personId || detail.action !== 'add') throw conflict();
+    return authorizeGroupAttendance(db,context,result.id);
+  }
   if (operation === 'lifecycle') return authorizeGroupLifecycle(db, context, result.id, ActivityLifecycleAction.parse(detail.action));
   if (operation === 'consent') {
     if (!detail.personId || !['accepted', 'declined', 'respond'].includes(detail.action ?? '')) throw conflict();
@@ -62,7 +71,11 @@ export function readGroupActivityResult(db: DB, context: GroupContext, key: stri
       WHERE r.group_id=? AND r.user_id=? AND r.request_key=?`).get(context.groupId, context.actorId, key) as
       { response_json: string; event_id: string; operation: GroupActivityOperation; person_id: string | null; action: string | null } | undefined;
     if (!row) return undefined;
-    const result = ActivityDraftResult.parse(JSON.parse(row.response_json));
+    const raw = JSON.parse(row.response_json);
+    // Attendance keeps its original wire/receipt shape. The shared recovery
+    // endpoint projects the common activity outcome without rewriting receipts.
+    const result = row.operation === 'attendance' || row.operation === 'onsite'
+      ? { ...AttendanceResult.parse(raw), removed:false } : ActivityDraftResult.parse(raw);
     if (result.id !== row.event_id) throw conflict();
     authorizeGroupActivityResult(db, context, result, row.operation, { personId: row.person_id ?? undefined, action: row.action ?? undefined });
     return result;

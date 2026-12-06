@@ -8,7 +8,7 @@
     "apps/api/src/account-profile.ts": "0e36f9136ebfe97c82ef703f454132e3c71f7aaa3f593b449aafeddaa2bdbedc",
     "apps/api/src/activity-access.ts": "470811af82ce784174e5f50012780cfbec31be28a7cd0412d3467972a493ad5f",
     "apps/api/src/activity-arrangements.ts": "f7d1c04033300a965bdc34cc85b69c148605efb4c866aa50cb3242edf4e1cdd4",
-    "apps/api/src/activity-attendance.ts": "997c1844888c9d9499f2042171db775d319aa98bbe12d69c56bbce3843c1898f",
+    "apps/api/src/activity-attendance.ts": "d8da4c5ab2607fce1c85ed5a51d95b8a964bb9d24d8fed06001330459e8f0f06",
     "apps/api/src/activity-bot.ts": "3adbc18b08f2d01753ae5fbbaaeacd80023d8530a71d86897bc2512dd0f1e790",
     "apps/api/src/activity-capabilities.ts": "ab87238354f6fb1333a416e33fe914888bec7f37502e92b96a4ec931711750f1",
     "apps/api/src/activity-claims.ts": "2e3f308ed02a76a6e9487df8841020191f07151fcc68c7ca6aebebbd3ab58ba4",
@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "d810c00d340137da80aeb8161ebdf1763267190c4e4746b6a31447226dde1b2f",
+    "apps/api/src/app.ts": "133a5dcda2257b99f92e9e9a84d7ec85874372533a3b3a21419f9191366ca4c3",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -49,7 +49,7 @@
     "apps/api/src/finance-projection.ts": "72319b1660347bb8332491748ee7cafd5ac240d16d4107d6a650fd37e5c8b622",
     "apps/api/src/finance.ts": "752858484b8104b1ed2d768ca9f5c2284a12be16ea5221e1a5b3bce2698248aa",
     "apps/api/src/group-activities-repository.ts": "2d930d3def03c01f09ee5c52319fd24cbca5da306fd17786ca0ba8856fd99743",
-    "apps/api/src/group-business.ts": "346545c5a9df3523e65290b70f4f82c450428a0c18db7940c44408250440148b",
+    "apps/api/src/group-business.ts": "12e996ca488ee44833e58a7c0853b8a1bc0ae630acfacccab62d86f511fc2806",
     "apps/api/src/group-music-repository.ts": "17f47ba150f242f10256306bf2f3cb34575686b2854af7b9de4b9ab2a1d74aab",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
     "apps/api/src/group-operation-access.ts": "fbe4baed255595e8539e4c32b2ae92f8ea1ca72135b0eeefbdf284096deb5db1",
@@ -129,13 +129,13 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
     "packages/contracts/src/groups.ts": "78b4de35de7687c2e29c5e5710bf53dbc03f9fccb573568d9a59db4c5a034659",
-    "packages/contracts/src/http-paths.ts": "f5ffc48fb2ea955945a81631425af89068e72f628df0b5f59ff99cce28ad632c",
+    "packages/contracts/src/http-paths.ts": "938e93694374195b6313750114b538b9c4cee7e94c152d1808fd83e4f39f841c",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "28a4deff8b2e9250b20ba05c127bce0fba80fdb6358b1dc2cdeb37c0d88457a0",
+    "packages/contracts/src/http/operations.generated.ts": "683cdce98eceb3fd2c7801683fee2078d036b3e9e852368515409ecedeec183c",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "6da2e73e6e6143ebb44851b4165a2b39abac7cc0fd6822d5b4e9b89f6c2eedc3",
+    "packages/contracts/src/http/responses.ts": "dfc7d13cc5a335fe1077acf52e96f3e5dbcbbfd20ac686d4528e7b12d3b0c96a",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -166,7 +166,7 @@
     "packages/contracts/src/settlements.ts": "76ae1443fc3559f60ab4be3b49e415f62b169977ca57ac338c673a8339840a34",
     "packages/contracts/src/time-polls.ts": "1d3456b0fc74d9a74eb7320af98b8e4114a289dc6f065b23080fa4c8fce89ec4",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-schema.ts": "8ae344449ba031436357715ccd1d9fb1a3f5d994a1cc332af641babbbceb9d8d",
+    "packages/database/src/group-schema.ts": "b60a1deb8aa4f39b4dfe50684b093d23d806b353beec2284f5a3e3a2ed5ff2c9",
     "packages/database/src/groups.ts": "9b59b57ae7583b81b0f14a9cd44eae6ef4bd64800efd8f6b9d7aa86e3219bf61",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
@@ -182,7 +182,7 @@
     "apps/api/src/group-settlement-context.ts": "209ee5e8347f60caefd4aa25b94eda95ab5523fefe023b3515e5d5686d998522",
     "packages/database/src/group-bot.ts": "33c890e04b8a3a71ffe9824ea46489bd54ad78c6ec226058b617fdcbcefb2990",
     "apps/api/src/activity-bot-message.ts": "f3dfa46498417f01e2405fdcc5d80cc96d16853d8441b06920991d16ea30cda6",
-    "apps/api/src/group-activity-results.ts": "8cd24b4ad961680f775d08e43fc2b1fc589b720065e32e24f91276cd8eed45af",
+    "apps/api/src/group-activity-results.ts": "a5389eab84db338cd29519ebcd498aa1163b9796c9b951547be855f6babb3bc9",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "apps/api/src/group-activity-arrangements.ts": "617d237f237876d10f3254804753ca9ee17586f19a6c7cc9947823376cdda9a7",
     "apps/api/src/group-activity-bot.ts": "c41240c0233521ad622e67197d5b05689bd3a565f1a0bf85f984609039d60e77",
@@ -193,7 +193,11 @@
     "apps/api/src/group-activity-state.ts": "ff4691d7d4641c0660d3605a672d3bce9682882bf04a10b56a8cc761afcb53b7",
     "apps/api/src/group-activity-lifecycle.ts": "a2fe15a75a13de099a1570639d399d5e1478ca6ebbd8d492d2a265d38b8d6116",
     "apps/api/src/group-activity-conditions.ts": "d24295a7c7228f11d02f81ed6df7f6a1628d9976240c718066809bb7490c2a11",
-    "apps/api/src/group-activity-roster.ts": "7c23846b20b9c8e9ae3d0c1706a3c81e3a36106c4b91f771ce684d92103a5cef"
+    "apps/api/src/group-activity-roster.ts": "7c23846b20b9c8e9ae3d0c1706a3c81e3a36106c4b91f771ce684d92103a5cef",
+    "apps/api/src/group-activity-attendance-routes.ts": "544539b4d10fe659ba01d75ddc60cdedef39a13d03116deac736c08b45f58cd8",
+    "apps/api/src/group-activity-attendance.ts": "dc894b274f786f1068ee73befe5b9c501e0b9f6e8f384987d1a9a4aece7fac86",
+    "apps/api/src/group-activity-rooms.ts": "efefb2e6f358cf6bc3a199917310ac98131b97de897a289a37aac896fca3bafb",
+    "apps/api/src/group-activity-capabilities.ts": "29161f3e7059dfca65f6d1d028838e1a9008af91bc377289abe5bd00704b04a0"
   },
   "operations": [
     {
@@ -5059,7 +5063,8 @@
       "conditions": [
         "Requires active group membership, explicitly enabled public audience or a retained grant limited to this activity; activity and all roster count queries match both group and resource.",
         "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
-        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation."
+        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation.",
+        "Authenticated activity authority receives the original capabilities bundle from same-group ownership, delegated scopes, settlement and attendance facts. Group administration alone does not grant activity ownership or financial scopes."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5070,7 +5075,12 @@
         "apps/api/src/activity-roster.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/repositories.ts",
-        "apps/api/src/group-operation-access.ts"
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activity-capabilities.ts",
+        "apps/api/src/group-activity-drafts.ts",
+        "apps/api/src/group-activity-lifecycle.ts",
+        "apps/api/src/group-activity-attendance.ts",
+        "apps/api/src/group-settlement-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6010,6 +6020,157 @@
         "apps/api/src/group-business.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/qq-provider.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/attendance",
+      "file": "apps/api/src/group-activity-attendance-routes.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires schema 20, current membership in the named group, same-group activity access and the operation music gate.",
+        "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes; group administrators do not inherit either.",
+        "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
+        "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-results.ts",
+        "apps/api/src/group-activity-attendance.ts",
+        "apps/api/src/activity-attendance.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "packages/database/src/group-bot.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/attendance/:personId",
+      "file": "apps/api/src/group-activity-attendance-routes.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20, current membership in the named group, same-group activity access and the operation music gate.",
+        "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes; group administrators do not inherit either.",
+        "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
+        "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-results.ts",
+        "apps/api/src/group-activity-attendance.ts",
+        "apps/api/src/activity-attendance.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "packages/database/src/group-bot.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/onsite",
+      "file": "apps/api/src/group-activity-attendance-routes.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20, current membership in the named group, same-group activity access and the operation music gate.",
+        "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes; group administrators do not inherit either.",
+        "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
+        "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-results.ts",
+        "apps/api/src/group-activity-attendance.ts",
+        "apps/api/src/activity-attendance.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "packages/database/src/group-bot.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/rooms/overview",
+      "file": "apps/api/src/group-activity-rooms.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20, the named group authority, same-group activity access and the group-local operation music gate.",
+        "Anonymous and resource readers use explicit audience policy; room plans, versions, actual room projections and live attendee identities never fall back to another group.",
+        "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-roster.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/rooms/history/:version",
+      "file": "apps/api/src/group-activity-rooms.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20, the named group authority, same-group activity access and the group-local operation music gate.",
+        "Anonymous and resource readers use explicit audience policy; room plans, versions, actual room projections and live attendee identities never fall back to another group.",
+        "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-roster.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/rooms/history",
+      "file": "apps/api/src/group-activity-rooms.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20, the named group authority, same-group activity access and the group-local operation music gate.",
+        "Anonymous and resource readers use explicit audience policy; room plans, versions, actual room projections and live attendee identities never fall back to another group.",
+        "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-roster.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts"
       ],
       "additionalHeaders": []
     }

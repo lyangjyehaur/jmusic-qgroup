@@ -237,6 +237,22 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare('INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation,person_id,action) VALUES(?,?,?,?,?,?,?)')
           .run(input.groupId, receipt.user_id, receipt.request_key, eventId, operation, personId || null, action);
       }
+      const attendanceResult = z.object({ id:z.string().min(1).max(80), revision:z.number().int().nonnegative() }).strict();
+      const attendanceReceipts = db.prepare("SELECT * FROM request_results WHERE signature LIKE 'activity-attendance:%'").all() as
+        { user_id:string; request_key:string; signature:string; response_json:string; response_status:number; created_at:string }[];
+      for (const receipt of attendanceReceipts) {
+        const parts=receipt.signature.split(':');
+        if(parts.length!==4||!/^[a-f0-9]{64}$/.test(parts[3]!))continue;
+        let result:ReturnType<typeof attendanceResult.safeParse>,eventId:string,personId:string;
+        try{result=attendanceResult.safeParse(JSON.parse(receipt.response_json));eventId=decodeURIComponent(parts[1]!);personId=decodeURIComponent(parts[2]!);}catch{continue;}
+        if(receipt.response_status!==200||!result.success||result.data.id!==eventId||!db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(input.groupId,eventId))continue;
+        const onsite=personId==='onsite';
+        if(!onsite&&(!personId||!db.prepare('SELECT 1 FROM attendees WHERE group_id=? AND event_id=? AND id=?').get(input.groupId,eventId,personId)))continue;
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'").run(input.groupId,receipt.user_id,receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
+        db.prepare('INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation,person_id,action) VALUES(?,?,?,?,?,?,?)')
+          .run(input.groupId,receipt.user_id,receipt.request_key,eventId,onsite?'onsite':'attendance',onsite?null:personId,onsite?'add':'change');
+      }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for (const original of before) {
         if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);

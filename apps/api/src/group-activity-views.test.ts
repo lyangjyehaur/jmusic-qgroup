@@ -1,0 +1,99 @@
+import Fastify from 'fastify';
+import cookie from '@fastify/cookie';
+import { afterEach, expect, it } from 'vitest';
+import { z } from 'zod';
+import { openDatabase, migrateGroupIsolation, provisionGroup, requireGroupMember, requireGroupAdmin, changeGroupMemberships, updateGroupNickname, requirePublicActivityGroup, type DB } from '@qgroup/database';
+import { ActivityArrangementInput } from '@qgroup/contracts';
+import { DomainError } from '@qgroup/domain';
+import { fixture } from '../testsupport/fixture';
+import { settlementFixture } from '../testsupport/settlement-fixture';
+import { createSecurity, accountScope } from './security';
+import { registerHttpResponseValidation } from './http-responses';
+import { registerGroupBusiness } from './group-business';
+import { registerGroupActivityRooms, groupActivityRoomOverview, groupRoomPlanHistory } from './group-activity-rooms';
+import { activityRoomOverview } from './activity-room-overview';
+import { groupActivityCapabilities } from './group-activity-capabilities';
+import { activityCapabilities } from './activity-capabilities';
+import { createGroupActivity } from './group-activity-commands';
+import { groupOwnedTables } from '../../../packages/database/src/group-tables';
+
+const groupA='g_'+'a'.repeat(32),moment=new Date('2026-12-06T08:00:00Z');
+const cleanup:(()=>Promise<void>)[]=[];afterEach(async()=>{for(const close of cleanup.splice(0).reverse())await close();});
+const capture=(db:DB,groupId:string)=>groupOwnedTables.map(table=>[table,db.prepare('SELECT * FROM "'+table+'" WHERE group_id=?').all(groupId)]);
+async function setup(){
+  const source=openDatabase(':memory:'),db=openDatabase(':memory:');fixture(source);fixture(db);settlementFixture(source);settlementFixture(db);
+  cleanup.push(async()=>{source.close();db.close();});
+  migrateGroupIsolation(db,{sourceId:'unit',groupId:groupA,name:'A',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},moment);
+  const app=Fastify(),security=createSecurity(db,'https://views.invalid',()=>moment,'unit-secret');await app.register(cookie);registerHttpResponseValidation(app);
+  app.setErrorHandler((error,_request,reply)=>{
+    if(error instanceof DomainError)return reply.code(error.status).send({code:error.code,message:error.message});
+    if(error instanceof z.ZodError)return reply.code(400).send({code:'INVALID_INPUT'});return reply.code(500).send({code:'INTERNAL_ERROR'});
+  });
+  registerGroupBusiness(app,db,security,()=>moment);registerGroupActivityRooms(app,db,security);await app.ready();cleanup.push(async()=>{await app.close();});
+  const headers=(id='alice')=>({cookie:'kanban_session=fixture-'+id,'x-account-scope':accountScope(id)});
+  return {db,source,app,headers,base:'/api/v2/groups/'+groupA+'/activities/'};
+}
+
+it('preserves owner/delegated capabilities, room membership and historical pagination from the source',async()=>{
+  const {db,source}=await setup();
+  for(const user of ['alice','bob']){
+    const context=requireGroupMember(db,groupA,user);
+    for(const id of ['listen','past','karaoke']){
+      expect(groupActivityCapabilities(db,context,id,moment)).toEqual(activityCapabilities(source,id,user,moment));
+      expect(groupActivityRoomOverview(db,context,id)).toEqual(activityRoomOverview(source,id,user));
+    }
+    expect(groupActivityRoomOverview(db,context,'past',1)).toEqual(activityRoomOverview(source,'past',user,1));
+  }
+  const publicContext=requirePublicActivityGroup(db,groupA);
+  expect(groupActivityRoomOverview(db,publicContext,'past')).toEqual(activityRoomOverview(source,'past',null));
+  const first=groupRoomPlanHistory(db,publicContext,'past'),second=groupRoomPlanHistory(db,publicContext,'past',first.next_before!);
+  expect(first.revisions).toHaveLength(50);expect(first.next_before).toBe(3);
+  expect([...first.revisions,...second.revisions].map(row=>row.version)).toEqual(Array.from({length:52},(_,i)=>52-i));
+});
+
+it('includes capabilities only for authenticated activity authority and reflects same-group role revocation',async()=>{
+  const {db,app,headers,base}=await setup();
+  const anonymous=await app.inject({url:base+'listen'});expect(anonymous.statusCode,anonymous.body).toBe(200);expect(anonymous.json()).not.toHaveProperty('capabilities');
+  const response=await app.inject({url:base+'listen',headers:headers('bob')});expect(response.statusCode,response.body).toBe(200);
+  expect(response.json().capabilities).toMatchObject({myScopes:['settlement'],canManageSettlement:true,settlerName:'小白'});
+  db.prepare('DELETE FROM event_roles WHERE group_id=? AND event_id=? AND user_id=?').run(groupA,'listen','bob');
+  expect((await app.inject({url:base+'listen',headers:headers('bob')})).json().capabilities).toMatchObject({myScopes:[],canManageSettlement:false,settlerName:null});
+});
+
+it('keeps B capability/nickname/room history independent of A and rejects cross-group resource URLs',async()=>{
+  const {db,app,headers,base}=await setup(),before=capture(db,groupA),b=provisionGroup(db,{name:'B',adminUserIds:['alice']},'offline:unit',moment).id;
+  changeGroupMemberships(db,requireGroupAdmin(db,b,'alice'),{members:[{userId:'bob',role:'admin',status:'active',revision:0}]},moment);
+  const context=requireGroupMember(db,b,'alice'),activity=createGroupActivity(db,context,{values:ActivityArrangementInput.parse({title:'B 活動',category:'其他',location:'地點',startsAt:'2099-12-12T06:00:00Z',deadline:'2099-12-11T06:00:00Z',capacity:0}),publish:true,confirm:true,acceptConditions:true},moment);
+  updateGroupNickname(db,context,{nickname:'B 稱呼',revision:1},moment);
+  const other='/api/v2/groups/'+b+'/activities/'+activity.id;
+  const detail=await app.inject({url:other,headers:headers('bob')});expect(detail.statusCode,detail.body).toBe(200);
+  expect(detail.json().capabilities).toMatchObject({ownerName:'B 稱呼',myScopes:[],collaborators:[],canManageSettlement:false,isOwner:false});
+  for(const url of [base+activity.id,base+activity.id+'/rooms/overview',other.replace(activity.id,'past')+'/rooms/history',other.replace(activity.id,'past')+'/rooms/history/1'])
+    expect((await app.inject({url,headers:headers()})).statusCode).toBe(404);
+  expect((await app.inject({url:other+'/rooms/overview',headers:headers()})).json()).toMatchObject({kind:'none',rooms:[],can_manage:true});
+  expect((await app.inject({url:other+'/rooms/overview'})).statusCode).toBe(404);
+  expect(capture(db,groupA)).toEqual(before);expect(db.pragma('foreign_key_check')).toEqual([]);
+});
+
+it('reads frozen actual room names while resolving live self by attendee ID and preserves source history',async()=>{
+  const {db,app,headers,base}=await setup();
+  const room={id:'1111111111111111',name:'實際房',payer_id:'frozen-payer',payer_name:'小青',payer_label:'小青',person_ids:['aaaaaaaaaaaaaaaa','bbbbbbbbbbbbbbbb']};
+  db.prepare("INSERT INTO settlement_history(group_id,event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES(?,'listen',1,100,2,'','before','alice','小青','published','[]')").run(groupA);
+  db.prepare("INSERT INTO settlement_details(group_id,event_id,version,snapshot_json) VALUES(?,'listen',1,?)").run(groupA,JSON.stringify({rooms:[room],people:[{id:'aaaaaaaaaaaaaaaa',label:'小青',status:'confirmed'},{id:'bbbbbbbbbbbbbbbb',label:'小白',status:'confirmed'}]}));
+  updateGroupNickname(db,requireGroupMember(db,groupA,'alice'),{nickname:'新稱呼',revision:1},moment);
+  db.prepare("UPDATE attendees SET status='withdrawn' WHERE group_id=? AND event_id='listen' AND id='aaaaaaaaaaaaaaaa'").run(groupA);
+  const before=capture(db,groupA),actual=await app.inject({url:base+'listen/rooms/overview',headers:headers()});expect(actual.statusCode,actual.body).toBe(200);
+  expect(actual.json()).toMatchObject({kind:'actual',has_self:false,my_room_id:null,can_manage:false,rooms:[{payer_name:'小青',people:[{name:'小青',is_me:false},{name:'小白',is_me:false}]}]});
+  expect(capture(db,groupA)).toEqual(before);
+});
+
+it('applies group audience and current account boundaries to room reads, with strict version/cursor validation',async()=>{
+  const {app,headers,base}=await setup();
+  for(const suffix of ['overview','history','history/1']){
+    expect((await app.inject({url:base+'invite/rooms/'+suffix,headers:headers('bob')})).statusCode).toBe(404);
+    expect((await app.inject({url:base+'deleted/rooms/'+suffix,headers:headers()})).statusCode).toBe(404);
+    expect((await app.inject({url:base+'past/rooms/'+suffix,headers:{...headers(),'x-account-scope':'stale'}})).statusCode).toBe(409);
+  }
+  for(const suffix of ['history/0','history/1.1','history/9007199254740992','history?before=0','history?before=abc','history?extra=x'])
+    expect((await app.inject({url:base+'past/rooms/'+suffix,headers:headers()})).statusCode).toBe(400);
+});

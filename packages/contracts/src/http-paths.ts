@@ -7,6 +7,7 @@ export const GroupPath = z.object({ groupId: GroupId });
 export const GroupActivityPath = GroupPath.extend({ id: z.string().min(1).max(80) });
 export const GroupActivityPersonPath = GroupActivityPath.extend({ personId: z.string().min(1).max(80) });
 export const GroupActivityAttendeePath = GroupActivityPath.extend({ attendeeId: z.string().min(1).max(80) });
+export const GroupActivityVersionPath = GroupActivityPath.extend({ version: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER) });
 export const GroupRequestIdPath = GroupPath.extend({ requestId: z.string().uuid() });
 
 // These are the existing decoded Fastify path rules. Keep Number coercion and
