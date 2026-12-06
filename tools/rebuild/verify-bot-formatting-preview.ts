@@ -78,10 +78,43 @@ try{
   }
   const config=activityBotPolicy(db).config;
   const settlement=db.prepare("SELECT e.id FROM events e JOIN settlement_history h ON h.event_id=e.id WHERE e.visibility='public' AND e.lifecycle!='draft' AND e.status!='deleted' ORDER BY h.updated_at DESC LIMIT 1").get() as {id:string}|undefined;
+  const notificationExamples:{kind:string;lifecycle:string;changedPeople:number;registrationStateAdjusted:boolean}[]=[];
+  const notificationLifecycle:Partial<Record<BotKind,string>>={event_started:'ongoing',event_finished:'ended',event_cancelled:'cancelled',estimated_over_reminder:'ongoing'};
+  function stateExample(lifecycle:string){
+    const row=db.prepare("SELECT id FROM events WHERE visibility='public' AND lifecycle=? AND status!='deleted' ORDER BY starts_at DESC LIMIT 1").get(lifecycle) as {id:string}|undefined;
+    assert(row,'Snapshot needs a real '+lifecycle+' activity');return eventRow(db,row.id)!;
+  }
+  function registrationExample(changed:boolean){
+    const rows=db.prepare("SELECT a.event_id,a.before_json,a.after_json FROM event_audit a JOIN events e ON e.id=a.event_id WHERE a.action IN ('signup','attendee_confirm','invitation_accepted','withdraw') AND e.visibility='public' AND e.lifecycle!='draft' AND e.status!='deleted' ORDER BY a.id DESC").all() as {event_id:string;before_json:string;after_json:string}[];
+    for(const row of rows){
+      const before=JSON.parse(row.before_json).participants as {id:string;status:string}[]|undefined;
+      const after=JSON.parse(row.after_json).participants as {id:string;status:string}[]|undefined;
+      if(!Array.isArray(before)||!Array.isArray(after))continue;
+      const previous=new Map(before.map(person=>[person.id,person.status]));
+      const current=new Map((db.prepare('SELECT id,status FROM attendees WHERE event_id=?').all(row.event_id) as {id:string;status:string}[]).map(person=>[person.id,person.status]));
+      // Use real transitions whose resulting status is still present in the snapshot.
+      const people=after.filter(person=>current.get(person.id)===person.status&&(changed
+        ?(person.status==='withdrawn'&&['confirmed','waiting'].includes(previous.get(person.id)??''))||(person.status==='confirmed'&&previous.get(person.id)==='waiting')
+        :['confirmed','waiting'].includes(person.status)&&!['confirmed','waiting'].includes(previous.get(person.id)??'')));
+      if(people.length)return {event:eventRow(db,row.event_id)!,ids:people.map(person=>person.id)};
+    }
+    throw Error('Snapshot needs an actual '+(changed?'withdrawal/promotion':'registration')+' transition');
+  }
   for(const kind of (Object.keys(BOT_KINDS) as BotKind[]).filter((k):k is Exclude<BotKind,'time_poll_published'>=>k!=='time_poll_published')){
-    const sourceEvent=kind==='settlement_updated'&&settlement?eventRow(db,settlement.id)!:event;
+    const registration=kind==='registration_added'||kind==='registration_changed'?registrationExample(kind==='registration_changed'):null;
+    const lifecycle=notificationLifecycle[kind];
+    const sourceEvent=registration?.event??(lifecycle?stateExample(lifecycle):kind==='settlement_updated'&&settlement?eventRow(db,settlement.id)!:event);
+    // The snapshot has no paused open activity. Vary only this state on a copy,
+    // and identify it explicitly rather than claiming a captured pause/resume.
+    const renderEvent=kind==='registration_paused'||kind==='registration_resumed'
+      ?{...sourceEvent,registration_open:Number(kind==='registration_resumed'),status:kind==='registration_resumed'?'open':'closed'}:sourceEvent;
     // Presentation-only object; the read-only snapshot's opt-out stays untouched.
-    const message=buildActivityBotMessage(db,{...sourceEvent,bot_enabled:1},kind,config,now,{baseURL:site});assert(message);
+    const message=buildActivityBotMessage(db,{...renderEvent,bot_enabled:1},kind,config,now,{baseURL:site},registration?.ids);assert(message);
+    notificationExamples.push({kind,lifecycle:renderEvent.lifecycle,changedPeople:registration?.ids.length??0,registrationStateAdjusted:renderEvent!==sourceEvent});
+    if(!config.templates[kind+'@md']){
+      if(kind==='event_cancelled')assert(!message.markdown?.includes('距开始：'),'Cancelled example must not use a scheduled activity countdown');
+      if(kind==='registration_paused'||kind==='registration_resumed')assert(message.markdown?.includes(kind==='registration_paused'?'已暂停报名':'开放报名'),'Registration state disagrees with notification kind');
+    }
     if(['conditions_changed','settlement_updated'].includes(kind)&&message.context.version){
       assert(message.markdown?.includes('第 '+message.context.version+' 版'),kind+' lost its version');
     }
@@ -108,6 +141,6 @@ try{
   const htmlText='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Bot 消息排版預覽</title><style>body{margin:0;padding:24px;background:#f0f2f5;font:15px/1.6 system-ui,sans-serif;color:#202124}.note{margin-bottom:20px}.grid{display:grid;grid-template-columns:repeat(3,390px);align-items:start;gap:24px}.source{font-size:13px;color:#666;margin-bottom:6px}.card{background:white;padding:20px;border-radius:12px;overflow-wrap:anywhere}h2{font-size:21px;margin:0 0 8px}a{color:#1768ac;text-decoration:none}.gap{height:12px}.fact{padding-left:16px;position:relative}.fact:before{content:"•";position:absolute;left:0}.nested{margin-left:18px;font-size:14px}blockquote{border-left:3px solid #ddd;padding-left:10px;margin:0;color:#666}.buttons{display:flex;gap:8px;margin-top:8px}.button{border:1px solid #ddd;padding:5px 8px;border-radius:5px;text-align:center;flex:1;font-size:14px}.primary{border-color:#1768ac;color:#1768ac}</style><div class="note">'+escape('資料擷取：'+manifest.capturedAt+'；HTML 排版近似預覽，並非 QQ 客戶端實測。')+'</div><div class="grid">'+cards.map(card=>'<section data-source="'+escape(card.source)+'"><div class="source">'+escape(card.source)+'</div><div class="card">'+html(card.markdown)+(card.keyboard?.content.rows.map(row=>'<div class="buttons">'+row.buttons.map(button=>'<div class="button '+(button.render_data.style===1?'primary':'')+'">'+escape(button.render_data.label)+'</div>').join('')+'</div>').join('')??'')+'</div></section>').join('')+'</div></html>';
   for(const [file,body] of [['messages.json',JSON.stringify(cards,null,2)],['messages.html',htmlText]] as const){const path=join(folder,file);writeFileSync(path,body,{mode:0o600});chmodSync(path,0o600);}
   verifyFiles();
-  const report={capturedAt:manifest.capturedAt,verifiedAt:new Date().toISOString(),counts:manifest.counts,commands:cards.filter(card=>card.source.startsWith('command:')).length,notificationKinds:Object.keys(BOT_KINDS).length,messageExamples:cards.length,listSources:cards.filter(card=>/^- /m.test(card.markdown)).map(card=>card.source),buttonReplacementSources:replacedSources,linkFallbacksVerified:true,snapshotUnchanged:true,externalDelivery:false,preview:'HTML approximation; QQ device rendering not tested'};
+  const report={capturedAt:manifest.capturedAt,verifiedAt:new Date().toISOString(),counts:manifest.counts,commands:cards.filter(card=>card.source.startsWith('command:')).length,notificationKinds:Object.keys(BOT_KINDS).length,messageExamples:cards.length,notificationExamples,listSources:cards.filter(card=>/^- /m.test(card.markdown)).map(card=>card.source),buttonReplacementSources:replacedSources,linkFallbacksVerified:true,snapshotUnchanged:true,externalDelivery:false,preview:'HTML approximation; QQ device rendering not tested'};
   writeFileSync(join(folder,'formatting-verification.json'),JSON.stringify(report,null,2),{mode:0o600});console.log(JSON.stringify(report,null,2));
 }finally{globalThis.fetch=fetcher;db.close();}
