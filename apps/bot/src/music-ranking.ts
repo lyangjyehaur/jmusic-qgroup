@@ -1,0 +1,61 @@
+import { musicProfileActiveSQL, type DB } from '@qgroup/database';
+import { BOT_BLANK, botPlainText, botStrip, rankMusic } from '@qgroup/domain';
+import type { PublicBotReply } from './replies';
+
+type Kind = 'main' | 'sub';
+type RankedEntry = { id: string; name: string; kind: Kind; count: number };
+const limit = 10;
+const kinds: Record<string, Kind | 'all'> = {
+  '': 'all', '全部': 'all', all: 'all',
+  '领域': 'main', '領域': 'main', main: 'main',
+  '细分': 'sub', '細分': 'sub', sub: 'sub',
+};
+const labels = { main: '领域', sub: '细分' };
+export const BOT_RANKING_HELP = '/排行 查看全站成分前 10 名；可用 /排行 领域 或 /排行 细分。';
+
+/** The public catalog's active-profile counts, without loading member data. */
+export function readBotMusicRanking(db: DB) {
+  const rows = db.prepare(`SELECT e.id,e.name,e.kind,COALESCE(c.n,0) AS count
+    FROM music_entries e LEFT JOIN (
+      SELECT s.entry_id,count(*) AS n FROM music_selections s
+      JOIN music_profiles p ON p.id=s.profile_id
+      WHERE ${musicProfileActiveSQL('p')} GROUP BY s.entry_id
+    ) c ON c.entry_id=e.id`).all() as RankedEntry[];
+  // Reuse the website's Chinese name / ID tie ordering before bounding output.
+  const ranked = rankMusic(rows);
+  return {
+    main: ranked.filter(entry => entry.kind === 'main').slice(0, limit),
+    sub: ranked.filter(entry => entry.kind === 'sub').slice(0, limit),
+  };
+}
+
+function name(raw: string) {
+  const plain = botPlainText(raw.replace(/<@!?[^>]*>/g, '').replace(/https?:\/\/\S+/gi, ''))
+    .replace(/[@＠]/g, '');
+  const chars = Array.from(botStrip(plain));
+  return chars.length > 48 ? chars.slice(0, 47).join('') + '…' : chars.join('') || '未命名词条';
+}
+
+export function answerBotMusicRanking(db: DB, argument: string, site: string): PublicBotReply {
+  const key = botStrip(argument).toLowerCase();
+  const selection = Object.hasOwn(kinds, key) ? kinds[key] : undefined;
+  if (!selection) {
+    const text = '排行分类请用：/排行、/排行 领域 或 /排行 细分（简繁均可）。';
+    return { text, markdown: '## /排行\n' + BOT_BLANK + '\n' + text, keyboard: null };
+  }
+  const ranked = readBotMusicRanking(db);
+  const selected: Kind[] = selection === 'all' ? ['main', 'sub'] : [selection];
+  const title = '全站成分排行', explanation = '按已保存成分的选择人数排序。';
+  const text = [title, explanation], markdown = ['## ' + title, explanation];
+  for (const kind of selected) {
+    text.push('', labels[kind]);
+    markdown.push(BOT_BLANK, '### ' + labels[kind]);
+    const rows = ranked[kind].map((entry, index) => (index + 1) + '. ' + name(entry.name) + ' · ' + entry.count + ' 人');
+    const lines = rows.length ? rows : ['暂无' + labels[kind] + '词条。'];
+    text.push(...lines); markdown.push(...lines);
+  }
+  const url = site + '/music?explorer=popular' + (selection === 'all' ? '' : '#music-library-' + selection);
+  text.push('', '查看完整排行：' + url);
+  markdown.push(BOT_BLANK, '[查看完整排行](' + url + ')');
+  return { text: text.join('\n'), markdown: markdown.join('\n'), keyboard: null };
+}

@@ -170,6 +170,20 @@ describe('native dispatched replies and current policy',()=>{
     expect(s.calls).toHaveLength(1);expect(s.db.prepare('SELECT reason FROM bot_group_ignores ORDER BY id').all()).toEqual([{reason:'dry_run'},{reason:'replies_disabled'},{reason:'group_not_allowed'}]);
     expect(s.db.prepare('SELECT COUNT(*) AS n FROM bot_outbox').get()).toEqual({n:0});
   });
+  it('delivers ranking through the existing policy and plain/Markdown reply paths',async()=>{
+    const s=setupService();
+    await s.service.reply({...s.request,command:'排行',argument:'細分'},s.api,lifetime());
+    expect(s.calls).toHaveLength(1);expect(s.calls[0]!.text).toContain('全站成分排行');
+    expect(s.calls[0]!.options?.markdown).toContain('[查看完整排行]');
+    s.setPolicy({groups:[]});
+    await s.service.reply({...s.request,command:'排行',msgId:'blocked-ranking'},s.api,lifetime());
+    expect(s.calls).toHaveLength(1);expect(s.db.prepare('SELECT count(*) AS n FROM bot_outbox').get()).toEqual({n:0});
+    const plain=new BotDispatchService({...s.config,markdownReplies:false});cleanup.push(()=>plain.close());
+    s.setPolicy({groups:[{id:'group',name:'',replies:true,broadcast:false}]});
+    await plain.reply({...s.request,command:'排行',msgId:'plain-ranking'},s.api,lifetime());
+    expect(s.calls).toHaveLength(2);expect(s.calls[1]!.options?.markdown).toBeUndefined();
+    expect(s.calls[1]!.text).toContain('https://example.test/music?explorer=popular');
+  });
   it('does not send after policy changes while external lookup is pending',async()=>{
     let release!:(raw:Uint8Array)=>void,started=false;
     const s=setupService({abbreviationRequest:async()=>{started=true;return new Promise(resolve=>{release=resolve;});}}),work=s.service.reply({...s.request,command:'缩写',argument:'yyds'},s.api,lifetime());

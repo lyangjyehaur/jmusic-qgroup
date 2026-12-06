@@ -6,6 +6,7 @@ import { botActivityURL, botRegistrationLabel, botRosterLines } from '../../api/
 import type { EventRow } from '../../api/src/activity-arrangements';
 import { BOT_ALIASES, BOT_COMMANDS, BOT_HELP, BOT_LINK_ACTIONS, BOT_QUICK_COMMANDS, type PublicBotCommand } from './commands';
 import { botCandidates, botFinanceClosed, botPublicCounts, botPublicTasks, BotSelectionError, currentBotEvent } from './public-queries';
+import { answerBotMusicRanking, BOT_RANKING_HELP } from './music-ranking';
 export interface BotReplyOptions { baseURL?: string; now?: Date }
 export interface PublicBotReply { text: string; markdown: string | null; keyboard: null }
 const cut = (text: string, length: number) => Array.from(text).slice(0, length).join('');
@@ -13,7 +14,7 @@ const money=(cents:number)=>{const value=BigInt(cents),absolute=value<0n?-value:
 const phases: Record<string,string> = { scheduled:'待开始', ongoing:'进行中', ended:'已结束', cancelled:'已取消' };
 const hasAction = (command:string): command is keyof typeof BOT_LINK_ACTIONS => Object.hasOwn(BOT_LINK_ACTIONS,command);
 export function botHelpText(site:string) {
-  return BOT_HELP + '\n\n隐私政策：' + site + '/privacy\n联络与问题反馈：' + site + '/contact\n群内消息只提供入口；不会替你报名、确认安排或登记付款。';
+  return BOT_HELP + '\n' + BOT_RANKING_HELP + '\n\n隐私政策：' + site + '/privacy\n联络与问题反馈：' + site + '/contact\n群内消息只提供入口；不会替你报名、确认安排或登记付款。';
 }
 /** Coherent read transaction for both formats; no identity inferred or action executed.
  * Abbreviation queries belong to the separate asynchronous external lookup service.
@@ -27,7 +28,7 @@ export function answerPublicBotCommand(db:DB, command:PublicBotCommand|null, arg
     const reply=(text:string,markdown:string|null):PublicBotReply=>({text,markdown,keyboard:null});
     if (!command || !Object.values(BOT_ALIASES).includes(command) || command==='帮助') {
       const prefix=command==='帮助'?'':'未识别这条指令，请使用下列指令：';
-      return reply((prefix?prefix+'\n':'')+botHelpText(site),renderBotHelp(BOT_COMMANDS,site,BOT_QUICK_COMMANDS,prefix));
+      return reply((prefix?prefix+'\n':'')+botHelpText(site),renderBotHelp(BOT_COMMANDS,site,BOT_QUICK_COMMANDS+'\n'+BOT_RANKING_HELP,prefix));
     }
     function generic(text:string):PublicBotReply {
       const lines=text.split('\n').filter(line=>botStrip(line));
@@ -35,6 +36,7 @@ export function answerPublicBotCommand(db:DB, command:PublicBotCommand|null, arg
       const head=lines[0]&&(lines[0].startsWith('【')||botLength(lines[0])<=42)?lines.shift()!:'';
       return reply(text,renderBotCommand(command!,head,lines,link));
     }
+    if(command==='排行')return answerBotMusicRanking(db,argument,site);
     if(command==='我的'&&!argument)return generic('机器人尚未绑定你的站内身份，请登录网站查看我的报名、同行、款项与待办。\n'+site+'/?action=mine');
     if(command==='发起')return generic('请登录网站填写并核对后发布；目前尚未创建活动。\n'+site+'/?action=create');
     let event:EventRow|undefined;

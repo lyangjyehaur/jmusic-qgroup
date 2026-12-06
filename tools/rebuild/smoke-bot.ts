@@ -53,6 +53,10 @@ try {
     const reply=replies!.readPublicBotReply(path,'名额','abcdef12',{baseURL:'https://example.test'});
     assert.match(reply.text,/built public reply/);assert.match(reply.text,/上限 10/);
     assert.match(reply.markdown!,/## \/名额/);assert.equal(reply.keyboard,null);
+    db.exec("INSERT INTO music_entries VALUES('synthetic-term','built ranking term','sub'); INSERT INTO music_profiles(id,user_id,revision,updated_at) VALUES('synthetic-profile','synthetic-user',0,'before'); INSERT INTO music_selections VALUES('synthetic-profile','synthetic-term',4,0)");
+    assert.deepEqual(replies!.parseBotCommand('<@synthetic> /排行 細分'),['排行','細分']);
+    const ranking=replies!.readPublicBotReply(path,'排行','細分',{baseURL:'https://example.test'});
+    assert.match(ranking.text,/built ranking term · 1 人/);assert.match(ranking.markdown!,/查看完整排行/);
     assert.deepEqual(db.prepare('SELECT COUNT(*) AS n FROM bot_outbox').get(),{n:0});
     db.exec('UPDATE rebuild_storage SET recovery_required=1');
     assert.throws(()=>replies!.readPublicBotReply(path,'帮助'),/Recovery candidate/);

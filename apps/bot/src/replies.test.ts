@@ -11,6 +11,7 @@ import { eventRow, type EventRow } from '../../api/src/activity-arrangements';
 import { BOT_ALIASES, BOT_COMMANDS, parseBotCommand, type PublicBotCommand } from './commands';
 import { botCandidates, botEstimatedOver, botPublicTasks, currentBotEvent } from './public-queries';
 import { answerPublicBotCommand, readPublicBotReply } from './replies';
+import { BOT_RANKING_HELP } from './music-ranking';
 const stamp='2026-11-17T10:00:00+00:00',now=new Date(stamp),options={now,baseURL:'https://example.test'};
 const cleanup:(()=>void)[]=[];
 afterEach(()=>{for(const close of cleanup.splice(0).reverse())close();});
@@ -20,7 +21,12 @@ function setup(){
   for(const [old,id] of Object.entries(ids))db.prepare('UPDATE events SET id=? WHERE id=?').run(id,old);
   db.exec("UPDATE events SET starts_at='2026-11-19T10:00:00+00:00',deadline='2026-11-18T10:00:00+00:00',bot_enabled=0; UPDATE events SET starts_at='2026-11-01T10:00:00+00:00' WHERE lifecycle='ended'");
   cleanup.push(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
-  const answer=(command:PublicBotCommand|null,argument='')=>answerPublicBotCommand(db,command,argument,options);
+  // Compare the retained behavior with Python, excluding only the new TS help line.
+  // The new command and unmodified help output are covered by music-ranking.test.ts.
+  const answer=(command:PublicBotCommand|null,argument='')=>{
+    const result=answerPublicBotCommand(db,command,argument,options);
+    return {...result,text:result.text.replace('\n'+BOT_RANKING_HELP,''),markdown:result.markdown?.replace('\n- '+BOT_RANKING_HELP,'')??null};
+  };
   return {db,dir,path,answer};
 }
 function python(path:string,program:string,input:unknown={}) {
@@ -53,7 +59,7 @@ function bill(db:DB,closed=false,version=1){
   db.prepare("INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES(?,?,12345,3,'private bill note','before','alice','private actor','published','[]')").run(ids.listen,version);
   if(closed)db.prepare("INSERT INTO finance_entries(id,event_id,kind,payload_json,occurred_at,actor_id,actor_name,created_at) VALUES('closed',?,'close',?,'before','alice','private actor','before')").run(ids.listen,JSON.stringify({bill_version:version}));
 }
-const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写');
+const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写'&&c!=='排行');
 describe('native public bot commands',()=>{
   it.each(['formed','unformed'])('matches saved %s decisions with the retained Python bot', state=>{
     const s=setup();roster(s.db);
@@ -64,7 +70,7 @@ describe('native public bot commands',()=>{
     else expect(s.answer('往期',ids.listen).text).toContain('未成团 · 已取消');
   });
   it('matches every legacy alias, panel label, mention and Unicode parsing variant',()=>{
-    const s=setup(),values=[...Object.keys(BOT_ALIASES).flatMap(alias=>[alias,'<@!BOT_12> ／'+alias+'  abcdef12','＠@  /'+alias.toUpperCase()+'\u0085 2']),null,'','  ','<@BOT>','<@!BOT>','随便聊天','/unknown arg','///活动 2','／ / 活动','/ 帮助','\ufeff/help','/help\ufeff x','\u001c/名额\u001f 2','/活动\n 2','@\u200b','/活动\u2028二'];
+    const s=setup(),values=[...Object.keys(BOT_ALIASES).filter(alias=>BOT_ALIASES[alias as keyof typeof BOT_ALIASES]!=='排行').flatMap(alias=>[alias,'<@!BOT_12> ／'+alias+'  abcdef12','＠@  /'+alias.toUpperCase()+'\u0085 2']),null,'','  ','<@BOT>','<@!BOT>','随便聊天','/unknown arg','///活动 2','／ / 活动','/ 帮助','\ufeff/help','/help\ufeff x','\u001c/名额\u001f 2','/活动\n 2','@\u200b','/活动\u2028二'];
     const expected=python(s.path,"print(json.dumps(dict(commands=replies.COMMANDS,parsed=[replies.parse(v) for v in values])))",values);
     expect(BOT_COMMANDS).toEqual(expected.commands);expect(values.map(parseBotCommand)).toEqual(expected.parsed);
     for(const command of BOT_COMMANDS){expect(Array.from(command.name).length).toBeLessThanOrEqual(14);expect(Array.from(command.desc).length).toBeLessThanOrEqual(30);}

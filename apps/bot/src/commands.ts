@@ -83,7 +83,11 @@ export const BOT_ALIASES = {
   "quota": "名额",
   "join": "报名",
   "縮寫": "缩写",
-  "nbnhhsh": "缩写"
+  "nbnhhsh": "缩写",
+  "排行": "排行",
+  "排行榜": "排行",
+  "rank": "排行",
+  "ranking": "排行"
 } as const;
 export type BotCommand = typeof BOT_ALIASES[keyof typeof BOT_ALIASES];
 export type PublicBotCommand = Exclude<BotCommand, '缩写'>;
