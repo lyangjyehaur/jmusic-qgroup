@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { resolve } from 'node:path';
 import { assertDatabaseUsable, type DB } from '@qgroup/database';
-import { botLength, botExcerpt, botLocalTime, botStartCountdown, botStrip, renderBotCommand, renderBotEvent, renderBotHelp, renderBotNoEvents, renderBotSelection, renderBotTasks, renderBotSelectionError, renderBotLinkKeyboard, BOT_COMMAND_PRESENTATION, type BotKeyboard, withBotRoster } from '@qgroup/domain';
+import { botLength, botExcerpt, botLocalTime, botStartCountdown, botStrip, renderBotCommand, renderBotEvent, renderBotHelp, renderBotNoEvents, renderBotSelection, renderBotTasks, renderBotRules, renderBotSelectionError, renderBotLinkKeyboard, BOT_COMMAND_PRESENTATION, type BotKeyboard, withBotRoster } from '@qgroup/domain';
 import { botActivityURL, botRegistrationLabel, botRosterLines } from '../../api/src/activity-bot';
 import type { EventRow } from '../../api/src/activity-arrangements';
 import { BOT_ALIASES, BOT_COMMANDS, BOT_HELP, BOT_LINK_ACTIONS, BOT_QUICK_COMMANDS, type PublicBotCommand } from './commands';
@@ -42,7 +42,9 @@ export function answerPublicBotCommand(db:DB, command:PublicBotCommand|null, arg
       const label=BOT_COMMAND_PRESENTATION[command!]?.[1]??'查看活动';
       const links:[string,string][]=link?[[label,link]]:[];
       if(event&&link!==url(event))links.push(['活动详情',url(event)]);
-      const markdown=renderBotCommand(command!,head,lines,link,context);
+      const markdown=command==='规则'&&event&&context
+        ?renderBotRules(context,event.fee_policy||'',botLocalTime(event.withdrawal_deadline||event.deadline,event.timezone),link)
+        :renderBotCommand(command!,head,lines,link,context);
       return reply(text,hasRoster?withBotRoster(markdown,roster,true):markdown,links);
     }
     if(command==='排行')return answerBotMusicRanking(db,argument,site);

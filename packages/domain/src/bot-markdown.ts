@@ -47,13 +47,32 @@ export function botHasUnapprovedLink(text:string,allowedHosts:readonly string[]=
   return false;
 }
 /** Only fixed, system-owned labels receive emphasis; user prose stays plain. */
-const factLabels=new Set(['时间','地点','报名截止','费用','费用约定','最低成团','退出期限','人数','当前阶段','正式报名','候补','版本']);
+const factLabels=new Set(['时间','地点','报名截止','费用','费用约定','最低成团','退出期限','人数','当前阶段','正式报名','候补','版本','时区','预计地点','投票截止','候选日期','候选日期范围']);
 export function botFact(line:string){
   const plain=botPlainText(line),split=plain.indexOf('：'),label=plain.slice(0,split);
   return split>0&&factLabels.has(label)?'**'+label+'**　'+plain.slice(split+1):plain;
 }
-export function renderBotBroadcast(label:string,title:string,details:readonly string[],url:string,options:{linkLabel?:string;notice?:readonly string[];systemFacts?:readonly string[];footnote?:string}={}){
-  const facts=[...(options.systemFacts??[]).filter(line=>botStrip(line)),...details.filter(line=>botStrip(line)).map(botFact)];
+/** A list item is requested by the content's role, never by unknown user prose. */
+export const botListItem=(line:string)=>'- '+botPlainText(line);
+const pollRules=new Set([
+  '过期候选停止收票，其余候选可继续投票。',
+  '先选择可以参加的日期，开始时间与时长由发起者定案时补充，请再核对后报名。',
+  '每个时段可选：可以／勉强可以／不行，截止前可改票。',
+  '投票不占名额，发起者定案后需另行报名。',
+]);
+const pollHint='完整候选日期与安排请打开投票页查看。';
+/** Recognizes fixed poll instructions in existing frozen contexts as well as new cards. */
+function pollDetails(details:readonly string[]){
+  const rules=details.filter(line=>pollRules.has(line));
+  if(!rules.length)return details.map(botFact);
+  return [...details.filter(line=>!pollRules.has(line)&&line!==pollHint).map(botFact),
+    BOT_BLANK,'**投票规则**',...rules.map(botListItem),
+    ...(details.includes(pollHint)?[BOT_BLANK,botPlainText(pollHint)]:[])];
+}
+export function renderBotBroadcast(label:string,title:string,details:readonly string[],url:string,options:{linkLabel?:string;notice?:readonly string[];systemFacts?:readonly string[];footnote?:string;kind?:string}={}){
+  const nonempty=details.filter(line=>botStrip(line));
+  const facts=[...(options.systemFacts??[]).filter(line=>botStrip(line)),
+    ...(options.kind==='time_poll_published'?pollDetails(nonempty):nonempty.map(botFact))];
   const lines=['## '+botPlainText(label),'活动名称：'+botPlainText(title)];
   if(facts.length)lines.push(BOT_BLANK,...facts);
   if(options.notice?.length)lines.push(BOT_BLANK,'## 逐人应付',...options.notice.filter(line=>botStrip(line)).map(botFact));
@@ -98,22 +117,35 @@ export function renderBotHelp(commands: readonly {name:string;desc:string}[], si
   const lines=['## 使用帮助'];
   if(prefix)lines.push('> '+botPlainText(prefix));
   lines.push(BOT_BLANK,'在群里 @ 机器人后发送指令，简繁均可。',BOT_BLANK,'**常用指令**',BOT_BLANK);
-  for(const item of commands)lines.push('**'+botPlainText(item.name)+'**　'+botPlainText(item.desc));
+  for(const item of commands)lines.push('- **'+botPlainText(item.name)+'**　'+botPlainText(item.desc));
   lines.push(BOT_BLANK,'**更多指令**',BOT_BLANK);
-  for(const line of shortcuts.split('\n'))if(botStrip(line))lines.push(botPlainText(line));
+  let querySection=false;
+  const shortcutLines=shortcuts.split('\n').filter(line=>botStrip(line));
+  const quotationHint='也可引用消息后只 @机器人，查询原文中的英文缩写。';
+  for(let i=0;i<shortcutLines.length;i++){
+    let plain=botPlainText(shortcutLines[i]!);const entry=/^\/\S+\s+[^/\s]/.test(plain);
+    if(plain.startsWith('/缩写 ')&&shortcutLines[i+1]===quotationHint){plain+=' '+botPlainText(quotationHint);i++;}
+    if(entry&&!querySection){if(lines.at(-1)!==BOT_BLANK)lines.push(BOT_BLANK);querySection=true;}
+    lines.push(entry?botListItem(plain):plain);
+  }
   lines.push(BOT_BLANK,'多场活动点对应链接，或发送 **/名额 2** 选择第 2 场。',BOT_BLANK,
     '> 机器人尚未绑定站内身份；报名、确认及款项请登录网站核对提交。',BOT_BLANK,
     '[查看活动]('+site+'/activities) · [隐私政策]('+site+'/privacy) · [问题反馈]('+site+'/contact)');
   return lines.join('\n');
 }
-export function renderBotCommand(command:string,head:string,body:readonly string[],url:string,context?:BotCardContext) {
+export function renderBotCommand(command:string,head:string,body:readonly string[],url:string,context?:BotCardContext,items:readonly string[]=[]) {
   const [heading,link]=BOT_COMMAND_PRESENTATION[command]??[command,'查看活动'];
   const lines=['## '+botPlainText(heading)];
   if(context)lines.push(...activityContext(context));
   else if(head)lines.push(BOT_BLANK,botPlainText(head));
   if(body.length)lines.push(BOT_BLANK,...body.map(botFact));
+  if(items.length)lines.push(BOT_BLANK,...items.map(botListItem));
   if(url)lines.push(BOT_BLANK,'['+link+']('+url+')');
   return lines.join('\n');
+}
+export function renderBotRules(context:BotCardContext,feePolicy:string,deadline:string,url:string){
+  return renderBotCommand('规则','',['费用约定：'+(feePolicy||'未填写，请向发起者确认'),'退出期限：'+deadline],url,context,
+    ['期限后正式报名须申请退出；退出不等于退款。','最终金额以核对发布的账单为准。']);
 }
 export function renderBotEvent(title:string,when:string,facts:readonly (readonly [string,string])[],url:string,countdown='') {
   return ['## 活动详情',...activityContext({title,when,countdown}),...facts.map(([label,value])=>'**'+botPlainText(label)+'**　'+botPlainText(value)),
@@ -121,7 +153,7 @@ export function renderBotEvent(title:string,when:string,facts:readonly (readonly
 }
 export function renderBotTasks(title:string,when:string,tasks:readonly string[],url:string,countdown='') {
   return ['## 活动待办',...activityContext({title,when,countdown}),BOT_BLANK,
-    '> 这是活动公开状态摘要，不是你的个人待办。',BOT_BLANK,...(tasks.length?tasks.map(botFact):['暂无公开状态提醒']),BOT_BLANK,
+    '> 这是活动公开状态摘要，不是你的个人待办。',BOT_BLANK,...(tasks.length?tasks.map(botListItem):['暂无公开状态提醒']),BOT_BLANK,
     '认领、退出审批、款项申报及个人补退款，请登录网站按权限查看。',BOT_BLANK,'[查看待办]('+url+')'].join('\n');
 }
 export function renderBotSelection(items:readonly (readonly [string,string,string])[],command:string,site:string,more=false) {

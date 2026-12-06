@@ -115,7 +115,7 @@ export function composeTimePollBotMessage(
     : context._default_text;
   let rich: string | null = null;
   try {
-    rich = renderBotTemplate(policy.templates, kind, context, true) || renderBotBroadcast(label, title, lines, url,{linkLabel:'选择活动时间'});
+    rich = renderBotTemplate(policy.templates, kind, context, true) || renderBotBroadcast(label, title, lines, url,{linkLabel:'选择活动时间',kind});
     if (botContentProblem(rich)) rich = null;
   } catch {
     /* plain fallback */

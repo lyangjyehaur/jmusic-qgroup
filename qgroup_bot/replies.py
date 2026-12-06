@@ -297,7 +297,10 @@ def _generic_markdown(db, command, argument, event=None):
     has_roster = bool(roster) and lines[-len(roster):] == roster
     if has_roster:
         del lines[-len(roster):]
-    text = md.render_command(command, head, lines, url, context=context)
+    text = (md.render_rules(context, event['fee_policy'],
+                            bot_outbox.local_time(event['withdrawal_deadline'] or event['deadline'], event['timezone']), url)
+            if command == '规则' and event is not None
+            else md.render_command(command, head, lines, url, context=context))
     return bot_views.with_roster(text,roster,markdown=True) if has_roster else text
 
 
@@ -341,7 +344,7 @@ def answer_markdown(db, command, argument=''):
         return (bot_views.with_roster(text, bot_views.roster_lines(db, event), markdown=True)
                 if command == '活动' else text)
     if command == '待办':
-        tasks = bot_views.public_tasks(db, event) or ['暂无公开状态提醒']
+        tasks = bot_views.public_tasks(db, event)
         return md.render_tasks(title, when, tasks,
                                bot_outbox.event_url(event['id'], action='todos'),
                                countdown=countdown)

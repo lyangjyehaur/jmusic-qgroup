@@ -149,7 +149,8 @@ class MarkdownReplyTests(unittest.TestCase):
     def test_help_uses_only_syntax_documented_by_qq(self):
         text = self.markdown('帮助')
         self.assertTrue(text.startswith('## '))
-        self.assertIn('**/活动**', text)
+        self.assertIn('- **/活动**', text)
+        self.assertNotIn('- 快捷指令：', text)
         self.assertIn('[隐私政策](https://example.test/privacy)', text)
         self.assertIn('[问题反馈](https://example.test/contact)', text)
         self.assertIn('\u200B', text)
@@ -207,11 +208,16 @@ class MarkdownReplyTests(unittest.TestCase):
                                         'https://example.test/').splitlines()[1]
                         .startswith('活动名称：假标题'))
 
-    def test_todos_markdown_uses_plain_lines_and_never_names_a_person(self):
+    def test_todos_markdown_lists_tasks_without_bullets_on_context_or_empty_state(self):
         text = self.markdown('待办')
         self.assertTrue(text.startswith('## 活动待办'))
         self.assertIn('\n活动名称：', text)
-        self.assertNotRegex(text, r'(?m)^\s*[-+*] ')
+        self.assertIn('暂无公开状态提醒', text)
+        self.assertNotRegex(text, r'(?m)^- ')
+        self.assertIn('\n- 核对新安排\n- 处理退出申请',
+                      md.render_tasks('活动', '周六', ['核对新安排', '处理退出申请'], 'https://example.test'))
+        self.assertNotIn('- **时间**', text)
+        self.assertNotIn('- 暂无公开状态提醒', md.render_tasks('活动', '周六', [], 'https://example.test'))
         self.assertIn('[查看待办](https://example.test/?event=', text)
         self.assertNotIn('私密昵称', text)
 

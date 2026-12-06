@@ -151,7 +151,8 @@ def content_problem(text, allowed_hosts=()):
 
 
 FACT_LABELS = {'时间', '地点', '报名截止', '费用', '费用约定', '最低成团',
-               '退出期限', '人数', '当前阶段', '正式报名', '候补', '版本'}
+               '退出期限', '人数', '当前阶段', '正式报名', '候补', '版本',
+               '时区', '预计地点', '投票截止', '候选日期', '候选日期范围'}
 
 
 def fact(line):
@@ -160,10 +161,35 @@ def fact(line):
     return '**'+label+'**　'+rest if sep and label in FACT_LABELS else value
 
 
+def list_item(line):
+    """Lists are requested by the content's role, never by unknown user prose."""
+    return '- '+plain_text(line)
+
+
+POLL_RULES = {
+    '过期候选停止收票，其余候选可继续投票。',
+    '先选择可以参加的日期，开始时间与时长由发起者定案时补充，请再核对后报名。',
+    '每个时段可选：可以／勉强可以／不行，截止前可改票。',
+    '投票不占名额，发起者定案后需另行报名。',
+}
+POLL_HINT = '完整候选日期与安排请打开投票页查看。'
+
+
+def poll_details(details):
+    """Recognize fixed instructions, including in previously frozen contexts."""
+    rules = [line for line in details if line in POLL_RULES]
+    if not rules:
+        return [fact(line) for line in details]
+    return ([fact(line) for line in details if line not in POLL_RULES and line != POLL_HINT]
+            + [BLANK, '**投票规则**'] + [list_item(line) for line in rules]
+            + ([BLANK, plain_text(POLL_HINT)] if POLL_HINT in details else []))
+
+
 def render_broadcast(label, title, details, url, *, link_label='查看活动',
-                     notice=(), system_facts=(), footnote=''):
+                     notice=(), system_facts=(), footnote='', kind=''):
     facts = [str(line) for line in system_facts if str(line).strip()]
-    facts += [fact(line) for line in details if str(line).strip()]
+    nonempty = [line for line in details if str(line).strip()]
+    facts += poll_details(nonempty) if kind == 'time_poll_published' else [fact(line) for line in nonempty]
     lines = ['## '+plain_text(label), plain_line('活动名称：', title)]
     if facts:
         lines += [BLANK]+facts
@@ -200,16 +226,31 @@ def render_help(commands, site, shortcuts, prefix='', selection_hint=None):
     if prefix:
         lines.append('> '+plain_text(prefix))
     lines += [BLANK, '在群里 @ 机器人后发送指令，简繁均可。', BLANK, '**常用指令**', BLANK]
-    lines += ['**%s**　%s' % (plain_text(item['name']), plain_text(item['desc'])) for item in commands]
+    lines += ['- **%s**　%s' % (plain_text(item['name']), plain_text(item['desc'])) for item in commands]
     lines += [BLANK, '**更多指令**', BLANK]
-    lines += [plain_text(line) for line in str(shortcuts).split('\n') if line.strip()]
+    query_section = False
+    shortcut_lines = [line for line in str(shortcuts).split('\n') if line.strip()]
+    quotation_hint = '也可引用消息后只 @机器人，查询原文中的英文缩写。'
+    i = 0
+    while i < len(shortcut_lines):
+        value = plain_text(shortcut_lines[i])
+        entry = bool(re.match(r'^/\S+\s+[^/\s]', value))
+        if value.startswith('/缩写 ') and shortcut_lines[i+1:i+2] == [quotation_hint]:
+            value += ' '+plain_text(quotation_hint)
+            i += 1
+        if entry and not query_section:
+            if lines[-1] != BLANK:
+                lines.append(BLANK)
+            query_section = True
+        lines.append(list_item(value) if entry else value)
+        i += 1
     lines += [BLANK, selection_hint or '多场活动点对应链接，或发送 **/名额 2** 选择第 2 场。', BLANK,
               '> 机器人尚未绑定站内身份；报名、确认及款项请登录网站核对提交。', BLANK,
               '[查看活动](%s/activities) · [隐私政策](%s/privacy) · [问题反馈](%s/contact)' % (site, site, site)]
     return '\n'.join(lines)
 
 
-def render_command(command, head, body, url, link_label=None, *, context=None):
+def render_command(command, head, body, url, link_label=None, *, context=None, items=()):
     heading, link = COMMAND_PRESENTATION.get(command, (command, '查看活动'))
     lines = ['## '+plain_text(heading)]
     if context:
@@ -218,9 +259,19 @@ def render_command(command, head, body, url, link_label=None, *, context=None):
         lines += [BLANK, plain_text(head)]
     if body:
         lines += [BLANK]+[fact(line) for line in body]
+    if items:
+        lines += [BLANK]+[list_item(line) for line in items]
     if url:
         lines += [BLANK, '[%s](%s)' % (link_label or link, url)]
     return '\n'.join(lines)
+
+
+def render_rules(context, fee_policy, deadline, url):
+    return render_command('规则', '', [
+        '费用约定：'+(fee_policy or '未填写，请向发起者确认'), '退出期限：'+deadline,
+    ], url, context=context, items=[
+        '期限后正式报名须申请退出；退出不等于退款。', '最终金额以核对发布的账单为准。',
+    ])
 
 
 def render_event(title, when, facts, url, link_label='查看活动', *, countdown=''):
@@ -232,7 +283,7 @@ def render_event(title, when, facts, url, link_label='查看活动', *, countdow
 def render_tasks(title, when, tasks, url, *, countdown=''):
     return '\n'.join(['## 活动待办']+activity_context(title, when, countdown)+[
         BLANK, '> 这是活动公开状态摘要，不是你的个人待办。', BLANK
-    ]+([fact(task) for task in tasks] or ['暂无公开状态提醒'])+[
+    ]+([list_item(task) for task in tasks] or ['暂无公开状态提醒'])+[
         BLANK, '认领、退出审批、款项申报及个人补退款，请登录网站按权限查看。', BLANK,
         '[查看待办](%s)' % url])
 

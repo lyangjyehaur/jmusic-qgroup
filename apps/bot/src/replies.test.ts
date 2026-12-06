@@ -26,7 +26,7 @@ function setup(){
   // The ranking command and its additional help line are covered by music-ranking.test.ts.
   const answer=(command:PublicBotCommand|null,argument='')=>{
     const result=answerPublicBotCommand(db,command,argument,options);
-    return {...result,keyboard:null,text:result.text.replace('\n'+BOT_RANKING_HELP,''),markdown:result.markdown?.replace('\n'+BOT_RANKING_HELP,'')??null};
+    return {...result,keyboard:null,text:result.text.replace('\n'+BOT_RANKING_HELP,''),markdown:result.markdown?.replace('\n- '+BOT_RANKING_HELP,'')??null};
   };
   return {db,dir,path,answer};
 }

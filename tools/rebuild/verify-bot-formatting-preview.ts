@@ -32,11 +32,20 @@ const db=new Database(join(folder,'state.sqlite3'),{readonly:true,fileMustExist:
 const fetcher=globalThis.fetch;globalThis.fetch=async()=>{throw Error('External delivery is forbidden during preview');};
 const site='https://kanban.danndann.cn',now=new Date(manifest.capturedAt);
 const cards:{source:string;text:string;markdown:string;keyboard:BotKeyboard|null}[]=[];
-function add(source:string,text:string,markdown:string|null,keyboard:BotKeyboard|null=null){
+function add(source:string,text:string,markdown:string|null,keyboard:BotKeyboard|null=null,customTemplate=false){
   assert(markdown,source+' has no Markdown');assert.equal(botContentProblem(markdown,['kanban.danndann.cn']),null,source);
   assert(!markdown.includes(BOT_BLANK+'\n'+BOT_BLANK),source+' has redundant blank lines');
   assert(!/^###/m.test(markdown),source+' uses unsupported heading levels');
-  assert(!/^[ \t]*[-+*] /m.test(markdown),source+' still has unordered list markers');
+  if(!customTemplate){
+    const listSources=['command:帮助','command:待办','command:规则','notification:time_poll_published','unknown'];
+    if(!listSources.includes(source))assert(!/^[ \t]*[-+*] /m.test(markdown),source+' has lists outside a list role');
+    assert(!/^- \*\*[^*/]+\*\*/m.test(markdown),source+' puts a bullet on a field');
+    assert(!/^- (?:\[|(?:正式报名|候补)（)/m.test(markdown),source+' puts a bullet on a link or roster group');
+    if(source==='command:帮助'||source==='unknown')assert(markdown.includes('- **/活动**'),source+' lost its command list');
+    if(source==='command:规则')assert.equal(markdown.match(/^- /gm)?.length,2,'Rule fields and rule items are mixed');
+    if(source==='command:待办')assert(markdown.includes('暂无公开状态提醒')||/^- /m.test(markdown),'Tasks lost their list');
+    if(source==='notification:time_poll_published')assert(markdown.includes('**投票规则**\n- '),'Poll rules lost their list');
+  }
   if(keyboard){
     assert(keyboard.content.rows.length<=5);const ids=new Set<string>();
     for(const row of keyboard.content.rows){assert(row.buttons.length<=2);
@@ -67,12 +76,12 @@ try{
     if(['conditions_changed','settlement_updated'].includes(kind)&&message.context.version){
       assert(message.markdown?.includes('第 '+message.context.version+' 版'),kind+' lost its version');
     }
-    add('notification:'+kind,message.text,message.markdown,renderBotKeyboard(message.buttons.map(([label,data,jump])=>[label,data?data+' '+sourceEvent.id:'',jump])));
+    add('notification:'+kind,message.text,message.markdown,renderBotKeyboard(message.buttons.map(([label,data,jump])=>[label,data?data+' '+sourceEvent.id:'',jump])),!!config.templates[kind+'@md']);
   }
   const poll=db.prepare('SELECT * FROM time_polls ORDER BY created_at DESC LIMIT 1').get() as PollRow|undefined;
   assert(poll,'Snapshot needs a real poll for the seventeenth notification kind');
   const message=composeTimePollBotMessage(poll,pollOptions(db,poll.id),config,{baseURL:site,keyboard:true});
-  add('notification:time_poll_published',message.text,message.markdown,message.payload.keyboard as BotKeyboard);
+  add('notification:time_poll_published',message.text,message.markdown,message.payload.keyboard as BotKeyboard,!!config.templates['time_poll_published@md']);
   add('welcome',config.welcome_message,renderBotWelcome(config.welcome_message,site),renderBotWelcomeKeyboard(site));
   for(const [source,command,arg] of [['selection','活动',''],['selection-error','活动','invalid'],['unknown',null,'']] as const){
     const reply=answerPublicBotCommand(db,command,arg,{baseURL:site,now});add(source,reply.text,reply.markdown,reply.keyboard);
@@ -90,6 +99,6 @@ try{
   const htmlText='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Bot 消息排版預覽</title><style>body{margin:0;padding:24px;background:#f0f2f5;font:15px/1.6 system-ui,sans-serif;color:#202124}.note{margin-bottom:20px}.grid{display:grid;grid-template-columns:repeat(3,390px);align-items:start;gap:24px}.source{font-size:13px;color:#666;margin-bottom:6px}.card{background:white;padding:20px;border-radius:12px;overflow-wrap:anywhere}h2{font-size:21px;margin:0 0 8px}a{color:#1768ac;text-decoration:none}.gap{height:12px}.fact{padding-left:16px;position:relative}.fact:before{content:"•";position:absolute;left:0}.nested{margin-left:18px;font-size:14px}blockquote{border-left:3px solid #ddd;padding-left:10px;margin:0;color:#666}.buttons{display:flex;gap:8px;margin-top:8px}.button{border:1px solid #ddd;padding:5px 8px;border-radius:5px;text-align:center;flex:1;font-size:14px}.primary{border-color:#1768ac;color:#1768ac}</style><div class="note">'+escape('資料擷取：'+manifest.capturedAt+'；HTML 排版近似預覽，並非 QQ 客戶端實測。')+'</div><div class="grid">'+cards.map(card=>'<section data-source="'+escape(card.source)+'"><div class="source">'+escape(card.source)+'</div><div class="card">'+html(card.markdown)+(card.keyboard?.content.rows.map(row=>'<div class="buttons">'+row.buttons.map(button=>'<div class="button '+(button.render_data.style===1?'primary':'')+'">'+escape(button.render_data.label)+'</div>').join('')+'</div>').join('')??'')+'</div></section>').join('')+'</div></html>';
   for(const [file,body] of [['messages.json',JSON.stringify(cards,null,2)],['messages.html',htmlText]] as const){const path=join(folder,file);writeFileSync(path,body,{mode:0o600});chmodSync(path,0o600);}
   verifyFiles();
-  const report={capturedAt:manifest.capturedAt,verifiedAt:new Date().toISOString(),counts:manifest.counts,commands:cards.filter(card=>card.source.startsWith('command:')).length,notificationKinds:Object.keys(BOT_KINDS).length,messageExamples:cards.length,snapshotUnchanged:true,externalDelivery:false,preview:'HTML approximation; QQ device rendering not tested'};
+  const report={capturedAt:manifest.capturedAt,verifiedAt:new Date().toISOString(),counts:manifest.counts,commands:cards.filter(card=>card.source.startsWith('command:')).length,notificationKinds:Object.keys(BOT_KINDS).length,messageExamples:cards.length,listSources:cards.filter(card=>/^- /m.test(card.markdown)).map(card=>card.source),snapshotUnchanged:true,externalDelivery:false,preview:'HTML approximation; QQ device rendering not tested'};
   writeFileSync(join(folder,'formatting-verification.json'),JSON.stringify(report,null,2),{mode:0o600});console.log(JSON.stringify(report,null,2));
 }finally{globalThis.fetch=fetcher;db.close();}

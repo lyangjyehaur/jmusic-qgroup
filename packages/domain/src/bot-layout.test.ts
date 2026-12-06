@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BOT_BLANK, botContentProblem, botExcerpt, renderBotBroadcast, renderBotCommand, renderBotEvent,
   renderBotHelp, renderBotKeyboard, renderBotNoEvents, renderBotSelection,
-  renderBotSelectionError, renderBotTasks, renderBotWelcome, renderBotWelcomeKeyboard,
+  renderBotSelectionError, renderBotTasks, renderBotRules, renderBotWelcome, renderBotWelcomeKeyboard,
 } from './bot-markdown';
 
 const url='https://example.test/?event=opaque&action=join',site='https://example.test';
@@ -16,6 +16,8 @@ describe('shared QQ message layout',()=>{
       renderBotCommand('报名','ignored',['目前尚未替你占位。'],url,context),
       renderBotEvent(title,context.when,[['地点','**某处**']],url,context.countdown),
       renderBotTasks(title,context.when,['尚未确认成团'],url,context.countdown),
+      renderBotTasks(title,context.when,[],url,context.countdown),
+      renderBotRules(context,'按实际费用分摊','2026-12-07 18:00',url),
       renderBotSelection([[title,context.when,url]],'报名',site,true),
       renderBotSelectionError('找不到指定活动','报名'),renderBotNoEvents(site),
       renderBotHelp(commands,site,'/名额 /待办','未识别指令'),renderBotWelcome('请先查看群规。',site),
@@ -28,6 +30,8 @@ print(json.dumps([
  md.render_command('报名','ignored',['目前尚未替你占位。'],u,context=c),
  md.render_event(t,c['when'],[('地点','**某处**')],u,countdown=c['countdown']),
  md.render_tasks(t,c['when'],['尚未确认成团'],u,countdown=c['countdown']),
+ md.render_tasks(t,c['when'],[],u,countdown=c['countdown']),
+ md.render_rules(c,'按实际费用分摊','2026-12-07 18:00',u),
  md.render_selection([(t,c['when'],u)],'报名',s,more=True),
  md.render_selection_error('找不到指定活动','报名'),md.render_no_events(s),
  md.render_help(v['commands'],s,'/名额 /待办','未识别指令'),md.render_welcome('请先查看群规。',s),
@@ -37,9 +41,45 @@ print(json.dumps([
     for(const card of actual.filter((value):value is string=>typeof value==='string')){
       expect(card).not.toContain('evil.test');expect(card).not.toContain('qqbot-at-everyone');
       expect(card).not.toContain('###');expect(card).not.toContain(BOT_BLANK+'\n'+BOT_BLANK);
-      expect(card).not.toMatch(/^[ \t]*[-+*] /m);
+      expect(card).not.toMatch(/^- \*\*(?:时间|地点|退出期限|费用约定)\*\*/m);
+      expect(card).not.toMatch(/^- \[/m);
       expect(botContentProblem(card,['example.test'])).toBeNull();
     }
+  });
+  it('uses lists for independent tasks and rules while keeping fields, empty states and single explanations plain',()=>{
+    const tasks=renderBotTasks(title,context.when,['核对新安排','处理退出申请'],url);
+    expect(tasks.match(/^- /gm)).toHaveLength(2);
+    expect(tasks).toContain('- 核对新安排\n- 处理退出申请');
+    expect(renderBotTasks(title,context.when,[],url)).not.toMatch(/^- /m);
+    const rules=renderBotRules(context,'按实际费用分摊','2026-12-07 18:00',url);
+    expect(rules.match(/^- /gm)).toHaveLength(2);
+    expect(rules).toContain('**费用约定**　按实际费用分摊');
+    expect(rules).not.toContain('- **费用约定**');
+    expect(renderBotCommand('报名','',['请到网站核对提交。'],url,context)).not.toMatch(/^- /m);
+    const help=renderBotHelp([{name:'/活动',desc:'查看活动'},{name:'/报名',desc:'报名入口'}],site,'/名额 /待办\n/缩写 yyds 查询缩写\n也可引用消息后只 @机器人，查询原文中的英文缩写。\n/排行 查看排行');
+    expect(help).toContain('- **/活动**　查看活动');
+    expect(help).toContain('- /缩写 yyds 查询缩写 也可引用消息后只 @机器人，查询原文中的英文缩写。');expect(help).toContain('- /排行 查看排行');
+    expect(help.match(/也可引用消息/g)).toHaveLength(1);
+    expect(help).not.toContain('- /名额 /待办');
+  });
+  it.each([false,true])('separates poll metadata from voting rules, preserving date-only guidance (%s)',dateOnly=>{
+    const details=['请一起选择方便参加的时段：','共 2 个候选'+(dateOnly?'日期（具体时间待定）':'时段'),'候选日期：2026-12-08、2026-12-09',
+      ...(!dateOnly?['每场预计 3 小时']:[]),'过期候选停止收票，其余候选可继续投票。',
+      '完整候选日期与安排请打开投票页查看。',
+      ...(dateOnly?['先选择可以参加的日期，开始时间与时长由发起者定案时补充，请再核对后报名。']:[]),
+      '时区：Asia/Taipei','预计地点：**某处**','投票截止：2026-12-07 18:00',
+      '每个时段可选：可以／勉强可以／不行，截止前可改票。','投票不占名额，发起者定案后需另行报名。'];
+    const card=renderBotBroadcast('活动时间投票',title,details,url,{kind:'time_poll_published'});
+    expect(card.match(/^- /gm)).toHaveLength(dateOnly?4:3);
+    expect(card).toContain('**预计地点**　某处');expect(card).toContain('**投票规则**');
+    expect(card.indexOf('**投票截止**')).toBeLessThan(card.indexOf('**投票规则**'));
+    expect(card).not.toMatch(/^- \*\*(?:投票截止|候选日期|预计地点|时区)\*\*/m);
+    expect(card).not.toContain('- 完整候选日期');
+    const expected=JSON.parse(execFileSync('python3',['-c',`import json,sys
+from qgroup_core import bot_markdown as md
+v=json.load(sys.stdin)
+print(json.dumps(md.render_broadcast('活动时间投票',v['title'],v['details'],v['url'],kind='time_poll_published')))`],{input:JSON.stringify({title,details,url}),encoding:'utf8'}));
+    expect(card).toBe(expected);
   });
   it('keeps actionable selection numbers with unindented times and a gap between activities',()=>{
     const card=renderBotSelection([['第一场',context.when,url],['第二场','2026-12-09 18:00',site+'/?event=second']],'报名',site);

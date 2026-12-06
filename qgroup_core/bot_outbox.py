@@ -654,7 +654,7 @@ def render_message(config,kind,context,markdown=False):
                       if kind == 'conditions_changed' else None)
         text = md.render_broadcast(str(context.get('_label') or LABELS.get(kind, '群聚看板')),
                                    str(context.get('title') or ''), facts, url, notice=notice,
-                                   link_label=LINK_LABELS.get(kind, '查看活动'),
+                                   link_label=LINK_LABELS.get(kind, '查看活动'), kind=kind,
                                    system_facts=(['**版本**　第 %s 版' % context['version']]
                                                  if kind in ('conditions_changed', 'settlement_updated')
                                                  and str(context.get('version') or '').isascii()
