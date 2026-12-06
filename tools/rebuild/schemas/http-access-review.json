@@ -247,7 +247,7 @@
     "packages/contracts/src/session.ts": "e2076eb0a18cab6bc1b8b1a407fcf9d23bc03a71c6588f1515b8ee8add3976da",
     "packages/contracts/src/settlements.ts": "44737d60001e0f1b3cffc84f22b05697cfaa0f0d8de5c9fe18c172604200dba4",
     "packages/contracts/src/time-polls.ts": "a5cb3725e9cb09b611e511d76ba7433f952da5984fd9e9cc3084ffe8088b52bf",
-    "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
+    "packages/database/src/group-bot.ts": "e1bb5b28ba94ffdf226f46941b1ff247bed680fca1e5413b00234deecda4f673",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
     "packages/database/src/group-migration.ts": "4110c981263a13be5b4f9239b8251c2dc06f1439616b0093e2cb62ad14e8c770",
     "packages/database/src/group-schema.ts": "9d08ab6381ced6ae5478dd45d634d1cc8aac066313ec4b5f7e8b0c3c108033f4",

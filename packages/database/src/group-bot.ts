@@ -8,6 +8,26 @@ import { withGroupTransaction } from './groups';
 import { withPlatformTransaction, type PlatformContext } from './group-management';
 const unavailable = () => withDomainError(new DomainError('GROUP_BOT_BINDING_REQUIRED', '本群尚未綁定可用的 QQ bot 群', 409));
 
+/** Schema 20 observations use the internal group ID, never a caller-supplied
+ * QQ ID. Retention is per group and cannot prune another group's records. */
+export function observeGroupBotSource(db:DB,context:GroupContext,event:string,stamp:string) {
+ return withGroupTransaction(db,context,()=>{
+  if(context.authority!=='bot')throw unavailable();
+  const membership=event==='GROUP_ADD_ROBOT'?'joined':event==='GROUP_DEL_ROBOT'?'removed':'seen';
+  db.prepare(`INSERT INTO bot_groups(group_id,first_seen,last_seen,last_event,membership) VALUES(?,?,?,?,?)
+   ON CONFLICT(group_id) DO UPDATE SET first_seen=COALESCE(bot_groups.first_seen,excluded.first_seen),last_seen=excluded.last_seen,last_event=excluded.last_event,membership=excluded.membership`)
+   .run(context.groupId,stamp,stamp,Array.from(event).slice(0,80).join(''),membership);
+ },true);
+}
+export function recordGroupBotIgnore(db:DB,context:GroupContext,reason:string,stamp:string) {
+ return withGroupTransaction(db,context,()=>{
+  if(context.authority!=='bot')throw unavailable();
+  if(!['group_not_allowed','replies_disabled','dry_run','bot_author','duplicate'].includes(reason))return;
+  db.prepare('INSERT INTO bot_group_ignores(group_id,reason,created_at) VALUES(?,?,?)').run(context.groupId,reason,stamp);
+  db.prepare('DELETE FROM bot_group_ignores WHERE group_id=? AND id NOT IN (SELECT id FROM bot_group_ignores WHERE group_id=? ORDER BY id DESC LIMIT 100)').run(context.groupId,context.groupId);
+ },true);
+}
+
 export function readGroupBotBinding(db: DB, context: GroupContext) {
   return withGroupTransaction(db, context, () => {
     const row = db.prepare(`SELECT provider,app_id AS appId,platform_group_id AS platformGroupId,qq_group_number AS qqGroupNumber,status,revision

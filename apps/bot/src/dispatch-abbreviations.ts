@@ -18,13 +18,13 @@ export class BotAbbreviationService {
     this.#delivery=new AbbreviationDelivery(join(dirname(config.database),'bot-abbreviation-results'),{loadMask,pageBytes:config.abbreviationPageBytes,observer:options.observer});
   }
   close(){this.#lookup.close();}
-  async reply(request:BotDispatchReply,api:Pick<QQBotAPI,'replyGroup'>,signal:AbortSignal,beforeSend:()=>void){
+  async reply(request:BotDispatchReply,api:Pick<QQBotAPI,'replyGroup'>,signal:AbortSignal,beforeSend:()=>void,storageScope?:string){
     const {group,argument,msgId,eventId}=request;
-    let page=await this.#delivery.continuation(group,argument,signal);
+    let page=await this.#delivery.continuation(storageScope??group,argument,signal);
     if(!page)page={text:await this.#lookup.answer(argument,signal)};
     checkAbort(signal);
     // No source/quote previews. The delivery service remasks under latest rules.
     this.options.observer.event('reply_prepared',{command:'缩写',group_ref:reference(group),text_hash:reference(String(page.text))});
-    beforeSend();await this.#delivery.send(api,group,page,{msgId,eventId,signal,beforeSend});
+    beforeSend();await this.#delivery.send(api,group,page,{msgId,eventId,signal,beforeSend,storageScope});
   }
 }

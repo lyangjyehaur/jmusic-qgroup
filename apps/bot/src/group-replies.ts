@@ -9,12 +9,12 @@ import {currentGroupBotEvent,groupBotCandidates,groupBotPublicCounts,groupBotPub
 
 /** A coherent source-group snapshot uses the exact same command templates,
  * aliases and sanitizers as the retained bot, without inferring user identity. */
-export function answerGroupPublicBotCommand(db:DB,context:GroupContext,command:PublicBotCommand|null,argument='',options:BotReplyOptions={}) {
+export function answerGroupPublicBotCommand(db:DB,context:GroupContext,command:PublicBotCommand|null,argument='',options:BotReplyOptions={},onActivity?:(id:string)=>void) {
  return withGroupTransaction(db,context,()=>{
   if(context.authority!=='bot')throw Error('Public bot replies require a sealed QQ group binding');
   return composePublicBotReply({
-   current:(argument,command,now)=>currentGroupBotEvent(db,context,argument,command,now),
-   candidates:(command,now)=>groupBotCandidates(db,context,command,now),
+   current:(argument,command,now)=>{const event=currentGroupBotEvent(db,context,argument,command,now);if(event)onActivity?.(event.id);return event;},
+   candidates:(command,now)=>{const events=groupBotCandidates(db,context,command,now);for(const event of events)onActivity?.(event.id);return events;},
    counts:id=>groupBotPublicCounts(db,context,id),
    roster:event=>groupBotRosterLines(db,context,event.id),
    tasks:(event,now)=>groupBotPublicTasks(db,context,event,now),

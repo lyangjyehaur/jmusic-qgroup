@@ -552,3 +552,18 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 群及原回覆、outbox、dispatch 和群 bot DB 邊界共 5 個檔案、66 項通過；其中原回覆保留 Python 精確比較。TypeScript、424 HTTP contracts／122 browser bindings 及 API／web／bot 建置通過。私人副本核對 850 份回覆，只正規化 canonical URL，其餘逐項一致；全部前批業務及 media 比較通過，原群 72 表不變。
 
 本批 library 尚未由 gateway／dispatch／outbox runtime 使用，不能視為 bot 驗收完成。持續接入群政策、送出前固定綁定、welcome／buttons／縮寫、排程與 consumer；schema 20 完整 startup guard 及 `releaseEligible:false` 保持。
+
+## P5 接入進展：實際 dispatch、送出前權威與 welcome／縮寫
+
+發布範圍 `both`。實際 production dispatch worker 依資料庫 schema 選擇 scoped service；沒有新增原群 ID、部署群 fallback 或群專用環境配置。完整 runtime 的 schema 20 啟動仍拒絕，尚不連接正式 QQ。
+
+- worker 接收明確 app ID，按來源 QQ 群綁定查詢政策與公開資源。回覆攜帶固定群／綁定／政策 revision、政策摘要及涉及活動的 authority revision，取得 QQ token 後、每個 POST 前由獨立授權工作重新核對。群停用、綁定 ABA、政策 ABA、活動撤公開權限及缺失／外群 preparation proof 均阻擋送出；不能把準備好的 A 回覆轉成 B 授權。
+- button ACK 保留原 lifetime／dedupe／lane，回覆與 outer event ID 綁定。welcome 使用群 canonical 網站連結與 keyboard；POST 前同一 writer transaction 核對政策／平台授權封鎖並保留平台及本群 pacing。無群授權文件不作為新群 fallback。
+- 縮寫延遲查詢保留原單獨 lane、字典、mask、page cursor、cache／cooldown 及不確定投遞語意。續讀儲存權威固定 app／內部群／綁定 revision，目的 QQ 群不變；其他群及重新綁定後不能續讀舊結果。舊無群 cursor 暫不自動遷移。
+- 觀察紀錄以 sealed 內部群鍵保存，不依 caller QQ 值推斷群；ignore retention 僅清該群。診斷仍不賦予站內身份，schema 20 不查全站 unionid 存在性。
+
+新增 8 項實际 worker／callback／延遲 token／群撤權／pacing／續讀／完整 runtime 拒絕案例。群 dispatch、原 dispatch／workers／production split chunks／縮寫回歸 5 檔 52 項通過；原 runtime、群 dispatch、續讀、群公開回覆與群 bot DB 回歸 5 檔 37 項通過。兩批有重疊，未相加為總數。完整 TypeScript、424 HTTP contracts／122 browser bindings 及 API／web／bot 建置通過。
+
+私人副本原有 sanitized policy 含人工加入、非正式契約的 `send_mode=simulate`；首次实际 dispatch verifier 因此拒絕，沒有放寬正式解析器。唯讀補取正式 bot policy 與兩個原生服務路徑，policy 擷取時間 `2026-12-06T18:40:43.302958Z`。正式 policy 有兩個允許來源，只有一個主動通知來源；scratch 明確選擇主動通知來源的群旗標映射為 synthetic binding，停用 broadcasts、mock API 無網路路徑，核對 850 份实际 dispatch 回覆及送出前權威，與原公開回覆除 canonical URL 外完全一致。scratch 完成後恢复原 sanitized policy；原來源／保存候選不改、原群 72 表及全部前批比較通過。
+
+仍須正式 quiescent migration 明確拆分原允許群清單與固定 delivery contracts，不能把整份舊政策塞進原群。outbox／公平排程／maintenance、前端、外部依賴、完整遷移／回退與最新副本驗收繼續；`releaseEligible:false` 保持，本批不是上線條件完成。
