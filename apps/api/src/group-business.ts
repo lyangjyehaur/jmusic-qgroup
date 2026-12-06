@@ -89,11 +89,12 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
     const query = LegacyResourceQuery.parse(request.query); requireGroupReady(db);
     // This ownership lookup is the sole unscoped locator. No resource data is returned before authorization.
     return db.transaction(() => {
+      const viewer = activityViewer(security, request);
       const table=query.kind==='poll'?'time_polls':'events';
       const row = db.prepare('SELECT group_id FROM '+table+' WHERE id=?').get(query.id) as { group_id: string } | undefined;
       if (!row) throw withApiError(new DomainError('NOT_FOUND', '找不到活動或尚未公開', 404));
       try {
-        const context = activityGroupContext(db, row.group_id, activityViewer(security, request), query.kind==='activity'?query.id:undefined);
+        const context = activityGroupContext(db, row.group_id, viewer, query.kind==='activity'?query.id:undefined);
         return withGroupTransaction(db, context, () => {
           requireGroupOperationAccess(db, context, request);
           if(query.kind==='poll')requireGroupPoll(db,context,query.id);else getGroupActivity(db, context, query.id, now());

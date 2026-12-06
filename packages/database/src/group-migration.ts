@@ -117,6 +117,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         JSON.stringify({ name: input.name, status: 'active', revision: 1 }), stamp);
       for (const table of tables.filter(table => owned.has(table.name))) rebuildTable(db, table, input.groupId);
       db.exec('CREATE UNIQUE INDEX attendees_group_event_identity ON attendees(group_id,event_id,id)');
+      db.exec('CREATE UNIQUE INDEX group_playlist_song_event ON activity_songs(group_id,event_id,id)');
       db.exec(groupActivityAuthoritySchema);
       db.exec(groupDeliveryGuards);
       db.prepare('INSERT INTO group_bot_runtime(group_id) VALUES(?)').run(input.groupId);

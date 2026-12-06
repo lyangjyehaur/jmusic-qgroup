@@ -21,7 +21,7 @@
     "apps/api/src/activity-invitations.ts": "ff8ba015825ac30d0b5396341a876c44d0f09e2c80149cd3e4f8e44d8b422337",
     "apps/api/src/activity-lifecycle.ts": "8e86f5f170e1734c69c3b398ac5612937e72a500343f6b82ed1e276d064729e3",
     "apps/api/src/activity-management.ts": "5b3bed1f16bb1effe701e7c188e8864bfd99f3ae7bc0c299635d5186afa83df9",
-    "apps/api/src/activity-playlist.ts": "46637b3c9360a6f9d734c1c861b1dadbf9b8160030318e0aeb5e96fbb9da76f1",
+    "apps/api/src/activity-playlist.ts": "3de48d0cb03512110c4dca56f0ed22a45b32c429f7d5ab19c8c98986a8d1bd69",
     "apps/api/src/activity-publish.ts": "5f34518b170e64bc5b0a2762f4c4c744905f3b1b3c9c5b1de257baf80a6817a5",
     "apps/api/src/activity-registration.ts": "2d2b865d5e337603e767befab7aa660c8c1629cec01939d02438745044cb6c14",
     "apps/api/src/activity-room-overview.ts": "89db01d5d1608162b449f49c9cb91ec29b34a1e574fd6bbb97020359d7305d69",
@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "ab621fe8d0ef4dff9b74fc8c9e9c6b7bcf088ae94634b76d0980376379dfd643",
+    "apps/api/src/app.ts": "60838902d9ab32560cc8784933a2da8c68b012ae9f8d74ea2da175981029e839",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -49,11 +49,11 @@
     "apps/api/src/finance-projection.ts": "72319b1660347bb8332491748ee7cafd5ac240d16d4107d6a650fd37e5c8b622",
     "apps/api/src/finance.ts": "752858484b8104b1ed2d768ca9f5c2284a12be16ea5221e1a5b3bce2698248aa",
     "apps/api/src/group-activities-repository.ts": "a93cc5ba0a65bc074701cffcb0596034582aecb1c1c062abd8e6654279db2004",
-    "apps/api/src/group-business.ts": "4f3aef6b714bfc8c802b1e1f10787848d828c5818ba62aedc6f7f457f0a1afe7",
+    "apps/api/src/group-business.ts": "0bee00a94f0904a284192f7ee22becf3f1cbc990ab0652994b49a1871d033a33",
     "apps/api/src/group-music-repository.ts": "17f47ba150f242f10256306bf2f3cb34575686b2854af7b9de4b9ab2a1d74aab",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
     "apps/api/src/group-operation-access.ts": "2dfa713f3eb31cc403b39dc3ea6ecd06cb1655df7c4200d8c56c8e29cee12730",
-    "apps/api/src/group-security.ts": "259ee5b20ac87a476f1eb9db59269e6e7365b0684f3fe636a17a62a519e0ba7d",
+    "apps/api/src/group-security.ts": "8684f8a124dbf3b496fa5b60aa40a97b19544a623dfd2a1c2bb552134d762126",
     "apps/api/src/groups.ts": "30ca5fa75c6d6ab29fc24ad7db1b1673bb9ea0a36b341ff6c8bc2389e21345de",
     "apps/api/src/inbox.ts": "76d17b870ba72d13fff50d9783502a9aeaa301612c9cabe1c5a931ad6a83bc88",
     "apps/api/src/legacy-activity-create.ts": "6ab62748774965e51fe340aaa2fb90c28b77524850a81e91b4061c326496d33c",
@@ -133,9 +133,9 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "4e3beab307663dfa4617ca9487f060ace6f4c9941595227f6a573e51dbbda1bd",
+    "packages/contracts/src/http/operations.generated.ts": "3ed1a869fed0477a88f4ea39265e7cc3cac3cd10f6bace401a54804ba4d0d7fd",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "c0b8831f85af5356c0a440e5d0a7dee0ebd67a12a18396e47534723d2ec5a15b",
+    "packages/contracts/src/http/responses.ts": "1ca2de4f9d769b6c1cfd407dcbc18d05cf9b0a9fb0715246abdd74ec6380bd76",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -166,7 +166,7 @@
     "packages/contracts/src/settlements.ts": "44737d60001e0f1b3cffc84f22b05697cfaa0f0d8de5c9fe18c172604200dba4",
     "packages/contracts/src/time-polls.ts": "a5cb3725e9cb09b611e511d76ba7433f952da5984fd9e9cc3084ffe8088b52bf",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-schema.ts": "82a64aff3f91e774858e91367de19ab0f5fb511884563270aa823628831aad96",
+    "packages/database/src/group-schema.ts": "04b39b39bf8107b6a86b4fc9394a5037b716195530d70e8ab6c618ddde64b5e5",
     "packages/database/src/groups.ts": "c0bc29f1646d6a255cfa93586e485812deffe70a2d7f5a2a4aabed299b9edf9b",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
@@ -182,7 +182,7 @@
     "apps/api/src/group-settlement-context.ts": "931e07a3df831769549ebc87da6b4a805e2953669513b3c6687ec094d2342892",
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "apps/api/src/activity-bot-message.ts": "f3dfa46498417f01e2405fdcc5d80cc96d16853d8441b06920991d16ea30cda6",
-    "apps/api/src/group-activity-results.ts": "dfa3c181079f72cce9b73f657c8d19dd5380c754aeec791bc47d5390e6ce4658",
+    "apps/api/src/group-activity-results.ts": "691bce5d7600200985b586ed00de5a5473a31f758fb899a5f3a99a25517b4460",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "apps/api/src/group-activity-arrangements.ts": "e5dd66fea3f39294741bf2c7eaf7ce32ddecdd26c15473161b099d12710631dd",
     "apps/api/src/group-activity-bot.ts": "c41240c0233521ad622e67197d5b05689bd3a565f1a0bf85f984609039d60e77",
@@ -203,7 +203,7 @@
     "apps/api/src/group-finance-context.ts": "ecbc0e452dd05332b612665379bdc3d0a3dda8371a2ddac368f52991e0696e14",
     "apps/api/src/group-music-room-source.ts": "7550dad126d10231e28f1bd3cc2db19f56d6c93b8ffbe62c3f042bdfc4780f7b",
     "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02",
-    "packages/database/src/group-migration.ts": "49ea27e81b21c4e0b2472702310ceb4925cb396da2345933d3ae88e0e9b2961e",
+    "packages/database/src/group-migration.ts": "acf04b51e71dbc106f128689b424627c6f4baf17c2bd20c2ffeff97d60d8e8f7",
     "packages/contracts/src/activity-delegation.ts": "c4e46286ef7afeee47135558bb16d27c51087085a7d6b3e4f08289ce61adc7ad",
     "apps/api/src/group-activity-delegation.ts": "63b3aa46e61587d8ddc342e1f0da886ce393b2d6ebc92ba6e02bc0e0527ca238",
     "apps/api/src/group-activity-token-context.ts": "adf4c6cf842ede94d5a6ee2c1b09fa1a8ce721a1fc869565e742baa186148509",
@@ -227,7 +227,12 @@
     "apps/api/src/group-time-poll-command.ts": "eb07c0c520cec464f189331f256bcfe1b1344357fc03971c1201aa7a9c353e47",
     "apps/api/src/group-time-poll-context.ts": "6698a9bdc12a4e85a233179c3cb825f74478952d58eb1a114a3e008efe7b632d",
     "apps/api/src/group-time-poll-bot.ts": "a7c14335d31ef25e6d28fa6398410392142da42511556b2e23f27789d2589536",
-    "apps/api/src/group-time-poll-results.ts": "666983af1bd49f23ee3facf9c32b9feba4bfa1dd70a754af210491b4f86d14a0"
+    "apps/api/src/group-time-poll-results.ts": "666983af1bd49f23ee3facf9c32b9feba4bfa1dd70a754af210491b4f86d14a0",
+    "packages/contracts/src/activity-playlist.ts": "16d944c220d4e08a94b4c973e69c3f9a3f3be10fb1d0adb78d57636087c64d3c",
+    "apps/api/src/group-playlists.ts": "fe565e760e14b6df5c8b157e47ca885edc78afc070d6f018115227661cc181ad",
+    "apps/api/src/group-playlist-context.ts": "47d08a77747a24150e6f80e7ee5e6f23df76e39fdf9aa7c5b5668270131dda4f",
+    "apps/api/src/group-playlist-results.ts": "272e4e66cfa29b43a7fdad8f9d3e56c0f8f8e488532f384525cf5839237fc8f3",
+    "apps/api/src/playlist-model.ts": "624b5573b4e35914cd009dfd9ebee69e8c52160316481a6a6cc3e5a5f6468d71"
   },
   "operations": [
     {
@@ -4683,7 +4688,8 @@
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
         "apps/api/src/activity-roster.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
@@ -4700,7 +4706,8 @@
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
         "apps/api/src/activity-roster.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
@@ -4717,7 +4724,8 @@
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
         "apps/api/src/activity-roster.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
@@ -4909,7 +4917,8 @@
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
         "apps/api/src/activity-roster.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "conditions": [
         "Activity access and the same selected/proposed-song visibility as the playlist are checked before resolving public track IDs. No caller-supplied URL or ID list is accepted.",
@@ -5043,7 +5052,8 @@
         "apps/api/src/security.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/playlist-parser.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/playlist-model.ts"
       ]
     },
     {
@@ -5482,7 +5492,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-finance-context.ts",
-        "apps/api/src/group-settlement-results.ts"
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "additionalHeaders": []
     },
@@ -5520,7 +5533,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-finance-context.ts",
-        "apps/api/src/group-settlement-results.ts"
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "additionalHeaders": []
     },
@@ -5558,7 +5574,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-finance-context.ts",
-        "apps/api/src/group-settlement-results.ts"
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "additionalHeaders": []
     },
@@ -5595,7 +5614,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-finance-context.ts",
-        "apps/api/src/group-settlement-results.ts"
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "additionalHeaders": []
     },
@@ -5632,7 +5654,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-finance-context.ts",
-        "apps/api/src/group-settlement-results.ts"
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5673,7 +5698,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-finance-context.ts",
-        "apps/api/src/group-settlement-results.ts"
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5714,7 +5742,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-finance-context.ts",
-        "apps/api/src/group-settlement-results.ts"
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5755,7 +5786,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-finance-context.ts",
-        "apps/api/src/group-settlement-results.ts"
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5796,7 +5830,10 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-finance-context.ts",
-        "apps/api/src/group-settlement-results.ts"
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5838,7 +5875,10 @@
         "apps/api/src/group-finance-context.ts",
         "apps/api/src/group-settlement-results.ts",
         "apps/api/src/group-time-poll-results.ts",
-        "apps/api/src/group-time-poll-context.ts"
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/playlist-model.ts"
       ],
       "additionalHeaders": []
     },
@@ -7972,6 +8012,178 @@
       "additionalHeaders": [
         "x-group-scope"
       ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/playlist",
+      "file": "apps/api/src/group-playlists.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Playlist reads require the sealed same-group membership, exact activity grant or explicit public policy and the group music gate. Every song, person, reply and result SQL is scoped to the route group and activity. Schedule managers manage, attendees or managers of unclaimed companions suggest or reply; group admins have no implied activity role. Copying independently verifies access and policy for the same-group source, without expanding the destination grant. Async search, artwork and parse recheck account, sealed authority, policy and current visibility after awaiting; parse also checks current write scope and playlist state. Business, receipt and same-group resource linkage commit atomically. Exact replay and recovery recheck current command authority, including removed proposal ownership; original opaque playlist hashes remain unresolved."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/activity-playlist.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/playlist-parser.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/activity-playlist.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/playlist/search",
+      "file": "apps/api/src/group-playlists.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Playlist reads require the sealed same-group membership, exact activity grant or explicit public policy and the group music gate. Every song, person, reply and result SQL is scoped to the route group and activity. Schedule managers manage, attendees or managers of unclaimed companions suggest or reply; group admins have no implied activity role. Copying independently verifies access and policy for the same-group source, without expanding the destination grant. Async search, artwork and parse recheck account, sealed authority, policy and current visibility after awaiting; parse also checks current write scope and playlist state. Business, receipt and same-group resource linkage commit atomically. Exact replay and recovery recheck current command authority, including removed proposal ownership; original opaque playlist hashes remain unresolved."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/activity-playlist.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/playlist-parser.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/activity-playlist.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/playlist/artwork",
+      "file": "apps/api/src/group-playlists.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Playlist reads require the sealed same-group membership, exact activity grant or explicit public policy and the group music gate. Every song, person, reply and result SQL is scoped to the route group and activity. Schedule managers manage, attendees or managers of unclaimed companions suggest or reply; group admins have no implied activity role. Copying independently verifies access and policy for the same-group source, without expanding the destination grant. Async search, artwork and parse recheck account, sealed authority, policy and current visibility after awaiting; parse also checks current write scope and playlist state. Business, receipt and same-group resource linkage commit atomically. Exact replay and recovery recheck current command authority, including removed proposal ownership; original opaque playlist hashes remain unresolved."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/activity-playlist.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/playlist-parser.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/activity-playlist.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/playlist/parse",
+      "file": "apps/api/src/group-playlists.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Playlist reads require the sealed same-group membership, exact activity grant or explicit public policy and the group music gate. Every song, person, reply and result SQL is scoped to the route group and activity. Schedule managers manage, attendees or managers of unclaimed companions suggest or reply; group admins have no implied activity role. Copying independently verifies access and policy for the same-group source, without expanding the destination grant. Async search, artwork and parse recheck account, sealed authority, policy and current visibility after awaiting; parse also checks current write scope and playlist state. Business, receipt and same-group resource linkage commit atomically. Exact replay and recovery recheck current command authority, including removed proposal ownership; original opaque playlist hashes remain unresolved."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/activity-playlist.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/playlist-parser.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/activity-playlist.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/playlist",
+      "file": "apps/api/src/group-playlists.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Playlist reads require the sealed same-group membership, exact activity grant or explicit public policy and the group music gate. Every song, person, reply and result SQL is scoped to the route group and activity. Schedule managers manage, attendees or managers of unclaimed companions suggest or reply; group admins have no implied activity role. Copying independently verifies access and policy for the same-group source, without expanding the destination grant. Async search, artwork and parse recheck account, sealed authority, policy and current visibility after awaiting; parse also checks current write scope and playlist state. Business, receipt and same-group resource linkage commit atomically. Exact replay and recovery recheck current command authority, including removed proposal ownership; original opaque playlist hashes remain unresolved."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/activity-playlist.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/playlist-parser.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/activity-playlist.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/playlists/operation-results/:requestId",
+      "file": "apps/api/src/group-playlists.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Playlist reads require the sealed same-group membership, exact activity grant or explicit public policy and the group music gate. Every song, person, reply and result SQL is scoped to the route group and activity. Schedule managers manage, attendees or managers of unclaimed companions suggest or reply; group admins have no implied activity role. Copying independently verifies access and policy for the same-group source, without expanding the destination grant. Async search, artwork and parse recheck account, sealed authority, policy and current visibility after awaiting; parse also checks current write scope and playlist state. Business, receipt and same-group resource linkage commit atomically. Exact replay and recovery recheck current command authority, including removed proposal ownership; original opaque playlist hashes remain unresolved."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-playlist-context.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/activity-playlist.ts",
+        "apps/api/src/activity-access.ts",
+        "apps/api/src/playlist-parser.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/activity-playlist.ts"
+      ],
+      "additionalHeaders": []
     }
   ],
   "requireAllOperations": true,

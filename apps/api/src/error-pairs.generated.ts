@@ -444,6 +444,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "原投票结果无法辨识，请保留原稿",
     "原投票結果無法辨識，請保留原稿"
   ],
+  "[\"CREATE_INTENT_CONFLICT\",\"原歌單結果無法辨識，請保留原稿\"]": [
+    "原歌单结果无法辨识，请保留原稿",
+    "原歌單結果無法辨識，請保留原稿"
+  ],
   "[\"CREATE_INTENT_PERMISSION\",\"原投票已建立，但目前無權管理；不能重建\"]": [
     "原投票已建立，但目前无权管理；不能重建",
     "原投票已建立，但目前無權管理；不能重建"

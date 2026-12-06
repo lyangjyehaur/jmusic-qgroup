@@ -12,34 +12,38 @@ import { activityViewer } from './activity-roster';
 import { eventRow, eventScopes } from './activity-arrangements';
 import { createPlaylistParser } from './playlist-parser';
 
-type Settings = { enabled: number; locked: number; revision: number };
-type Person = { id: string; name: string; status: 'confirmed'|'waiting'|'tentative'; user_id: string|null; manager_id: string };
-type Song = { id: string; title: string; artist: string; version: string; source_id: string|null; duration_ms: number|null; status: 'selected'|'proposed'|'removed'; position: number; submitted_by: string|null };
-type Reply = { song_id: string; attendee_id: string; level: 'unknown'|'yes'|'partial'|'no'; wants: number; revision: number };
-const normalized = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
-function settings(db: DB,id: string): Settings { return db.prepare('SELECT enabled,locked,revision FROM activity_playlists WHERE event_id=?').get(id) as Settings|undefined ?? {enabled:0,locked:0,revision:0}; }
+import {normalizedSongText as normalized,projectActivityPlaylist,applyPlaylistCommand,authorizePlaylistCommand,type PlaylistStore,type PlaylistSettings as Settings,type PlaylistPerson as Person,type PlaylistSong as Song,type PlaylistReply as Reply} from './playlist-model';
+function legacySchema(db:DB){if((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version!==19)throw Error('Legacy playlist adapter requires schema 19');}
+function settings(db: DB,id: string): Settings { legacySchema(db);return db.prepare('SELECT enabled,locked,revision FROM activity_playlists WHERE event_id=?').get(id) as Settings|undefined ?? {enabled:0,locked:0,revision:0}; }
 function people(db: DB,id: string): Person[] {
   return db.prepare("SELECT a.id,COALESCE(u.nickname,a.name) name,a.status,a.user_id,a.manager_id FROM attendees a LEFT JOIN users u ON u.id=a.user_id WHERE a.event_id=? AND a.status IN('confirmed','waiting','tentative') ORDER BY a.seq").all(id) as Person[];
 }
-function canReply(person: Person,userId: string|null) { return !!userId && (person.user_id ? person.user_id===userId : person.manager_id===userId); }
 function songs(db: DB,id: string) { return db.prepare("SELECT * FROM activity_songs WHERE event_id=? AND status!='removed' ORDER BY CASE status WHEN 'selected' THEN 0 ELSE 1 END,position,created_at,id").all(id) as Song[]; }
 function blocker(db: DB,id: string) { const event=eventRow(db,id)!; return event.archived_at?'活動已歸檔':['ended','cancelled'].includes(event.lifecycle)?'活動已結束或取消，歌單保留供查看':''; }
-function view(db: DB,id: string,userId: string|null): z.infer<typeof ActivityPlaylist> {
-  requireActivityAccess(db,id,userId);
+export function legacyPlaylistStore(db:DB,id:string,userId:string):PlaylistStore{
+ legacySchema(db);
+ return {
+  settings:()=>settings(db,id),people:()=>people(db,id),songs:()=>songs(db,id),
+  target:songId=>db.prepare('SELECT * FROM activity_songs WHERE event_id=? AND id=?').get(id,songId) as Song|undefined,
+  reply:(songId,attendeeId)=>db.prepare('SELECT * FROM activity_song_replies WHERE song_id=? AND attendee_id=?').get(songId,attendeeId) as Reply|undefined,
+  source:eventId=>{requireActivityAccess(db,eventId,userId);return songs(db,eventId);},
+  ensure:()=>{db.prepare('INSERT OR IGNORE INTO activity_playlists(event_id) VALUES(?)').run(id);},
+  setSettings:(enabled,locked)=>{db.prepare('UPDATE activity_playlists SET enabled=?,locked=? WHERE event_id=?').run(Number(enabled),Number(locked),id);},
+  add:(song,status,actor,stamp)=>{const created=randomUUID(),position=(db.prepare('SELECT COALESCE(max(position),0)+1 n FROM activity_songs WHERE event_id=?').get(id) as {n:number}).n;db.prepare('INSERT INTO activity_songs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(created,id,song.title,song.artist,song.version,song.sourceId,song.durationMs,status,position,actor,stamp,stamp);return created;},
+  edit:(songId,song,stamp)=>{db.prepare('UPDATE activity_songs SET title=?,artist=?,version=?,source_id=?,duration_ms=?,updated_at=? WHERE event_id=? AND id=?').run(song.title,song.artist,song.version,song.sourceId,song.durationMs,stamp,id,songId);},
+  status:(songId,status,stamp)=>{db.prepare('UPDATE activity_songs SET status=?,updated_at=? WHERE event_id=? AND id=?').run(status,stamp,id,songId);},
+  position:(songId,position)=>{db.prepare('UPDATE activity_songs SET position=? WHERE event_id=? AND id=?').run(position,id,songId);},
+  saveReply:(songId,attendeeId,level,wants,revision,stamp)=>{db.prepare('INSERT INTO activity_song_replies VALUES(?,?,?,?,?,?) ON CONFLICT(song_id,attendee_id) DO UPDATE SET level=excluded.level,wants=excluded.wants,revision=excluded.revision,updated_at=excluded.updated_at').run(songId,attendeeId,level,Number(wants),revision,stamp);},
+  bump:()=>{db.prepare('UPDATE activity_playlists SET revision=revision+1 WHERE event_id=?').run(id);},
+ };
+}
+export function legacyPlaylistView(db: DB,id: string,userId: string|null): z.infer<typeof ActivityPlaylist> {
+  legacySchema(db);requireActivityAccess(db,id,userId);
   const event=eventRow(db,id)!,config=settings(db,id),members=people(db,id),manage=!!userId&&eventScopes(db,event,userId).has('schedule');
   const replies=db.prepare('SELECT r.* FROM activity_song_replies r JOIN activity_songs s ON s.id=r.song_id WHERE s.event_id=?').all(id) as Reply[];
-  const list=config.enabled||manage?songs(db,id).filter(song=>song.status==='selected'||manage||(!!userId&&(members.some(p=>canReply(p,userId))||song.submitted_by===userId))):[];
-  return {id,revision:config.revision,enabled:!!config.enabled,locked:!!config.locked,canManage:manage,canSuggest:!!userId&&members.some(p=>canReply(p,userId)),blocker:blocker(db,id),
-    people:userId?members.map(p=>({id:p.id,name:p.name,status:p.status,canReply:canReply(p,userId)})):[],
-    songs:list.map(song=>{
-      const active=replies.filter(r=>r.song_id===song.id&&members.some(p=>p.id===r.attendee_id));
-      const confirmed=members.filter(p=>p.status==='confirmed'),waiting=members.filter(p=>p.status==='waiting');
-      const level=(p:Person)=>active.find(r=>r.attendee_id===p.id)?.level??'unknown';
-      return {id:song.id,title:song.title,artist:song.artist,version:song.version,sourceId:song.source_id,durationMs:song.duration_ms,status:song.status as 'selected'|'proposed',submittedBy:userId&&song.submitted_by?((db.prepare('SELECT nickname FROM users WHERE id=?').get(song.submitted_by) as {nickname:string}|undefined)?.nickname??''):'',canRemove:manage||(song.status==='proposed'&&song.submitted_by===userId),
-        counts:{yes:confirmed.filter(p=>level(p)==='yes').length,partial:confirmed.filter(p=>level(p)==='partial').length,no:confirmed.filter(p=>level(p)==='no').length,unknown:confirmed.filter(p=>level(p)==='unknown').length,wants:active.filter(r=>r.wants&&confirmed.some(p=>p.id===r.attendee_id)).length,waitingYes:waiting.filter(p=>level(p)==='yes').length,waitingWants:active.filter(r=>r.wants&&waiting.some(p=>p.id===r.attendee_id)).length},
-        replies:userId?active.map(r=>({attendeeId:r.attendee_id,level:r.level,wants:!!r.wants,revision:r.revision})):[]};
-    })};
+  return projectActivityPlaylist(id,config,members,songs(db,id),replies,userId,manage,blocker(db,id),actor=>(db.prepare('SELECT nickname FROM users WHERE id=?').get(actor) as {nickname:string}|undefined)?.nickname??'');
 }
+const view=legacyPlaylistView;
 
 /** Only this fixed, public metadata endpoint is contacted; no user/roster data leaves the site. */
 function artworkURL(value: unknown) { const parsed=SongArtworkURL.safeParse(value);return parsed.success?parsed.data:null; }
@@ -116,66 +120,12 @@ export function registerActivityPlaylist(app: FastifyInstance,db: DB,security: S
     const {id}=ActivityPath.parse(request.params),input=PlaylistCommand.parse(request.body);
     return db.transaction(()=>{
       const user=security.memberWrite(request);requireActivityAccess(db,id,user.id);
-      const event=eventRow(db,id)!,config=settings(db,id),manage=eventScopes(db,event,user.id).has('schedule'),members=people(db,id);
-      const key=z.string().uuid().parse(request.headers['idempotency-key']);
-      const signature='playlist:'+hash(JSON.stringify({id,input}));
+      const event=eventRow(db,id)!,manage=eventScopes(db,event,user.id).has('schedule'),store=legacyPlaylistStore(db,id,user.id);
+      const key=z.string().uuid().parse(request.headers['idempotency-key']),signature='playlist:'+hash(JSON.stringify({id,input}));
       const old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
-      if(input.command==='copy')requireActivityAccess(db,input.sourceEventId,user.id);
-      const target='songId' in input?db.prepare('SELECT * FROM activity_songs WHERE event_id=? AND id=?').get(id,input.songId) as Song|undefined:undefined;
-      if(input.command==='reply'){
-        const person=members.find(p=>p.id===input.attendeeId);if(!person||!canReply(person,user.id))throw withApiError(new DomainError('PLAYLIST_PERMISSION','只能填寫本人或尚未認領同行的回覆',403));
-      }else if(input.command==='add'||input.command==='import'){
-        if(!manage&&!members.some(p=>canReply(p,user.id)))throw withApiError(new DomainError('PLAYLIST_PERMISSION','報名後才能投稿歌曲',403));
-      }else if(input.command==='remove'){
-        if(!manage&&(!target||(target.status!=='proposed'&&!(old&&old.signature===signature&&target.status==='removed'))||target.submitted_by!==user.id))throw withApiError(new DomainError('PLAYLIST_PERMISSION','只能撤回自己的候選投稿',403));
-      }else if(!manage)throw withApiError(new DomainError('PLAYLIST_PERMISSION','需要活動安排管理權限',403));
+      authorizePlaylistCommand(store,input,user.id,manage,!!old&&old.signature===signature);
       if(old){if(old.signature!==signature)throw withApiError(new DomainError('REQUEST_CONFLICT','操作編號已用於另一份內容',409));return PlaylistResult.parse(JSON.parse(old.response_json));}
-      const blocked=blocker(db,id);if(blocked)throw withApiError(new DomainError('PLAYLIST_CLOSED',event.archived_at?'活動已歸檔':'活動已結束或取消，歌單保留供查看',409));
-      if(input.command!=='settings'&&(!config.enabled||config.locked))throw withApiError(new DomainError('PLAYLIST_LOCKED',config.locked?'歌單已鎖定，請由發起者解鎖':'歌單尚未開啟',409));
-      if(input.command!=='reply'&&config.revision!==input.revision)throw withApiError(new DomainError('PLAYLIST_CHANGED','歌單已有更新，請核對最新內容後再保存',409));
-      if('songId' in input&&(!target||target.status==='removed'))throw withApiError(new DomainError('SONG_NOT_FOUND','歌曲已移除，請重新讀取歌單',404));
-      const stamp=now().toISOString();let songId: string|null=target?.id??null,duplicate=false,changed=true,added=0,duplicates=0;
-      db.prepare('INSERT OR IGNORE INTO activity_playlists(event_id) VALUES(?)').run(id);
-      function add(song:z.infer<typeof PlaylistSongInput>,status:'selected'|'proposed') {
-        const existing=songs(db,id).find(s=>normalized(s.title)===normalized(song.title)&&normalized(s.artist)===normalized(song.artist)&&normalized(s.version)===normalized(song.version));
-        if(existing){duplicate=true;duplicates++;return existing.id;}
-        if(songs(db,id).length>=200)throw withApiError(new DomainError('PLAYLIST_LIMIT','每場最多 200 首，請先移除不需要的歌曲',400));
-        const created=randomUUID(),position=(db.prepare('SELECT COALESCE(max(position),0)+1 n FROM activity_songs WHERE event_id=?').get(id) as {n:number}).n;
-        db.prepare('INSERT INTO activity_songs VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(created,id,song.title,song.artist,song.version,song.sourceId,song.durationMs,status,position,user.id,stamp,stamp);
-        added++;
-        return created;
-      }
-      switch(input.command){
-        case 'settings':changed=config.enabled!==Number(input.enabled)||config.locked!==Number(input.locked);db.prepare('UPDATE activity_playlists SET enabled=?,locked=? WHERE event_id=?').run(Number(input.enabled),Number(input.locked),id);break;
-        case 'add':songId=add(input.song,manage?'selected':'proposed');changed=!duplicate;break;
-        case 'import':for(const song of input.songs)songId=add(song,manage?'selected':'proposed');changed=added>0;break;
-        case 'edit':{
-          const song=input.song;
-          if(song.sourceId&&target!.source_id&&song.sourceId!==target!.source_id)throw withApiError(new DomainError('SONG_IDENTITY_CHANGED','更換歌曲請移除後新增',400));
-          if(songs(db,id).some(s=>s.id!==target!.id&&normalized(s.title)===normalized(song.title)&&normalized(s.artist)===normalized(song.artist)&&normalized(s.version)===normalized(song.version)))throw withApiError(new DomainError('SONG_DUPLICATE','歌單已有相同歌曲，請核對後再修正',400));
-          db.prepare('UPDATE activity_songs SET title=?,artist=?,version=?,source_id=?,duration_ms=?,updated_at=? WHERE id=?').run(song.title,song.artist,song.version,song.sourceId,song.durationMs,stamp,target!.id);break;
-        }
-        case 'decide':db.prepare('UPDATE activity_songs SET status=?,updated_at=? WHERE id=?').run(input.selected?'selected':'removed',stamp,target!.id);break;
-        case 'remove':db.prepare("UPDATE activity_songs SET status='removed',updated_at=? WHERE id=?").run(stamp,target!.id);break;
-        case 'move':{
-          if(target!.status!=='selected')throw withApiError(new DomainError('PLAYLIST_ORDER','採納後才能排序',409));
-          const selected=songs(db,id).filter(s=>s.status==='selected'),index=selected.findIndex(s=>s.id===target!.id),other=selected[index+(input.direction==='up'?-1:1)];
-          if(other){db.prepare('UPDATE activity_songs SET position=? WHERE id=?').run(other.position,target!.id);db.prepare('UPDATE activity_songs SET position=? WHERE id=?').run(target!.position,other.id);}else changed=false;break;
-        }
-        case 'reply':{
-          if(target!.status!=='selected')throw withApiError(new DomainError('PLAYLIST_CANDIDATE','歌曲採納後才能填寫會唱程度',409));
-          const previous=db.prepare('SELECT * FROM activity_song_replies WHERE song_id=? AND attendee_id=?').get(target!.id,input.attendeeId) as Reply|undefined;
-          if((previous?.revision??0)!==input.revision)throw withApiError(new DomainError('REPLY_CHANGED','這位參加者的回覆已有更新，請重新核對',409));
-          db.prepare('INSERT INTO activity_song_replies VALUES(?,?,?,?,?,?) ON CONFLICT(song_id,attendee_id) DO UPDATE SET level=excluded.level,wants=excluded.wants,revision=excluded.revision,updated_at=excluded.updated_at').run(target!.id,input.attendeeId,input.level,Number(input.wants),(previous?.revision??0)+1,stamp);changed=false;break;
-        }
-        case 'copy':{
-          requireActivityAccess(db,input.sourceEventId,user.id);if(input.sourceEventId===id)throw withApiError(new DomainError('PLAYLIST_COPY','請選擇另一場活動',400));
-          const source=songs(db,input.sourceEventId).filter(s=>s.status==='selected');if(!source.length)throw withApiError(new DomainError('PLAYLIST_COPY','來源活動沒有正式歌單',400));
-          for(const s of source)add({title:s.title,artist:s.artist,version:s.version,sourceId:s.source_id,durationMs:s.duration_ms},'selected');break;
-        }
-      }
-      if(changed)db.prepare('UPDATE activity_playlists SET revision=revision+1 WHERE event_id=?').run(id);
-      const result={id,revision:settings(db,id).revision,songId,duplicate,...(input.command==='import'?{added,duplicates}:{})};
+      const stamp=now().toISOString(),result=applyPlaylistCommand(store,id,input,user.id,manage,blocker(db,id),stamp);
       db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(user.id,key,signature,JSON.stringify(result),200,stamp);return result;
     }).immediate();
   });

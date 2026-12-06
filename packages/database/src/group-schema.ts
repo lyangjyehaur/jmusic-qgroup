@@ -131,6 +131,25 @@ CREATE TABLE group_activity_operations(
     OR (operation='onsite' AND action='add' AND person_id IS NULL)
     OR (operation NOT IN ('registration','consent','lifecycle','attendance','onsite') AND action IS NULL AND person_id IS NULL))
 );
+CREATE TABLE group_playlist_operations(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
+ command TEXT NOT NULL CHECK(command IN ('settings','add','import','edit','decide','remove','move','reply','copy')),
+ song_id TEXT,attendee_id TEXT,source_event_id TEXT,
+ PRIMARY KEY(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,event_id) REFERENCES events(group_id,id),
+ FOREIGN KEY(group_id,event_id,song_id) REFERENCES activity_songs(group_id,event_id,id),
+ FOREIGN KEY(group_id,event_id,attendee_id) REFERENCES attendees(group_id,event_id,id),
+ FOREIGN KEY(group_id,source_event_id) REFERENCES events(group_id,id),
+ CHECK((command IN ('settings','copy') AND song_id IS NULL) OR (command NOT IN ('settings','copy') AND song_id IS NOT NULL)),
+ CHECK((command='reply' AND attendee_id IS NOT NULL) OR (command!='reply' AND attendee_id IS NULL)),
+ CHECK((command='copy' AND source_event_id IS NOT NULL AND source_event_id!=event_id) OR (command!='copy' AND source_event_id IS NULL))
+);
+CREATE TRIGGER group_playlist_operation_no_replace BEFORE INSERT ON group_playlist_operations
+ WHEN EXISTS(SELECT 1 FROM group_playlist_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Playlist result replacement is forbidden'); END;
+CREATE TRIGGER group_playlist_operation_no_update BEFORE UPDATE ON group_playlist_operations
+ BEGIN SELECT RAISE(ABORT,'Playlist result identity is immutable'); END;
 CREATE TABLE group_poll_operations(
  group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,poll_id TEXT NOT NULL,
  operation TEXT NOT NULL CHECK(operation IN ('create','vote','manage')),action TEXT,

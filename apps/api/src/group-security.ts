@@ -48,8 +48,9 @@ export function groupActivityResultRead(db:DB,security:Security,request:FastifyR
   const row=db.prepare(`SELECT event_id FROM group_activity_operations WHERE group_id=? AND user_id=? AND request_key=?
     UNION ALL SELECT event_id FROM group_activity_authority_operations WHERE group_id=? AND user_id=? AND request_key=?
     UNION ALL SELECT event_id FROM group_finance_operations WHERE group_id=? AND user_id=? AND request_key=?
-    UNION ALL SELECT event_id FROM group_settlement_operations WHERE group_id=? AND user_id=? AND request_key=?`)
-    .get(groupId,user.id,key,groupId,user.id,key,groupId,user.id,key,groupId,user.id,key) as {event_id:string}|undefined;
+    UNION ALL SELECT event_id FROM group_settlement_operations WHERE group_id=? AND user_id=? AND request_key=?
+    UNION ALL SELECT event_id FROM group_playlist_operations WHERE group_id=? AND user_id=? AND request_key=?`)
+    .get(groupId,user.id,key,groupId,user.id,key,groupId,user.id,key,groupId,user.id,key,groupId,user.id,key) as {event_id:string}|undefined;
   if(!row)throw withApiError(new DomainError('GROUP_NOT_FOUND','找不到群空間或沒有存取權限',404));
   return {user,context:requireActivityGrantGroup(db,groupId,row.event_id,user.id,true)};
 }
