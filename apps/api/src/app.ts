@@ -1,6 +1,7 @@
 import { registerOnboarding } from './onboarding';
 import { registerGroups } from './groups';
 import { registerGroupBusiness } from './group-business';
+import { registerGroupActivityDrafts } from './group-activity-drafts';
 import { registerAnimePosters } from './anime-poster';
 import { registerAnime } from './anime';
 import type { AnimeProvider } from './anime-provider';
@@ -195,6 +196,7 @@ export function createApp(options: AppOptions) {
     registerAuth(app, db, security, now, options.qq, musicClaims);
     registerGroups(app, db, security, now);
     registerGroupBusiness(app, db, security, now);
+    registerGroupActivityDrafts(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     registerRegistrationSettings(app, db, admin, now);

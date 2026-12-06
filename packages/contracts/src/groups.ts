@@ -56,6 +56,13 @@ export const UpdateGroupState = z.object({ status: GroupStatus, revision: z.numb
 export const GroupStateResult = z.object({ id: GroupId, status: GroupStatus, revision: z.number().int().positive() }).strict();
 export const LegacyResourceQuery = z.object({ kind: z.literal('activity'), id: z.string().min(1).max(80) }).strict();
 export const GroupResourceNavigation = z.object({ groupId: GroupId, path: z.string().regex(/^\/g\/g_[a-f0-9]{32}\//) }).strict();
+export const GroupBotBinding = z.object({
+  provider: z.literal('qq'), appId: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+  platformGroupId: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+  qqGroupNumber: z.string().regex(/^[0-9]{5,20}$/).nullable(),
+  status: z.enum(['active','disabled']), revision: z.number().int().positive(),
+}).strict();
+export const ConfigureGroupBotBinding = GroupBotBinding.extend({ revision: z.number().int().nonnegative() });
 export type GroupPolicyInput = z.infer<typeof GroupPolicy>;
 export type GroupIdValue = z.infer<typeof GroupId>;
 export type GroupRoleValue = z.infer<typeof GroupRole>;

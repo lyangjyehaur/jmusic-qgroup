@@ -8,6 +8,14 @@ export const domainErrorPairs:Readonly<Record<string,readonly [string,string]>> 
     "群资格或设定已变更，请重新读取后确认",
     "群資格或設定已變更，請重新讀取後確認"
   ],
+  "[\"GROUP_BOT_BINDING_REQUIRED\",\"本群尚未綁定可用的 QQ bot 群\"]": [
+    "本群尚未绑定可用的 QQ bot 群",
+    "本群尚未綁定可用的 QQ bot 群"
+  ],
+  "[\"GROUP_BOT_DISABLED\",\"本群已停用 bot 投遞\"]": [
+    "本群已停用 bot 投递",
+    "本群已停用 bot 投遞"
+  ],
   "[\"GROUP_NOT_FOUND\",\"找不到群空間或沒有存取權限\"]": [
     "找不到群空间或没有存取权限",
     "找不到群空間或沒有存取權限"

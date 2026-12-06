@@ -14,19 +14,28 @@ export function requireActivitySchedule(db:DB,event:EventRow,userId:string){
 }
 
 export function prepareActivityEdit(db:DB,event:EventRow,user:{id:string;nickname:string},values:z.infer<typeof ActivityArrangementInput>,reason:string,time:Date,assistedOverride?:boolean){
-  const id=event.id;requireActivitySchedule(db,event,user.id);
-  if(['ended','cancelled'].includes(event.lifecycle)||event.archived_at||db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(id))throw withApiError(new DomainError('ACTIVITY_LOCKED','活動已結束、取消、歸檔或已有結算，不能重寫安排',409));
-  const assisted=assistedOverride??(event.owner_id!==user.id&&canAssistActivitySchedule(db,event,user.id));
+  requireActivitySchedule(db,event,user.id);
+  return planActivityEdit(event,user,values,reason,time,{
+    hasSettlement:!!db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id),
+    assisted:assistedOverride??(event.owner_id!==user.id&&canAssistActivitySchedule(db,event,user.id)),
+    confirmed:(db.prepare("SELECT count(*) AS n FROM attendees WHERE event_id=? AND status='confirmed'").get(event.id) as {n:number}).n,
+    hasActivePeople:!!db.prepare("SELECT 1 FROM attendees WHERE event_id=? AND status IN ('confirmed','waiting','tentative')").get(event.id),
+  });
+}
+export function planActivityEdit(event:EventRow,user:{id:string;nickname:string},values:z.infer<typeof ActivityArrangementInput>,reason:string,time:Date,facts:{hasSettlement:boolean;assisted:boolean;confirmed:number;hasActivePeople:boolean}){
+
+  if(['ended','cancelled'].includes(event.lifecycle)||event.archived_at||facts.hasSettlement)throw withApiError(new DomainError('ACTIVITY_LOCKED','活動已結束、取消、歸檔或已有結算，不能重寫安排',409));
+  const assisted=facts.assisted;
   if(assisted&&!reason)throw withApiError(new DomainError('ADMIN_REASON_REQUIRED','管理員協助修改活動請填寫原因',400));
   const v=validateArrangementValues({...values},time,event.lifecycle==='draft',event),priorWithdrawal=event.withdrawal_deadline||event.deadline;
   const linkedWithdrawal=assisted&&priorWithdrawal===event.deadline&&(v.withdrawalDeadline||v.deadline)===v.deadline;
   if(event.owner_id!==user.id&&(v.botEnabled!==!!event.bot_enabled||v.feePolicy!==event.fee_policy||v.visibility!==event.visibility||((v.withdrawalDeadline||v.deadline)!==priorWithdrawal&&!linkedWithdrawal)))throw withApiError(new DomainError('OWNER_SETTINGS','群同步、費用規則、退出期限及可見性需由發起者修改',403));
-  const confirmed=(db.prepare("SELECT count(*) AS n FROM attendees WHERE event_id=? AND status='confirmed'").get(id) as {n:number}).n;
+  const confirmed=facts.confirmed;
   if(v.capacity&&v.capacity<confirmed)throw withApiError(new DomainError('CAPACITY_BELOW_ROSTER','人數上限低於正式報名人數，請先處理超額人員',409));
   
   const proposed={...event,category:v.category,starts_at:v.startsAt,duration_hours:v.durationHours,location:v.location,description:v.description,withdrawal_deadline:v.withdrawalDeadline,deadline:v.deadline,timezone:v.timezone,fee_policy:v.feePolicy};
   const prior=arrangementSnapshot(event),next=arrangementSnapshot(proposed),changed=fields.filter(field=>prior[field]!==next[field]);
-  if(changed.length&&!reason&&db.prepare("SELECT 1 FROM attendees WHERE event_id=? AND status IN ('confirmed','waiting','tentative')").get(id))throw withApiError(new DomainError('ARRANGEMENT_REASON_REQUIRED','重要安排變更請填寫原因，參加者需要重新確認',400));
+  if(changed.length&&!reason&&facts.hasActivePeople)throw withApiError(new DomainError('ARRANGEMENT_REASON_REQUIRED','重要安排變更請填寫原因，參加者需要重新確認',400));
 
   return {event,v,assisted,changed,reason};
 }

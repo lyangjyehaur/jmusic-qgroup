@@ -76,6 +76,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "没有这项活动管理权限",
     "沒有這項活動管理權限"
   ],
+  "[\"ACTIVITY_PERMISSION\",\"需要本群資格才能建立活動\"]": [
+    "需要本群资格才能建立活动",
+    "需要本群資格才能建立活動"
+  ],
   "[\"ACTIVITY_START_PASSED\",\"新的活動開始時間需要晚於現在\"]": [
     "新的活动开始时间需要晚于现在",
     "新的活動開始時間需要晚於現在"
@@ -548,6 +552,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "群空间尚未完成迁移",
     "群空間尚未完成遷移"
   ],
+  "[\"GROUP_OPERATION_UNAVAILABLE\",\"群內投票建立尚未完成接入\"]": [
+    "群内投票建立尚未完成接入",
+    "群內投票建立尚未完成接入"
+  ],
   "[\"HEALTH_UNAVAILABLE\",\"資料庫無法讀取\"]": [
     "资料库无法读取",
     "資料庫無法讀取"
@@ -975,6 +983,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
   "[\"NOT_A_DRAFT\",\"只有草稿可以發布\"]": [
     "只有草稿可以发布",
     "只有草稿可以發布"
+  ],
+  "[\"NOT_A_DRAFT\",\"只有草稿可以移除\"]": [
+    "只有草稿可以移除",
+    "只有草稿可以移除"
   ],
   "[\"NOT_A_DRAFT\",\"活動已發布；草稿輸入仍保留，請回到活動核對\"]": [
     "活动已发布；草稿输入仍保留，请回到活动核对",

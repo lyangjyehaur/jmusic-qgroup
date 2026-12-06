@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { assertDatabaseUsable, type DB } from './index';
 import { GroupId, GroupPolicy } from '@qgroup/contracts';
-import { groupSchema, groupAppendOnlyTables, GROUP_SCHEMA_VERSION } from './group-schema';
+import { groupSchema, groupDeliveryGuards, groupAppendOnlyTables, GROUP_SCHEMA_VERSION } from './group-schema';
 import { globalTables, groupOwnedTables } from './group-tables';
 
 export const GroupMigrationInput = z.object({
@@ -116,6 +116,12 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       db.prepare('INSERT INTO group_history VALUES(?,1,?,NULL,?,?)').run(input.groupId, input.actorRef,
         JSON.stringify({ name: input.name, status: 'active', revision: 1 }), stamp);
       for (const table of tables.filter(table => owned.has(table.name))) rebuildTable(db, table, input.groupId);
+      db.exec(groupDeliveryGuards);
+      db.prepare('INSERT INTO group_bot_runtime(group_id) VALUES(?)').run(input.groupId);
+      const botConfig = db.prepare('SELECT config_json FROM bot_settings WHERE group_id=? AND id=1').get(input.groupId) as { config_json: string };
+      const interval = JSON.parse(botConfig.config_json).min_interval_seconds ?? 0;
+      if (!Number.isInteger(interval) || interval < 0 || interval > 3600) throw Error('Invalid platform pacing source');
+      db.prepare('INSERT INTO bot_platform_pacing VALUES(1,?)').run(interval);
       for (const index of schema.filter(row => row.type === 'index' && owned.has(row.tbl_name))) {
         const sql = index.sql.replace(/(\bON\s+(?:"[^"]+"|[a-z_]+)\s*\()/i, '$1group_id,'); db.exec(sql);
       }
@@ -162,6 +168,29 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         FROM request_results r LEFT JOIN music_profile_receipts p ON p.user_id=r.user_id AND p.request_key=r.request_key`).run(input.groupId);
       db.prepare(`INSERT INTO group_request_results SELECT s.group_id,r.user_id,r.request_key,r.signature,r.response_json,r.response_status,r.created_at
         FROM request_results r JOIN group_request_result_scopes s ON s.user_id=r.user_id AND s.request_key=r.request_key WHERE s.scope_kind='group'`).run();
+      // Typed authoring receipts contain a resource identity; opaque signatures from
+      // other protocols remain unresolved. Preserve the source receipt byte-for-byte.
+      const activityResult = z.object({ id: z.string().min(1).max(80), revision: z.number().int().nonnegative(), removed: z.boolean() }).strict();
+      const authoring = db.prepare(`SELECT user_id,request_key,signature,response_json,response_status,created_at FROM request_results
+        WHERE signature LIKE 'activity-draft:%' OR signature LIKE 'activity-create-intent:%'`).all() as
+        { user_id: string; request_key: string; signature: string; response_json: string; response_status: number; created_at: string }[];
+      for (const receipt of authoring) {
+        if (!/^(activity-draft|activity-create-intent):[a-f0-9]{64}$/.test(receipt.signature)) continue;
+        let parsed: ReturnType<typeof activityResult.safeParse>; try { parsed = activityResult.safeParse(JSON.parse(receipt.response_json)); } catch { continue; }
+        if (!parsed.success || !db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(input.groupId, parsed.data.id)) continue;
+        const operation = receipt.signature.startsWith('activity-create-intent:') ? 'create' : 'legacy_draft';
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'")
+          .run(input.groupId, receipt.user_id, receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId, receipt.user_id, receipt.request_key,
+          receipt.signature, receipt.response_json, receipt.response_status, receipt.created_at);
+        db.prepare('INSERT INTO group_activity_operations VALUES(?,?,?,?,?)').run(input.groupId, receipt.user_id, receipt.request_key, parsed.data.id, operation);
+        if (operation === 'create' && /^[a-f0-9]{64}$/.test(receipt.request_key)) {
+          const alias = 'intent:activity:' + createHash('sha256').update(input.groupId + ':' + receipt.request_key).digest('hex');
+          db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId, receipt.user_id, alias,
+            receipt.signature, receipt.response_json, receipt.response_status, receipt.created_at);
+          db.prepare('INSERT INTO group_activity_operations VALUES(?,?,?,?,?)').run(input.groupId, receipt.user_id, alias, parsed.data.id, 'create');
+        }
+      }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for (const original of before) {
         if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);

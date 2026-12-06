@@ -143,6 +143,7 @@ export function provisionGroup(db: DB, raw: z.input<typeof CreateGroup>, actorRe
     // Empty defaults are values belonging to this group, with no live inheritance.
     db.prepare('INSERT INTO site_settings(group_id,id,allow_name_registration,revision) VALUES(?,1,?,0)').run(id, Number(input.policy.nameRegistrationAllowed));
     db.prepare("INSERT INTO bot_settings(group_id,id,revision,config_json,updated_at) VALUES(?,1,0,'{}',?)").run(id, stamp);
+    db.prepare('INSERT INTO group_bot_runtime(group_id) VALUES(?)').run(id);
     db.prepare("INSERT INTO bot_settings_history(group_id,revision,config_json,created_at,actor_ref,action) VALUES(?,0,'{}',?,?,'baseline')").run(id, stamp, actorRef);
     db.prepare('INSERT INTO wallpaper_config(group_id,id,rotate_seconds,revision,initialized,legacy_manifest_json) VALUES(?,1,60,0,0,NULL)').run(id);
     for (const userId of new Set(input.adminUserIds)) {

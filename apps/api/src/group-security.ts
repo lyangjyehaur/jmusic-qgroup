@@ -35,7 +35,8 @@ export function groupMemberWrite(db: DB, security: Security, request: FastifyReq
 /** Authorization is repeated before both a mutation and its receipt replay. */
 export function groupMutation<T>(db: DB, security: Security, request: FastifyRequest, reply: FastifyReply, groupId: string,
   operation: string, input: unknown, work: (context: GroupContext) => T, now: Date,
-  authorize: (context: GroupContext) => void = () => {}) {
+  authorize: (context: GroupContext) => void = () => {},
+  authorizeReplay: (context: GroupContext, result: T) => void = () => {}) {
   const { user, context } = groupMemberWrite(db, security, request, groupId);
   const key = z.string().uuid().parse(request.headers['idempotency-key']);
   const signature = 'group-v1:' + hash(JSON.stringify([groupId, operation, input]));
@@ -48,8 +49,10 @@ export function groupMutation<T>(db: DB, security: Security, request: FastifyReq
       .get(groupId, user.id, key) as { signature: string; response_json: string; response_status: number } | undefined;
     if (previous) {
       if (previous.signature !== signature) throw withApiError(new DomainError('REQUEST_CONFLICT', '這個操作編號已用於另一份內容', 409));
+      const result = JSON.parse(previous.response_json) as T;
+      authorizeReplay(context, result);
       reply.code(previous.response_status);
-      return JSON.parse(previous.response_json) as T;
+      return result;
     }
     const result = work(context);
     if (result && typeof result === 'object' && 'then' in result) throw Error('Group mutations require synchronous work');

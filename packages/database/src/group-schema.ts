@@ -68,6 +68,26 @@ CREATE TABLE group_bot_binding_history(
   actor_ref TEXT NOT NULL,before_json TEXT,after_json TEXT NOT NULL,created_at TEXT NOT NULL,
   PRIMARY KEY(group_id,provider,revision)
 );
+CREATE TABLE group_delivery_contracts(
+  group_id TEXT NOT NULL,outbox_id INTEGER NOT NULL,
+  provider TEXT NOT NULL CHECK(provider='qq'),app_id TEXT NOT NULL,platform_group_id TEXT NOT NULL,
+  binding_revision INTEGER NOT NULL CHECK(binding_revision>0),payload_version INTEGER NOT NULL CHECK(payload_version=1),
+  created_at TEXT NOT NULL,PRIMARY KEY(group_id,outbox_id),
+  FOREIGN KEY(group_id,outbox_id) REFERENCES bot_outbox(group_id,id),
+  FOREIGN KEY(group_id,provider,binding_revision) REFERENCES group_bot_binding_history(group_id,provider,revision)
+);
+CREATE TABLE group_bot_runtime(
+  group_id TEXT PRIMARY KEY REFERENCES groups(id),last_attempt_at TEXT,
+  applied_revision INTEGER,checked_at TEXT
+);
+CREATE TRIGGER group_bot_runtime_no_move BEFORE UPDATE OF group_id ON group_bot_runtime
+  WHEN NEW.group_id IS NOT OLD.group_id BEGIN SELECT RAISE(ABORT,'Group runtime identity is immutable'); END;
+CREATE TRIGGER group_bot_runtime_no_replace BEFORE INSERT ON group_bot_runtime
+  WHEN EXISTS(SELECT 1 FROM group_bot_runtime WHERE group_id=NEW.group_id)
+  BEGIN SELECT RAISE(ABORT,'Group runtime replacement is forbidden'); END;
+CREATE TABLE bot_platform_pacing(
+  id INTEGER PRIMARY KEY CHECK(id=1),min_interval_seconds INTEGER NOT NULL CHECK(min_interval_seconds BETWEEN 0 AND 3600)
+);
 CREATE TABLE platform_roles(
   user_id TEXT NOT NULL REFERENCES users(id),role TEXT NOT NULL CHECK(role IN ('group_operations','maintenance')),
   revision INTEGER NOT NULL CHECK(revision>0),active INTEGER NOT NULL CHECK(active IN (0,1)),
@@ -95,6 +115,18 @@ CREATE TABLE group_request_results(
   signature TEXT NOT NULL,response_json TEXT NOT NULL,response_status INTEGER NOT NULL,created_at TEXT NOT NULL,
   PRIMARY KEY(group_id,user_id,request_key)
 );
+CREATE TABLE group_activity_operations(
+  group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
+  operation TEXT NOT NULL CHECK(operation IN ('create','draft','arrangement','publish','remove','legacy_draft')),
+  PRIMARY KEY(group_id,user_id,request_key),
+  FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+  FOREIGN KEY(group_id,event_id) REFERENCES events(group_id,id)
+);
+CREATE TRIGGER group_activity_operation_no_replace BEFORE INSERT ON group_activity_operations
+  WHEN EXISTS(SELECT 1 FROM group_activity_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+  BEGIN SELECT RAISE(ABORT,'Activity result replacement is forbidden'); END;
+CREATE TRIGGER group_activity_operation_no_update BEFORE UPDATE ON group_activity_operations
+  BEGIN SELECT RAISE(ABORT,'Activity result identity is immutable'); END;
 CREATE TABLE group_isolation_migration(
   id INTEGER PRIMARY KEY CHECK(id=1),source_digest TEXT NOT NULL,report_json TEXT NOT NULL,created_at TEXT NOT NULL
 );
@@ -134,7 +166,15 @@ CREATE TRIGGER group_membership_account_erasure AFTER INSERT ON privacy_requests
 END;
 ` + revisionGuards;
 
+export const groupDeliveryGuards = `
+CREATE TRIGGER bot_outbox_destination_immutable BEFORE UPDATE OF target,channel,recipient_user_id ON bot_outbox
+  WHEN NEW.target IS NOT OLD.target OR NEW.channel IS NOT OLD.channel OR
+    (NEW.recipient_user_id IS NOT OLD.recipient_user_id AND NOT(NEW.recipient_user_id IS NULL
+      AND EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=OLD.recipient_user_id)))
+  BEGIN SELECT RAISE(ABORT,'Delivery destination is immutable'); END;
+`;
+
 export const groupAppendOnlyTables = [
-  'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history',
+  'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
   'group_migration_sources', 'group_isolation_migration',
 ] as const;
