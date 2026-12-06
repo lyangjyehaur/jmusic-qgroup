@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "26c8d503482d109383628babf9cfe1af932156b8129e2da1d310fc0ef9281c05",
+    "apps/api/src/app.ts": "ab621fe8d0ef4dff9b74fc8c9e9c6b7bcf088ae94634b76d0980376379dfd643",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -49,7 +49,7 @@
     "apps/api/src/finance-projection.ts": "72319b1660347bb8332491748ee7cafd5ac240d16d4107d6a650fd37e5c8b622",
     "apps/api/src/finance.ts": "752858484b8104b1ed2d768ca9f5c2284a12be16ea5221e1a5b3bce2698248aa",
     "apps/api/src/group-activities-repository.ts": "a93cc5ba0a65bc074701cffcb0596034582aecb1c1c062abd8e6654279db2004",
-    "apps/api/src/group-business.ts": "e24bcf417f5240bb97ce37873ae337d05a4ac6f25cf003429d7c8ced892d5a1a",
+    "apps/api/src/group-business.ts": "4f3aef6b714bfc8c802b1e1f10787848d828c5818ba62aedc6f7f457f0a1afe7",
     "apps/api/src/group-music-repository.ts": "17f47ba150f242f10256306bf2f3cb34575686b2854af7b9de4b9ab2a1d74aab",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
     "apps/api/src/group-operation-access.ts": "2dfa713f3eb31cc403b39dc3ea6ecd06cb1655df7c4200d8c56c8e29cee12730",
@@ -110,8 +110,8 @@
     "apps/api/src/settlement-notice.ts": "3765f4116434e868839b9e67ef34e0f6dd8b16571fe56d3fd5a30c23c0773cf5",
     "apps/api/src/settlements.ts": "7984d787b3d060a2d54f6962c31767b3ba0be5af418e61076345a86397d0bc8d",
     "apps/api/src/time-poll-bot.ts": "0d070b033f90dd68f8723a44c9d8cd3e7826f079a131287e2fd58d8d86f73cee",
-    "apps/api/src/time-poll-command.ts": "1df6a91724428e1972fd18d6e6b2a9f09901304120c2ea772a163c4e1c7a0e4c",
-    "apps/api/src/time-poll-context.ts": "eb4682c0578caa30a848e533726e323831b7b78dd22ff0709e9023e1e26e3c47",
+    "apps/api/src/time-poll-command.ts": "619e1e80245471168fbe20c2913f71822d3c1fec5c51b6ef80fed6243f018e11",
+    "apps/api/src/time-poll-context.ts": "172da04f831f54701d4b67125d6970d4941e8215f8a2c1ae541bb4698be6ee57",
     "apps/api/src/time-polls.ts": "aad8cc46a481c3e60f36f25dfa4d484e9cc737ef28d7451cddcd7f2107af0189",
     "packages/contracts/package.json": "e028582daa7820b7ded61d3d5be755f776414c8e15eefa35ee642a0eef35381f",
     "packages/contracts/src/accounts.ts": "d32be306eade773d74b1bcdee105f7751c50354b211a2f6dee84bafa9856b438",
@@ -128,14 +128,14 @@
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
-    "packages/contracts/src/groups.ts": "79ee74cea08a2b2c358a6603d4652a81d2110c7fa4e13d750c5a9ad244d84826",
-    "packages/contracts/src/http-paths.ts": "eb80aea67c9df574eb40a917d1bf1e60231b0d893bc2e8c0dad2b3cd8c26c523",
+    "packages/contracts/src/groups.ts": "d2ffd7b380818dd5af51584d23f4ee9c38727ad1bf7181877d0b8709e018ba57",
+    "packages/contracts/src/http-paths.ts": "c8fde4872839844a2de04a47787d9094aa8a0b3d083239059d414f11a6281663",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "ce57be0b8fc21b761dc5be3c6ab633998a1ca46fb166f76b0ed39b52f3e53896",
+    "packages/contracts/src/http/operations.generated.ts": "4e3beab307663dfa4617ca9487f060ace6f4c9941595227f6a573e51dbbda1bd",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "08523b334c921d955cc6e509d57712dc3e4ea065e40b7a8f06a623e233170fa4",
+    "packages/contracts/src/http/responses.ts": "c0b8831f85af5356c0a440e5d0a7dee0ebd67a12a18396e47534723d2ec5a15b",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -164,9 +164,9 @@
     "packages/contracts/src/search.ts": "dc79d7926056d7b8c95d0531e2d92bca30d3488c3ce34327547370782e3857a1",
     "packages/contracts/src/session.ts": "e2076eb0a18cab6bc1b8b1a407fcf9d23bc03a71c6588f1515b8ee8add3976da",
     "packages/contracts/src/settlements.ts": "44737d60001e0f1b3cffc84f22b05697cfaa0f0d8de5c9fe18c172604200dba4",
-    "packages/contracts/src/time-polls.ts": "1d3456b0fc74d9a74eb7320af98b8e4114a289dc6f065b23080fa4c8fce89ec4",
+    "packages/contracts/src/time-polls.ts": "a5cb3725e9cb09b611e511d76ba7433f952da5984fd9e9cc3084ffe8088b52bf",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-schema.ts": "d9c55b7b2391fb33594f65d26395bb66130837c4368cf214f8da0e2e5f859ddb",
+    "packages/database/src/group-schema.ts": "82a64aff3f91e774858e91367de19ab0f5fb511884563270aa823628831aad96",
     "packages/database/src/groups.ts": "c0bc29f1646d6a255cfa93586e485812deffe70a2d7f5a2a4aabed299b9edf9b",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
@@ -187,7 +187,7 @@
     "apps/api/src/group-activity-arrangements.ts": "e5dd66fea3f39294741bf2c7eaf7ce32ddecdd26c15473161b099d12710631dd",
     "apps/api/src/group-activity-bot.ts": "c41240c0233521ad622e67197d5b05689bd3a565f1a0bf85f984609039d60e77",
     "apps/api/src/group-activity-commands.ts": "9143e67d347696e0ba4de1adc36a99e9501c897196e7c661063d0eef73a31cfe",
-    "apps/api/src/group-activity-drafts.ts": "c875a5e55111938f2fd7074bc28342b27cfbe2492d6a1cbd9b55954563334495",
+    "apps/api/src/group-activity-drafts.ts": "1d6a2243260f8da792301d9d93d618b53dbd9c1bdcb615828f9b1c44f821bdca",
     "apps/api/src/group-activity-registration.ts": "98243cef0f5afafe51f952082a6517671760fc45305d34e9c9d316192664ac13",
     "apps/api/src/group-activity-registration-routes.ts": "48014f9623f4c191b50acf2957445e7c39b534b49efa94535972f640a628fb79",
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
@@ -203,7 +203,7 @@
     "apps/api/src/group-finance-context.ts": "ecbc0e452dd05332b612665379bdc3d0a3dda8371a2ddac368f52991e0696e14",
     "apps/api/src/group-music-room-source.ts": "7550dad126d10231e28f1bd3cc2db19f56d6c93b8ffbe62c3f042bdfc4780f7b",
     "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02",
-    "packages/database/src/group-migration.ts": "df0b1439bbce91bc674f4fa1ef306df1dc333c235190028e36d7d34502640f6c",
+    "packages/database/src/group-migration.ts": "49ea27e81b21c4e0b2472702310ceb4925cb396da2345933d3ae88e0e9b2961e",
     "packages/contracts/src/activity-delegation.ts": "c4e46286ef7afeee47135558bb16d27c51087085a7d6b3e4f08289ce61adc7ad",
     "apps/api/src/group-activity-delegation.ts": "63b3aa46e61587d8ddc342e1f0da886ce393b2d6ebc92ba6e02bc0e0527ca238",
     "apps/api/src/group-activity-token-context.ts": "adf4c6cf842ede94d5a6ee2c1b09fa1a8ce721a1fc869565e742baa186148509",
@@ -222,7 +222,12 @@
     "apps/api/src/group-settlement-calculation.ts": "357dad822004b7051b06cfe6971767fe59098448a08b54e450847790e75b6781",
     "apps/api/src/group-settlement-command.ts": "9ffcc69b271b260a56ad585c27d64797cc375cde0a8cff716ad1e1f842e7964c",
     "apps/api/src/group-settlement-results.ts": "c45cb9385da03d72e65ce3aa23bab727305c4548a5ea993d315e613f8457222d",
-    "apps/api/src/group-payment-library.ts": "7cd99ab5e45b04610898fb82cbc75da4f31bf20959e9978a2cf999874456cad8"
+    "apps/api/src/group-payment-library.ts": "7cd99ab5e45b04610898fb82cbc75da4f31bf20959e9978a2cf999874456cad8",
+    "apps/api/src/group-time-polls.ts": "d9c70de4b9afc3cfbf2d7f3fc4df99f4ee3d8ae7732cc03da605c74e1ff737e4",
+    "apps/api/src/group-time-poll-command.ts": "eb07c0c520cec464f189331f256bcfe1b1344357fc03971c1201aa7a9c353e47",
+    "apps/api/src/group-time-poll-context.ts": "6698a9bdc12a4e85a233179c3cb825f74478952d58eb1a114a3e008efe7b632d",
+    "apps/api/src/group-time-poll-bot.ts": "a7c14335d31ef25e6d28fa6398410392142da42511556b2e23f27789d2589536",
+    "apps/api/src/group-time-poll-results.ts": "666983af1bd49f23ee3facf9c32b9feba4bfa1dd70a754af210491b4f86d14a0"
   },
   "operations": [
     {
@@ -5300,7 +5305,8 @@
       "conditions": [
         "An ID-only ownership locator finds the activity group; authorization and activity visibility are checked before returning a canonical route. No list preference or implicit source group is consulted.",
         "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
-        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation."
+        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation.",
+        "Activity and poll locators read only group ownership before current group/resource authorization. Polls never receive an activity-only grant. Missing, removed and unauthorized resources share a not-found result; only authorized callers receive a canonical group path."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5311,7 +5317,8 @@
         "apps/api/src/activity-roster.ts",
         "apps/api/src/group-activities-repository.ts",
         "packages/domain/src/group-navigation.ts",
-        "apps/api/src/group-operation-access.ts"
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-time-poll-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5804,7 +5811,8 @@
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
         "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
-        "Read-only POST requires the current member Origin and CSRF token; only activity create intents are connected in this batch."
+        "Read-only POST requires the current member Origin and CSRF token; only activity create intents are connected in this batch.",
+        "Poll creation intents use the same member account entry and current group authority; exact same-group owner proof precedes the existing outcome, with no cross-group fallback."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5828,7 +5836,9 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-finance-command.ts",
         "apps/api/src/group-finance-context.ts",
-        "apps/api/src/group-settlement-results.ts"
+        "apps/api/src/group-settlement-results.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/group-time-poll-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7725,6 +7735,243 @@
         "packages/contracts/src/http-paths.ts"
       ],
       "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/time-polls",
+      "file": "apps/api/src/group-time-polls.ts",
+      "mode": "optional-scoped-device",
+      "conditions": [
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-time-poll-command.ts",
+        "apps/api/src/group-time-poll-bot.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/time-poll-context.ts",
+        "apps/api/src/time-poll-command.ts",
+        "apps/api/src/time-poll-bot.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/create-intents.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/time-polls.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/time-polls/:id",
+      "file": "apps/api/src/group-time-polls.ts",
+      "mode": "optional-scoped-device",
+      "conditions": [
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-time-poll-command.ts",
+        "apps/api/src/group-time-poll-bot.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/time-poll-context.ts",
+        "apps/api/src/time-poll-command.ts",
+        "apps/api/src/time-poll-bot.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/create-intents.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/time-polls.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/time-polls/:id/manage",
+      "file": "apps/api/src/group-time-polls.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-time-poll-command.ts",
+        "apps/api/src/group-time-poll-bot.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/time-poll-context.ts",
+        "apps/api/src/time-poll-command.ts",
+        "apps/api/src/time-poll-bot.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/create-intents.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/time-polls.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/time-polls/operation-results/:requestId",
+      "file": "apps/api/src/group-time-polls.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-time-poll-command.ts",
+        "apps/api/src/group-time-poll-bot.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/time-poll-context.ts",
+        "apps/api/src/time-poll-command.ts",
+        "apps/api/src/time-poll-bot.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/create-intents.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/time-polls.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/time-polls",
+      "file": "apps/api/src/group-time-polls.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-time-poll-command.ts",
+        "apps/api/src/group-time-poll-bot.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/time-poll-context.ts",
+        "apps/api/src/time-poll-command.ts",
+        "apps/api/src/time-poll-bot.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/create-intents.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/time-polls.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/time-polls/:id/votes",
+      "file": "apps/api/src/group-time-polls.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-time-poll-command.ts",
+        "apps/api/src/group-time-poll-bot.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/time-poll-context.ts",
+        "apps/api/src/time-poll-command.ts",
+        "apps/api/src/time-poll-bot.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/create-intents.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/time-polls.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/time-polls/:id/manage",
+      "file": "apps/api/src/group-time-polls.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-time-poll-context.ts",
+        "apps/api/src/group-time-poll-command.ts",
+        "apps/api/src/group-time-poll-bot.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/time-poll-context.ts",
+        "apps/api/src/time-poll-command.ts",
+        "apps/api/src/time-poll-bot.ts",
+        "apps/api/src/group-activity-commands.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/create-intents.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-bot.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts",
+        "packages/contracts/src/time-polls.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
     }
   ],
   "requireAllOperations": true,

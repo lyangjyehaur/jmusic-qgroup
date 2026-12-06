@@ -9,7 +9,7 @@ import { type ActivityBotDefaults } from './activity-bot';
 import { prepareActivityCreation, executeActivityCreation } from './activity-create-command';
 import { announcePoll, preparePollAnnouncement, enqueuePollAnnouncement, pollShareable } from './time-poll-bot';
 import { deliveryRetryBlocker } from './bot-delivery-rules';
-import { pollAvailable, pollBallotToken, pollDate, pollDateStart, pollExpires, pollRow, pollDeadline, pollOptions, pollTotals, type PollRow } from './time-poll-context';
+import { pollAvailable, pollBallotToken, pollDate, pollDateStart, pollExpires, pollRow, pollDeadline, pollOptions, pollTotals, type PollRow, type PollCandidate } from './time-poll-context';
 type User = { id: string; nickname: string };
 type Vote = z.infer<typeof VoteTimePoll>;
 type Manage = z.infer<typeof ManageTimePoll>;
@@ -58,14 +58,17 @@ function finalizedEvent(
   return executeActivityCreation(db,plan,user,now(),defaults,hook);
 }
 /** Preparation only reads; an inspection must never create trial events or jobs. */
-export function preparePollVote(db: DB, poll: PollRow, input: Vote, time: Date, nativeUserId?: string) {
+export function preparePollVote(db:DB,poll:PollRow,input:Vote,time:Date,nativeUserId?:string){
+ return preparePollVoteWithSources(poll,input,time,{options:()=>pollOptions(db,poll.id),ballotToken:user=>pollBallotToken(db,poll.id,user)},nativeUserId);
+}
+export function preparePollVoteWithSources(poll:PollRow,input:Vote,time:Date,source:{options:()=>PollCandidate[];ballotToken:(userId:string)=>string},nativeUserId?:string) {
   changed(poll, input.revision);
   // Original Python request recovery has its own inspection token over the
   // current source rows. Native forms must carry their original ballot token.
-  if (nativeUserId && input.ballot_token !== pollBallotToken(db, poll.id, nativeUserId))
+  if (nativeUserId && input.ballot_token !== source.ballotToken(nativeUserId))
     throw withApiError(new DomainError('POLL_BALLOT_CHANGED', '填答已有更新，請核對最新答案後再提交；原選擇保留', 409));
   if (poll.status !== 'open' || Date.parse(poll.deadline) <= time.getTime()) throw withApiError(new DomainError('POLL_CLOSED', '投票已截止，請查看最終安排', 409));
-  const options = pollOptions(db, poll.id), active = new Set(options.filter(o => pollAvailable(o, poll, time)).map(o => o.id)), submitted = new Set(input.choices.map(c => c.option_id));
+  const options = source.options(), active = new Set(options.filter(o => pollAvailable(o, poll, time)).map(o => o.id)), submitted = new Set(input.choices.map(c => c.option_id));
   if (!active.size) throw withApiError(new DomainError('POLL_EXPIRED', '候選時段均已過期', 409));
   if (submitted.size !== input.choices.length || [...active].some(id => !submitted.has(id)) || [...submitted].some(id => !options.some(o => o.id === id))) throw withApiError(new DomainError('POLL_OPTIONS_CHANGED', '請為每個未過期候選填寫選擇，並核對最新版', 409));
   return { poll, input, active };
@@ -77,29 +80,43 @@ export function executePollVote(db: DB, plan: ReturnType<typeof preparePollVote>
   db.prepare('UPDATE time_polls SET vote_revision=vote_revision+1 WHERE id=?').run(poll.id);
   return poll.id;
 }
-export function preparePollManagement(db: DB, poll: PollRow, user: User, input: Manage, time: Date, defaults: ActivityBotDefaults = {}) {
+export type PollManagementSources<R>={
+ options:()=>PollCandidate[];totals:()=>ReturnType<typeof pollTotals>;respondentCount:()=>number;
+ retryRow:()=>{status:string;sent_at:string|null;simulated_at:string|null;last_error:string}|undefined;
+ hasPending:()=>boolean;retryNotice:()=>R|undefined;
+};
+export function preparePollManagement(db:DB,poll:PollRow,user:User,input:Manage,time:Date,defaults:ActivityBotDefaults={}){
+ return preparePollManagementWithSources(poll,user,input,time,{
+  options:()=>pollOptions(db,poll.id),totals:()=>pollTotals(db,poll),
+  respondentCount:()=>(db.prepare('SELECT count(*) AS n FROM time_poll_ballots WHERE poll_id=?').get(poll.id) as {n:number}).n,
+  retryRow:()=>input.action==='bot_retry'?db.prepare("SELECT status,sent_at,simulated_at,last_error FROM bot_outbox WHERE id=? AND poll_id=? AND channel='group'").get(input.outbox_id,poll.id) as ReturnType<PollManagementSources<unknown>['retryRow']>:undefined,
+  hasPending:()=>!!db.prepare("SELECT 1 FROM bot_outbox WHERE poll_id=? AND status IN ('pending','sending')").get(poll.id),
+  retryNotice:()=>preparePollAnnouncement(db,poll,time,defaults),
+ });
+}
+export function preparePollManagementWithSources<R>(poll:PollRow,user:User,input:Manage,time:Date,source:PollManagementSources<R>) {
   requirePollOwner(poll, user.id); changed(poll, input.revision);
   if (poll.status === 'deleted') throw withApiError(new DomainError('POLL_NOT_FOUND', '時間投票不存在或已刪除', 404));
   if (input.action !== 'remove' && !['open', 'closed'].includes(poll.status)) throw withApiError(new DomainError('POLL_FINAL', '時間投票已定案或取消', 409));
   let deadline: string | undefined, finalization: { starts_at: string; duration_hours: number; registration_deadline: string; counts: ReturnType<typeof pollTotals>; respondent_count: number } | undefined;
-  let retryNotice: ReturnType<typeof preparePollAnnouncement> = undefined;
-  if (input.action === 'extend') { deadline = activityDate(input.deadline); pollDeadline(deadline, pollOptions(db, poll.id), poll, time); }
+  let retryNotice:R|undefined;
+  if (input.action === 'extend') { deadline = activityDate(input.deadline); pollDeadline(deadline, source.options(), poll, time); }
   if (input.action === 'cancel' && !input.reason) throw withApiError(new DomainError('POLL_REASON', '請填寫取消投票原因', 400));
   if (input.action === 'bot_retry') {
     if (!pollShareable(poll, time)) throw withApiError(new DomainError('POLL_BOT_RETRY', '目前投票未開放群同步，無法重送', 409));
-    const row = db.prepare("SELECT status,sent_at,simulated_at,last_error FROM bot_outbox WHERE id=? AND poll_id=? AND channel='group'").get(input.outbox_id, poll.id) as { status: string; sent_at: string | null; simulated_at: string | null; last_error: string } | undefined;
+    const row=source.retryRow();
     const blocked = row ? deliveryRetryBlocker(row) : '找不到群通知紀錄';
     if (blocked) throw new DomainError('POLL_BOT_RETRY', blocked, 409);
-    if (db.prepare("SELECT 1 FROM bot_outbox WHERE poll_id=? AND status IN ('pending','sending')").get(poll.id)) throw withApiError(new DomainError('POLL_BOT_PENDING', '已有通知等待發送', 409));
-    retryNotice = preparePollAnnouncement(db, poll, time, defaults);
+    if (source.hasPending()) throw withApiError(new DomainError('POLL_BOT_PENDING', '已有通知等待發送', 409));
+    retryNotice = source.retryNotice();
     if (!retryNotice) throw withApiError(new DomainError('POLL_BOT_DISABLED', '管理員尚未開啟此類通知或未設定目標群', 409));
   }
   if (input.action === 'finalize') {
     if (input.base_vote_revision !== poll.vote_revision) throw withApiError(new DomainError('POLL_VOTES_CHANGED', '票數已有更新，請重新核對後定案', 409));
-    const options = pollOptions(db, poll.id), selected = options.find(o => o.id === input.option_id);
+    const options = source.options(), selected = options.find(o => o.id === input.option_id);
     if (!selected) throw withApiError(new DomainError('POLL_OPTION', '請選擇本次投票的候選時段', 400));
     if (!pollAvailable(selected, poll, time)) throw withApiError(new DomainError('POLL_EXPIRED', '候選時段已過期', 409));
-    const counts = pollTotals(db, poll), support = counts[selected.id]!.yes, max = Math.max(0, ...options.filter(o => pollAvailable(o, poll, time)).map(o => counts[o.id]!.yes));
+    const counts = source.totals(), support = counts[selected.id]!.yes, max = Math.max(0, ...options.filter(o => pollAvailable(o, poll, time)).map(o => counts[o.id]!.yes));
     if ((support === 0 || support < poll.minimum_participants || support < max) && !input.reason) throw withApiError(new DomainError('POLL_REASON', '未選最高票或未達最低人數，請填寫仍決定舉行的原因', 400));
     const start = poll.time_mode === 'date' ? activityDate(input.starts_at ?? '') : selected.starts_at, duration = poll.time_mode === 'date' ? input.duration_hours : poll.duration_hours;
     if (poll.time_mode === 'date' && pollDate({ starts_at: start }, poll.timezone) !== pollDate(selected, poll.timezone)) throw withApiError(new DomainError('POLL_DATE', '開始時間必須在選定的候選日期內', 400));
@@ -108,7 +125,7 @@ export function preparePollManagement(db: DB, poll: PollRow, user: User, input: 
     if (!(time.getTime() < Date.parse(registration) && registration <= start)) throw withApiError(new DomainError('POLL_REGISTRATION_DEADLINE', '報名截止須晚於現在，且不能晚於選定的開始時間', 400));
     // Validate the full event arrangement before any mutation or optional bot hook.
     arrangementValues({ title: poll.title, category: poll.category as z.infer<typeof CreateTimePoll>['category'], location: poll.location, description: poll.description, timezone: poll.timezone, durationHours: duration, capacity: poll.capacity, minimumParticipants: poll.minimum_participants, feePolicy: poll.fee_policy, startsAt: start, deadline: registration, visibility: 'public', botEnabled: !!poll.bot_enabled, joinOwner: true, withdrawalDeadline: null }, time, false);
-    const respondents = (db.prepare('SELECT count(*) AS n FROM time_poll_ballots WHERE poll_id=?').get(poll.id) as { n: number }).n;
+    const respondents = source.respondentCount();
     finalization = { starts_at: start, duration_hours: duration, registration_deadline: registration, counts, respondent_count: respondents };
   }
   return { poll, input, deadline, finalization, retryNotice };

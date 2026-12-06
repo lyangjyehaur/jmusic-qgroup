@@ -231,3 +231,20 @@
 以同日已清理正式副本新建私人候選，74 個帳號的私人庫投影與原服務一致，共 5 張既有私人碼；原活動、成分、詞條、4 場活動投影、5 份分房來源、29 場財務 views、3 個歷史 detailed bill versions 與 4 筆付款圖片描述比較仍通過。新群發布結算、從其歷史保存本人碼後，原群 72 張表摘要及其他既有私人碼不變，沒有自動新增來賓群資格、外鍵有效且無投遞。驗證最初以記憶體 DB 測試檔案圖片保存而失敗，改為私人暫存 DB／圖片目錄後重跑通過並清除暫存，沒有修改來源／保存候選。舊外部圖片 bytes 仍未擷取，5 張真實私人碼只比較 metadata；新來源 bytes 使用本機最小隔離圖片，不宣稱真實舊圖片／UI 驗收。
 
 時間投票、播放清單、本人參與、完整 legacy recovery、其餘群成分／設定／保全、前端切群／舊 URL／草稿／PWA、bot 消費者與實際版本組合仍需繼續完成。候選保持 `releaseEligible:false`，schema 20 runtime 防護未解除。
+
+
+## P2 接入進展：群時間投票、定案與結果恢復
+
+本批發布範圍為 `both`，僅本機開發、模擬 producer 與私人副本驗證，沒有推送、部署或正式投遞。
+
+- 新增列表、詳情、管理讀取、結果查回、建立、投票與管理 7 個群 HTTP operations，總數為 335。建立意圖共用原群活動 intent 入口；舊資源導航加入 poll ownership 定位、驗權及 canonical 群 URL。
+- 原投票 projection、票數與定案規則抽出共用，schema 19 仍供應原 reader。群版候選、票、歷史、bot、通知、回執與活動全在 SQL 限定同群。本群會員或明確公開政策可讀；公開投影沒有本人票或 owner 管理明細。只有本群會員可建立或投票，只有 owner 可管理；群 admin 與活動授權不供應投票權。
+- 本人 ballot token 綁定群、投票、本人票與回執。其他人投票不使表單失效，同秒改票再改回則失效。重播與結果查回重新驗證目前帳號、群資格與 owner。回執及同群 poll 關聯在同交易保存；原 opaque vote/manage hash 維持 unresolved。
+- 定案共用原安排檢查，在本群建立活動及 owner 同意／報名，不替投票者自動報名。通知只供應目前仍有本群資格的投票者，bot 使用同群 binding 與 canonical URL。保留 pending／sent／uncertain retry blocker；明確手動模擬重試另建工作，原模擬紀錄不改寫。
+- 候選遷移只接入有同群 created history、actor、合法結果及 `poll-create-intent:` 協議的原建立意圖。原 bytes 保留，群 alias 由來源群及原 intent key 推導；不可辨識的原回執不猜操作。
+
+相關回歸 10 個檔案、112 項通過，其中群投票 13 項；TypeScript、335 個 HTTP contracts／邊界、browser bindings、固定錯誤／analytics 與 API／前端／bot 建置通過。固定輸入全套回歸結果為 291 個檔案：289 個檔案／4,587 項通過，2 項失敗，不能宣稱全套通過。HTTP access 測試原數量写死為 10，群投票新增兩個 optional-scoped-device 入口後失敗；改為分別核對原 10 個及兩個新群入口，與群投票共 2 個檔案／28 項重驗通過。另一項舊 reset retirement 保全流程失敗，單獨重跑在不同 stage 再現，仍須釐清，未削弱保全驗證。
+
+以同日清理正式副本新建獨立投票候選，1 場既有投票的投影與原服務一致；原活動、成分、詞條、4 場活動投影、5 份分房來源、29 場財務 views、3 個歷史帳單版本、4 筆付款圖片描述，以及 74 個帳號／5 張私人收款碼 metadata 比較仍通過。新群建立、投票、定案及查回通過，活動屬於本群，原群 72 張表摘要不變，外鍵有效且無投遞。既有草稿／claims／非空 finance 仍為 0 筆；舊外部圖片 bytes 未擷取，不宣稱這些真實非空流程或 UI 驗收。
+
+播放清單、本人參與、完整 legacy recovery、其餘群成分／設定／保全、前端／舊 URL／草稿／PWA、bot 消費者與實際版本組合仍須繼續完成。候選為 `releaseEligible:false`，schema 20 runtime 防護保持啟用。

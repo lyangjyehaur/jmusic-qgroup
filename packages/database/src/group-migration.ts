@@ -395,6 +395,23 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
         db.prepare('INSERT INTO group_settlement_operations VALUES(?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,eventId,result.data.version);
       }
+      // Only typed creation intents with same-group creation history establish poll identity.
+      // Opaque native vote/manage and original request hashes stay unresolved until their inputs are inspected.
+      const pollResult=z.object({id:z.string().min(1).max(80),revision:z.number().int().nonnegative(),vote_revision:z.number().int().nonnegative(),event_id:z.string().min(1).max(80).nullable(),removed:z.boolean()}).strict();
+      const pollIntents=db.prepare("SELECT user_id,request_key,signature,response_json,response_status,created_at FROM request_results WHERE signature LIKE 'poll-create-intent:%'").all() as {user_id:string;request_key:string;signature:string;response_json:string;response_status:number;created_at:string}[];
+      for(const receipt of pollIntents){
+        if(!/^poll-create-intent:[a-f0-9]{64}$/.test(receipt.signature)||receipt.response_status!==200)continue;
+        let result:ReturnType<typeof pollResult.safeParse>;try{result=pollResult.safeParse(JSON.parse(receipt.response_json));}catch{continue;}if(!result.success)continue;
+        const poll=db.prepare("SELECT p.revision,p.vote_revision,p.event_id,p.status FROM time_polls p WHERE p.group_id=? AND p.id=? AND EXISTS(SELECT 1 FROM time_poll_history h WHERE h.group_id=p.group_id AND h.poll_id=p.id AND h.action='created' AND h.actor_id=? AND h.created_at=p.created_at)").get(input.groupId,result.data.id,receipt.user_id) as {revision:number;vote_revision:number;event_id:string|null;status:string}|undefined;
+        if(!poll||result.data.revision>poll.revision||result.data.vote_revision>poll.vote_revision||result.data.removed&&poll.status!=='deleted')continue;
+        if(result.data.event_id&&(result.data.event_id!==poll.event_id||!db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(input.groupId,result.data.event_id)))continue;
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'").run(input.groupId,receipt.user_id,receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
+        db.prepare("INSERT INTO group_poll_operations VALUES(?,?,?,?,'create',NULL)").run(input.groupId,receipt.user_id,receipt.request_key,result.data.id);
+        const alias='intent:poll:'+digest(input.groupId+':'+receipt.request_key);
+        db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,alias,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
+        db.prepare("INSERT INTO group_poll_operations VALUES(?,?,?,?,'create',NULL)").run(input.groupId,receipt.user_id,alias,result.data.id);
+      }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for (const original of before) {
         if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);

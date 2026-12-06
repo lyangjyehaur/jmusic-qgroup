@@ -440,6 +440,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "原建立识别的结果无法辨识，请保留原稿",
     "原建立識別的結果無法辨識，請保留原稿"
   ],
+  "[\"CREATE_INTENT_CONFLICT\",\"原投票結果無法辨識，請保留原稿\"]": [
+    "原投票结果无法辨识，请保留原稿",
+    "原投票結果無法辨識，請保留原稿"
+  ],
   "[\"CREATE_INTENT_PERMISSION\",\"原投票已建立，但目前無權管理；不能重建\"]": [
     "原投票已建立，但目前无权管理；不能重建",
     "原投票已建立，但目前無權管理；不能重建"
@@ -451,6 +455,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
   "[\"CREATE_INTENT_RESOLVED\",\"這份原稿已建立。請核對原結果並保留後續編輯，不能另建一筆\"]": [
     "这份原稿已建立。请核对原结果并保留后续编辑，不能另建一笔",
     "這份原稿已建立。請核對原結果並保留後續編輯，不能另建一筆"
+  ],
+  "[\"CREATE_INTENT_RESOLVED\",\"這份原稿已建立投票，請核對原結果；不能另建一筆\"]": [
+    "这份原稿已建立投票，请核对原结果；不能另建一笔",
+    "這份原稿已建立投票，請核對原結果；不能另建一筆"
   ],
   "[\"CSRF_REJECTED\",\"操作驗證已失效，請重新整理\"]": [
     "操作验证已失效，请重新整理",
@@ -703,10 +711,6 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
   "[\"GROUP_NOT_FOUND\",\"找不到群空間或沒有存取權限\"]": [
     "找不到群空间或没有存取权限",
     "找不到群空間或沒有存取權限"
-  ],
-  "[\"GROUP_OPERATION_UNAVAILABLE\",\"群內投票建立尚未完成接入\"]": [
-    "群内投票建立尚未完成接入",
-    "群內投票建立尚未完成接入"
   ],
   "[\"HEALTH_UNAVAILABLE\",\"資料庫無法讀取\"]": [
     "资料库无法读取",
@@ -1488,6 +1492,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "找不到时间投票或已删除",
     "找不到時間投票或已刪除"
   ],
+  "[\"POLL_NOT_FOUND\",\"找不到時間投票或沒有存取權限\"]": [
+    "找不到时间投票或没有存取权限",
+    "找不到時間投票或沒有存取權限"
+  ],
   "[\"POLL_NOT_FOUND\",\"時間投票不存在或已刪除\"]": [
     "时间投票不存在或已删除",
     "時間投票不存在或已刪除"
@@ -1507,6 +1515,14 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
   "[\"POLL_PERMISSION\",\"只有發起者可以管理時間投票\"]": [
     "只有发起者可以管理时间投票",
     "只有發起者可以管理時間投票"
+  ],
+  "[\"POLL_PERMISSION\",\"只能核對本人的投票\"]": [
+    "只能核对本人的投票",
+    "只能核對本人的投票"
+  ],
+  "[\"POLL_PERMISSION\",\"需要本群資格才能操作時間投票\"]": [
+    "需要本群资格才能操作时间投票",
+    "需要本群資格才能操作時間投票"
   ],
   "[\"POLL_REASON\",\"未選最高票或未達最低人數，請填寫仍決定舉行的原因\"]": [
     "未选最高票或未达最低人数，请填写仍决定举行的原因",

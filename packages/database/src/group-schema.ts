@@ -131,6 +131,19 @@ CREATE TABLE group_activity_operations(
     OR (operation='onsite' AND action='add' AND person_id IS NULL)
     OR (operation NOT IN ('registration','consent','lifecycle','attendance','onsite') AND action IS NULL AND person_id IS NULL))
 );
+CREATE TABLE group_poll_operations(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,poll_id TEXT NOT NULL,
+ operation TEXT NOT NULL CHECK(operation IN ('create','vote','manage')),action TEXT,
+ PRIMARY KEY(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,poll_id) REFERENCES time_polls(group_id,id),
+ CHECK((operation='manage' AND action IS NOT NULL AND action IN ('close','extend','cancel','remove','bot_sync','bot_retry','finalize')) OR (operation!='manage' AND action IS NULL))
+);
+CREATE TRIGGER group_poll_operation_no_replace BEFORE INSERT ON group_poll_operations
+ WHEN EXISTS(SELECT 1 FROM group_poll_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Poll result replacement is forbidden'); END;
+CREATE TRIGGER group_poll_operation_no_update BEFORE UPDATE ON group_poll_operations
+ BEGIN SELECT RAISE(ABORT,'Poll result identity is immutable'); END;
 CREATE TRIGGER group_activity_operation_no_replace BEFORE INSERT ON group_activity_operations
   WHEN EXISTS(SELECT 1 FROM group_activity_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
   BEGIN SELECT RAISE(ABORT,'Activity result replacement is forbidden'); END;

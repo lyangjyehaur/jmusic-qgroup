@@ -105,6 +105,7 @@ import { registerTimePolls } from './time-polls';
 import { registerSettlements } from './settlements';
 import { registerPaymentAssets } from './payment-codes';
 import {paymentCodeSourceForSchema} from './group-payment-library';
+import {registerGroupTimePolls} from './group-time-polls';
 import { registerInbox } from './inbox';
 import { registerActivityHistory } from './activity-history';
 import { registerActivityAttendance } from './activity-attendance';
@@ -221,6 +222,7 @@ export function createApp(options: AppOptions) {
     registerGroupFinance(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
     registerGroupSettlements(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
     registerGroupPaymentAssets(app,db,security);
+    registerGroupTimePolls(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     registerRegistrationSettings(app, db, admin, now);

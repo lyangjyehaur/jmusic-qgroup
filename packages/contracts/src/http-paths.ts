@@ -4,6 +4,7 @@ import { PaymentCodeId, PaymentKind } from './payment-assets';
 import { GroupId } from './groups';
 
 export const GroupPath = z.object({ groupId: GroupId });
+export const GroupPollPath = GroupPath.extend({ id: z.string().min(1).max(80) });
 export const GroupActivityPath = GroupPath.extend({ id: z.string().min(1).max(80) });
 export const GroupActivityPersonPath = GroupActivityPath.extend({ personId: z.string().min(1).max(80) });
 export const GroupActivityAttendeePath = GroupActivityPath.extend({ attendeeId: z.string().min(1).max(80) });

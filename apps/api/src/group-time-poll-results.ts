@@ -1,0 +1,42 @@
+import {withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
+import {TimePollResult,CreateIntent} from '@qgroup/contracts';
+import {DomainError} from '@qgroup/domain';
+import type {z} from 'zod';
+import {withApiError} from './error-display';
+import {hash} from './security';
+import {createIntentKey} from './create-intents';
+import {requireGroupPoll} from './group-time-poll-context';
+export type GroupPollOperation='create'|'vote'|'manage';
+const invalid=()=>withApiError(new DomainError('CREATE_INTENT_CONFLICT','原投票結果無法辨識，請保留原稿',409));
+export const groupPollIntentKey=(groupId:string,intent:string)=>'intent:poll:'+hash(groupId+':'+createIntentKey('poll',CreateIntent.parse(intent)));
+export function authorizeGroupPollResult(db:DB,context:GroupContext,result:z.infer<typeof TimePollResult>,operation:GroupPollOperation){
+ if(context.authority!=='member')throw invalid();const poll=requireGroupPoll(db,context,result.id,operation!=='vote',true);
+ if(result.revision>poll.revision||result.vote_revision>poll.vote_revision||result.removed&&poll.status!=='deleted')throw invalid();
+ if(result.event_id&&(poll.event_id!==result.event_id||!db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(context.groupId,result.event_id)))throw invalid();
+ return poll;
+}
+export function recordGroupPollOperation(db:DB,context:GroupContext,key:string,result:z.infer<typeof TimePollResult>,operation:GroupPollOperation,action:string|null=null){
+ return withGroupTransaction(db,context,()=>{TimePollResult.parse(result);authorizeGroupPollResult(db,context,result,operation);
+  const old=db.prepare('SELECT poll_id,operation,action FROM group_poll_operations WHERE group_id=? AND user_id=? AND request_key=?').get(context.groupId,context.actorId,key) as {poll_id:string;operation:string;action:string|null}|undefined;
+  if(old){if(old.poll_id!==result.id||old.operation!==operation||old.action!==action)throw invalid();return;}
+  db.prepare('INSERT INTO group_poll_operations VALUES(?,?,?,?,?,?)').run(context.groupId,context.actorId,key,result.id,operation,action);
+ },true);
+}
+export function readGroupPollResult(db:DB,context:GroupContext,key:string){
+ return withGroupTransaction(db,context,()=>{if(context.authority!=='member')throw invalid();
+  const row=db.prepare('SELECT o.poll_id,o.operation,r.response_json FROM group_poll_operations o JOIN group_request_results r ON r.group_id=o.group_id AND r.user_id=o.user_id AND r.request_key=o.request_key WHERE o.group_id=? AND o.user_id=? AND o.request_key=?').get(context.groupId,context.actorId,key) as {poll_id:string;operation:GroupPollOperation;response_json:string}|undefined;
+  if(!row)return undefined;const result=TimePollResult.parse(JSON.parse(row.response_json));if(result.id!==row.poll_id)throw invalid();authorizeGroupPollResult(db,context,result,row.operation);return result;
+ });
+}
+export function priorGroupPollIntent(db:DB,context:GroupContext,intent:string|undefined,input:unknown){
+ if(!intent)return undefined;return withGroupTransaction(db,context,()=>{const key=groupPollIntentKey(context.groupId,intent),row=db.prepare('SELECT signature FROM group_request_results WHERE group_id=? AND user_id=? AND request_key=?').get(context.groupId,context.actorId,key) as {signature:string}|undefined;
+  if(!row)return undefined;const result=readGroupPollResult(db,context,key);if(!result)throw invalid();
+  if(row.signature!=='group-poll-create-intent:'+hash(JSON.stringify(input))&&row.signature!=='poll-create-intent:'+hash(JSON.stringify(input)))throw withApiError(new DomainError('CREATE_INTENT_RESOLVED','這份原稿已建立投票，請核對原結果；不能另建一筆',409));return result;
+ });
+}
+export function recordGroupPollIntent(db:DB,context:GroupContext,intent:string|undefined,input:unknown,result:z.infer<typeof TimePollResult>,stamp:string){
+ if(!intent)return;return withGroupTransaction(db,context,()=>{const key=groupPollIntentKey(context.groupId,intent);db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,200,?)').run(context.groupId,context.actorId,key,'group-poll-create-intent:'+hash(JSON.stringify(input)),JSON.stringify(result),stamp);recordGroupPollOperation(db,context,key,result,'create');},true);
+}
+export function viewGroupPollIntent(db:DB,context:GroupContext,intent:string){
+ const result=readGroupPollResult(db,context,groupPollIntentKey(context.groupId,intent));if(!result)return {state:'missing' as const};const poll=requireGroupPoll(db,context,result.id,true,true);return {state:'existing' as const,kind:'poll' as const,id:poll.id,revision:poll.revision,route:'poll' as const,canEdit:poll.status!=='deleted'};
+}

@@ -16,6 +16,7 @@ import { priorGroupActivityIntent, recordGroupActivityIntent, recordGroupActivit
   readGroupActivityResult, viewGroupActivityIntent, type GroupActivityOperation } from './group-activity-results';
 import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import type { ActivityBotDefaults } from './activity-bot';
+import {viewGroupPollIntent} from './group-time-poll-results';
 
 export function groupActivityDraft(db: DB, context: GroupContext, id: string) {
   return withGroupTransaction(db, context, () => {
@@ -119,10 +120,9 @@ export function registerGroupActivityDrafts(app: FastifyInstance, db: DB, securi
   });
   app.post('/api/v2/groups/:groupId/me/create-intents/view', options, async request => {
     const { groupId } = GroupPath.parse(request.params), input = ViewCreateIntent.parse(request.body);
-    if (input.kind !== 'activity') throw withApiError(new DomainError('GROUP_OPERATION_UNAVAILABLE', '群內投票建立尚未完成接入', 503));
     return db.transaction(() => {
       const { context } = groupMemberRead(db, security, request, groupId); security.memberWrite(request);
-      requireGroupOperationAccess(db, context, request); return viewGroupActivityIntent(db, context, input.intent);
+      requireGroupOperationAccess(db, context, request); return input.kind==='poll'?viewGroupPollIntent(db,context,input.intent):viewGroupActivityIntent(db, context, input.intent);
     })();
   });
 }
