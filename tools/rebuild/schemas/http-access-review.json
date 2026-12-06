@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "a68462f41e207424e03934734bfdf440fab0444a240adf9ed6c58377cfca45f8",
+    "apps/api/src/app.ts": "26c8d503482d109383628babf9cfe1af932156b8129e2da1d310fc0ef9281c05",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -52,7 +52,7 @@
     "apps/api/src/group-business.ts": "e24bcf417f5240bb97ce37873ae337d05a4ac6f25cf003429d7c8ced892d5a1a",
     "apps/api/src/group-music-repository.ts": "17f47ba150f242f10256306bf2f3cb34575686b2854af7b9de4b9ab2a1d74aab",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
-    "apps/api/src/group-operation-access.ts": "dacf1d639c0700b19cebbc94b5147f04bdc02cf65684157e11444ae709c43010",
+    "apps/api/src/group-operation-access.ts": "2dfa713f3eb31cc403b39dc3ea6ecd06cb1655df7c4200d8c56c8e29cee12730",
     "apps/api/src/group-security.ts": "259ee5b20ac87a476f1eb9db59269e6e7365b0684f3fe636a17a62a519e0ba7d",
     "apps/api/src/groups.ts": "30ca5fa75c6d6ab29fc24ad7db1b1673bb9ea0a36b341ff6c8bc2389e21345de",
     "apps/api/src/inbox.ts": "76d17b870ba72d13fff50d9783502a9aeaa301612c9cabe1c5a931ad6a83bc88",
@@ -63,7 +63,7 @@
     "apps/api/src/legacy-invitations.ts": "1bfff722c864f7ae798937fa7c3874608b0cc42d55a09ee762d7d8e3c06ee2ab",
     "apps/api/src/legacy-local.ts": "a65e2ccf033d34f81f57754b413e777793eb519d42498d862bca2346f7c05fcb",
     "apps/api/src/legacy-participants.ts": "10b25ddddd7a0ab047fdac0b47d57f0cb744a014d1b1864b73717062bf3c1e1b",
-    "apps/api/src/legacy-personal.ts": "93dec24dbc23386ade5fbfe0e0594fbfd84a85fbee34d8c45bcc60074c91f4f8",
+    "apps/api/src/legacy-personal.ts": "bf7d0964e36ed27460513a1d25922f06b7317b1ab34309b3572d98dade6b646e",
     "apps/api/src/legacy-registration.ts": "db30dfc64c7bc19fdd1ce9b141c13b7b9d034d75dac82e249aee59ee42921d43",
     "apps/api/src/legacy-rooms.ts": "771678f15cf49a637ee5797880e3c90d67f857a4d27b1e6a2d81b72463a6e6d6",
     "apps/api/src/legacy-settlement-token.ts": "42b4bc80c469dd5c3cf1a3653ab9b261eeaead8ee9f88dfc4629edb86a8f53a6",
@@ -92,7 +92,7 @@
     "apps/api/src/music-trend.ts": "1d425dd68d80b488761470f8423c9a852be40aecc3eac4943da07c97c4b77a2d",
     "apps/api/src/onboarding.ts": "d4119ffeba5bd51bd57a249abfb2636eb7ffadcb83b76cb5ee59ff30c7442e51",
     "apps/api/src/participation.ts": "2c8e434dd72880c61c028023d0d74342bcefa752924d1acf772c38b08bc6d73d",
-    "apps/api/src/payment-codes.ts": "c9991b09208e86084cac36292afe2629ef2aa666241b7e513e5d3623b6699f20",
+    "apps/api/src/payment-codes.ts": "80ac81c6db83fb251ffbbffd7927b7f74d72ac73ad156ef994e0d07488d81a5b",
     "apps/api/src/payment-media.ts": "e6a5661767834fab3cb6ae91fe9038896ea76ebcaed3cb52660c57391c3a62f9",
     "apps/api/src/personal-songs.ts": "c583f7abdf46771f48892314d41b1254a94617267367473d41383bc26d7c917e",
     "apps/api/src/playlist-parser.ts": "135187108c0f6b49e2fd333ad6abba7547f696805a03e0aa129f966f1c0651be",
@@ -221,7 +221,8 @@
     "apps/api/src/group-payment-assets.ts": "4dc5f1acafc7fee6f5cbb804c6cb96514d14be155d6756d248ef00e38eb825a8",
     "apps/api/src/group-settlement-calculation.ts": "357dad822004b7051b06cfe6971767fe59098448a08b54e450847790e75b6781",
     "apps/api/src/group-settlement-command.ts": "9ffcc69b271b260a56ad585c27d64797cc375cde0a8cff716ad1e1f842e7964c",
-    "apps/api/src/group-settlement-results.ts": "c45cb9385da03d72e65ce3aa23bab727305c4548a5ea993d315e613f8457222d"
+    "apps/api/src/group-settlement-results.ts": "c45cb9385da03d72e65ce3aa23bab727305c4548a5ea993d315e613f8457222d",
+    "apps/api/src/group-payment-library.ts": "7cd99ab5e45b04610898fb82cbc75da4f31bf20959e9978a2cf999874456cad8"
   },
   "operations": [
     {
@@ -3913,7 +3914,8 @@
       "file": "apps/api/src/legacy-personal.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, Origin and CSRF required. Exact original signature and actor-scoped receipts. Profile receipt must match scope and original nickname. Payment receipt rechecks current ownership including archived items; source authority required before new writes. Read-only preparation fences current profile, affected events, selected owned notifications, library and bot policy. Review contains no image or token. Credentials and unknown fields blocked."
+        "Current member scope, Origin and CSRF required. Exact original signature and actor-scoped receipts. Profile receipt must match scope and original nickname. Payment receipt rechecks current ownership including archived items; source authority required before new writes. Read-only preparation fences current profile, affected events, selected owned notifications, library and bot policy. Review contains no image or token. Credentials and unknown fields blocked.",
+        "The account-owned library uses an explicit schema source adapter. In schema 20, source event IDs locate group ownership only; current member or retained exact activity grant, group music policy and original settlement publisher are rechecked before source bytes and on committed replay. Public access and other-group qualification cannot authorize a source; the original review token includes source authority revision. Private library ownership remains independent of source group membership."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3926,7 +3928,13 @@
         "packages/contracts/src/legacy-personal.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/account-nickname.ts",
-        "apps/api/src/music-fields.ts"
+        "apps/api/src/music-fields.ts",
+        "apps/api/src/group-payment-library.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -3935,7 +3943,8 @@
       "file": "apps/api/src/legacy-personal.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, Origin and CSRF required. Exact original signature and actor-scoped receipts. Profile receipt must match scope and original nickname. Payment receipt rechecks current ownership including archived items; source authority required before new writes. Read-only preparation fences current profile, affected events, selected owned notifications, library and bot policy. Review contains no image or token. Credentials and unknown fields blocked."
+        "Current member scope, Origin and CSRF required. Exact original signature and actor-scoped receipts. Profile receipt must match scope and original nickname. Payment receipt rechecks current ownership including archived items; source authority required before new writes. Read-only preparation fences current profile, affected events, selected owned notifications, library and bot policy. Review contains no image or token. Credentials and unknown fields blocked.",
+        "The account-owned library uses an explicit schema source adapter. In schema 20, source event IDs locate group ownership only; current member or retained exact activity grant, group music policy and original settlement publisher are rechecked before source bytes and on committed replay. Public access and other-group qualification cannot authorize a source; the original review token includes source authority revision. Private library ownership remains independent of source group membership."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3948,7 +3957,13 @@
         "packages/contracts/src/legacy-personal.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/account-nickname.ts",
-        "apps/api/src/music-fields.ts"
+        "apps/api/src/music-fields.ts",
+        "apps/api/src/group-payment-library.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -4263,7 +4278,8 @@
       "file": "apps/api/src/payment-codes.ts",
       "mode": "member-write",
       "conditions": [
-        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks."
+        "Activity access, command permissions and ownership of payment or settlement assets remain required server checks.",
+        "The account-owned library uses an explicit schema source adapter. In schema 20, source event IDs locate group ownership only; current member or retained exact activity grant, group music policy and original settlement publisher are rechecked before source bytes and on committed replay. Public access and other-group qualification cannot authorize a source; the original review token includes source authority revision. Private library ownership remains independent of source group membership."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -4273,7 +4289,13 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/group-payment-library.ts",
+        "apps/api/src/group-payment-assets.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },

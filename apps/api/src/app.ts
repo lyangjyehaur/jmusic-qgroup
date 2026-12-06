@@ -104,6 +104,7 @@ import { registerAdminMusicCatalog } from './admin-music-catalog';
 import { registerTimePolls } from './time-polls';
 import { registerSettlements } from './settlements';
 import { registerPaymentAssets } from './payment-codes';
+import {paymentCodeSourceForSchema} from './group-payment-library';
 import { registerInbox } from './inbox';
 import { registerActivityHistory } from './activity-history';
 import { registerActivityAttendance } from './activity-attendance';
@@ -260,7 +261,8 @@ export function createApp(options: AppOptions) {
     registerActivityClaims(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerActivityDelegation(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerFinance(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
-    registerPaymentAssets(app, db, security, now);
+    const paymentCodeSource=paymentCodeSourceForSchema(db);
+    registerPaymentAssets(app, db, security, now,paymentCodeSource);
     registerSettlements(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerTimePolls(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerActivityRooms(app, db, security);
@@ -281,7 +283,7 @@ export function createApp(options: AppOptions) {
     registerLegacyRegistration(app, db, security, now, legacyBotDefaults);
     registerLegacyInvitations(app, db, security, now, legacyBotDefaults);
     registerLegacyParticipants(app, db, security, now, legacyBotDefaults);
-    registerLegacyPersonal(app,db,security,now,options.botEnabledDefault);
+    registerLegacyPersonal(app,db,security,now,options.botEnabledDefault,paymentCodeSource);
     registerLegacyDetailedSettlement(app, db, security, now, legacyBotDefaults);
     registerLegacyFinance(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerCreateIntents(app, db, security);
