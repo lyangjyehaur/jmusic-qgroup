@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "71f8ad2044cf86b1770f253dee6967a00d6302eab3aa903fead1c6da62e4dedd",
+    "apps/api/src/app.ts": "a915fdf01b1337ef3cc0d74ab6053f6046330a248f9b4e5b92b941e9ce66010a",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -48,7 +48,7 @@
     "apps/api/src/finance-context.ts": "66f8757393af19b736333bcec5a613ef92f0d21f6b05e3cb27857c17109ab113",
     "apps/api/src/finance-projection.ts": "72319b1660347bb8332491748ee7cafd5ac240d16d4107d6a650fd37e5c8b622",
     "apps/api/src/finance.ts": "752858484b8104b1ed2d768ca9f5c2284a12be16ea5221e1a5b3bce2698248aa",
-    "apps/api/src/group-activities-repository.ts": "2d930d3def03c01f09ee5c52319fd24cbca5da306fd17786ca0ba8856fd99743",
+    "apps/api/src/group-activities-repository.ts": "a93cc5ba0a65bc074701cffcb0596034582aecb1c1c062abd8e6654279db2004",
     "apps/api/src/group-business.ts": "e24bcf417f5240bb97ce37873ae337d05a4ac6f25cf003429d7c8ced892d5a1a",
     "apps/api/src/group-music-repository.ts": "17f47ba150f242f10256306bf2f3cb34575686b2854af7b9de4b9ab2a1d74aab",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
@@ -133,9 +133,9 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "c737c3601095d2b2ead1b47dc961180b9dfd85b355d4ad10248fb9fc01178f32",
+    "packages/contracts/src/http/operations.generated.ts": "a8bad29e4b530220a39dac49e599998c9b00b11c505c4b0012c59bfbacdd32ad",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "bb224788aa4997069259fe80c59b7e2edd32541bebbf7492aa848d6f7cc8ba1c",
+    "packages/contracts/src/http/responses.ts": "bf4bd3ce643b3978f091cc0e1e5d143125b406598239ef9620a375838a495834",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -184,7 +184,7 @@
     "apps/api/src/activity-bot-message.ts": "f3dfa46498417f01e2405fdcc5d80cc96d16853d8441b06920991d16ea30cda6",
     "apps/api/src/group-activity-results.ts": "ee7517f23c47f1372746e05d871133b685e545328733c897b89f7e5628e175b3",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
-    "apps/api/src/group-activity-arrangements.ts": "617d237f237876d10f3254804753ca9ee17586f19a6c7cc9947823376cdda9a7",
+    "apps/api/src/group-activity-arrangements.ts": "15ff788da852c31b24b560808884d2a306ecd4087b2f42a08349112df197ad05",
     "apps/api/src/group-activity-bot.ts": "c41240c0233521ad622e67197d5b05689bd3a565f1a0bf85f984609039d60e77",
     "apps/api/src/group-activity-commands.ts": "9143e67d347696e0ba4de1adc36a99e9501c897196e7c661063d0eef73a31cfe",
     "apps/api/src/group-activity-drafts.ts": "c875a5e55111938f2fd7074bc28342b27cfbe2492d6a1cbd9b55954563334495",
@@ -203,11 +203,13 @@
     "apps/api/src/group-finance-context.ts": "bae2a7637dfcb2d723218a778838eb9befbf8191e11c4425985a4f6077688f7c",
     "apps/api/src/group-music-room-source.ts": "7550dad126d10231e28f1bd3cc2db19f56d6c93b8ffbe62c3f042bdfc4780f7b",
     "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02",
-    "packages/database/src/group-migration.ts": "85f9cb7b1556e9e406e8df92e6d0400c4509f2451e5c7fb90f3535730df4193f",
+    "packages/database/src/group-migration.ts": "930cbff89c61abca28370c9f3c3a699835ad91347ccca724a8eea64ec755dcfe",
     "packages/contracts/src/activity-delegation.ts": "c4e46286ef7afeee47135558bb16d27c51087085a7d6b3e4f08289ce61adc7ad",
-    "apps/api/src/group-activity-delegation.ts": "a9a269732d3e251f20e01a423e35a6c8cc04b6242fc26148043f0bdc71742dc7",
+    "apps/api/src/group-activity-delegation.ts": "63b3aa46e61587d8ddc342e1f0da886ce393b2d6ebc92ba6e02bc0e0527ca238",
     "apps/api/src/group-activity-token-context.ts": "adf4c6cf842ede94d5a6ee2c1b09fa1a8ce721a1fc869565e742baa186148509",
-    "apps/api/src/group-activity-authority-results.ts": "b4e6e945f3e3245554afdb06d638d0624154469f6155081a08787eeedfdc766b"
+    "apps/api/src/group-activity-authority-results.ts": "7d54051951157d8ce6552c124f1090a92c7837def59556461c72f2dc42a939ad",
+    "packages/contracts/src/activity-invitations.ts": "66c86d18702aabaae9a3542d5f88877b3ca82723b3d2b534df6057725d98736a",
+    "apps/api/src/group-activity-invitations.ts": "70ee12a248d91b13a1d8c33c8483900dee7cae4cc0c67a2cb39a7c41914e7539"
   },
   "operations": [
     {
@@ -6599,6 +6601,122 @@
         "apps/api/src/group-activity-token-context.ts",
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/group-activity-bot.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/invitations",
+      "file": "apps/api/src/group-activity-invitations.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority or a purpose-bound roster invitation token. Issue requires roster scope and the group operation gate.",
+        "Preview/accept checks only the same-group activity and invited person. No group membership is created; notes and full roster are not exposed in token preview. Existing roster tokens remain valid until consumed or revoked.",
+        "Capacity, together-party waiting, explicit waiting acceptance, conditions version, duplicate own registration, payment responsibility and closed-registration queue behavior retain their existing rules.",
+        "Roster, consent, event access, immutable audit, notification savepoints and receipt linkage share one immediate transaction. Consumed-token replay rechecks current person ownership and exact original input/scope."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/activity-invitations.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/activity-registration.ts",
+        "apps/api/src/activity-publish.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/invitations/:token",
+      "file": "apps/api/src/group-activity-invitations.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority or a purpose-bound roster invitation token. Issue requires roster scope and the group operation gate.",
+        "Preview/accept checks only the same-group activity and invited person. No group membership is created; notes and full roster are not exposed in token preview. Existing roster tokens remain valid until consumed or revoked.",
+        "Capacity, together-party waiting, explicit waiting acceptance, conditions version, duplicate own registration, payment responsibility and closed-registration queue behavior retain their existing rules.",
+        "Roster, consent, event access, immutable audit, notification savepoints and receipt linkage share one immediate transaction. Consumed-token replay rechecks current person ownership and exact original input/scope."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/activity-invitations.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/activity-registration.ts",
+        "apps/api/src/activity-publish.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/invitations",
+      "file": "apps/api/src/group-activity-invitations.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority or a purpose-bound roster invitation token. Issue requires roster scope and the group operation gate.",
+        "Preview/accept checks only the same-group activity and invited person. No group membership is created; notes and full roster are not exposed in token preview. Existing roster tokens remain valid until consumed or revoked.",
+        "Capacity, together-party waiting, explicit waiting acceptance, conditions version, duplicate own registration, payment responsibility and closed-registration queue behavior retain their existing rules.",
+        "Roster, consent, event access, immutable audit, notification savepoints and receipt linkage share one immediate transaction. Consumed-token replay rechecks current person ownership and exact original input/scope."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/activity-invitations.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/activity-registration.ts",
+        "apps/api/src/activity-publish.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/invitations/:token/accept",
+      "file": "apps/api/src/group-activity-invitations.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity authority or a purpose-bound roster invitation token. Issue requires roster scope and the group operation gate.",
+        "Preview/accept checks only the same-group activity and invited person. No group membership is created; notes and full roster are not exposed in token preview. Existing roster tokens remain valid until consumed or revoked.",
+        "Capacity, together-party waiting, explicit waiting acceptance, conditions version, duplicate own registration, payment responsibility and closed-registration queue behavior retain their existing rules.",
+        "Roster, consent, event access, immutable audit, notification savepoints and receipt linkage share one immediate transaction. Consumed-token replay rechecks current person ownership and exact original input/scope."
+      ],
+      "dependencies": [
+        "apps/api/src/group-security.ts",
+        "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/activity-invitations.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-token-context.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/activity-registration.ts",
+        "apps/api/src/activity-publish.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"

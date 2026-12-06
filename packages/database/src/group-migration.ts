@@ -297,6 +297,27 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         // current resource authorization is required for result lookup.
         db.prepare('INSERT INTO group_activity_authority_operations VALUES(?,?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,eventId,'delegation',action,itemId,hashText('legacy-receipt:'+receipt.signature+':'+receipt.request_key));
       }
+      const invitationResult=z.object({id:z.string().min(1).max(80),revision:z.number().int().nonnegative(),attendeeId:z.string().min(1).max(80).nullable()}).strict();
+      const invitationReceipts=db.prepare("SELECT * FROM request_results WHERE signature LIKE 'activity-invitation:%'").all() as
+        {user_id:string;request_key:string;signature:string;response_json:string;response_status:number;created_at:string}[];
+      for(const receipt of invitationReceipts){
+        const parts=receipt.signature.split(':');if(parts.length!==5||!['issue','accept'].includes(parts[2]!)||!parts.slice(3).every(p=>/^[a-f0-9]{64}$/.test(p)))continue;
+        let result:ReturnType<typeof invitationResult.safeParse>,eventId:string;
+        try{result=invitationResult.safeParse(JSON.parse(receipt.response_json));eventId=decodeURIComponent(parts[1]!);}catch{continue;}
+        if(receipt.response_status!==200||!result.success||result.data.id!==eventId||!db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(input.groupId,eventId))continue;
+        const action=parts[2]!,itemId=result.data.attendeeId,hashText=(text:string)=>createHash('sha256').update(text).digest('hex');
+        if(action==='issue'&&(itemId!==null||parts[3]!==hashText('')))continue;
+        if(action==='accept'&&(!itemId||!db.prepare('SELECT 1 FROM attendees WHERE group_id=? AND event_id=? AND id=? AND user_id=? AND manager_id=?').get(input.groupId,eventId,itemId,receipt.user_id,receipt.user_id)))continue;
+        // Accepted attendee tokens were removed by the original command. Its
+        // exact resource, actor and audit transition prove receipt lookup, never a fresh token acceptance.
+        const audit=db.prepare('SELECT before_json FROM event_audit WHERE group_id=? AND event_id=? AND version=? AND actor_id=? AND action=?')
+          .get(input.groupId,eventId,result.data.revision,receipt.user_id,action==='issue'?'invite':'invitation_accepted') as {before_json:string}|undefined;
+        if(!audit)continue;
+        if(action==='accept'&&!db.prepare("SELECT 1 FROM json_each(?,'$.participants') WHERE json_extract(value,'$.id')=? AND json_extract(value,'$.status')='invited'").get(audit.before_json,itemId))continue;
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'").run(input.groupId,receipt.user_id,receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
+        db.prepare('INSERT INTO group_activity_authority_operations VALUES(?,?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,eventId,'invitation',action,itemId,hashText('legacy-receipt:'+receipt.signature+':'+receipt.request_key));
+      }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for (const original of before) {
         if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);

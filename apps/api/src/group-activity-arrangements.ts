@@ -72,7 +72,10 @@ export function groupActivityPeople(db: DB, context: GroupContext, id: string) {
   });
 }
 export function groupActivityPeopleSnapshot(db: DB, context: GroupContext, id: string) {
-  return new Map(groupActivityPeople(db, context, id).map(row => [row.id, Object.fromEntries(rosterFields.map(key => [key, row[key]]))]));
+  return groupPeopleSnapshot(groupActivityPeople(db, context, id));
+}
+export function groupPeopleSnapshot(people:readonly (Record<string,string|number|null>&{id:string})[]) {
+  return new Map(people.map(row=>[row.id,Object.fromEntries(rosterFields.map(key=>[key,row[key]]))]));
 }
 
 export function addGroupNotification(db: DB, context: GroupContext, eventId: string, userId: string, kind: string, message: string, stamp: string) {

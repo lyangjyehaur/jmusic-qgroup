@@ -29,6 +29,7 @@ export function readGroupEvent(db: DB, context: GroupContext, id: string): Event
 
 export function groupEventScopes(db: DB, context: GroupContext, eventId: string) {
   return withGroupTransaction(db, context, () => {
+    if(!['member','public','resource','bot'].includes(context.authority))throw unavailable();
     if (context.authority === 'resource' && (context.resourceKind !== 'activity' || context.resourceId !== eventId)) throw unavailable();
     const userId = participant(context);
     if (!userId) return new Set<string>();
@@ -45,6 +46,7 @@ export function groupEventScopes(db: DB, context: GroupContext, eventId: string)
 
 export function requireGroupActivityAccess(db: DB, context: GroupContext, id: string, allowRemovedOwner = false): GroupEventRow {
   return withGroupTransaction(db, context, () => {
+    if(!['member','public','resource','bot'].includes(context.authority))throw unavailable();
     if (context.authority === 'resource' && (context.resourceKind !== 'activity' || context.resourceId !== id)) throw unavailable();
     const event = db.prepare(projection + ' WHERE e.group_id=? AND e.id=?').get(context.groupId, id) as GroupEventRow | undefined;
     if (!event) throw unavailable();
@@ -109,7 +111,7 @@ function myRows(db: DB, context: GroupContext) {
     hasOwnInvoiceBalance(db, context, event.id));
 }
 function browseRows(db: DB, context: GroupContext, descending = false) {
-  if (context.authority === 'resource') throw unavailable();
+  if (!['member','public','bot'].includes(context.authority)) throw unavailable();
   return db.prepare(projection + " WHERE e.group_id=? AND e.visibility='public' AND e.lifecycle!='draft' AND e.status!='deleted' ORDER BY e.starts_at " + (descending ? 'DESC' : 'ASC') + ',e.id')
     .all(context.groupId) as GroupEventRow[];
 }

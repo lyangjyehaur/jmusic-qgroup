@@ -7,7 +7,7 @@ import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { withApiError } from './error-display';
 import type { Security } from './security';
-import { requireGroupReady, groupActivityRead, groupActivityWrite, groupAuthorityScope, groupMutation, groupMutationSignature } from './group-security';
+import { groupActivityRead, groupActivityWrite, groupAuthorityScope, groupMutation } from './group-security';
 import { groupTokenActor, groupTokenEvent, groupTokenRead, groupTokenWrite } from './group-activity-token-context';
 import { groupActivityActor, groupActivityPeople, requireGroupEventScope, appendGroupEventAudit, addGroupNotification } from './group-activity-arrangements';
 import { readGroupEvent, groupEventScopes, requireGroupActivityAccess } from './group-activities-repository';
@@ -15,7 +15,7 @@ import { legacyStamp, requireEventRevision } from './activity-arrangements';
 import { createGroupActivityBot } from './group-activity-bot';
 import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import type { ActivityBotDefaults } from './activity-bot';
-import { recordGroupAuthorityOperation, readGroupAuthorityResult } from './group-activity-authority-results';
+import { recordGroupAuthorityOperation, readGroupAuthorityResult, replayGroupAuthorityMutation } from './group-activity-authority-results';
 
 type Invitation={id:string;token:string;kind:'cohost'|'transfer';target_name:string;recipient_id:string|null;permissions_json:string;initiator_id:string;status:string;accepted_by:string|null;expires_at:string};
 type Role={id:string;user_id:string;permissions_json:string;nickname:string};
@@ -130,18 +130,7 @@ export function registerGroupActivityDelegation(app:FastifyInstance,db:DB,securi
   function write(request:FastifyRequest,reply:FastifyReply,groupId:string,id:string,action:string,input:unknown,work:(context:GroupContext,time:Date)=>z.infer<typeof ActivityDelegationResult>,token?:string) {
     return db.transaction(()=>{
       const time=now(),key=z.string().uuid().parse(request.headers['idempotency-key']),operation=JSON.stringify(['delegation',id,action,token??null]);
-      if(token){
-        requireGroupReady(db);const user=security.memberWrite(request);
-        const previous=db.prepare(`SELECT r.signature,o.request_scope FROM group_request_results r JOIN group_activity_authority_operations o
-          ON o.group_id=r.group_id AND o.user_id=r.user_id AND o.request_key=r.request_key WHERE r.group_id=? AND r.user_id=? AND r.request_key=? AND o.event_id=? AND o.protocol='delegation' AND o.action='accept'`)
-          .get(groupId,user.id,key,id) as {signature:string;request_scope:string}|undefined;
-        if(previous){
-          if(previous.signature!==groupMutationSignature(groupId,operation,input))throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));
-          const {context}=groupActivityRead(db,security,request,groupId,id);
-          if(request.headers['x-group-scope']!==previous.request_scope&&request.headers['x-group-scope']!==groupAuthorityScope(user.scope,context))throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));
-          const applied=readGroupAuthorityResult(db,context,key);if(!applied)throw Error('Invalid accepted invitation result');return applied;
-        }
-      }
+      if(token){const prior=replayGroupAuthorityMutation(db,security,request,groupId,id,'delegation','accept',operation,input);if(prior)return ActivityDelegationResult.parse(prior);}
       const resolve=()=>token?groupTokenWrite(db,security,request,groupId,id,token,'delegation_accept',now):groupActivityWrite(db,security,request,groupId,id);
       const result=groupMutation(db,security,request,reply,groupId,operation,input,context=>work(context,time),time,
         context=>{if(!token){requireGroupOperationAccess(db,context,request);requireGroupEventScope(db,context,id,'owner');}},
