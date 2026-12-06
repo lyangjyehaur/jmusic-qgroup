@@ -525,3 +525,18 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 同日正式一致性清理副本重新建立候選，29 場既有活動的分享與複製安排結果及 29 個有效邀請內容均與原 schema 19 一致。另核對 29 個原匿名入口因全站成分門檻返回 401，而群版 token 預覽只回指定活動的最小內容；這是明確的資源邀請邊界調整，不冒稱原匿名行為完全相同。前批活動、成分、番劇、帳務、結算、參與與 media 比對仍通過，原群 72 張表、根歸屬及來源 map 不變，外鍵有效。私人結果不提交，候選仍為 `releaseEligible:false`。
 
 繼續完成前端 captured 群上下文／路由／草稿／PWA、bot runtime、正式遷移與維運入口，再做最新副本、原群 UI 流程、B01–B15 與成套升級／回退驗收。schema 20 startup guard 保持，尚未達到部署條件。
+
+## P4 基礎：固定請求目的地、遲到回應與群草稿命名空間
+
+本批發布範圍為 `both`，共用 HTTP 契約及前端儲存／傳輸變更；沒有推送或部署。
+
+- 新增 captured group client：固定群 ID、帳號與權威 scope，請求只能使用該群 canonical API。不讀取可變 URL，不將找不到的群操作回退到全站 API；其他群參數與錯 scope 在 fetch 前拒絕。匿名 client 只可讀取，取得指定資源的權威後須明確建立同群 client。頁面退休同步封鎖衍生 client，不能改送下一群。
+- Web HTTP 延遲 binding 載入前保存群上下文副本，載入後核對群／帳號變化。共用 transport 在 fetch 完成及 JSON body 解析後再驗群與帳號；晚到成功或拒絕內容不能回填另一個頁面。明確 canonical 路徑的相容 API boundary 接受 x-group-scope，保留原 UUID 與帳號 header。
+- 群 IndexedDB key 包裝既有 reviewed key，帳號仍保留原 scope。群 A／B 的原稿、歷史版本、music／admin／group epochs 分開；清理與 fence 同交易提交，尚未產生 row 的舊 handle 也失效。整帳號刪除／登出會 fence 所有已登記群 namespace。一般 retire 禁止把原稿搬到別群；舊無群 session／IDB bytes 不自動複製到任何新群，須由後續通用 resolver 遷移。
+- 群清單草稿讀取需明確 group ID；無群讀取只提供原無群來源。群音樂清理一併 fence 番劇草稿，管理清理保留本群一般會員原稿；平台本人私人庫不受单群清理影響。
+
+固定請求／傳輸／群 key 回歸 7 個檔案、128 項通過；完整 HTTP inventory／access／OpenAPI／browser bindings 4 個檔案、27 項通過。TypeScript 與 API／web／bot 完整建置通過。最初新 wrapper 對全部 HTTP input union 做 spread 導致 TypeScript Map 容量耗盡，改成既有 runtime-validated 動態邊界的單一 Record，沒有移除型別檢查或契約驗證。
+
+真實 Chromium IndexedDB 的隔離儲存邊界另有 4 項通過：同帳號雙群原稿／版本分開、舊 session bytes 不自動匯入、禁止跨群 retire、單群 music／整群／admin 清理與跨分頁遲到 handle fence、全站清理所有 namespace，以及私人庫／另一群操作保留。此測試只載入本機儲存模組，不連接 API／bot／正式資料；最小邊界案例不冒充正式副本頁面效果驗收。
+
+這批是待接入頁面的共用基礎，不表示完整切群 UI、既有 pending 原稿遷移、PWA 或 bot 已完成；仍須持續 P4–P6。schema 20 startup guard 與 `releaseEligible:false` 保持。

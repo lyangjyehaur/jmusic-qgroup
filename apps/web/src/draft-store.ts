@@ -7,12 +7,13 @@ import { MusicPinResultRequest } from '@qgroup/contracts';
 import { activityAccessDraftRoute } from './activity-access-record';
 import { botDeliveryDraftRoute } from './bot-delivery-record';
 import { parsePrivacyConsent } from './privacy-consent-record';
+import {draftKeyIdentity} from './group-draft-key';
 // Only reviewed form payloads and scoped operation routes belong in this database; never login credentials.
 const databaseName = 'qgroup-reviewed-drafts-v1';
 const stores = ['drafts', 'versions', 'epochs'] as const;
 type Row = { key: string; scope: string; revision: number; raw: string | null; at: number };
 export type DraftVersion = { id: string; key: string; scope: string; raw: string; at: number; reason: string };
-export type DraftHandle = { key: string; scope: string; revision: number; deviceEpoch: number; musicEpoch: number; adminEpoch: number };
+export type DraftHandle = { key: string; scope: string; revision: number; deviceEpoch: number; musicEpoch: number; adminEpoch: number; groupId?:string; groupEpoch?:number };
 export class DraftConflict extends Error {}
 export class DraftExpired extends Error {}
 let opening: Promise<IDBDatabase> | undefined;
@@ -50,10 +51,14 @@ async function transaction<T>(mode: IDBTransactionMode, work: (tx: IDBTransactio
   try { const value = await work(tx); await completion; return value; }
   catch (error) { try { tx.abort(); } catch { /* Already completed/aborted. */ } await completion.catch(() => {}); throw error; }
 }
-const isMusic = (key: string) => key.startsWith('qgroup:rebuild:music:');
-const isAdmin = (key: string) => key.startsWith('qgroup:rebuild:admin-');
+const isMusic = (key: string) => {
+ const identity=draftKeyIdentity(key);
+ return identity.key.startsWith('qgroup:rebuild:music:')||!!identity.groupId&&identity.key.startsWith('qgroup:rebuild:anime-draft:');
+};
+const isAdmin = (key: string) => draftKeyIdentity(key).key.startsWith('qgroup:rebuild:admin-');
 const expiredError = (key:string) => isAdmin(key) ? new DraftExpired('此管理原稿已因登出或權限變更失效，請重新載入頁面。') : new DraftExpired('此原稿已因登出或資料刪除失效，請重新載入頁面。');
 function validate(key: string, scope: string) {
+  key=draftKeyIdentity(key).key;
   // Explicit allowlist: never import PIN, OAuth, device or privacy receipt secrets.
   const prefix = 'qgroup:rebuild:';
   // Scoped invitation links restore only their original form; authority remains server-checked.
@@ -84,10 +89,18 @@ function validate(key: string, scope: string) {
       key.startsWith(prefix + 'activity-draft:' + kind + ':v1:' + scope + ':'))
   )) throw Error('不支援的原稿範圍');
 }
-async function epochs(tx: IDBTransaction, scope: string) {
+const epochKey=(kind:string,scope:string,groupId?:string)=>kind+':'+scope+(groupId?':'+groupId:'');
+async function epochs(tx: IDBTransaction, scope: string, groupId?:string) {
   const store = tx.objectStore('epochs');
-  const [device, music, admin] = await Promise.all([request(store.get('device')), request(store.get('music:' + scope)), request(store.get('admin:' + scope))]);
-  return { deviceEpoch: (device ?? 0) as number, musicEpoch: (music ?? 0) as number, adminEpoch: (admin ?? 0) as number };
+  const [device, music, admin, group] = await Promise.all([request(store.get('device')), request(store.get(epochKey('music',scope,groupId))), request(store.get(epochKey('admin',scope,groupId))),groupId?request(store.get(epochKey('group',scope,groupId))):Promise.resolve(0)]);
+  for(const value of [device,music,admin,group])if(value!==undefined&&(typeof value!=='number'||!Number.isSafeInteger(value)||value<0))throw Error('無法核對本機原稿世代');
+  return { deviceEpoch: (device ?? 0) as number, musicEpoch: (music ?? 0) as number, adminEpoch: (admin ?? 0) as number,groupEpoch:(group??0) as number };
+}
+function handleExpired(handle:DraftHandle,current:Awaited<ReturnType<typeof epochs>>) {
+ const groupId=draftKeyIdentity(handle.key).groupId;
+ return groupId!==handle.groupId||current.deviceEpoch!==handle.deviceEpoch||
+   groupId!==undefined&&current.groupEpoch!==handle.groupEpoch||
+   isMusic(handle.key)&&current.musicEpoch!==handle.musicEpoch||isAdmin(handle.key)&&current.adminEpoch!==handle.adminEpoch;
 }
 /** Read-only fence for delayed results that must not survive local logout cleanup. */
 export function deviceDraftEpoch() {
@@ -98,6 +111,7 @@ export function deviceDraftEpoch() {
   });
 }
 function validateRaw(key: string, raw: string) {
+  key=draftKeyIdentity(key).key;
   if (key.startsWith('qgroup:rebuild:music:welcome:v1:')) {
     const value = OnboardingDraft.parse(JSON.parse(raw));
     if (String(value.musicEpoch) !== key.split(':').at(-1)) throw Error('原稿成分世代不符');
@@ -114,22 +128,24 @@ function archive(tx: IDBTransaction, key: string, scope: string, raw: string, re
 }
 export async function openDraft(key: string, scope: string) {
   validate(key, scope);
+  const {groupId}=draftKeyIdentity(key);
   // Retain the session source until the IDB transaction has committed.
   const legacyKey=musicRoomLegacyKey(key,scope)??key,sourceLegacy=sessionStorage.getItem(legacyKey),roomTarget=musicRoomDraftTarget(key,scope);
   const legacy=sourceLegacy!==null&&roomTarget&&!musicRoomLegacyMatches(sourceLegacy,roomTarget.eventId)?null:sourceLegacy;
   let importableLegacy=true;
   try { if(legacy!==null)validateRaw(key,legacy); } catch { importableLegacy=false; }
   const result = await transaction('readwrite', async tx => {
-    const currentEpochs = await epochs(tx, scope), store = tx.objectStore('drafts');
+    const currentEpochs = await epochs(tx, scope,groupId), store = tx.objectStore('drafts');
+    if(groupId)for(const kind of ['music','admin','group'])tx.objectStore('epochs').put(currentEpochs[(kind+'Epoch') as 'musicEpoch'|'adminEpoch'|'groupEpoch'],epochKey(kind,scope,groupId));
     let row = await request(store.get(key)) as Row | undefined;
     if (row && row.scope !== scope) throw Error('原稿帳號不符');
-    if (legacy !== null && importableLegacy && currentEpochs.deviceEpoch === 0 && (!isMusic(key) || currentEpochs.musicEpoch === 0) && (!isAdmin(key) || currentEpochs.adminEpoch === 0)) {
+    if (legacy !== null && importableLegacy && currentEpochs.deviceEpoch === 0 && currentEpochs.groupEpoch===0 && (!isMusic(key) || currentEpochs.musicEpoch === 0) && (!isAdmin(key) || currentEpochs.adminEpoch === 0)) {
       if (!row) {
         row = { key, scope, revision: 1, raw: legacy, at: Date.now() };
         store.put(row);
       } else if (row.raw !== legacy) archive(tx, key, scope, legacy, '分頁原稿');
     }
-    return { handle: { key, scope, revision: row?.revision ?? 0, ...currentEpochs }, raw: row?.raw ?? null };
+    return { handle: { key, scope, revision: row?.revision ?? 0, ...currentEpochs,...groupId?{groupId}:{} }, raw: row?.raw ?? null };
   });
   if (legacy !== null && importableLegacy && sessionStorage.getItem(legacyKey) === legacy) sessionStorage.removeItem(legacyKey);
   return result;
@@ -138,8 +154,8 @@ export async function openDraft(key: string, scope: string) {
 export async function saveDraft(handle: DraftHandle, raw: string, preserve = false) {
   validate(handle.key, handle.scope); validateRaw(handle.key, raw);
   const result = await transaction('readwrite', async tx => {
-    const now = await epochs(tx, handle.scope);
-    if (now.deviceEpoch !== handle.deviceEpoch || isMusic(handle.key) && now.musicEpoch !== handle.musicEpoch || isAdmin(handle.key) && now.adminEpoch !== handle.adminEpoch)
+    const now = await epochs(tx, handle.scope,handle.groupId);
+    if (handleExpired(handle,now))
       return { expired: true } as const;
     const store = tx.objectStore('drafts'), row = await request(store.get(handle.key)) as Row | undefined;
     if (row && row.scope !== handle.scope) throw Error('原稿帳號不符');
@@ -161,8 +177,8 @@ export async function saveDraft(handle: DraftHandle, raw: string, preserve = fal
 export async function discardDraft(handle: DraftHandle) {
   validate(handle.key, handle.scope);
   const result = await transaction('readwrite', async tx => {
-    const now = await epochs(tx, handle.scope);
-    if (now.deviceEpoch !== handle.deviceEpoch || isMusic(handle.key) && now.musicEpoch !== handle.musicEpoch || isAdmin(handle.key) && now.adminEpoch !== handle.adminEpoch)
+    const now = await epochs(tx, handle.scope,handle.groupId);
+    if (handleExpired(handle,now))
       return { expired: true } as const;
     const store = tx.objectStore('drafts'), row = await request(store.get(handle.key)) as Row | undefined;
     if (row && row.scope !== handle.scope) throw Error('原稿帳號不符');
@@ -180,47 +196,67 @@ export function draftVersions(key: string, scope: string) {
   return transaction('readonly', async tx => (await request(tx.objectStore('versions').index('key').getAll(key)) as DraftVersion[])
     .filter(row => row.scope === scope).sort((a, b) => b.at - a.at));
 }
-export function listDurableDrafts(scope: string) {
-  return transaction('readonly', async tx => (await request(tx.objectStore('drafts').getAll()) as Row[]).filter((row): row is Row & { raw: string } => row.scope === scope && row.raw !== null));
+export function listDurableDrafts(scope: string,groupId?:string) {
+  return transaction('readonly', async tx => (await request(tx.objectStore('drafts').getAll()) as Row[]).filter((row): row is Row & { raw: string } => row.scope === scope && row.raw !== null&&draftKeyIdentity(row.key).groupId===groupId));
 }
-export function listDurableVersions(scope: string) {
-  return transaction('readonly', async tx => (await request(tx.objectStore('versions').getAll()) as DraftVersion[]).filter(row => row.scope === scope));
+export function listDurableVersions(scope: string,groupId?:string) {
+  return transaction('readonly', async tx => (await request(tx.objectStore('versions').getAll()) as DraftVersion[]).filter(row => row.scope === scope&&draftKeyIdentity(row.key).groupId===groupId));
 }
 /** Epoch increment and deletion share one transaction, fencing delayed writes from all tabs. */
-export function clearDurableDrafts(scope?: string) {
+export function clearDurableDrafts(scope?: string,groupId?:string) {
+  if(groupId&&!scope)throw Error('原稿帳號不符');
+  if(groupId)draftKeyIdentity('qgroup:rebuild:group:'+groupId+':music:v1:'+scope);
   return transaction('readwrite', async tx => {
-    const epochKey = scope ? 'music:' + scope : 'device', store = tx.objectStore('epochs');
-    const epoch = (await request(store.get(epochKey)) ?? 0) as number;
-    store.put(epoch + 1, epochKey);
+    const key = scope ? epochKey('music',scope,groupId) : 'device', store = tx.objectStore('epochs');
+    const keys=scope&&!groupId?[key,...(await request(store.getAllKeys())).filter(k=>typeof k==='string'&&k.startsWith(key+':'))]:[key];
+    for(const k of keys)store.put(((await request(store.get(k))??0) as number)+1,k);
     for (const name of ['drafts', 'versions'] as const) {
       const entries = tx.objectStore(name);
       if (!scope) { entries.clear(); continue; }
       for (const row of await request(entries.getAll()) as (Row & DraftVersion)[])
-        if (row.scope === scope && isMusic(row.key)) entries.delete(name === 'drafts' ? row.key : row.id);
+        if (row.scope === scope && isMusic(row.key)&&(!groupId||draftKeyIdentity(row.key).groupId===groupId)) entries.delete(name === 'drafts' ? row.key : row.id);
     }
   });
 }
 
 /** Only this account's management drafts expire; member drafts and other account scopes stay intact. */
-export function clearDurableAdminDrafts(scope: string) {
+export function clearDurableAdminDrafts(scope: string,groupId?:string) {
   if (!/^[a-f0-9]{64}$/.test(scope)) return Promise.reject(Error('原稿帳號不符'));
+  if(groupId)draftKeyIdentity('qgroup:rebuild:group:'+groupId+':music:v1:'+scope);
   return transaction('readwrite', async tx => {
-    const store=tx.objectStore('epochs'),epochKey='admin:'+scope;
-    const epoch=(await request(store.get(epochKey))??0) as number;store.put(epoch+1,epochKey);
+    const store=tx.objectStore('epochs'),key=epochKey('admin',scope,groupId);
+    const keys=!groupId?[key,...(await request(store.getAllKeys())).filter(k=>typeof k==='string'&&k.startsWith(key+':'))]:[key];
+    for(const k of keys)store.put(((await request(store.get(k))??0) as number)+1,k);
     for(const name of ['drafts','versions'] as const){
       const entries=tx.objectStore(name);
       for(const row of await request(entries.getAll()) as (Row & DraftVersion)[])
-        if(row.scope===scope&&isAdmin(row.key))entries.delete(name==='drafts'?row.key:row.id);
+        if(row.scope===scope&&isAdmin(row.key)&&(!groupId||draftKeyIdentity(row.key).groupId===groupId))entries.delete(name==='drafts'?row.key:row.id);
     }
   });
+}
+
+/** Revoke only this account's local group space. The transaction also fences
+ * handles opened before any row existed, including paused writes in other tabs. */
+export function clearDurableGroupDrafts(scope:string,groupId:string) {
+ validate('qgroup:rebuild:group:'+groupId+':music:v1:'+scope,scope);
+ return transaction('readwrite',async tx=>{
+  const store=tx.objectStore('epochs'),key=epochKey('group',scope,groupId);
+  store.put(((await request(store.get(key))??0) as number)+1,key);
+  for(const name of ['drafts','versions'] as const){
+   const entries=tx.objectStore(name);
+   for(const row of await request(entries.getAll()) as (Row&DraftVersion)[])
+    if(row.scope===scope&&draftKeyIdentity(row.key).groupId===groupId)entries.delete(name==='drafts'?row.key:row.id);
+  }
+ });
 }
 
 /** Retire a resolved source and optionally seed its server-assigned target in the same commit. */
 export async function retireDraft(handle: DraftHandle, sourceRaw: string, target?: {key: string; raw: string}) {
   validate(handle.key, handle.scope); validateRaw(handle.key, sourceRaw); if (target) { validate(target.key, handle.scope); validateRaw(target.key, target.raw); if(target.key===handle.key)throw Error('來源與目標原稿不能相同'); }
+  if(target&&draftKeyIdentity(target.key).groupId!==draftKeyIdentity(handle.key).groupId)throw Error('原稿群組不符');
   const result = await transaction('readwrite', async tx => {
-    const now = await epochs(tx, handle.scope);
-    if (now.deviceEpoch !== handle.deviceEpoch || isMusic(handle.key) && now.musicEpoch !== handle.musicEpoch || isAdmin(handle.key) && now.adminEpoch !== handle.adminEpoch) return {expired:true} as const;
+    const now = await epochs(tx, handle.scope,handle.groupId);
+    if (handleExpired(handle,now)) return {expired:true} as const;
     const store = tx.objectStore('drafts'), row = await request(store.get(handle.key)) as Row | undefined;
     if (row?.scope !== handle.scope || row.revision !== handle.revision) {
       archive(tx, handle.key, handle.scope, sourceRaw, '完成操作時的分頁衝突'); return {conflict:true} as const;

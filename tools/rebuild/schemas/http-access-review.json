@@ -217,7 +217,7 @@
     "packages/contracts/src/http/operations.generated.ts": "5d5ccf7e2a92291f8a5b3d6a520d890656668a81299b749154f6f7514826b863",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
     "packages/contracts/src/http/responses.ts": "a2f3c33f151c0209df1d10a5fb5058ade11f7b157822e33c5744e95f18c7c34e",
-    "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
+    "packages/contracts/src/http/transport.ts": "6857060854676327e5c2dff9021b09643821cf44f214d7582dcb54303b1763cb",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",

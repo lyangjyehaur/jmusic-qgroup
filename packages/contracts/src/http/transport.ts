@@ -5,7 +5,7 @@ import type { HttpResponses, HttpJsonKey, HttpResult } from './responses';
 import type { HttpInput } from './client';
 
 // Receipt namespaces can differ from the current device/account header scope.
-export interface HttpContext {scope?:string;csrf?:string;adminCsrf?:string;adminScope?:string;receiptScope?:string;group?:{id:string;scope:string}}
+export interface HttpContext {scope?:string;csrf?:string;adminCsrf?:string;adminScope?:string;receiptScope?:string;group?:{id:string;scope?:string}}
 export class HttpGroupScopeChangedError extends Error {
  readonly code='GROUP_AUTHORITY_CHANGED';
  constructor(){super('群資格或設定已變更，請核對原操作結果再繼續。');}
@@ -50,6 +50,7 @@ function requestPath(path:string,input:Record<string,unknown>,schema:z.ZodType|n
 export function createBoundHttpClient(bindings: { operations: Readonly<Partial<typeof HttpOperations>>; responses: Readonly<Partial<typeof HttpResponses>>; requestId:typeof RequestId; failure:typeof ApiFailure }, options:{fetch?:typeof fetch;context?:()=>HttpContext}={}){
  const {operations: HttpOperations, responses: HttpResponses} = bindings;
  const send=options.fetch??globalThis.fetch;
+ const checks=new WeakMap<Response,()=>void>();
  async function response<Key extends keyof typeof HttpOperations>(key:Key,input:HttpInput<Key>):Promise<Response>{
   if(!Object.hasOwn(HttpOperations,key))throw new TypeError('Unknown HTTP operation');
   const operation=HttpOperations[key],values=object(input);
@@ -57,7 +58,7 @@ export function createBoundHttpClient(bindings: { operations: Readonly<Partial<t
   if(Object.keys(values).some(name=>!['params','query','body','requestId','requestScope','groupScope','signal','cache'].includes(name)))throw new TypeError('Unexpected HTTP request option');
   if(values.cache!==undefined&&values.cache!=='no-store')throw new TypeError('Invalid HTTP cache option');
   const url=requestPath(operation.path,values,operation.query,operation.params),headers=new Headers({Accept:'application/json'}),context=options.context?.()??{};
-  const groupAuthority=context.group&&{...context.group};
+  const groupAuthority=context.group&&{...context.group},accountAuthority=context.scope;
   const groupRoute=operation.params.some(schema=>Object.hasOwn((schema as z.ZodObject).shape,'groupId')) && operation.path.startsWith('/api/v2/groups/');
   if(groupRoute){
    const id=object(values.params).groupId;
@@ -79,13 +80,18 @@ export function createBoundHttpClient(bindings: { operations: Readonly<Partial<t
   if('body' in operation){body=JSON.stringify(operation.body.parse(values.body));headers.set('Content-Type','application/json');}
   else if(Object.hasOwn(values,'body'))throw new TypeError('This HTTP operation has no request body');
   const result=await send(url,{method:operation.method,headers,body,signal:input.signal,credentials:'same-origin',redirect:'error',...input.cache?{cache:input.cache}:{}});
-  if(groupRoute&&groupAuthority){
-   const current=options.context?.().group;
-   if(current?.id!==groupAuthority.id||current.scope!==groupAuthority.scope)throw new HttpGroupScopeChangedError();
-  }
+  const check=()=>{
+   if(groupRoute&&groupAuthority){
+    const observed=options.context?.();
+    if(observed?.scope!==accountAuthority)throw new HttpScopeChangedError();
+    const current=observed?.group;
+    if(current?.id!==groupAuthority.id||current.scope!==groupAuthority.scope)throw new HttpGroupScopeChangedError();
+   }
+  };
+  check();checks.set(result,check);
   if(!result.ok){
    let value:unknown;try{value=await result.json();}catch(error){throw new HttpProtocolError(result.status,'unreadable-json',{cause:error});}
-   const failure=bindings.failure.safeParse(value);if(!failure.success)throw new HttpProtocolError(result.status);
+   check();const failure=bindings.failure.safeParse(value);if(!failure.success)throw new HttpProtocolError(result.status);
    const diagnostic=result.headers.get('x-playlist-diagnostic-id');
    const diagnosticId=diagnostic&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(diagnostic)?diagnostic:undefined;
    throw new HttpApiError(result.status,failure.data.code,failure.data.message,failure.data.messageDisplay,diagnosticId);
@@ -97,6 +103,7 @@ export function createBoundHttpClient(bindings: { operations: Readonly<Partial<t
    if(!binding||binding.kind!=='json')throw new TypeError('This HTTP operation has no structured JSON response');
    const result=await response(key,input);let value:unknown;
    try{value=await result.json();}catch(error){throw new HttpProtocolError(result.status,'unreadable-json',{cause:error});}
+   checks.get(result)?.();
    return binding.schema.parse(value) as HttpResult<Key>;
  }
  return {
@@ -108,6 +115,7 @@ export function createBoundHttpClient(bindings: { operations: Readonly<Partial<t
   async request<Key extends keyof typeof HttpOperations,T>(key:Key,input:HttpInput<Key>,schema:z.ZodType<T>):Promise<T>{
    const result=await response(key,input);let value:unknown;
    try{value=await result.json();}catch(error){throw new HttpProtocolError(result.status,'unreadable-json',{cause:error});}
+   checks.get(result)?.();
    return schema.parse(value);
   },
   // Assets and attachment downloads keep their response stream; no JSON guess.

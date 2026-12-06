@@ -5,7 +5,7 @@ type Key = keyof typeof HttpOperations;
 const operations = (Object.keys(HttpOperations) as Key[]).sort((a, b) =>
   (HttpOperations[a].path.match(/:/g)?.length ?? 0) - (HttpOperations[b].path.match(/:/g)?.length ?? 0) ||
   HttpOperations[b].path.length - HttpOperations[a].path.length);
-const allowedHeaders = new Set(['accept', 'content-type', 'x-account-scope', 'x-csrf-token', 'x-admin-csrf', 'x-admin-scope', 'idempotency-key']);
+const allowedHeaders = new Set(['accept', 'content-type', 'x-account-scope', 'x-csrf-token', 'x-admin-csrf', 'x-admin-scope', 'x-group-scope', 'idempotency-key']);
 
 /** Temporary path boundary for existing callers. The shared client remains
  * responsible for validating the resolved route, body, query and identity.
@@ -53,9 +53,15 @@ export function resolveApiRequest(path: string, init?: RequestInit) {
     const value = headers.get(header);
     if (value !== null) context[field as keyof typeof fields] = value;
   }
+  const groupScope = headers.get('x-group-scope');
+  if (groupScope !== null) {
+    if (!resolved.params.groupId || !HttpOperations[resolved.key].path.startsWith('/api/v2/groups/') || !/^[a-f0-9]{64}$/.test(groupScope)) throw new TypeError('Invalid HTTP group authority');
+    context.group = {id:resolved.params.groupId, scope:groupScope};
+  }
   const input: Record<string, unknown> = { params: resolved.params, query: resolved.query };
   if (init?.signal) input.signal = init.signal;
   if (init?.cache) input.cache = init.cache;
+  if (groupScope !== null) input.groupScope = groupScope;
   if (init?.body !== undefined && init.body !== null) {
     if (typeof init.body !== 'string') throw new TypeError('API request body must be serialized JSON');
     input.body = JSON.parse(init.body);

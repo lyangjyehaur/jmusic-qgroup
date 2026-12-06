@@ -42,3 +42,16 @@ it('keeps independent clients bound to their original page groups during simulta
   ])).toEqual([null, null]);
   expect(urls).toEqual(['/api/v2/groups/' + groupA + '/me/music', '/api/v2/groups/' + groupB + '/me/music']);
 });
+
+it.each(['group','account','failure'] as const)('checks %s authority again after asynchronous JSON parsing',async kind=>{
+ let complete!:(value:unknown)=>void,started!:()=>void;
+ const parsing=new Promise<void>(resolve=>{started=resolve;});
+ const context:HttpContext={scope:'account',group:{id:groupA,scope}};
+ const result=Object.assign(new Response('null',{status:kind==='failure'?404:200}),{json:()=>{started();return new Promise(resolve=>{complete=resolve;});}});
+ const client=createHttpClient({context:()=>context,fetch:async()=>result});
+ const pending=client.requestContract('GET /api/v2/groups/:groupId/me/music',{params:{groupId:groupA},groupScope:scope});
+ await parsing;
+ if(kind==='account')context.scope='new-account';else context.group!.id=groupB;
+ complete(kind==='failure'?{code:'NOT_FOUND',message:'找不到資料'}:null);
+ await expect(pending).rejects.toMatchObject({code:kind==='account'?'ACCOUNT_CHANGED':'GROUP_AUTHORITY_CHANGED'});
+});
