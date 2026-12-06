@@ -153,7 +153,11 @@ describe('native dispatched replies and current policy',()=>{
       ['group','<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。',undefined,undefined],
     ]);
     expect(s.calls[0]!.options?.markdown).toBe([
-      '## 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','請先查看群規。','\u200b',
+      '## 欢迎加入雾都日音约K群','<qqbot-at-user id="NEW_MEMBER" />','\u200b','請先查看群規。',
+      '\u200b','这里可以聊喜欢的日音，也可以一起约K、参加群内活动。',
+      '\u200b','可以先简单介绍一下自己的称呼、常听的歌手或想唱的歌，方便大家认识你。',
+      '\u200b','下方入口可以查看和发起活动；填写音乐成分后，也能看看群友的喜好。',
+      '\u200b','在群里 @ 机器人发送 **/帮助**，可以查看可用指令。活动报名请到网站确认。','\u200b',
       '[查看活动并报名](https://example.test/activities)',
       '[发起活动](https://example.test/activities/new)','[填写成分后查看群友](https://example.test/welcome)',
     ].join('\n'));
