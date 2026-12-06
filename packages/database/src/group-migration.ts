@@ -343,6 +343,40 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
         db.prepare('INSERT INTO group_activity_authority_operations VALUES(?,?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,eventId,'claim',action,claim.id,hashText('legacy-receipt:'+receipt.signature+':'+receipt.request_key));
       }
+      const financeResult=z.object({id:z.string().min(1).max(80),revision:z.number().int().nonnegative()}).strict();
+      const financeReceipts=db.prepare("SELECT * FROM request_results WHERE signature LIKE 'finance:%'").all() as
+        {user_id:string;request_key:string;signature:string;response_json:string;response_status:number;created_at:string}[];
+      const financeCommands=new Set(['record','report','accept','reject','withdraw','reverse','close','reopen']);
+      for(const receipt of financeReceipts){
+        const parts=receipt.signature.split(':');if(parts.length!==3||!/^[a-f0-9]{64}$/.test(parts[2]!))continue;
+        let result:ReturnType<typeof financeResult.safeParse>,eventId:string;
+        try{result=financeResult.safeParse(JSON.parse(receipt.response_json));eventId=decodeURIComponent(parts[1]!);}catch{continue;}
+        if(receipt.response_status!==200||!result.success||result.data.id!==eventId)continue;
+        const audit=db.prepare("SELECT action,after_json FROM event_audit WHERE group_id=? AND event_id=? AND version=? AND actor_id=? AND action LIKE 'finance_%'")
+          .get(input.groupId,eventId,result.data.revision,receipt.user_id) as {action:string;after_json:string}|undefined;
+        if(!audit)continue;
+        let operation:{command?:string;id?:string;report_id?:string;entry_id?:string}|undefined;
+        try{operation=(JSON.parse(audit.after_json) as {operation?:typeof operation}|null)?.operation;}catch{continue;}
+        const command=operation?.command;if(!command||!financeCommands.has(command)||audit.action!=='finance_'+command)continue;
+        const targetId=command==='record'||command==='report'?operation!.id:command==='reverse'?operation!.entry_id:command==='close'||command==='reopen'?null:operation!.report_id;
+        if(targetId!==null&&(typeof targetId!=='string'||!/^[a-f0-9]{16}$/.test(targetId)))continue;
+        if(command==='record'||command==='reverse'){
+          const entry=db.prepare('SELECT actor_id,kind FROM finance_entries WHERE group_id=? AND event_id=? AND id=?').get(input.groupId,eventId,targetId) as {actor_id:string;kind:string}|undefined;
+          if(!entry||!['collection','refund','reimbursement','expense','merchant_refund','deposit','deposit_return','deposit_apply','credit_transfer','cash_transfer'].includes(entry.kind)||(command==='record'&&entry.actor_id!==receipt.user_id))continue;
+        }else if(targetId!==null){
+          const report=db.prepare('SELECT reporter_id FROM finance_reports WHERE group_id=? AND event_id=? AND id=?').get(input.groupId,eventId,targetId) as {reporter_id:string}|undefined;
+          if(!report||(command==='report'&&report.reporter_id!==receipt.user_id))continue;
+          if(command!=='report'){
+            const action=db.prepare('SELECT decision,actor_id FROM finance_report_actions WHERE group_id=? AND event_id=? AND report_id=?').get(input.groupId,eventId,targetId) as {decision:string;actor_id:string}|undefined;
+            const expected={accept:'accepted',reject:'rejected',withdraw:'withdrawn'}[command];
+            if(!action||action.decision!==expected||action.actor_id!==receipt.user_id||(command==='withdraw'&&report.reporter_id!==receipt.user_id))continue;
+            if(command==='accept'&&!db.prepare('SELECT 1 FROM finance_entries WHERE group_id=? AND event_id=? AND id=? AND source_report_id=? AND actor_id=?').get(input.groupId,eventId,targetId,targetId,receipt.user_id))continue;
+          }
+        }
+        db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved'").run(input.groupId,receipt.user_id,receipt.request_key);
+        db.prepare('INSERT OR IGNORE INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at);
+        db.prepare('INSERT INTO group_finance_operations VALUES(?,?,?,?,?,?)').run(input.groupId,receipt.user_id,receipt.request_key,eventId,command,targetId);
+      }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for (const original of before) {
         if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);

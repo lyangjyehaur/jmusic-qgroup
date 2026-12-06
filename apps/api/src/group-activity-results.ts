@@ -13,6 +13,7 @@ import { authorizeGroupLifecycle } from './group-activity-lifecycle';
 import { authorizeGroupConsent } from './group-activity-conditions';
 import { authorizeGroupAttendance } from './group-activity-attendance';
 import { readGroupAuthorityResult } from './group-activity-authority-results';
+import { readGroupFinanceResult } from './group-finance-results';
 
 export type GroupActivityOperation = 'create' | 'draft' | 'arrangement' | 'publish' | 'remove' | 'legacy_draft' | 'registration' | 'consent' | 'lifecycle' | 'attendance' | 'onsite' | 'rooms';
 export type GroupActivityOperationDetail = { personId?: string; action?: string };
@@ -72,7 +73,13 @@ export function readGroupActivityResult(db: DB, context: GroupContext, key: stri
       JOIN group_activity_operations o ON o.group_id=r.group_id AND o.user_id=r.user_id AND o.request_key=r.request_key
       WHERE r.group_id=? AND r.user_id=? AND r.request_key=?`).get(context.groupId, context.actorId, key) as
       { response_json: string; event_id: string; operation: GroupActivityOperation; person_id: string | null; action: string | null } | undefined;
-    if (!row) {const authority=readGroupAuthorityResult(db,context,key);return authority?{id:authority.id,revision:authority.revision,removed:false}:undefined;}
+    if (!row) {
+      const authority=readGroupAuthorityResult(db,context,key);
+      if(authority)return {id:authority.id,revision:authority.revision,removed:false};
+      if(context.authority==='receipt')return undefined;
+      const finance=readGroupFinanceResult(db,context,key);
+      return finance?{id:finance.id,revision:finance.revision,removed:false}:undefined;
+    }
     if(context.authority==='receipt')throw conflict();
     const raw = JSON.parse(row.response_json);
     // Attendance keeps its original wire/receipt shape. The shared recovery

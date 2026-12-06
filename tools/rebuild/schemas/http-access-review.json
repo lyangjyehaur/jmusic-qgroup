@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "dc4d8a137fd0191ffd2c7087f1ae8240d7d3bf659f7b11c69eeda3de5de74d88",
+    "apps/api/src/app.ts": "060371544848aa261cfeb87bcda69b3786ed872ebad4d26efbc62cac332b8c47",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
@@ -53,7 +53,7 @@
     "apps/api/src/group-music-repository.ts": "17f47ba150f242f10256306bf2f3cb34575686b2854af7b9de4b9ab2a1d74aab",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
     "apps/api/src/group-operation-access.ts": "dacf1d639c0700b19cebbc94b5147f04bdc02cf65684157e11444ae709c43010",
-    "apps/api/src/group-security.ts": "3d3626fa2a69189f19c4102aeadca4df0ea0e4190949f4c0479471ebe6abc5f6",
+    "apps/api/src/group-security.ts": "4a687fd08a5af881596bf01618526075609057f2ed4f89cd9409d05d502a57d5",
     "apps/api/src/groups.ts": "30ca5fa75c6d6ab29fc24ad7db1b1673bb9ea0a36b341ff6c8bc2389e21345de",
     "apps/api/src/inbox.ts": "76d17b870ba72d13fff50d9783502a9aeaa301612c9cabe1c5a931ad6a83bc88",
     "apps/api/src/legacy-activity-create.ts": "6ab62748774965e51fe340aaa2fb90c28b77524850a81e91b4061c326496d33c",
@@ -127,15 +127,15 @@
     "packages/contracts/src/auth.ts": "52da360db6d3df5b239714ba84f4e18165d0e37d137a369c692ddf9e690371e8",
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
-    "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
+    "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
     "packages/contracts/src/groups.ts": "79ee74cea08a2b2c358a6603d4652a81d2110c7fa4e13d750c5a9ad244d84826",
     "packages/contracts/src/http-paths.ts": "6061b0484cf76331a3760537bcebaff212f2bc9ea7f560658f44b86828ce526b",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "434e2fc5512aa5473bf259664efeef5d56c05d6b8dd22548444a3dd740ba5343",
+    "packages/contracts/src/http/operations.generated.ts": "3ba9a391c39c40fa9806ba961b541f2d1aa395e2d92a0af2103e535604afaddb",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "d604afe70e964025f898d61f1d911fa31dd8fc5d85fa69b8678b424991c77128",
+    "packages/contracts/src/http/responses.ts": "d437e6b34a6a200cf96a836834a66fd1572e839efed14d44668ee3df0285681e",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -166,7 +166,7 @@
     "packages/contracts/src/settlements.ts": "76ae1443fc3559f60ab4be3b49e415f62b169977ca57ac338c673a8339840a34",
     "packages/contracts/src/time-polls.ts": "1d3456b0fc74d9a74eb7320af98b8e4114a289dc6f065b23080fa4c8fce89ec4",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-schema.ts": "c3b35cf8b9c556ab018a101f6a59193cd0aa34fcff4c9eb36b091034b4e23686",
+    "packages/database/src/group-schema.ts": "d227a86587cd138ee06a71571f8dac758457dc8f2af1dea532aa4cedbe3749c5",
     "packages/database/src/groups.ts": "c0bc29f1646d6a255cfa93586e485812deffe70a2d7f5a2a4aabed299b9edf9b",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
@@ -182,9 +182,9 @@
     "apps/api/src/group-settlement-context.ts": "6177ff58d550b6da376b823d812006b7a1c9e61b1cf260d4bf67171b523b93a9",
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "apps/api/src/activity-bot-message.ts": "f3dfa46498417f01e2405fdcc5d80cc96d16853d8441b06920991d16ea30cda6",
-    "apps/api/src/group-activity-results.ts": "15724f98deaa166f4ce619249d51fca07da0690e9d0079d5f625e0fb189c44d4",
+    "apps/api/src/group-activity-results.ts": "1b260c687dbf916c364b4e9bb8c48403e9d883e3c64eeec907a659a12a1e1c28",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
-    "apps/api/src/group-activity-arrangements.ts": "15ff788da852c31b24b560808884d2a306ecd4087b2f42a08349112df197ad05",
+    "apps/api/src/group-activity-arrangements.ts": "e5dd66fea3f39294741bf2c7eaf7ce32ddecdd26c15473161b099d12710631dd",
     "apps/api/src/group-activity-bot.ts": "c41240c0233521ad622e67197d5b05689bd3a565f1a0bf85f984609039d60e77",
     "apps/api/src/group-activity-commands.ts": "9143e67d347696e0ba4de1adc36a99e9501c897196e7c661063d0eef73a31cfe",
     "apps/api/src/group-activity-drafts.ts": "c875a5e55111938f2fd7074bc28342b27cfbe2492d6a1cbd9b55954563334495",
@@ -200,10 +200,10 @@
     "apps/api/src/group-activity-capabilities.ts": "29161f3e7059dfca65f6d1d028838e1a9008af91bc377289abe5bd00704b04a0",
     "apps/api/src/group-music-rooms.ts": "cd7a9471802f458446463d6536a9a95290976a40eb6e4ed981ca76f3821ebdbd",
     "apps/api/src/group-room-plan-command.ts": "c3be9c0d2d9054c6a7eea6dbb4012a1fa07e43b68d359f39acd3eb47690adec1",
-    "apps/api/src/group-finance-context.ts": "bae2a7637dfcb2d723218a778838eb9befbf8191e11c4425985a4f6077688f7c",
+    "apps/api/src/group-finance-context.ts": "ecbc0e452dd05332b612665379bdc3d0a3dda8371a2ddac368f52991e0696e14",
     "apps/api/src/group-music-room-source.ts": "7550dad126d10231e28f1bd3cc2db19f56d6c93b8ffbe62c3f042bdfc4780f7b",
     "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02",
-    "packages/database/src/group-migration.ts": "1f11d7d67aca01a0980b04496b9f3a5dba45051a2091b5436b342d6431bedabb",
+    "packages/database/src/group-migration.ts": "84c998f85b8176bdfa90cc2b8c9ecffa607c6da156e791eb42dce1683b08d274",
     "packages/contracts/src/activity-delegation.ts": "c4e46286ef7afeee47135558bb16d27c51087085a7d6b3e4f08289ce61adc7ad",
     "apps/api/src/group-activity-delegation.ts": "63b3aa46e61587d8ddc342e1f0da886ce393b2d6ebc92ba6e02bc0e0527ca238",
     "apps/api/src/group-activity-token-context.ts": "adf4c6cf842ede94d5a6ee2c1b09fa1a8ce721a1fc869565e742baa186148509",
@@ -212,7 +212,10 @@
     "apps/api/src/group-activity-invitations.ts": "70ee12a248d91b13a1d8c33c8483900dee7cae4cc0c67a2cb39a7c41914e7539",
     "packages/contracts/src/activity-claims.ts": "726510b75f2cc093601d6a5a1cdd4bf8dd20b2fb6973703965a68718c0926716",
     "apps/api/src/group-activity-claims.ts": "76d9374724de7dfdde3143e75c010d40b5d724258ab1b4b216c0970efa2f97ef",
-    "apps/api/src/group-activity-claim-context.ts": "4b65d17aa388501661f029b3e3abc5635f1611ccdd44b26ee25d57f91e444b05"
+    "apps/api/src/group-activity-claim-context.ts": "4b65d17aa388501661f029b3e3abc5635f1611ccdd44b26ee25d57f91e444b05",
+    "apps/api/src/group-finance-command.ts": "178a4aaa4b9f63320513480e22a0ced12ecf87c972653d937a5abf7980a30d0d",
+    "apps/api/src/group-finance-results.ts": "56065748ad2ed9f13c457e6247149837a141736333ca048faacd5df1c75c8044",
+    "apps/api/src/group-finance.ts": "6f338ae52739d4dbd66b01e61a4c5aaa42a20c207ca588acf7aea1e6d470c779"
   },
   "operations": [
     {
@@ -5440,7 +5443,10 @@
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5474,7 +5480,10 @@
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5508,7 +5517,10 @@
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5541,7 +5553,10 @@
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5574,7 +5589,10 @@
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5611,7 +5629,10 @@
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5648,7 +5669,10 @@
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5685,7 +5709,10 @@
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5722,7 +5749,10 @@
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5757,7 +5787,10 @@
         "apps/api/src/group-activity-registration.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5789,7 +5822,10 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5821,7 +5857,10 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5855,7 +5894,10 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5889,7 +5931,10 @@
         "packages/database/src/group-bot.ts",
         "apps/api/src/group-activity-lifecycle.ts",
         "apps/api/src/group-activity-conditions.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5925,7 +5970,10 @@
         "apps/api/src/activity-lifecycle.ts",
         "apps/api/src/group-business.ts",
         "apps/api/src/group-activity-registration.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5958,7 +6006,10 @@
         "apps/api/src/activity-lifecycle.ts",
         "apps/api/src/group-business.ts",
         "apps/api/src/group-activity-registration.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5992,7 +6043,10 @@
         "apps/api/src/activity-lifecycle.ts",
         "apps/api/src/group-business.ts",
         "apps/api/src/group-activity-registration.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6027,7 +6081,10 @@
         "apps/api/src/activity-lifecycle.ts",
         "apps/api/src/group-business.ts",
         "apps/api/src/group-activity-registration.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6104,7 +6161,10 @@
         "apps/api/src/activity-attendance.ts",
         "apps/api/src/group-activity-bot.ts",
         "packages/database/src/group-bot.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6133,7 +6193,10 @@
         "apps/api/src/activity-attendance.ts",
         "apps/api/src/group-activity-bot.ts",
         "packages/database/src/group-bot.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6164,7 +6227,10 @@
         "apps/api/src/activity-attendance.ts",
         "apps/api/src/group-activity-bot.ts",
         "packages/database/src/group-bot.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6199,7 +6265,9 @@
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
         "apps/api/src/settlement-context.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts"
       ],
       "additionalHeaders": []
     },
@@ -6232,7 +6300,9 @@
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
         "apps/api/src/settlement-context.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts"
       ],
       "additionalHeaders": []
     },
@@ -6265,7 +6335,9 @@
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
         "apps/api/src/settlement-context.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts"
       ],
       "additionalHeaders": []
     },
@@ -6296,7 +6368,9 @@
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
         "apps/api/src/settlement-context.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts"
       ],
       "additionalHeaders": []
     },
@@ -6327,7 +6401,9 @@
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
         "apps/api/src/settlement-context.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6360,7 +6436,9 @@
         "apps/api/src/group-music-room-source.ts",
         "apps/api/src/settlement-calculation.ts",
         "apps/api/src/settlement-context.ts",
-        "apps/api/src/group-activity-authority-results.ts"
+        "apps/api/src/group-activity-authority-results.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-finance-command.ts"
       ],
       "additionalHeaders": []
     },
@@ -6900,6 +6978,172 @@
         "apps/api/src/group-activity-claim-context.ts",
         "apps/api/src/group-activity-bot.ts",
         "apps/api/src/activity-claims.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/:id/finance",
+      "file": "apps/api/src/group-finance.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity grant, or explicit public audience allowed by that group policy. Invitation and claim-receipt proofs cannot read or write finance.",
+        "SQL reads, roles, invoice versions, rooms, payment identities, journal, private reports, audit and notifications bind group plus activity. Shared account identity grants no other group access. Group admin alone does not grant settlement authority.",
+        "Reports require owned payment identity; only their reporter may withdraw. Record, decision, reversal, close and reopen require current settlement scope. Origin lookup exposes minimal status and rejects IDs belonging to another group, activity or protocol instead of rebuilding them.",
+        "Writes require current account/group scope, origin, CSRF, revision, normalized group-bound preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/finance-context.ts",
+        "apps/api/src/finance-projection.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/finance.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/activities/finance-results/:requestId",
+      "file": "apps/api/src/group-finance.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity grant, or explicit public audience allowed by that group policy. Invitation and claim-receipt proofs cannot read or write finance.",
+        "SQL reads, roles, invoice versions, rooms, payment identities, journal, private reports, audit and notifications bind group plus activity. Shared account identity grants no other group access. Group admin alone does not grant settlement authority.",
+        "Reports require owned payment identity; only their reporter may withdraw. Record, decision, reversal, close and reopen require current settlement scope. Origin lookup exposes minimal status and rejects IDs belonging to another group, activity or protocol instead of rebuilding them.",
+        "Writes require current account/group scope, origin, CSRF, revision, normalized group-bound preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/finance-context.ts",
+        "apps/api/src/finance-projection.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/finance.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/finance/origin",
+      "file": "apps/api/src/group-finance.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity grant, or explicit public audience allowed by that group policy. Invitation and claim-receipt proofs cannot read or write finance.",
+        "SQL reads, roles, invoice versions, rooms, payment identities, journal, private reports, audit and notifications bind group plus activity. Shared account identity grants no other group access. Group admin alone does not grant settlement authority.",
+        "Reports require owned payment identity; only their reporter may withdraw. Record, decision, reversal, close and reopen require current settlement scope. Origin lookup exposes minimal status and rejects IDs belonging to another group, activity or protocol instead of rebuilding them.",
+        "Writes require current account/group scope, origin, CSRF, revision, normalized group-bound preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/finance-context.ts",
+        "apps/api/src/finance-projection.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/finance.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/finance/preview",
+      "file": "apps/api/src/group-finance.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity grant, or explicit public audience allowed by that group policy. Invitation and claim-receipt proofs cannot read or write finance.",
+        "SQL reads, roles, invoice versions, rooms, payment identities, journal, private reports, audit and notifications bind group plus activity. Shared account identity grants no other group access. Group admin alone does not grant settlement authority.",
+        "Reports require owned payment identity; only their reporter may withdraw. Record, decision, reversal, close and reopen require current settlement scope. Origin lookup exposes minimal status and rejects IDs belonging to another group, activity or protocol instead of rebuilding them.",
+        "Writes require current account/group scope, origin, CSRF, revision, normalized group-bound preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/finance-context.ts",
+        "apps/api/src/finance-projection.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/finance.ts",
+        "packages/contracts/src/http-paths.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/activities/:id/finance",
+      "file": "apps/api/src/group-finance.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Requires schema 20 and current named-group membership, exact retained activity grant, or explicit public audience allowed by that group policy. Invitation and claim-receipt proofs cannot read or write finance.",
+        "SQL reads, roles, invoice versions, rooms, payment identities, journal, private reports, audit and notifications bind group plus activity. Shared account identity grants no other group access. Group admin alone does not grant settlement authority.",
+        "Reports require owned payment identity; only their reporter may withdraw. Record, decision, reversal, close and reopen require current settlement scope. Origin lookup exposes minimal status and rejects IDs belonging to another group, activity or protocol instead of rebuilding them.",
+        "Writes require current account/group scope, origin, CSRF, revision, normalized group-bound preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts."
+      ],
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-business.ts",
+        "apps/api/src/activity-roster.ts",
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-finance-results.ts",
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/finance-context.ts",
+        "apps/api/src/finance-projection.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/contracts/src/finance.ts",
+        "packages/contracts/src/http-paths.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"

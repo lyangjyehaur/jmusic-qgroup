@@ -31,10 +31,10 @@ export function requireGroupEventScope(db: DB, context: GroupContext, id: string
 }
 
 export function appendGroupEventAudit(db: DB, context: GroupContext, id: string, action: string, before: unknown, after: unknown,
-  reason: string, stamp: string) {
+  reason: string, stamp: string, serialize: (value: unknown) => string = JSON.stringify) {
   return withGroupTransaction(db, context, () => {
     const user = groupActivityActor(db, context); readGroupEvent(db, context, id);
-    const beforeJSON = JSON.stringify(before), afterJSON = JSON.stringify(after);
+    const beforeJSON = serialize(before), afterJSON = serialize(after);
     if (beforeJSON === afterJSON) return false;
     db.prepare('UPDATE events SET revision=revision+1 WHERE group_id=? AND id=?').run(context.groupId, id);
     const version = readGroupEvent(db, context, id).revision;

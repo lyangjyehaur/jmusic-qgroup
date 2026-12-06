@@ -136,6 +136,23 @@ CREATE TRIGGER group_activity_operation_no_replace BEFORE INSERT ON group_activi
   BEGIN SELECT RAISE(ABORT,'Activity result replacement is forbidden'); END;
 CREATE TRIGGER group_activity_operation_no_update BEFORE UPDATE ON group_activity_operations
   BEGIN SELECT RAISE(ABORT,'Activity result identity is immutable'); END;
+CREATE TABLE group_finance_operations(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
+ command TEXT NOT NULL CHECK(command IN ('record','report','accept','reject','withdraw','reverse','close','reopen')),target_id TEXT,
+ PRIMARY KEY(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,event_id) REFERENCES events(group_id,id),
+ CHECK((command IN ('close','reopen') AND target_id IS NULL) OR (command NOT IN ('close','reopen') AND target_id IS NOT NULL))
+);
+CREATE TRIGGER group_finance_operation_no_replace BEFORE INSERT ON group_finance_operations
+ WHEN EXISTS(SELECT 1 FROM group_finance_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Finance result replacement is forbidden'); END;
+CREATE TRIGGER group_finance_operation_no_update BEFORE UPDATE ON group_finance_operations
+ BEGIN SELECT RAISE(ABORT,'Finance result identity is immutable'); END;
+CREATE TRIGGER group_finance_operation_resource_check BEFORE INSERT ON group_finance_operations
+ WHEN (NEW.command IN ('record','reverse') AND NOT EXISTS(SELECT 1 FROM finance_entries WHERE group_id=NEW.group_id AND event_id=NEW.event_id AND id=NEW.target_id))
+ OR (NEW.command IN ('report','accept','reject','withdraw') AND NOT EXISTS(SELECT 1 FROM finance_reports WHERE group_id=NEW.group_id AND event_id=NEW.event_id AND id=NEW.target_id))
+ BEGIN SELECT RAISE(ABORT,'Finance receipt requires the same group and resource'); END;
 CREATE TABLE group_activity_authority_operations(
   group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,event_id TEXT NOT NULL,
   protocol TEXT NOT NULL CHECK(protocol IN ('delegation','claim','invitation')),
