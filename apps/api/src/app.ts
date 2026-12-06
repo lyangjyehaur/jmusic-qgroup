@@ -3,6 +3,7 @@ import {registerGroupMusicShouts} from './group-music-shouts';
 import {registerGroupAdminMusicCatalog} from './group-admin-music-catalog';
 import {registerGroupAdminMusic} from './group-admin-music';
 import {createGroupMusicClaims,registerGroupMusicClaims} from './group-music-claim';
+import {registerGroupAppearance} from './group-appearance';
 import {registerGroupMusicCircles} from './group-music-circles';
 import {registerGroupMusicTrend} from './group-music-trend';
 import { registerOnboarding } from './onboarding';
@@ -223,6 +224,7 @@ export function createApp(options: AppOptions) {
     registerGroups(app, db, security, now);
     registerGroupMusicClaims(app,db,security,createGroupMusicClaims(db,now,security));
     registerGroupAdminMusic(app,db,security,now);
+    registerGroupAppearance(app,db,security,now);
     registerGroupBusiness(app, db, security, now);
     registerGroupAnime(app, db, security, now, options.animeProvider);
     registerGroupActivityDrafts(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });

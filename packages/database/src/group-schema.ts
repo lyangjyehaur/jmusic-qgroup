@@ -19,6 +19,23 @@ export const groupSchema = `
 CREATE TABLE group_operation_security(
  id INTEGER PRIMARY KEY CHECK(id=1),secret TEXT NOT NULL CHECK(length(secret)=64 AND secret NOT GLOB '*[^a-f0-9]*')
 );
+CREATE TABLE group_wallpaper_legacy_sources(
+ source TEXT PRIMARY KEY,group_id TEXT NOT NULL REFERENCES groups(id),item_id TEXT NOT NULL
+);
+CREATE TRIGGER group_wallpaper_legacy_source_no_replace BEFORE INSERT ON group_wallpaper_legacy_sources
+ WHEN EXISTS(SELECT 1 FROM group_wallpaper_legacy_sources WHERE source=NEW.source)
+ BEGIN SELECT RAISE(ABORT,'Wallpaper source replacement is forbidden'); END;
+CREATE TABLE group_appearance_operations(
+ group_id TEXT NOT NULL,user_id TEXT NOT NULL,request_key TEXT NOT NULL,action_id INTEGER NOT NULL,result_revision TEXT NOT NULL,
+ PRIMARY KEY(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,user_id,request_key) REFERENCES group_request_results(group_id,user_id,request_key),
+ FOREIGN KEY(group_id,action_id) REFERENCES appearance_actions(group_id,id)
+);
+CREATE TRIGGER group_appearance_operation_no_replace BEFORE INSERT ON group_appearance_operations
+ WHEN EXISTS(SELECT 1 FROM group_appearance_operations WHERE group_id=NEW.group_id AND user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Appearance result replacement is forbidden'); END;
+CREATE TRIGGER group_appearance_operation_no_update BEFORE UPDATE ON group_appearance_operations
+ BEGIN SELECT RAISE(ABORT,'Appearance result identity is immutable'); END;
 CREATE TRIGGER group_operation_security_no_replace BEFORE INSERT ON group_operation_security WHEN EXISTS(SELECT 1 FROM group_operation_security WHERE id=NEW.id)
  BEGIN SELECT RAISE(ABORT,'Operation security replacement is forbidden'); END;
 CREATE TABLE groups(
@@ -450,7 +467,7 @@ END;
 
 export const groupAppendOnlyTables = [
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
-  'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_operation_security', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
+  'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_operation_security', 'group_wallpaper_legacy_sources', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
 ] as const;
 
 /** Source-map rows are platform records; only frozen document provenance may update them. */
@@ -477,4 +494,9 @@ export const groupMusicCatalogGuards = `
 CREATE TRIGGER group_catalog_action_no_replace BEFORE INSERT ON music_catalog_actions
  WHEN EXISTS(SELECT 1 FROM music_catalog_actions WHERE id=NEW.id)
  BEGIN SELECT RAISE(ABORT,'Catalog audit replacement is forbidden'); END;
+`;
+export const groupAppearanceGuards=`
+CREATE TRIGGER group_appearance_action_no_replace BEFORE INSERT ON appearance_actions
+ WHEN EXISTS(SELECT 1 FROM appearance_actions WHERE id=NEW.id)
+ BEGIN SELECT RAISE(ABORT,'Appearance audit replacement is forbidden'); END;
 `;

@@ -4,13 +4,14 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import sharp from 'sharp';
 import { EmptyHttpQuery, Appearance,AppearanceCommand,AppearanceResult,SiteTitle } from '@qgroup/contracts';
-import { wallpaperDigest,type DB } from '@qgroup/database';
+import { wallpaperDigest,assertDatabaseUsable,type DB } from '@qgroup/database';
 import { DomainError,musicText } from '@qgroup/domain';
 import { z } from 'zod';
 import type { AdminSecurity } from './admin-security';
 import { hash } from './security';
 const imageURL=(id:string)=>'/api/v2/appearance/walls/'+id+'/image';
 export function appearance(db:DB,publicOnly=false){
+  assertDatabaseUsable(db);
   const site=db.prepare("SELECT payload_json FROM music_documents WHERE kind='site_appearance' AND position=0").get() as {payload_json:string}|undefined;
   const siteTitle=site?SiteTitle.parse(JSON.parse(site.payload_json).title):'群聚';
   const config=db.prepare('SELECT rotate_seconds,revision FROM wallpaper_config WHERE id=1').get() as {rotate_seconds:number;revision:number};
@@ -29,7 +30,13 @@ export async function wallpaperImage(data:string,mime:string){
   }catch{throw withApiError(new DomainError('WALLPAPER_IMAGE','圖片格式或內容不符；只支援 PNG、JPG、WebP，最多 4000 萬像素'));}
   return raw;
 }
+export function validateWallpaperAsset(asset:{mime:string;data:Buffer;digest:string}){
+ if(wallpaperDigest(asset.data)!==asset.digest)throw withApiError(new DomainError('WALLPAPER_UNAVAILABLE','壁紙暫時無法讀取',503));
+ const raw=asset.data,valid=asset.mime==='image/png'?raw.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')):asset.mime==='image/jpeg'?raw[0]===255&&raw[1]===216&&raw[2]===255:asset.mime==='image/webp'&&raw.toString('ascii',0,4)==='RIFF'&&raw.toString('ascii',8,12)==='WEBP';
+ if(!valid)throw withApiError(new DomainError('WALLPAPER_UNAVAILABLE','壁紙格式無法讀取，請管理員重新上傳',503));return asset;
+}
 export function registerAppearance(app:FastifyInstance,db:DB,admin:AdminSecurity,now:()=>Date){
+  assertDatabaseUsable(db);
   app.get('/api/v2/appearance',async request=>db.transaction(()=>{EmptyHttpQuery.parse(request.query);return appearance(db,true);})());
   app.get('/api/v2/admin/appearance',async request=>db.transaction(()=>{admin.authority(request);EmptyHttpQuery.parse(request.query);return appearance(db);})());
   app.post('/api/v2/admin/appearance',{bodyLimit:3*1024*1024,config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async request=>{
@@ -80,10 +87,7 @@ export function registerAppearance(app:FastifyInstance,db:DB,admin:AdminSecurity
   const serve=(id:string,digest?:string)=>{
     const asset=db.prepare('SELECT a.mime,a.data,a.digest FROM wallpaper_items i JOIN wallpaper_assets a ON a.digest=i.digest WHERE i.id=?').get(id) as {mime:string;data:Buffer;digest:string}|undefined;
     if(!asset||digest&&asset.digest!==digest)throw withApiError(new DomainError('WALLPAPER_NOT_FOUND','壁紙不存在或已刪除',404));
-    if(wallpaperDigest(asset.data)!==asset.digest)throw withApiError(new DomainError('WALLPAPER_UNAVAILABLE','壁紙暫時無法讀取',503));
-    // Imported bytes are retained exactly; reject an incorrect raster signature on the public route.
-    const raw=asset.data,valid=asset.mime==='image/png'?raw.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')):asset.mime==='image/jpeg'?raw[0]===255&&raw[1]===216&&raw[2]===255:raw.toString('ascii',0,4)==='RIFF'&&raw.toString('ascii',8,12)==='WEBP';
-    if(!valid)throw withApiError(new DomainError('WALLPAPER_UNAVAILABLE','壁紙格式無法讀取，請管理員重新上傳',503));return asset;
+    return validateWallpaperAsset(asset);
   };
   app.get('/api/v2/appearance/walls/:id/image',async(request,reply)=>{
     const {id}=WallpaperPath.parse(request.params),asset=serve(id);

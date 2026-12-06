@@ -41,8 +41,8 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
-    "apps/api/src/app.ts": "2b46db10cf7aaeb244aaae343da730cae5fa2c85fc765a53cb87df0ac6fdfec9",
-    "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
+    "apps/api/src/app.ts": "eea59a572a27752dd6d725c5879c4ce3f0d7357f53e2e0305e9c8bce94fadb78",
+    "apps/api/src/appearance.ts": "ed3b649b7d49834447020da8bfbf55355c4076b4cc944c9e25676abca956c29b",
     "apps/api/src/auth.ts": "40cd8f98f8d0faccb7f712f2c50ab08016fae9c452d9e7ce9514e305dcbd18f8",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
@@ -209,14 +209,14 @@
     "packages/contracts/src/bot-deliveries.ts": "0cf32a07305aaa17bfe173c8e9761f2194d101dc4dd86efb6fffb8c7c82c5171",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
-    "packages/contracts/src/groups.ts": "6967aa03d401139c52bc18b493d6769b06f5270754bd61447a4ded36df1fe374",
-    "packages/contracts/src/http-paths.ts": "daa6415826634b337e8af95fba14a3b7fa697e8fc2c7a8c3e101d7a5940a0af0",
+    "packages/contracts/src/groups.ts": "001a8d12846cd00dd72c39a6866e18519fa17ec4ba60a0ffc6eb8ac625801d39",
+    "packages/contracts/src/http-paths.ts": "114832ad0c86325f3e3f1b5cca66d38d572ba89369598bb2bef844bdc8a66a22",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "95b24b2de73aca8f324ce150df4244b2f8caa66733711efce1f50b9a11c326a6",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "d33c8e374d316c9cb8afa08e217e2917d1a0b5aa96e5111789b36d3d06c37da3",
+    "packages/contracts/src/http/operations.generated.ts": "db25b2e759de46f0f302b5faa5e5cab4b199bceb4d19ac280c7e46ccfae01d1c",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "c2b0c71f80eb76e5066205675bbbf63e9e3e453710cfbdb75198e8c961f7dc7c",
+    "packages/contracts/src/http/responses.ts": "731547161bd4e0481a448c568b6251802a44827234129f28f2eb535632c88344",
     "packages/contracts/src/http/transport.ts": "6c2dd5668c8acb0cbbfbb95ba5b37be551a123574d484ee0bfae52d87e2215d8",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
@@ -249,9 +249,9 @@
     "packages/contracts/src/time-polls.ts": "a5cb3725e9cb09b611e511d76ba7433f952da5984fd9e9cc3084ffe8088b52bf",
     "packages/database/src/group-bot.ts": "147634ec673e62b433d8999837823717aa25545d2512466d77163944e8b1b450",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-migration.ts": "e778ca0f20c9337332668f1542e2508483e5d2a4e3707a7974d966385bf65889",
-    "packages/database/src/group-schema.ts": "1e2838c4c36bb0d8bb0f3b977563734c7ba3050cce3f611329b05e94e7502fb0",
-    "packages/database/src/groups.ts": "3c8e5e629c87cb27ff4614e04dc3778ed8ec3167ff3d9c0661be80b7301cac4e",
+    "packages/database/src/group-migration.ts": "dcb84d19b0ead9094f9304f7826dbd536058a43c8a01dbaf577040a0f2907084",
+    "packages/database/src/group-schema.ts": "4664881e9a838460459c59a278071b1615bf0c64ba925845962b252613c8f9d5",
+    "packages/database/src/groups.ts": "051245a8266b81bdf51eb2c2cee9a7cd8d27108d36a6b3506ffe7379777e0357",
     "packages/database/src/index.ts": "32e802862bb5b268240337a2650b85fce715e6cce7e34fac599c2300e1efac11",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
@@ -263,7 +263,10 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "packages/database/src/wallpapers.ts": "c95ec9bdd71679993228aa5e379a541b18aadc9a4fc44371f643975f2b71ad76",
+    "apps/api/src/group-appearance.ts": "496d3aa25e7cfdd208f53fcb07dbb8e8552d7324f41c13d36a8e470c92432a38",
+    "packages/contracts/src/appearance.ts": "dc0cf049c6ec34adc7b21b1a97a0caba73826faa10018e89dc4dead912461a8c"
   },
   "operations": [
     {
@@ -1786,7 +1789,7 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the current account and this device’s previously authorized active accounts are returned."
+        "Only the current account and this device\u2019s previously authorized active accounts are returned."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -3587,7 +3590,7 @@
       "mode": "device-write",
       "conditions": [
         "Use a verified unexpired attempt belonging to the current device and provider.",
-        "Binding requires a member and rejects another account’s identity; login does not merge accounts.",
+        "Binding requires a member and rejects another account\u2019s identity; login does not merge accounts.",
         "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged."
       ],
       "dependencies": [
@@ -4589,7 +4592,7 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
+        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person\u2019s vote does not invalidate the token.",
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
@@ -6305,7 +6308,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -6330,7 +6333,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9898,6 +9901,146 @@
       "additionalHeaders": [
         "x-group-scope"
       ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/appearance",
+      "file": "apps/api/src/group-appearance.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Explicit route group requires current sealed membership or only the independent publicAppearance policy. Public authority grants enabled appearance references only and cannot read business data or administer the group. Admin reads, writes, exact replay and result recovery require current group admin; platform roles and other groups confer no access. Manifest and image queries constrain group and item in SQL, including digest URLs; raw content-addressed assets are never enumerable or downloaded without an authorized reference. Disabled references are visible only to current group admin. Shared bytes are collected only after every group reference is removed; an existing digest with corrupt or mismatched bytes/mime is rejected without modifying other groups. PNG/JPEG/WebP uploads revalidate original sealed authority, device/session, write scope and complete same-group appearance revision on both awaited success and failure; revoked/regranted authority and same-group edits reject late results, while other-group changes do not. All commands preserve source behavior and commit business state, audit, receipt and operation evidence atomically; exact upload replay never decodes again. Body-free result recovery verifies current admin and original actor/command/item/revision, remains available after deletion and does not repeat or overwrite later changes. Frozen legacy wallpaper provenance and permanent root ownership cannot be replaced or moved. Every response is no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/appearance.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/database/src/wallpapers.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/appearance.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/admin/appearance",
+      "file": "apps/api/src/group-appearance.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Explicit route group requires current sealed membership or only the independent publicAppearance policy. Public authority grants enabled appearance references only and cannot read business data or administer the group. Admin reads, writes, exact replay and result recovery require current group admin; platform roles and other groups confer no access. Manifest and image queries constrain group and item in SQL, including digest URLs; raw content-addressed assets are never enumerable or downloaded without an authorized reference. Disabled references are visible only to current group admin. Shared bytes are collected only after every group reference is removed; an existing digest with corrupt or mismatched bytes/mime is rejected without modifying other groups. PNG/JPEG/WebP uploads revalidate original sealed authority, device/session, write scope and complete same-group appearance revision on both awaited success and failure; revoked/regranted authority and same-group edits reject late results, while other-group changes do not. All commands preserve source behavior and commit business state, audit, receipt and operation evidence atomically; exact upload replay never decodes again. Body-free result recovery verifies current admin and original actor/command/item/revision, remains available after deletion and does not repeat or overwrite later changes. Frozen legacy wallpaper provenance and permanent root ownership cannot be replaced or moved. Every response is no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/appearance.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/database/src/wallpapers.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/appearance.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/admin/appearance",
+      "file": "apps/api/src/group-appearance.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Explicit route group requires current sealed membership or only the independent publicAppearance policy. Public authority grants enabled appearance references only and cannot read business data or administer the group. Admin reads, writes, exact replay and result recovery require current group admin; platform roles and other groups confer no access. Manifest and image queries constrain group and item in SQL, including digest URLs; raw content-addressed assets are never enumerable or downloaded without an authorized reference. Disabled references are visible only to current group admin. Shared bytes are collected only after every group reference is removed; an existing digest with corrupt or mismatched bytes/mime is rejected without modifying other groups. PNG/JPEG/WebP uploads revalidate original sealed authority, device/session, write scope and complete same-group appearance revision on both awaited success and failure; revoked/regranted authority and same-group edits reject late results, while other-group changes do not. All commands preserve source behavior and commit business state, audit, receipt and operation evidence atomically; exact upload replay never decodes again. Body-free result recovery verifies current admin and original actor/command/item/revision, remains available after deletion and does not repeat or overwrite later changes. Frozen legacy wallpaper provenance and permanent root ownership cannot be replaced or moved. Every response is no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/appearance.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/database/src/wallpapers.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/appearance.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": [
+        "x-group-scope"
+      ]
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/appearance/operation-results/:requestId",
+      "file": "apps/api/src/group-appearance.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Explicit route group requires current sealed membership or only the independent publicAppearance policy. Public authority grants enabled appearance references only and cannot read business data or administer the group. Admin reads, writes, exact replay and result recovery require current group admin; platform roles and other groups confer no access. Manifest and image queries constrain group and item in SQL, including digest URLs; raw content-addressed assets are never enumerable or downloaded without an authorized reference. Disabled references are visible only to current group admin. Shared bytes are collected only after every group reference is removed; an existing digest with corrupt or mismatched bytes/mime is rejected without modifying other groups. PNG/JPEG/WebP uploads revalidate original sealed authority, device/session, write scope and complete same-group appearance revision on both awaited success and failure; revoked/regranted authority and same-group edits reject late results, while other-group changes do not. All commands preserve source behavior and commit business state, audit, receipt and operation evidence atomically; exact upload replay never decodes again. Body-free result recovery verifies current admin and original actor/command/item/revision, remains available after deletion and does not repeat or overwrite later changes. Frozen legacy wallpaper provenance and permanent root ownership cannot be replaced or moved. Every response is no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/appearance.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/database/src/wallpapers.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/appearance.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/appearance/walls/:id/image",
+      "file": "apps/api/src/group-appearance.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Explicit route group requires current sealed membership or only the independent publicAppearance policy. Public authority grants enabled appearance references only and cannot read business data or administer the group. Admin reads, writes, exact replay and result recovery require current group admin; platform roles and other groups confer no access. Manifest and image queries constrain group and item in SQL, including digest URLs; raw content-addressed assets are never enumerable or downloaded without an authorized reference. Disabled references are visible only to current group admin. Shared bytes are collected only after every group reference is removed; an existing digest with corrupt or mismatched bytes/mime is rejected without modifying other groups. PNG/JPEG/WebP uploads revalidate original sealed authority, device/session, write scope and complete same-group appearance revision on both awaited success and failure; revoked/regranted authority and same-group edits reject late results, while other-group changes do not. All commands preserve source behavior and commit business state, audit, receipt and operation evidence atomically; exact upload replay never decodes again. Body-free result recovery verifies current admin and original actor/command/item/revision, remains available after deletion and does not repeat or overwrite later changes. Frozen legacy wallpaper provenance and permanent root ownership cannot be replaced or moved. Every response is no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/appearance.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/database/src/wallpapers.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/appearance.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/groups/:groupId/appearance/walls/:id/image/:digest",
+      "file": "apps/api/src/group-appearance.ts",
+      "mode": "optional-scoped-member",
+      "conditions": [
+        "Explicit route group requires current sealed membership or only the independent publicAppearance policy. Public authority grants enabled appearance references only and cannot read business data or administer the group. Admin reads, writes, exact replay and result recovery require current group admin; platform roles and other groups confer no access. Manifest and image queries constrain group and item in SQL, including digest URLs; raw content-addressed assets are never enumerable or downloaded without an authorized reference. Disabled references are visible only to current group admin. Shared bytes are collected only after every group reference is removed; an existing digest with corrupt or mismatched bytes/mime is rejected without modifying other groups. PNG/JPEG/WebP uploads revalidate original sealed authority, device/session, write scope and complete same-group appearance revision on both awaited success and failure; revoked/regranted authority and same-group edits reject late results, while other-group changes do not. All commands preserve source behavior and commit business state, audit, receipt and operation evidence atomically; exact upload replay never decodes again. Body-free result recovery verifies current admin and original actor/command/item/revision, remains available after deletion and does not repeat or overwrite later changes. Frozen legacy wallpaper provenance and permanent root ownership cannot be replaced or moved. Every response is no-store and no bot delivery is generated."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/appearance.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/database/src/wallpapers.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/contracts/src/appearance.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/http/responses.ts"
+      ],
+      "additionalHeaders": []
     }
   ],
   "requireAllOperations": true,

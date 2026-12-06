@@ -420,3 +420,17 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 同日清理正式副本在全新 `candidate-claims-20261206-v2` 建立最新候選；初次指定的目錄已存在，工具拒絕覆寫，沒有修改舊候選。私人 verifier 在全新暫存 fileDB 比對 92 份既有成分、92 次 ownership history 與 92 次 PIN history，全部與原 schema 19 一致；此前番劇／詞條／活動／歌單／帳務等比對亦通過。新群受控 OAuth 認領、重播、PIN 重設、解除關聯及結果查回後，原群 72 表、根 ledger 與平台來源 map 不變，外鍵有效；正式來源與保存候選不改。沒有真實非空舊認領／草稿／finance、舊外部圖片 bytes、UI 或實際版本組合的完整驗收證據。
 
 其餘群設定／外觀／保全、完整 legacy、前端與 bot runtime、最终完整回歸及成套升級／回退尚待完成。schema 20 完整 runtime 防護仍啟用，`releaseEligible:false`，不能開放正式第二群。
+
+## P3 接入進展：群外觀與壁紙引用
+
+本批發布範圍為 `both`，只有本機開發、隔離 HTTP 與私人副本驗證，沒有推送、部署或正式投遞。
+
+- 加入外觀 manifest、群管理讀寫、操作結果、圖片及 digest 圖片 6 個 HTTP operations，總數 404。新增獨立 `publicAppearance` 政策；來源遷移保留公開外觀，新群預設關閉。專用 sealed authority 只讀 enabled 外觀引用，不授予群業務、成員或管理權限。管理讀寫、重播及查回只接受目前本群 admin；disabled 圖片只有目前本群 admin 可讀。
+- 每張圖片由同群 item 引用驗權，manifest URL 必須包含同群與同 item，digest 不授權直接下載。共用 bytes 只有完全沒有群引用才收集；相同 digest 的既有資產不符合 mime／bytes 時拒絕，不能覆寫另一群共用資料。新增不可改寫的舊來源 URL 歸屬證據供後續通用 resolver 使用，未接入舊 alias runtime。
+- 保留上傳、網站名稱、輪播設定、啟停、排序及刪除操作；revision 與 position 限群。await 解碼成功／失敗後重新驗原 sealed context、session、寫入 scope、admin 及本群完整外觀 revision。撤權再重授、session 撤銷及本群更新拒絕遲到結果；另一群更新不影響本群。精確重試不重做解碼，寫入、既有追加式 audit、receipt 與 operation evidence 同交易，必要保存失敗全部回滾。查回核對原 actor／command／item／revision，刪後仍可回 acknowledgment，不重複操作。所有新外觀／圖片回應 no-store，不產生 bot 工作。
+
+新增 15 項隔離案例；原外觀／群外觀／群入口／資料庫隔離 4 個檔案、43 項通過。相關認領、成分管理、auth、番劇與 HTTP contracts／access／完整 OpenAPI／response 回歸共 12 個檔案、134 項全部通過。首輪發現遷移保留的既有 appearance audit trigger 與新增生成重名；保留既有 trigger 並移除重複生成。測試 fixture 的 snapshot 範圍及資產 size CHECK 也已修正，沒有刪減隔離斷言或改 timeout。TypeScript、404 HTTP operations、119 browser binding files、錯誤／analytics 與 API／web／bot 建置通過。
+
+以同日清理正式副本建立全新 `candidate-appearance-20261206-v1`；私人 verifier 在新暫存 fileDB 完成前批業務比較與本批新群操作，原群 72 表、根 ledger 與平台來源 map 不變，外鍵有效。此副本既有壁紙 item／asset 為零，只證明來源外觀設定一致及合成圖片隔離，不能宣稱已核對舊外部壁紙 bytes。真實非空草稿／finance、外部圖片、UI、完整 runtime 及實際服務版本組合驗收仍待完成。
+
+使用者要求持續做到部署條件，本批不是最終交付。schema 20 完整 startup 防護保持，候選 `releaseEligible:false`。下一步為明確群註冊／設定、保全、通用 legacy、前端及 bot 接入，再做完整成套驗收。

@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { assertDatabaseUsable, type DB } from './index';
 import { GroupId, GroupPolicy } from '@qgroup/contracts';
-import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, groupMusicShoutsErasureTrigger, groupMusicCatalogGuards, GROUP_SCHEMA_VERSION } from './group-schema';
+import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, groupMusicShoutsErasureTrigger, groupMusicCatalogGuards,groupAppearanceGuards, GROUP_SCHEMA_VERSION } from './group-schema';
 import { globalTables, groupOwnedTables } from './group-tables';
 
 export const GroupMigrationInput = z.object({
@@ -138,6 +138,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.exec(sql);
       }
       db.exec(groupMusicCatalogGuards);
+      db.exec(groupAppearanceGuards);
       for (const table of groupOwnedTables) db.exec('CREATE TRIGGER ' + ident(table + '_group_immutable') + ' BEFORE UPDATE OF group_id ON ' + ident(table) +
         " WHEN NEW.group_id IS NOT OLD.group_id BEGIN SELECT RAISE(ABORT,'Group ownership is immutable'); END");
       for (const table of groupOwnedTables) {
@@ -161,7 +162,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       }
       const nameRegistration = db.prepare('SELECT allow_name_registration FROM site_settings WHERE group_id=? AND id=1').get(input.groupId) as { allow_name_registration: number };
       const musicGate = db.prepare("SELECT after_value FROM admin_audit WHERE group_id=? AND action='music_access_required' ORDER BY id DESC LIMIT 1").get(input.groupId) as { after_value: number } | undefined;
-      const policy = GroupPolicy.parse({ admission: 'self_join', publicActivities: true, publicMusicCatalog: true, publicAnimeCatalog: true,
+      const policy = GroupPolicy.parse({ admission: 'self_join', publicActivities: true, publicMusicCatalog: true, publicAnimeCatalog: true,publicAppearance:true,
         nameRegistrationAllowed: !!nameRegistration.allow_name_registration, musicAccessRequired: musicGate?.after_value === 1 });
       db.prepare('INSERT INTO group_settings VALUES(?,1,?,?)').run(input.groupId, JSON.stringify(policy), stamp);
       db.prepare('INSERT INTO group_settings_history VALUES(?,1,?,?,?)').run(input.groupId, JSON.stringify(policy), input.actorRef, stamp);
@@ -424,6 +425,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare("INSERT INTO group_poll_operations VALUES(?,?,?,?,'create',NULL)").run(input.groupId,receipt.user_id,alias,result.data.id);
       }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
+      db.prepare('INSERT INTO group_wallpaper_legacy_sources SELECT source,group_id,id FROM wallpaper_items WHERE group_id=?').run(input.groupId);
       const identities=db.prepare(`SELECT i.*,m.target_id,m.payload_digest AS map_digest FROM music_legacy_identity i
         JOIN migration_map m ON m.source='music-identity' AND m.entity_type=i.table_name AND m.source_id=CAST(i.row_number AS TEXT)
         WHERE i.group_id=?`).all(input.groupId) as {group_id:string;table_name:string;row_number:number;payload_json:string;target_id:string;map_digest:string}[];

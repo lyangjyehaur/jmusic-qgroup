@@ -9,7 +9,7 @@ import { GROUP_SCHEMA_VERSION } from './group-schema';
 declare const groupContextBrand: unique symbol;
 export type GroupContext = Readonly<{
   groupId: string; groupRevision: number; authorityRevision: number;
-  authority: 'member' | 'admission' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
+  authority: 'member' | 'admission' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'appearance_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
   purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request'; credentialHash?: string;
   removedOwner?: boolean;
@@ -106,6 +106,11 @@ export function requirePublicActivityGroup(db: DB, groupId: string): GroupContex
   return seal(db, { groupId, groupRevision: group.revision, authorityRevision: group.policy_revision,
     policyRevision: group.policy_revision, authority: 'public', actorId: 'anonymous', role: 'reader' },
   () => requirePublicActivityGroup(db, groupId));
+}
+export function requirePublicAppearanceGroup(db:DB,groupId:string):GroupContext {
+ const group=groupRevision(db,groupId),row=db.prepare('SELECT policy_json FROM group_settings WHERE group_id=?').get(groupId) as {policy_json:string};
+ if(!GroupPolicy.parse(JSON.parse(row.policy_json)).publicAppearance)throw unavailable();
+ return seal(db,{groupId,groupRevision:group.revision,authorityRevision:group.policy_revision,policyRevision:group.policy_revision,authority:'appearance_public',actorId:'anonymous',role:'reader'},()=>requirePublicAppearanceGroup(db,groupId));
 }
 
 /** Public music catalog contains only its declared aggregate and entry projection. */
