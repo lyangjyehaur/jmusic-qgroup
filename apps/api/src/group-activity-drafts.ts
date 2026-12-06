@@ -1,3 +1,4 @@
+import {groupActivityNameSQL,readGroupActivityName} from './group-activity-names';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
 import { PageQuery, CreateActivityDraft, SaveActivityDraft, RemoveActivityDraft, PublishActivityDraft, ViewCreateIntent } from '@qgroup/contracts';
@@ -23,8 +24,7 @@ export function groupActivityDraft(db: DB, context: GroupContext, id: string) {
     const event = requireGroupActivityAccess(db, context, id), scopes = groupEventScopes(db, context, id);
     if (!scopes.size) throw withApiError(new DomainError('NOT_FOUND', '找不到活動草稿', 404));
     if (event.lifecycle !== 'draft') throw withApiError(new DomainError('NOT_A_DRAFT', '活動已發布；草稿輸入仍保留，請回到活動核對', 409));
-    const owner = db.prepare(`SELECT COALESCE(p.nickname,u.nickname) AS nickname FROM users u
-      LEFT JOIN group_member_profiles p ON p.group_id=? AND p.user_id=u.id WHERE u.id=?`).get(context.groupId, event.owner_id) as { nickname: string };
+    const owner={nickname:readGroupActivityName(db,context,id,event.owner_id)};
     const blocker = groupRemovalBlocker(db, context, id);
     return { id, revision: event.revision, ownerName: owner.nickname, isOwner: scopes.has('owner'), canEdit: scopes.has('schedule'),
       canRemove: scopes.has('owner') && !blocker, removalBlocker: blocker, values: storedArrangement(event) };
@@ -36,8 +36,7 @@ export function groupActivityArrangements(db: DB, context: GroupContext, id: str
     if (event.lifecycle === 'draft') throw withApiError(new DomainError('IS_DRAFT', '活動尚未發布，請從活動草稿編輯', 409));
     const owner = event.owner_id === context.actorId, assisted = !owner && canAssistGroupActivitySchedule(context, event);
     const canEdit = (groupEventScopes(db, context, id).has('schedule') || assisted) && !['ended', 'cancelled'].includes(event.lifecycle) && !event.archived_at && !groupHasSettlement(db, context, event);
-    const name = db.prepare(`SELECT COALESCE(p.nickname,u.nickname) AS nickname FROM users u
-      LEFT JOIN group_member_profiles p ON p.group_id=? AND p.user_id=u.id WHERE u.id=?`).get(context.groupId, event.owner_id) as { nickname: string };
+    const name={nickname:readGroupActivityName(db,context,id,event.owner_id)};
     return { id, revision: event.revision, ownerName: name.nickname, isOwner: owner, assisted, canEdit, canRemove: false, removalBlocker: '', values: storedArrangement(event) };
   });
 }
@@ -48,7 +47,7 @@ export function registerGroupActivityDrafts(app: FastifyInstance, db: DB, securi
     const { context } = groupMemberRead(db, security, request, groupId);
     return withGroupTransaction(db, context, () => {
       requireGroupOperationAccess(db, context, request);
-      const rows = db.prepare(`SELECT e.id,e.title,e.starts_at,e.owner_id,e.revision,COALESCE(p.nickname,u.nickname) AS owner_name
+      const rows = db.prepare(`SELECT e.id,e.title,e.starts_at,e.owner_id,e.revision,${groupActivityNameSQL('e.group_id','e.owner_id','e.id')} AS owner_name
         FROM events e JOIN users u ON u.id=e.owner_id LEFT JOIN group_member_profiles p ON p.group_id=e.group_id AND p.user_id=e.owner_id
         LEFT JOIN event_roles r ON r.group_id=e.group_id AND r.event_id=e.id AND r.user_id=?
         WHERE e.group_id=? AND e.lifecycle='draft' AND e.status!='deleted' AND (e.owner_id=? OR json_array_length(r.permissions_json)>0)

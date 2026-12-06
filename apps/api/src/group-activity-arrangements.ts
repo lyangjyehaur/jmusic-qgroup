@@ -8,14 +8,16 @@ import { activityState } from '@qgroup/domain';
 import { createGroupActivityBot } from './group-activity-bot';
 import { legacyStamp } from './activity-arrangements';
 import type { ActivityBotDefaults } from './activity-bot';
+import {groupActivityNameSQL,readGroupActivityName} from './group-activity-names';
 
 export function groupActivityActor(db: DB, context: GroupContext) {
   return withGroupTransaction(db, context, () => {
     if (context.authority !== 'member' && context.authority !== 'resource')
       throw withApiError(new DomainError('ACTIVITY_PERMISSION', '沒有這項活動管理權限', 403));
-    const row = db.prepare(`SELECT u.id,COALESCE(p.nickname,u.nickname) AS nickname FROM users u
+    const row = db.prepare(`SELECT u.id,COALESCE(p.nickname,'參與者') AS nickname FROM users u
       LEFT JOIN group_member_profiles p ON p.group_id=? AND p.user_id=u.id WHERE u.id=?`).get(context.groupId, context.actorId) as { id: string; nickname: string } | undefined;
     if (!row) throw withApiError(new DomainError('NOT_FOUND', '找不到活動或尚未公開', 404));
+    if(context.authority==='resource'&&context.resourceId)row.nickname=readGroupActivityName(db,context,context.resourceId,context.actorId);
     return row;
   });
 }
@@ -63,7 +65,7 @@ type Person = Record<string,string|number|null> & { id:string; nickname:string; 
 export function groupActivityPeople(db: DB, context: GroupContext, id: string) {
   return withGroupTransaction(db, context, () => {
     readGroupEvent(db, context, id);
-    return db.prepare(`SELECT a.*,COALESCE(u.nickname,a.name) AS nickname,COALESCE(m.nickname,account.nickname) AS manager_name,p.queue_mode
+    return db.prepare(`SELECT a.*,COALESCE(u.nickname,a.name) AS nickname,${groupActivityNameSQL('a.group_id','a.manager_id','a.event_id')} AS manager_name,p.queue_mode
       FROM attendees a JOIN users account ON account.id=a.manager_id
       LEFT JOIN group_member_profiles m ON m.group_id=a.group_id AND m.user_id=a.manager_id
       LEFT JOIN group_member_profiles u ON u.group_id=a.group_id AND u.user_id=a.user_id

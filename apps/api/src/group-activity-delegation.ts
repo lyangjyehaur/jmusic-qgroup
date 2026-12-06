@@ -1,3 +1,4 @@
+import {groupActivityNameSQL} from './group-activity-names';
 import { randomBytes } from 'node:crypto';
 import { withGroupTransaction, transitionActivityAuthority, type DB, type GroupContext } from '@qgroup/database';
 import { ActivityDelegationResult, AcceptActivityManager, InviteActivityManager, RevokeActivityManager } from '@qgroup/contracts';
@@ -20,12 +21,12 @@ import { recordGroupAuthorityOperation, readGroupAuthorityResult, replayGroupAut
 type Invitation={id:string;token:string;kind:'cohost'|'transfer';target_name:string;recipient_id:string|null;permissions_json:string;initiator_id:string;status:string;accepted_by:string|null;expires_at:string};
 type Role={id:string;user_id:string;permissions_json:string;nickname:string};
 function roles(db:DB,context:GroupContext,id:string) {
-  return db.prepare(`SELECT r.*,COALESCE(p.nickname,u.nickname) AS nickname FROM event_roles r JOIN users u ON u.id=r.user_id
+  return db.prepare(`SELECT r.*,${groupActivityNameSQL('r.group_id','r.user_id','r.event_id')} AS nickname FROM event_roles r JOIN users u ON u.id=r.user_id
     LEFT JOIN group_member_profiles p ON p.group_id=r.group_id AND p.user_id=r.user_id WHERE r.group_id=? AND r.event_id=? ORDER BY r.created_at,r.id`)
     .all(context.groupId,id) as Role[];
 }
 function snapshot(db:DB,context:GroupContext,id:string) {
-  const row=db.prepare(`SELECT e.owner_id,COALESCE(p.nickname,u.nickname) AS nickname FROM events e JOIN users u ON u.id=e.owner_id
+  const row=db.prepare(`SELECT e.owner_id,${groupActivityNameSQL('e.group_id','e.owner_id','e.id')} AS nickname FROM events e JOIN users u ON u.id=e.owner_id
     LEFT JOIN group_member_profiles p ON p.group_id=e.group_id AND p.user_id=u.id WHERE e.group_id=? AND e.id=?`).get(context.groupId,id) as {owner_id:string;nickname:string};
   return {owner_name:row.nickname,roles:roles(db,context,id).map(r=>({id:r.id,name:r.nickname,permissions:JSON.parse(r.permissions_json) as string[]}))};
 }

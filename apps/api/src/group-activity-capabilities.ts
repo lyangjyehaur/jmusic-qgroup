@@ -1,3 +1,4 @@
+import {groupActivityNameSQL,readGroupActivityName} from './group-activity-names';
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
 import { ActivityCapabilities } from '@qgroup/contracts';
 import { groupEventScopes, requireGroupActivityAccess } from './group-activities-repository';
@@ -9,9 +10,8 @@ import { groupAttendanceEntryCapabilities } from './group-activity-attendance';
 export function groupActivityDelegationSummary(db:DB,context:GroupContext,id:string) {
   return withGroupTransaction(db,context,()=>{
     const event=requireGroupActivityAccess(db,context,id);
-    const owner=db.prepare(`SELECT COALESCE(m.nickname,u.nickname) AS name FROM users u
-      LEFT JOIN group_member_profiles m ON m.group_id=? AND m.user_id=u.id WHERE u.id=?`).get(context.groupId,event.owner_id) as {name:string};
-    const roles=(db.prepare(`SELECT r.id,COALESCE(m.nickname,u.nickname) AS name,r.permissions_json FROM event_roles r JOIN users u ON u.id=r.user_id
+    const owner={name:readGroupActivityName(db,context,id,event.owner_id)};
+    const roles=(db.prepare(`SELECT r.id,${groupActivityNameSQL('r.group_id','r.user_id','r.event_id')} AS name,r.permissions_json FROM event_roles r JOIN users u ON u.id=r.user_id
       LEFT JOIN group_member_profiles m ON m.group_id=r.group_id AND m.user_id=r.user_id WHERE r.group_id=? AND r.event_id=? ORDER BY r.created_at,r.id`)
       .all(context.groupId,id) as {id:string;name:string;permissions_json:string}[]).map(({permissions_json,...role})=>({...role,permissions:JSON.parse(permissions_json) as string[]}));
     return {ownerName:owner.name,isOwner:event.owner_id===context.actorId,myScopes:[...groupEventScopes(db,context,id)],roles};

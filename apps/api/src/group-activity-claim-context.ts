@@ -1,3 +1,4 @@
+import {groupActivityNameSQL} from './group-activity-names';
 import {withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
 import {DomainError} from '@qgroup/domain';
 import {withApiError} from './error-display';
@@ -36,7 +37,7 @@ export function groupClaimTokenFacts(db:DB,context:GroupContext,token:string) {
   return withGroupTransaction(db,context,()=>{
     const event=groupTokenEvent(db,context,'claim_request');
     const claim=db.prepare('SELECT * FROM attendee_claims WHERE group_id=? AND event_id=? AND token=?').get(context.groupId,event.id,token) as GroupClaim;
-    const person=db.prepare(`SELECT a.*,COALESCE(u.nickname,a.name) AS nickname,COALESCE(m.nickname,account.nickname) AS manager_name,p.queue_mode
+    const person=db.prepare(`SELECT a.*,COALESCE(u.nickname,a.name) AS nickname,${groupActivityNameSQL('a.group_id','a.manager_id','a.event_id')} AS manager_name,p.queue_mode
       FROM attendees a JOIN users account ON account.id=a.manager_id LEFT JOIN group_member_profiles m ON m.group_id=a.group_id AND m.user_id=a.manager_id
       LEFT JOIN group_member_profiles u ON u.group_id=a.group_id AND u.user_id=a.user_id LEFT JOIN roster_parties p ON p.group_id=a.group_id AND p.id=a.party_id
       WHERE a.group_id=? AND a.event_id=? AND a.id=?`).get(context.groupId,event.id,claim.attendee_id) as ClaimPerson;

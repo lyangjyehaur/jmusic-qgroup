@@ -1,3 +1,4 @@
+import {groupActivityNameSQL,readGroupActivityName} from './group-activity-names';
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
 import { StoredSettlementSnapshot, ConditionArrangement, SettlementRosterPerson, SettlementRoom, SettlementBill } from '@qgroup/contracts';
 import { z } from 'zod';
@@ -43,13 +44,13 @@ export function groupSettlementRoster(db:DB,context:GroupContext,id:string) {
     const event=readGroupEvent(db,context,id),user=groupActivityActor(db,context),payers=new Map<string,string>();
     const versions=new Map((db.prepare('SELECT version,snapshot_json FROM event_conditions WHERE group_id=? AND event_id=?').all(context.groupId,id) as {version:number;snapshot_json:string}[])
       .map(r=>[r.version,ConditionArrangement.parse(JSON.parse(r.snapshot_json))]));
-    const owner=db.prepare(`SELECT COALESCE(m.nickname,u.nickname) AS nickname FROM users u LEFT JOIN group_member_profiles m ON m.group_id=? AND m.user_id=u.id WHERE u.id=?`).get(context.groupId,event.owner_id) as {nickname:string};
+    const owner={nickname:readGroupActivityName(db,context,id,event.owner_id)};
     payers.set(accountKey(id,event.owner_id),owner.nickname);
-    for(const row of db.prepare(`SELECT r.user_id,COALESCE(m.nickname,u.nickname) AS nickname FROM event_roles r JOIN users u ON u.id=r.user_id
+    for(const row of db.prepare(`SELECT r.user_id,${groupActivityNameSQL('r.group_id','r.user_id','r.event_id')} AS nickname FROM event_roles r JOIN users u ON u.id=r.user_id
       LEFT JOIN group_member_profiles m ON m.group_id=r.group_id AND m.user_id=r.user_id WHERE r.group_id=? AND r.event_id=?`).all(context.groupId,id) as {user_id:string;nickname:string}[])
       payers.set(accountKey(id,row.user_id),row.nickname);
     const rows=db.prepare(`SELECT a.id,a.status,a.attendance,a.manager_id,a.user_id,a.payer_kind,a.accepted_conditions_version,a.confirmation_state,a.withdrawal_requested,
-      COALESCE(u.nickname,a.name) AS name,COALESCE(m.nickname,account.nickname) AS manager_name,o.payer_id AS origin_id,o.payer_name AS origin_name
+      COALESCE(u.nickname,a.name) AS name,${groupActivityNameSQL('a.group_id','a.manager_id','a.event_id')} AS manager_name,o.payer_id AS origin_id,o.payer_name AS origin_name
       FROM attendees a JOIN users account ON account.id=a.manager_id LEFT JOIN group_member_profiles m ON m.group_id=a.group_id AND m.user_id=a.manager_id
       LEFT JOIN group_member_profiles u ON u.group_id=a.group_id AND u.user_id=a.user_id LEFT JOIN roster_parties p ON p.group_id=a.group_id AND p.id=a.party_id
       LEFT JOIN attendee_payment_origins o ON o.group_id=a.group_id AND o.attendee_id=a.id WHERE a.group_id=? AND a.event_id=? AND a.status!='invited' ORDER BY p.seq,a.seq`)

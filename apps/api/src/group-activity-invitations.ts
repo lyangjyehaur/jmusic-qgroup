@@ -1,3 +1,4 @@
+import {groupActivityNameSQL} from './group-activity-names';
 import { randomBytes } from 'node:crypto';
 import { withGroupTransaction,transitionActivityAuthority,type DB,type GroupContext } from '@qgroup/database';
 import { AcceptActivityInvitation,ActivityInvitationResult,IssueActivityInvitations } from '@qgroup/contracts';
@@ -23,7 +24,7 @@ type Person=Record<string,string|number|null>&{id:string;nickname:string;manager
 /** Internal token command facts. No generic activity reader accepts this authority. */
 function tokenFacts(db:DB,context:GroupContext) {
   const event=groupTokenEvent(db,context,'roster_accept');
-  const people=db.prepare(`SELECT a.*,COALESCE(u.nickname,a.name) AS nickname,COALESCE(m.nickname,account.nickname) AS manager_name,p.queue_mode
+  const people=db.prepare(`SELECT a.*,COALESCE(u.nickname,a.name) AS nickname,${groupActivityNameSQL('a.group_id','a.manager_id','a.event_id')} AS manager_name,p.queue_mode
     FROM attendees a JOIN users account ON account.id=a.manager_id LEFT JOIN group_member_profiles m ON m.group_id=a.group_id AND m.user_id=a.manager_id
     LEFT JOIN group_member_profiles u ON u.group_id=a.group_id AND u.user_id=a.user_id LEFT JOIN roster_parties p ON p.group_id=a.group_id AND p.id=a.party_id
     WHERE a.group_id=? AND a.event_id=? ORDER BY p.seq,a.seq`).all(context.groupId,event.id) as Person[];

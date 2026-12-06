@@ -1,3 +1,4 @@
+import {groupInvitationActorName} from './group-activity-names';
 import { withGroupTransaction, requireActivityInvitationGroup, type DB, type GroupContext } from '@qgroup/database';
 import type { FastifyRequest } from 'fastify';
 import { DomainError } from '@qgroup/domain';
@@ -31,7 +32,6 @@ export function groupTokenEvent(db:DB,context:GroupContext,purpose:NonNullable<G
 export function groupTokenActor(db:DB,context:GroupContext) {
   return withGroupTransaction(db,context,()=>{
     if(context.authority!=='invitation'||context.actorId==='anonymous') throw withApiError(new DomainError('ACTIVITY_PERMISSION','沒有這項活動管理權限',403));
-    return db.prepare(`SELECT u.id,COALESCE(p.nickname,u.nickname) AS nickname FROM users u
-      LEFT JOIN group_member_profiles p ON p.group_id=? AND p.user_id=u.id WHERE u.id=?`).get(context.groupId,context.actorId) as {id:string;nickname:string};
+    return {id:context.actorId,nickname:groupInvitationActorName(db,context)};
   });
 }

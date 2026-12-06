@@ -1,3 +1,4 @@
+import {groupActivityNameSQL} from './group-activity-names';
 import type { FastifyInstance } from 'fastify';
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
 import type { ActivityRoster, AttendeeMusic } from '@qgroup/contracts';
@@ -18,7 +19,7 @@ export function groupActivityRoster(db: DB, context: GroupContext, id: string, q
   return withGroupTransaction(db, context, () => {
     const event = requireGroupActivityAccess(db, context, id), viewer = ['member', 'resource'].includes(context.authority) ? context.actorId : null;
     const rows = db.prepare(`SELECT a.id,COALESCE(u.nickname,a.name) AS name,a.note,a.status,a.user_id,a.manager_id,
-      a.withdrawal_requested,a.confirmation_state,a.attendance,a.payer_kind,COALESCE(m.nickname,account.nickname) AS manager_name,
+      a.withdrawal_requested,a.confirmation_state,a.attendance,a.payer_kind,${groupActivityNameSQL('a.group_id','a.manager_id','a.event_id')} AS manager_name,
       o.payer_name AS origin_payer,ep.avatar_url FROM attendees a JOIN users account ON account.id=a.manager_id
       LEFT JOIN group_member_profiles m ON m.group_id=a.group_id AND m.user_id=a.manager_id
       LEFT JOIN group_member_profiles u ON u.group_id=a.group_id AND u.user_id=a.user_id
@@ -49,7 +50,7 @@ export function groupAttendeeMusic(db: DB, context: GroupContext, eventId: strin
     if (!person) throw withApiError(new DomainError('ATTENDEE_NOT_FOUND', '報名不存在或已退出', 404));
     if (!person.user_id || db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(person.user_id)) return { state:'unlinked' };
     const own = getGroupProfile(db, context); if (!own) return { state:'viewer_unlinked' };
-    const target = db.prepare(`SELECT p.id,COALESCE(NULLIF(f.name,''),NULLIF(l.name,''),m.nickname,u.nickname,'未命名成分') AS name
+    const target = db.prepare(`SELECT p.id,COALESCE(NULLIF(f.name,''),NULLIF(l.name,''),m.nickname,'未命名成分') AS name
       FROM music_profiles p LEFT JOIN music_profile_fields f ON f.group_id=p.group_id AND f.profile_id=p.id
       LEFT JOIN music_legacy_profiles l ON l.group_id=p.group_id AND l.profile_id=p.id
       LEFT JOIN group_member_profiles m ON m.group_id=p.group_id AND m.user_id=p.user_id LEFT JOIN users u ON u.id=p.user_id

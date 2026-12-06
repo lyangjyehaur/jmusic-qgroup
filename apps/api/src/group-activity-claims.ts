@@ -23,7 +23,7 @@ import {recordGroupAuthorityOperation,readGroupAuthorityResult,replayGroupAuthor
 export function groupActivityClaims(db:DB,context:GroupContext,id:string,time:Date) {
   return withGroupTransaction(db,context,()=>{
     const event=requireGroupActivityAccess(db,context,id),people=groupActivityPeople(db,context,id);
-    const claims=db.prepare(`SELECT c.*,COALESCE(p.nickname,u.nickname) AS requester_name FROM attendee_claims c LEFT JOIN users u ON u.id=c.requester_id
+    const claims=db.prepare(`SELECT c.*,CASE WHEN c.requester_id IS NULL THEN NULL ELSE COALESCE(p.nickname,(SELECT n.actor_name FROM event_audit n WHERE n.group_id=c.group_id AND n.event_id=c.event_id AND n.actor_id=c.requester_id AND n.action='claim_requested' AND json_extract(n.after_json,'$.claim_id')=c.id ORDER BY n.version DESC LIMIT 1),'參與者') END AS requester_name FROM attendee_claims c LEFT JOIN users u ON u.id=c.requester_id
       LEFT JOIN group_member_profiles p ON p.group_id=c.group_id AND p.user_id=c.requester_id WHERE c.group_id=? AND c.event_id=? ORDER BY c.created_at DESC`)
       .all(context.groupId,id) as (GroupClaim&{requester_name:string|null})[];
     return {id,title:event.title,revision:event.revision,

@@ -130,7 +130,7 @@ it('records same-name ownership transfer, revokes other pending invitations and 
   const {db,app,groupB,id,base,headers,writeHeaders,invite}=await setup();
   const first=invite(),priorRequest={method:'POST' as const,url:base+'/delegation/invitations',headers:writeHeaders(),payload:{revision:first.result.revision,kind:'cohost',permissions:['attendance'],targetName:'協辦',reason:'邀請',confirm:true}};
   expect((await app.inject(priorRequest)).statusCode).toBe(200);
-  const handoff=invite('transfer');db.prepare('UPDATE users SET nickname=? WHERE id=?').run('小青','bob');
+  const handoff=invite('transfer');db.prepare('UPDATE management_invitations SET target_name=? WHERE group_id=? AND token=?').run('小青',groupB,handoff.token);
   const tokenContext=requireActivityInvitationGroup(db,groupB,id,handoff.token,'delegation_accept','bob',()=>moment);
   const event=db.prepare('SELECT revision FROM events WHERE group_id=? AND id=?').get(groupB,id) as {revision:number};
   const saved=acceptGroupActivityManager(db,tokenContext,handoff.token,AcceptActivityManager.parse({revision:event.revision,acceptResponsibility:true,confirm:true}),moment);

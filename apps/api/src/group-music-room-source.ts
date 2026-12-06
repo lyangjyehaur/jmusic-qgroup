@@ -21,7 +21,7 @@ export function groupMusicRoomSource(db:DB,context:GroupContext,eventId:string|n
     const entries=db.prepare(`SELECT e.id,e.name,e.kind,count(p.id) count FROM music_entries e
       LEFT JOIN music_selections s ON s.group_id=e.group_id AND s.entry_id=e.id LEFT JOIN music_profiles p ON p.group_id=s.group_id AND p.id=s.profile_id AND ${active}
       WHERE e.group_id=? GROUP BY e.id ORDER BY ${order('entry','e')}`).all(context.groupId) as MatchEntry[];
-    const profiles=db.prepare(`SELECT p.id,p.user_id,COALESCE(NULLIF(f.name,''),NULLIF(l.name,''),m.nickname,u.nickname,'未命名成分') AS name,
+    const profiles=db.prepare(`SELECT p.id,p.user_id,COALESCE(NULLIF(f.name,''),NULLIF(l.name,''),m.nickname,'未命名成分') AS name,
       f.gender,f.gender_public,l.fields_json,l.legacy_key FROM music_profiles p
       LEFT JOIN music_profile_fields f ON f.group_id=p.group_id AND f.profile_id=p.id LEFT JOIN music_legacy_profiles l ON l.group_id=p.group_id AND l.profile_id=p.id
       LEFT JOIN group_member_profiles m ON m.group_id=p.group_id AND m.user_id=p.user_id LEFT JOIN users u ON u.id=p.user_id
