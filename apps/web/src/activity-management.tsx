@@ -67,10 +67,13 @@ export function ActivityManagement({ event, viewer, advanced = false, navigation
     {canFinish && <ActionLink variant="primary" to={base + '/lifecycle?preset=finish&next=settlement'}>結束並結算</ActionLink>}
     {terminal && canSettle && <ActionLink variant="primary" to={base + '/settlement/edit'}>{hasBill ? '修改結算' : '發布結算'}</ActionLink>}
     {canEdit && <ActionLink to={base + '/arrangements'}>編輯活動安排</ActionLink>}
-    {canToggleSignup && <ActionLink to={quick(signupAction)}>{state?.registrationOpen ? '暫停報名' : '恢復報名'}</ActionLink>}
-    {canForm && <ActionLink to={quick('formation')}>確認成團</ActionLink>}
-    {active && allowed('cancel') && <Button variant="danger" onClick={()=>void navigate(quick('cancel'), { state: cancelState })}>取消活動</Button>}
+    {canToggleSignup&&!state?.registrationOpen&&<ActionLink to={quick('resume')}>恢復報名</ActionLink>}
   </div>
+    {(canToggleSignup&&state?.registrationOpen||canForm||active&&allowed('cancel'))&&<Disclosure title="更多管理操作" className="activity-status-actions"><div className="activity-management-actions">
+      {canToggleSignup&&state?.registrationOpen&&<ActionLink to={quick('pause')}>暫停報名</ActionLink>}
+      {canForm&&<ActionLink to={quick('formation')}>確認成團</ActionLink>}
+      {active&&allowed('cancel')&&<Button variant="danger" onClick={()=>void navigate(quick('cancel'), { state: cancelState })}>取消活動</Button>}
+    </div></Disclosure>}
     {decisions.length > 0 && <div className="activity-management-tasks"><Link to={base + '?view=members#participants'}>處理退出申請（{decisions.length}）</Link></div>}
     {showInvitations && <div className="activity-management-tasks"><ActionLink to={base + '/invitations'}>補報名邀請</ActionLink></div>}
   </section>;

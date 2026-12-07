@@ -63,14 +63,14 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
   return <div className="kimi page activity-detail-page">{activityHeader}
     {viewer?.authenticated&&<ActivityDetailStatus key={viewer.scope+':'+id} event={event} viewer={viewer}/>}
     <div className="activity-overview-mount detail-layout"><div className="detail-primary">
-    {viewer?.authenticated&&<ActivityManagement event={event} viewer={viewer}/>}
     {activityContext}
+    {viewer?.authenticated&&<ActivityManagement event={event} viewer={viewer}/>}
     {activityTabs}
 
     {panel ? <section className="activity-tab-content">{panel}</section> : <>
       {task&&<InfoNotice>已開啟對應活動；此入口不會自動提交報名、確認或款項操作。</InfoNotice>}
     {(tab==='overview'||tab==='members')&&viewer&&<ActivityParticipants key={viewer.scope} eventId={id} viewer={viewer} capabilities={event.capabilities}/>}
-    {(tab==='overview'||tab==='rooms')&&viewer&&<ActivityRoomOverviewSection key={'rooms:'+viewer.scope} eventId={id} viewer={viewer}/>}
+    {(tab==='overview'||tab==='rooms')&&viewer&&<ActivityRoomOverviewSection key={'rooms:'+viewer.scope} eventId={id} viewer={viewer} compact={tab==='overview'}/>}
     {tab==='songs'&&viewer&&<ActivityPlaylistSection eventId={id} viewer={viewer}/>}
     {tab==='rooms'&&!viewer?.authenticated&&<div className="page-actions"><ActionLink to={'/tools/room-lab?eventId='+encodeURIComponent(id)}>自由分房試算</ActionLink></div>}
     {tab==='manage'&&<Surface className="activity-tool-group">{viewer?.authenticated?<ActivityManagement event={event} viewer={viewer} advanced/>:<InfoNotice>目前沒有活動管理權限。</InfoNotice>}</Surface>}

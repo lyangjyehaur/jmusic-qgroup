@@ -80,12 +80,13 @@ export function RoomOverviewContent({ data: d }: { data: Overview }) {
     </>
   );
 }
-export function ActivityRoomOverviewSection({ eventId, viewer }: { eventId: string; viewer: Viewer }) {
+export function ActivityRoomOverviewSection({ eventId, viewer, compact = false }: { eventId: string; viewer: Viewer; compact?: boolean }) {
   const query = useQuery({
     queryKey: ['private', viewer.scope, 'room-overview', eventId],
     queryFn: () =>
       scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/rooms/overview', { params: { id: eventId } }),
   });
+  if(compact&&!query.error&&!query.data?.rooms.length)return null;
   return (
     <Surface className="plain-section" id="rooms" role="region" aria-label="包間安排">
       <div className="roster-title">

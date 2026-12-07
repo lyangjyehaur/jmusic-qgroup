@@ -72,6 +72,17 @@ html[data-density=compact] .kimi .activity-list { gap:var(--app-space-2); }
 .kimi .activity-management-actions { display:flex; flex-wrap:wrap; gap:var(--app-space-2); align-items:center; }
 .kimi .activity-management-actions > :is(a,button) { max-width:100%; white-space:normal; }
 .kimi .activity-management-tasks { margin-top:var(--app-space-3); }
+.kimi .activity-status-actions { margin-top:var(--app-space-3); }
+.kimi .activity-status-actions .activity-management-actions { padding-block:var(--app-space-3); }
+@media(--app-mobile) {
+  .kimi.yj-dialog:has(.waitlist-confirmation-copy) {
+    inset:auto !important; top:50% !important; left:50% !important;
+    width:calc(100% - var(--app-space-8)) !important; height:auto !important;
+    max-height:calc(100dvh - var(--app-space-8)) !important;
+    transform:translate(-50%,-50%) !important; border-radius:var(--app-radius-dialog) !important;
+  }
+  .kimi.yj-dialog:has(.waitlist-confirmation-copy) > [class*="dialogBody"] { flex:0 1 auto; }
+}
 .kimi .activity-tools > section { min-width:0; }
 .kimi .activity-tools h2 { margin:0 0 var(--app-space-3); font-size:var(--app-font-body-lg); }
 .kimi .activity-advanced { grid-column:1 / -1; min-width:0; }

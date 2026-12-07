@@ -13,7 +13,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { z } from 'zod';
-import { ActivityCopy, ActivityArrangementInput, ActivityDraft, ActivityDraftResult } from '@qgroup/contracts';
+import { ActivityCopy, ActivityArrangementInput, ActivityDraft, ActivityDraftResult, SaveActivityDraft } from '@qgroup/contracts';
 import { CreateIntentLookup } from './create-intents';
 import { ActivityEditorForm as Form,ActivityEditorDraft as Draft } from './activity-draft-record';
 import { ApiError } from './api';
@@ -31,6 +31,7 @@ const categories=activityCategories;
 type FormValue = z.infer<typeof Form>;
 type DraftValue = z.infer<typeof Draft>;
 const durations:Record<string,string>={'约K':'3','聚餐':'2','运动':'2','出游':'8','游戏':'3','其他':'3'};
+const limitText=(value:string,maximum:number)=>Array.from(value).slice(0,maximum).join('');
 const localTime=(value:string|null,zone:string|null)=>value?wallDate(value,zone):'';
 const fromValues=(v:Values):FormValue=>{
   const startsAt=localTime(v.startsAt,v.timezone);
@@ -148,6 +149,7 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
             const preview=schedulePreview(new Date(values.startsAt),new Date(Date.parse(values.startsAt)+values.durationHours*3600000),values.timezone);
             if(preview.requiresConfirmation&&!timeConfirmed){setTimeCheck(true);return;}
           }
+          if(saved&&kind==='save'&&!SaveActivityDraft.safeParse({revision:draft.revision,values,reason:draft.reason}).success){setMessage(uiText('修改原因最多 200 字，請縮短後再保存。'), 'error');return;}
           operation=saved?(kind==='publish'?{kind:'publish',key:crypto.randomUUID(),input:{revision:draft.revision,confirm:true,acceptConditions:true}}:{kind:'save',key:crypto.randomUUID(),input:{revision:draft.revision,values,reason:draft.reason}}):{kind:'create',key:crypto.randomUUID(),input:{values,clientIntent:draft.clientIntent??crypto.randomUUID(),...(kind==='publish'?{publish:true,confirm:true,acceptConditions:true}:{})}};
         }catch(error){setAdvanced(true);setMessage(error instanceof z.ZodError?uiText("請檢查必填欄位、時間與人數範圍。"):error instanceof Error?errorText(error):uiText("請檢查必填欄位、時間與人數範圍。"), 'error');return;}
       }
@@ -155,14 +157,21 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
     setTimeCheck(false);
     const pending={...draft,...(operation.kind==='create'&&operation.input.clientIntent?{clientIntent:operation.input.clientIntent}:{}),pending:operation};if(!record.begin())return;
     if(!draft.pending){try{await requireLegacyAvailable(viewer.scope,saved?'/activities/'+encodeURIComponent(saved.id)+(published?'/arrangements':'/edit'):'/activities/new');}catch(error){if(active.current){setMessage(error instanceof Error?errorText(error):uiText("尚未送出，請先核對原紀錄。"), 'error');setBusy(false);}return;}}
-    if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}setDraft(pending);setMessage('');let accepted=false;
+    if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}setDraft(pending);setMessage('');let accepted=operation.kind==='save'&&!!operation.result,recorded=accepted;
     try{
       let result:z.infer<typeof ActivityDraftResult>;
-      if(operation.kind==='create')result=await authHttp(viewer).requestContract('POST /api/v2/activities/drafts', { body: operation.input, requestId: operation.key, requestScope: viewer.scope });
+      if(operation.kind==='save'&&operation.result)result=operation.result;
+      else if(operation.kind==='create')result=await authHttp(viewer).requestContract('POST /api/v2/activities/drafts', { body: operation.input, requestId: operation.key, requestScope: viewer.scope });
       else if(operation.kind==='remove')result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/draft/remove', { params: { id: initial?.id??'' }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });
       else if(operation.kind==='publish')result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/draft/publish', { params: { id: initial?.id??'' }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });
       else result=await authHttp(viewer).requestContract(published?'PUT /api/v2/activities/:id/arrangements':'PUT /api/v2/activities/:id/draft', { params: { id: initial?.id??'' }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
       if(!active.current)return;
+      if(operation.kind==='save'&&!operation.result){
+        const committed={...pending,pending:{...operation,result}};
+        if(!await persist(committed,false,uiText('活動已保存，但本機未能記錄結果；請保留原操作並核對。')))throw Error('storage');
+        recorded=true;
+        setDraft(committed);
+      }
       if(result.removed){if(!await record.retire())throw Error('storage');setDestination('/me/activities/drafts');}
       else if(operation.kind==='publish'||(operation.kind==='create'&&operation.input.publish)){if(!await record.retire())throw Error('storage');invalidateActivityLists(client,viewer.scope);setDestination('/activities/'+encodeURIComponent(result.id));}
       else{
@@ -170,7 +179,7 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
         try{latest=await (published?scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: result.id } }):scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/draft', { params: { id: result.id } }));}
         catch(error){
           if(!active.current)return;
-          if(error instanceof ApiError&&[404,409].includes(error.status)){setCompletedId(result.id);setMessage(uiText("原操作已保存；活動目前無法以草稿開啟，原稿與操作編號已保留。"));return;}
+          if(error instanceof ApiError&&[404,409].includes(error.status)){setCompletedId(result.id);setMessage(published?uiText('活動安排已保存，但目前無法重新開啟；原操作已保留。'):uiText("原操作已保存；活動目前無法以草稿開啟，原稿與操作編號已保留。"));return;}
           throw error;
         }
         if(!active.current)return;
@@ -188,7 +197,8 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);if(published)setAdvanced(true);setMessage(errorText(error), 'error');}
-      else setMessage(operation.kind==='create'&&operation.input.publish?uiText("尚未確認活動發布結果。原操作已保留，請按「確認發布結果」安全重試。"):published?uiText("尚未確認活動安排保存結果。原操作已保留，請按「確認安排操作結果」安全重試。"):uiText("尚未確認活動草稿操作結果。原操作已保留，請按「確認草稿操作結果」安全重試。"), 'error');
+      else if(published&&accepted)setMessage(recorded?uiText('活動安排已保存，但未能更新畫面。請按「重新讀取已保存安排」。'):uiText('活動安排已保存，但本機未能記錄結果；請保留原操作並核對。'), 'info');
+      else setMessage(operation.kind==='create'&&operation.input.publish?uiText("尚未確認活動發布結果。原操作已保留，請按「確認發布結果」安全重試。"):published?uiText('未能確認是否保存成功；輸入已保留。請按「確認安排操作結果」核對，避免重複修改。'):uiText("尚未確認活動草稿操作結果。原操作已保留，請按「確認草稿操作結果」安全重試。"), 'error');
     }finally{if(active.current)setBusy(false);}
   }
   async function rebase(){
@@ -200,7 +210,7 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
   const eventDate=f.eventDate??f.startsAt.slice(0,10),startTime=f.startTime??f.startsAt.slice(11),early=isEarlyTime(startTime);
   let preview:ReturnType<typeof schedulePreview>|null=null,countdown='';
   try{const start=new Date(wallToISO(formStart(f),f.timezone));preview=schedulePreview(start,new Date(+start+Number(f.durationHours)*3600000),f.timezone);countdown=startCountdownText(start,now);}catch{}
-  const [advanced,setAdvanced]=useState(published);
+  const [advanced,setAdvanced]=useState(false);
   return <>
     {saved&&<div className="page-actions"><Link to={'/activities/'+encodeURIComponent(saved.id)+'/delegation'}>管理分工</Link></div>}
     {comparison&&saved&&<Comparison saved={saved}/>}
@@ -210,10 +220,10 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
     <div className="activity-editor"><form className="activity-form" noValidate onSubmit={event=>{event.preventDefault();void submit(saved?'save':'publish');}}>
       <fieldset className="activity-form-fields" disabled={locked}><legend className="sr-only">活動安排</legend>
       <section className="form-section"><div className="section-heading"><h2>基本資料</h2></div><div className="form-grid">
-        <Field label="活動名稱" required className="span-2"><input value={f.title} maxLength={120} onChange={e=>edit({title:e.target.value})}/></Field>
+        <Field label="活動名稱" required className="span-2"><input value={f.title} maxLength={120} onChange={e=>edit({title:limitText(e.target.value,60)})}/></Field>
         <Field label="活動類型"><Select value={f.category} onChange={e=>edit({category:e.target.value})}>{categories.map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select></Field>
-        <Field label="地點" required><input value={f.location} maxLength={240} onChange={e=>edit({location:e.target.value})}/></Field>
-        <Field label="注意事項" className="span-2"><textarea id="activity-description" rows={4} value={f.description} maxLength={6000} onChange={e=>edit({description:e.target.value})}/></Field>
+        <Field label="地點" required><input value={f.location} maxLength={240} onChange={e=>edit({location:limitText(e.target.value,120)})}/></Field>
+        <Field label="注意事項" className="span-2"><textarea id="activity-description" rows={3} value={f.description} maxLength={6000} onChange={e=>edit({description:limitText(e.target.value,3000)})}/></Field>
       </div></section>
       <section className="form-section"><div className="section-heading"><h2>時間安排</h2></div><div className="form-grid three-cols">
         <Field label="活動日期" required><input type="date" value={eventDate} onChange={e=>edit({eventDate:e.target.value,startTime})}/></Field>
@@ -224,25 +234,25 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
       <div className="activity-schedule-preview" aria-live="polite">{preview?<><p className="activity-schedule-lines">{preview.text}</p><p>{countdown}</p></>:<p>{early?uiText('請選擇凌晨屬於哪一晚，核對完整開始與結束日期。'):uiText('請填寫有效的活動日期、時間與時長。')}</p>}</div>
       </section>
       <section className="form-section"><div className="section-heading"><h2>報名設定</h2></div><div className="form-grid">
+        <Field label="人數上限" hint="0 表示不限；滿額後須確認加入候補。"><input type="number" min="0" max="500" step="1" value={f.capacity} onChange={e=>edit({capacity:e.target.value})}/></Field>
         <Field label="最低成團人數" hint="0 表示不設定門檻"><input type="number" min="0" max="500" step="1" value={f.minimumParticipants} onChange={e=>edit({minimumParticipants:e.target.value})}/></Field>
+        <Field label="費用規則" className="span-2"><textarea id="activity-fee" rows={2} value={f.feePolicy} maxLength={2000} disabled={!owner||locked} onChange={e=>edit({feePolicy:limitText(e.target.value,1000)})}/></Field>
       </div>
       <Switch className="switch-row" aria-label={published?'同步到 QQ 群':'發布後同步到 QQ 群'} checked={f.botEnabled} disabled={!owner||f.visibility!=='public'||locked} onChange={e=>edit({botEnabled:e.target.checked})} label={<><span><strong>{published?'同步到 QQ 群':'發布後同步到 QQ 群'}</strong>{f.visibility!=='public'&&<small>邀請可見活動不能同步到公開群。</small>}</span></>} />
       </section>
       <section className={'advanced-section'+(advanced?' open':'')}><Button variant="ghost" type="button" className="advanced-toggle" aria-expanded={advanced} onClick={()=>setAdvanced(value=>!value)}><span><ChevronDown size={17}/>進階設定</span></Button><div hidden={!advanced} className="advanced-content form-grid">
-        <Field label="人數上限" hint="0 表示不限"><input type="number" min="0" max="500" step="1" value={f.capacity} onChange={e=>edit({capacity:e.target.value})}/></Field>
         <Field label="可見性"><Select value={f.visibility} disabled={!owner||locked} onChange={e=>edit({visibility:e.target.value as FormValue['visibility'],botEnabled:e.target.value==='public'?f.botEnabled:false})}><option value="public">公開</option><option value="invitation">邀請可見</option></Select></Field>
         <Field label="報名截止" hint="預設與活動結束時間一致；可手動提前。"><input type="datetime-local" step="1" value={f.deadline} onChange={e=>edit({deadline:e.target.value})}/></Field>
         <Field label="退出期限" hint="留空依報名截止時間；僅發起者可修改。"><input type="datetime-local" step="1" value={f.withdrawalDeadline} disabled={!owner||locked} onChange={e=>edit({withdrawalDeadline:e.target.value})}/></Field>
         <Button variant="secondary" disabled={locked} onClick={()=>{try{edit({deadline:formEnd(f),deadlineFollowsEnd:true});}catch{setMessage(uiText('請先填寫有效的活動時間。'), 'error');}}}>截止跟隨活動結束</Button>
         <Field label="活動時區" hint="日期與時間依此時區輸入。"><input value={f.timezone} maxLength={100} placeholder="Asia/Shanghai" onChange={e=>edit({timezone:e.target.value})}/></Field>
-        <Field label="費用規則" className="span-2"><textarea id="activity-fee" rows={3} value={f.feePolicy} maxLength={2000} disabled={!owner||locked} onChange={e=>edit({feePolicy:e.target.value})}/></Field>
-        {saved&&<Field label={published?'修改原因（重要安排或管理員協助必填）':'修改原因（選填）'} className="span-2"><input value={draft.reason} maxLength={400} onChange={e=>record.change({...draft,reason:e.target.value})}/></Field>}
       </div></section>
+      {saved&&<Field label={published?'修改原因（重要安排或管理員協助必填）':'修改原因（選填）'} hint={published?'時間、地點、費用等安排變更時填寫；其他參加者需重新確認。最多 200 字。':'最多 200 字。'} className="span-2"><input value={draft.reason} maxLength={400} onChange={e=>{record.change({...draft,reason:limitText(e.target.value,200)});setMessage('');}}/></Field>}
       </fieldset>
       {!saved&&<p className="activity-publish-consent">發布即以本人報名，並接受以上安排與費用規則。</p>}
-      <div className="draft-save-bar sticky-save-bar"><Text>{draft.pending?'操作結果待確認':dirty?'有未保存修改':saved?'目前安排已保存':'尚未發布'}</Text>
+      <div className="draft-save-bar sticky-save-bar"><Text>{draft.pending?.kind==='save'&&draft.pending.result?'已保存，等待更新畫面':draft.pending?'操作結果待確認':dirty?'有未保存修改':saved?'目前安排已保存':'尚未發布'}</Text>
       {!saved&&!draft.pending&&<Button variant="secondary" disabled={locked||!!draft.legacySource?.reviewRequired} onClick={()=>void submit('save')}>建立活動草稿</Button>}
-      <Button type="submit" loading={busy} disabled={alreadyCreated||record.unavailable||!!draft.legacySource?.reviewRequired||(!draft.pending&&saved?.canEdit===false)||(!dirty&&!!saved)}>{draft.pending?(draft.pending.kind==='create'&&draft.pending.input.publish?'確認發布結果':published?'確認安排操作結果':'確認草稿操作結果'):saved?(published?'保存活動安排':'保存活動草稿'):'發布活動'}</Button></div>
+      <Button type="submit" loading={busy} disabled={alreadyCreated||record.unavailable||!!draft.legacySource?.reviewRequired||(!draft.pending&&saved?.canEdit===false)||(!dirty&&!!saved)}>{draft.pending?(draft.pending.kind==='create'&&draft.pending.input.publish?'確認發布結果':published?(draft.pending.kind==='save'&&draft.pending.result?'重新讀取已保存安排':'確認安排操作結果'):'確認草稿操作結果'):saved?(published?'保存活動安排':'保存活動草稿'):'發布活動'}</Button>{published&&saved&&!dirty&&!draft.pending&&<Button variant="secondary" onClick={()=>setDestination('/activities/'+encodeURIComponent(saved.id))}>完成，返回活動</Button>}</div>
     </form>{saved&&saved.canEdit&&!draft.pending&&<Button variant="secondary" disabled={busy||!!readError} onClick={()=>void rebase()}>核對目前安排，保留輸入</Button>}
     {!published&&saved&&<><InfoNotice>草稿尚未發布，尚未開放報名。</InfoNotice>{saved.isOwner&&!draft.pending&&<div className="draft-publish"><Checkbox className="consent" checked={confirmPublish} disabled={locked||dirty} onChange={e=>setConfirmPublish(e.target.checked)} label={<><span>已核對保存的安排與費用規則，同意以本人報名並發布活動</span></>} />{dirty&&<Text>請先保存修改，再核對並發布。</Text>}<Button disabled={!!draft.legacySource?.reviewRequired||!confirmPublish||locked||dirty} onClick={()=>void submit('publish')}>發布活動</Button></div>}{saved.canRemove&&!draft.pending?<div className="draft-remove"><Checkbox className="consent" checked={confirmRemove} disabled={busy||!!readError} onChange={e=>setConfirmRemove(e.target.checked)} label={<><span>確認刪除此活動草稿；保存的紀錄仍會保留</span></>} /><Button variant="secondary" disabled={!!draft.legacySource?.reviewRequired||!confirmRemove||busy||!!readError} onClick={()=>void submit('remove')}>刪除活動草稿</Button></div>:saved.isOwner&&saved.removalBlocker&&<WarningNotice>{saved.removalBlocker}</WarningNotice>}</>}
     {completedId&&<Link to={'/activities/'+encodeURIComponent(completedId)}>開啟活動，原稿仍保留</Link>}

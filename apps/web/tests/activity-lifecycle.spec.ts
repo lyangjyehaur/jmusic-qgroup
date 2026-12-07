@@ -87,13 +87,14 @@ test('device logout clears lifecycle drafts and delayed success cannot recreate 
   const account=await context.newPage();try{await account.goto('/me/accounts');await account.getByRole('button',{name:'登出此裝置',exact:true}).click();await expect(page.getByLabel('操作',{exact:true})).toHaveCount(0);release();await expect.poll(()=>durableRows(page)).toEqual([]);await expect(page.getByText('登出前的取消原稿',{exact:true})).toHaveCount(0);}finally{release();await account.close();}
 });
 
-test('common controls pause, resume and cancel directly without dropdowns or implicit writes',async({page,context})=>{
+test('additional management controls pause, resume and cancel without implicit writes',async({page,context})=>{
   const id=await published(context),writes:string[]=[];
   page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/lifecycle'))writes.push(request.postData()!);});
   await page.setViewportSize({width:360,height:800});await page.goto('/activities/'+id);
   const management=page.getByRole('region',{name:'活動管理',exact:true});
   await expect(management.getByRole('link',{name:'編輯活動安排',exact:true})).toBeVisible();
   await expect(page.getByRole('region',{name:'我的報名',exact:true}).getByRole('link',{name:'退出報名',exact:true})).toBeVisible();
+  await management.getByRole('button',{name:'更多管理操作',exact:true}).click();
   await management.getByRole('link',{name:'暫停報名',exact:true}).click();
   await expect(page.getByRole('dialog',{name:'暫停報名',exact:true})).toBeVisible();
   await expect(page.getByLabel('操作',{exact:true})).toHaveCount(0);expect(writes).toHaveLength(0);
@@ -101,6 +102,7 @@ test('common controls pause, resume and cancel directly without dropdowns or imp
   await expect(page).toHaveURL('/activities/'+id);await expect(page.getByRole('dialog')).toHaveCount(0);
   await management.getByRole('link',{name:'恢復報名',exact:true}).click();
   await page.getByRole('button',{name:'確認恢復報名',exact:true}).click();await expect(page).toHaveURL('/activities/'+id);
+  if(!await management.getByRole('button',{name:'取消活動',exact:true}).isVisible())await management.getByRole('button',{name:'更多管理操作',exact:true}).click();
   await management.getByRole('button',{name:'取消活動',exact:true}).click();
   const cancel=page.getByRole('dialog',{name:'取消活動',exact:true});
   await expect(cancel.getByRole('checkbox')).toHaveCount(0);await cancel.getByRole('button',{name:'確認取消活動',exact:true}).click();
@@ -140,11 +142,14 @@ test('clean quick routes do not create a restore prompt, while changed reasons c
   const id=await published(context);await page.goto('/activities/'+id+'/lifecycle?preset=pause');
   await expect(page.getByRole('button',{name:'確認暫停報名',exact:true})).toBeEnabled();
   await page.getByRole('button',{name:'返回活動',exact:true}).click();await expect(page).toHaveURL('/activities/'+id);
+  await page.getByRole('button',{name:'更多管理操作',exact:true}).click();
+  if(!await page.getByRole('region',{name:'活動管理',exact:true}).getByRole('button',{name:'取消活動',exact:true}).isVisible())await page.getByRole('button',{name:'更多管理操作',exact:true}).click();
   await page.getByRole('region',{name:'活動管理',exact:true}).getByRole('button',{name:'取消活動',exact:true}).click();
   await expect(page.getByRole('button',{name:'確認取消活動',exact:true})).toBeEnabled();
   await expect(page.getByRole('button',{name:'恢復草稿',exact:true})).toHaveCount(0);
   const reason=page.getByLabel('原因（必填）',{exact:true});await reason.fill('誤觸輸入');await reason.fill('');
   await page.getByRole('button',{name:'返回活動',exact:true}).click();await expect(page).toHaveURL('/activities/'+id);
+  if(!await page.getByRole('region',{name:'活動管理',exact:true}).getByRole('button',{name:'取消活動',exact:true}).isVisible())await page.getByRole('button',{name:'更多管理操作',exact:true}).click();
   await page.getByRole('region',{name:'活動管理',exact:true}).getByRole('button',{name:'取消活動',exact:true}).click();
   await reason.fill('未送出的原因');await page.getByRole('button',{name:'返回活動',exact:true}).click();
   await page.getByRole('button',{name:'捨棄並離開',exact:true}).click();await expect(page).toHaveURL('/activities/'+id);

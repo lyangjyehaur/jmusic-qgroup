@@ -74,9 +74,9 @@ test('paused signup keeps a single quick invitation action while advanced tools 
   await expect(page.getByRole('region', { name: '活動管理', exact: true }).getByRole('link', { name: '補報名邀請', exact: true })).toBeVisible();
 });
 
-test('room tools have one history and one simulation destination while the overview retains room summaries', async ({ page, context }) => {
+test('room tools have one history and one simulation destination while an empty overview omits room summaries', async ({ page, context }) => {
   const base = await setup(context); await page.goto(base);
-  await expect(page.getByRole('region', { name: '包間安排', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: '包間安排', exact: true })).toHaveCount(0);
   await expect(page.getByRole('region', { name: '活動管理', exact: true }).getByRole('link', { name: '編輯活動安排', exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: '活動內容', exact: true }).getByRole('link', { name: '分房', exact: true }).click();
   await expect(page.getByRole('link', { name: '預分安排歷史', exact: true })).toHaveCount(1); await expect(page.getByRole('link', { name: '自由分房試算', exact: true })).toHaveCount(1);

@@ -67,8 +67,9 @@ test('one click submits only self and preserves the optional note without openin
   const data=await(await context.request.get(`/api/v2/activities/${id}/registration`,{headers:await headers(context)})).json();
   expect(data.people.filter((p:{isMe:boolean})=>p.isMe)).toHaveLength(1);expect(data.people.find((p:{isMe:boolean})=>p.isMe).note).toBe('簡体與繁體原文\n第二行');await expect(page.locator('#participants')).toContainText('報名備註：簡体與繁體原文');
 });
-test('a full activity accepts self into waiting in one click and shows the waiting position',async({page,context})=>{
+test('a full activity confirms waiting before submission and shows the waiting position',async({page,context})=>{
   const id=await setup(context,1);await page.goto('/activities/'+id);await page.getByRole('button',{name:'本人加入候補',exact:true}).click();
+  await page.getByRole('dialog',{name:'確認加入候補',exact:true}).getByRole('button',{name:'確認加入候補',exact:true}).click();
   await expect(page.getByRole('heading',{name:'候補第 1 位',exact:true})).toBeVisible();await expect(page.locator('#participants')).toContainText('候補 1');await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 test('a lost direct signup response confirms the same durable request after reload without a second registration',async({page,context})=>{

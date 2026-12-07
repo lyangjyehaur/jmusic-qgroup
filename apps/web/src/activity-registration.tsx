@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
-import { Badge, Button, Field, Disclosure, IconButton, Select, Checkbox } from './kimi-ui';
+import { Badge, Button, Field, Disclosure, IconButton, Select, Checkbox, Modal } from './kimi-ui';
 import { CalendarDays, MapPin, Plus, X } from 'lucide-react';
 import { z } from 'zod';
 import { ChangeRegistration, RegistrationAction, RegistrationContext, RegistrationPreview, RegistrationValues, SubmitRegistration } from '@qgroup/contracts';
@@ -58,6 +58,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
   const [search]=useSearchParams(),client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:registration:v1:'+viewer.scope+':'+initial.id+':'+(manage?'manage':'signup');
   const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[partial,setPartial]=useState(false),[preview,setPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
   const [completionMessage,setCompletionMessage]=useState('');
+  const [waitlistPreview,setWaitlistPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
   const seed=():DraftValue=>{
     const next=empty(data);
     if(!manage){if(search.get('preset')==='party')next.values.people=[companion()];if(search.get('preset')==='tentative')next.values.intent='tentative';}
@@ -94,8 +95,8 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
   const selected=data.people.find(person=>person.id===draft.personId),availableActions=actions(selected),available=manage?availableActions.includes(draft.action):!data.signupBlocker;
   const reasonRequired=!!selected&&(selected.requiresReason||(draft.action==='withdraw'&&selected.needsWithdrawalRequest)||['approve','reject'].includes(draft.action));
   const mixed=!!preview?.allocation.some(person=>person.status==='confirmed')&&preview.allocation.some(person=>person.status==='waiting');
-  useEffect(()=>{setConfirm(false);setPartial(false);setPreview(null);},[record.epoch]);
-  function edit(patch:Partial<DraftValue>){record.change({...draft,...patch});setConfirm(false);setPartial(false);setPreview(null);setMessage('');}
+  useEffect(()=>{setConfirm(false);setPartial(false);setPreview(null);setWaitlistPreview(null);},[record.epoch,data.revision]);
+  function edit(patch:Partial<DraftValue>){record.change({...draft,...patch});setConfirm(false);setPartial(false);setPreview(null);setWaitlistPreview(null);setMessage('');}
   function choose(personId:string){const person=data.people.find(item=>item.id===personId);edit({personId,name:person?.name??'',note:person?.note??'',payerKind:person?.payerKind??'self',action:preferredAction(person,search.get('preset')),reason:''});}
   async function latest(){return scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/registration', { params: { id: data.id } });}
   function update(fresh:Context){setData(fresh);client.setQueryData(['private',viewer.scope,'activity-registration',data.id],fresh);}
@@ -134,9 +135,12 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
     try{
       if(operation.kind==='signup')await authHttp(viewer).requestContract('POST /api/v2/activities/:id/registration', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });
       else await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendees/:personId/registration', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
-      const fresh=await latest();if(!active.current)return;const next=empty(fresh);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);update(fresh);setConfirm(false);setPartial(false);setPreview(null);setMessage(operation.kind==='signup'?(quick&&fresh.people.some(person=>person.isMe&&person.status==='waiting')?uiText('已加入候補。'):uiText("報名已保存。")):uiText("報名操作已保存。"), 'success');
+      const fresh=await latest();if(!active.current)return;const next=empty(fresh);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');
+      const submitted=operation.kind==='signup'&&operation.input.people.length===1&&operation.input.people[0]!.isSelf?fresh.people.filter(person=>person.isMe):fresh.people.filter(person=>!data.people.some(previous=>previous.id===person.id));
+      const resultMessage=operation.kind!=='signup'?uiText('報名操作已保存。'):submitted.some(person=>person.status==='waiting')?(submitted.some(person=>person.status==='confirmed')?uiText('報名已保存；部分人員為候補，請核對名單。'):uiText('已加入候補，尚未取得正式名額。')):uiText('報名已保存。');
+      setDraft(next);update(fresh);setConfirm(false);setPartial(false);setPreview(null);setWaitlistPreview(null);setMessage(resultMessage, 'success');
       invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-lifecycle','activity-conditions'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
-      if(inActivity)setCompletionMessage(operation.kind==='signup'?uiText('報名已保存。'):uiText('報名操作已保存。'));
+      if(inActivity)setCompletionMessage(resultMessage);
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setPartial(false);setPreview(null);setMessage(errorText(error), 'error');}
@@ -158,11 +162,29 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
       // No business write occurs until the complete request is stored durably.
       const allocation=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/registration/preview',{params:{id:data.id},body:{...values.data,revision:draft.revision}});
       if(!active.current)return;
+      if(allocation.allocation.some(person=>person.status==='waiting')){setWaitlistPreview(allocation);return;}
       const input=SubmitRegistration.parse({...values.data,revision:draft.revision,previewToken:allocation.token,conditionsVersion:allocation.conditionsVersion,acceptConditions:true,acceptPartial:false,confirm:true});
       await send({kind:'signup',key:crypto.randomUUID(),input},true);
     }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('報名失敗，請重試。'), 'error');}
     finally{if(active.current)setBusy(false);}
   }
+  async function joinWaitlist(){
+    if(!waitlistPreview||locked||stale||!selfOnly||!available||!record.begin())return;
+    try{
+      const input=SubmitRegistration.parse({...draft.values,revision:draft.revision,previewToken:waitlistPreview.token,conditionsVersion:waitlistPreview.conditionsVersion,acceptConditions:true,acceptPartial:false,confirm:true});
+      setWaitlistPreview(null);
+      await send({kind:'signup',key:crypto.randomUUID(),input},true);
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('加入候補失敗，請重試。'), 'error');}
+    finally{if(active.current)setBusy(false);}
+  }
+  const waitlistDialog=waitlistPreview&&<Modal title="確認加入候補" closeLabel="取消加入候補" onClose={()=>setWaitlistPreview(null)} footer={<><Button variant="secondary" onClick={()=>setWaitlistPreview(null)}>返回修改</Button><Button loading={busy} disabled={locked||stale} onClick={()=>void joinWaitlist()}>確認加入候補</Button></>}>
+    <div className="waitlist-confirmation-copy">
+    <p>目前沒有可分配的正式名額，這次只加入候補。遞補成功後才是正式報名。</p>
+    <p><strong>{data.title}</strong></p><p>{when(data.arrangement.starts_at,data.arrangement.timezone)} · {data.arrangement.location}</p>
+    {data.arrangement.fee_policy&&<p className="preserve-lines">費用規則：{data.arrangement.fee_policy}</p>}
+    <p>確認即接受第 {waitlistPreview.conditionsVersion} 版安排與費用規則。</p>
+    </div>
+  </Modal>;
   const consent=manage?uiText('已核對此人的報名，確認')+labels[draft.action]:uiText('已核對第 ')+data.conditionsVersion+uiText(' 版安排、費用與逐人分配，代表本人及代報者接受安排');
   const arrangement=<Surface className="detail"><Heading level={2}>{data.title}</Heading><dl><dt>目前安排</dt><dd>第 {data.conditionsVersion} 版</dd><dt>時間</dt><dd>{when(data.arrangement.starts_at,data.arrangement.timezone)}（{data.arrangement.timezone||'未指定時區'}）</dd><dt>持續時間</dt><dd>{data.arrangement.duration_hours===null?'未設定':data.arrangement.duration_hours+' 小時'}</dd><dt>地點</dt><dd>{data.arrangement.location}</dd><dt>退出期限</dt><dd>{when(data.arrangement.withdrawal_deadline,data.arrangement.timezone)}</dd>{data.arrangement.fee_policy&&<><dt>費用規則</dt><dd className="preserve-lines">{data.arrangement.fee_policy}</dd></>}{data.arrangement.description&&<><dt>注意事項</dt><dd className="preserve-lines">{data.arrangement.description}</dd></>}</dl><Link to={'/activities/'+encodeURIComponent(data.id)+'/conditions'}>查看完整安排與版本</Link></Surface>;
   if(quick){
@@ -172,9 +194,10 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
       {selfOnly||draft.pending?.kind==='signup'&&draft.pending.input.people.length===1&&draft.pending.input.people[0]!.isSelf?<form noValidate onSubmit={event=>{event.preventDefault();void directSignup();}}><fieldset disabled={locked}>
         <legend className="sr-only">本人報名</legend><Disclosure className="self-signup-notes"  title={<>報名備註與規則</>}><Field label="報名備註（活動內可見）"><textarea id="self-signup-note" rows={2} maxLength={100} value={draft.values.people[0]?.note??''} onChange={event=>edit({values:{...draft.values,people:[{...draft.values.people[0]!,note:event.target.value}]}})}/></Field><Text>退出期限：{when(data.arrangement.withdrawal_deadline,data.arrangement.timezone)}。期限後退出需申請。</Text></Disclosure>
       </fieldset><Button type="submit" loading={busy} disabled={record.unavailable||(!draft.pending&&(stale||!!data.signupBlocker||data.selfRegistered))}>{draft.pending?'確認報名操作結果':waiting?'本人加入候補':'本人報名'}</Button>
-      <p className="self-signup-consent">提交即接受第 {data.conditionsVersion} 版安排與費用規則，名額不足時加入候補。<Link to={'/activities/'+encodeURIComponent(data.id)+'/conditions'}>查看安排</Link></p></form>:<Link to={'/activities/'+encodeURIComponent(data.id)+'/signup?preset=party'}>繼續原同行／代報名</Link>}
+      <p className="self-signup-consent">提交即接受第 {data.conditionsVersion} 版安排與費用規則；候補會另行確認。<Link to={'/activities/'+encodeURIComponent(data.id)+'/conditions'}>查看安排</Link></p></form>:<Link to={'/activities/'+encodeURIComponent(data.id)+'/signup?preset=party'}>繼續原同行／代報名</Link>}
       {!draft.pending&&(stale||message)&&<Button variant="secondary" disabled={locked} onClick={()=>void rebase()}>讀取最新安排，保留備註</Button>}
       <DraftFeedback form={{...record,message:message||record.message}} showProgress={false} restoreHint={uiText('有未完成的報名資料；恢復後可繼續，尚未提交報名。')}/>
+      {waitlistDialog}
     </div>;
   }
   if(!manage){
@@ -215,11 +238,12 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
             {!selfOnly&&!draft.pending&&<Button type="button" variant={preview?'secondary':'primary'} loading={busy} disabled={locked||!!data.signupBlocker||stale} onClick={()=>void makePreview()}>{preview?'重新預覽逐人分配':'預覽逐人分配'}</Button>}
             {(selfOnly||preview||draft.pending)&&<Button type="submit" loading={busy} disabled={!!readError||record.unavailable||(!draft.pending&&(!available||stale||(!selfOnly&&!confirm)))}>{draft.pending?'確認報名操作結果':selfOnly?'本人報名':'提交報名'}</Button>}
           </div>
-          {selfOnly&&<p className="signup-consent">提交即接受第 {data.conditionsVersion} 版安排與費用規則，名額不足時加入候補。</p>}
+          {selfOnly&&<p className="signup-consent">提交即接受第 {data.conditionsVersion} 版安排與費用規則；候補會另行確認。</p>}
           {!draft.pending&&(stale||message)&&<Button type="button" variant="text" disabled={locked} onClick={()=>void rebase()}>核對最新資料，保留輸入</Button>}
         </div>
       </form>
       <DraftFeedback form={{...record,message:message||record.message}}/>
+      {waitlistDialog}
     </div>;
   }
   return <>{inActivity?<><div className="registration-context"><strong>{data.title}</strong><span>第 {data.conditionsVersion} 版安排</span></div><Disclosure className="registration-arrangement"  title={<>核對完整活動安排</>}>{arrangement}</Disclosure></>:arrangement}
