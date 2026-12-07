@@ -123,7 +123,8 @@ describe('native public bot commands',()=>{
     const expected=python(s.path,"print(json.dumps([dict(text=replies.answer(db,c)[0],markdown=replies.answer_markdown(db,c),keyboard=None) for c in values]))",commands);
     for(const [index,command] of commands.entries())expect(s.answer(command),command).toEqual(expected[index]);
     s.db.prepare("UPDATE events SET lifecycle='ended' WHERE id=?").run(ids.listen);
-    expect(botPublicTasks(s.db,eventRow(s.db,ids.listen)!,now)).toContain('请发起者核对出席、原约定并发布结算');
+    expect(botPublicTasks(s.db,eventRow(s.db,ids.listen)!,now)).not.toContain('请发起者核对出席、原约定并发布结算');
+    expect(s.answer('结算',ids.listen).text).toContain('结算尚未发布');
   });
   it('keeps large integer cent totals exact and applies the same zone-aware deadline rules as activity notifications',()=>{
     const s=setup();bill(s.db);s.db.prepare('UPDATE settlements SET total_cents=?').run(Number.MAX_SAFE_INTEGER);
@@ -131,7 +132,7 @@ describe('native public bot commands',()=>{
     expect(s.answer('结算',ids.listen)).toEqual(expected);expect(s.answer('结算',ids.listen).text).toContain('90071992547409.91 元');
     s.db.prepare("UPDATE events SET starts_at='2026-11-17T18:30:00',deadline='2026-11-17T17:00:00',timezone='Asia/Taipei',minimum_participants=5 WHERE id=?").run(ids.listen);
     expect(s.answer('名额',ids.listen).text).toContain('已截止，补报名请联系发起者');
-    expect(botPublicTasks(s.db,eventRow(s.db,ids.listen)!,now)).toContain('请发起者决定是否成团；达到人数不代表已确认成团');
+    expect(botPublicTasks(s.db,eventRow(s.db,ids.listen)!,now)).not.toContain('请发起者决定是否成团；达到人数不代表已确认成团');
   });
   it('matches menus with more than eight candidates and filters overdue rows before limiting or numbering',()=>{
     const s=setup(),base=eventRow(s.db,ids.listen)!;

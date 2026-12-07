@@ -125,6 +125,14 @@ print(json.dumps({t:[dict(r) for r in db.execute('SELECT * FROM '+t)] for t in j
        .replace(/^(时间|地点|报名截止|费用|费用约定|最低成团|退出期限|人数|当前阶段|时区|预计地点|投票截止|候选日期|候选日期范围)[：　]/,'$1 ')).filter(Boolean);
      const labels:Record<string,string>={'我要报名':'报名入口','查看安排并报名':'报名入口','看名额':'查看名额','活动页':'活动详情','待办':'活动待办'};
      for(const row of v.bot_outbox){const p=row.payload_json;
+      // Only the documented weekday display is normalized; raw event dates,
+      // queue metadata and every other business record retain exact comparison.
+      const weekday=(text:string)=>text.replace(/(\d{4}-\d{2}-\d{2}) 星期[一二三四五六日]/g,'$1');
+      for(const key of ['text','markdown_text'])if(typeof p[key]==='string')p[key]=weekday(p[key]);
+      const context=p._template_context;if(context){
+       for(const key of ['details','starts_at','previous_starts_at','deadline','_default_text'])if(typeof context[key]==='string')context[key]=weekday(context[key]);
+       if(Array.isArray(context._details_lines))context._details_lines=context._details_lines.map(weekday);
+      }
       if(p.markdown_text){
        const poll=row.kind==='time_poll_published';p.markdown_text=prose(p.markdown_text,poll);
        // Poll cards regroup the same metadata and rules. Keep every line and
