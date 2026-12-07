@@ -4,12 +4,13 @@ import { activityCategoryLabel } from './activity-categories';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, Clock3, MapPin } from 'lucide-react';
+import { CalendarPlus, ChevronDown, Clock3, MapPin } from 'lucide-react';
 import type { z } from 'zod';
 import { ListedActivity, ActivitiesQuery, activityListStatus } from '@qgroup/contracts';
-import { Badge, EmptyState, PageHeader, SearchInput, Select, Button, PopupMenu } from './kimi-ui';
+import { Badge, EmptyState, PageHeader, SearchInput, Select, Button } from './kimi-ui';
 import { Failure, ErrorNotice, LoadingNotice, WarningNotice, useSession } from './shared';
 import { scopedHttp } from './http';
+import { ActionLink } from './action-link';
 import { ActivityBrowseTabs } from './activity-browse-tabs';
 import { activityDisplayTimeParts } from './activity-summary';
 import { ActivityNumbers } from './activity-numbers';
@@ -45,6 +46,7 @@ export function KimiActivitiesPage({ mine = false }: { mine?: boolean }) {
   const period=params.get('period')==='history'?'history':'upcoming',rooms=params.get('task')==='rooms';
   const parsed=ActivitiesQuery.safeParse({page:params.get('page')??'1',period,q:params.get('q')??'',status:params.get('status')??'all'});
   const queryValue=parsed.success?parsed.data:null;
+  const [toolsOpen,setToolsOpen]=useState(false);
   const [filtersOpen,setFiltersOpen]=useState(params.has('status')&&params.get('status')!=='all');
   const [input,setInput]=useState(params.get('q')??'');useEffect(()=>setInput(params.get('q')??''),[params.get('q')]);
   const list=useQuery({queryKey:['private',viewer?.scope,'kimi-activities',mine,queryValue],staleTime:60000,refetchInterval:inactive?false:60000,enabled:!inactive&&!!viewer&&!!queryValue&&(!mine||viewer.authenticated),queryFn:()=>{
@@ -59,7 +61,8 @@ export function KimiActivitiesPage({ mine = false }: { mine?: boolean }) {
   if(!list.isPending) presentation.current.ready=true;
   if(list.data?.summary) presentation.current.summary=list.data.summary;
   if (parsed.success && !session.error && (session.isPending || list.isPending && !presentation.current.ready && (!mine || !!viewer?.authenticated))) return <PageLoading message="正在讀取活動…" layout="list"/>;
-  return <div className="kimi page activities-page"><PageHeader title={mine?'我的活動':rooms?'選擇活動分析成分':'活動'} actions={<div className="page-actions"><PopupMenu label="更多活動工具" title="更多工具"><div className="activity-menu"><Link to="/time-polls">時間投票</Link><Link to="/activities/participation">參與統計</Link><Link to="/me/activities/drafts">活動草稿</Link></div></PopupMenu><Button onClick={()=>navigate('/activities/new')}><CalendarPlus size={17}/>發起活動</Button></div>}/>
+  return <div className="kimi page activities-page"><PageHeader title={mine?'我的活動':rooms?'選擇活動分析成分':'活動'} actions={<div className="page-actions"><Button variant="ghost" aria-label="更多活動工具" aria-expanded={toolsOpen} aria-controls="activity-more-tools" onClick={()=>setToolsOpen(value=>!value)}>更多工具<ChevronDown size={16} aria-hidden="true" style={{transform:toolsOpen?'rotate(180deg)':undefined}}/></Button><Button onClick={()=>navigate('/activities/new')}><CalendarPlus size={17}/>發起活動</Button></div>}/>
+    <div id="activity-more-tools" hidden={!toolsOpen}><nav className="page-actions" style={{flexWrap:'wrap',marginBottom:'var(--app-space-4)'}} aria-label="更多活動工具"><ActionLink to="/time-polls">時間投票</ActionLink><ActionLink to="/activities/participation">參與統計</ActionLink><ActionLink to="/me/activities/drafts">活動草稿</ActionLink></nav></div>
     <div className="list-toolbar"><ActivityBrowseTabs compact value={mine?'mine':period==='history'?'past':'all'} onChange={value=>{if(value==='stats'){navigate('/activities/participation');return;}if(value==='polls'){navigate('/time-polls');return;}const next=new URLSearchParams(params);next.delete('page');next.delete('status');if(value==='past')next.set('period','history');else next.delete('period');if(value==='mine')next.delete('period');const target=value==='mine'?'/me/activities':'/activities';navigateTab(target,next);}}/>
       <form className="filter-row" role="search" onSubmit={event=>{event.preventDefault();change({q:input.trim()});}}><SearchInput value={input} onChange={value=>{setInput(value);if(!value)change({q:''});}} placeholder="搜尋活動或地點"/><Button variant="ghost" className="sr-only" type="submit">搜尋活動</Button><div className="activity-list-filters"><Button variant="ghost" type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(value=>!value)}>更多篩選</Button><div hidden={!filtersOpen}><Select value={queryValue?.status??'all'} onChange={event=>change({status:event.target.value})} aria-label="篩選活動狀態">{statuses.map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select></div></div></form>
     </div>

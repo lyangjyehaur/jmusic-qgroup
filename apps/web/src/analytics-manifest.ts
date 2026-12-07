@@ -312,6 +312,7 @@ export const analyticsManifest = {
     "activity-description",
     "activity-fee",
     "activity-location",
+    "activity-more-tools",
     "activity-summary-kind",
     "activity-withdrawal",
     "admin",
