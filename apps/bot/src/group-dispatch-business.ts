@@ -73,7 +73,7 @@ export class GroupBotDispatchService {
    const source=groupDispatchSource(db,this.config,group);if(!this.#admit(source,group,false,false))return null;
    const ids=new Set<string>();
    const reply=command==='缩写'?null:answerGroupPublicBotCommand(db,source.context,command,argument,{baseURL:this.config.baseURL,now:this.#now()},id=>ids.add(id));
-   return {reply,authority:captureDispatchResources(db,source.context,source.authority,ids)};
+   return {reply,authority:captureDispatchResources(db,source.context,source.authority,ids,command==='排行')};
   });if(!prepared)return;checkAbort(signal);
   const beforeSend=()=>this.authorize(group,prepared.authority,false,signal);
   const fixedAPI:DispatchReplyAPI={replyGroup:(destination,text,options={})=>{
@@ -89,7 +89,7 @@ export class GroupBotDispatchService {
     const reply=prepared.reply!,markdown=this.config.markdownReplies&&reply.markdown&&!botContentProblem(reply.markdown,this.config.allowedLinkHosts)?reply.markdown:undefined;
     if(!markdown&&botHasUnapprovedLink(reply.text,this.config.allowedLinkHosts)){this.options.observer.event('reply_skipped',{reason:'unreported_link_host'});return;}
     this.options.observer.event('reply_prepared',{command:command??'unknown',group_ref:reference(group),msg_type:markdown?2:0,text_hash:reference(markdown||reply.text)});
-    beforeSend();const result=await fixedAPI.replyGroup(group,reply.text,{msgId,eventId,seq:1,markdown,signal});
+    beforeSend();const result=await fixedAPI.replyGroup(group,reply.text,{msgId,eventId,seq:1,markdown,keyboard:this.config.keyboard&&markdown?reply.keyboard??undefined:undefined,signal});
     this.options.observer.event(result.ok?'reply_sent':'reply_failed',{api_code:result.code,group_ref:reference(group)});
    }
   }catch(error){if(error instanceof AbbreviationSendBlocked)return;throw error;}
@@ -100,10 +100,10 @@ export class GroupBotDispatchService {
   const source=this.#database(false,db=>groupDispatchSource(db,this.config,group));
   if(!this.#admit(source,group,true,false))return;
   if(botDryRun(source.config,this.config.dryRun)){this.options.observer.event('welcome_simulated',{group_ref:reference(group)});return;}
-  const mention=source.config.welcome_mention?'<qqbot-at-user id="'+member+'" />':'',text=(mention?mention+'\n':'')+source.config.welcome_message;
+  const mention=source.config.welcome_mention?'<qqbot-at-user id="'+member+'" />':'',text=(source.config.welcome_title?source.config.welcome_title+'\n':'')+(mention?mention+'\n':'')+source.config.welcome_message;
   if(botContentProblem(text,this.config.allowedLinkHosts)){this.options.observer.event('welcome_skipped',{reason:'invalid_content'});return;}
   const site=this.config.baseURL.replace(/\/+$/,'')+groupPagePath(source.context.groupId,'/');
-  const rich=renderBotWelcome(source.config.welcome_message,site,mention);
+  const rich=renderBotWelcome(source.config.welcome_message,site,mention,source.config.welcome_title);
   const markdown=this.config.markdownReplies&&!botContentProblem(rich,this.config.allowedLinkHosts)?rich:undefined;
   const keyboard=this.config.keyboard&&markdown?renderBotWelcomeKeyboard(site):undefined;
   try{

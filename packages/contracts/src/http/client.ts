@@ -18,7 +18,7 @@ type WireQuery<S extends z.ZodType>={[K in keyof z.input<S>]:unknown extends z.i
 type Query<D extends Operation>=D extends {query:infer S extends z.ZodType}?{query?:WireQuery<S>}:{query?:Readonly<Record<string,QueryValue>>};
 type RequestIdentity={requestId?:never;requestScope?:string}|{requestId:string;requestScope:string};
 type GroupScope<D extends Operation> = D['path'] extends `/api/v2/groups/:groupId/${string}`
- ? D['method'] extends 'GET' ? {groupScope?:string} : {groupScope:string} : {groupScope?:never};
+ ? D['method'] extends 'GET' ? {groupScope?:string} : D['path'] extends '/api/v2/groups/:groupId/privacy/receipt'?{groupScope?:string}:{groupScope:string} : {groupScope?:never};
 export type HttpInput<Key extends keyof typeof HttpOperations>=Params<typeof HttpOperations[Key]>&Body<typeof HttpOperations[Key]>&Query<typeof HttpOperations[Key]>&GroupScope<typeof HttpOperations[Key]>&RequestIdentity&{
  signal?:AbortSignal;
  cache?:'no-store';

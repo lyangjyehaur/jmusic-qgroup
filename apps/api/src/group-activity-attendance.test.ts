@@ -93,7 +93,7 @@ it('rejects other group/person IDs and rechecks attendance/roster rights before 
   const person=(db.prepare('SELECT id FROM attendees WHERE group_id=? AND event_id=?').get(b,id) as {id:string}).id;
   const request={method:'POST' as const,url:base+'/attendance/'+person,headers:writeHeaders(b,'bob'),payload:{revision,attendance:'present',note:'',arrivedAt:null,leftAt:null,reason:'',confirm:true}};
   expect((await app.inject(request)).statusCode).toBe(403);
-  db.prepare('INSERT INTO event_roles(group_id,event_id,user_id,permissions_json,created_at) VALUES(?,?,?,?,?)').run(b,id,'bob','["attendance"]',moment.toISOString());
+  db.prepare('INSERT INTO event_roles(group_id,id,event_id,user_id,permissions_json,created_at) VALUES(?,?,?,?,?,?)').run(b,randomUUID(),id,'bob','["attendance"]',moment.toISOString());
   expect((await app.inject({...request,url:request.url.replace(b,groupA),headers:writeHeaders(groupA,'bob')})).statusCode).toBe(404);
   expect((await app.inject({...request,url:base+'/attendance/missing'})).statusCode).toBe(404);
   const saved=await app.inject(request);expect(saved.statusCode,saved.body).toBe(200);

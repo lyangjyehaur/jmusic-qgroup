@@ -9,6 +9,8 @@ import { bootstrapRoutePrefetch } from './route-prefetch';
 import type { Root } from 'react-dom/client';
 import { createBrowserRouter, Link, RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {GroupEntry} from './group-entry';
+import {GroupsPage} from './groups-page';
 import { EmptyState } from 'yahha-ui';
 import { LegacyLocalGuard } from './legacy-local-guard';
 // Activity styles are already in the initial entry. Workspace editor styles
@@ -26,6 +28,8 @@ const AdminBackupsPage = lazyPage(() => import('./admin-backups').then(module =>
 const AppearancePage = lazyPage(() => import('./appearance-page').then(module => ({ default: module.AppearancePage })));
 const AdminMusicErasurePage = lazyPage(() => import('./admin-music-erasure').then(module => ({ default: module.AdminMusicErasurePage })));
 const InboxPage = lazyPage(() => import('./inbox').then(module => ({ default: module.InboxPage })));
+const AccountPrivacy = lazyPage(() => import('./account-privacy').then(module => ({default:module.AccountPrivacy})));
+const GroupAdministrationRecovery = lazyPage(() => import('./group-administration-recovery').then(module => ({default:module.GroupAdministrationRecovery})));
 const LegacyLocalPage = lazyPage(() => import('./legacy-local').then(module => ({ default: module.LegacyLocalPage })));
 const ActivityWorkspace = lazyPage(() => import('./activity-workspace').then(module => ({ default: module.ActivityWorkspace })));
 const ActivityDraftPage = lazyPage(() => import('./activity-drafts').then(module => ({ default: module.ActivityDraftPage })));
@@ -100,7 +104,7 @@ const GuidePage = lazyPage(() => import('./guide').then(module => ({ default: mo
 function Missing() { return <EmptyState title="這個入口不存在" action={<Link to="/activities">回到活動</Link>} />; }
 const WelcomePage = lazyPage(() => import('./onboarding').then(module => ({ default: module.WelcomePage })));
 const AnimePage = lazyPage(() => import('./anime').then(module => ({ default: module.AnimePage })));
-function createAppRouter() { return createBrowserRouter([{ element: <LegacyEntryLayout />, errorElement: <main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的分頁草稿會保留。" action={<a href="/activities">回到活動</a>} /></main>, children: [
+function createAppRouter() { const pages = [
   { path: 'time-polls', element: <TimePollsPage /> }, { path: 'time-polls/new', element: <LegacyLocalGuard><NewTimePollPage /></LegacyLocalGuard> }, { path: 'time-polls/:id', element: <TimePollPage /> }, { path: 'time-polls/:id/manage', element: <TimePollPage manage /> },
   { path: 'admin/bot', element: <AdminBotPage /> },
   { path: 'admin/bot/deliveries', element: <AdminBotDeliveriesPage /> },
@@ -111,6 +115,7 @@ function createAppRouter() { return createBrowserRouter([{ element: <LegacyEntry
   { path: 'me/app', element: <AppSettingsPage /> },
   { path: 'me/appearance', element: <AppearancePage /> },
   { path: 'inbox', element: <InboxPage /> },
+  { path: 'me/operation-results/:key', element: <GroupAdministrationRecovery /> },
   { path: 'me/local-history', element: <LegacyLocalPage /> },
   { index: true, element: <Activities /> }, { path: 'activities', element: <Activities /> }, { path: 'activities/:id', element: <ActivityWorkspace />, children: [
     { index: true },
@@ -165,9 +170,14 @@ function createAppRouter() { return createBrowserRouter([{ element: <LegacyEntry
   { path: 'me/profile', element: <AccountProfilePage /> },
   { path: 'me/payment-codes', element: <PaymentCodesPage /> },
   { path: 'me/privacy', element: <MyPrivacy /> },
+  {path:'account/privacy',element:<AccountPrivacy/>},
   { path: 'me/privacy/consent', element: <PrivacyConsentPage /> },
   { path: 'admin', element: <AdminHome /> }, { path: 'admin/privacy', element: <AdminPrivacy /> }, { path: 'admin/privacy/:id', element: <AdminPrivacyReview /> }, { path: 'admin/users', element: <AdminDirectory /> }, { path: 'admin/users/:id', element: <AdminUserPage /> },
-] }]); }
+];return createBrowserRouter([
+ {path:'groups',element:<GroupsPage/>},
+ {path:'g/:groupId',element:<GroupEntry/>,errorElement:<main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的草稿會保留。" action={<a href="/groups">選擇群空間</a>}/></main>,children:pages},
+ {element:<LegacyEntryLayout/>,errorElement:<main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的草稿會保留。" action={<a href="/activities">回到活動</a>}/></main>,children:pages},
+ ]); }
 export function mountApp(root:Root) {
 const router = createAppRouter();
 bootstrapPageStyleOrder();

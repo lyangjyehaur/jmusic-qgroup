@@ -1,3 +1,5 @@
+import {decodeViewerDraft} from './page-draft';
+import {pageDraftKey} from './page-binding';
 import './kimi/generated/music.css';
 import { onboardingDraftKey } from './onboarding-record';
 import { openDraft } from './draft-store';
@@ -5,7 +7,7 @@ import { onboardingPath } from './onboarding-path';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useEffect,useRef,useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Checkbox } from './kimi-ui';
@@ -27,9 +29,9 @@ export function MusicRecovery() {
   const viewer = session.data?.authenticated ? session.data : null;
   useEffect(() => {
     let active = true; setStoredWelcome(null);
-    if (viewer) void openDraft(onboardingDraftKey(viewer.scope, viewer.musicEpoch), viewer.scope).then(record => {
+    if (viewer) void openDraft(pageDraftKey(viewer,onboardingDraftKey(viewer.scope, viewer.musicEpoch)), viewer.scope).then(record => {
       if (!record.raw) return;
-      const parsed = z.object({ returnTo: z.string(), viewStep: z.literal('identity') }).safeParse(JSON.parse(record.raw));
+      const parsed = {success:true,data:decodeViewerDraft(record.raw,viewer,raw=>z.object({ returnTo: z.string(), viewStep: z.literal('identity') }).parse(JSON.parse(raw)),()=>true)};
       if (active && parsed.success) setStoredWelcome(onboardingPath(parsed.data.returnTo));
     }).catch(() => {});
     return () => { active = false; };
@@ -54,7 +56,7 @@ function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null 
   useEffect(()=>{setDownloaded(false);},[damaged]);
   useEffect(()=>{if(record.expired){setPin('');setConsent(false);setConfirm(false);}},[record.expired]);
   const queryKey=['private',viewer.scope,'music-claim',pending?.requestId??'current'];
-  const claim=useQuery({queryKey,enabled:!blocked,queryFn:async({signal})=>{const result=await scopedHttp(viewer.scope).requestContract('GET /api/v2/music/claim',{query:{requestId:pending?.requestId},signal});if(pending)check(result,pending);return result;},refetchOnWindowFocus:'always'});
+  const claim=useQuery({queryKey,enabled:!blocked,queryFn:async({signal})=>{const result=await scopedHttp(viewer).requestContract('GET /api/v2/music/claim',{query:{requestId:pending?.requestId},signal});if(pending)check(result,pending);return result;},refetchOnWindowFocus:'always'});
   const status=claim.data;
   useEffect(()=>{if(status&&status.status!=='none'&&!pending?.action)setUncertain(false);},[claim.dataUpdatedAt]);
   function check(result:z.infer<typeof MusicClaimStatus>,operation:z.infer<typeof Draft>){if(result.status!=='none'&&(result.claimId!==operation.requestId||result.legacyQQ&&result.legacyQQ!==operation.legacyQQ))throw Error('找回回執與原操作不符，請保留紀錄後核對。');}
@@ -70,7 +72,7 @@ function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null 
     if(blocked||denied||!begin())return;setPin('');setConfirm(false);setMessage('');
     try{
       if(!await persist(pending)||!active.current)return;
-      const result=await scopedHttp(viewer.scope).requestContract('GET /api/v2/music/claim',{query:{requestId:pending?.requestId},signal:cancel.current.signal});
+      const result=await scopedHttp(viewer).requestContract('GET /api/v2/music/claim',{query:{requestId:pending?.requestId},signal:cancel.current.signal});
       if(!active.current)return;if(pending)check(result,pending);update(result,pending?.requestId);
       if(pending&&(result.status==='completed'||pending.action==='cancel'&&result.status==='none')){if(await complete(result))setMessage(result.status==='completed'?uiText("已關聯原成分。"):uiText("已取消找回，原成分與目前帳號均保留。"), 'success');}
       else{setUncertain(false);setMessage(uiText("已重新核對找回狀態；尚未建立關聯時可輸入原口令安全重試。"));}

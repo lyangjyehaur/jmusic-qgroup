@@ -8,6 +8,7 @@ import { openDatabase, type DB } from '@qgroup/database';
 import { botContentProblem } from '@qgroup/domain';
 import { fixture } from '../../api/testsupport/fixture';
 import { eventRow, type EventRow } from '../../api/src/activity-arrangements';
+import {BOT_RANKING_HELP} from './music-ranking';
 import { BOT_ALIASES, BOT_COMMANDS, parseBotCommand, type PublicBotCommand } from './commands';
 import { botCandidates, botEstimatedOver, botPublicTasks, currentBotEvent } from './public-queries';
 import { answerPublicBotCommand, readPublicBotReply } from './replies';
@@ -24,7 +25,7 @@ function setup(){
   return {db,dir,path,answer};
 }
 function python(path:string,program:string,input:unknown={}) {
-  return JSON.parse(execFileSync('python3',['-c',`import datetime,json,sqlite3,sys
+  const result=JSON.parse(execFileSync('python3',['-c',`import datetime,json,sqlite3,sys
 from qgroup_bot import replies
 from qgroup_core import bot_views,bot_outbox
 stamp='${stamp}'
@@ -38,6 +39,9 @@ class FrozenDB(sqlite3.Connection):
 db=sqlite3.connect(sys.argv[1],factory=FrozenDB);db.row_factory=sqlite3.Row
 values=json.load(sys.stdin)
 ${program}`,path],{input:JSON.stringify(input),encoding:'utf8',timeout:10000,env:{PATH:process.env.PATH,PYTHONPATH:process.cwd(),KANBAN_BOT_BASE_URL:'https://example.test'}}));
+  // The retained Python baseline predates /排行. Only its advertised line was added.
+  function rankingHelp(value:unknown):unknown{if(typeof value==='string'&&value.includes('群聚看板'))return value.includes('## 群聚看板')?value.replace('\u200b\n多场活动点对应链接', '- '+BOT_RANKING_HELP+'\n'+'\u200b'+'\n多场活动点对应链接'):value.replace('\n\n隐私政策', '\n'+BOT_RANKING_HELP+'\n\n隐私政策');if(Array.isArray(value))return value.map(rankingHelp);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,rankingHelp(item)]));return value;}
+  return rankingHelp(result) as any;
 }
 function roster(db:DB){
   for(const [i,status] of ['confirmed','waiting','tentative','withdrawn','invited','confirmed'].entries()){
@@ -53,7 +57,7 @@ function bill(db:DB,closed=false,version=1){
   db.prepare("INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES(?,?,12345,3,'private bill note','before','alice','private actor','published','[]')").run(ids.listen,version);
   if(closed)db.prepare("INSERT INTO finance_entries(id,event_id,kind,payload_json,occurred_at,actor_id,actor_name,created_at) VALUES('closed',?,'close',?,'before','alice','private actor','before')").run(ids.listen,JSON.stringify({bill_version:version}));
 }
-const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写');
+const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写'&&c!=='排行');
 describe('native public bot commands',()=>{
   it.each(['formed','unformed'])('matches saved %s decisions with the retained Python bot', state=>{
     const s=setup();roster(s.db);
@@ -64,7 +68,7 @@ describe('native public bot commands',()=>{
     else expect(s.answer('往期',ids.listen).text).toContain('未成团 · 已取消');
   });
   it('matches every legacy alias, panel label, mention and Unicode parsing variant',()=>{
-    const s=setup(),values=[...Object.keys(BOT_ALIASES).flatMap(alias=>[alias,'<@!BOT_12> ／'+alias+'  abcdef12','＠@  /'+alias.toUpperCase()+'\u0085 2']),null,'','  ','<@BOT>','<@!BOT>','随便聊天','/unknown arg','///活动 2','／ / 活动','/ 帮助','\ufeff/help','/help\ufeff x','\u001c/名额\u001f 2','/活动\n 2','@\u200b','/活动\u2028二'];
+    const s=setup(),values=[...Object.keys(BOT_ALIASES).filter(alias=>BOT_ALIASES[alias as keyof typeof BOT_ALIASES]!=='排行').flatMap(alias=>[alias,'<@!BOT_12> ／'+alias+'  abcdef12','＠@  /'+alias.toUpperCase()+'\u0085 2']),null,'','  ','<@BOT>','<@!BOT>','随便聊天','/unknown arg','///活动 2','／ / 活动','/ 帮助','\ufeff/help','/help\ufeff x','\u001c/名额\u001f 2','/活动\n 2','@\u200b','/活动\u2028二'];
     const expected=python(s.path,"print(json.dumps(dict(commands=replies.COMMANDS,parsed=[replies.parse(v) for v in values])))",values);
     expect(BOT_COMMANDS).toEqual(expected.commands);expect(values.map(parseBotCommand)).toEqual(expected.parsed);
     for(const command of BOT_COMMANDS){expect(Array.from(command.name).length).toBeLessThanOrEqual(14);expect(Array.from(command.desc).length).toBeLessThanOrEqual(30);}

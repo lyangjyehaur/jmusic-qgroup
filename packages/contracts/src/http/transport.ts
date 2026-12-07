@@ -63,7 +63,7 @@ export function createBoundHttpClient(bindings: { operations: Readonly<Partial<t
   if(groupRoute){
    const id=object(values.params).groupId;
    if(groupAuthority && groupAuthority.id!==id)throw new HttpGroupScopeChangedError();
-   if(operation.method!=='GET'||values.groupScope!==undefined){
+   if(operation.method!=='GET'&&operation.path!=='/api/v2/groups/:groupId/privacy/receipt'||values.groupScope!==undefined){
     if(typeof values.groupScope!=='string'||!/^[a-f0-9]{64}$/.test(values.groupScope)||!groupAuthority||groupAuthority.id!==id||groupAuthority.scope!==values.groupScope)throw new HttpGroupScopeChangedError();
     headers.set('x-group-scope',values.groupScope);
    }

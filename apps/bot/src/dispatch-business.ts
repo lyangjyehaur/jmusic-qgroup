@@ -87,9 +87,9 @@ export class BotDispatchService {
     try{const block=readBotAuthorizationBlock(this.config.logDirectory,group,this.config.group);if(block){this.#observer.event('welcome_skipped',{reason:'push_not_authorized',group_ref:reference(group)});return;}}
     catch(error){this.#observer.event('group_state_unavailable',{error_type:error instanceof Error?error.name:'UnknownError'});}
     const mention=policy.welcome_mention?'<qqbot-at-user id="'+member+'" />':'';
-    const text=(mention?mention+'\n':'')+policy.welcome_message;
+    const text=(policy.welcome_title?policy.welcome_title+'\n':'')+(mention?mention+'\n':'')+policy.welcome_message;
     const problem=botContentProblem(text,this.config.allowedLinkHosts);if(problem){this.#observer.event('welcome_skipped',{reason:'invalid_content'});return;}
-    const rich=renderBotWelcome(policy.welcome_message,this.config.baseURL,mention);
+    const rich=renderBotWelcome(policy.welcome_message,this.config.baseURL,mention,policy.welcome_title);
     const markdown=this.config.markdownReplies&&!botContentProblem(rich,this.config.allowedLinkHosts)?rich:undefined;
     const keyboard=this.config.keyboard&&markdown?renderBotWelcomeKeyboard(this.config.baseURL):undefined;
     const reserved=this.#database(false,db=>{
@@ -119,7 +119,7 @@ export class BotDispatchService {
         const markdown=this.config.markdownReplies&&reply.markdown&&!botContentProblem(reply.markdown,this.config.allowedLinkHosts)?reply.markdown:undefined;
         if(!markdown&&botHasUnapprovedLink(reply.text,this.config.allowedLinkHosts)){this.#observer.event('reply_skipped',{reason:'unreported_link_host'});return;}
         this.#observer.event('reply_prepared',{command:command??'unknown',msg_type:markdown?2:0,text_hash:reference(markdown||reply.text)});
-        beforeSend();const result=await api.replyGroup(group,reply.text,{msgId,eventId,seq:1,markdown,signal});
+        beforeSend();const result=await api.replyGroup(group,reply.text,{msgId,eventId,seq:1,markdown,keyboard:this.config.keyboard&&markdown?reply.keyboard??undefined:undefined,signal});
         this.#observer.event(result.ok?'reply_sent':'reply_failed',{api_code:result.code});
         // Never retry a rejected Markdown reply as plain text: acceptance may be uncertain.
       }

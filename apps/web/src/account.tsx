@@ -1,14 +1,15 @@
 import './kimi/generated/account.css';
 import './kimi/generated/music.css';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { EmptyState, Surface } from 'yahha-ui';
-import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
+import { Failure, LoadingNotice, PageIntro, usePageSessionQuery } from './shared';
 import { KimiProfileEditor as ProfileEditor } from './kimi-music-editor';
 import { useMusicWorkspace } from './music-selection';
 import { loginLink } from './auth-session';
 export { KimiMePage as MyPage } from './kimi-me';
 export function MyMusic() {
+  const sessionQuery=usePageSessionQuery();
   const location = useLocation();
   const workspace = useMusicWorkspace();
   const session = useQuery(sessionQuery);

@@ -3,7 +3,7 @@ import { useActivityAction } from './activity-action-context';
 import { errorText, uiText } from './language';
 import { DraftFeedback } from './draft-feedback';
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Disclosure, Checkbox, Select } from './kimi-ui';
@@ -194,11 +194,11 @@ function SettlementLoader({ id, viewer }: { id: string; viewer: Viewer }) {
   const embedded=useActivityAction();
   const query = useQuery({
       queryKey: ['private', viewer.scope, 'settlement', id],
-      queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement', { params: { id } }),
+      queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement', { params: { id } }),
     }),
     history = useQuery({
       queryKey: ['private', viewer.scope, 'settlement-history', id],
-      queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement/history', { params: { id } }),
+      queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement/history', { params: { id } }),
     }),
     [search, setSearch] = useSearchParams(),
     [extra, setExtra] = useState<z.infer<typeof SettlementHistory>['revisions']>([]),
@@ -208,7 +208,7 @@ function SettlementLoader({ id, viewer }: { id: string; viewer: Viewer }) {
     version = Number(search.get('version')),
     selected = useQuery({
       queryKey: ['private', viewer.scope, 'settlement-version', id, version],
-      queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement/history/:version', { params: { id, version: String(version) } }),
+      queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement/history/:version', { params: { id, version: String(version) } }),
       enabled: !!search.get('version') && Number.isSafeInteger(version) && version > 0,
     });
   async function more() {
@@ -216,7 +216,7 @@ function SettlementLoader({ id, viewer }: { id: string; viewer: Viewer }) {
     if (!cursor || busy) return;
     setBusy(true);
     try {
-      const page = await scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement/history', { params: { id }, query: { before: cursor } });
+      const page = await scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement/history', { params: { id }, query: { before: cursor } });
       setExtra([...extra, ...page.revisions]);
       setNext(page.next_before);
       setError('');
@@ -380,7 +380,7 @@ export function ActivitySettlementEditor() {
 function ContextLoader({ id, viewer }: { id: string; viewer: Member }) {
   const query = useQuery({
     queryKey: ['private', viewer.scope, 'settlement-context', id],
-    queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement/context', { params: { id } }),
+    queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement/context', { params: { id } }),
     refetchOnWindowFocus: false,
   });
   return query.isPending ? (
@@ -410,7 +410,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
       send: (input, requestId) => authHttp(viewer).requestContract('POST /api/v2/activities/:id/settlement', { params: { id: initial.id }, body: input, requestId, requestScope: viewer.scope }),
       beforeSubmit:()=>requireLegacyAvailable(viewer.scope,endpoint+'/edit'),
       preserveBeforeSubmit:true,
-      latest: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement/context', { params: { id: initial.id } }),
+      latest: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement/context', { params: { id: initial.id } }),
       fromPending: ({ preview_token, confirm, ...value }):EditableInput => {
         void preview_token;
         void confirm;
@@ -1065,7 +1065,7 @@ function PaymentCodes({
 }) {
   const library = useQuery({
     queryKey: ['private', viewer.scope, 'payment-codes'],
-    queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/payment-codes', {}),
+    queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/payment-codes', {}),
   });
   return (
     <Disclosure   title={<>本版收款碼 · {value.payment_codes.length} 張</>}>
@@ -1140,7 +1140,7 @@ function PaymentCodes({
 export function PreviewAssets({ viewer, id, value }: { viewer: Member; id: string; value: Pick<EditableInput, 'payment_codes' | 'rooms' | 'items'> }) {
   const library = useQuery({
     queryKey: ['private', viewer.scope, 'payment-codes'],
-    queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/payment-codes', {}),
+    queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/payment-codes', {}),
   });
   return (
     <>

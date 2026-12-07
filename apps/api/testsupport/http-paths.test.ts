@@ -93,3 +93,11 @@ it('preserves server validation, administrator priority and exact string lookup 
  }
  expect((await app.inject({url:'/api/v2/activities/listen/rooms/history/0x1'})).json().code).toBe('ROOM_PLAN_NOT_FOUND');
 });
+
+it('binds generated reset routes only to their own group path while preserving the profile validator for deletion',()=>{
+ const rows=inventory(`import {GroupPath,GroupMusicProfilePath} from '@qgroup/contracts/http-paths';
+ for(const reset of [false,true]){const path=reset?'/api/v2/groups/:groupId/admin/music-reset':'/api/v2/groups/:groupId/admin/music/:id/erase';
+ app.get(path,request=>{GroupPath.parse(request.params);return reset?null:GroupMusicProfilePath.parse(request.params);});}`);
+ expect(rows.find(row=>row.path.endsWith('music-reset'))!.params).toEqual(['GroupPath']);
+ expect(rows.find(row=>row.path.endsWith('/erase'))!.params).toEqual(['GroupMusicProfilePath','GroupPath']);
+});

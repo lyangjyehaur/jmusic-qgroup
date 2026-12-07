@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { sameDraftValue } from './draft-equality';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { Button, Field, Select, Checkbox } from './kimi-ui';
@@ -31,7 +31,7 @@ export function MusicFieldsPage() {
   return <><PageIntro title="成分資料" back={<Link className="back-link" to="/me/music">回到我的成分</Link>}/><MusicMemberAccess purpose={uiText("編輯成分資料")}>{viewer => <Loader key={viewer.scope + ':' + viewer.musicEpoch} viewer={viewer} />}</MusicMemberAccess></>;
 }
 function Loader({ viewer }: { viewer: Member }) {
-  const query = useQuery({ queryKey: ['private', viewer.scope, 'music-fields', viewer.musicEpoch], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/fields', {}), refetchOnWindowFocus: false });
+  const query = useQuery({ queryKey: ['private', viewer.scope, 'music-fields', viewer.musicEpoch], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/music/fields', {}), refetchOnWindowFocus: false });
   return query.isPending ? <LoadingNotice>正在讀取成分資料…</LoadingNotice> : query.error ? <Failure error={query.error} retry={() => void query.refetch()} /> : <Editor viewer={viewer} initial={query.data} />;
 }
 function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
@@ -52,7 +52,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
     setDraft(pending);setMessage('');let accepted=false;
     try {
       const result = await authHttp(viewer).requestContract('PUT /api/v2/me/music/fields', { body: operation.input, requestId: operation.key, requestScope: viewer.scope }); accepted = true;
-      const latest = await scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/fields', {});
+      const latest = await scopedHttp(viewer).requestContract('GET /api/v2/me/music/fields', {});
       const next = draftFor(latest, viewer.musicEpoch);if(!active.current)return;if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage'); setDraft(next); setSaved(latest); setComparison(false);
       client.setQueryData(['private', viewer.scope, 'music-fields', viewer.musicEpoch], latest);
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music'] });
@@ -74,7 +74,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
   async function rebase() {
     if(locked||!begin())return;
     try {
-      const latest = await scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/fields', {});
+      const latest = await scopedHttp(viewer).requestContract('GET /api/v2/me/music/fields', {});
       if (latest.profileId !== draft.profileId) throw new Error('目前成分已改變，請保留原稿後重新開啟目前成分。');
       const next = { ...draft, revision: latest.revision }; if(!active.current||!await persist(next))return;setDraft(next); setSaved(latest); setComparison(true); setMessage(uiText("已取得目前資料；輸入仍保留，請核對後再保存。"));
     } catch (error) { if(active.current)setMessage(error instanceof Error ? errorText(error) : uiText("讀取失敗"), 'error'); } finally { if(active.current)setBusy(false); }

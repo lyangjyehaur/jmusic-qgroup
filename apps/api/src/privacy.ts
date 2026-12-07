@@ -1,7 +1,8 @@
+import {assertOfflineLegacyImage} from './offline-legacy-image';
 import { withApiError } from './error-display';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { assertDatabaseUsable,eraseLegacyProfile, detachLegacyAccount, removeMusicShout, type DB } from '@qgroup/database';
+import { assertDatabaseUsable,assertUnscopedStorage,eraseLegacyProfile, detachLegacyAccount, removeMusicShout, type DB } from '@qgroup/database';
 import { AdminMusicErasureResult, EraseData, ErasureProof, type ErasureResult } from '@qgroup/contracts';
 import { z } from 'zod';
 import { DomainError } from '@qgroup/domain';
@@ -44,7 +45,7 @@ function activeWork(db: DB, userId: string) {
   return { activeEvents, activePolls };
 }
 export function replayMusicErasure(db: DB, profileId: string, userId: string | null, createdAt: string) {
-  assertDatabaseUsable(db);
+  assertUnscopedStorage(db);
   const current = db.prepare('SELECT user_id FROM music_profiles WHERE id=?').get(profileId) as {user_id:string|null}|undefined;
   const owners = [...new Set([userId,current?.user_id].filter((id):id is string=>!!id&&!!db.prepare('SELECT 1 FROM users WHERE id=?').get(id)))];
   retainMusicSelectionLocks(db,profileId);
@@ -108,6 +109,15 @@ function closeAccount(db: DB, userId: string, requestId: string, createdAt: stri
 }
 export function createPrivacy(db: DB, journal: ErasureJournal = erasureJournal(db)) {
   assertDatabaseUsable(db);
+  return createPrivacyState(db,journal);
+}
+/** Only apply an existing ledger to a disposable legacy memory image. This
+ * never returns a service, submits intents, or alters the activation fence. */
+export function replayOfflinePrivacy(db:DB,journal:ErasureJournal){
+  assertOfflineLegacyImage(db);
+  createPrivacyState(db,{read:()=>journal.read(),append(){throw Error('Offline privacy replay cannot submit new intents');}});
+}
+function createPrivacyState(db:DB,journal:ErasureJournal){
   let recoveryRequired = false;
   let journalFailed = false;
   function apply(entry: StoredIntent) {

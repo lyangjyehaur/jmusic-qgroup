@@ -24,3 +24,8 @@ export function chooseGroupPage(groups: readonly { id: string }[], preferredGrou
   const group = groups.length === 1 ? groups[0] : groups.find(group => group.id === preferredGroupId);
   return group ? groupPagePath(group.id, '/activities') : '/groups';
 }
+
+/** Shared identity, device and private libraries use account routes even from a group page. */
+export function isSharedAccountPage(pathname:string){
+ return /^\/(?:groups|login|auth\/confirm|privacy|contact|guide|me\/accounts|me\/devices(?:\/accept)?|me\/songs|me\/payment-codes|me\/privacy\/consent|account\/privacy)$/.test(pathname);
+}

@@ -1,6 +1,6 @@
 import type {DB} from '@qgroup/database';
-import {createPrivacy} from '../../apps/api/src/privacy';
-import {exportMusic} from '../../apps/api/src/music-export';
+import {replayOfflinePrivacy} from '../../apps/api/src/privacy';
+import {exportOfflineMusic} from '../../apps/api/src/music-export';
 import {exportLegacyMusic} from '../../apps/api/src/legacy-music-export';
 import {digest,object,parseJson,jsonObjectKeys,jsonObjectFromEntries} from './music-codec';
 import type {RollbackState} from './rollback-state';
@@ -30,8 +30,8 @@ export function verifyRollbackHistory(fixed:DB,state:RollbackState,result:Rollba
     for(const kind of ['entries','members'])same(jsonObjectKeys(object(projected.data[kind],'history order')),jsonObjectKeys(object(data[kind],'source order')));
   }
   for(const archive of result.sources.native){const opened=openHistoryNative(fixed,archive,pins,state.journal);try{
-    createPrivacy(opened.db,{read:()=>state.journal,append(){throw Error('Read-only history verification');}});
-    const data=exportMusic(opened.db,fixed),actual=result.projections.find(row=>row.id==='native-'+archive.id)!;
+    replayOfflinePrivacy(opened.db,{read:()=>state.journal,append(){throw Error('Read-only history verification');}});
+    const data=exportOfflineMusic(opened.db,fixed),actual=result.projections.find(row=>row.id==='native-'+archive.id)!;
     const profiles=opened.db.prepare('SELECT p.id,l.legacy_key FROM music_profiles p LEFT JOIN music_legacy_profiles l ON l.profile_id=p.id ORDER BY p.rowid').all() as {id:string;legacy_key:string|null}[];
     const keys=profiles.map(row=>({profileId:row.id,legacyKey:state.music.keys.find(key=>key.profileId===row.id)?.legacyKey??row.legacy_key??'m_'+digest('qgroup:rollback-music-key:v1:'+row.id).slice(0,24)}));
     const reserved=new Map(state.music.keys.map(row=>[row.legacyKey,row.profileId]));for(const key of keys){if(!/^(?:[0-9]{4,12}|m_[a-f0-9]{24})$/.test(key.legacyKey)||reserved.has(key.legacyKey)&&reserved.get(key.legacyKey)!==key.profileId)reject();reserved.set(key.legacyKey,key.profileId);}

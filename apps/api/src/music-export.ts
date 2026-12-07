@@ -1,3 +1,4 @@
+import {assertOfflineLegacyImage} from './offline-legacy-image';
 import {assertDatabaseUsable,musicProfileActiveSQL,musicSourceOrderSQL} from '@qgroup/database';
 import type { DB } from '@qgroup/database';
 import { musicCreatedIds } from '@qgroup/database';
@@ -14,7 +15,12 @@ function profiles(db: DB) {
 }
 /** Administrative data export, never an authentication or complete restore package. */
 export function exportMusic(db: DB, latest: DB = db) {
-  assertDatabaseUsable(db);assertDatabaseUsable(latest);
+  assertDatabaseUsable(db);assertDatabaseUsable(latest);return exportMusicData(db,latest);
+}
+export function exportOfflineMusic(db:DB,latest:DB=db){
+  assertOfflineLegacyImage(db);assertOfflineLegacyImage(latest);return exportMusicData(db,latest);
+}
+function exportMusicData(db:DB,latest:DB){
   const current = new Map(profiles(latest).map(row => [row.id, row]));
   const erasedKeys = new Set((latest.prepare('SELECT legacy_key FROM music_legacy_erasures').all() as { legacy_key: string }[]).map(row => row.legacy_key));
   const erasedIds = new Set((latest.prepare('SELECT id FROM music_profiles WHERE erased_at IS NOT NULL').all() as { id: string }[]).map(row => row.id));

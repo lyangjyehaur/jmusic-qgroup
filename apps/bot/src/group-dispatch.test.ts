@@ -45,7 +45,7 @@ function setup(){
  const rows:LogFields[]=[],config=loadBotConfig({QQBOT_APP_ID:'app',KANBAN_DB:path,KANBAN_BOT_GROUP:'qq-a',KANBAN_BOT_DRY_RUN:'0',KANBAN_BOT_BASE_URL:'https://example.test',KANBAN_BOT_MARKDOWN:'1',KANBAN_BOT_KEYBOARD:'1',KANBAN_BOT_ALLOWED_HOSTS:'example.test'});
  const observer=createBotObserver(row=>rows.push(row)),service=new BotDispatchService(config,{}, {observer});cleanup.push(()=>service.close());
  const calls:{group:string;text:string;options:Parameters<DispatchReplyAPI['replyGroup']>[2]}[]=[],api:DispatchReplyAPI={replyGroup:async(group,text,options)=>{await options?.beforeSend?.();calls.push({group,text,options});return ok;}};
- const request=(group='qq-a',command:'活动'|'帮助'|'缩写'='活动',argument='1')=>({group,command,argument,msgId:'message'});
+ const request=(group='qq-a',command:'活动'|'帮助'|'缩写'|'排行'='活动',argument='1')=>({group,command,argument,msgId:'message'});
  const setPolicy=(id:string,patch:Partial<typeof policy>)=>db.prepare('UPDATE bot_settings SET revision=revision+1,config_json=? WHERE group_id=?').run(JSON.stringify({...policy,...patch}),id);
  return {folder,path,db,platform,b,bind,policy,config,observer,rows,service,calls,api,request,setPolicy};
 }
@@ -115,13 +115,36 @@ it('requires a preparation authority for group sends and refuses policy and bind
  await expect(s.service.execute({kind:'authorize',group:'qq-a',authority:copy},s.api,signal())).rejects.toThrow();
 });
 
+it('carries source-group ranking keyboards and blocks stale aggregates after delayed token acquisition',async()=>{
+ for(const change of ['selection','name','catalog-policy'] as const){
+  const s=setup(),profile='m_'+'d'.repeat(32);
+  s.db.prepare("INSERT INTO music_profiles VALUES(?,?,NULL,0,'unit',NULL)").run(a,profile);
+  s.db.prepare('INSERT INTO music_selections VALUES(?,?,?,?,?)').run(a,profile,'sub-0',4,0);
+  await s.service.reply(s.request('qq-a','排行',''),s.api,signal());
+  expect(s.calls[0]!.options?.groupAuthority?.catalogDigest).toMatch(/^[a-f0-9]{64}$/);
+  expect(s.calls[0]!.options?.keyboard).toMatchObject({content:{rows:[{buttons:[{action:{data:'https://example.test/g/'+a+'/music?explorer=popular'}}]}]}});
+  let tokenRequested=false,posts=0,release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});
+  const platform=await localPlatform((request,response)=>{
+   if(request.url==='/app/getAppAccessToken'){tokenRequested=true;void held.then(()=>response.end('{"access_token":"synthetic","expires_in":7200}'));return;}
+   if(request.url?.endsWith('/messages'))posts++;response.end('{}');
+  });cleanup.push(()=>platform.close());
+  const api=new QQBotAPI({...s.config,apiBase:platform.base},{tokenHosts:[platform.base]});cleanup.push(()=>api.close());
+  const workers=new BotDispatchWorkers(s.config,{workerURL,api,observer:s.observer});cleanup.push(()=>workers.close());
+  const work=workers.reply(s.request('qq-a','排行',''),signal());void work.catch(()=>{});await until(()=>tokenRequested,5000);
+  if(change==='selection')s.db.prepare('DELETE FROM music_selections WHERE group_id=? AND profile_id=?').run(a,profile);
+  else if(change==='name')s.db.prepare('UPDATE music_entries SET name=? WHERE group_id=? AND id=?').run('changed',a,'sub-0');
+  else{const row=s.db.prepare('SELECT policy_json FROM group_settings WHERE group_id=?').get(a) as {policy_json:string};s.db.prepare('UPDATE group_settings SET policy_json=?,revision=revision+1 WHERE group_id=?').run(JSON.stringify({...JSON.parse(row.policy_json),publicMusicCatalog:false}),a);}
+  release();await work;expect(posts,change).toBe(0);
+ }
+},20000);
+
 it('renders source-group welcome links and reserves platform and per-group pacing before the POST',async()=>{
  const s=setup();s.setPolicy(a,{enabled:true,groups:[{id:'qq-a',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'A welcome'});
- s.setPolicy(s.b,{enabled:true,groups:[{id:'qq-b',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'B welcome'});
+ s.setPolicy(s.b,{enabled:true,groups:[{id:'qq-b',name:'',replies:true,broadcast:false,welcome:true}],welcome_title:'B title',welcome_message:'B welcome'});
  s.db.prepare('UPDATE bot_platform_pacing SET min_interval_seconds=3600 WHERE id=1').run();
  const workers=new BotDispatchWorkers(s.config,{workerURL,api:s.api,observer:s.observer});cleanup.push(()=>workers.close());
  await workers.welcome({group:'qq-b',member:'member',timestamp:1785600000},signal());
- expect(s.calls).toHaveLength(1);expect(s.calls[0]!.text).toContain('B welcome');expect(s.calls[0]!.options?.markdown).toContain('/g/'+s.b+'/welcome');
+ expect(s.calls).toHaveLength(1);expect(s.calls[0]!.text).toContain('B title');expect(s.calls[0]!.text).toContain('B welcome');expect(s.calls[0]!.options?.markdown).toContain('## B title');expect(s.calls[0]!.options?.markdown).toContain('/g/'+s.b+'/welcome');
  expect(s.calls[0]!.options?.keyboard).toMatchObject({content:{rows:[{buttons:[{action:{data:'https://example.test/g/'+s.b+'/activities'}}]},expect.anything(),expect.anything()]}});
  const bBefore=s.db.prepare('SELECT * FROM group_bot_runtime WHERE group_id=?').get(s.b);
  await workers.welcome({group:'qq-a',member:'member',timestamp:1785600001},signal());expect(s.calls).toHaveLength(1);

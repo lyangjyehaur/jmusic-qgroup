@@ -2,7 +2,7 @@ import './kimi/generated/activity-list.css';
 import { activityCategoryLabel } from './activity-categories';
 // Adapted from kimi/src/pages/ActivitiesPage.tsx; data and routes are server-backed.
 import { useContext, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, CalendarPlus, Clock3, MapPin } from 'lucide-react';
 import type { z } from 'zod';
@@ -47,10 +47,10 @@ export function KimiActivitiesPage({ mine = false }: { mine?: boolean }) {
   const queryValue=parsed.success?parsed.data:null;
   const [input,setInput]=useState(params.get('q')??'');useEffect(()=>setInput(params.get('q')??''),[params.get('q')]);
   const list=useQuery({queryKey:['private',viewer?.scope,'kimi-activities',mine,queryValue],staleTime:60000,refetchInterval:inactive?false:60000,enabled:!inactive&&!!viewer&&!!queryValue&&(!mine||viewer.authenticated),queryFn:()=>{
-    const http=scopedHttp(viewer!.scope),q=queryValue!;
+    const http=scopedHttp(viewer!),q=queryValue!;
     return mine?http.requestContract('GET /api/v2/me/activities',{query:{page:q.page,q:q.q,status:q.status}}):http.requestContract('GET /api/v2/activities',{query:q});
   }});
-  const todos=useQuery({queryKey:['private',viewer?.scope,'inbox-todos',null],enabled:!inactive&&!!viewer?.authenticated,queryFn:()=>scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/todos',{})});
+  const todos=useQuery({queryKey:['private',viewer?.scope,'inbox-todos',null],enabled:!inactive&&!!viewer?.authenticated,queryFn:()=>scopedHttp(viewer!).requestContract('GET /api/v2/me/todos',{})});
   const change=(patch:Record<string,string>)=>{const next=new URLSearchParams(params);next.delete('page');for(const [key,value] of Object.entries(patch))value?next.set(key,value):next.delete(key);setParams(next);};
   const listRef=useListPageNavigation(queryValue?.page??1,list.isSuccess);
   const resetFilters=()=>change({q:'',status:''});

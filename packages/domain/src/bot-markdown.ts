@@ -100,8 +100,8 @@ export function renderBotSelection(items:readonly (readonly [string,string,strin
 export function renderBotNoEvents(site:string,homeURL=site+'/') {
   return ['## 暂无可查询的活动','目前没有进行中的公开活动，或该分类暂无已发布的公开活动。',BOT_BLANK,'[到网站查看]('+homeURL+')'].join('\n');
 }
-export function renderBotWelcome(message:string,site:string,mention='') {
-  const base=site.replace(/\/+$/,''),notice=botPlainText(message),lines=['## 👋 欢迎加入本群'];
+export function renderBotWelcome(message:string,site:string,mention='',title?:string) {
+  const base=site.replace(/\/+$/,''),notice=botPlainText(message),lines=['## '+(title?botPlainText(title):'👋 欢迎加入本群')];
   if(mention)lines.push(mention);
   if(notice&&!['欢迎加入本群。','歡迎加入本群。'].includes(notice))lines.push(notice);
   lines.push(BOT_BLANK,'在活动看板，你可以：',BOT_BLANK,

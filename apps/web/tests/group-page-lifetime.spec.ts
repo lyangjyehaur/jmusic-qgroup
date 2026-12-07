@@ -1,0 +1,84 @@
+import {test,expect,type Page} from '@playwright/test';
+import {build} from 'esbuild';
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../../../',import.meta.url)),a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32),scope='a'.repeat(64);
+let code='';
+test.beforeAll(async()=>{const result=await build({absWorkingDir:root,entryPoints:['apps/web/testsupport/group-page-lifetime.tsx'],bundle:true,write:false,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'layout-probe',setup(build){build.onResolve({filter:/^\.\/layout$/},args=>args.importer.endsWith('/group-entry.tsx')?{path:fileURLToPath(new URL('../testsupport/group-page-lifetime.tsx',import.meta.url))}:undefined);build.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));build.onLoad({filter:/\/analytics\.ts$/},()=>({contents:'export const analyticsRequest=()=>{};',loader:'ts'}));}}]});code=result.outputFiles[0]!.text;});
+// Only minimal isolated data is used here to exercise React lifetime, not business acceptance.
+async function setup(page:Page,start?:string){
+ const requests:string[]=[],saves:{path:string;body:unknown;requestId:string|undefined}[]=[];let nickname='A member',revision=1;
+ await page.route('https://lifetime.invalid/**',async route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  requests.push(path);
+  if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:true,scope,csrf:'csrf',nickname:'global',administrator:false,musicEpoch:0,qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0},qq:{bound:false,nickname:'',avatarUrl:'',unionidBound:false,needsReauth:false}}});return;}
+  if(path==='/api/v2/me/groups'){await route.fulfill({json:{groups:[a,b].map(id=>({id,name:id===a?'A':'B',revision:1,status:'active',role:'member',membershipRevision:1}))}});return;}
+  const group=path.includes(b)?b:a;
+  if(path==='/api/v2/groups/'+a+'/me/profile'&&route.request().method()==='PUT'){const body=route.request().postDataJSON();saves.push({path,body,requestId:route.request().headers()['idempotency-key']});nickname=body.nickname;revision++;await route.fulfill({json:{nickname,revision}});return;}
+  if(path.endsWith('/session')){await route.fulfill({json:{group:{id:group,name:group===a?'A':'B',revision:1,status:'active',role:'member',membershipRevision:1},profile:{nickname:group===a?nickname:'B member',revision:group===a?revision:1},policy:{revision:1,policy:{}},musicEpoch:0,musicAccess:{enabled:false,ready:false,revision:1},scope:(group===a?'b':'c').repeat(64)}});return;}
+  if(path.endsWith('/me/music')){await route.fulfill({json:null});return;}
+  await route.fulfill({status:404,json:{code:'NOT_FOUND'}});
+ });
+ await page.goto('https://lifetime.invalid/'+(start?'?start='+encodeURIComponent(start):''));return {requests,saves,rename:()=>{nickname='A updated';}};
+}
+test('group nickname editing reads the membership profile and writes only the captured group contract',async({page})=>{
+ const s=await setup(page,'/g/'+a+'/me/profile');await expect(page.getByRole('heading',{name:'本群稱呼',exact:true})).toBeVisible();
+ await expect(page.getByLabel('本群稱呼',{exact:true})).toHaveValue('A member');
+ await page.getByLabel('本群稱呼',{exact:true}).fill('本群新稱呼');await page.getByRole('button',{name:'保存稱呼',exact:true}).click();await expect(page.getByText('已保存稱呼。',{exact:true})).toBeVisible();
+ expect(s.saves).toEqual([{path:'/api/v2/groups/'+a+'/me/profile',body:{nickname:'本群新稱呼',revision:1},requestId:expect.stringMatching(/^[a-f0-9-]{36}$/)}]);
+ expect(s.requests).not.toContain('/api/v2/me/profile');
+ await page.evaluate(b=>(window as any).groupLifetime.router.navigate('/g/'+b+'/me/profile'),b);await expect(page.getByLabel('本群稱呼',{exact:true})).toHaveValue('B member');expect(s.saves).toHaveLength(1);
+});
+test('StrictMode retires captured clients permanently and switches to a separate cache',async({page})=>{
+ const s=await setup(page);await expect(page.getByTestId('group')).toHaveText(a);await expect(page.getByTestId('music')).toHaveText('loaded');
+ s.rename();await page.getByRole('button',{name:'刷新'}).click();await expect(page.getByTestId('name')).toHaveText('A updated');
+ expect(await page.evaluate(()=>{const s=(window as any).groupLifetime;return s.bindings.filter(Boolean);})).not.toContain(b);
+ await page.getByRole('link',{name:'切群'}).click();await expect(page.getByTestId('group')).toHaveText(b);await expect(page.getByTestId('music')).toHaveText('loaded');await expect(page.getByTestId('name')).toHaveText('B member');
+ expect(await page.evaluate(async()=>{const old=(window as any).groupLifetime.pages.filter((p:any)=>p.client.id==='g_'+'a'.repeat(32));return Promise.all(old.map(async(p:any)=>{try{await p.http.requestContract('GET /api/v2/me/music',{});return 'resumed';}catch{return p.isActive()?'active':'retired';}}));})).not.toContain('resumed');
+ const current=await page.evaluate(()=>{const s=(window as any).groupLifetime;s.beforeNavigation=s.pages.filter((p:any)=>p.isActive()).at(-1);return s.beforeNavigation.client.id;});expect(current).toBe(b);
+ await page.getByRole('link',{name:'音樂'}).click();await expect(page.getByTestId('local')).toHaveText('/music');
+ expect(await page.evaluate(()=>{const s=(window as any).groupLifetime;return s.beforeNavigation===s.pages.filter((p:any)=>p.isActive()).at(-1);})).toBe(true);
+ expect(s.requests.filter(path=>path.includes('/me/music')).every(path=>path.startsWith('/api/v2/groups/'))).toBe(true);
+ await page.getByRole('link',{name:'帳號'}).click();await expect(page.getByText('共用帳號',{exact:true})).toBeVisible();
+});
+test('durable onboarding drafts validate envelopes and a single-group erasure leaves the other group unchanged',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ const result=await page.evaluate(async()=>{const s=(window as any).groupLifetime,p=s.pages.filter((p:any)=>p.isActive()).at(-1),scope=p.viewer.scope;
+  const raw=JSON.stringify({musicEpoch:0,profileId:null,fieldsRevision:0,contactRevision:0,name:'A',gender:'',genderPublic:false,contactQQ:'',confirmed:false});
+  // Ordinary music draft needs no onboarding business schema; envelope is still mandatory.
+  const ordinaryA=p.client.draftKey('qgroup:rebuild:music:v1:'+scope),ordinaryB=ordinaryA.replace('g_'+'a'.repeat(32),'g_'+'b'.repeat(32)),first=await s.openDraft(ordinaryA,scope),second=await s.openDraft(ordinaryB,scope),wrapped=s.encodePageDraft(raw,p),other=JSON.stringify({...JSON.parse(wrapped),groupId:'g_'+'b'.repeat(32)});
+  await s.saveDraft(first.handle,wrapped);await s.saveDraft(second.handle,other);let mismatch=false;try{await s.saveDraft(first.handle,other);}catch{mismatch=true;}
+  await s.clearDurableDrafts(scope,p.client.id);return {mismatch,a:(await s.listDurableDrafts(scope,p.client.id)).length,b:(await s.listDurableDrafts(scope,'g_'+'b'.repeat(32))).map((r:any)=>r.raw)};});
+ expect(result.mismatch).toBe(true);expect(result.a).toBe(0);expect(result.b).toHaveLength(1);
+});
+test('keeps the actual switcher open through its authority refetch and follows the selected canonical group',async({page})=>{
+ const s=await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ await page.getByRole('button',{name:'切換群空間',exact:true}).click();
+ const link=page.getByRole('link',{name:'B',exact:true});await expect(link).toBeVisible();
+ await expect.poll(()=>s.requests.filter(path=>path==='/api/v2/me/groups').length).toBeGreaterThan(1);
+ await expect(link).toBeVisible();await link.click();await expect(page.getByTestId('group')).toHaveText(b);
+ expect(s.requests.filter(path=>path.endsWith('/session')).at(-1)).toBe('/api/v2/groups/'+b+'/session');
+});
+test('anonymous invitation pages mount without a group-membership session and preserve their login destination',async({page})=>{
+ const token='t'.repeat(32),destination='/g/'+a+'/activities/listen/access/'+token,requests:string[]=[];
+ await page.route('https://lifetime.invalid/**',async route=>{const path=new URL(route.request().url()).pathname;requests.push(path);
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:false,scope,csrf:'csrf',qqEnabled:true,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
+  if(path.endsWith('/access/'+token)){await route.fulfill({json:{id:'listen',title:'公開邀請',revision:1,scope:null}});return;}
+  await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有本群資格'}});
+ });
+ await page.goto('https://lifetime.invalid/?start='+encodeURIComponent(destination));await expect(page.getByTestId('group')).toHaveText(a);await expect(page.getByTestId('name')).toHaveText('guest');
+ expect(requests).not.toContain('/api/v2/groups/'+a+'/session');expect(await page.evaluate(()=>{const s=(window as any).groupLifetime;return s.pages.filter((p:any)=>p.isActive()).at(-1).mode;})).toBe('invitation');
+});
+test('anonymous catalog deep links mount through the public catalog without granting membership',async({page})=>{
+ const destination='/g/'+a+'/music/entries/entry',requests:string[]=[];
+ await page.route('https://lifetime.invalid/**',async route=>{const path=new URL(route.request().url()).pathname;requests.push(path);
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:false,scope,csrf:'csrf',qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
+  if(path==='/api/v2/groups/'+a+'/music/catalog'){await route.fulfill({json:{entries:[],categories:[],stats:{members:0,entries:0,recentMembers24h:0,recentEntries24h:0,asOf:0}}});return;}
+  await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有本群資格'}});
+ });
+ await page.goto('https://lifetime.invalid/?start='+encodeURIComponent(destination));await expect(page.getByTestId('group')).toHaveText(a);await expect(page.getByTestId('local')).toHaveText('/music/entries/entry');
+ expect(requests).not.toContain('/api/v2/groups/'+a+'/session');expect(requests.some(path=>path.endsWith('/members'))).toBe(false);
+ expect(await page.evaluate(()=>{const s=(window as any).groupLifetime,p=s.pages.filter((p:any)=>p.isActive()).at(-1);return {mode:p.mode,authority:p.client.authorityScope,member:!!p.session};})).toEqual({mode:'public',authority:undefined,member:false});
+});

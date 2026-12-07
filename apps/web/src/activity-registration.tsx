@@ -5,7 +5,7 @@ import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Badge, Button, Field, Disclosure, IconButton, Select, Checkbox } from './kimi-ui';
@@ -43,7 +43,7 @@ export function ActivityRegistrationPage({manage=false}:{manage?:boolean}){
   return <><PageIntro title={manage?'管理報名':'新增報名'}/>{!inActivity&&<div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+(manage?'/signup':'/registration')}>{manage?'新增本人／同行報名':'管理現有報名'}</Link><Link to={'/activities/'+encodeURIComponent(id)+'/invitations'}>補報名邀請</Link><Link to={'/activities/'+encodeURIComponent(id)+'/claims'}>代報認領</Link></div>}<MemberAccess>{viewer=><Loader key={viewer.scope+':'+id+':'+manage} viewer={viewer} id={id} manage={manage}/>}</MemberAccess></>;
 }
 function Loader({viewer,id,manage}:{viewer:Member;id:string;manage:boolean}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-registration',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/registration', { params: { id: id } }),refetchOnWindowFocus:false});
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-registration',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/registration', { params: { id: id } }),refetchOnWindowFocus:false});
   return query.isPending?<LoadingNotice>正在讀取報名資料…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage}/>;
 }
 export function ActivitySelfRegistration({viewer,initial,waiting=false}:{viewer:Member;initial:Context;waiting?:boolean}) {
@@ -97,7 +97,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
   useEffect(()=>{setConfirm(false);setPartial(false);setPreview(null);},[record.epoch]);
   function edit(patch:Partial<DraftValue>){record.change({...draft,...patch});setConfirm(false);setPartial(false);setPreview(null);setMessage('');}
   function choose(personId:string){const person=data.people.find(item=>item.id===personId);edit({personId,name:person?.name??'',note:person?.note??'',payerKind:person?.payerKind??'self',action:preferredAction(person,search.get('preset')),reason:''});}
-  async function latest(){return scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/registration', { params: { id: data.id } });}
+  async function latest(){return scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/registration', { params: { id: data.id } });}
   function update(fresh:Context){setData(fresh);client.setQueryData(['private',viewer.scope,'activity-registration',data.id],fresh);}
   async function rebase(){
     if(locked||!record.begin())return;

@@ -97,7 +97,7 @@ it('rejects cross-group and foreign person IDs, stale previews and lost decision
   const state = (await app.inject({ url:base + '/registration', headers:headers('alice') })).json(), owner = state.people.find((p: { isMe:boolean }) => p.isMe);
   expect((await app.inject({ method:'POST', url:base + '/attendees/' + owner.id + '/registration', headers:writeHeaders(),
     payload:{ revision:state.revision, action:'withdraw', payerKind:'self', reason:'', confirm:true } })).statusCode).toBe(403);
-  db.prepare('INSERT INTO event_roles(group_id,event_id,user_id,permissions_json,created_at) VALUES(?,?,?,?,?)').run(groupB, id, 'bob', '["roster"]', moment.toISOString());
+  db.prepare('INSERT INTO event_roles(group_id,id,event_id,user_id,permissions_json,created_at) VALUES(?,?,?,?,?,?)').run(groupB, randomUUID(), id, 'bob', '["roster"]', moment.toISOString());
   db.prepare('UPDATE attendees SET withdrawal_requested=1 WHERE group_id=? AND event_id=? AND id=?').run(groupB, id, owner.id);
   const decision = { method:'POST' as const, url:base + '/attendees/' + owner.id + '/registration', headers:writeHeaders(),
     payload:{ revision:state.revision, action:'approve', payerKind:'self', reason:'核對後同意', confirm:true } };

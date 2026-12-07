@@ -2,7 +2,7 @@ import { MusicQQPrompt } from './music-qq-prompt';
 import { MusicTranslation } from './music-name-display';
 // Adapted from kimi/src/pages/MyMusicPage.tsx. The durable controller remains authoritative.
 import { useId, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from './router';
 import { ArrowLeft, ChevronDown, Plus, RotateCcw, Save, Search, X } from 'lucide-react';
 import { createMusicSearchRank } from '@qgroup/domain';
 import type { MusicSelection } from './music-selection';

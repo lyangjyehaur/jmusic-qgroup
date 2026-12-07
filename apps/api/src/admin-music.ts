@@ -1,3 +1,4 @@
+import {assertOfflineLegacyImage} from './offline-legacy-image';
 import { MusicProfilePath } from '@qgroup/contracts/http-paths';
 import {musicProfileActiveSQL,assertDatabaseUsable} from '@qgroup/database';
 import { withApiError } from './error-display';
@@ -26,7 +27,12 @@ function serialize(db: DB, row: { id: string; name: string; legacyKey: string; c
     selections: db.prepare(`SELECT s.entry_id AS entryId,e.name,e.kind,s.level FROM music_selections s JOIN music_entries e ON e.id=s.entry_id WHERE s.profile_id=? ORDER BY s.position`).all(row.id) as Profile['selections'] };
 }
 export function adminMusicProfile(db: DB, id: string, includeRetired=false) {
-  assertDatabaseUsable(db);
+  assertDatabaseUsable(db);return readAdminMusicProfile(db,id,includeRetired);
+}
+export function inspectOfflineAdminMusicProfile(db:DB,id:string,includeRetired=false){
+  assertOfflineLegacyImage(db);return readAdminMusicProfile(db,id,includeRetired);
+}
+function readAdminMusicProfile(db: DB, id: string, includeRetired=false) {
   const row = db.prepare(projection + ` WHERE p.id=? AND ${includeRetired?'p.erased_at IS NULL':musicProfileActiveSQL('p')}`).get(id) as Parameters<typeof serialize>[1] | undefined;
   if (!row) throw withApiError(new DomainError('PROFILE_NOT_FOUND', '成分不存在或已刪除', 404));
   return serialize(db, row);

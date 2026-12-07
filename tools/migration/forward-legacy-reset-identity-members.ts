@@ -19,7 +19,19 @@ try:
  else:print(json.dumps(verify_identity_members(raw,image,erased,base64.b64decode(value['derived'],validate=True),unloaded)))
 except UnreconciledResetMembers:print(json.dumps(dict(error='unreconciled_reset_members')))
 `;
-function call(payload:unknown){let result:unknown;try{result=JSON.parse(execFileSync('python3',['-I','-c',script,fileURLToPath(new URL('../../',import.meta.url))],{input:JSON.stringify(payload),encoding:'utf8',timeout:30000,maxBuffer:192*1024*1024,stdio:['pipe','pipe','pipe']}));}catch{throw Error('Original reset identity member relation failed; retain original sources');}if(z.object({error:z.literal('unreconciled_reset_members')}).strict().safeParse(result).success)throw Error('Original persisted-only reset members require explicit membership reconciliation; retain all sources');return result;}
+function call(payload:unknown){
+  let result:unknown;
+  try{
+    // A disposable Python verifier can be delayed by concurrent reconstruction.
+    // Keep a bounded deadline and fail closed without exposing private stderr.
+    result=JSON.parse(execFileSync('python3',['-I','-c',script,fileURLToPath(new URL('../../',import.meta.url))],{input:JSON.stringify(payload),encoding:'utf8',timeout:60000,maxBuffer:192*1024*1024,stdio:['pipe','pipe','pipe']}));
+  }catch(error){
+    const timedOut=error!==null&&typeof error==='object'&&'code' in error&&error.code==='ETIMEDOUT';
+    throw Error(timedOut?'Original reset identity member relation failed: verification timed out; retain original sources':'Original reset identity member relation failed; retain original sources');
+  }
+  if(z.object({error:z.literal('unreconciled_reset_members')}).strict().safeParse(result).success)throw Error('Original persisted-only reset members require explicit membership reconciliation; retain all sources');
+  return result;
+}
 function held(input:LegacyResetIdentityMemberInput,boundary?:()=>void){
   const s={vault:{...input.vault},music:{bytes:Buffer.from(input.music.bytes),sha256:input.music.sha256},identity:{bytes:Buffer.from(input.identity.bytes),sha256:input.identity.sha256}};
   for(const row of [s.music,s.identity])if(!sha.safeParse(row.sha256).success||forwardHash(row.bytes)!==row.sha256)throw Error('Original identity member source pin differs');

@@ -3,7 +3,7 @@ import './kimi/generated/people.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Text } from 'yahha-ui';
 import { Button, Disclosure } from './kimi-ui';
@@ -71,10 +71,10 @@ function Person({ viewer, id }: { viewer: Member; id: string }) {
   const workspace=useMusicWorkspace();
   const catalog=new Map(workspace.state==='ready'?workspace.selection.entries.map(entry=>[entry.id,entry]):[]);
   const profile = useQuery({ queryKey: ['private', viewer.scope, 'member-music', viewer.musicEpoch, id],
-    queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/profiles/:id', { signal, params: { id } }), refetchOnMount: 'always' });
+    queryFn: ({ signal }) => scopedHttp(viewer).requestContract('GET /api/v2/music/profiles/:id', { signal, params: { id } }), refetchOnMount: 'always' });
   const fresh=profile.isFetchedAfterMount&&!profile.error?profile.data:undefined;
   useDiscoveryDetails(fresh?.name);
-  const comparison=useQuery({queryKey:['private',viewer.scope,'profile-card-comparison',viewer.musicEpoch,id],queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/music/profiles/:id/comparison',{signal,params:{id}}),refetchOnMount:'always'});
+  const comparison=useQuery({queryKey:['private',viewer.scope,'profile-card-comparison',viewer.musicEpoch,id],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/profiles/:id/comparison',{signal,params:{id}}),refetchOnMount:'always'});
   if (profile.isPending || !profile.isFetchedAfterMount) return <LoadingNotice>正在讀取成分…</LoadingNotice>;
   if (profile.error) return <Failure error={profile.error} retry={() => void profile.refetch()} />;
   const level=(value:number)=>({1:uiText('只聽過幾首'),2:uiText('聽過一些'),3:uiText('常聽'),4:uiText('本命')}[value]??'');

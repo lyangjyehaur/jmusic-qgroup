@@ -6,11 +6,13 @@ import { ApiError, apiFailureError } from './api-errors';
 import { analyticsRequest } from './analytics';
 import { displayError } from './language';
 import { isModuleLoadError, markModuleLoadError } from './module-load-error';
+import type {Viewer} from '@qgroup/contracts';
+import {pageBinding} from './page-binding';
 
 type Key = keyof typeof HttpRoutes;
 type Client = ReturnType<typeof createBoundHttpClient>;
 
-export const scopedHttp = (scope: string) => createWebHttpClient({ context: () => ({ scope }) });
+export const scopedHttp = (identity: string|Viewer) => typeof identity==='string'?createWebHttpClient({context:()=>({scope:identity})}):pageBinding(identity)?.http??createWebHttpClient({context:()=>({scope:identity.scope})});
 
 /** Keep the UI's error and analytics boundaries around the shared transport.
  * Drafts, request identity, permission checks and recovery stay with the caller. */

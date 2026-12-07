@@ -1,8 +1,9 @@
+import {GroupMemberDirectory} from './group-admin';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { displayError, errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from './router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Avatar, Badge, Button, Field, Select, Disclosure, Checkbox } from './kimi-ui';
@@ -16,7 +17,7 @@ import { DraftFeedback } from './draft-feedback';
 import { announceAccountChange } from './account-session';
 import { Failure, EmptyNotice, LoadingNotice, PageIntro } from './shared';
 type User = z.infer<typeof AdminUser>;
-export function AdminDirectory() { return <><PageIntro title="使用者管理" /><Link className="back" to="/admin">管理後台</Link><AdminGate>{(viewer, access) => <Directory key={access.scope} viewer={viewer} access={access} />}</AdminGate></>; }
+export function AdminDirectory() { return <><PageIntro title="使用者管理" /><Link className="back" to="/admin">管理後台</Link><AdminGate>{(viewer, access) => access.authMethod==='group'?<GroupMemberDirectory/>:<Directory key={access.scope} viewer={viewer} access={access} />}</AdminGate></>; }
 export function Directory({ viewer, access }: { viewer: Viewer; access: Access }) {
   const location = useLocation(), go = useNavigate();
   const [params] = useSearchParams(); const search = params.get('search') ?? ''; const unionid = params.get('unionid') ?? 'all'; const offset = Number(params.get('offset') ?? 0);

@@ -1,7 +1,7 @@
 import { RequestKeyPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
-import type { DB } from '@qgroup/database';
+import {assertDatabaseUsable,type DB} from '@qgroup/database';
 import { z } from 'zod';
 import { NotificationsQuery,TodosQuery, MarkNotificationsRead, type InboxTodos } from '@qgroup/contracts';
 import { activityState, DomainError } from '@qgroup/domain';
@@ -10,18 +10,21 @@ import { requireActivityAccess } from './activity-access';
 import { eventRow, eventScopes, legacyStamp, type EventRow } from './activity-arrangements';
 import { financeTodoSummary } from './finance-projection';
 export function markNotificationsRead(db:DB,userId:string,ids:readonly (string|number)[],stamp:string){
+ assertDatabaseUsable(db);
  for(const id of ids)db.prepare('UPDATE notifications SET read_at=COALESCE(read_at,?) WHERE id=? AND user_id=?').run(stamp,BigInt(id),userId);
 }
 export function registerInbox(app:FastifyInstance,db:DB,security:Security,now:()=>Date){
   const unread=(userId:string)=>(db.prepare("SELECT COUNT(*) AS count FROM notifications n JOIN events e ON e.id=n.event_id WHERE n.user_id=? AND n.read_at IS NULL AND e.status!='deleted'").get(userId) as {count:number}).count;
   app.get('/api/v2/me/operations/:key',async request=>{const user=security.scopedMember(request),{key}=RequestKeyPath.parse(request.params);return {committed:!!db.prepare('SELECT 1 FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key)};});
-  app.get('/api/v2/me/notifications/count',async request=>({unreadCount:unread(security.scopedMember(request).id)}));
+  app.get('/api/v2/me/notifications/count',async request=>{assertDatabaseUsable(db);return {unreadCount:unread(security.scopedMember(request).id)};});
   app.get('/api/v2/me/notifications',async request=>db.transaction(()=>{
+    assertDatabaseUsable(db);
     const user=security.scopedMember(request),{before}=NotificationsQuery.parse(request.query);
     const rows=db.prepare("SELECT CAST(n.id AS TEXT) AS id,n.event_id,n.kind,n.message,n.created_at,n.read_at FROM notifications n JOIN events e ON e.id=n.event_id WHERE n.user_id=? AND e.status!='deleted' AND n.id<? ORDER BY n.id DESC LIMIT 101").all(user.id,before?BigInt(before):9223372036854775807n) as {id:string;event_id:string;kind:string;message:string;created_at:string;read_at:string|null}[];
     return {notifications:rows.slice(0,100).map(row=>({id:row.id,eventId:row.event_id,kind:row.kind,message:row.message,createdAt:row.created_at,readAt:row.read_at})),unreadCount:unread(user.id),nextBefore:rows.length>100?rows[99]!.id:null};
   })());
   app.post('/api/v2/me/notifications/read',{config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async request=>{
+    assertDatabaseUsable(db);
     const input=MarkNotificationsRead.parse(request.body);
     return db.transaction(()=>{
       const user=security.memberWrite(request),key=z.string().uuid().parse(request.headers['idempotency-key']),signature='notifications-read:'+hash(JSON.stringify(input));
@@ -32,6 +35,7 @@ export function registerInbox(app:FastifyInstance,db:DB,security:Security,now:()
     }).immediate();
   });
   app.get('/api/v2/me/todos',async request=>db.transaction(()=>{
+    assertDatabaseUsable(db);
     const user=security.scopedMember(request),{event:filter}=TodosQuery.parse(request.query),time=now(),todos:z.infer<typeof InboxTodos>['todos']=[];
     if(filter)requireActivityAccess(db,filter,user.id);
     const events=filter?[eventRow(db,filter)!]:db.prepare("SELECT * FROM events WHERE status!='deleted' ORDER BY starts_at,id").all() as EventRow[];

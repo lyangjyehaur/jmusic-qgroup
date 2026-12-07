@@ -15,7 +15,7 @@ const ids={listen:'aaaaaaaa11111111',karaoke:'bbbbbbbb22222222',past:'cccccccc33
 const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写');
 const cleanup:(()=>void)[]=[];afterEach(()=>{for(const close of cleanup.splice(0).reverse())close();});
 function canonical(expected:unknown,groupId=a):unknown {
- if(typeof expected==='string')return expected.replace(/https:\/\/bot\.invalid\/[^\s)]*/g,raw=>{
+ if(typeof expected==='string')return expected.replaceAll('全站成分','本群成分').replace(/https:\/\/bot\.invalid\/[^\s)]*/g,raw=>{
   const url=new URL(raw);if(['/privacy','/contact'].includes(url.pathname))return raw;
   const event=url.pathname==='/'?url.searchParams.get('event'):null;
   if(event)url.searchParams.delete('event');

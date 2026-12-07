@@ -1,9 +1,10 @@
+import {pageBinding} from './page-binding';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { botKindLabels } from './bot-kind-labels';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Checkbox, Select, Disclosure, RadioGroup } from './kimi-ui';
@@ -12,7 +13,7 @@ import { BotPolicy, BotPolicyCommand, BotPolicyView, type BotKind, type Viewer }
 import { BOT_DEFAULT_TEMPLATE, BOT_TEMPLATE_LIMITS, validateBotPolicy } from '@qgroup/domain';
 import { AdminGate, adminHttp, adminReadHttp, type Access } from './admin';
 import { ApiError } from './api';
-import { Failure, LoadingNotice, PageIntro } from './shared';
+import { Failure, LoadingNotice, PageIntro, WarningNotice } from './shared';
 import { Field } from './settlement-controls';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
@@ -30,6 +31,7 @@ const policyLabels: Record<keyof BotPolicy, string> = {
   quiet_end: uiText("勿擾結束"),
   timezone: uiText("勿擾時區"),
   min_interval_seconds: uiText("發送間隔"),
+  welcome_title: uiText("歡迎標題"),
   welcome_message: uiText("入群歡迎訊息"),
   welcome_mention: uiText("提及新成員"),
   templates: uiText("消息模板"),
@@ -160,7 +162,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
   const catalog = useQuery({
     queryKey: ['private', viewer.scope, 'admin-bot', access.scope],
     queryFn: ({ signal }) =>
-      adminReadHttp(viewer).requestContract('GET /api/v2/admin/bot', { signal }),
+      readBotPolicy(viewer,signal),
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
   });
@@ -211,7 +213,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
   async function rebase() {
     if (locked || !draft || !begin()) return;
     try {
-      const latest = await adminReadHttp(viewer).requestContract('GET /api/v2/admin/bot', {});
+      const latest = await readBotPolicy(viewer);
       const next = { ...draft, revision: latest.revision };
       if (!active.current || !await persist(next)) return;
       setDraft(next); client.setQueryData(['private', viewer.scope, 'admin-bot', access.scope], latest);
@@ -240,7 +242,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
         body: operation.input, requestId: operation.key, requestScope: viewer.scope,
       });
       accepted = true;
-      const latest = await adminReadHttp(viewer).requestContract('GET /api/v2/admin/bot', {});
+      const latest = await readBotPolicy(viewer);
       if (!active.current) return;
       const next = blank(latest);
       if (!await persist(next, false, uiText("設定已保存，但無法保存本機確認狀態；請保留原操作並核對結果。"))) return;
@@ -301,7 +303,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
     <>
       <Link to="/admin/bot/deliveries">投遞紀錄</Link>
 
-      <DraftFeedback form={{...record,message:message||record.message}} />
+      {catalog.data&&'bindingReviewRequired' in catalog.data&&catalog.data.bindingReviewRequired&&<WarningNotice>QQ 綁定已變更，請核對本群設定並保存。</WarningNotice>}<DraftFeedback form={{...record,message:message||record.message}} />
       {storageError && <Button disabled={busy || !!readError || record.loading} onClick={() => void persist(draft)}>重試保存原稿</Button>}
       {catalog.isPending || !catalog.isFetchedAfterMount ? (
         <LoadingNotice>正在讀取 bot 設定…</LoadingNotice>
@@ -517,6 +519,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
               </div>
             )}
             <Heading level={2}>入群歡迎訊息</Heading>
+            <Field className="form-span-full" label="歡迎標題"><input maxLength={80} value={value.welcome_title??''} onChange={e=>edit({welcome_title:e.target.value||undefined})}/></Field>
             <Checkbox className="consent" checked={value.welcome_mention} onChange={(e) =>
                   edit({ welcome_mention: e.target.checked })
                 } label={<>
@@ -704,3 +707,5 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
     </>
   );
 }
+
+function readBotPolicy(viewer:Viewer,signal?:AbortSignal){const page=pageBinding(viewer);return page?page.http.requestContract('GET /api/v2/groups/:groupId/admin/bot',{params:{groupId:page.client.id},signal}):adminReadHttp(viewer).requestContract('GET /api/v2/admin/bot',{signal});}

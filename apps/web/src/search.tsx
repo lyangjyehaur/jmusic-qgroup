@@ -2,7 +2,7 @@ import './kimi/generated/search.css';
 import { MusicTranslation } from './music-name-display';
 import { uiText } from './language';
 import { useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Heading } from 'yahha-ui';
 import { ActionLink } from './action-link';
@@ -39,7 +39,7 @@ function SearchContent() {
   // The keyed route child restores the submitted URL value on browser Back.
   const query = parsed.success ? parsed.data : null;
   const result = useQuery({ queryKey: ['private', viewer?.scope, 'search', viewer?.authenticated ? viewer.musicEpoch : null, query?.q, query?.group, query?.page],
-    queryFn: ({ signal }) => scopedHttp(viewer!.scope).requestContract('GET /api/v2/search', { signal, query: query! }),
+    queryFn: ({ signal }) => scopedHttp(viewer!).requestContract('GET /api/v2/search', { signal, query: query! }),
     enabled: !!viewer && !!query, staleTime: 0, refetchOnMount: 'always' });
   const back = query ? searchPath(query.q, query.group, query.page) : '/search';
   const target = (path: string) => path + '?' + new URLSearchParams({ from: back });

@@ -1,3 +1,5 @@
+import {groupBotMusicRankingDigest} from './music-ranking';
+import {DomainError} from '@qgroup/domain';
 import {createHash} from 'node:crypto';
 import {assertDatabaseUsable,assertGroupSchema,GROUP_SCHEMA_VERSION,requireBotGroup,readGroupBotPolicy,withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
 import {requireGroupActivityAccess} from '../../api/src/group-activities-repository';
@@ -22,8 +24,9 @@ export function groupDispatchSource(db:DB,config:Pick<DispatchConfig,'appId'>,pl
   return {...state,context,authority};
  });
 }
-export function captureDispatchResources(db:DB,context:GroupContext,authority:GroupDispatchAuthority,ids:ReadonlySet<string>):GroupDispatchAuthority {
- return withGroupTransaction(db,context,()=>Object.freeze({...authority,resources:Object.freeze([...ids].map(id=>{
+export function captureDispatchResources(db:DB,context:GroupContext,authority:GroupDispatchAuthority,ids:ReadonlySet<string>,ranking=false):GroupDispatchAuthority {
+ let catalogDigest:string|undefined;if(ranking)try{catalogDigest=groupBotMusicRankingDigest(db,context);}catch(error){if(!(error instanceof DomainError)||error.code!=='GROUP_NOT_FOUND')throw error;}
+ return withGroupTransaction(db,context,()=>Object.freeze({...authority,...catalogDigest?{catalogDigest}:{},resources:Object.freeze([...ids].map(id=>{
   requireGroupActivityAccess(db,context,id);
   const row=db.prepare('SELECT revision FROM group_activity_authority WHERE group_id=? AND event_id=?').get(context.groupId,id) as {revision:number}|undefined;
   if(!row)throw Error('Dispatch resource authority missing');
@@ -36,6 +39,7 @@ export function assertDispatchAuthority(db:DB,source:ReturnType<typeof groupDisp
  const keys=['groupId','groupRevision','bindingRevision','policyRevision','botPolicyRevision','policyDigest'] as const;
  if(!expected||keys.some(key=>expected[key]!==source.authority[key])||!Array.isArray(expected.resources)||expected.resources.length>9)throw Error('Dispatch authority changed');
  withGroupTransaction(db,source.context,()=>{
+  if(expected.catalogDigest!==undefined&&(!/^[a-f0-9]{64}$/.test(expected.catalogDigest)||groupBotMusicRankingDigest(db,source.context)!==expected.catalogDigest))throw Error('Dispatch catalog authority changed');
   const seen=new Set<string>();
   for(const resource of expected.resources){
    if(!resource||typeof resource.id!=='string'||seen.has(resource.id)||!Number.isSafeInteger(resource.revision)||resource.revision<1)throw Error('Invalid dispatch resources');

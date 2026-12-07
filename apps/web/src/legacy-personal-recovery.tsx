@@ -2,7 +2,7 @@ import { useOperationMessage } from './operation-message';
 import { PaymentAssetImage } from './payment-image';
 import { errorText, uiText } from './language';
 import { useEffect,useRef,useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { Text } from 'yahha-ui';
 import { Button, Checkbox } from './kimi-ui';
 import { LegacyPersonalInspection,LegacyPersonalResult,type LegacyRequestCheck } from '@qgroup/contracts';

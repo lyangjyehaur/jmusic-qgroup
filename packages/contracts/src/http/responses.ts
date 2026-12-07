@@ -15,6 +15,14 @@ const image = (mediaTypes: readonly string[]) => Object.freeze({ kind: 'image' a
 /** Success wire contracts. Domain permissions and completed receipts remain
  * server-authoritative; validation must never replace or truncate wire data. */
 export const HttpResponses = Object.freeze({
+  "POST /api/v2/groups/:groupId/me/administration-receipt": json("OperationReceipt", contracts.OperationReceipt),
+  "GET /api/v2/groups/:groupId/activities/:id/history": json("ActivityHistory", contracts.ActivityHistory),
+  "GET /api/v2/groups/:groupId/me/notifications/count": json("NotificationCount", contracts.NotificationCount),
+  "GET /api/v2/groups/:groupId/me/notifications": json("Notifications", contracts.Notifications),
+  "POST /api/v2/groups/:groupId/me/notifications/read": json("Ok", contracts.Ok),
+  "GET /api/v2/groups/:groupId/me/todos": json("InboxTodos", contracts.InboxTodos),
+  "GET /api/v2/groups/:groupId/me/operations/:key": json("OperationReceipt", contracts.OperationReceipt),
+  "GET /api/v2/groups/:groupId/admin/operations/:key": json("OperationReceipt", contracts.OperationReceipt),
   "GET /api/v2/groups/:groupId/me/onboarding": json("Onboarding", contracts.Onboarding),
   "POST /api/v2/groups/:groupId/me/onboarding": json("Onboarding", contracts.Onboarding),
   "GET /api/v2/groups/:groupId/music-access": json("MusicAccess", contracts.MusicAccess),

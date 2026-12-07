@@ -131,7 +131,7 @@ it('compiled API network, JSON and successful-response validation failures retai
     if(name==='@qgroup/contracts/http-transport')return httpTransport;
     if(name==='./http-bindings/index.generated')return browserBindings;
     if(name==='zod')return {z};
-    if(!['./api','./api-errors','./http','./http-path','./module-load-error'].includes(name))throw Error('Unexpected compiled API dependency: '+name);
+    if(!['./api','./api-errors','./http','./http-path','./module-load-error','./page-binding'].includes(name))throw Error('Unexpected compiled API dependency: '+name);
     const prior=modules.get(name);if(prior)return prior;
     const value:Record<string,unknown>=name==='./api'?output:{};modules.set(name,value);
     const source=readFileSync(new URL('../../web/src/'+name.slice(2)+'.ts',import.meta.url),'utf8');

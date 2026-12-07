@@ -1,7 +1,7 @@
 import { useOperationMessage } from './operation-message';
 import { uiText } from './language';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { Surface, Text } from 'yahha-ui';
 import { Button } from './kimi-ui';
 import { WarningNotice, PageIntro } from './shared';

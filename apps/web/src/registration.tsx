@@ -1,7 +1,9 @@
+import {GroupPolicySetting} from './group-admin';
+import {pageBinding} from './page-binding';
 import './kimi/generated/account.css';
 import { errorText, uiText } from './language';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { Button, Field, Checkbox } from './kimi-ui';
@@ -11,9 +13,10 @@ import { ApiError } from './api';
 import { createWebHttpClient } from './http';
 import { authHttp, localReturn, loginLink, useAccountChange } from './auth-session';
 import { AdminGate, type Access } from './admin';
-import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro, sessionQuery } from './shared';
+import { Failure, EmptyNotice, LoadingNotice, WarningNotice, PageIntro, usePageSessionQuery } from './shared';
 
 export function Registration() {
+  const sessionQuery=usePageSessionQuery();
   const session = useQuery(sessionQuery);
   const [params] = useSearchParams();
   const returnTo = localReturn(params.get('returnTo'));
@@ -54,10 +57,10 @@ function NameForm({ viewer, returnTo }: { viewer: Viewer; returnTo: string }) {
 }
 
 export function RegistrationAdmin() {
-  return <><PageIntro title="註冊設定" /><Link className="back" to="/admin">管理後台</Link><AdminGate>{(viewer, access) => <SettingsLoader key={access.scope} viewer={viewer} access={access} />}</AdminGate></>;
+  return <><PageIntro title="註冊設定" /><Link className="back" to="/admin">管理後台</Link><AdminGate>{(viewer, access) => access.authMethod==='group'?<GroupPolicySetting field="nameRegistrationAllowed"/>:<SettingsLoader key={access.scope} viewer={viewer} access={access} />}</AdminGate></>;
 }
 function SettingsLoader({ viewer, access }: { viewer: Viewer; access: Access }) {
-  const settings = useQuery({ queryKey: ['private', viewer.scope, 'admin-registration-settings', access.scope], queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer.scope }) }).requestContract('GET /api/v2/admin/registration', {}), refetchOnWindowFocus: false });
+  const settings = useQuery({ queryKey: ['private', viewer.scope, 'admin-registration-settings', access.scope], queryFn: () => (pageBinding(viewer)?.http??createWebHttpClient({ context: () => ({ scope: viewer.scope }) })).requestContract('GET /api/v2/admin/registration', {}), refetchOnWindowFocus: false });
   const [readVersion, setReadVersion] = useState(0);
   const reload = async () => { const result = await settings.refetch(); if (result.isSuccess) setReadVersion(value => value + 1); };
   return settings.isPending ? <LoadingNotice>正在讀取設定…</LoadingNotice> : settings.error ? <Failure error={settings.error} retry={() => void reload()} /> : <SettingsForm key={settings.data.revision + ':' + settings.data.adminCsrf + ':' + readVersion} viewer={viewer} initial={settings.data} reload={reload} />;
@@ -71,7 +74,7 @@ function SettingsForm({ viewer, initial, reload }: { viewer: Viewer; initial: z.
     if (!confirmed || busy || blocked) return;
     setBusy(true); setError('');
     try {
-      await createWebHttpClient({ context: () => ({ scope: viewer.scope, csrf: viewer.csrf, adminCsrf: initial.adminCsrf }) }).requestContract('POST /api/v2/admin/registration', { body: { enabled: !initial.enabled, revision: initial.revision, confirm: true } });
+      await (pageBinding(viewer)?.http??createWebHttpClient({ context: () => ({ scope: viewer.scope, csrf: viewer.csrf, adminCsrf: initial.adminCsrf }) })).requestContract('POST /api/v2/admin/registration', { body: { enabled: !initial.enabled, revision: initial.revision, confirm: true } });
       await reload();
     } catch (failure) {
       setBlocked(true);

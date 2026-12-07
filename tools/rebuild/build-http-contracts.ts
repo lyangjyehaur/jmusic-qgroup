@@ -159,7 +159,7 @@ export function readHttpOperationSources(root:string):HttpOperationSource[]{
    const parameters=requestBindings(args.slice(1),[...parents,n],imports,file,'params',coveredPaths);
    const location=n.loc as {start:{line:number}};
    for(const path of paths){
-    const names=[...path.matchAll(/:([^/]+)/g)].map(match=>match[1]!),params=names.length?[...parameters].sort(order):[];
+    const names=[...path.matchAll(/:([^/]+)/g)].map(match=>match[1]!),params=names.length?[...parameters].filter(schema=>Object.entries((contracts[schema as keyof typeof contracts] as z.ZodObject).shape).every(([name,field])=>names.includes(name)||field.isOptional())).sort(order):[];
     if(names.some(name=>!params.some(schema=>Object.hasOwn((contracts[schema as keyof typeof contracts] as z.ZodObject).shape,name))))throw Error('Missing shared path validation: '+file+' '+path);
     const id=method+' '+path;rows.push({id,method,path,body:[...bindings][0]??null,query:[...queries][0]??null,params,file:'apps/api/src/'+file,line:location.start.line,response:responseSource(id)});
    }

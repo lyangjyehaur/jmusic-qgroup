@@ -55,3 +55,8 @@ it.each(['group','account','failure'] as const)('checks %s authority again after
  complete(kind==='failure'?{code:'NOT_FOUND',message:'找不到資料'}:null);
  await expect(pending).rejects.toMatchObject({code:kind==='account'?'ACCOUNT_CHANGED':'GROUP_AUTHORITY_CHANGED'});
 });
+it('allows a body-secret owner receipt without expired membership and still rejects a foreign captured group',async()=>{
+ const response={groupId:groupA,requestId:'11111111-1111-4111-8111-111111111111',target:'music',command:'delete_profile',status:'completed',profiles:1,entries:0},send=vi.fn(async()=>new Response(JSON.stringify(response))),input={params:{groupId:groupA},body:{requestId:response.requestId,secret:'a'.repeat(64)}};
+ const anonymous=createHttpClient({fetch:send});expect(await anonymous.requestContract('POST /api/v2/groups/:groupId/privacy/receipt',input)).toEqual(response);
+ const captured=createHttpClient({fetch:send,context:()=>({group:{id:groupB}})});await expect(captured.requestContract('POST /api/v2/groups/:groupId/privacy/receipt',input)).rejects.toBeInstanceOf(HttpGroupScopeChangedError);expect(send).toHaveBeenCalledOnce();
+});

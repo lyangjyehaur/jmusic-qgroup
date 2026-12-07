@@ -32,6 +32,7 @@ export const ActivityVersionPath = ActivityPath.extend({ version: z.coerce.numbe
 export const RequestIdPath = z.object({ requestId: z.string().uuid() });
 export const RequestKeyPath = z.object({ key: z.string().uuid() });
 export const StrictRequestKeyPath = RequestKeyPath.strict();
+export const GroupRequestKeyPath = GroupPath.extend(RequestKeyPath.shape);
 export const WallpaperPath = z.object({ id: z.string().regex(/^w_(?:[a-f0-9]{24}|[a-f0-9]{32})$/) });
 export const WallpaperDigestPath = WallpaperPath.extend({ digest: z.string().regex(/^[a-f0-9]{64}$/) });
 export const GroupWallpaperPath=WallpaperPath.extend({groupId:GroupId});

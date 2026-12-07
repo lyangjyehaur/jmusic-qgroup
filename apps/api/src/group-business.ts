@@ -1,7 +1,7 @@
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
 import {
-  requireGroupMember, requirePublicActivityGroup, requireActivityGrantGroup,
+  requireGroupMember, requirePublicActivityGroup, requireActivityGrantGroup, requirePublicAnimeCatalogGroup, requirePublicMusicCatalogGroup,
   withGroupTransaction, type DB, type GroupContext,
 } from '@qgroup/database';
 import { ActivitiesQuery, MyActivitiesQuery, SaveProfile, LegacyResourceQuery, GroupResourceNavigation } from '@qgroup/contracts';
@@ -17,6 +17,9 @@ import { groupActivityReadOptions, requireGroupOperationAccess } from './group-o
 import { groupActivityCapabilities } from './group-activity-capabilities';
 import {requireGroupPoll} from './group-time-poll-context';
 import {recordGroupMusicOperation} from './group-music-results';
+import {groupAnimeRow} from './group-anime-data';
+import {requireGroupMusicProfile,resolveGroupMusicProfileId} from './group-music-match-data';
+import {groupMusicProfileActiveSQL} from './group-music-profile-data';
 import {groupTokenRead} from './group-activity-token-context';
 
 export function activityGroupContext(db: DB, groupId: string, userId: string | null, eventId?: string): GroupContext {
@@ -94,12 +97,44 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
     // This ownership lookup is the sole unscoped locator. No resource data is returned before authorization.
     return db.transaction(() => {
       const viewer = activityViewer(security, request);
-      const table=query.kind==='poll'?'time_polls':'events';
-      const row = db.prepare('SELECT group_id FROM '+table+' WHERE id=?').get(query.id) as { group_id: string } | undefined;
+      const table={activity:'events',poll:'time_polls',profile:'music_profiles',entry:'music_entries',shout:'music_shouts',anime:'anime_entries'}[query.kind];
+      const rows = db.prepare('SELECT group_id FROM '+table+' WHERE id=?').all(query.id) as { group_id: string }[];
+      if(query.kind==='profile'&&!rows.length&&viewer){
+        // Old QQ/legacy aliases can appear in several groups. Consider only
+        // currently authorized candidates; an ambiguous old URL needs an
+        // explicit group choice and never follows the saved preference.
+        const candidates=db.prepare(`SELECT DISTINCT p.group_id,p.id FROM music_profiles p
+          LEFT JOIN music_legacy_profiles l ON l.group_id=p.group_id AND l.profile_id=p.id
+          LEFT JOIN music_profile_contacts c ON c.group_id=p.group_id AND c.profile_id=p.id
+          WHERE ${groupMusicProfileActiveSQL()} AND (l.legacy_key=? OR (c.contact_qq!='' AND c.contact_qq=?))`).all(query.id,query.id) as {group_id:string;id:string}[];
+        const authorized=candidates.filter(candidate=>{
+          try{const context=requireGroupMember(db,candidate.group_id,viewer);return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);requireGroupMusicProfile(db,context);return true;});}
+          catch(error){if(error instanceof DomainError&&(error.status===404||['MUSIC_ACCESS_REQUIRED','MUSIC_PROFILE_REQUIRED'].includes(error.code)))return false;throw error;}
+        });
+        if(authorized.length===1){const candidate=authorized[0]!;return GroupResourceNavigation.parse({groupId:candidate.group_id,path:groupPagePath(candidate.group_id,'/people/'+encodeURIComponent(candidate.id))});}
+      }
+      const row=rows.length===1?rows[0]:undefined;
       if (!row) throw withApiError(new DomainError('NOT_FOUND', '找不到活動或尚未公開', 404));
       try {
         if(query.purpose){const {context}=groupTokenRead(db,security,request,row.group_id,query.id,query.token!,query.purpose,now);
           return withGroupTransaction(db,context,()=>GroupResourceNavigation.parse({groupId:row.group_id,path:groupPagePath(row.group_id,'/activities/'+encodeURIComponent(query.id)+'/'+({access_accept:'access',roster_accept:'invitations',delegation_accept:'delegation',claim_request:'claims'}[query.purpose!])+'/'+query.token)}));
+        }
+        if(!['activity','poll'].includes(query.kind)){
+          let context:GroupContext|undefined;
+          if(viewer)try{context=requireGroupMember(db,row.group_id,viewer);}catch(error){if(!(error instanceof DomainError)||error.code!=='GROUP_NOT_FOUND')throw error;}
+          context??=query.kind==='anime'?requirePublicAnimeCatalogGroup(db,row.group_id):query.kind==='entry'?requirePublicMusicCatalogGroup(db,row.group_id):undefined;
+          if(!context)throw new DomainError('NOT_FOUND','找不到資源或沒有存取權限',404);
+          const captured=context;
+          return withGroupTransaction(db,captured,()=>{
+            if(query.kind==='profile'||query.kind==='shout'){
+              requireGroupOperationAccess(db,captured,request);requireGroupMusicProfile(db,captured);
+              if(query.kind==='profile')resolveGroupMusicProfileId(db,captured,query.id);
+              else if(!db.prepare(`SELECT 1 FROM music_shouts s WHERE s.group_id=? AND s.id=? AND (s.archived_at IS NOT NULL OR NOT EXISTS(SELECT 1 FROM music_profiles p WHERE p.group_id=s.group_id AND p.id=s.profile_id AND NOT (${groupMusicProfileActiveSQL()})))`).get(captured.groupId,query.id))throw new DomainError('NOT_FOUND','找不到資源或沒有存取權限',404);
+            }else if(query.kind==='anime')groupAnimeRow(db,captured,query.id);
+            else if(!db.prepare('SELECT 1 FROM music_entries WHERE group_id=? AND id=?').get(captured.groupId,query.id))throw new DomainError('NOT_FOUND','找不到資源或沒有存取權限',404);
+            const path={profile:'/people/',entry:'/music/entries/',shout:'/people/shouts/',anime:'/anime/'}[query.kind as 'profile'|'entry'|'shout'|'anime'];
+            return GroupResourceNavigation.parse({groupId:captured.groupId,path:groupPagePath(captured.groupId,path+encodeURIComponent(query.id))});
+          });
         }
         const context = activityGroupContext(db, row.group_id, viewer, query.kind==='activity'?query.id:undefined);
         return withGroupTransaction(db, context, () => {
@@ -108,7 +143,7 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
           return GroupResourceNavigation.parse({ groupId: row.group_id, path: groupPagePath(row.group_id, (query.kind==='poll'?'/time-polls/':'/activities/') + encodeURIComponent(query.id)) });
         });
       } catch (error) {
-        if (error instanceof DomainError && (error.status === 404 || error.code === 'MUSIC_ACCESS_REQUIRED'))
+        if (error instanceof DomainError && (error.status === 404 || ['MUSIC_ACCESS_REQUIRED','MUSIC_PROFILE_REQUIRED'].includes(error.code)))
           throw withApiError(new DomainError('NOT_FOUND', '找不到活動或尚未公開', 404));
         throw error;
       }

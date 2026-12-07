@@ -1,3 +1,4 @@
+import {parseGroupPagePath} from '@qgroup/domain/group-navigation';
 import { uiText } from './language';
 import { dateFormat } from './date-format';
 import type { ActivityView } from '@qgroup/contracts';
@@ -55,9 +56,9 @@ export function activityTimeRange(event: Pick<ActivityView, 'startsAt' | 'durati
   if (!Number.isFinite(hours) || hours <= 0 || !formatter(event.timezone) || !instant(event.startsAt)) return start + `${uiText(" · 持續 ")}${hours}${uiText(" 小時")}`;
   return start + ' — ' + activityDate(new Date(Date.parse(event.startsAt) + hours * 3600000).toISOString(), event.timezone);
 }
-export function activityShareURL(origin: string, id: string, share: { id: string; path: string; invitation: boolean }) {
-  const base = '/activities/' + encodeURIComponent(id);
-  const valid = share.invitation ? share.path.startsWith(base + '/access/') && /^[A-Za-z0-9_-]{32}$/.test(share.path.slice((base + '/access/').length)) : share.path === base;
+export function activityShareURL(origin: string, id: string, share: { id: string; path: string; invitation: boolean }, groupId?:string) {
+  const base = '/activities/' + encodeURIComponent(id),parsed=parseGroupPagePath(share.path),path=parsed?.path??share.path;
+  const valid = (!groupId||parsed?.groupId===groupId)&&(!parsed||!!groupId)&&(share.invitation ? path.startsWith(base + '/access/') && /^[A-Za-z0-9_-]{32}$/.test(path.slice((base + '/access/').length)) : path === base);
   if (share.id !== id || !valid || new URL(origin).origin !== origin) throw Error('活動分享連結不符，請重新讀取。');
   return origin + share.path;
 }

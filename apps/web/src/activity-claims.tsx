@@ -1,10 +1,11 @@
+import {pageBinding} from './page-binding';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Select, Checkbox } from './kimi-ui';
@@ -44,7 +45,7 @@ export function ActivityClaimsPage(){
   const {id=''}=useParams();return <><PageIntro title="代報認領"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/registration'}>管理報名</Link></div><MemberAccess>{viewer=><ClaimLoader key={viewer.scope+':'+id} viewer={viewer} id={id}/>}</MemberAccess></>;
 }
 function ClaimLoader({viewer,id}:{viewer:Member;id:string}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-claims',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/claims', { params: { id: id } }),refetchOnWindowFocus:false});
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-claims',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/claims', { params: { id: id } }),refetchOnWindowFocus:false});
   return query.isPending?<LoadingNotice>正在讀取認領資料…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<ClaimManager viewer={viewer} initial={query.data}/>;
 }
 function ClaimManager({viewer,initial}:{viewer:Member;initial:z.infer<typeof AttendeeClaimContext>}){
@@ -52,7 +53,7 @@ function ClaimManager({viewer,initial}:{viewer:Member;initial:z.infer<typeof Att
   const [data,setData]=useState(initial),s=useClaimDraft(viewer,initial.id,'manage',initial.revision,preset?'person:'+preset.id:''),client=useQueryClient(),stale=s.draft.revision!==data.revision;
   const person=data.people.find(person=>'person:'+person.id===s.draft.target),claim=data.claims.find(claim=>'claim:'+claim.id===s.draft.target),choices=claim?[...(claim.canDecide?['approve' as const,'reject' as const]:[]),...(claim.canRevoke?['revoke' as const]:[])]:[],available=person?!person.blocker:choices.includes(s.draft.decision),reasonLabel=uiText('認領原因');
   function choose(target:string){const next=data.claims.find(claim=>'claim:'+claim.id===target);s.edit({target,decision:next?.canDecide?'approve':'revoke',reason:''});}
-  const latest=()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/claims', { params: { id: data.id } });
+  const latest=()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/claims', { params: { id: data.id } });
   function update(fresh:typeof data){setData(fresh);client.setQueryData(['private',viewer.scope,'activity-claims',data.id],fresh);}
   async function rebase(){if(s.locked||!s.begin())return;try{const fresh=await latest();if(!s.active.current)return;const next={...s.draft,revision:fresh.revision};if(!await s.persist(next))return;update(fresh);s.setDraft(next);s.resetConfirm();s.setMessage(uiText("已取得最新名單與認領狀態；原輸入保留，請重新核對。"));}catch(error){if(s.active.current)s.setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(s.active.current)s.setBusy(false);}}
   async function submit(){
@@ -77,7 +78,7 @@ function ClaimManager({viewer,initial}:{viewer:Member;initial:z.infer<typeof Att
 }
 export function RequestAttendeeClaimPage(){const {id='',token=''}=useParams();return <><PageIntro title="認領代報名"/><MemberAccess>{viewer=><ClaimRequester key={viewer.scope+':'+id+':'+token} viewer={viewer} id={id} token={token}/>}</MemberAccess></>;}
 function ClaimRequester({viewer,id,token}:{viewer:Member;id:string;token:string}){
-  const s=useClaimDraft(viewer,id,'request:'+token),[payment,setPayment]=useState(false),client=useQueryClient(),query=useQuery({queryKey:['private',viewer.scope,'activity-claim-preview',id,token],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/claims/preview/:token', { params: { id, token } }),refetchOnWindowFocus:false}),data=query.data,available=data?.state==='open'&&data.claimStatus==='invited'&&!data.duplicate&&!data.isManager;
+  const s=useClaimDraft(viewer,id,'request:'+token),[payment,setPayment]=useState(false),client=useQueryClient(),query=useQuery({queryKey:['private',viewer.scope,'activity-claim-preview',id,token],queryFn:()=>(pageBinding(viewer)?scopedHttp(viewer).requestContract('GET /api/v2/groups/:groupId/activities/:id/claims/preview/:token',{params:{groupId:pageBinding(viewer)!.client.id,id,token}}):scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/claims/preview/:token', { params: { id, token } })),refetchOnWindowFocus:false}),data=query.data,available=data?.state==='open'&&data.claimStatus==='invited'&&!data.duplicate&&!data.isManager;
   useEffect(()=>{s.resetConfirm();setPayment(false);},[data?.state,data?.state==='open'?data.revision:undefined,s.epoch]);
   async function refresh(){if(s.locked)return;s.resetConfirm();setPayment(false);await query.refetch();}
   async function submit(){

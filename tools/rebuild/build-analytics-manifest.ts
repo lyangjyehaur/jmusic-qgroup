@@ -4,7 +4,9 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 export function analyticsManifest(root: string) {
   const routes = new Set(['/','/auth/qq/callback']), operations = new Set<string>(), controls = new Set<string>();
+  const routeArrays = new Map<string,ts.Expression>();
   function readRoutes(value: ts.Expression, parent = '') {
+    if(ts.isIdentifier(value)){const declared=routeArrays.get(value.text);if(declared&&ts.isArrayLiteralExpression(declared))readRoutes(declared,parent);return;}
     if (!ts.isArrayLiteralExpression(value)) return;
     for (const route of value.elements) {
       if (!ts.isObjectLiteralExpression(route)) continue;
@@ -21,6 +23,10 @@ export function analyticsManifest(root: string) {
   for (const file of [...files(join(root,'apps/web/src')), ...files(join(root,'apps/api/src'))]) {
     if (file.endsWith('analytics-manifest.ts')) continue;
     const tree = ts.createSourceFile(file,readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true,file.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
+    if(file.endsWith('/web/src/main.tsx')){
+      function declarations(node:ts.Node){if(ts.isVariableDeclaration(node)&&ts.isIdentifier(node.name)&&node.initializer&&ts.isArrayLiteralExpression(node.initializer))routeArrays.set(node.name.text,node.initializer);ts.forEachChild(node,declarations);}
+      declarations(tree);
+    }
     function visit(node: ts.Node) {
       if (file.endsWith('/web/src/main.tsx') && ts.isCallExpression(node) && node.expression.getText(tree) === 'createBrowserRouter' && node.arguments[0]) readRoutes(node.arguments[0]);
       if (ts.isJsxAttribute(node) && ['id','name'].includes(node.name.getText(tree)) && node.initializer && ts.isStringLiteral(node.initializer) && /^[a-zA-Z][a-zA-Z0-9_-]{0,79}$/.test(node.initializer.text)) controls.add(node.initializer.text);

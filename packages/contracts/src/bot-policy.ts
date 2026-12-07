@@ -59,6 +59,7 @@ export const BotPolicy = z
       .max(80)
       .refine((zone) => allowedTimezones.has(zone)),
     min_interval_seconds: z.number().int().min(0).max(3600),
+    welcome_title: z.string().refine(value=>!!value.trim()&&Array.from(value).length<=80&&!/[\x00-\x1f\x7f]/.test(value)).optional(),
     welcome_message: z
       .string()
       .min(1)

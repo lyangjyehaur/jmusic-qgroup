@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto';
 import type {DB} from '@qgroup/database';
-import {createPrivacy} from '../../apps/api/src/privacy';
+import {replayOfflinePrivacy} from '../../apps/api/src/privacy';
 import {digest,parseJson} from './music-codec';
 import type {RollbackPackage} from './rollback-package-codec';
 import {projectRollbackBoard} from './rollback-board';
@@ -41,7 +41,7 @@ export function projectRollbackBoardHistory(pkg:RollbackPackage,id:string,now=ne
   const opened=openRollbackBoardHistory(pkg,id);let board:DB|undefined;
   try{
     if(opened.metadata.source==='native_board'){
-      createPrivacy(opened.db,{read:()=>structuredClone(pkg.state.journal),append(){throw Error('Read-only historical journal');}});
+      replayOfflinePrivacy(opened.db,{read:()=>structuredClone(pkg.state.journal),append(){throw Error('Read-only historical journal');}});
       board=projectRollbackBoard(opened.db).db;
     }else board=opened.db;
     const preparedAt=now.toISOString(),boardJournal=pkg.state.erasures.boardJournal;replayBoardClosures(board,historicalClosures(boardJournal),preparedAt);

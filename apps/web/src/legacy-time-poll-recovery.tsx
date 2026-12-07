@@ -1,7 +1,7 @@
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useEffect,useRef,useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { Text } from 'yahha-ui';
 import { Button, Checkbox } from './kimi-ui';
 import { LegacyTimePollInspection,LegacyRequestReceipt,legacyTimePollId,type LegacyRequestCheck } from '@qgroup/contracts';

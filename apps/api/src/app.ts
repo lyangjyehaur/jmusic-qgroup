@@ -1,4 +1,6 @@
 import {registerGroupOnboarding} from './group-onboarding';
+import {registerGroupInbox} from './group-inbox';
+import {registerGroupActivityHistory} from './group-activity-history';
 import {registerGroupSearch} from './group-search';
 import {registerGroupMusicCatalog} from './group-music-catalog';
 import {registerGroupMusicShouts} from './group-music-shouts';
@@ -231,6 +233,8 @@ export function createApp(options: AppOptions) {
     registerGroups(app, db, security, now);
     registerGroupOnboarding(app,db,security,now,options.botEnabledDefault);
     registerGroupSearch(app,db,security,now);
+    registerGroupInbox(app,db,security,now);
+    registerGroupActivityHistory(app,db,security);
     registerGroupMusicClaims(app,db,security,createGroupMusicClaims(db,now,security));
     registerGroupAdminMusic(app,db,security,now);
     registerGroupAppearance(app,db,security,now);

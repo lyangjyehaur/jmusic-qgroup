@@ -10,13 +10,13 @@ import {
 } from '@qgroup/database';
 import {
   GroupSession, GroupMembersQuery, UpdateGroupNickname, UpdateGroupPolicy,
-  ChangeGroupMemberships, CreateGroup, UpdateGroupState,
+  ChangeGroupMemberships, CreateGroup, UpdateGroupState, GroupAdministrationReceiptQuery,
 } from '@qgroup/contracts';
 import { GroupPath } from '@qgroup/contracts/http-paths';
 import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { hash, type Security } from './security';
-import { groupAuthorityScope, groupMemberRead, groupMutation, requireGroupReady, requireContextAdmin } from './group-security';
+import { groupAuthorityScope, groupMemberRead, groupMemberWrite, groupMutation, groupMutationSignature, requireGroupReady, requireContextAdmin } from './group-security';
 import { getGroupProfile, groupMusicEpoch } from './group-music-repository';
 import {saveGroupRosterNickname} from './group-account-nickname';
 import {ownGroupMusicFields} from './group-music-profile-data';
@@ -72,6 +72,23 @@ export function registerGroups(app: FastifyInstance, db: DB, security: Security,
     const { groupId } = GroupPath.parse(request.params), input = ChangeGroupMemberships.parse(request.body), time = now();
     return groupMutation(db, security, request, reply, groupId, 'POST admin/members', input,
       context => changeGroupMemberships(db, context, input, time), time, requireContextAdmin);
+  });
+  // The caller's exact command can be confirmed after a policy change or loss
+  // of admin role. Current membership is still required; no saved admin result
+  // or other account's command is exposed, and this path never replays a write.
+  app.post('/api/v2/groups/:groupId/me/administration-receipt', limited, async (request, reply) => {
+    const {groupId}=GroupPath.parse(request.params),input=GroupAdministrationReceiptQuery.parse(request.body);
+    const {user,context}=groupMemberWrite(db,security,request,groupId);
+    reply.header('Cache-Control','no-store');
+    return withGroupTransaction(db,context,()=>{
+      const prior=db.prepare('SELECT signature FROM group_request_results WHERE group_id=? AND user_id=? AND request_key=?')
+        .get(groupId,user.id,input.requestId) as {signature:string}|undefined;
+      if(!prior)return {committed:false};
+      const operation=input.operation==='policy'?'PUT admin/policy':'POST admin/members';
+      if(prior.signature!==groupMutationSignature(groupId,operation,input.input))
+        throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));
+      return {committed:true};
+    });
   });
 
   function platformMutation<T>(request: FastifyRequest, operation: string, input: unknown, work: (context: PlatformContext) => T) {

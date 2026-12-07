@@ -54,7 +54,7 @@ function migratePrivacy(db: DB) {
   } finally { db.pragma('foreign_keys = ON'); }
 }
 /** Recovery candidates require an offline review, including the Python bot. */
-export function assertDatabaseUsable(db: DB) {
+function assertUnscopedLineage(db: DB, requireActive:boolean) {
   // Unscoped services must never open an isolation candidate during the staged conversion.
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").get())
     throw new Error('Group isolation storage requires scoped services; unscoped runtime refused');
@@ -65,9 +65,14 @@ export function assertDatabaseUsable(db: DB) {
   }
   const storage = db.prepare('SELECT lineage_id,recovery_required FROM rebuild_storage WHERE id=1').get() as {lineage_id:string;recovery_required:number}|undefined;
   if (!storage || !/^[a-f0-9]{32}$/.test(storage.lineage_id)) throw new Error('Invalid storage lineage');
-  if (storage.recovery_required !== 0) throw new Error('Recovery candidate requires offline review; service startup refused');
-  readMusicRetirements(db);
+  if(![0,1].includes(storage.recovery_required))throw new Error('Invalid storage recovery state');
+  if (requireActive&&storage.recovery_required !== 0) throw new Error('Recovery candidate requires offline review; service startup refused');
+  if(requireActive)readMusicRetirements(db);
 }
+export function assertDatabaseUsable(db:DB){assertUnscopedLineage(db,true);}
+/** Pure legacy erasure helpers may operate on offline candidates. They still
+ * reject group storage; service construction always uses assertDatabaseUsable. */
+export function assertUnscopedStorage(db:DB){assertUnscopedLineage(db,false);}
 /** Upgrade an owned file or disposable memory image; never an arbitrary legacy DB. */
 export function migrateDatabase(db: DB): DB {
   assertDatabaseUsable(db);

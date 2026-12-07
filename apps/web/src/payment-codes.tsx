@@ -4,7 +4,7 @@ import { errorText, uiText } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Select } from './kimi-ui';
@@ -13,7 +13,7 @@ import { ArchivePaymentCode, CreatePaymentCode, PaymentCode, PaymentCodeId, Paym
 import { ApiError } from './api';
 import { scopedHttp } from './http';
 import { authHttp, loginLink } from './auth-session';
-import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
+import { Failure, LoadingNotice, PageIntro, usePageSessionQuery } from './shared';
 import { PaymentAssetImage, preparePaymentImage } from './payment-image';
 
 export const paymentKindLabels = { wechat: uiText("微信"), alipay: uiText("支付寶"), other: uiText("其他") };
@@ -34,6 +34,7 @@ const blank = (): DraftValue => ({ form: { kind: 'wechat', name: '', image: '' }
 // Store one image copy so a valid 2 MB PNG does not require twice the browser quota.
 const serialize = (value: DraftValue) => JSON.stringify(value.pending?.input.command === 'create' ? { ...value, form: { ...value.form, image: '' } } : value);
 export function PaymentCodesPage() {
+  const sessionQuery=usePageSessionQuery();
   const session = useQuery(sessionQuery);
   return <><PageIntro title="我的收款碼" back={<Link className="back-link" to="/me/accounts">回到帳號</Link>}/>{session.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : !session.data.authenticated ? <Link to={loginLink('/me/payment-codes')}>登入</Link> : <Library key={session.data.scope} viewer={session.data} />}</>;
 }
@@ -41,14 +42,14 @@ function Library({ viewer }: { viewer: Viewer }) {
   const [search] = useSearchParams();
   const source = PaymentCodeSource.safeParse({ event_id: search.get('event'), version: Number(search.get('version')), kind: search.get('kind') });
   const queryClient = useQueryClient(), key = 'qgroup:rebuild:payment-codes:v1:' + viewer.scope, queryKey = ['private', viewer.scope, 'payment-codes'];
-  const library = useQuery({ queryKey, queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/payment-codes', {  }) });
-  const record = useDurableRecord({ key, scope:viewer.scope, seed:blank, parse:raw=>Draft.parse(JSON.parse(raw)), serialize,
+  const library = useQuery({ queryKey, queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/payment-codes', {  }) });
+  const record = useDurableRecord({ sharedAccount:true,key, scope:viewer.scope, seed:blank, parse:raw=>Draft.parse(JSON.parse(raw)), serialize,
     dirty:value=>!!value.form.image||!!value.form.name||!!value.form.source, pending:value=>!!value.pending });
   const {value:draft,replace:setDraft,busy,setBusy,active,dirty} = record;
   const [error,setError]=useState(''),[message,setMessage]=useOperationMessage(),[remove,setRemove]=useState<z.infer<typeof PaymentCode>>();
   const blocked=record.locked;
   const requestedSource = source.success ? source.data : undefined;
-  const importQuery = useQuery({ queryKey: ['private', viewer.scope, 'payment-code-import', requestedSource], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement/history/:version/assets', { params: { id: requestedSource!.event_id, version: String(requestedSource!.version) } }), enabled: !!requestedSource });
+  const importQuery = useQuery({ queryKey: ['private', viewer.scope, 'payment-code-import', requestedSource], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement/history/:version/assets', { params: { id: requestedSource!.event_id, version: String(requestedSource!.version) } }), enabled: !!requestedSource });
   function change(form: DraftValue['form']) { record.change({ form }); setError(''); setMessage(''); }
   async function upload(file: File) {
     if (blocked) return; setBusy(true); setError('');

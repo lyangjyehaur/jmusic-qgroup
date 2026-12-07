@@ -2,7 +2,7 @@ import type {z} from 'zod';
 import {GroupId} from '@qgroup/contracts';
 import type {HttpContext} from '@qgroup/contracts/http';
 import {HttpGroupScopeChangedError,HttpScopeChangedError} from '@qgroup/contracts/http-transport';
-import {groupAPIPath,groupPagePath} from '@qgroup/domain';
+import {groupAPIPath,groupPagePath} from '@qgroup/domain/group-navigation';
 import {createWebHttpClient} from './http';
 import {resolveApiRequest} from './http-path';
 import {groupDraftKey} from './group-draft-key';

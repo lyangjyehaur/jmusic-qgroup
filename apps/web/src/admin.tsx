@@ -1,35 +1,39 @@
+import {administrationTarget} from './group-administration-record';
+import {draftKeyIdentity} from './group-draft-key';
+import {GroupAdminMenu} from './group-admin';
+import {pageBinding} from './page-binding';
 import './kimi/generated/account.css';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from './router';
 import { PageHeader, Tabs, Field, Checkbox } from './kimi-ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { Button } from './kimi-ui';
-import { z } from 'zod';
-import { AdminSession, type Viewer } from '@qgroup/contracts';
+import { type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
 import { authHeaders, authHttp, localReturn, loginLink } from './auth-session';
-import { adminSessionQuery } from './admin-access';
+import { adminSessionQuery,type AdminAccess } from './admin-access';
 import { announceAccountChange, clearDeviceDrafts } from './account-session';
 import { clearDurableAdminDrafts } from './draft-store';
-import { Failure, ErrorNotice, LoadingNotice, sessionQuery } from './shared';
+import { Failure, ErrorNotice, LoadingNotice, usePageSessionQuery } from './shared';
 const AdminMemberDirectory=lazy(()=>import('./admin-users').then(module=>({default:module.Directory})));
-export type Access = z.infer<typeof AdminSession>;
+export type Access = AdminAccess;
 export const adminHeaders = (viewer: Viewer, access: Access) => ({ ...authHeaders(viewer), 'X-Admin-CSRF': access.adminCsrf });
-export const adminReadHttp = (viewer: Viewer) => createWebHttpClient({ context: () => ({ scope: viewer.scope }) });
-export const adminHttp = (viewer: Viewer, access: Access) => createWebHttpClient({ context: () => ({ scope: viewer.scope, csrf: viewer.csrf, adminCsrf: access.adminCsrf }) });
-export async function clearAdminDrafts(scope: string) {
+export const adminReadHttp = (viewer: Viewer) => (pageBinding(viewer)?.http??createWebHttpClient({ context: () => ({ scope: viewer.scope }) }));
+export const adminHttp = (viewer: Viewer, access: Access) => (pageBinding(viewer)?.http??createWebHttpClient({ context: () => ({ scope: viewer.scope, csrf: viewer.csrf, adminCsrf: access.adminCsrf }) }));
+export async function clearAdminDrafts(scope: string,groupId?:string) {
   let sessionFailed=false;
-  try { for (const key of Object.keys(sessionStorage)) if (key.startsWith('qgroup:rebuild:admin-') && !key.startsWith('qgroup:rebuild:admin-music-erasure:v1:') && key.includes(':' + scope + ':')) sessionStorage.removeItem(key); }
+  try { for (const key of Object.keys(sessionStorage)) if (!administrationTarget(key,scope)&&(!groupId||draftKeyIdentity(key).groupId===groupId) && draftKeyIdentity(key).key.startsWith('qgroup:rebuild:admin-') && !key.startsWith('qgroup:rebuild:admin-music-erasure:v1:') && key.includes(':' + scope + ':')) sessionStorage.removeItem(key); }
   catch { sessionFailed=true; }
-  await clearDurableAdminDrafts(scope);
+  await clearDurableAdminDrafts(scope,groupId);
   if(sessionFailed)throw Error('無法清除分頁管理原稿');
 }
 export function AdminGate({ children }: { children: (viewer: Viewer, access: Access) => ReactNode }) {
+  const sessionQuery=usePageSessionQuery();
   const session = useQuery(sessionQuery);
   return session.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : <AdminAuthority key={session.data.scope} viewer={session.data}>{children}</AdminAuthority>;
 }
@@ -42,11 +46,11 @@ function AdminAuthority({ viewer, children }: { viewer: Viewer; children: (viewe
 }
 function RevokedAdmin({ viewer, reload }: { viewer: Viewer; reload: () => Promise<boolean> }) {
   const [state,setState]=useState<'clearing'|'failed'|'ready'>('clearing');
-  async function clear(){setState('clearing');try{await clearAdminDrafts(viewer.scope);setState('ready');}catch{setState('failed');}}
+  async function clear(){setState('clearing');try{await clearAdminDrafts(viewer.scope,pageBinding(viewer)?.client.id);setState('ready');}catch{setState('failed');}}
   useEffect(()=>{void clear();},[viewer.scope]);
   if(state==='clearing')return <LoadingNotice>正在清除失效的管理原稿…</LoadingNotice>;
   if(state==='failed')return <ErrorNotice actions={<><Button onClick={()=>void clear()}>重試清除本機管理原稿</Button></>}>管理權限已失效，但本機管理原稿清除失敗。請重試清除。</ErrorNotice>;
-  return <RescueLogin viewer={viewer} reload={reload}/>;
+  return pageBinding(viewer)?<ErrorNotice>需要本群管理權限。</ErrorNotice>:<RescueLogin viewer={viewer} reload={reload}/>;
 }
 function RescueLogin({ viewer, reload }: { viewer: Viewer; reload: () => Promise<boolean> }) {
   const location = useLocation();
@@ -65,9 +69,10 @@ export function AdminHome() {
   const [cleanup, setCleanup] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   return <div className="kimi page admin-page"><PageHeader title="管理後台" />{returnTo && <Link className="back" to={returnTo}>返回原頁面</Link>}{cleanup && <ErrorNotice actions={<><Button loading={busy} onClick={() => { setBusy(true); void clearDeviceDrafts().then(() => { setCleanup(false); setError(''); }).catch(() => setError(uiText("仍無法清除本機原稿，請檢查瀏覽器儲存設定。"))).finally(() => setBusy(false)); }}>重試清除本機原稿</Button></>}>此裝置已登出，但本機原稿清除失敗。請重試清除。
     {error && <Text>{error}</Text>}
-  </ErrorNotice>}<AdminGate>{(viewer, access) => <AdminMenu key={access.scope} viewer={viewer} access={access} onCleanupFailure={() => setCleanup(true)} />}</AdminGate></div>;
+  </ErrorNotice>}<AdminGate>{(viewer, access) => access.authMethod==='group'?<GroupAdminMenu/>:<AdminMenu key={access.scope} viewer={viewer} access={access} onCleanupFailure={() => setCleanup(true)} />}</AdminGate></div>;
 }
 function AdminMenu({ viewer, access, onCleanupFailure }: { viewer: Viewer; access: Access; onCleanupFailure: () => void }) {
+  const sessionQuery=usePageSessionQuery();
   const [params] = useSearchParams(), location = useLocation(), navigate = useNavigate();
   const requestedTab = params.get('tab') ?? 'members';
   const tab = ['members','content','privacy','backups','bot'].includes(requestedTab) ? requestedTab : 'members';

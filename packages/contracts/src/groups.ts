@@ -37,6 +37,10 @@ export const ChangeGroupMemberships = z.object({
   '同一批次不能重複指定帳號');
 export const GroupPolicyView = z.object({ policy: GroupPolicy, revision: z.number().int().positive() }).strict();
 export const UpdateGroupPolicy = GroupPolicyView;
+export const GroupAdministrationReceiptQuery = z.discriminatedUnion('operation', [
+  z.object({requestId:z.string().uuid(),operation:z.literal('policy'),input:UpdateGroupPolicy}).strict(),
+  z.object({requestId:z.string().uuid(),operation:z.literal('members'),input:ChangeGroupMemberships}).strict(),
+]);
 export const GroupMembershipsResult = z.object({ members: z.array(z.object({
   userId: z.string(), revision: z.number().int().positive(),
 }).strict()) }).strict();
@@ -64,7 +68,7 @@ export const PlatformRole = z.enum(['group_operations', 'maintenance']);
 export const PlatformAccess = z.object({ roles: z.array(PlatformRole) }).strict();
 export const UpdateGroupState = z.object({ status: GroupStatus, revision: z.number().int().positive() }).strict();
 export const GroupStateResult = z.object({ id: GroupId, status: GroupStatus, revision: z.number().int().positive() }).strict();
-export const LegacyResourceQuery = z.object({kind:z.enum(['activity','poll']),id:z.string().min(1).max(80),
+export const LegacyResourceQuery = z.object({kind:z.enum(['activity','poll','profile','entry','shout','anime']),id:z.string().min(1).max(80),
  purpose:z.enum(['access_accept','roster_accept','delegation_accept','claim_request']).optional(),token:z.string().regex(/^[A-Za-z0-9_-]{32}$/).optional(),
 }).strict().refine(value=>(value.purpose===undefined)===(value.token===undefined)&&(value.purpose===undefined||value.kind==='activity'),'完整活動邀請目的與 token 必須一起提供');
 export const GroupResourceNavigation = z.object({ groupId: GroupId, path: z.string().regex(/^\/g\/g_[a-f0-9]{32}\//) }).strict();

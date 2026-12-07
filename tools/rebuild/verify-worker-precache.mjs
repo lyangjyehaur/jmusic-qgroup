@@ -10,7 +10,13 @@ export async function verifyWorkerPrecache(root){
   const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
   const shell=await readFile(join(root,'index.html'),'utf8'),build=shell.match(/name="qgroup-build" content="([a-f0-9]{64})"/)?.[1];assert(build);
   const worker=await readFile(join(root,'sw.js')),origin='https://fixture.invalid',cacheName='qgroup-unified-shell-'+build;
-  const expected=[...(await readdir(join(root,'assets'))).filter(name=>! /\.(?:br|gz|deflate)$/.test(name)).map(name=>'/assets/'+name),'/icon.svg','/icon-192.png','/icon-512.png'].sort();
+  // The load report is emitted after the worker so its final HTML digest does
+  // not become circular. Verify this diagnostic separately; it is not a
+  // browser dependency or part of the offline shell inventory.
+  const names=await readdir(join(root,'assets')),diagnosticReports=names.filter(name=>/^frontend-budget-[a-f0-9]{16}\.json$/.test(name));
+  assert.equal(diagnosticReports.length,1,'Missing frontend load diagnostic');
+  for(const name of diagnosticReports)assert(name.includes(hash(await readFile(join(root,'assets',name))).slice(0,16)),'Frontend load diagnostic digest differs');
+  const expected=[...names.filter(name=>! /\.(?:br|gz|deflate)$/.test(name)&&!diagnosticReports.includes(name)).map(name=>'/assets/'+name),'/icon.svg','/icon-192.png','/icon-512.png'].sort();
   const allowed=new Set(expected),handlers=new Map(),batches=[],assets=[],deleted=[];
   let completion,active=0,peakCacheOperations=0,activationCalls=0;
   runInNewContext(worker.toString(),{URL,Request,Response,location:{origin},
@@ -35,5 +41,5 @@ export async function verifyWorkerPrecache(root){
   assert.deepEqual(assets.map(row=>row.path).sort(),expected);assert.equal(new Set(assets.map(row=>row.path)).size,expected.length);assert.equal(active,0);assert.equal(activationCalls,0);assert.deepEqual(deleted,[]);
   return {build,workerSha256:hash(worker),assetCount:assets.length,assets:assets.sort((a,b)=>a.path.localeCompare(b.path)),batches,
     decodedBytes:assets.reduce((sum,row)=>sum+row.bytes,0),maxAtomicDecodedBytes:Math.max(...batches.map(batch=>batch.decodedBytes)),
-    maxBatchAssets:Math.max(...batches.map(batch=>batch.assets.length)),peakCacheOperations,completeInventory:true,noForcedActivation:true};
+    maxBatchAssets:Math.max(...batches.map(batch=>batch.assets.length)),peakCacheOperations,completeInventory:true,diagnosticReports,noForcedActivation:true};
 }

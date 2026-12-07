@@ -2,7 +2,7 @@ import './kimi/generated/activity.css';
 import { ActivityLink as Link } from './activity-operation-link';
 import { uiText } from './language';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button } from './kimi-ui';
@@ -84,7 +84,7 @@ export function ActivityRoomOverviewSection({ eventId, viewer }: { eventId: stri
   const query = useQuery({
     queryKey: ['private', viewer.scope, 'room-overview', eventId],
     queryFn: () =>
-      scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/rooms/overview', { params: { id: eventId } }),
+      scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms/overview', { params: { id: eventId } }),
   });
   return (
     <Surface className="plain-section" id="rooms" role="region" aria-label="包間安排">
@@ -140,13 +140,13 @@ function History({ id, viewer }: { id: string; viewer: Viewer }) {
   const query = useQuery({
     queryKey: ['private', viewer.scope, 'room-plan-history', id, before],
     queryFn: () =>
-      scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/rooms/history', { params: { id }, query: { before: before || undefined } }),
+      scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms/history', { params: { id }, query: { before: before || undefined } }),
   });
   const snapshot = useQuery({
     queryKey: ['private', viewer.scope, 'room-plan-version', id, selected],
     enabled: selected !== undefined,
     queryFn: () =>
-      scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/rooms/history/:version', { params: { id, version: String(selected) } }),
+      scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms/history/:version', { params: { id, version: String(selected) } }),
   });
   return (
     <>

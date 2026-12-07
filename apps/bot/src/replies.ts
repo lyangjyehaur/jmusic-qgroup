@@ -1,3 +1,5 @@
+import {answerBotMusicRanking,BOT_RANKING_HELP} from './music-ranking';
+import type {APIObject} from './protocol';
 import Database from 'better-sqlite3';
 import { resolve } from 'node:path';
 import { assertDatabaseUsable, type DB } from '@qgroup/database';
@@ -7,8 +9,10 @@ import type { EventRow } from '../../api/src/activity-arrangements';
 import { BOT_ALIASES, BOT_COMMANDS, BOT_HELP, BOT_LINK_ACTIONS, BOT_QUICK_COMMANDS, type PublicBotCommand } from './commands';
 import { botCandidates, botFinanceClosed, botPublicCounts, botPublicTasks, BotSelectionError, currentBotEvent } from './public-queries';
 export interface BotReplyOptions { baseURL?: string; now?: Date }
-export interface PublicBotReply { text: string; markdown: string | null; keyboard: null }
+export interface PublicBotReply { text: string; markdown: string | null; keyboard: APIObject|null }
 export interface PublicBotReplySource {
+  rankingScope?:'group';
+  ranking:(argument:string,site:string)=>PublicBotReply;
   current:(argument:string,command:PublicBotCommand,now:Date)=>EventRow|undefined;
   candidates:(command:string,now:Date)=>EventRow[];
   counts:(id:string)=>ReturnType<typeof botPublicCounts>;
@@ -24,8 +28,8 @@ const cut = (text: string, length: number) => Array.from(text).slice(0, length).
 const money=(cents:number)=>{const value=BigInt(cents),absolute=value<0n?-value:value;return (value<0n?'-':'')+(absolute/100n)+'.'+String(absolute%100n).padStart(2,'0');};
 const phases: Record<string,string> = { scheduled:'待开始', ongoing:'进行中', ended:'已结束', cancelled:'已取消' };
 const hasAction = (command:string): command is keyof typeof BOT_LINK_ACTIONS => Object.hasOwn(BOT_LINK_ACTIONS,command);
-export function botHelpText(site:string) {
-  return BOT_HELP + '\n\n隐私政策：' + site + '/privacy\n联络与问题反馈：' + site + '/contact\n群内消息只提供入口；不会替你报名、确认安排或登记付款。';
+export function botHelpText(site:string,rankingHelp=BOT_RANKING_HELP) {
+  return BOT_HELP+'\n'+rankingHelp + '\n\n隐私政策：' + site + '/privacy\n联络与问题反馈：' + site + '/contact\n群内消息只提供入口；不会替你报名、确认安排或登记付款。';
 }
 /** Coherent read transaction for both formats; no identity inferred or action executed.
  * Abbreviation queries belong to the separate asynchronous external lookup service.
@@ -34,6 +38,7 @@ export function answerPublicBotCommand(db:DB, command:PublicBotCommand|null, arg
   return db.transaction(() => {
     assertDatabaseUsable(db);
     return composePublicBotReply({
+      ranking:(argument,site)=>answerBotMusicRanking(db,argument,site),
       current:(argument,command,now)=>currentBotEvent(db,argument,command,now),
       candidates:(command,now)=>botCandidates(db,command,now),counts:id=>botPublicCounts(db,id),
       roster:event=>botRosterLines(db,event),tasks:(event,now)=>botPublicTasks(db,event,now),
@@ -57,7 +62,8 @@ export function composePublicBotReply(source:PublicBotReplySource,command:Public
     const reply=(text:string,markdown:string|null):PublicBotReply=>({text,markdown,keyboard:null});
     if (!command || !Object.values(BOT_ALIASES).includes(command) || command==='帮助') {
       const prefix=command==='帮助'?'':'未识别这条指令，请使用下列指令：';
-      return reply((prefix?prefix+'\n':'')+botHelpText(site),renderBotHelp(BOT_COMMANDS,site,BOT_QUICK_COMMANDS,prefix));
+      const rankingHelp=source.rankingScope==='group'?BOT_RANKING_HELP.replace('全站','本群'):BOT_RANKING_HELP;
+      return reply((prefix?prefix+'\n':'')+botHelpText(site,rankingHelp),renderBotHelp(BOT_COMMANDS,site,BOT_QUICK_COMMANDS+'\n'+rankingHelp,prefix));
     }
     function generic(text:string):PublicBotReply {
       const lines=text.split('\n').filter(line=>botStrip(line));
@@ -65,6 +71,7 @@ export function composePublicBotReply(source:PublicBotReplySource,command:Public
       const head=lines[0]&&(lines[0].startsWith('【')||botLength(lines[0])<=42)?lines.shift()!:'';
       return reply(text,renderBotCommand(command!,head,lines,link));
     }
+    if(command==='排行')return source.ranking(argument,site);
     if(command==='我的'&&!argument)return generic('机器人尚未绑定你的站内身份，请登录网站查看我的报名、同行、款项与待办。\n'+source.homeURL(site,'mine'));
     if(command==='发起')return generic('请登录网站填写并核对后发布；目前尚未创建活动。\n'+source.homeURL(site,'create'));
     let event:EventRow|undefined;

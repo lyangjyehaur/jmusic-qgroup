@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import {randomUUID} from 'node:crypto';
-import {afterEach,expect,it} from 'vitest';
+import {afterEach,expect,it,vi} from 'vitest';
 import {z} from 'zod';
 import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,requirePublicMusicCatalogGroup,requireActivityGrantGroup,requirePublicActivityGroup,updateGroupPolicy,withGroupTransaction,type DB} from '@qgroup/database';
 import {DomainError} from '@qgroup/domain';
@@ -41,6 +41,24 @@ it('preserves source catalog projections, creator labels, quotas and selected-me
  const s=await setup(),context=requireGroupMember(s.db,groupA,'alice');expect(groupMusicCatalog(s.db,context,time)).toEqual(musicCatalog(s.old,time));expect(myGroupMusicEntries(s.db,context)).toEqual(myMusicEntries(s.old,'alice'));
  for(const id of ['sub-0','main-0']){const before=await s.oldApp.inject({url:'/api/v2/music/entries/'+id+'/members',headers:s.headers()});expect(groupMusicEntryMembers(s.db,context,id)).toEqual(before.json());}
  const before=snapshot(s.db,groupA);expect((await s.get('music/catalog',s.groupB)).json().stats.members).toBe(0);expect(snapshot(s.db,groupA)).toEqual(before);
+});
+it('publishes catalog counts without loading or exposing group creator identities',async()=>{
+ const s=await setup(),memberCatalog=groupMusicCatalog(s.db,requireGroupMember(s.db,groupA,'alice'),time),before=snapshot(s.db,groupA);
+ expect(memberCatalog.entries.some(entry=>entry.creatorName!=='')).toBe(true);
+ const reads=vi.spyOn(s.db,'prepare');
+ try{
+  const publicCatalog=groupMusicCatalog(s.db,requirePublicMusicCatalogGroup(s.db,groupA),time);
+  expect(publicCatalog).toEqual({...memberCatalog,entries:memberCatalog.entries.map(entry=>({...entry,creatorName:''}))});
+  expect(reads.mock.calls.some(([sql])=>/AS name FROM music_profiles|SELECT l\.fields_json\s*(?:,|FROM)/.test(sql))).toBe(false);
+ }finally{reads.mockRestore();}
+ const response=await s.app.inject({url:'/api/v2/groups/'+groupA+'/music/catalog'});expect(response.statusCode).toBe(200);expect(response.json().entries.every((entry:{creatorName:string})=>entry.creatorName==='')).toBe(true);
+ expect(snapshot(s.db,groupA)).toEqual(before);
+});
+it.each([true,null,'١_٨٠٠_٠٠٠_٠٠٠',{value:1800000000}])('preserves legacy timestamp aggregation with scalar projection: %j',async value=>{
+ const s=await setup(),row=s.old.prepare('SELECT profile_id,fields_json FROM music_legacy_profiles ORDER BY rowid LIMIT 1').get() as {profile_id:string;fields_json:string};
+ const raw=JSON.stringify({...JSON.parse(row.fields_json),createdAt:value});
+ for(const db of [s.old,s.db])db.prepare('UPDATE music_legacy_profiles SET fields_json=? WHERE profile_id=?').run(raw,row.profile_id);
+ expect(groupMusicCatalog(s.db,requirePublicMusicCatalogGroup(s.db,groupA),time).stats).toEqual(musicCatalog(s.old,time).stats);
 });
 it('creates a blank group profile once, leaves selection drafts empty and recovers original create and update results',async()=>{
  const s=await setup(),before=snapshot(s.db,groupA),key=randomUUID(),input={command:'create',profileId:null,musicEpoch:0,name:'YOASOBI',kind:'sub',category:'乐队',confirm:true};

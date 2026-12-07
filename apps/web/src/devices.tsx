@@ -1,8 +1,9 @@
+import {pageBinding} from './page-binding';
 import './kimi/generated/account.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from './router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Checkbox, Field } from './kimi-ui';
@@ -11,7 +12,7 @@ import { ApiError } from './api';
 import { createWebHttpClient } from './http';
 import { authHttp, loginLink } from './auth-session';
 import { announceAccountChange } from './account-session';
-import { Failure, EmptyNotice, ErrorNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro, sessionQuery } from './shared';
+import { Failure, EmptyNotice, ErrorNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro, usePageSessionQuery } from './shared';
 
 import { useDeviceLink } from './device-link-local';
 import { deviceSlot,deviceToken } from './device-link-record';
@@ -25,10 +26,12 @@ const actionLabels: Record<string, string> = {
   device_link_issued: uiText("產生裝置連結"), device_link_accepted: uiText("接受裝置授權"), device_revoked: uiText("撤銷裝置授權"), device_links_revoked: uiText("撤銷未使用連結"),
 };
 export function Devices() {
+  const sessionQuery=usePageSessionQuery();
   const session = useQuery(sessionQuery);
   return <><PageIntro title="裝置與帳號紀錄" back={<Link className="back-link" to="/me/accounts">回到帳號</Link>}/>{session.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : !session.data.authenticated ? <Link to={loginLink('/me/devices')}>登入後管理裝置</Link> : <DeviceManager key={session.data.scope} viewer={session.data} />}</>;
 }
 function DeviceManager({ viewer }: { viewer: Extract<Viewer, { authenticated: true }> }) {
+  const sessionQuery=usePageSessionQuery();
   const queryClient = useQueryClient();
   const [authorize, setAuthorize] = useState(false);
   const record=useDeviceLink(deviceSlot(viewer.scope)),issued=record.value?.token?record.value:null;
@@ -36,9 +39,9 @@ function DeviceManager({ viewer }: { viewer: Extract<Viewer, { authenticated: tr
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useOperationMessage();
-  const devices = useQuery({ queryKey: ['private', viewer.scope, 'devices'], queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer.scope }) }).requestContract('GET /api/v2/me/devices', {}) });
+  const devices = useQuery({ queryKey: ['private', viewer.scope, 'devices'], queryFn: () => (pageBinding(viewer)?.http??createWebHttpClient({ context: () => ({ scope: viewer.scope }) })).requestContract('GET /api/v2/me/devices', {}) });
   const history = useInfiniteQuery({ queryKey: ['private', viewer.scope, 'account-history'], initialPageParam: null as number | null,
-    queryFn: ({ pageParam }) => createWebHttpClient({ context: () => ({ scope: viewer.scope }) }).requestContract('GET /api/v2/me/account-history', { query: { before: pageParam ? pageParam : undefined } }),
+    queryFn: ({ pageParam }) => (pageBinding(viewer)?.http??createWebHttpClient({ context: () => ({ scope: viewer.scope }) })).requestContract('GET /api/v2/me/account-history', { query: { before: pageParam ? pageParam : undefined } }),
     getNextPageParam: page => page.nextCursor ?? undefined });
   async function refresh() {
     await Promise.all([queryClient.invalidateQueries({ queryKey: ['private', viewer.scope, 'devices'] }), queryClient.invalidateQueries({ queryKey: ['private', viewer.scope, 'account-history'] })]);
@@ -110,6 +113,7 @@ export function AcceptDevice() {
   return <DeviceAcceptance key={route.key} />;
 }
 function DeviceAcceptance() {
+  const sessionQuery=usePageSessionQuery();
   const session=useQuery(sessionQuery),navigate=useNavigate(),record=useDeviceLink(deviceSlot());
   const [fragment,setFragment]=useState(()=>new URLSearchParams(location.hash.slice(1)).get('token'));
   const [legacy,setLegacy]=useState<string|null>(()=>{try{return sessionStorage.getItem(pendingLinkKey);}catch{return null;}});
@@ -146,6 +150,7 @@ function DeviceAcceptance() {
     <Button variant="secondary" disabled={!record.ready||record.busy} onClick={()=>void cancel()}>取消並返回帳號</Button></>;
 }
 function AcceptContent({viewer,record}:{viewer:Viewer;record:ReturnType<typeof useDeviceLink>}) {
+  const sessionQuery=usePageSessionQuery();
   const token=record.value!.token!,queryClient=useQueryClient(),active=useRef(false);
   const [accepted,setAccepted]=useState(false),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[message,setMessage]=useOperationMessage();
   const [viewKey]=useState(()=>crypto.randomUUID());

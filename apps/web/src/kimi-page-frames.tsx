@@ -2,7 +2,7 @@ import './kimi/people.css';
 import './kimi/generated/people.css';
 import './kimi/generated/music.css';
 import type { ReactNode } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from './router';
 import { ArrowLeft, Music2, Search, UsersRound } from 'lucide-react';
 import { ActionLink } from './action-link';
 import { PageHeader, TabNavigation } from './kimi-ui';

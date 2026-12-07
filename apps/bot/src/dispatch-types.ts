@@ -6,7 +6,7 @@ import type { BotAPIResult, QQBotAPI } from './api';
 import type { APIObject } from './protocol';
 import type { MessageObservation } from './identity-diagnostics';
 export type DispatchConfig=Pick<BotConfig,'appId'|'database'|'group'|'dryRun'|'markdownReplies'|'keyboard'|'allowedLinkHosts'|'baseURL'|'sensitiveWordsFile'|'abbreviationPageBytes'|'logDirectory'>;
-export type GroupDispatchAuthority=Readonly<{groupId:string;groupRevision:number;bindingRevision:number;policyRevision:number;botPolicyRevision:number;policyDigest:string;resources:readonly {id:string;revision:number}[]}>;
+export type GroupDispatchAuthority=Readonly<{groupId:string;groupRevision:number;bindingRevision:number;policyRevision:number;botPolicyRevision:number;policyDigest:string;catalogDigest?:string;resources:readonly {id:string;revision:number}[]}>;
 export interface DispatchReplyAPI {
  replyGroup(group:string,text:string,options?:Parameters<QQBotAPI['replyGroup']>[2]&{groupAuthority?:GroupDispatchAuthority}):Promise<BotAPIResult>;
 }

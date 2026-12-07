@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import {createMusicClaims} from '../../apps/api/src/music-claim';
+import {inspectOfflineMusicClaim} from '../../apps/api/src/music-claim';
 import {accountScope,hash,type Device} from '../../apps/api/src/security';
 import {schemaObjects} from './board-reconciliation';
 import {assertRollbackSource} from './rollback-source';
@@ -23,12 +23,12 @@ export function verifyForwardProofs(input:ForwardProofInput,image:Buffer){
     const epochs=expected.get('music_account_epochs')!,bumped=new Map<string,string>();let epochHigh=epochs.map(row=>row.__forward_rowid__).reduce((high,id)=>high>id?high:id,0n);
     for(const id of observations.owners){const original=(s.original.board.native.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').safeIntegers(true).get(id) as {epoch:bigint}|undefined)?.epoch??0n,row=epochs.find(row=>row.user_id===id);if((row?.epoch??0n)!==original)continue;if(original>=BigInt(Number.MAX_SAFE_INTEGER))reject();if(row){row.epoch=(row.epoch as bigint)+1n;bumped.set(id,row.__forward_rowid__.toString());}else{const rid=++epochHigh;epochs.push({__forward_rowid__:rid,user_id:id,epoch:1n,__forward_type_0:'text',__forward_type_1:'integer'});bumped.set(id,rid.toString());}}
     for(const id of observations.owners)if(bumped.has(id))epochRows.push(bumped.get(id)!);
-    const nativeClaims=createMusicClaims(db,()=>new Date(held.reconciledAt));
+    const nativeClaimStatus=(device:Device,id:string)=>inspectOfflineMusicClaim(db,()=>new Date(held.reconciledAt),device,id);
     const claimRows=expected.get('music_claim_intents')!,kept:ForwardRow[]=[];
     for(const row of claimRows){const reasons=forwardClaimReasons(s.business,row,observations.profiles,observations.owners,held.reconciledAt),action=reasons.length?row.stage==='completed'?'detach_completed':'retire_pending':'retain',record:ProofDisposition={id:String(row.id),rowid:row.__forward_rowid__.toString(),beforeSha256:proofRowDigest(row),action,reasons};
       let device:Device;if(row.target_user_id)device={kind:'member',id:String(row.target_user_id),nickname:'',tokenHash:String(row.current_token_hash),scope:accountScope(String(row.target_user_id))};else device={kind:'visitor',tokenHash:String(row.current_token_hash),scope:hash('kanban-visitor-v1:'+row.current_token_hash)};
-      if(action==='retain'){kept.push(row);const status=nativeClaims.status(device,String(row.id));if(status.status!==row.stage)reject();}
-      else{if(nativeClaims.status(device,String(row.id)).status!=='none')reject();if(action==='detach_completed'){record.detachedTokenHash=forwardHash('qgroup:forward-retired-proof:v1:'+run+':'+row.id);kept.push({...row,current_token_hash:record.detachedTokenHash});}else if(row.attempt_id){const attempt=expected.get('login_attempts')!.find(attempt=>attempt.id===row.attempt_id);if(attempt&&['pending','exchanging','verified'].includes(String(attempt.status)))failed.add(String(row.attempt_id));}}
+      if(action==='retain'){kept.push(row);const status=nativeClaimStatus(device,String(row.id));if(status.status!==row.stage)reject();}
+      else{if(nativeClaimStatus(device,String(row.id)).status!=='none')reject();if(action==='detach_completed'){record.detachedTokenHash=forwardHash('qgroup:forward-retired-proof:v1:'+run+':'+row.id);kept.push({...row,current_token_hash:record.detachedTokenHash});}else if(row.attempt_id){const attempt=expected.get('login_attempts')!.find(attempt=>attempt.id===row.attempt_id);if(attempt&&['pending','exchanging','verified'].includes(String(attempt.status)))failed.add(String(row.attempt_id));}}
       claims.push(record);
     }
     expected.set('music_claim_intents',kept);

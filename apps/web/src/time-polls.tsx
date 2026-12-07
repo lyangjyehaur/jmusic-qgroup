@@ -4,7 +4,7 @@ import { activityCategoryLabel, activityCategories } from './activity-categories
 import { useOperationMessage } from './operation-message';
 import { uiText, displayLocale } from './language';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Badge, Button, EmptyState, PageHeader, Select, Checkbox, Disclosure, RadioGroup, Modal } from './kimi-ui';
@@ -47,7 +47,7 @@ export function TimePollsPage() {
     queryKey: ['private', session.data?.scope, 'time-polls', period, page],
     enabled: !!session.data,
     queryFn: () =>
-      scopedHttp(session.data!.scope).requestContract('GET /api/v2/time-polls', { query: { period, page } }),
+      scopedHttp(session.data!).requestContract('GET /api/v2/time-polls', { query: { period, page } }),
   });
   const listRef=useListPageNavigation(page,query.isSuccess);
   return (
@@ -289,7 +289,7 @@ export function TimePollPage({ manage = false }: { manage?: boolean }) {
   const query = useQuery({
     queryKey: ['private', viewer?.scope, 'time-poll', id, ...(manage ? ['manage'] : [])],
     enabled: !!viewer,
-    queryFn: () => scopedHttp(viewer!.scope).requestContract(manage ? 'GET /api/v2/time-polls/:id/manage' : 'GET /api/v2/time-polls/:id', { params: { id } }),
+    queryFn: () => scopedHttp(viewer!).requestContract(manage ? 'GET /api/v2/time-polls/:id/manage' : 'GET /api/v2/time-polls/:id', { params: { id } }),
     refetchOnWindowFocus: false,
   });
   // Re-read as a candidate or deadline expires, without modifying an editable ballot.
@@ -366,7 +366,7 @@ function VoteEditor({ viewer, initial }: { viewer: Member; initial: Poll }) {
     beforeSubmit: () => requireLegacyAvailable(viewer.scope,base(initial.id)),
     send: (input, requestId) => authHttp(viewer).requestContract('POST /api/v2/time-polls/:id/votes', { params: { id: initial.id }, body: input, requestId, requestScope: viewer.scope }),
     latest: async () => {
-      const p = await scopedHttp(viewer.scope).requestContract('GET /api/v2/time-polls/:id', { params: { id: initial.id } });
+      const p = await scopedHttp(viewer).requestContract('GET /api/v2/time-polls/:id', { params: { id: initial.id } });
       return p;
     },
     fromPending: (input) => ({
@@ -533,7 +533,7 @@ function PollManager({ viewer, initial }: { viewer: Member; initial: Poll }) {
     send: (input, requestId) => authHttp(viewer).requestContract('POST /api/v2/time-polls/:id/manage', { params: { id: initial.id }, body: input, requestId, requestScope: viewer.scope }),
     latest: async (result) => {
       if (result && TimePollResult.parse(result).removed) return initial;
-      const p = await scopedHttp(viewer.scope).requestContract('GET /api/v2/time-polls/:id/manage', { params: { id: initial.id } });
+      const p = await scopedHttp(viewer).requestContract('GET /api/v2/time-polls/:id/manage', { params: { id: initial.id } });
       return p;
     },
     fromPending: (input) => ({ ...managerBlank(initial), ...input }),

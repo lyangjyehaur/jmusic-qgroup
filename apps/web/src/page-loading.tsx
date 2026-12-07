@@ -1,5 +1,5 @@
 import { Skeleton } from 'yahha-ui';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from './router';
 import { uiText } from './language';
 import { LoadingNotice } from './notices';
 import './page-loading.css';

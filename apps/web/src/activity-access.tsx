@@ -1,8 +1,9 @@
+import {pageBinding} from './page-binding';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { Button, Checkbox, Select } from './kimi-ui';
@@ -29,7 +30,7 @@ function Access({viewer,id,token}:{viewer:Member;id:string;token:string}){
   const active=useRef(true),cancel=useRef(new AbortController());
   useEffect(()=>{active.current=true;cancel.current=new AbortController();return()=>{active.current=false;cancel.current.abort();};},[]);
   const [confirmed,setConfirmed]=useState(false),[done,setDone]=useState(false),[message,setMessage]=useOperationMessage(),[authorityLost,setAuthorityLost]=useState(false);
-  const view=useQuery({queryKey:['private',viewer.scope,'activity-access',id,token],queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/access/:token', { params: { id, token }, signal }),gcTime:0,refetchOnWindowFocus:false});
+  const view=useQuery({queryKey:['private',viewer.scope,'activity-access',id,token],queryFn:({signal})=>(pageBinding(viewer)?scopedHttp(viewer).requestContract('GET /api/v2/groups/:groupId/activities/:id/access/:token',{params:{groupId:pageBinding(viewer)!.client.id,id,token},signal}):scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/access/:token', { params: { id, token }, signal })),gcTime:0,refetchOnWindowFocus:false});
   useEffect(()=>{setConfirmed(false);},[view.dataUpdatedAt]);
   useEffect(()=>{setConfirmed(false);setDone(false);setMessage('');},[record.epoch]);
   const denied=authorityLost||view.error instanceof ApiError&&([401,403].includes(view.error.status)||view.error.code==='ACCOUNT_CHANGED');
@@ -66,8 +67,8 @@ export function ActivitySharePage(){const {id=''}=useParams(),session=useSession
 function Share({viewer,id}:{viewer:Viewer;id:string}){
   const [search,setSearch]=useSearchParams(),kind=search.get('kind')==='conditions'?'conditions':'activity';
   const view=useQuery({queryKey:['private',viewer.scope,'activity-share',id],queryFn:async({signal})=>{
-    const share=await scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/share', { params: { id }, signal });
-    const event=await scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id', { params: { id }, signal }),link=activityShareURL(location.origin,id,share);
+    const share=await scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/share', { params: { id }, signal });
+    const event=await scopedHttp(viewer).requestContract('GET /api/v2/activities/:id', { params: { id }, signal }),link=activityShareURL(location.origin,id,share,pageBinding(viewer)?.client.id);
     if(event.id!==id)throw Error('活動摘要不符，請重新讀取。');
     return {...share,event,link};
   },gcTime:0});

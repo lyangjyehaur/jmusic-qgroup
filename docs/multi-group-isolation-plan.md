@@ -1,6 +1,6 @@
 # 多群資料隔離實施計畫
 
-日期：2026-12-06（Asia/Taipei）。狀態：實作中；群模型、候選遷移、群管理 API、活動查詢與本人成分保存已加入分支。業務 API 尚未全部接入，前端與 bot 尚未切換。進度見[實作紀錄](multi-group-isolation-progress.md)。
+更新：2026-12-07（Asia/Taipei）。狀態：實作中；群模型、業務 API、前端群路由及 bot 群查詢／通知已在隔離副本接入。完整 runtime、外部服務、舊草稿／投遞歷史遷移、回退與成套驗收尚未完成，正式服務尚未切換。進度見[實作紀錄](multi-group-isolation-progress.md)。
 
 本文件發布範圍為 `none`；實作涉及 API、前端、共用資料契約、schema、bot 與群名提醒，按 `both` 規劃。正式發布另依[發布政策](deployment-policy.md)辦理。
 

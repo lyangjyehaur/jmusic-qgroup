@@ -1,6 +1,6 @@
 import './kimi/generated/music.css';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Dialog, Text } from 'yahha-ui';
 import { Check, Music2, Plus } from 'lucide-react';
@@ -31,23 +31,23 @@ export function PersonalSongsPage() {
   return <div className="kimi page personal-songs-page"><PageHeader title="我的歌單" back={<Link className="back-link" to="/me">回到我的</Link>}/><MemberAccess>{viewer => <Loader key={viewer.scope} viewer={viewer}/>}</MemberAccess></div>;
 }
 function Loader({ viewer }: { viewer: Member }) {
-  const query = useQuery({ queryKey: ['private', viewer.scope, 'personal-songs'], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs', {}), refetchOnMount: 'always' });
+  const query = useQuery({ queryKey: ['private', viewer.scope, 'personal-songs'], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/songs', {}), refetchOnMount: 'always' });
   if (query.isPending) return <LoadingNotice>正在讀取歌單…</LoadingNotice>;
   if (query.error && !query.data) return <Failure error={query.error} retry={() => void query.refetch()}/>;
   return <>{query.error && <Failure error={query.error} retry={() => void query.refetch()}/>}<Library data={query.data!} viewer={viewer}/></>;
 }
 function Library({ data, viewer }: { data: Data; viewer: Member }) {
   const client = useQueryClient(), queryKey = ['private', viewer.scope, 'personal-songs'];
-  const record = useDurableRecord({ key: 'qgroup:rebuild:personal-songs:v1:' + viewer.scope, scope: viewer.scope, seed: blankPersonalSongsDraft,
+  const record = useDurableRecord({ sharedAccount:true,key: 'qgroup:rebuild:personal-songs:v1:' + viewer.scope, scope: viewer.scope, seed: blankPersonalSongsDraft,
     parse: raw => PersonalSongsDraft.parse(JSON.parse(raw)), dirty: personalSongsDirty, pending: value => !!value.pending });
   const [message, setMessage] = useOperationMessage(), [showEditor, setShowEditor] = useState(false), [showImport, setShowImport] = useState(false), [manual, setManual] = useState(false);
   const [term, setTerm] = useState(''), [searched, setSearched] = useState(''), [filter, setFilter] = useState('all'), [localSearch, setLocalSearch] = useState('');
   const [removing, setRemoving] = useState<Data['songs'][number] | null>(null);
   useEffect(() => { if (!record.loading && record.value.import) setShowImport(true);
     else if (!record.loading && personalSongsDirty(record.value) && !record.value.pending?.fromSearch) { setShowEditor(true); setManual(true); } }, [record.loading, record.epoch]);
-  const search = useQuery({ queryKey: ['private', viewer.scope, 'personal-song-search', searched], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs/search', { query: { term: searched } }), enabled: !!searched, staleTime: 3600000 });
+  const search = useQuery({ queryKey: ['private', viewer.scope, 'personal-song-search', searched], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/songs/search', { query: { term: searched } }), enabled: !!searched, staleTime: 3600000 });
   const sourceIds = [...new Set(data.songs.flatMap(song => song.sourceId ? [song.sourceId] : []))].sort();
-  const artwork = useQuery({ queryKey: ['private', viewer.scope, 'personal-song-artwork', sourceIds], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs/artwork', {}), enabled: sourceIds.length > 0, staleTime: 3600000 });
+  const artwork = useQuery({ queryKey: ['private', viewer.scope, 'personal-song-artwork', sourceIds], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/songs/artwork', {}), enabled: sourceIds.length > 0, staleTime: 3600000 });
   const covers = new Map(artwork.data?.songs.map(song => [song.sourceId, song.artworkUrl]));
   for (const song of search.data?.songs ?? []) if (song.sourceId && song.artworkUrl) covers.set(song.sourceId, song.artworkUrl);
   const locked = record.locked;
@@ -64,7 +64,7 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
       }
       const result = await authHttp(viewer).requestContract('POST /api/v2/me/songs', { body: pending.input, requestId: pending.key, requestScope: viewer.scope });
       accepted = true;
-      const latest = await scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs', {});
+      const latest = await scopedHttp(viewer).requestContract('GET /api/v2/me/songs', {});
       if (!record.active.current) return;
       client.setQueryData(queryKey, latest);
       const clearEditor = ['add', 'edit'].includes(pending.input.command) && !pending.fromSearch;
@@ -87,7 +87,7 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
   async function rebase() {
     if (record.value.pending || !record.begin()) return;
     try {
-      const latest = await scopedHttp(viewer.scope).requestContract('GET /api/v2/me/songs', {});
+      const latest = await scopedHttp(viewer).requestContract('GET /api/v2/me/songs', {});
       if (!record.active.current) return;
       client.setQueryData(queryKey, latest);
       const next = { ...record.value, revision: latest.revision };

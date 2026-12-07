@@ -1,7 +1,8 @@
+import {pageBinding} from './page-binding';
 import './kimi/generated/account.css';
 import { errorText, uiText, displayLocale } from './language';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { Avatar, Badge, Button, Checkbox } from './kimi-ui';
@@ -11,7 +12,7 @@ import { ActionLink } from './action-link';
 import { type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { createWebHttpClient } from './http';
-import { Failure, ErrorNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro, sessionQuery } from './shared';
+import { Failure, ErrorNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro, usePageSessionQuery } from './shared';
 import { announceAccountChange, clearDeviceDrafts } from './account-session';
 import { QQAvatar, stampQQReminder } from './qq-profile';
 
@@ -19,6 +20,7 @@ import { authHttp, loginLink, localReturn, useAccountChange } from './auth-sessi
 export { authHeaders, authHttp, loginLink, localReturn, useAccountChange } from './auth-session';
 
 export function Login() {
+  const sessionQuery=usePageSessionQuery();
   const session = useQuery(sessionQuery);
   const [params] = useSearchParams();
   const [acceptedFor, setAcceptedFor] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export function Login() {
   </Surface>}</>;
 }
 export function AuthConfirm() {
+  const sessionQuery=usePageSessionQuery();
   const session = useQuery(sessionQuery);
   const viewer = session.data;
   const [params] = useSearchParams();
@@ -56,7 +59,7 @@ export function AuthConfirm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [uncertain, setUncertain] = useState(false);
-  const status = useQuery({ queryKey: ['private', viewer?.scope, 'qq-status'], enabled: !!viewer?.qqEnabled && !params.has('status'), queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer!.scope }) }).requestContract('GET /api/v2/auth/qq/status', {}) });
+  const status = useQuery({ queryKey: ['private', viewer?.scope, 'qq-status'], enabled: !!viewer?.qqEnabled && !params.has('status'), queryFn: () => (pageBinding(viewer!)?.http??createWebHttpClient({ context: () => ({ scope: viewer!.scope }) })).requestContract('GET /api/v2/auth/qq/status', {}) });
   const result = status.data;
   async function finish() {
     if (!viewer || result?.status !== 'verified') return;
@@ -95,6 +98,7 @@ export function AuthConfirm() {
   </Surface>}{params.has('status') && <Link to="/login">重新登入</Link>}</>;
 }
 export function Accounts() {
+  const sessionQuery=usePageSessionQuery();
   const session = useQuery(sessionQuery);
   const client = useQueryClient();
   const [cleanup, setCleanup] = useState(false);
@@ -103,7 +107,7 @@ export function Accounts() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [params] = useSearchParams();
-  const accounts = useQuery({ queryKey: ['private', viewer?.scope, 'accounts'], enabled: !!viewer?.authenticated, queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer!.scope }) }).requestContract('GET /api/v2/me/accounts', {}) });
+  const accounts = useQuery({ queryKey: ['private', viewer?.scope, 'accounts'], enabled: !!viewer?.authenticated, queryFn: () => (pageBinding(viewer!)?.http??createWebHttpClient({ context: () => ({ scope: viewer!.scope }) })).requestContract('GET /api/v2/me/accounts', {}) });
   async function switchTo(scope: string) {
     if (!viewer) return; setBusy(true); setError('');
     try { await authHttp(viewer).requestContract('POST /api/v2/me/accounts/switch', { body: { scope, confirm: true } }); await changed('/me/accounts'); }
@@ -139,6 +143,6 @@ export function Accounts() {
 }
 
 function AccountDevices({viewer}:{viewer:Extract<Viewer,{authenticated:true}>}){
- const devices=useQuery({queryKey:['private',viewer.scope,'devices'],queryFn:()=>createWebHttpClient({context:()=>({scope:viewer.scope})}).requestContract('GET /api/v2/me/devices',{})});
+ const devices=useQuery({queryKey:['private',viewer.scope,'devices'],queryFn:()=>(pageBinding(viewer)?.http??createWebHttpClient({context:()=>({scope:viewer.scope})})).requestContract('GET /api/v2/me/devices',{})});
  return <section className="form-section span-full"><div className="section-title-row"><div className="section-heading"><span>裝置</span><div><h2>登入裝置</h2></div></div><Link className="text-link" to="/me/devices">裝置與帳號紀錄</Link></div>{devices.isPending?<LoadingNotice>正在讀取裝置…</LoadingNotice>:devices.error?<Failure error={devices.error} retry={()=>void devices.refetch()}/>:<div className="device-list">{devices.data.devices.map((device,index)=><div key={device.id}><Laptop size={20}/><span><strong>{device.current?'目前裝置':'其他裝置 '+index}</strong><small>授權於 {new Date(device.createdAt).toLocaleString(displayLocale())}</small></span>{device.current?<Badge tone="green">目前</Badge>:<ActionLink size="sm" to="/me/devices">管理</ActionLink>}</div>)}</div>}</section>;
 }

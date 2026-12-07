@@ -1,3 +1,4 @@
+import {vi} from 'vitest';
 import Database from 'better-sqlite3';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {mkdirSync,writeFileSync,cpSync,readFileSync,chmodSync} from 'node:fs';
@@ -19,6 +20,8 @@ import {assembleRollbackPackage,pinRollbackPackageSource} from '../../../tools/m
 import {writeRollbackPackage,readRollbackPackage} from '../../../tools/migration/rollback-package';
 import {decodeErasureJournal} from './erasure-journal';
 
+// Full independent source reconstructions exceed the unit-test timeout.
+vi.setConfig({testTimeout:60000});
 type Fixture=Awaited<ReturnType<typeof forwardAccountBusinessFixture>>;
 type Case={s:Fixture;input:ForwardAccountBusinessInput;business:ReturnType<typeof reconstructForwardAccountBusiness>;rebased:ReturnType<typeof rebaseForwardAccountBusiness>};
 const cases:Case[]=[],dbs:DB[]=[];

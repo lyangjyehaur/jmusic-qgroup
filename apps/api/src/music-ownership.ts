@@ -1,8 +1,8 @@
-import { assertDatabaseUsable, retireLegacyProfileProofs, type DB } from '@qgroup/database';
+import { assertUnscopedStorage, retireLegacyProfileProofs, type DB } from '@qgroup/database';
 
 /** Revoke only proofs for this music; ordinary website login stays valid. */
 export function invalidateMusicClaimProofs(db: DB, profileId: string, exceptClaimId = '') {
-  assertDatabaseUsable(db);
+  assertUnscopedStorage(db);
   const pending = db.prepare('SELECT attempt_id FROM music_claim_intents WHERE profile_id=? AND id!=?').all(profileId, exceptClaimId) as { attempt_id: string | null }[];
   for (const row of pending) if (row.attempt_id) db.prepare("UPDATE login_attempts SET status='failed',union_id='' WHERE id=? AND status IN ('pending','exchanging','verified')").run(row.attempt_id);
   db.prepare('DELETE FROM music_claim_intents WHERE profile_id=? AND id!=?').run(profileId, exceptClaimId);

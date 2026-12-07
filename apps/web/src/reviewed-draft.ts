@@ -1,12 +1,14 @@
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { useBlocker } from 'react-router-dom';
+import { useBlocker } from './router';
 import { z } from 'zod';
 import type { Member } from './member-access';
 import { ApiError } from './api';
 import { DraftConflict, DraftExpired, discardDraft, draftVersions, openDraft, saveDraft, type DraftHandle, type DraftVersion } from './draft-store';
 import { sameDraftValue } from './draft-equality';
+import {pageBinding,pageDraftKey} from './page-binding';
+import {encodePageDraft,decodePageDraft} from './page-draft';
 /** Persist the exact account-scoped payload before sending; uncertain delivery requires an explicit retry. */
 export function useReviewedDraft<T, S, F>(options: {
   key: string; viewer: Member; initial: F;
@@ -19,7 +21,7 @@ export function useReviewedDraft<T, S, F>(options: {
   preserveBeforeSubmit?: boolean;
   sameValue?: (value: T, baseline: T) => boolean;
 }) {
-  const { key, viewer } = options,
+  const viewer=options.viewer,key=pageDraftKey(viewer,options.key),page=pageBinding(viewer),
     active = useRef(true), handle = useRef<DraftHandle | null>(null), queue = useRef(Promise.resolve()),
     halted = useRef(false), revoked = useRef(false), submitting = useRef(false),
     schema = z.object({
@@ -27,7 +29,7 @@ export function useReviewedDraft<T, S, F>(options: {
       pending: z.object({ key: z.string().uuid(), input: options.saveSchema }).strict().optional(),
     }).strict().refine(v => !v.pending || options.matches(v.value, v.pending.input));
   type Draft = z.infer<typeof schema>;
-  function parse(raw: string): Draft {
+  function parseValue(raw: string): Draft {
     let saved = JSON.parse(raw);
     if (saved && saved.value === undefined) {
       const compact = z.object({ dirty: z.boolean(), pending: z.object({ key: z.string().uuid(), input: options.saveSchema }).strict() }).strict().parse(saved);
@@ -35,6 +37,7 @@ export function useReviewedDraft<T, S, F>(options: {
     }
     return schema.parse(saved);
   }
+  function parse(raw:string):Draft{return decodePageDraft(raw,page,parseValue,value=>!!value.pending);}
   const [draft, setDraft] = useState<Draft>(() => ({ value: options.blank(options.initial), dirty: false })),
     [data, setData] = useState(options.initial), [loading, setLoading] = useState(true),
     [needsRestore, setNeedsRestore] = useState(false), [readError, setReadError] = useState(''),
@@ -80,7 +83,7 @@ export function useReviewedDraft<T, S, F>(options: {
     return () => { cancelled = true; active.current = false; };
   }, [key, viewer.scope]);
   function persist(next: Draft, preserve = false, failureText = uiText("無法保存原稿及操作編號，尚未送出。")) {
-    const raw = JSON.stringify(next.pending ? { dirty: next.dirty, pending: next.pending } : next);
+    const raw = encodePageDraft(JSON.stringify(next.pending ? { dirty: next.dirty, pending: next.pending } : next),page);
     setSaving(n => n + 1);
     const work = queue.current.then(async () => {
       // Writes already queued before a conflict must also be preserved. Revoked data must never return.
@@ -180,7 +183,7 @@ export function useReviewedDraft<T, S, F>(options: {
         const blank: Draft = { value: options.blank(data), dirty: false };
         if (!await persist(blank, true)) return;
         baseline.current = blank.value;
-        applyRaw(JSON.stringify(blank));
+        applyRaw(encodePageDraft(JSON.stringify(blank),page));
       }
       await loadVersions();
     } catch { setStorageError(uiText("仍無法保全原稿，請檢查瀏覽器儲存設定。")); }

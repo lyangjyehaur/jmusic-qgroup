@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useContext } from 'react';
 import { InactivePageContext } from './inactive-page';
 import { useQuery } from '@tanstack/react-query';

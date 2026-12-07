@@ -1,3 +1,5 @@
+import {administrationTarget} from './group-administration-record';
+import {inspectPageDraft} from './page-draft';
 import { OnboardingDraft } from './onboarding-record';
 import { AnimeDraft, animeDraftRoute } from './anime-record';
 import { musicRoomDraftTarget,musicRoomLegacyKey,musicRoomLegacyMatches } from './music-room-record';
@@ -80,6 +82,7 @@ function validate(key: string, scope: string) {
     new RegExp('^qgroup:rebuild:admin-(?:bot|catalog|appearance|shouts):v1:' + scope + ':[a-f0-9]{64}$').test(key) ||
     new RegExp('^qgroup:rebuild:admin-(?:user|privacy|music|music-pin):v1:' + scope + ':[a-f0-9]{64}:[^:]{1,128}$').test(key) ||
     new RegExp('^qgroup:rebuild:music:welcome:v1:' + scope + ':[0-9]+$').test(key) ||
+    new RegExp('^qgroup:rebuild:admin-policy:v1:'+scope+':[a-f0-9]{64}:(nameRegistrationAllowed|musicAccessRequired)$').test(key) ||
     key === prefix + 'music:v1:' + scope ||
     key === prefix + 'music:claim:v1:' + scope ||
     new RegExp('^qgroup:rebuild:music:(?:fields|contact):v1:' + scope + ':[0-9]+:[^:]{1,80}$').test(key) ||
@@ -110,7 +113,8 @@ export function deviceDraftEpoch() {
     return epoch;
   });
 }
-function validateRaw(key: string, raw: string) {
+function validateRaw(key: string, raw: string, scope:string) {
+  raw=inspectPageDraft(raw,key,scope).raw;
   key=draftKeyIdentity(key).key;
   if (key.startsWith('qgroup:rebuild:music:welcome:v1:')) {
     const value = OnboardingDraft.parse(JSON.parse(raw));
@@ -123,17 +127,17 @@ function validateRaw(key: string, raw: string) {
   if (key.startsWith('qgroup:rebuild:admin-music-pin:')) MusicPinResultRequest.nullable().parse(JSON.parse(raw));
 }
 function archive(tx: IDBTransaction, key: string, scope: string, raw: string, reason: string) {
-  validateRaw(key, raw);
+  validateRaw(key, raw,scope);
   tx.objectStore('versions').put({ id: crypto.randomUUID(), key, scope, raw, reason, at: Date.now() } satisfies DraftVersion);
 }
 export async function openDraft(key: string, scope: string) {
   validate(key, scope);
   const {groupId}=draftKeyIdentity(key);
   // Retain the session source until the IDB transaction has committed.
-  const legacyKey=musicRoomLegacyKey(key,scope)??key,sourceLegacy=sessionStorage.getItem(legacyKey),roomTarget=musicRoomDraftTarget(key,scope);
+  const legacyKey=groupId?key:musicRoomLegacyKey(key,scope)??key,sourceLegacy=sessionStorage.getItem(legacyKey),roomTarget=musicRoomDraftTarget(key,scope);
   const legacy=sourceLegacy!==null&&roomTarget&&!musicRoomLegacyMatches(sourceLegacy,roomTarget.eventId)?null:sourceLegacy;
   let importableLegacy=true;
-  try { if(legacy!==null)validateRaw(key,legacy); } catch { importableLegacy=false; }
+  try { if(legacy!==null)validateRaw(key,legacy,scope); } catch { importableLegacy=false; }
   const result = await transaction('readwrite', async tx => {
     const currentEpochs = await epochs(tx, scope,groupId), store = tx.objectStore('drafts');
     if(groupId)for(const kind of ['music','admin','group'])tx.objectStore('epochs').put(currentEpochs[(kind+'Epoch') as 'musicEpoch'|'adminEpoch'|'groupEpoch'],epochKey(kind,scope,groupId));
@@ -152,7 +156,7 @@ export async function openDraft(key: string, scope: string) {
 }
 /** A committed CAS failure preserves the competing payload; it never overwrites another tab. */
 export async function saveDraft(handle: DraftHandle, raw: string, preserve = false) {
-  validate(handle.key, handle.scope); validateRaw(handle.key, raw);
+  validate(handle.key, handle.scope); validateRaw(handle.key, raw,handle.scope);
   const result = await transaction('readwrite', async tx => {
     const now = await epochs(tx, handle.scope,handle.groupId);
     if (handleExpired(handle,now))
@@ -230,7 +234,7 @@ export function clearDurableAdminDrafts(scope: string,groupId?:string) {
     for(const name of ['drafts','versions'] as const){
       const entries=tx.objectStore(name);
       for(const row of await request(entries.getAll()) as (Row & DraftVersion)[])
-        if(row.scope===scope&&isAdmin(row.key)&&(!groupId||draftKeyIdentity(row.key).groupId===groupId))entries.delete(name==='drafts'?row.key:row.id);
+        if(row.scope===scope&&isAdmin(row.key)&&!administrationTarget(row.key,scope)&&(!groupId||draftKeyIdentity(row.key).groupId===groupId))entries.delete(name==='drafts'?row.key:row.id);
     }
   });
 }
@@ -252,7 +256,7 @@ export function clearDurableGroupDrafts(scope:string,groupId:string) {
 
 /** Retire a resolved source and optionally seed its server-assigned target in the same commit. */
 export async function retireDraft(handle: DraftHandle, sourceRaw: string, target?: {key: string; raw: string}) {
-  validate(handle.key, handle.scope); validateRaw(handle.key, sourceRaw); if (target) { validate(target.key, handle.scope); validateRaw(target.key, target.raw); if(target.key===handle.key)throw Error('來源與目標原稿不能相同'); }
+  validate(handle.key, handle.scope); validateRaw(handle.key, sourceRaw,handle.scope); if (target) { validate(target.key, handle.scope); validateRaw(target.key, target.raw,handle.scope); if(target.key===handle.key)throw Error('來源與目標原稿不能相同'); }
   if(target&&draftKeyIdentity(target.key).groupId!==draftKeyIdentity(handle.key).groupId)throw Error('原稿群組不符');
   const result = await transaction('readwrite', async tx => {
     const now = await epochs(tx, handle.scope,handle.groupId);

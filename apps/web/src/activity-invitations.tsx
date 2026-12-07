@@ -1,3 +1,4 @@
+import {pageBinding} from './page-binding';
 import { invalidateActivityLists } from './activity-list-cache';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
@@ -5,7 +6,7 @@ import { errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Checkbox } from './kimi-ui';
@@ -43,12 +44,12 @@ export function ActivityInvitationsPage(){
   const {id=''}=useParams();return <><PageIntro title="補報名邀請"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/registration'}>管理報名與撤銷邀請</Link></div><MemberAccess>{viewer=><InvitationLoader key={viewer.scope+':'+id} viewer={viewer} id={id}/>}</MemberAccess></>;
 }
 function InvitationLoader({viewer,id}:{viewer:Member;id:string}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-invitations',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/invitations', { params: { id: id } }),refetchOnWindowFocus:false});
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-invitations',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/invitations', { params: { id: id } }),refetchOnWindowFocus:false});
   return query.isPending?<LoadingNotice>正在讀取邀請…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<InvitationEditor viewer={viewer} initial={query.data}/>;
 }
 function InvitationEditor({viewer,initial}:{viewer:Member;initial:z.infer<typeof ActivityInvitations>}){
   const [data,setData]=useState(initial),s=useDraft(viewer,initial.id,'issue',initial.revision),client=useQueryClient(),stale=s.draft.revision!==data.revision;
-  const latest=()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/invitations', { params: { id: data.id } });
+  const latest=()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/invitations', { params: { id: data.id } });
   function update(fresh:typeof data){setData(fresh);client.setQueryData(['private',viewer.scope,'activity-invitations',data.id],fresh);}
   async function rebase(){if(s.locked||!s.begin())return;try{const fresh=await latest();if(!s.active.current)return;const next={...s.draft,revision:fresh.revision};if(!await s.persist(next))return;update(fresh);s.setDraft(next);s.setConfirm(false);s.setMessage(uiText("已取得最新資料；原輸入保留，請重新確認。"));}catch(error){if(s.active.current)s.setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(s.active.current)s.setBusy(false);}}
   async function submit(){
@@ -69,7 +70,7 @@ export function AcceptActivityInvitationPage(){
 }
 function InvitationRecipient({viewer,id,token}:{viewer:Member;id:string;token:string}){
   const s=useDraft(viewer,id,'accept:'+token),[waiting,setWaiting]=useState(false),[done,setDone]=useState(false),client=useQueryClient();
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-invitation',id,token],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/invitations/:token', { params: { id, token } }),refetchOnWindowFocus:false,enabled:!done}),data=query.data;
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-invitation',id,token],queryFn:()=>(pageBinding(viewer)?scopedHttp(viewer).requestContract('GET /api/v2/groups/:groupId/activities/:id/invitations/:token',{params:{groupId:pageBinding(viewer)!.client.id,id,token}}):scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/invitations/:token', { params: { id, token } })),refetchOnWindowFocus:false,enabled:!done}),data=query.data;
   useEffect(()=>{s.setConfirm(false);setWaiting(false);},[data?.revision,data?.conditionsVersion,data?.status,s.epoch]);
   async function submit(){
     if(s.busy||s.unavailable)return;let operation=s.draft.pending;

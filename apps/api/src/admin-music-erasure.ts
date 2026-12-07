@@ -1,3 +1,4 @@
+import {assertOfflineLegacyImage} from './offline-legacy-image';
 import { MusicProfilePath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
@@ -6,12 +7,17 @@ import { EmptyHttpQuery, AdminMusicErasureInput,AdminMusicErasurePreview,AdminMu
 import { DomainError } from '@qgroup/domain';
 import type { AdminSecurity } from './admin-security';
 import type { PrivacyService } from './privacy';
-import { adminMusicProfile } from "./admin-music";
+import { adminMusicProfile,inspectOfflineAdminMusicProfile } from "./admin-music";
 import { hash } from './security';
 
 export function musicErasureScope(db:DB,id?:string){
-  assertDatabaseUsable(db);
-  const profile=id?adminMusicProfile(db,id,true):null;
+  assertDatabaseUsable(db);return readMusicErasureScope(db,id,adminMusicProfile);
+}
+export function inspectOfflineMusicErasureScope(db:DB,id?:string){
+  assertOfflineLegacyImage(db);return readMusicErasureScope(db,id,inspectOfflineAdminMusicProfile);
+}
+function readMusicErasureScope(db:DB,id:string|undefined,profileReader:typeof adminMusicProfile){
+  const profile=id?profileReader(db,id,true):null;
   const profiles=db.prepare('SELECT id,user_id AS userId FROM music_profiles WHERE erased_at IS NULL'+(id?' AND id=?':'')+' ORDER BY id').all(...id?[id]:[]) as {id:string;userId:string|null}[];
   const entries=id?[]:(db.prepare('SELECT id FROM music_entries ORDER BY id').all() as {id:string}[]).map(row=>row.id);
   // Bind review to every affected record, including PIN, identity proofs and draft revisions.

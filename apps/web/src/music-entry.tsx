@@ -1,8 +1,8 @@
 import './kimi/generated/music.css';
-import { musicCatalogQuery } from './music-catalog-query';
+import { useMusicCatalogQuery } from './music-catalog-query';
 import { MusicNameDetails, MusicTranslation } from './music-name-display';
 import { uiText } from './language';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Heading, Text } from 'yahha-ui';
 import { Avatar, Button } from './kimi-ui';
@@ -59,7 +59,7 @@ export function MusicEntryDetails({ entry }: {
 }
 function EntryMembers({ viewer, id, returnTo }: { viewer: Member; id: string; returnTo: string }) {
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-entry-members', viewer.musicEpoch, id],
-    queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/entries/:id/members',
+    queryFn: ({ signal }) => scopedHttp(viewer).requestContract('GET /api/v2/music/entries/:id/members',
       { signal, params: { id } }), refetchOnMount: 'always' });
   if (query.isPending || !query.isFetchedAfterMount) return <LoadingNotice>正在讀取選取者…</LoadingNotice>;
   if (query.error) return <Failure error={query.error} retry={() => void query.refetch()} />;
@@ -74,6 +74,7 @@ function EntryMembers({ viewer, id, returnTo }: { viewer: Member; id: string; re
   </li>)}</ul>;
 }
 export function MusicEntryPage() {
+  const musicCatalogQuery=useMusicCatalogQuery();
   const { id = '' } = useParams(), [params] = useSearchParams(), workspace = useMusicWorkspace();
   const query = useQuery(musicCatalogQuery);
   const entry = query.data?.entries.find(value => value.id === id);
