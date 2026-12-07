@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-07 00:45:20（Asia/Taipei），以實際 systemd 程序、版本包、健康／版本 API、設定及 release manifest 核對；成分門檻沿用 2026-12-06 23:53:32 核對，解析及直接依賴沿用 2026-12-03 11:17–11:22 快照，其他版本來源沿用同日 08:49–08:50 快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
+網站／官方 bot 最後核對：2026-12-07 22:56:18（Asia/Taipei），以實際 systemd 程序、版本包、健康／版本 API、設定及 release manifest 核對；公開 HTTPS、保留服務與備份另於 22:59:56 核對。成分門檻沿用 2026-12-06 23:53:32 核對，解析及直接依賴沿用 2026-12-03 11:17–11:22 快照，其他版本來源沿用同日 08:49–08:50 快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
 
-本次文件變更範圍為 `none`，記錄已完成的[排行人數連結](releases/2026-12-07-bot-ranking-entry-links.md)，實際發布範圍為 `bot`。web／官方 bot 繼續由 systemd 管理，API 與前端保持前輪版本及原 API pin；parser、imgproxy 與轉送常駐服務未切換。資料位置與健康 timer 不變；文件同步不再次部署。保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
+本次文件變更範圍為 `none`，記錄已完成的[Bot 卡片星期與活動流程發布](releases/2026-12-07-bot-card-weekdays.md)，實際發布範圍為 `both`（web API／frontend／bot）。web／官方 bot 繼續由 systemd 管理，前端 source 與 API pin 匹配本次 API；parser、imgproxy 與轉送常駐服務未切換。資料位置與健康 timer 不變；文件同步不再次部署。保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
 
 ## 主機分工
 
@@ -86,9 +86,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `c044f114e1331c0e155be48a784792cd8491f2ed`，manifest schema 19；成分門檻已開啟 | `releases/web-c044f114e1331c0e155be48a784792cd8491f2ed-cec43efc1c15c1ec` |
-| server2 官方 bot | `ea5b228a2521d70691d7886f24ec3de69188ffe0`，排行人數連結、獨立編號與歡迎設定；systemd | `releases/bot-ea5b228a2521d70691d7886f24ec3de69188ffe0-bb6edb083b508f3f` |
-| server2 前端 | source `c044f114e1331c0e155be48a784792cd8491f2ed`／相容 API `c044f114e1331c0e155be48a784792cd8491f2ed` | `releases/c044f114e1331c0e155be48a784792cd8491f2ed-dc079c3a3630d0b6` |
+| server2 web API | `d25b59afdb2939a6084349f01794e3a3f11d4286`，manifest schema 19；活動通知日期帶星期 | `releases/web-d25b59afdb2939a6084349f01794e3a3f11d4286-c5253c507f92ba73` |
+| server2 官方 bot | `d25b59afdb2939a6084349f01794e3a3f11d4286`，日期星期、可選管理待辦、排行人數連結與歡迎設定；systemd | `releases/bot-d25b59afdb2939a6084349f01794e3a3f11d4286-ad6c473cc8424bf5` |
+| server2 前端 | source／相容 API `d25b59afdb2939a6084349f01794e3a3f11d4286`；配套活動流程與後台預覽 | `releases/d25b59afdb2939a6084349f01794e3a3f11d4286-dcaa786310c8108f` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |

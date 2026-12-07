@@ -1,6 +1,6 @@
 # Bot 卡片日期與星期
 
-日期：2026-12-07（Asia/Taipei）。預定發布範圍：`both`（web API 與 bot；保留 Python 實作同步）。本次在 `codex/bot-card-weekdays` 開發；發布前驗證已完成，正式發布狀態將記錄於 `docs/releases/`。
+日期：2026-12-07（Asia/Taipei）。已正式發布，範圍：`both`（web API／frontend／bot；保留 Python 實作同步）。本次在 `codex/bot-card-weekdays` 開發，來源 `d25b59afdb2939a6084349f01794e3a3f11d4286`；實際程序、產物、保全與回退見[發布紀錄](releases/2026-12-07-bot-card-weekdays.md)。後續文件同步為 `none`。
 
 ## 格式與盤點
 
@@ -22,13 +22,13 @@
 
 ## 相容性
 
-bot 公開回覆透過共用 `botLocalTime` 顯示日期；web API 的活動／投票 producer 與 bot 發送前的提醒／投票重建也使用相同格式，因此只發布 bot 不能覆蓋所有新通知，按 `both` 規劃。正式發布須再確認實際線上版本组合；本次沒有修改前端 UI、資料庫 schema、設定語意、outbox 欄位、去重鍵或網址。
+bot 公開回覆透過共用 `botLocalTime` 顯示日期；web API 的活動／投票 producer 與 bot 發送前的提醒／投票重建也使用相同格式，因此只發布 bot 不能覆蓋所有新通知，按 `both` 規劃。正式發布須再確認實際線上版本组合；星期展示本身沒有修改前端 UI、資料庫 schema、設定語意、outbox 欄位、去重鍵或網址；本次來源包含的活動 UI 流程另按下方配套發布驗證。
 
 自訂模板日期欄位仍在原來 32 字上限內，模板變量名稱及驗證規則不變。普通文字與 Markdown 使用相同日期格式，保留舊時間刪除線、新時間粗體、活動名稱按鈕及既有連結。保留 Python bot 的 `local_time`、投票日期與旧 context 判定同步調整。
 
 舊通知的 frozen context 原文與 queued payload 不改寫；已有日期的舊普通通知仍按原 frozen 內容送出。沒有 `_countdown_event` 的較舊 context 同時接受含星期／不含星期的格式，只有安排匹配時更新倒數。提醒與投票按既有流程重建內容，因此使用新版日期格式；沒有已送重播、重試或不確定投遞語意變更。
 
-## 驗證與發布限制
+## 初次驗證與當時的發布限制
 
 - 正式資料於 2026-12-07 20:45:13（Asia/Taipei）唯讀擷取，含 35 場活動、182 筆報名、74 位使用者，API／前端來源紀錄為 `c044f114e1331c0e155be48a784792cd8491f2ed`。副本清除登入／授權憑證與待送工作，停用群通知並保留刪除紀錄；私人目錄與檔案限制權限。
 - 在副本以唯讀方式核對 33 場公開活動的 528 組活動通知版型、957 次指令回覆及 4 場投票；與未修改 main 比對，只增加星期。另核對 96 組既有歷史時間、85 個儲存時間的獨立 Python 日曆計算，以及 30 組簡繁命令等價；副本摘要未變，沒有外部投遞。通知版型檢查不代表在正式環境触發了這些事件。
@@ -51,3 +51,7 @@ bot 公開回覆透過共用 `botLocalTime` 顯示日期；web API 的活動／�
 - 重新審查 `time-poll-bot.ts` 的差異只涉及日期展示，群政策、身份、可見性、投遞邊界與網址未變，再更新 HTTP 邊界來源摘要。前端、runtime 建置及型別、編譯後隔離 smoke 通過。既有保留 Python／TypeScript worker 成套演練完成 532 次 HTTP、71 次 Python、9 次 TypeScript worker，保持停止／交接、不確定投遞與模擬狀態；不是正式 QQ 投遞。
 
 新版 API 來源包含已合入 main 的活動流程，前端使用同一提交與 API pin 配套發布；發布範圍為 `both`（web API／frontend／bot）。没有 schema、設定欄位或 outbox 協議變更。私人發布證據位於忽略版控的 `artifacts/private/bot-card-weekdays-release-20261207/`。
+
+## 正式發布結果
+
+2026-12-07 22:53:13（Asia/Taipei）完成切換，22:56:18 核對 API／bot 程序與前端來源、健康、exe／cwd 及唯讀指令通過，22:59:56 核對公開 HTTPS、保留服務與四份備份。往期回覆有 8 個帶星期日期、排行保留 20 個人數連結；282 筆既有 outbox 與 271 筆終態／不確定狀態、設定及私人環境非版本欄位保全通過，schema 保持 19。未發 QQ 測試消息，客戶端實際效果仍待正常使用核對。完整版本与回退證據見[正式發布紀錄](releases/2026-12-07-bot-card-weekdays.md)。
