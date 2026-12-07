@@ -639,3 +639,24 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 本輪完整 Vitest 回歸結束：337 檔中 336 通過、1 檔在 beforeAll 的 Python reset-member disposition relation 驗證失敗，5,024 項通過、該檔 16 項未執行。原錯誤未提供足夠資訊判定是否超時，未放寬恢復檢查；該檔獨立重跑的 16 項全部通過。這是跨輪補驗，不記成全套一次通過。先前 336 檔全套為 335 通過／1 個 Python 子程序失敗，後續並行輪次已中止，不記為通過。已通過的針對性測試包含離線恢復、群帳務與退休證據、排行／dispatch，以及群頁上下文／原稿／公開目錄；各輪有重疊，不相加為完整總數。
 
 完整 schema 20 startup guard 與 `releaseEligible:false` 仍保持。未完成項目：完整 API／bot runtime 接入；一般舊原稿／來源及未知結果映射；停機遷移允許 QQ 來源、投遞 contracts／sending／uncertain／歷史／限流；平台維運／全站保全介面；合作方 API 與群名服務授權；保持多群隔離的安全回退；全部原 bot 功能與 B01–B15／實際版本組合，以及最新副本的升級／回退／多群負載成套驗收。不可把本輪頁面預覽、局部 mock 或編譯成功當成正式啟動許可。
+
+## P5 接入進展：合作方 API 與群名提醒
+
+更新日期：2026-12-07（Asia/Taipei）。發布範圍 `both`：涉及群服務授權、草稿 schema、API 與獨立 QQ 群名 worker 契約。本機開發與隔離副本驗證；沒有推送、合併、正式部署、真 QQ 請求或改名。
+
+- 新增 `/api/public/v2/groups/{groupId}` 的 readonly 合作方入口，以及獨立 `/group-name/events` 窄快照。單一 Bearer 由 `group_service_grants` 解析指定群及 `partner_read`／`group_name` 用途；sealed context 保存 credential digest／servicePurpose，交易中重新核對群、policy、grant revision 與 active。全域舊金鑰、cookie、群 admin 或匿名公開政策均不能擴大 service grant。服務可讀的是該群宣告公開的活動，不包含 invitation／draft／deleted；明確 service grant 與匿名 `publicActivities` 各自核准。
+- 活動條件、數量、分頁、名冊與最新分房／結算快照查詢均在同群 readonly transaction 內完成。名冊／owner 使用本群 profile 或同活動保留名稱，共用 nickname 不作回退；實際房間凍結名稱與金融欄位隔離維持原契約。合作方分頁續讀須帶 snapshot，群／filter／資料／grant revision 改變時拒絕混讀；群名快照單次完整回傳，不分頁。上限 10,000 個符合條件的活動及每回應 4 MiB，超限拒絕而非截斷。
+- 補 service grant 的 no-delete 保全，撤銷／恢復必須增加 revision，禁止刪除再建 rev1 讓舊權威復活。新增服務拒絕缺少 retention trigger 的較早 schema 20 草稿副本；本批從清理來源重建新候選。仍屬未上線 schema 20 開發，不在正式 DB 安裝或更新草稿。TS 與保留 Python 的 legacy public reader／GroupNameWebhook 明確拒絕群 DB，舊 schema 19 功能與完整 runtime 啟動限制保留。
+- 群名 notifier 每群獨立 fingerprint／pending／ACK／退避，body 只帶 v2、groupId 與刷新 UUID，沒有活動／身份資料。發送前重新檢查 grant，持久化失敗不送出，ACK 寫回失敗仍可重試，較舊 ACK 不消耗較新訊號。配置在建構時保存不可變副本，呼叫者後續修改不能換群或目的地；state 綁定群／DB lineage／URL／憑證摘要，舊版、損壞或重新綁定 state 阻擋，不自動重建／覆寫。
+- Python v2 配置明確 source_group_id 與唯一 numeric QQ group_id、每群 API credential／HMAC secret；不採用頂層 v1 共用 key。窄來源嚴格驗群、版本、欄位、身份用途、時間及完整性；一群來源失敗不改其名稱，也不阻擋其他群。webhook 只處理其群，poll／時間邊界維持；持有、手動暫停、pending_name、接收／去重與完成狀態按群保存。先讀回可能成功的改名再按最新快照計算；dry-run 不改名、不消耗 pending。v2 新檔名保留原 v1 state／status／webhook-state，換綁或回退需要離線對帳。
+- 新增未發布的網站／worker 私人配置範例，更新群名指南與 service map 的規劃維護影響；沒有更動正式服務版本行、端口、防火牆或 QQ runtime。grant 的正式核准／配置、輪換及安全回退尚未完成，範例不能直接作正式啟用來源。
+
+群／原合作方及 notifier、group isolation／backup／recovery activation／account erasure 與 group dispatch 的 9 檔 101 項通過；最後補充共用 nickname 缺省／舊 retention guard 與配置 mutation 回歸，群 API／notifier 2 檔 16 項通過。Python 群／原 reminder／webhook 49 項通過；補保留 Python v1 直接讀取守衛後，連同舊公開 API 的 5 檔 65 項通過，TS legacy public API 16 項再次通過。各輪有重疊，不相加為完整總數。首次 file fixture 的 WAL 序列化與 raw HTTP 缺 Host 錯誤已修正；新群讀取限制、legacy 比對及未知結果斷言未放寬。
+
+API／web／bot 完整建置及 built smoke 通過，包含 legacy 合作方、原 bot transport／outbox／dispatch、native runtime、拒絕恢復／群儲存啟動與完整 PWA 逐檔 bytes／摘要驗證。HTTP 檢查最初因 app／group authority source pin 漂移拒絕，review 後更新相關精確 pins，沒有關閉檢查。瀏覽器 operations 保持 449／bindings 225；服務 v2 使用獨立 readonly wire contract，未把它冒稱新增的 browser OpenAPI operations。前端預算未提高，entry gzip 69,147、initial gzip 355,038、CSS gzip 34,773 bytes。沒有再執行完整 Vitest；上節 beforeAll 失敗／獨立補驗的全套限制仍保留，不宣稱全套一次通過。
+
+使用 **2026-12-07 09:57:29 Asia/Taipei** 擷取的最新保存正式清理副本重建 `candidate-services-v3`。與擷取時 web 實際來源 `c044f114e1331c0e155be48a784792cd8491f2ed` 的 public API helper 比較 32 場公開活動及 101 次列表／詳情／名冊／分房／用途 HTTP 或直接讀取，除 v2／群欄位與 canonical URL 外一致。B 群空清單與錯群 grant 拒絕，原群資料表與來源／刪除紀錄不變、外鍵有效；私人目錄 0700、檔案 0600、忽略版控。
+
+清理副本的 bot_enabled 已全部關閉，因此原樣群名快照為 0；另在兩份 disposable memory images 只把公開活動 opt-in，保留真實時間／地點／狀態／分布，32 場窄投影與原 helper 一致。以保存且有發布紀錄的 reminder 來源 `9f5981e40e6eedcd99fab03b5405735bf4017478` 比較 171 個真實開始／結束前後與日期邊界的 name／reason／next_boundary，全部一致；該來源不冒稱本次重新核對的 server5 運行版本。Python fake OneBot 驗證只讀指定來源／只改指定 synthetic numeric QQ 目的地及重啟不重播，沒有網路投遞路徑。主來源與保存候選的通知 opt-in 不變，不把受控資格測試記為真 QQ 或正式配置驗收。
+
+這批完成服務邊界與隔離適配器，完整 schema 20 startup guard、`releaseEligible:false` 保持。仍須完整 API／bot runtime 接入、一般舊原稿／未知結果來源、正式群及 service grant 核准、停機遷移允許來源／sending／uncertain／限流與歷史承接、平台保全、安全回退、全部 B01–B15 與實際服務版本組合，以及最新副本升級／回退／多群負載成套驗收。這些項目未完成前不安排正式切換。

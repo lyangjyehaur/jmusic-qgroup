@@ -152,3 +152,13 @@ server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1` 已停止並保留�
 ## 文件維護
 
 新增、移動、停用服務，或變更端口、依賴、資料／憑證位置時，同步更新本文相應列與呼叫圖。發布後更新核對日期、實際運行版本及發布紀錄連結；歷史完整 SHA、摘要與驗證結果保留在 `docs/releases/`。主機唯讀清單與私人配置原文留在忽略版控目錄。main 提交、health 成功、政策文件存在，均不能代替實際部署或相容性驗證。
+
+## 尚未發布的多群服務變更
+
+2026-12-07 本機實作，變更範圍 `both`；不改上方運行快照，也未新增／移動／重啟正式服務。詳見[多群群名服務契約](bot-group-name-reminder.md#多群版本本機實作尚未發布)與[隔離進展](multi-group-isolation-progress.md)。完整 schema 20 runtime 和正式發布限制保持。
+
+| 主機／管理名稱 | 規劃中的依賴或資料變更 | 維護影響 |
+| --- | --- | --- |
+| server2 `qgroup-native@web.service` | 群服務 `/api/public/v2/groups/{groupId}`；`partner_read`／`group_name` grant；私人 `REBUILD_GROUP_NAME_SCOPED_CONFIG` 指定配置檔及每群 stateFile | grant 與 HMAC 分群核准，配置檔 0600、state 目錄 0700；範例 `/etc/qgroup-native/group-name-scoped.json`、`/var/lib/qgroup-unified/group-name-notifications/` 尚未建立於正式機。原 v1 共用 webhook 配置不能與新配置混用 |
+| server5 `qgroup-group-name-reminder.service` | 每 source_group_id 綁定唯一 numeric QQ group_id、窄快照 URL 與本群憑證；同 StateDirectory 新增 scoped-state／scoped-status／scoped-webhook-state JSON | 原 v1 持有、可能改名與 dedupe 檔案保留，不自動採用；換綁、來源／帳號改動與回退須先保全對帳。範例配置為未發布 v2，不能直接套用正式群 |
+| server5 `qgroup-group-name-webhook-access.service` | 私人 3002 入口保持，body／HMAC secret 依來源群驗證 | 原 IP allowlist 與 loopback OneBot 依賴保持；需驗證 v2 發送者／接收端的實際版本組合，不因文件更新重載防火牆 |

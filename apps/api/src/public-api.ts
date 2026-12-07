@@ -107,6 +107,7 @@ function roomAssignments(db: DB, event: EventRow) {
   };
 }
 export function readPublicAPI(db: DB, path: string, rawQuery: string, now: Date): object {
+  assertDatabaseUsable(db);
   if (path === prefix) {
     queryValues(rawQuery, []);
     return { api_version: 1, endpoints: { events: prefix + '/events', event: prefix + '/events/{event_id}', participants: prefix + '/events/{event_id}/participants', rooms: prefix + '/events/{event_id}/rooms' }, identity: { account: 'user_id', registration: 'attendee_id', unclaimed_guest_user_id: null }, pagination: { default_limit: 20, maximum_limit: 100 } };

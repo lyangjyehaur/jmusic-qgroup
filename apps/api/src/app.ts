@@ -138,11 +138,13 @@ import { createMusicClaims, registerMusicClaims } from './music-claim';
 import type { QQProvider } from './qq-provider';
 import { redactRequestURL } from './request-log';
 import { registerPublicAPI } from './public-api';
+import { registerGroupPublicAPI } from './group-public-api';
+import { ScopedGroupNameWebhook, type ScopedGroupNameWebhookConfig } from './scoped-group-name-webhook';
 import {registerFrontendRelease} from './frontend-release';
 import { finalizeDueActivityFormations } from './activity-formation';
 import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
-export interface AppOptions { playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+export interface AppOptions { playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; groupNameWebhooks?: ScopedGroupNameWebhookConfig[]; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
@@ -165,11 +167,13 @@ export function createApp(options: AppOptions) {
   app.register(cookie);
   const groupNameWebhook = options.groupNameWebhook && new GroupNameWebhook(db, options.groupNameWebhook,
     event => app.log.info({ event: 'group_name_webhook', outcome: event }, 'Group name refresh notification'));
-  if (groupNameWebhook) {
-    app.addHook('onReady', async () => { groupNameWebhook.observe(true); });
+  const scopedNameWebhooks=(options.groupNameWebhooks??[]).map(config=>new ScopedGroupNameWebhook(db,config,event=>app.log.info({event:'group_name_webhook',groupId:config.groupId,outcome:event},'Group name refresh notification')));
+  const nameWebhooks=[...(groupNameWebhook?[groupNameWebhook]:[]),...scopedNameWebhooks];
+  if (nameWebhooks.length) {
+    app.addHook('onReady', async () => { for(const notifier of nameWebhooks)notifier.observe(true); });
     // Inspect committed data even if a response later failed to serialize.
-    app.addHook('onResponse', async request => { if (['POST','PUT','PATCH','DELETE'].includes(request.method)) groupNameWebhook.observe(); });
-    app.addHook('onClose', async () => { groupNameWebhook.close(); });
+    app.addHook('onResponse', async request => { if (['POST','PUT','PATCH','DELETE'].includes(request.method)) for(const notifier of nameWebhooks)notifier.observe(); });
+    app.addHook('onClose', async () => { for(const notifier of nameWebhooks)notifier.close(); });
   }
   const analyticsHosts=origin===ANALYTICS_ORIGIN?[ANALYTICS_HOST]:[];
   app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'",...analyticsHosts], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:', 'https://qlogo.cn', 'https://*.qlogo.cn', 'https://*.mzstatic.com', 'https://lain.bgm.tv'], connectSrc: ["'self'",...analyticsHosts], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: null } } });
@@ -184,7 +188,7 @@ export function createApp(options: AppOptions) {
   const finalizeFormations = () => {
     privacy.guard();
     finalizeDueActivityFormations(db,now(),options.activityBot,id=>app.log.error({eventId:id},'Automatic cancellation bot hook failed; business write preserved'));
-    groupNameWebhook?.observe();
+    for(const notifier of nameWebhooks)notifier.observe();
   };
   if (options.activityFormationScheduling) {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -230,6 +234,7 @@ export function createApp(options: AppOptions) {
     app.get('/api/v2/health',health);app.get('/api/health',health);
     app.get('/api/v2/version',async()=>options.runtimeInfo??runtimeInfo('web',{}));
     registerAuth(app, db, security, now, options.qq, musicClaims);
+    registerGroupPublicAPI(app,db,now);
     registerGroups(app, db, security, now);
     registerGroupOnboarding(app,db,security,now,options.botEnabledDefault);
     registerGroupSearch(app,db,security,now);

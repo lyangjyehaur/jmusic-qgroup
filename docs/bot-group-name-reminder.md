@@ -61,3 +61,25 @@ cat /var/lib/qgroup-group-name-reminder/status.json
 ## 驗證範圍
 
 單元測試使用隔離狀態與模擬 API，涵蓋同步資格、三日範圍、午夜、跨年、時區、UTF-8 位元組上限、完整地點與整段省略、前綴格式、同／不同地點多場優先規則、超時活動狀態、取消／結束／歸檔、剩餘活動、重啟、人工改名、帳號核對、錯誤保留現名、可能已成功的改名、舊 API 缺欄位及分頁完整性。實際發布另核對最新公開活動一致性副本；96 位元組、`@`、完整地點與前綴格式先在獲授權的測試群讀回確認，再套用正式群。未經實機觀察，不宣稱所有午夜或跨日行為已在 QQ 長期驗收。
+
+## 多群版本：本機實作，尚未發布
+
+更新日期 2026-12-07，發布範圍 `both`：網站群服務 API、grant 保全與刷新來源，以及獨立提醒 worker 的設定／狀態契約。上文記錄的 server5 運行版本與 v1 共用來源仍屬正式現況；本節不表示已切換。完整 schema 20 API／bot runtime 仍拒絕啟動，`releaseEligible:false` 保持。群名 worker 可供隔離測試，不構成正式啟用許可。
+
+新合作方入口為 `/api/public/v2/groups/{groupId}`，只接受單一 Authorization Bearer。`group_service_grants` 以 SHA-256 credential、群與用途綁定，`partner_read` 只讀該群宣告公開且非 draft／deleted 的活動、公開名冊及分房；`group_name` 只讀 `/group-name/events`。群 admin cookie、公開政策及舊 `KANBAN_PUBLIC_API_KEYS` 均不能代替 service grant。這是明確授權的群內服務投影，與匿名 `publicActivities` 政策分開；關閉匿名公開仍可保留明確 service grant，但不公開 invitation 活動。沒有預設全群通行或自動把舊全域金鑰轉成群 grant；正式 grant 的核准、離線配置與輪換仍需完成切換驗收。
+
+合作方 `/events` 保留 limit／offset／lifecycle／status。回應帶 `api_version:2`、`group_id` 和 `snapshot`；offset 大於零必須回傳上一頁 snapshot，資料、群／grant／policy revision 或 filter 改變時回 409，重新從第一頁讀取。不同群的 snapshot 不互通；時間相關衍生欄位仍以各次請求時刻計算。成員名稱使用本群 profile 或同活動保留名稱，沒有共用 nickname 回退；實際分房保留本群結算快照的凍結名稱，payer／款項欄位不回傳。
+
+群名 `/group-name/events` 是單一讀取交易的完整快照，帶 `api_version:2`、`group_id`、`snapshot` 和 events。每個 event 只有 `group_id`、id、location、starts_at、ends_at、lifecycle、status、archived_at、bot_enabled，沒有 title、姓名、名冊或結算資料。只有 bot_enabled 的公開活動可見。兩種服務最多 10,000 個符合條件的活動；回應上限 4 MiB，超限拒絕，不截斷或把不完整快照當空清單。合作方頁面大小仍最多 100。
+
+網站私人配置由 `REBUILD_GROUP_NAME_SCOPED_CONFIG` 指向絕對路徑的 0600 JSON，範例 [group-name-webhook.scoped.config.example.json](../deploy/group-name-webhook.scoped.config.example.json)。每群明確指定 groupId、group_name credential、獨立 HMAC secret、接收 URL 和獨立 stateFile；群、secret、stateFile 不可重複。通知目錄 0700、檔案 0600。state v2 綁定群、DB lineage、URL 與憑證摘要；舊 v1、不同綁定或損壞 state 會阻擋，必須離線保留與核對，不能覆蓋恢復。
+
+刷新 body 為 `{version:2,groupId,id}`，id 是該次刷新訊號的 UUID，不是活動主鍵；timestamp／body HMAC 及 ACK HMAC 規則沿用 v1。接收端以 groupId 選擇該群 secret，錯群簽名、未知群、舊版本、重複 JSON key 或嵌入命令均拒絕。每群 fingerprint、pending、ACK、失敗重試與 128 筆 dedupe 獨立；A 群舊 ACK 不清掉 B 群或 A 群較新的訊號。發送前再次確認 grant，撤銷後保留待核對狀態並停止網路送出。
+
+worker 私人配置範例 [group-name-reminder.scoped.config.example.json](../deploy/group-name-reminder.scoped.config.example.json)，明確 `version:2`。頂層 API URL 必須是 HTTPS `/api/public/v2`；不能帶舊全域 api_key／webhook_secret。每項指定 source_group_id、本群 api_key／secret 與 numeric OneBot group_id；這兩種 ID 含義不同，不能用官方 group_openid 代替。來源群及 QQ 目的地一對一且唯一，各群 HMAC secret 獨立。接收器仍使用私人 3002 埠與原來源 IP 限制，OneBot 仍只在 loopback。
+
+v2 狀態使用同一 StateDirectory 的 `scoped-state.json`、`scoped-status.json`、`scoped-webhook-state.json`，保留原 `state.json`／`status.json`／`webhook-state.json`。改名持有、人工暫停與可能成功的 pending_name 按 source_group_id 保存並綁定 numeric QQ ID、API 來源及登入帳號；不自動承接 v1 持有或重播舊 pending。更改來源／目的地／登入帳號、處理舊 pending 或回退前須停 worker、保留私人檔案並對帳；新目錄或人工重新接管不等於已驗證安全回退。
+
+webhook 觸發時只讀該群來源並處理其 QQ 目的地；300 秒輪詢及活動時間邊界仍檢查各群。某群來源、資格或改名失敗不阻擋其他群；只有該群讀取／讀回成功才清除 pending。暫停狀態持續保留，`--resume-group` 仍使用 numeric QQ ID、搭配 `--once`；未知改名結果先讀回再重新計算，不重播舊名稱。dry-run 不改名、不修改持有狀態，也不消耗刷新 pending。
+
+舊 v1 服務／通知器保留 schema 19 契約，遇到群 DB 拒絕。新 service grant 禁止刪除後重建，撤銷與恢復須增加 revision；較早的 schema 20 草稿候選缺少 retention trigger 時，新服務亦拒絕。應從已清理來源重建新候選，不能在正式 DB 補裝草稿 schema。本批本機測試及副本比對見[隔離進展](multi-group-isolation-progress.md)；完整 runtime、非空待送／不確定投遞承接、維運配置、真 QQ 與實際版本組合仍阻擋正式切換。

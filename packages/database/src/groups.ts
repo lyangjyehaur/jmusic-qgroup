@@ -12,6 +12,7 @@ export type GroupContext = Readonly<{
   authority: 'member' | 'admission' | 'erasure' | 'account_erasure' | 'bot' | 'service' | 'public' | 'catalog_public' | 'anime_public' | 'appearance_public' | 'scheduler' | 'resource' | 'invitation' | 'receipt'; actorId: string; role: GroupRoleValue | 'reader';
   resourceId?: string; resourceKind?: 'activity';
   purpose?: 'roster_accept' | 'delegation_accept' | 'claim_request' | 'access_accept'; credentialHash?: string;
+  servicePurpose?: 'partner_read' | 'group_name';
   removedOwner?: boolean;
   receiptId?: string;
   taskKind?: 'music_trend';
@@ -97,7 +98,7 @@ export function assertGroupContext(db: DB, context: GroupContext) {
   const current = proof.check();
   if (current.groupRevision !== context.groupRevision || current.authorityRevision !== context.authorityRevision ||
     current.policyRevision !== context.policyRevision || current.role !== context.role || current.authority!==context.authority || current.actorId!==context.actorId ||
-    current.resourceId!==context.resourceId || current.resourceKind!==context.resourceKind || current.purpose!==context.purpose || current.credentialHash!==context.credentialHash || current.removedOwner!==context.removedOwner || current.receiptId!==context.receiptId || current.taskKind!==context.taskKind) throw changed();
+    current.resourceId!==context.resourceId || current.resourceKind!==context.resourceKind || current.purpose!==context.purpose || current.servicePurpose!==context.servicePurpose || current.credentialHash!==context.credentialHash || current.removedOwner!==context.removedOwner || current.receiptId!==context.receiptId || current.taskKind!==context.taskKind) throw changed();
 }
 export function withGroupTransaction<T>(db: DB, context: GroupContext, work: () => T, write = false): T {
   const transaction = db.transaction(() => {
@@ -310,12 +311,14 @@ export function requireBotGroup(db: DB, appId: string, platformGroupId: string):
     authority: 'bot', actorId: appId + ':' + platformGroupId, role: 'reader' }, () => requireBotGroup(db, appId, platformGroupId));
 }
 export function requireGroupService(db: DB, groupId: string, credential: string, purpose: 'partner_read' | 'group_name'): GroupContext {
+  if (!credential || !['partner_read','group_name'].includes(purpose)) throw unavailable();
   const group = groupRevision(db, groupId), credentialHash = hash(credential);
+  if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='group_service_grant_no_delete'").get())throw Error('Service grant retention migration required');
   const row = db.prepare('SELECT revision FROM group_service_grants WHERE credential_hash=? AND group_id=? AND purpose=? AND active=1')
     .get(credentialHash, groupId, purpose) as { revision: number } | undefined;
   if (!row) throw unavailable();
   return seal(db, { groupId, groupRevision: group.revision, authorityRevision: row.revision, policyRevision: group.policy_revision,
-    authority: 'service', actorId: purpose + ':' + credentialHash, role: 'reader' }, () => requireGroupService(db, groupId, credential, purpose));
+    authority: 'service', actorId: purpose + ':' + credentialHash, role: 'reader', servicePurpose: purpose, credentialHash }, () => requireGroupService(db, groupId, credential, purpose));
 }
 
 export function readGroupRequestResult(db: DB, context: GroupContext, requestKey: string) {

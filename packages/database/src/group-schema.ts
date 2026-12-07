@@ -534,6 +534,8 @@ CREATE TRIGGER group_membership_no_move BEFORE UPDATE OF group_id,user_id ON gro
   BEGIN SELECT RAISE(ABORT,'Membership identity is immutable'); END;
 CREATE TRIGGER group_membership_no_delete BEFORE DELETE ON group_memberships
   BEGIN SELECT RAISE(ABORT,'Memberships require revocation, not deletion'); END;
+CREATE TRIGGER group_service_grant_no_delete BEFORE DELETE ON group_service_grants
+  BEGIN SELECT RAISE(ABORT,'Service grants require revocation, not deletion'); END;
 CREATE TRIGGER group_member_profile_no_move BEFORE UPDATE OF group_id,user_id ON group_member_profiles
   WHEN NEW.group_id IS NOT OLD.group_id OR NEW.user_id IS NOT OLD.user_id
   BEGIN SELECT RAISE(ABORT,'Group profile identity is immutable'); END;
