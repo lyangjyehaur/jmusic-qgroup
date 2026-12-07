@@ -1,5 +1,7 @@
 # Bot 消息排版統一
 
+日期與星期的後續盤點、修改及尚未發布的驗證狀態，見[Bot 卡片日期與星期](bot-card-weekdays.md)。
+
 發布範圍：`both`（web API 通知產生端、TypeScript bot 與保留 Python 共用渲染）；前端不變。以下保留逐輪開發與離線驗證紀錄；整體已正式部署，完整版本與上線核對見[發布紀錄](releases/2026-12-06-bot-ranking-layout.md)。
 
 ## 覆蓋範圍

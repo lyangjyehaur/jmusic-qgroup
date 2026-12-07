@@ -15,7 +15,8 @@ export function deliveryContext(context: Context, event: EventRow | undefined): 
     event &&
     (object(frozen)
       ? frozen.starts_at === event.starts_at && frozen.timezone === event.timezone
-      : context.starts_at === botLocalTime(event.starts_at, event.timezone));
+      : context.starts_at === botLocalTime(event.starts_at, event.timezone)
+        || context.starts_at === botLocalTime(event.starts_at, event.timezone, false));
   return {
     ...context,
     _countdown_event: same

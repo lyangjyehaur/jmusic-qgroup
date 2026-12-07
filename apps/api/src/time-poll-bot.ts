@@ -1,6 +1,6 @@
 import type { BotPolicy } from '@qgroup/contracts';
 import type { DB } from '@qgroup/database';
-import { botContentProblem, botExcerpt, botLocalTime, botStrip, renderBotBroadcast, renderBotLinkKeyboard, renderBotTemplate } from '@qgroup/domain';
+import { botContentProblem, botExcerpt, botLocalDate, botLocalTime, botStrip, renderBotBroadcast, renderBotLinkKeyboard, renderBotTemplate } from '@qgroup/domain';
 import { activityBotPolicy, type ActivityBotDefaults } from './activity-bot';
 import { legacyStamp } from './activity-arrangements';
 import { hash } from './security';
@@ -63,8 +63,8 @@ export function composeTimePollBotMessage(
     '请一起选择方便参加的时段：',
     '共 ' + candidates.length + ' 个候选' + (dateOnly ? '日期（具体时间待定）' : '时段'),
     days.length <= 5
-      ? '候选日期：' + days.join('、')
-      : '候选日期范围：' + days[0] + ' 至 ' + days.at(-1) + '（日期可不连续）',
+      ? '候选日期：' + days.map(botLocalDate).join('、')
+      : '候选日期范围：' + botLocalDate(days[0]!) + ' 至 ' + botLocalDate(days.at(-1)!) + '（日期可不连续）',
   ];
   if (!dateOnly) lines.push('每场预计 ' + poll.duration_hours + ' 小时');
   lines.push('过期候选停止收票，其余候选可继续投票。', '完整候选日期与安排请打开投票页查看。');

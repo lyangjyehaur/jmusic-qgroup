@@ -128,7 +128,18 @@ def _zone(name):
         return timezone.utc
 
 
-def local_time(value, zone=''):
+def local_date(value):
+    """Add a weekday to an already local ISO calendar date."""
+    try:
+        day = datetime.fromisoformat(str(value)).date()
+        if day.isoformat() != value:
+            return value
+        return value + ' 星期' + '一二三四五六日'[day.weekday()]
+    except (ValueError, TypeError, OverflowError):
+        return value
+
+
+def local_time(value, zone='', weekday=True):
     if not value:
         return '未设定'
     try:
@@ -137,7 +148,9 @@ def local_time(value, zone=''):
         # zone instead of silently inheriting the server's local timezone.
         if moment.tzinfo is None:
             moment = moment.replace(tzinfo=_zone(zone))
-        return moment.astimezone(_zone(zone)).strftime('%Y-%m-%d %H:%M')
+        local = moment.astimezone(_zone(zone))
+        day = local.date().isoformat()
+        return (local_date(day) if weekday else day) + local.strftime(' %H:%M')
     except (ValueError, TypeError, OverflowError):
         return str(value)[:16]
 
@@ -181,7 +194,9 @@ def delivery_context(context, event):
                          and frozen.get('timezone') == event['timezone'])
     else:
         # Older web builds froze a formatted start, without countdown metadata.
-        same_schedule = context.get('starts_at') == local_time(event['starts_at'], event['timezone'])
+        same_schedule = context.get('starts_at') in (
+            local_time(event['starts_at'], event['timezone']),
+            local_time(event['starts_at'], event['timezone'], weekday=False))
     result['_countdown_event'] = _countdown_event(event) if same_schedule else None
     return result
 
@@ -283,7 +298,7 @@ def build_poll_message(db,poll,*,config=None,candidates=None):
     days=sorted({datetime.fromisoformat(option['starts_at']).astimezone(ZoneInfo(zone)).date().isoformat() for option in candidates})
     lines=['请一起选择方便参加的时段：','共 %d 个候选%s' % (len(candidates),'日期（具体时间待定）' if date_only else '时段')]
     if days:
-        lines.append('候选日期：'+'、'.join(days) if len(days)<=5 else '候选日期范围：'+days[0]+' 至 '+days[-1]+'（日期可不连续）')
+        lines.append('候选日期：'+'、'.join(map(local_date, days)) if len(days)<=5 else '候选日期范围：'+local_date(days[0])+' 至 '+local_date(days[-1])+'（日期可不连续）')
     if not date_only:lines.append('每场预计 %d 小时' % poll['duration_hours'])
     lines.append('过期候选停止收票，其余候选可继续投票。')
     lines.append('完整候选日期与安排请打开投票页查看。')

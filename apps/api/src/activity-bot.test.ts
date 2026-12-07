@@ -30,7 +30,7 @@ describe('activity outbox compatibility with the retained Python bot',()=>{
     const db=setup(),config=activityBotPolicy(db).config,event=eventRow(db,'listen')!;
     const change=buildActivityBotMessage(db,event,'conditions_changed',config,at)!;
     expect(change.text).toContain('第 2 版');expect(change.markdown).toContain('**版本**　第 2 版');
-    expect(change.markdown).toContain('~~2026-11-19 18:00~~ → **2026-11-20 18:00**');
+    expect(change.markdown).toContain('~~2026-11-19 星期四 18:00~~ → **2026-11-20 星期五 18:00**');
     expect(buildActivityBotMessage(db,event,'settlement_updated',config,at)!.markdown).not.toContain('**版本**');
     db.prepare("INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES('listen',3,1000,2,'','before','alice','owner','published','[]')").run();
     const bill=buildActivityBotMessage(db,event,'settlement_updated',config,at)!;

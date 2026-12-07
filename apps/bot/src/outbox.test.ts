@@ -272,6 +272,17 @@ print(json.dumps(dict(summary=summary,rows=rows,calls=calls,runtime=dict(db.exec
     );
     expect(deliveryContext(message.context, undefined)._countdown_event).toBeNull();
   });
+  it('keeps countdowns for old formatted starts and preserves their frozen dates', () => {
+    const s = setup(), event = eventRow(s.db, 'listen')!;
+    const message = buildActivityBotMessage(s.db, event, 'activity_published', s.policy, moment, s.options.composition)!;
+    for (const starts_at of [String(message.context.starts_at), String(message.context.starts_at).replace(/ 星期[一二三四五六日]/, '')]) {
+      const legacy = { ...message.context, starts_at, _countdown_event: null };
+      const before = JSON.stringify(legacy);
+      expect(deliveryContext(legacy, event)._countdown_event).toMatchObject({ starts_at: event.starts_at });
+      expect(deliveryContext(legacy, { ...event, starts_at: '2100-01-01T00:00:00Z' })._countdown_event).toBeNull();
+      expect(JSON.stringify(legacy)).toBe(before);
+    }
+  });
   it('rebuilds due reminders with current rosters, validates the schedule key and never rewrites intent', async () => {
     const s = setup();
     s.db.exec("UPDATE events SET deadline='2026-11-18T10:00:00+00:00' WHERE id='listen'");
