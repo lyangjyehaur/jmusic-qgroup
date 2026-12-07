@@ -218,7 +218,7 @@ test('shows useful empty and error states and protects invited history and post-
 }) => {
   await login(context);
   await page.goto('/activities/listen');
-  await page.getByRole('link',{name:'分房',exact:true}).click();
+  await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('link',{name:'分房',exact:true}).click();
   await expect(page.locator('#rooms').getByText('尚未安排包間。', { exact: true })).toBeVisible();
   await page.locator('#rooms').getByRole('link', { name: '預分安排歷史', exact: true }).click();
   await expect(page.getByText('尚無預分安排版本。', { exact: true })).toBeVisible();

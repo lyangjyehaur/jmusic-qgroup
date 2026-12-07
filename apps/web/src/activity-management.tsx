@@ -51,6 +51,9 @@ export function ActivityManagement({ event, viewer, advanced = false, navigation
       {!showInvitations && <Link to={base + '/invitations'}>補報名邀請</Link>}
       <Link to={base + '/claims'}>代報認領</Link>
     </div></section>}
+    {canFinish && <ActionLink to={base + '/lifecycle?preset=finish&next=settlement'}>結束並結算</ActionLink>}
+    {terminal && canSettle && <ActionLink to={base + '/settlement/edit'}>{hasBill ? '修改結算' : '發布結算'}</ActionLink>}
+    {canForm && <ActionLink to={quick('formation')}>確認成團</ActionLink>}
     {manages && <Disclosure title="進階管理" className="activity-advanced"><div className="activity-tool-links">
       <ActivityLifecycleLink eventId={event.id} viewer={viewer}/>
       <Link to={base + '/delegation'}>管理分工</Link>
@@ -61,19 +64,14 @@ export function ActivityManagement({ event, viewer, advanced = false, navigation
     {registration.error && <Failure error={registration.error} retry={() => void registration.refetch()}/>}
     {!caps && settlement.error && <Failure error={settlement.error} retry={() => void settlement.refetch()}/>}
   </div>;
-  const hasCommon=canEdit||terminal&&canSettle||canFinish||canForm||canToggleSignup||active&&allowed('cancel')||decisions.length>0||showInvitations;
+  const hasCommon=canEdit||terminal&&canSettle&&hasBill||canToggleSignup||active&&allowed('cancel')||decisions.length>0||showInvitations;
   if (!hasCommon && (caps || !lifecycle.error && !arrangements.error && !(terminal && settlement.error))) return null;
-  return <section className="activity-management-panel" aria-label="活動管理"><h2>活動管理</h2>{failures}<div className="activity-management-actions">
-    {canFinish && <ActionLink variant="primary" to={base + '/lifecycle?preset=finish&next=settlement'}>結束並結算</ActionLink>}
-    {terminal && canSettle && <ActionLink variant="primary" to={base + '/settlement/edit'}>{hasBill ? '修改結算' : '發布結算'}</ActionLink>}
+  return <section className="activity-core-actions" aria-label="活動管理">{failures}<div className="activity-management-actions">
+    {terminal && canSettle && hasBill && <ActionLink variant="primary" to={base + '/settlement/edit'}>{hasBill ? '修改結算' : '發布結算'}</ActionLink>}
     {canEdit && <ActionLink to={base + '/arrangements'}>編輯活動安排</ActionLink>}
-    {canToggleSignup&&!state?.registrationOpen&&<ActionLink to={quick('resume')}>恢復報名</ActionLink>}
+    {canToggleSignup&&<ActionLink to={quick(signupAction)}>{state?.registrationOpen?'暫停報名':'恢復報名'}</ActionLink>}
+    {active&&allowed('cancel')&&<Button variant="danger" onClick={()=>void navigate(quick('cancel'), { state: cancelState })}>取消活動</Button>}
   </div>
-    {(canToggleSignup&&state?.registrationOpen||canForm||active&&allowed('cancel'))&&<Disclosure title="更多管理操作" className="activity-status-actions"><div className="activity-management-actions">
-      {canToggleSignup&&state?.registrationOpen&&<ActionLink to={quick('pause')}>暫停報名</ActionLink>}
-      {canForm&&<ActionLink to={quick('formation')}>確認成團</ActionLink>}
-      {active&&allowed('cancel')&&<Button variant="danger" onClick={()=>void navigate(quick('cancel'), { state: cancelState })}>取消活動</Button>}
-    </div></Disclosure>}
     {decisions.length > 0 && <div className="activity-management-tasks"><Link to={base + '?view=members#participants'}>處理退出申請（{decisions.length}）</Link></div>}
     {showInvitations && <div className="activity-management-tasks"><ActionLink to={base + '/invitations'}>補報名邀請</ActionLink></div>}
   </section>;

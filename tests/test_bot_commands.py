@@ -79,6 +79,18 @@ class CommandTests(unittest.TestCase):
         self.assertNotIn('私密昵称', text)
         self.assertIn('唱K活动', text)
 
+    def test_optional_management_does_not_create_public_tasks(self):
+        from qgroup_core.bot_views import public_tasks
+        with storage.connect(self.path) as db:
+            db.execute("UPDATE events SET deadline=?,formation_state='pending' WHERE id=?",
+                       ((datetime.now(timezone.utc) - timedelta(days=1)).isoformat(), self.event_id))
+            self.assertEqual(public_tasks(db, db.execute('SELECT * FROM events WHERE id=?', (self.event_id,)).fetchone()), [])
+            db.execute("UPDATE events SET starts_at=? WHERE id=?",
+                       ((datetime.now(timezone.utc) - timedelta(days=2)).isoformat(), self.event_id))
+            self.assertEqual(public_tasks(db, db.execute('SELECT * FROM events WHERE id=?', (self.event_id,)).fetchone()), [])
+            db.execute("UPDATE events SET lifecycle='ended' WHERE id=?", (self.event_id,))
+            self.assertEqual(public_tasks(db, db.execute('SELECT * FROM events WHERE id=?', (self.event_id,)).fetchone()), [])
+
     def test_my_never_discloses_an_amount(self):
         text = self.answer('我的')
         self.assertIn('登录网站查看', text)

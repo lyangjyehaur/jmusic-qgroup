@@ -45,7 +45,7 @@ test('visible detail refreshes changed status automatically and clean self signu
   await page.clock.install();
   await page.goto('/activities/'+id);
   await expect(page.locator('.activity-detail-status')).toContainText('發起者：小青');
-  await expect(page.locator('.activity-detail-status')).toContainText('尚未達最低人數');
+  await expect(page.getByText('3 人成團；開始時人數不足會自動取消。',{exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'本人報名',exact:true})).toBeEnabled();
   async function change(action:string,reason=''){
     await login(context,'alice');const h=await headers(context);
@@ -56,14 +56,14 @@ test('visible detail refreshes changed status automatically and clean self signu
   await change('pause');await expect(page.getByRole('region',{name:'我的報名'})).toContainText('這個活動已停止報名');
   await change('resume');await expect(page.getByRole('button',{name:'本人報名',exact:true})).toBeEnabled();
   await expect(page.getByText('活動或名單已有更新；請讀取最新安排，備註會保留。',{exact:true})).toHaveCount(0);
-  await change('formation','已協調照常舉行');await expect(page.locator('.activity-detail-status')).toContainText('發起者已確認成團');
+  await change('formation','已協調照常舉行');await expect(page.getByText('3 人成團；開始時人數不足會自動取消。',{exact:true})).toHaveCount(0);
   await change('cancel','場地取消\n等待另約');await expect(page.locator('.activity-detail-status')).toContainText('取消原因：場地取消');
   expect(writes).toEqual([]);
 });
 test('one click submits only self and preserves the optional note without opening a preview dialog',async({page,context})=>{
   const id=await setup(context);await page.goto('/activities/'+id);
   await page.getByText('報名備註與規則',{exact:true}).click();await page.getByLabel('報名備註（活動內可見）',{exact:true}).fill('簡体與繁體原文\n第二行');
-  await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('link',{name:'管理本人報名',exact:true})).toBeVisible();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.getByRole('region',{name:'報名預覽'})).toHaveCount(0);
+  await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.getByRole('region',{name:'報名預覽'})).toHaveCount(0);
   const data=await(await context.request.get(`/api/v2/activities/${id}/registration`,{headers:await headers(context)})).json();
   expect(data.people.filter((p:{isMe:boolean})=>p.isMe)).toHaveLength(1);expect(data.people.find((p:{isMe:boolean})=>p.isMe).note).toBe('簡体與繁體原文\n第二行');await expect(page.locator('#participants')).toContainText('報名備註：簡体與繁體原文');
 });
@@ -90,7 +90,7 @@ test('an allocation failure keeps the note, explains the next step and sends no 
   await page.goto('/activities/'+id);await page.getByText('報名備註與規則',{exact:true}).click();await page.getByLabel('報名備註（活動內可見）',{exact:true}).fill('保留的備註');await page.getByRole('button',{name:'本人報名',exact:true}).click();
   await expect(page.getByText('活動安排已變更，請讀取最新安排',{exact:true})).toBeVisible();expect(writes).toBe(0);
   await page.getByRole('button',{name:'讀取最新安排，保留備註',exact:true}).click();await expectControlValue(page.getByLabel('報名備註（活動內可見）',{exact:true}), '保留的備註');
-  fail=false;await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('link',{name:'管理本人報名',exact:true})).toBeVisible();expect(writes).toBe(1);
+  fail=false;await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();expect(writes).toBe(1);
 });
 test('a storage failure blocks direct signup before sending an allocation or registration',async({page,context})=>{
   const id=await setup(context);await page.goto('/activities/'+id);await expect(page.getByRole('button',{name:'本人報名',exact:true})).toBeEnabled();await denyDraftWrites(page,'registration:');

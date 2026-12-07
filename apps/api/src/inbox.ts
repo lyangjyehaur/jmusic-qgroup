@@ -37,15 +37,14 @@ export function registerInbox(app:FastifyInstance,db:DB,security:Security,now:()
     const events=filter?[eventRow(db,filter)!]:db.prepare("SELECT * FROM events WHERE status!='deleted' ORDER BY starts_at,id").all() as EventRow[];
     for(const event of events){
       try{requireActivityAccess(db,event.id,user.id);}catch(error){if(error instanceof DomainError&&error.code==='NOT_FOUND')continue;throw error;}
-      const scopes=eventScopes(db,event,user.id),active=!['ended','cancelled','draft'].includes(event.lifecycle)&&!event.archived_at,terminal=['ended','cancelled'].includes(event.lifecycle),settled=!!db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id);
+      const scopes=eventScopes(db,event,user.id),active=!['ended','cancelled','draft'].includes(event.lifecycle)&&!event.archived_at,settled=!!db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id);
       const people=db.prepare("SELECT manager_id,status,withdrawal_requested,confirmation_state FROM attendees WHERE event_id=? AND status IN ('confirmed','waiting','tentative')").all(event.id) as {manager_id:string;status:string;withdrawal_requested:number;confirmation_state:string}[];
       const add=(kind:z.infer<typeof InboxTodos>['todos'][number]['kind'],extra:{count?:number;amountCents?:number}={})=>todos.push({eventId:event.id,title:event.title,kind,...extra});
-      if(active&&people.some(p=>p.manager_id===user.id&&p.confirmation_state!=='accepted'))add('conditions');
+      if(active&&!activityState(event,time).estimatedOver&&people.some(p=>p.manager_id===user.id&&p.confirmation_state!=='accepted'))add('conditions');
       if(db.prepare("SELECT 1 FROM attendee_claims c JOIN attendees a ON a.id=c.attendee_id WHERE c.event_id=? AND c.status='requested' AND c.expires_at>? AND (a.manager_id=? OR ?) LIMIT 1").get(event.id,legacyStamp(time),user.id,scopes.has('roster')?1:0))add('claims');
       if(active&&!settled&&scopes.has('roster')&&people.some(p=>p.withdrawal_requested))add('withdrawal');
-      if(active&&event.owner_id===user.id&&event.minimum_participants&&event.formation_state!=='confirmed'&&(people.filter(p=>p.status==='confirmed').length>=event.minimum_participants||Date.parse(event.deadline)<=time.getTime()))add('formation');
-      if(active&&scopes.has('schedule')&&activityState(event,time).estimatedOver)add('finish');
-      if(terminal&&scopes.has('settlement')&&!settled&&!event.archived_at)add('settlement');
+      // Optional management tools do not create work merely by being unused.
+      // Actual reports, unpaid balances and refunds remain authoritative below.
       const finance=financeTodoSummary(db,event.id,user.id,scopes.has('settlement'));
       if(scopes.has('settlement')&&finance.pendingCount)add('reports',{count:finance.pendingCount});
       if(finance.myOutstandingCents&&finance.myOutstandingCents>0)add('payment',{amountCents:finance.myOutstandingCents});

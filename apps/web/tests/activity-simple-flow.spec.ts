@@ -1,0 +1,43 @@
+import { test, expect } from './fixtures';
+import type { BrowserContext, Page } from '@playwright/test';
+import { setActivityStart, advancedActivity } from './activity-authoring-controls';
+import { expectControlValue } from './kimi-controls';
+const origin=`http://127.0.0.1:${process.env.REBUILD_TEST_PORT??5082}`;
+async function login(context:BrowserContext,user='alice'){await context.addCookies([{name:'kanban_session',value:'fixture-'+user,url:origin}]);}
+async function headers(context:BrowserContext){const v=await(await context.request.get('/api/v2/session')).json();return {Origin:origin,'X-Account-Scope':v.scope,'X-CSRF-Token':v.csrf,'Idempotency-Key':crypto.randomUUID()};}
+async function read(context:BrowserContext,path:string){const r=await context.request.get('/api/v2'+path,{headers:await headers(context)});expect(r.ok()).toBe(true);return r.json();}
+async function activity(context:BrowserContext,minimumParticipants=0){
+  await login(context);const r=await context.request.post('/api/v2/activities/drafts',{headers:await headers(context),data:{publish:true,confirm:true,acceptConditions:true,values:{title:'簡化活動流程',category:'约K',location:'原集合地點',startsAt:'2099-12-12T18:00:00+08:00',deadline:'2099-12-12T21:00:00+08:00',capacity:5,minimumParticipants,description:'原注意事項',feePolicy:'原費用'}}});expect(r.ok()).toBe(true);return (await r.json()).id as string;
+}
+async function changeTime(page:Page,time:string){await page.getByRole('link',{name:'修改時間',exact:true}).click();await page.getByLabel('開始時間',{exact:true}).fill(time);await page.getByLabel('修改原因（重要安排或管理員協助必填）',{exact:true}).fill('調整集合時間');await page.getByRole('button',{name:'保存活動安排',exact:true}).click();await page.getByRole('button',{name:'完成，返回活動',exact:true}).click();}
+
+test('ordinary publishing needs only the short form and produces no management tasks',async({page,context})=>{
+  await login(context);await page.goto('/activities/new');await expect(page.getByLabel('費用規則',{exact:true})).toBeHidden();await expect(page.getByLabel('人數上限',{exact:true})).toBeHidden();await expect(page.getByLabel('啟用成團條件',{exact:true})).toBeHidden();
+  await page.getByLabel('活動名稱',{exact:true}).fill('普通約人');await page.getByLabel('地點',{exact:true}).fill('集合地點');await setActivityStart(page,'2099-12-12T18:00');await page.getByRole('button',{name:'發布活動',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();const id=new URL(page.url()).pathname.split('/')[2];const saved=await read(context,'/activities/'+id+'/arrangements');expect(saved.values.minimumParticipants).toBe(0);expect((await read(context,'/me/todos?event='+id)).todos).toEqual([]);
+  await expect(page.getByRole('navigation',{name:'活動內容',exact:true}).getByRole('link')).toHaveCount(2);await expect(page.getByRole('link',{name:'結束並結算',exact:true})).toHaveCount(0);await expect(page.locator('.detail-aside')).toHaveCount(0);
+});
+test('browsing focuses on three periods while filters and optional tools remain reachable',async({page,context})=>{
+  await login(context);await page.goto('/activities');const tabs=page.getByRole('navigation',{name:'活動篩選',exact:true});await expect(tabs.getByRole('link')).toHaveCount(3);await expect(page.getByText('我的待辦',{exact:true})).toHaveCount(0);await expect(page.getByLabel('篩選活動狀態',{exact:true})).toBeHidden();
+  await page.getByRole('button',{name:'更多篩選',exact:true}).click();await expect(page.getByLabel('篩選活動狀態',{exact:true})).toBeVisible();await page.getByRole('button',{name:'更多活動工具',exact:true}).click();await expect(page.getByRole('link',{name:'時間投票',exact:true})).toBeVisible();await expect(page.getByRole('link',{name:'參與統計',exact:true})).toBeVisible();
+});
+test('repeat activity reviews new dates and preserves rules without copying the roster',async({page,context})=>{
+  const id=await activity(context,4);await page.goto('/activities/'+id);await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('link',{name:'再辦一次',exact:true}).click();
+  await expect(page.getByLabel('活動日期',{exact:true})).toHaveValue('');await expect(page.getByLabel('費用規則',{exact:true})).toHaveValue('原費用');await expect(page.getByText('已設定 4 人成團；開始時不足會自動取消。可在進階設定修改。',{exact:true})).toBeVisible();
+  await setActivityStart(page,'2099-12-20T18:00');await advancedActivity(page);await expectControlValue(page.getByLabel('報名截止',{exact:true}),'2099-12-20T21:00');await page.getByLabel('啟用成團條件',{exact:true}).uncheck();await page.getByRole('button',{name:'發布活動',exact:true}).click();
+  await expect(page).toHaveURL(/\/activities\/[a-f0-9]{16}$/);const next=new URL(page.url()).pathname.split('/')[2]!;expect(next).not.toBe(id);expect((await read(context,'/activities/'+next+'/roster')).participants).toHaveLength(1);expect((await read(context,'/activities/'+next+'/arrangements')).values.minimumParticipants).toBe(0);
+});
+test('pending arrangement consent does not block repeated edits and the participant can accept the latest version',async({page,context})=>{
+  const id=await activity(context);await login(context,'bob');await page.goto('/activities/'+id);await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();
+  await login(context);await page.goto('/activities/'+id);await changeTime(page,'19:00:00');await expect(page.locator('.activity-detail-status')).toContainText('1 人待確認');await changeTime(page,'20:00:00');
+  await login(context,'bob');await page.goto('/activities/'+id);const own=page.getByRole('region',{name:'我的報名',exact:true});await expect(own).toContainText('原報名與名額保留');await own.getByRole('link',{name:'確認新安排',exact:true}).click();await expect(page.getByRole('heading',{name:'目前安排 · 第 3 版',exact:true})).toBeVisible();
+  await page.getByLabel('已核對第 3 版安排，確認提交此人的決定',{exact:true}).check();await page.getByRole('button',{name:'提交安排確認',exact:true}).click();await expect(page.getByText('安排確認已保存。',{exact:true})).toBeVisible();await page.getByRole('button',{name:'返回活動',exact:true}).click();await expect(own.getByRole('link',{name:'確認新安排',exact:true})).toHaveCount(0);expect((await read(context,'/activities/'+id+'/roster')).participants.find((p:{isMe:boolean})=>p.isMe)).toMatchObject({status:'confirmed',confirmationState:'accepted'});
+  await own.getByRole('link',{name:'退出報名',exact:true}).click();await page.getByLabel(/^已核對此人的報名，確認/).check();await page.getByRole('button',{name:'提交報名操作',exact:true}).click();await expect(page.getByRole('button',{name:'本人報名',exact:true})).toBeVisible();expect((await read(context,'/activities/'+id+'/roster')).participants).toHaveLength(1);
+});
+test('the participant exits directly from their status without finding the roster management controls',async({page,context})=>{
+  const id=await activity(context);await login(context,'bob');await page.goto('/activities/'+id);await page.getByRole('button',{name:'本人報名',exact:true}).click();const own=page.getByRole('region',{name:'我的報名',exact:true});await expect(own.getByRole('link',{name:'管理本人報名',exact:true})).toHaveCount(0);await own.getByRole('link',{name:'退出報名',exact:true}).click();
+  await page.getByLabel(/^已核對此人的報名，確認/).check();await page.getByRole('button',{name:'提交報名操作',exact:true}).click();await expect(page.getByRole('button',{name:'本人報名',exact:true})).toBeVisible();expect((await read(context,'/activities/'+id+'/roster')).participants).toHaveLength(1);
+});
+for(const width of [360,1280])test(`core facts, optional tools and authoring fit ${width}px without writes from opening tools`,async({page,context})=>{
+  const id=await activity(context);const writes:string[]=[];page.on('request',r=>{if(r.method()!=='GET'&&r.url().includes('/api/'))writes.push(r.url());});await page.setViewportSize({width,height:900});await page.goto('/activities/'+id);await page.getByRole('button',{name:'報名期限與其他安排',exact:true}).click();await expect(page.getByRole('link',{name:'修改報名截止',exact:true})).toBeVisible();await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await expect(page.getByRole('link',{name:'分房',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(writes).toEqual([]);
+});

@@ -149,6 +149,14 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 
 server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1` 已停止並保留供首次原生回退；更早的 `qgroup-web`、`qgroup-music`、`qgroup-bot` 與 Python `qgroup.service` 已停用；其 exited／舊 unhealthy 紀錄不是目前正式站故障。舊 `/var/lib/qgroup`、`/var/lib/qgroup-music` 資料仍保留，不可拿舊 Compose 或舊 systemd 指令啟動目前正式站。`127.0.0.1:5098/me/songs` 是本機隔離預覽，不是第四個正式服務入口。
 
+## 本機互動預覽
+
+2026-12-07 活動核心流程的隔離預覽在開發者本機運行，入口為 `http://127.0.0.1:5217/activities`，管理入口為此工作樹的 `artifacts/private/activity-core-20261207/preview.ts`。使用同目錄 `runtime/` 的正式資料副本及僅本機生效的登入；私人資料與憑證留在忽略版控目錄。對外 TCP、群通知、排程與投遞均停用，不能作為正式 bot 的投遞者。
+
+效果驗收另使用 `127.0.0.1:5234`、`simple-preview.ts` 及獨立 `simple-runtime/`；驗收結束後停止此臨時程序。停止時先以 `lsof -nP -iTCP:<端口> -sTCP:LISTEN` 核對 PID 與上述入口，再向該程序送出 SIGTERM。重跑驗收只重建 `simple-runtime/`，不要覆蓋供使用者操作的 `runtime/`。
+
+本項文件同步範圍為 `none`；正式服務、依賴及核對版本沿用上方紀錄。
+
 ## 文件維護
 
 新增、移動、停用服務，或變更端口、依賴、資料／憑證位置時，同步更新本文相應列與呼叫圖。發布後更新核對日期、實際運行版本及發布紀錄連結；歷史完整 SHA、摘要與驗證結果保留在 `docs/releases/`。主機唯讀清單與私人配置原文留在忽略版控目錄。main 提交、health 成功、政策文件存在，均不能代替實際部署或相容性驗證。

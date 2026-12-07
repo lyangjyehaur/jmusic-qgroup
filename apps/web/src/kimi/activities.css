@@ -36,7 +36,6 @@
 .kimi .activity-capacity { display:grid; gap:var(--app-optical-3); margin:0; min-width:0; }
 .kimi .activity-capacity > span { flex-wrap:wrap; }
 .kimi .activity-capacity small { font-size: var(--app-font-meta); color:var(--muted); }
-.kimi .activity-capacity .formation-ready { color:var(--moss); }
 .kimi .me-activity-list .activity-progress { display:none; }
 .kimi .me-activity-list .activity-row { padding:var(--app-row-padding) var(--app-space-3); grid-template-columns:42px minmax(0,1fr); }
 .kimi-shell :is(.brand,.mobile-brand) { min-width:0; }
@@ -67,13 +66,9 @@ html[data-density=compact] .kimi .activity-row { min-height:0; padding-block:var
 html[data-density=compact] .kimi .me-activity-list .activity-row { padding-block:var(--app-row-padding); }
 html[data-density=compact] .kimi .activity-list { gap:var(--app-space-2); }
 
-.kimi .activity-management-panel { margin-block:var(--app-space-4); padding:var(--app-space-4); border:1px solid var(--line-soft); border-radius:var(--yahha-radius-panel); background:var(--paper); min-width:0; }
-.kimi .activity-management-panel h2 { margin:0 0 var(--app-space-3); font-size:var(--app-font-body-lg); }
 .kimi .activity-management-actions { display:flex; flex-wrap:wrap; gap:var(--app-space-2); align-items:center; }
 .kimi .activity-management-actions > :is(a,button) { max-width:100%; white-space:normal; }
 .kimi .activity-management-tasks { margin-top:var(--app-space-3); }
-.kimi .activity-status-actions { margin-top:var(--app-space-3); }
-.kimi .activity-status-actions .activity-management-actions { padding-block:var(--app-space-3); }
 @media(--app-mobile) {
   .kimi.yj-dialog:has(.waitlist-confirmation-copy) {
     inset:auto !important; top:50% !important; left:50% !important;
@@ -93,8 +88,17 @@ html[data-density=compact] .kimi .activity-list { gap:var(--app-space-2); }
 .kimi.activity-detail-page a.activity-arrangement-shortcut { display:inline-flex; align-items:center; gap:var(--app-space-1); flex-shrink:0; min-height:32px; margin:0; padding:0 var(--app-space-2); border-radius:var(--app-radius-control); font-size:var(--app-font-compact); color:var(--moss); text-decoration:none; }
 .kimi.activity-detail-page a.activity-arrangement-shortcut:hover { background:var(--paper); text-decoration:underline; }
 @media(--app-mobile) { .kimi.activity-detail-page a.activity-arrangement-shortcut { min-height:44px; } }
-html[data-density=compact] .kimi .activity-management-panel { padding:var(--app-space-3); margin-block:var(--app-space-3); }
 @media(--app-phone-wide) {
   .kimi .activity-management-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .kimi .activity-management-actions > :is(a,button) { min-width:0; text-align:center; }
+}
+
+.kimi .activity-core-layout { display:block; max-width:960px; margin-inline:auto; }
+.kimi .activity-core-actions { margin-block:var(--app-space-4); min-width:0; }
+.kimi .activity-additional-arrangements { margin-block:var(--app-space-3); }
+.kimi .activity-additional-arrangements .activity-fact-label { display:flex; flex-wrap:wrap; align-items:center; gap:var(--app-space-2); }
+.kimi .participation-options { flex-basis:100%; }
+.kimi .participation-options .disclosure-panel { display:flex; flex-wrap:wrap; gap:var(--app-space-3); }
+@media(--app-mobile) {
+  .kimi .activity-core-layout { max-width:100%; }
 }

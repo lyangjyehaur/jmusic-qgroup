@@ -4,17 +4,17 @@ import { uiText } from './language';
 import { useContext, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Text } from 'yahha-ui';
-import { Badge, Button, Modal } from './kimi-ui';
+import { Badge, Button, Modal, Disclosure } from './kimi-ui';
 import { type Viewer, type ActivityView } from '@qgroup/contracts';
 import { scopedHttp } from './http';
 import { loginLink } from './auth-session';
 import { Failure, EmptyNotice, LoadingNotice, WarningNotice } from './shared';
 import { QQAvatar } from './qq-profile';
 import { InactivePageContext } from './discovery-dialog';
-const statusLabels = {confirmed:uiText("正式"),waiting:uiText("候補"),tentative:uiText("待確認")};
+const statusLabels = {confirmed:uiText("正式"),waiting:uiText("候補"),tentative:uiText("待確認參加")};
 const attendanceLabels:Record<string,string>={present:uiText('到場'),absent:uiText('缺席'),late:uiText('遲到'),left:uiText('早退')};
 const levels:Record<number,string> = {1:uiText("只聽過幾首"),2:uiText("聽過一些"),3:uiText("常聽"),4:uiText("本命")};
-export function ActivityParticipants({ eventId, viewer, capabilities }: {eventId:string;viewer:Viewer;capabilities?:ActivityView['capabilities']}) {
+export function ActivityParticipants({ eventId, viewer, capabilities, tools = false }: {eventId:string;viewer:Viewer;tools?:boolean;capabilities?:ActivityView['capabilities']}) {
   const inactive = useContext(InactivePageContext);
   const client=useQueryClient();const [selected,setSelected]=useState<{id:string;name:string}|null>(null);
   const query=useQuery({queryKey:['private',viewer.scope,'activity-roster',eventId],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/roster',{params:{id:eventId}})});
@@ -22,7 +22,7 @@ export function ActivityParticipants({ eventId, viewer, capabilities }: {eventId
   const attendance=useQuery({queryKey:['private',viewer.scope,'activity-attendance',eventId],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/attendance',{params:{id:eventId}}),enabled:viewer.authenticated&&!capabilities});
   const canAdd=capabilities?.attendance.canAdd??attendance.data?.canAdd;
   const returnTo='/activities/'+encodeURIComponent(eventId)+'#participants';
-  return <section className="plain-section" id="participants"><div className="roster-title"><Heading level={2}>活動名單{query.data&&<span aria-hidden="true">（{query.data.participants.length}）</span>}</Heading><div className="page-actions">{canAdd&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/attendance?preset=onsite'}>現場補錄</Link>}<Button variant="secondary" aria-label="重新整理活動名單" title="重新讀取名單、報名權限與成分資料" loading={query.isFetching} onClick={()=>{void query.refetch();for(const key of ['activity-registration','activity','activity-lifecycle','activity-attendance','attendee-music'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,eventId]});}}>重新整理</Button></div></div>
+  return <section className="plain-section" id="participants"><div className="roster-title"><Heading level={2}>活動名單{query.data&&<span aria-hidden="true">（{query.data.participants.length}）</span>}</Heading><div className="page-actions">{tools&&canAdd&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/attendance?preset=onsite'}>現場補錄</Link>}<Button variant="secondary" aria-label="重新整理活動名單" title="重新讀取名單、報名權限與成分資料" loading={query.isFetching} onClick={()=>{void query.refetch();for(const key of ['activity-registration','activity','activity-lifecycle','activity-attendance','attendee-music'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,eventId]});}}>重新整理</Button></div></div>
     {query.isPending?<LoadingNotice>正在讀取活動名單…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:query.data.participants.length?<ul className="activity-roster participant-list">{query.data.participants.map(person=><li className="participant-row" key={person.id}>
       <div className="participant-heading">{viewer.authenticated?<Button variant="ghost" className="participant-identity" aria-label={'查看 '+person.name+' 的成分'} onClick={()=>setSelected({id:person.id,name:person.name})}><QQAvatar url={person.avatarUrl} nickname={person.name}/><strong>{person.name}</strong></Button>:<Link className="participant-identity" aria-label={'登入查看 '+person.name+' 的成分'} to={loginLink(returnTo)}><QQAvatar url={person.avatarUrl} nickname={person.name}/><strong>{person.name}</strong></Link>}<span className="participant-state"><Badge tone={person.status==='confirmed'?'green':'amber'}>{person.status==='waiting'?'候補 '+person.waitingPosition:statusLabels[person.status]}</Badge>{person.isMe&&<span className="participant-me">我</span>}</span></div>
       <div className="roster-person participant-body">{person.isGuest&&<Text tone="muted">未認領同行 · {person.managerName} 代報</Text>}
@@ -32,12 +32,16 @@ export function ActivityParticipants({ eventId, viewer, capabilities }: {eventId
         const allowed=registration.data?.people.find(item=>item.id===person.id);
         const route=(preset:string)=>'/activities/'+encodeURIComponent(eventId)+'/registration?'+new URLSearchParams({person:person.id,preset});
         return <>
-          {(person.managedByMe||allowed?.canChange||allowed?.canWithdraw||allowed?.canDecide)&&<Link to={route('edit')}>管理此人的報名</Link>}
           {allowed?.canChange&&person.status==='tentative'&&<Link to={route('confirm')}>確認參加</Link>}
-          {allowed?.canWithdraw&&<Link className="withdraw-link" to={route('withdraw')}>{allowed.needsWithdrawalRequest?'申請退出':'退出報名'}</Link>}
           {allowed?.canDecide&&person.withdrawalRequested&&<><Link to={route('approve')}>同意退出申請</Link><Link to={route('reject')}>拒絕退出申請</Link></>}
-          {(capabilities ? capabilities.attendance.canObserve&&(person.status==='confirmed'||person.attendance!=='unknown') : attendance.data?.canObserve&&attendance.data.people.some(item=>item.id===person.id))&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/attendance?'+new URLSearchParams({person:person.id})}>核對出席</Link>}
-          {person.managedByMe&&<><Link to={'/activities/'+encodeURIComponent(eventId)+'/conditions?'+new URLSearchParams({person:person.id})}>{person.confirmationState==='pending'?'確認變更後的安排':'核對此人的安排'}</Link>{person.isGuest&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/claims?'+new URLSearchParams({person:person.id})}>邀請本人認領</Link>}</>}
+          {tools&&(capabilities ? capabilities.attendance.canObserve&&(person.status==='confirmed'||person.attendance!=='unknown') : attendance.data?.canObserve&&attendance.data.people.some(item=>item.id===person.id))&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/attendance?'+new URLSearchParams({person:person.id})}>核對出席</Link>}
+          {person.managedByMe&&person.confirmationState==='pending'&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/conditions?'+new URLSearchParams({person:person.id})}>確認變更後的安排</Link>}
+          {(person.managedByMe||allowed?.canChange||allowed?.canWithdraw||allowed?.canDecide)&&<Disclosure title="報名操作">
+            <Link to={route('edit')}>管理此人的報名</Link>
+            {allowed?.canWithdraw&&<Link className="withdraw-link" to={route('withdraw')}>{allowed.needsWithdrawalRequest?'申請退出':'退出報名'}</Link>}
+            {person.managedByMe&&person.confirmationState!=='pending'&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/conditions?'+new URLSearchParams({person:person.id})}>核對此人的安排</Link>}
+            {person.managedByMe&&person.isGuest&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/claims?'+new URLSearchParams({person:person.id})}>邀請本人認領</Link>}
+          </Disclosure>}
         </>;
       })()}
       </div></div>

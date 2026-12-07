@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { TabNavigation } from './kimi-ui';
 import { uiText } from './language';
 
-export function ActivityBrowseTabs({ value, onChange }: { value: string; onChange?: (value: string) => void }) {
+export function ActivityBrowseTabs({ value, onChange, compact = false }: { value: string; onChange?: (value: string) => void; compact?: boolean }) {
   const location = useLocation();
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -32,7 +32,8 @@ export function ActivityBrowseTabs({ value, onChange }: { value: string; onChang
   }
   return <div className="activity-browse-tabs" ref={root}><TabNavigation label="活動篩選" value={value} onChange={onChange} items={[
     { value: 'all', to: destination('all'), label: uiText('近期活動') }, { value: 'mine', to: destination('mine'), label: uiText('我的活動') },
-    { value: 'past', to: destination('past'), label: uiText('往期與歸檔') }, { value: 'polls', to: destination('polls'), label: uiText('時間投票') },
+    { value: 'past', to: destination('past'), label: uiText('往期') }, ...(compact ? [] : [{ value: 'polls', to: destination('polls'), label: uiText('時間投票') },
     { value: 'stats', to: destination('stats'), label: uiText('參與統計') },
+    ]),
   ]}/></div>;
 }

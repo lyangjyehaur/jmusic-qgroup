@@ -80,12 +80,12 @@ test('an oversized restored reason is rejected before persisting a pending comma
 });
 test('authoring exposes capacity and fees while the overview keeps optional management and empty rooms out of the main flow',async({page,context})=>{
   await login(context);await page.goto('/activities/new');
-  await expect(page.getByLabel('人數上限',{exact:true})).toBeVisible();await expect(page.getByLabel('費用規則',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('人數上限',{exact:true})).toBeHidden();await expect(page.getByLabel('費用規則',{exact:true})).toBeHidden();await page.getByRole('button',{name:'名額、費用與注意事項',exact:true}).click();await expect(page.getByLabel('費用規則',{exact:true})).toBeVisible();
   await expect(page.getByLabel('可見性',{exact:true})).not.toBeVisible();
   const id=await published(context);await page.goto('/activities/'+id);
   await expect(page.getByRole('link',{name:'編輯活動安排',exact:true})).toBeVisible();
-  await expect(page.getByRole('link',{name:'暫停報名',exact:true})).not.toBeVisible();await expect(page.getByRole('button',{name:'取消活動',exact:true})).not.toBeVisible();
+  await expect(page.getByRole('link',{name:'暫停報名',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'取消活動',exact:true})).toBeVisible();
   await expect(page.getByRole('region',{name:'包間安排',exact:true})).toHaveCount(0);
-  await page.getByRole('button',{name:'更多管理操作',exact:true}).click();await expect(page.getByRole('link',{name:'暫停報名',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'更多活動操作',exact:true}).click();
   await page.getByRole('link',{name:'分房',exact:true}).click();await expect(page.getByRole('region',{name:'包間安排',exact:true})).toContainText('尚未安排包間');
 });

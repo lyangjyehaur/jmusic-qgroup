@@ -37,7 +37,7 @@ test('location shortcut opens only the related fields and saves without changing
 });
 test('time shortcut includes related deadlines and can save again while a participant is pending',async({page,context})=>{
   const id=await published(context);await login(context,'bob');await page.goto('/activities/'+id);
-  await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('link',{name:'管理本人報名',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();
   await login(context);await page.goto('/activities/'+id);
   await page.getByRole('link',{name:'修改時間',exact:true}).click();
   await expect(page.getByLabel('活動日期',{exact:true})).toBeFocused();
@@ -56,7 +56,7 @@ test('time shortcut includes related deadlines and can save again while a partic
 test('every shortcut opens its corresponding control and empty optional information can be filled',async({page,context})=>{
   const id=await published(context,{feePolicy:'',description:''});
   for(const [name,field,control] of [['修改注意事項','description','注意事項'],['修改費用規則','fee','費用規則'],['修改人數設定','capacity','人數上限'],['修改報名截止','deadline','報名截止'],['修改退出期限','withdrawal','退出期限']] as const){
-    await page.goto('/activities/'+id);await page.getByRole('link',{name,exact:true}).click();
+    await page.goto('/activities/'+id);const entry=page.getByRole('link',{name,exact:true});if(!await entry.isVisible())await page.getByRole('button',{name:'報名期限與其他安排',exact:true}).click();await entry.click();
     await expect(page).toHaveURL('/activities/'+id+'/arrangements?edit='+field);
     await expect(page.getByLabel(control,{exact:true})).toBeFocused();
     await expect(page.getByLabel('活動名稱',{exact:true})).toHaveCount(0);
