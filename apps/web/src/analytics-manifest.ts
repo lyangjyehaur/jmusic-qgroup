@@ -306,9 +306,14 @@ export const analyticsManifest = {
     "/api/v2/version"
   ],
   "controls": [
+    "activity-capacity",
+    "activity-date",
+    "activity-deadline",
     "activity-description",
     "activity-fee",
+    "activity-location",
     "activity-summary-kind",
+    "activity-withdrawal",
     "admin",
     "admin-union-status",
     "admin-user-note",

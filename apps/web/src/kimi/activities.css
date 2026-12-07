@@ -89,6 +89,10 @@ html[data-density=compact] .kimi .activity-list { gap:var(--app-space-2); }
 .kimi .activity-advanced .activity-tool-links { display:flex; flex-wrap:wrap; gap:var(--app-space-3) var(--app-space-5); padding-block:var(--app-space-3); }
 .kimi .activity-lifecycle-submit { display:flex; justify-content:flex-end; margin-top:var(--app-space-4); }
 .kimi .activity-lifecycle-submit > button { max-width:100%; white-space:normal; }
+.kimi .event-facts .activity-fact-label, .kimi .side-definitions .activity-fact-label { display:flex; flex-wrap:wrap; align-items:center; gap:var(--app-space-2); }
+.kimi.activity-detail-page a.activity-arrangement-shortcut { display:inline-flex; align-items:center; gap:var(--app-space-1); flex-shrink:0; min-height:32px; margin:0; padding:0 var(--app-space-2); border-radius:var(--app-radius-control); font-size:var(--app-font-compact); color:var(--moss); text-decoration:none; }
+.kimi.activity-detail-page a.activity-arrangement-shortcut:hover { background:var(--paper); text-decoration:underline; }
+@media(--app-mobile) { .kimi.activity-detail-page a.activity-arrangement-shortcut { min-height:44px; } }
 html[data-density=compact] .kimi .activity-management-panel { padding:var(--app-space-3); margin-block:var(--app-space-3); }
 @media(--app-phone-wide) {
   .kimi .activity-management-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }

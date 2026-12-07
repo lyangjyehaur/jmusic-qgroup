@@ -7,7 +7,7 @@ import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { openDraft } from './draft-store';
 import { requireLegacyAvailable } from './legacy-local-availability';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
@@ -24,6 +24,7 @@ import { Failure, EmptyNotice, InfoNotice, LoadingNotice, WarningNotice, PageInt
 import { Button, Field, Modal, PageHeader, Select, Switch, Checkbox } from './kimi-ui';
 import { ActionLink } from './action-link';
 import { eventStartValue, isEarlyTime, schedulePreview, shiftCalendarDate, startCountdownText, wallDate, wallToISO } from './activity-schedule';
+import { arrangementShortcut, arrangementShortcuts } from './activity-arrangement-shortcuts';
 
 type Saved = z.infer<typeof ActivityDraft> & {assisted?:boolean};
 type Values = z.infer<typeof ActivityArrangementInput>;
@@ -69,8 +70,8 @@ function CopyLoader({viewer,id}:{viewer:Member;id:string}){
   return query.isPending?<LoadingNotice>正在讀取原活動安排…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<><WarningNotice announce>已帶入原活動安排；請重新填寫日期與截止時間。名單、款項與圖片不會複製；群推送預設開啟。</WarningNotice><Editor viewer={viewer} initial={null} copy={query.data}/></>;
 }
 export function ActivityArrangementPage(){
-  const {id=''}=useParams();
-  return <><PageIntro title="編輯活動安排"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/conditions'}>安排版本與確認</Link></div><MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id} published/>}</MemberAccess></>;
+  const {id=''}=useParams(),[search]=useSearchParams(),field=arrangementShortcut(search.get('edit'));
+  return <><PageIntro title={field?arrangementShortcuts[field].title:'編輯活動安排'}/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/conditions'}>安排版本與確認</Link></div><MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id} published/>}</MemberAccess></>;
 }
 function Loader({viewer,id,published=false}:{viewer:Member;id:string;published?:boolean}){
   const query=useQuery({queryKey:['private',viewer.scope,published?'activity-arrangements':'activity-draft',id],queryFn:()=>(published?scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: id } }):scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/draft', { params: { id: id } })),refetchOnWindowFocus:false});
@@ -100,6 +101,10 @@ function Comparison({saved}:{saved:Saved}){
 }
 function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;initial:Saved|null;published?:boolean;copy?:z.infer<typeof ActivityCopy>;copyId?:string}){
   const client=useQueryClient(),navigate=useNavigate();
+  const [search]=useSearchParams(),requestedField=published?arrangementShortcut(search.get('edit')):null;
+  const requested=requestedField?arrangementShortcuts[requestedField]:null;
+  const [expanded,setExpanded]=useState(false);
+  const formRef=useRef<HTMLFormElement>(null),focused=useRef<string|null>(null);
   const storageKey='qgroup:rebuild:activity-draft:'+(published?'arrangements:v1:':'v1:')+viewer.scope+':'+(initial?.id??(copyId||copy?'copy:'+(copyId??copy!.id):'new'));
   const seed=():DraftValue=>{if(!copy)return original(initial);const form={...empty(),...copy.values,durationHours:String(copy.values.durationHours),capacity:String(copy.values.capacity),minimumParticipants:String(copy.values.minimumParticipants),timezone:copy.values.timezone??'',botEnabled:copy.values.visibility==='public',startsAt:'',eventDate:'',startTime:'',startDayOffset:'',deadline:''};return {...original(null),form};};
   const [saved,setSaved]=useState(initial),[message,setMessage]=useOperationMessage(),[comparison,setComparison]=useState(false),[confirmRemove,setConfirmRemove]=useState(false),[confirmPublish,setConfirmPublish]=useState(false),[destination,setDestination]=useState(''),[completedId,setCompletedId]=useState('');
@@ -207,46 +212,57 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
     catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   const f=draft.form;const owner=saved?.isOwner??true;
+  const baseline=original(saved).form;
+  const otherChanges=!!requested&&Object.entries(f).some(([key,value])=>!requested.fields.includes(key)&&value!==baseline[key as keyof FormValue]);
+  const compact=!!requested&&!expanded&&!otherChanges&&!draft.pending&&!draft.legacySource&&(!requested.ownerOnly||owner);
+  const show=(field:string)=>!compact||requestedField===field;
+  useEffect(()=>{
+    if(!requested||record.loading||locked||draft.pending||focused.current===requested.control)return;
+    const control=formRef.current?.querySelector<HTMLElement>('#'+requested.control);
+    if(control&&!control.matches(':disabled')){control.focus();focused.current=requested.control;}
+  },[requested,record.loading,locked,draft.pending]);
   const eventDate=f.eventDate??f.startsAt.slice(0,10),startTime=f.startTime??f.startsAt.slice(11),early=isEarlyTime(startTime);
   let preview:ReturnType<typeof schedulePreview>|null=null,countdown='';
   try{const start=new Date(wallToISO(formStart(f),f.timezone));preview=schedulePreview(start,new Date(+start+Number(f.durationHours)*3600000),f.timezone);countdown=startCountdownText(start,now);}catch{}
-  const [advanced,setAdvanced]=useState(false);
+  const [advanced,setAdvanced]=useState(requestedField==='deadline'||requestedField==='withdrawal');
   return <>
-    {saved&&<div className="page-actions"><Link to={'/activities/'+encodeURIComponent(saved.id)+'/delegation'}>管理分工</Link></div>}
+    {compact&&<div className="page-actions"><Text>{saved?.values.title}</Text><Button variant="secondary" onClick={()=>setExpanded(true)}>編輯其他安排</Button></div>}
+    {requested&&!expanded&&otherChanges&&<WarningNotice>原稿還有其他未保存的安排，已一併顯示，請核對後保存。</WarningNotice>}
+    {saved&&!compact&&<div className="page-actions"><Link to={'/activities/'+encodeURIComponent(saved.id)+'/delegation'}>管理分工</Link></div>}
     {comparison&&saved&&<Comparison saved={saved}/>}
     {draft.legacySource&&<WarningNotice announce>已帶入舊稿；原保存版本：{draft.legacySource.baseRevision??'未記錄'}。{draft.legacySource.reviewRequired?'請先核對目前安排，輸入仍保留。':''}{draft.legacySource.notes.map((note,i)=><Text key={i}>{note.field}：{note.original||'未填'}。{note.message}；請在對應欄位補齊。</Text>)}</WarningNotice>}
     {published&&saved?.assisted&&<WarningNotice>以管理員身分協助修改，必須填寫原因；不授予名單或帳務權限。原退出期限若連動報名截止，會一併連動。</WarningNotice>}
     {published&&saved?.canEdit===false&&<WarningNotice>目前不能修改活動安排；請核對活動狀態與管理權限。</WarningNotice>}
-    <div className="activity-editor"><form className="activity-form" noValidate onSubmit={event=>{event.preventDefault();void submit(saved?'save':'publish');}}>
+    <div className="activity-editor"><form ref={formRef} className="activity-form" noValidate onSubmit={event=>{event.preventDefault();void submit(saved?'save':'publish');}}>
       <fieldset className="activity-form-fields" disabled={locked}><legend className="sr-only">活動安排</legend>
-      <section className="form-section"><div className="section-heading"><h2>基本資料</h2></div><div className="form-grid">
-        <Field label="活動名稱" required className="span-2"><input value={f.title} maxLength={120} onChange={e=>edit({title:limitText(e.target.value,60)})}/></Field>
-        <Field label="活動類型"><Select value={f.category} onChange={e=>edit({category:e.target.value})}>{categories.map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select></Field>
-        <Field label="地點" required><input value={f.location} maxLength={240} onChange={e=>edit({location:limitText(e.target.value,120)})}/></Field>
-        <Field label="注意事項" className="span-2"><textarea id="activity-description" rows={3} value={f.description} maxLength={6000} onChange={e=>edit({description:limitText(e.target.value,3000)})}/></Field>
-      </div></section>
-      <section className="form-section"><div className="section-heading"><h2>時間安排</h2></div><div className="form-grid three-cols">
-        <Field label="活動日期" required><input type="date" value={eventDate} onChange={e=>edit({eventDate:e.target.value,startTime})}/></Field>
+      {(show('location')||show('description'))&&<section className="form-section">{!compact&&<div className="section-heading"><h2>基本資料</h2></div>}<div className="form-grid">
+        {!compact&&<Field label="活動名稱" required className="span-2"><input value={f.title} maxLength={120} onChange={e=>edit({title:limitText(e.target.value,60)})}/></Field>}
+        {!compact&&<Field label="活動類型"><Select value={f.category} onChange={e=>edit({category:e.target.value})}>{categories.map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select></Field>}
+        {show('location')&&<Field label="地點" required className={compact?'span-2':undefined}><input id="activity-location" value={f.location} maxLength={240} onChange={e=>edit({location:limitText(e.target.value,120)})}/></Field>}
+        {show('description')&&<Field label="注意事項" className="span-2"><textarea id="activity-description" rows={3} value={f.description} maxLength={6000} onChange={e=>edit({description:limitText(e.target.value,3000)})}/></Field>}
+      </div></section>}
+      {show('time')&&<section className="form-section"><div className="section-heading"><h2>時間安排</h2></div><div className="form-grid three-cols">
+        <Field label="活動日期" required><input id="activity-date" type="date" value={eventDate} onChange={e=>edit({eventDate:e.target.value,startTime})}/></Field>
         <Field label="開始時間" required><input type="time" step="1" value={startTime} onChange={e=>edit({startTime:e.target.value,eventDate})}/></Field>
         <Field label="持續時間" required><Select value={f.durationHours} onChange={e=>edit({durationHours:e.target.value})}>{Array.from({length:24},(_,i)=><option key={i+1} value={String(i+1)}>{i+1} 小時</option>)}</Select></Field>
         {early&&<Field label="凌晨屬於哪一晚" required className="span-2"><Select value={f.startDayOffset??'0'} onChange={e=>edit({startDayOffset:e.target.value,eventDate,startTime})}><option value="">請選擇</option><option value="0">當天凌晨（前一晚過後）</option><option value="1">次日凌晨（相約當晚過後）</option></Select></Field>}
       </div>
       <div className="activity-schedule-preview" aria-live="polite">{preview?<><p className="activity-schedule-lines">{preview.text}</p><p>{countdown}</p></>:<p>{early?uiText('請選擇凌晨屬於哪一晚，核對完整開始與結束日期。'):uiText('請填寫有效的活動日期、時間與時長。')}</p>}</div>
-      </section>
-      <section className="form-section"><div className="section-heading"><h2>報名設定</h2></div><div className="form-grid">
-        <Field label="人數上限" hint="0 表示不限；滿額後須確認加入候補。"><input type="number" min="0" max="500" step="1" value={f.capacity} onChange={e=>edit({capacity:e.target.value})}/></Field>
-        <Field label="最低成團人數" hint="0 表示不設定門檻"><input type="number" min="0" max="500" step="1" value={f.minimumParticipants} onChange={e=>edit({minimumParticipants:e.target.value})}/></Field>
-        <Field label="費用規則" className="span-2"><textarea id="activity-fee" rows={2} value={f.feePolicy} maxLength={2000} disabled={!owner||locked} onChange={e=>edit({feePolicy:limitText(e.target.value,1000)})}/></Field>
+      </section>}
+      {(show('capacity')||show('fee'))&&<section className="form-section">{!compact&&<div className="section-heading"><h2>報名設定</h2></div>}<div className="form-grid">
+        {show('capacity')&&<Field label="人數上限" hint="0 表示不限；滿額後須確認加入候補。"><input id="activity-capacity" type="number" min="0" max="500" step="1" value={f.capacity} onChange={e=>edit({capacity:e.target.value})}/></Field>}
+        {show('capacity')&&<Field label="最低成團人數" hint="0 表示不設定門檻"><input type="number" min="0" max="500" step="1" value={f.minimumParticipants} onChange={e=>edit({minimumParticipants:e.target.value})}/></Field>}
+        {show('fee')&&<Field label="費用規則" className="span-2"><textarea id="activity-fee" rows={2} value={f.feePolicy} maxLength={2000} disabled={!owner||locked} onChange={e=>edit({feePolicy:limitText(e.target.value,1000)})}/></Field>}
       </div>
-      <Switch className="switch-row" aria-label={published?'同步到 QQ 群':'發布後同步到 QQ 群'} checked={f.botEnabled} disabled={!owner||f.visibility!=='public'||locked} onChange={e=>edit({botEnabled:e.target.checked})} label={<><span><strong>{published?'同步到 QQ 群':'發布後同步到 QQ 群'}</strong>{f.visibility!=='public'&&<small>邀請可見活動不能同步到公開群。</small>}</span></>} />
-      </section>
-      <section className={'advanced-section'+(advanced?' open':'')}><Button variant="ghost" type="button" className="advanced-toggle" aria-expanded={advanced} onClick={()=>setAdvanced(value=>!value)}><span><ChevronDown size={17}/>進階設定</span></Button><div hidden={!advanced} className="advanced-content form-grid">
-        <Field label="可見性"><Select value={f.visibility} disabled={!owner||locked} onChange={e=>edit({visibility:e.target.value as FormValue['visibility'],botEnabled:e.target.value==='public'?f.botEnabled:false})}><option value="public">公開</option><option value="invitation">邀請可見</option></Select></Field>
-        <Field label="報名截止" hint="預設與活動結束時間一致；可手動提前。"><input type="datetime-local" step="1" value={f.deadline} onChange={e=>edit({deadline:e.target.value})}/></Field>
-        <Field label="退出期限" hint="留空依報名截止時間；僅發起者可修改。"><input type="datetime-local" step="1" value={f.withdrawalDeadline} disabled={!owner||locked} onChange={e=>edit({withdrawalDeadline:e.target.value})}/></Field>
-        <Button variant="secondary" disabled={locked} onClick={()=>{try{edit({deadline:formEnd(f),deadlineFollowsEnd:true});}catch{setMessage(uiText('請先填寫有效的活動時間。'), 'error');}}}>截止跟隨活動結束</Button>
-        <Field label="活動時區" hint="日期與時間依此時區輸入。"><input value={f.timezone} maxLength={100} placeholder="Asia/Shanghai" onChange={e=>edit({timezone:e.target.value})}/></Field>
-      </div></section>
+      {!compact&&<Switch className="switch-row" aria-label={published?'同步到 QQ 群':'發布後同步到 QQ 群'} checked={f.botEnabled} disabled={!owner||f.visibility!=='public'||locked} onChange={e=>edit({botEnabled:e.target.checked})} label={<><span><strong>{published?'同步到 QQ 群':'發布後同步到 QQ 群'}</strong>{f.visibility!=='public'&&<small>邀請可見活動不能同步到公開群。</small>}</span></>} />}
+      </section>}
+      {(show('time')||show('deadline')||show('withdrawal'))&&<section className={'advanced-section'+(advanced||compact?' open':'')}>{!compact&&<Button variant="ghost" type="button" className="advanced-toggle" aria-expanded={advanced} onClick={()=>setAdvanced(value=>!value)}><span><ChevronDown size={17}/>進階設定</span></Button>}<div hidden={!advanced&&!compact} className="advanced-content form-grid">
+        {!compact&&<Field label="可見性"><Select value={f.visibility} disabled={!owner||locked} onChange={e=>edit({visibility:e.target.value as FormValue['visibility'],botEnabled:e.target.value==='public'?f.botEnabled:false})}><option value="public">公開</option><option value="invitation">邀請可見</option></Select></Field>}
+        {(show('time')||show('deadline'))&&<Field label="報名截止" hint="預設與活動結束時間一致；可手動提前。"><input id="activity-deadline" type="datetime-local" step="1" value={f.deadline} onChange={e=>edit({deadline:e.target.value})}/></Field>}
+        {(show('time')||show('withdrawal')||compact&&requestedField==='deadline'&&!!saved?.assisted)&&<Field label="退出期限" hint="留空依報名截止時間；僅發起者可修改。"><input id="activity-withdrawal" type="datetime-local" step="1" value={f.withdrawalDeadline} disabled={!owner||locked} onChange={e=>edit({withdrawalDeadline:e.target.value})}/></Field>}
+        {(show('time')||show('deadline'))&&<Button variant="secondary" disabled={locked} onClick={()=>{try{edit({deadline:formEnd(f),deadlineFollowsEnd:true});}catch{setMessage(uiText('請先填寫有效的活動時間。'), 'error');}}}>截止跟隨活動結束</Button>}
+        {!compact&&<Field label="活動時區" hint="日期與時間依此時區輸入。"><input value={f.timezone} maxLength={100} placeholder="Asia/Shanghai" onChange={e=>edit({timezone:e.target.value})}/></Field>}
+      </div></section>}
       {saved&&<Field label={published?'修改原因（重要安排或管理員協助必填）':'修改原因（選填）'} hint={published?'時間、地點、費用等安排變更時填寫；其他參加者需重新確認。最多 200 字。':'最多 200 字。'} className="span-2"><input value={draft.reason} maxLength={400} onChange={e=>{record.change({...draft,reason:limitText(e.target.value,200)});setMessage('');}}/></Field>}
       </fieldset>
       {!saved&&<p className="activity-publish-consent">發布即以本人報名，並接受以上安排與費用規則。</p>}
