@@ -191,6 +191,73 @@ test('an update waits for explicit activation and does not reload any editing ta
         await h.close();
     }
 });
+test('the update notice applies a version on the current page and preserves other tabs and their reload confirmation', async ({ page, context }) => {
+    const h = await host(), editing = await context.newPage();
+    let reloadConfirmations = 0;
+    editing.on('dialog', dialog => { reloadConfirmations++; void (reloadConfirmations === 1 ? dialog.dismiss() : dialog.accept()); });
+    try {
+        await cookie(context, h.origin);
+        await page.goto(h.origin + '/activities'); await ready(page);
+        await editing.goto(h.origin + '/activities/new'); await ready(editing);
+        await editing.getByLabel('活動名稱', { exact: true }).fill('提示更新後保留的草稿');
+        h.state.version = 'd'.repeat(64);
+        await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration('/'))!.update(); });
+        const notice = page.locator('.app-status-notices .notice-warning');
+        await expect(notice.getByRole('button', { name: '套用最新版', exact: true })).toBeVisible();
+        await expect(notice.getByRole('link')).toHaveCount(0);
+        await page.setViewportSize({ width: 320, height: 844 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await context.setOffline(true);
+        await expect(notice.getByRole('button', { name: '套用最新版', exact: true })).toBeDisabled();
+        await context.setOffline(false);
+        await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), notice.getByRole('button', { name: '套用最新版', exact: true }).click()]);
+        await expect.poll(() => page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content)).toBe(h.state.version);
+        await expect(page).toHaveURL(h.origin + '/activities');
+        await expect(page.locator('.app-status-notices').getByRole('button', { name: '套用最新版', exact: true })).toHaveCount(0);
+        expect(await editing.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content)).toBe(build);
+        await expectControlValue(editing.getByLabel('活動名稱', { exact: true }), '提示更新後保留的草稿');
+        expect(await cacheKeys(page)).toContain('qgroup-unified-shell-' + build);
+        const reload = editing.locator('.app-status-notices').getByRole('button', { name: '套用最新版', exact: true });
+        await reload.click(); await expect.poll(() => reloadConfirmations).toBe(1);
+        expect(await editing.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content)).toBe(build);
+        await expectControlValue(editing.getByLabel('活動名稱', { exact: true }), '提示更新後保留的草稿');
+        await Promise.all([editing.waitForNavigation({ waitUntil: 'domcontentloaded' }), reload.click()]);
+        await expect.poll(() => editing.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content)).toBe(h.state.version);
+        await expectControlValue(editing.getByLabel('活動名稱', { exact: true }), '提示更新後保留的草稿');
+    } finally {
+        await context.setOffline(false); await editing.close(); await page.goto('about:blank'); await h.close();
+    }
+});
+test('a failed activation shows its error beside the update notice and can be retried without leaving the page', async ({ page }) => {
+    const h = await host();
+    try {
+        await page.goto(h.origin + '/music'); await ready(page);
+        h.state.version = '9'.repeat(64);
+        await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration('/'))!.update(); });
+        const notice = page.locator('.app-status-notices .notice-warning');
+        await expect(notice.getByRole('button', { name: '套用最新版', exact: true })).toBeVisible();
+        await page.evaluate(() => {
+            const original = ServiceWorker.prototype.postMessage;
+            ServiceWorker.prototype.postMessage = function (this: ServiceWorker, message: unknown, transfer?: Transferable[] | StructuredSerializeOptions) {
+                const ports = Array.isArray(transfer) ? transfer : transfer?.transfer;
+                if ((message as { type?: unknown })?.type === 'QGROUP_GET_VERSION' && ports?.length) {
+                    ServiceWorker.prototype.postMessage = original;
+                    (ports[0] as MessagePort).postMessage({ build: 'invalid' }); return;
+                }
+                original.call(this, message, { transfer: ports ?? [] });
+            };
+        });
+        await notice.getByRole('button', { name: '套用最新版', exact: true }).click();
+        await expect(notice.getByRole('alert')).toContainText('無法啟用下載版本');
+        expect(await page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content)).toBe(build);
+        await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), notice.getByRole('button', { name: '套用最新版', exact: true }).click()]);
+        await expect.poll(() => page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content)).toBe(h.state.version);
+        await expect(page).toHaveURL(h.origin + '/music');
+        await expect(page.getByRole('alert')).toHaveCount(0);
+    } finally {
+        await page.goto('about:blank'); await h.close();
+    }
+});
 test('retiring the exact legacy registration waits for old clients to close and preserves unrelated caches and browser drafts', async ({ page, context }) => {
     const h = await host();
     h.state.retiring = false;

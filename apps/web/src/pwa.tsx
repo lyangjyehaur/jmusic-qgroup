@@ -1,7 +1,6 @@
 import { useOperationMessage } from './operation-message';
 import { uiText } from './language';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { Surface, Text } from 'yahha-ui';
 import { Button } from './kimi-ui';
 import { WarningNotice, PageIntro } from './shared';
@@ -134,7 +133,7 @@ function usePWA() {
         if (active.current)
             setBusy(false);
     } }
-    async function activate() {
+    async function activate(reload = false) {
         if (!waiting || busy)
             return;
         setBusy(true);
@@ -149,8 +148,22 @@ function usePWA() {
                     reject(Error('invalid version')); };
                 worker.postMessage({ type: 'QGROUP_GET_VERSION' }, [channel.port2]);
             });
-            if (active.current && worker.state === 'installed')
-                worker.postMessage({ type: 'QGROUP_ACTIVATE', build });
+            if (active.current && worker.state === 'installed') {
+                if (reload) {
+                    await new Promise<void>((resolve, reject) => {
+                        const clear = () => { clearTimeout(timer); navigator.serviceWorker.removeEventListener('controllerchange', changed); };
+                        const changed = () => {
+                            if (navigator.serviceWorker.controller !== worker) return;
+                            clear(); resolve();
+                        };
+                        const timer = setTimeout(() => { clear(); reject(Error('activation timeout')); }, 5000);
+                        navigator.serviceWorker.addEventListener('controllerchange', changed);
+                        try { worker.postMessage({ type: 'QGROUP_ACTIVATE', build }); changed(); }
+                        catch (error) { clear(); reject(error); }
+                    });
+                    if (active.current) location.reload();
+                } else worker.postMessage({ type: 'QGROUP_ACTIVATE', build });
+            }
         }
         catch {
             if (active.current)
@@ -189,6 +202,7 @@ const useStateContext = () => { const state = useContext(Context); if (!state)
     throw Error('Missing PWA provider'); return state; };
 export function PWAUpdateNotice() {
     const state = useStateContext();
+    const updateAvailable = !!(state.waiting || state.ready || state.legacy);
     const notices=useRef<HTMLDivElement>(null);
     useEffect(()=>{
         const observer=new ResizeObserver(entries=>{const entry=entries[0];if(!entry)return;const value=(entry.borderBoxSize?.[0]?.blockSize??notices.current?.getBoundingClientRect().height??0)+'px';if(document.documentElement.style.getPropertyValue('--app-status-notice-height')!==value)document.documentElement.style.setProperty('--app-status-notice-height',value);});if(notices.current)observer.observe(notices.current,{box:'border-box'});
@@ -196,7 +210,7 @@ export function PWAUpdateNotice() {
     },[]);
     return <div ref={notices} className="app-status-notices">
   {!state.online && <WarningNotice announce>目前已離線；資料讀取與提交需要網路。未確認的操作請連線後明確核對。</WarningNotice>}
-  {(state.waiting || state.ready || state.legacy) && <WarningNotice announce>{state.legacy ? '舊網站離線元件待退役；請保存草稿，關閉舊網站視窗後重新開啟。' : state.waiting ? '有新版可用；請先保存或保全草稿。' : '頁面與離線元件版本不同；保存草稿後可重新載入。'} <Link to="/me/app">檢查應用程式更新</Link></WarningNotice>}
+  {updateAvailable && <WarningNotice announce actions={<Button loading={state.busy} disabled={!state.online} onClick={() => state.waiting ? void state.activate(true) : location.reload()}>{state.waiting || state.ready ? '套用最新版' : '重新載入'}</Button>}>{state.legacy ? '舊網站離線元件待退役；請保存草稿，關閉舊網站視窗後重新開啟。' : state.waiting ? '有新版可用；請先保存或保全草稿。' : '頁面與離線元件版本不同；保存草稿後可重新載入。'}{state.error && <Text role="alert">{state.error}</Text>}</WarningNotice>}
     </div>;
 }
 export function AppSettingsPage() {
@@ -206,6 +220,6 @@ export function AppSettingsPage() {
   {!state.supported ? <WarningNotice>此瀏覽器不支援離線元件，仍可連線使用網站。</WarningNotice> : <Button loading={state.busy} onClick={() => void state.check()}>檢查更新</Button>}
   {state.waiting && <Button disabled={state.busy} onClick={() => void state.activate()}>啟用已下載版本</Button>}
   {(state.ready || state.legacy) && <Button variant="secondary" onClick={() => location.reload()}>保存草稿後重新載入</Button>}
-  {state.error && <Text role="alert">{state.error}</Text>}
+  {state.error && !(state.waiting || state.ready || state.legacy) && <Text role="alert">{state.error}</Text>}
     </Surface></>;
 }
