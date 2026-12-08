@@ -1,6 +1,6 @@
 # 活動通知按鈕補全
 
-發布範圍：`bot`。本輪尚未部署；不更新 API、前端、保留 Python、schema 或正式設定。
+發布範圍：`bot`。已於 2026-12-08 正式部署；不更新 API、前端、保留 Python、schema 或正式設定，完整來源、核對與回退見[發布紀錄](releases/2026-12-08-bot-notification-buttons.md)。以下保留開發及發布前驗證紀錄。
 
 2026-12-08 唯讀核查正式通知：最近十筆活動發起／新增報名消息都有 Markdown 與 frozen context，卻沒有 keyboard。網站產生端未設定 `REBUILD_BOT_KEYBOARD`；bot 已設定 `KANBAN_BOT_KEYBOARD=1`。此外，maintenance worker 未接收到 bot 的 keyboard 設定，定時提醒與選時投票重新組合時也漏用該開關。
 
@@ -45,7 +45,7 @@
 
 `tools/rebuild/verify-bot-formatting-preview.ts` 現在逐一驗證 16 種「舊 API 無 keyboard → 新 bot 補按鈕」路徑，核對最終消息長度、域名、按鈕 URL、獨立入口移除及無按鈕時的文字後備；投票另核對原有按鈕。活動生命週期及報名增減取副本中的實際狀態與紀錄；暫停／恢復的狀態僅在呈現物件上切換，報告明確標記，不冒充已捕捉的正式通知。
 
-回歸涵蓋舊產生端無 keyboard、既有按鈕缺少入口、滿額鍵盤、context URL 與目前網址不同、後台自訂模板、開關停用、純文字、圖片、不透明消息、實際 runtime 跨 worker 設定，以及原始待送意圖保持不變。預覽與模擬投遞不等於 QQ 手機實測；正式上線及 Android／iOS 顯示尚待驗證。
+回歸涵蓋舊產生端無 keyboard、既有按鈕缺少入口、滿額鍵盤、context URL 與目前網址不同、後台自訂模板、開關停用、純文字、圖片、不透明消息、實際 runtime 跨 worker 設定，以及原始待送意圖保持不變。預覽與模擬投遞不等於 QQ 手機實測；正式上線已完成，Android／iOS 顯示與點擊尚待驗證。
 
 檢查結果：18 個相關測試檔共 189 個測項完成驗證。全套第一次執行時縮寫 Python 對照測試超過原有五秒限制，該檔單獨重跑 13 項全部通過；其他 17 檔第一次通過。runtime 型別檢查、建置及編譯產物的隔離 HTTP／WebSocket、ACK、斷線恢復、投遞、CLI ownership／SIGTERM smoke 通過。資料副本產生 47 張卡片，核對 26 個指令與 17 種通知，來源檔案摘要未變。
 
