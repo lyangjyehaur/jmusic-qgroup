@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import type { BrowserContext, Page } from '@playwright/test';
+test.use({ karaokeActivity: true });
 const origin = `http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`;
 async function login(context: BrowserContext) {
   await context.addCookies([{ name: 'kanban_session', value: 'fixture-alice', url: origin }]);
@@ -61,12 +62,12 @@ test('activity overview and song view preserve the same title, status, return an
   await expect(header.locator('.page-header-meta .status-strip')).toBeVisible();
   const original = await header.locator('.page-header-meta').textContent(); expect(original).toContain('即將開始');
   await expect(header.getByRole('link', { name: '← 返回參加紀錄', exact: true })).toHaveAttribute('href', returnTo);
-  await fits(page); await header.getByRole('button', { name: '更多活動操作', exact: true }).click(); await page.getByRole('link', { name: '歌單', exact: true }).click();
+  await fits(page); await page.getByRole('navigation', { name: '活動內容', exact: true }).getByRole('link', { name: '歌單', exact: true }).click();
   await expect(header.getByRole('heading', { level: 1 })).toHaveText(title!);
   expect(await header.getByRole('heading').evaluate(el => ({ fontSize: getComputedStyle(el).fontSize, lineHeight: getComputedStyle(el).lineHeight }))).toEqual(style);
   await expect(header.getByRole('link', { name: '分享活動', exact: true })).toHaveAttribute('href', '/activities/listen/share');
   await header.getByRole('button', { name: '更多活動操作', exact: true }).click(); await expect(page.getByRole('link', { name: '安排版本與確認', exact: true })).toBeVisible();
-  await page.keyboard.press('Escape'); await fits(page);
+  await page.keyboard.press('Escape'); await expect(page.locator('.menu-popover')).toHaveCount(0); await fits(page);
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await expect(header.getByRole('heading', { level: 1 })).toHaveCSS('font-size', width <= 768 ? '24px' : '28px');

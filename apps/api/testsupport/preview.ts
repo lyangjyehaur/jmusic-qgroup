@@ -26,6 +26,7 @@ import { participationFixture } from './participation-fixture';
 const paymentRoot = (process.env.REBUILD_TEST_FILE_STORAGE === '1'||process.env.REBUILD_TEST_BACKUPS === '1'||process.env.REBUILD_TEST_PAYMENT === '1'||process.env.REBUILD_TEST_SETTLEMENT === '1') ? mkdtempSync(resolve(tmpdir(), 'qgroup-preview-payment-')) : null;
 const legacyHistory=process.env.REBUILD_TEST_LEGACY_HISTORY==='1'?await legacyHistoryFixture():undefined;
 const db = legacyHistory?.db ?? openDatabase(paymentRoot ? resolve(paymentRoot, 'state.db') : ':memory:'); if(!legacyHistory)fixture(db);
+if (process.env.REBUILD_TEST_KARAOKE === '1') db.prepare("UPDATE events SET category='约K' WHERE id='listen'").run();
 if (process.env.REBUILD_TEST_BACKUPS === '1') {
   const id='m_'+'d'.repeat(32);
   db.prepare("INSERT INTO music_profiles VALUES(?,'alice',0,'2026-11-17T00:00:00.000Z',NULL)").run(id);

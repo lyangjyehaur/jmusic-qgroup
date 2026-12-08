@@ -4,7 +4,7 @@ import { uiText } from './language';
 import { useContext, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Text } from 'yahha-ui';
-import { Badge, Button, Modal, Disclosure } from './kimi-ui';
+import { Badge, Button, Modal } from './kimi-ui';
 import { type Viewer, type ActivityView } from '@qgroup/contracts';
 import { scopedHttp } from './http';
 import { loginLink } from './auth-session';
@@ -36,12 +36,12 @@ export function ActivityParticipants({ eventId, viewer, capabilities, tools = fa
           {allowed?.canDecide&&person.withdrawalRequested&&<><Link to={route('approve')}>同意退出申請</Link><Link to={route('reject')}>拒絕退出申請</Link></>}
           {tools&&(capabilities ? capabilities.attendance.canObserve&&(person.status==='confirmed'||person.attendance!=='unknown') : attendance.data?.canObserve&&attendance.data.people.some(item=>item.id===person.id))&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/attendance?'+new URLSearchParams({person:person.id})}>核對出席</Link>}
           {person.managedByMe&&person.confirmationState==='pending'&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/conditions?'+new URLSearchParams({person:person.id})}>確認變更後的安排</Link>}
-          {(person.managedByMe||allowed?.canChange||allowed?.canWithdraw||allowed?.canDecide)&&<Disclosure title="報名操作">
+          {(person.managedByMe||allowed?.canChange||allowed?.canWithdraw||allowed?.canDecide)&&<>
             <Link to={route('edit')}>管理此人的報名</Link>
             {allowed?.canWithdraw&&<Link className="withdraw-link" to={route('withdraw')}>{allowed.needsWithdrawalRequest?'申請退出':'退出報名'}</Link>}
             {person.managedByMe&&person.confirmationState!=='pending'&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/conditions?'+new URLSearchParams({person:person.id})}>核對此人的安排</Link>}
             {person.managedByMe&&person.isGuest&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/claims?'+new URLSearchParams({person:person.id})}>邀請本人認領</Link>}
-          </Disclosure>}
+          </>}
         </>;
       })()}
       </div></div>

@@ -6,8 +6,8 @@ const origin=`http://127.0.0.1:${process.env.REBUILD_TEST_PORT??5082}`;
 async function login(context:BrowserContext,user='alice'){await context.addCookies([{name:'kanban_session',value:'fixture-'+user,url:origin}]);}
 async function headers(context:BrowserContext){const v=await(await context.request.get('/api/v2/session')).json();return {Origin:origin,'X-Account-Scope':v.scope,'X-CSRF-Token':v.csrf,'Idempotency-Key':crypto.randomUUID()};}
 async function read(context:BrowserContext,path:string){const r=await context.request.get('/api/v2'+path,{headers:await headers(context)});expect(r.ok()).toBe(true);return r.json();}
-async function activity(context:BrowserContext,minimumParticipants=0){
-  await login(context);const r=await context.request.post('/api/v2/activities/drafts',{headers:await headers(context),data:{publish:true,confirm:true,acceptConditions:true,values:{title:'簡化活動流程',category:'约K',location:'原集合地點',startsAt:'2099-12-12T18:00:00+08:00',deadline:'2099-12-12T21:00:00+08:00',capacity:5,minimumParticipants,description:'原注意事項',feePolicy:'原費用'}}});expect(r.ok()).toBe(true);return (await r.json()).id as string;
+async function activity(context:BrowserContext,minimumParticipants=0,category='约K'){
+  await login(context);const r=await context.request.post('/api/v2/activities/drafts',{headers:await headers(context),data:{publish:true,confirm:true,acceptConditions:true,values:{title:'簡化活動流程',category,location:'原集合地點',startsAt:'2099-12-12T18:00:00+08:00',deadline:'2099-12-12T21:00:00+08:00',capacity:5,minimumParticipants,description:'原注意事項',feePolicy:'原費用'}}});expect(r.ok()).toBe(true);return (await r.json()).id as string;
 }
 async function changeTime(page:Page,time:string){await page.getByRole('link',{name:'修改時間',exact:true}).click();await page.getByLabel('開始時間',{exact:true}).fill(time);await page.getByLabel('修改原因（重要安排或管理員協助必填）',{exact:true}).fill('調整集合時間');await page.getByRole('button',{name:'保存活動安排',exact:true}).click();await page.getByRole('button',{name:'完成，返回活動',exact:true}).click();}
 
@@ -15,11 +15,34 @@ test('ordinary publishing needs only the short form and produces no management t
   await login(context);await page.goto('/activities/new');await expect(page.getByLabel('費用規則',{exact:true})).toBeHidden();await expect(page.getByLabel('人數上限',{exact:true})).toBeHidden();await expect(page.getByLabel('啟用成團條件',{exact:true})).toBeHidden();
   await page.getByLabel('活動名稱',{exact:true}).fill('普通約人');await page.getByLabel('地點',{exact:true}).fill('集合地點');await setActivityStart(page,'2099-12-12T18:00');await page.getByRole('button',{name:'發布活動',exact:true}).click();
   await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();const id=new URL(page.url()).pathname.split('/')[2];const saved=await read(context,'/activities/'+id+'/arrangements');expect(saved.values.minimumParticipants).toBe(0);expect((await read(context,'/me/todos?event='+id)).todos).toEqual([]);
-  await expect(page.getByRole('navigation',{name:'活動內容',exact:true}).getByRole('link')).toHaveCount(2);await expect(page.getByRole('link',{name:'結束並結算',exact:true})).toHaveCount(0);await expect(page.locator('.detail-aside')).toHaveCount(0);
+  await expect(page.getByRole('navigation',{name:'活動內容',exact:true}).getByRole('link')).toHaveCount(3);await expect(page.getByRole('link',{name:'結束並結算',exact:true})).toHaveCount(0);await expect(page.locator('.detail-aside')).toHaveCount(0);
 });
 test('browsing keeps five entry links while detailed filters remain optional',async({page,context})=>{
   await login(context);await page.goto('/activities');const tabs=page.getByRole('navigation',{name:'活動篩選',exact:true});await expect(tabs.getByRole('link')).toHaveCount(5);await expect(page.getByText('我的待辦',{exact:true})).toHaveCount(0);await expect(page.getByLabel('篩選活動狀態',{exact:true})).toBeHidden();await expect(tabs.getByRole('link',{name:'時間投票',exact:true})).toBeVisible();await expect(tabs.getByRole('link',{name:'參與統計',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'更多篩選',exact:true}).click();await expect(page.getByLabel('篩選活動狀態',{exact:true})).toBeVisible();
+});
+for(const category of ['约K','聚餐','运动','出游','游戏','其他'])test(`only karaoke has a direct playlist tab: ${category}`,async({page,context})=>{
+  const id=await activity(context,0,category),base='/activities/'+id,hasPlaylist=category==='约K';
+  const writes:string[]=[];page.on('request',r=>{if(r.method()!=='GET'&&r.url().includes('/api/'))writes.push(r.url());});
+  await page.goto(base+'?from=%2Fme%2Fparticipation%3Fstatus%3Dactive');
+  const nav=page.getByRole('navigation',{name:'活動內容',exact:true});
+  await expect(nav.getByRole('link')).toHaveCount(hasPlaylist?3:2);
+  await expect(nav.getByRole('link',{name:'歌單',exact:true})).toHaveCount(Number(hasPlaylist));
+  await page.getByRole('button',{name:'更多活動操作',exact:true}).click();
+  await expect(page.locator('.activity-menu').getByRole('link',{name:'歌單',exact:true})).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  if(hasPlaylist){
+    await nav.getByRole('link',{name:'歌單',exact:true}).click();
+    await expect(page.locator('.playlist-workspace')).toBeVisible();
+    expect(new URL(page.url()).searchParams.get('from')).toBe('/me/participation?status=active');
+    await expect(nav.getByRole('link',{name:'歌單',exact:true})).toHaveCount(1);
+  }else{
+    await page.goto(base+'?view=songs');
+    await expect(nav.getByRole('link',{name:'總覽',exact:true})).toHaveAttribute('aria-current','page');
+    await expect(page.locator('.playlist-workspace')).toHaveCount(0);
+    await expect(page.getByRole('button',{name:'啟用歌單',exact:true})).toHaveCount(0);
+  }
+  expect(writes).toEqual([]);
 });
 test('repeat activity reviews new dates and preserves rules without copying the roster',async({page,context})=>{
   const id=await activity(context,4);await page.goto('/activities/'+id);await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('link',{name:'再辦一次',exact:true}).click();
@@ -39,5 +62,5 @@ test('the participant exits directly from their status without finding the roste
   await page.getByLabel(/^已核對此人的報名，確認/).check();await page.getByRole('button',{name:'提交報名操作',exact:true}).click();await expect(page.getByRole('button',{name:'本人報名',exact:true})).toBeVisible();expect((await read(context,'/activities/'+id+'/roster')).participants).toHaveLength(1);
 });
 for(const width of [360,1280])test(`core facts, optional tools and authoring fit ${width}px without writes from opening tools`,async({page,context})=>{
-  const id=await activity(context);const writes:string[]=[];page.on('request',r=>{if(r.method()!=='GET'&&r.url().includes('/api/'))writes.push(r.url());});await page.setViewportSize({width,height:900});await page.goto('/activities/'+id);await page.getByRole('button',{name:'報名期限與其他安排',exact:true}).click();await expect(page.getByRole('link',{name:'修改報名截止',exact:true})).toBeVisible();await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await expect(page.getByRole('link',{name:'分房',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(writes).toEqual([]);
+  const id=await activity(context);const writes:string[]=[];page.on('request',r=>{if(r.method()!=='GET'&&r.url().includes('/api/'))writes.push(r.url());});await page.setViewportSize({width,height:900});await page.goto('/activities/'+id);await expect(page.locator('#participants').getByRole('button',{name:'報名操作',exact:true})).toHaveCount(0);await expect(page.locator('#participants').getByRole('link',{name:'管理此人的報名',exact:true})).toBeVisible();await expect(page.locator('#participants').getByRole('link',{name:'退出報名',exact:true})).toBeVisible();await page.getByRole('button',{name:'報名期限與其他安排',exact:true}).click();await expect(page.getByRole('link',{name:'修改報名截止',exact:true})).toBeVisible();await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await expect(page.getByRole('link',{name:'分房',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(writes).toEqual([]);
 });
