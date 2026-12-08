@@ -7,7 +7,7 @@ import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import Database from 'better-sqlite3';
 import { BOT_KINDS, type BotKind } from '../../packages/contracts/src/bot-policy';
-import { BOT_BLANK, botContentProblem, botReplaceButtonLinks, renderBotKeyboard, renderBotWelcome, renderBotWelcomeKeyboard, type BotKeyboard } from '../../packages/domain/src/bot-markdown';
+import { BOT_BLANK, botContentProblem, botReplaceButtonLinks, renderBotWelcome, renderBotWelcomeKeyboard, type BotKeyboard } from '../../packages/domain/src/bot-markdown';
 import { BOT_ALIASES, type PublicBotCommand } from '../../apps/bot/src/commands';
 import { answerPublicBotCommand } from '../../apps/bot/src/replies';
 import { activityBotPolicy, buildActivityBotMessage } from '../../apps/api/src/activity-bot';

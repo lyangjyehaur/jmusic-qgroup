@@ -43,6 +43,18 @@ test('content tabs associate real panels and support manual keyboard activation'
 test('page navigation exposes real links and keeps filters and browser history', async ({ page, context }) => {
   await context.addCookies([{ name: 'kanban_session', value: 'fixture-alice', url: origin }]);
   await page.setViewportSize({ width: 390, height: 844 });
+  const activityGeometry = () => page.locator('.activities-page').evaluate(el => {
+    const header = el.querySelector('.app-page-header')!, title = header.querySelector('.page-heading')!.getBoundingClientRect(), actions = header.querySelector('.page-header-actions')!.getBoundingClientRect();
+    return { padding: getComputedStyle(el).padding, header: header.getBoundingClientRect().toJSON(), title: title.toJSON(), actions: actions.toJSON() };
+  });
+  await page.goto('/'); await expect(page.getByRole('button', { name: '發起活動', exact: true })).toBeVisible();
+  const home = await activityGeometry();
+  expect(home.actions.x).toBeGreaterThanOrEqual(home.title.right); expect(home.actions.y).toBeLessThan(home.title.bottom);
+  await page.getByRole('navigation', { name: '手機主要導覽', exact: true }).getByRole('link', { name: '活動', exact: true }).click();
+  await expect(page).toHaveURL(origin + '/activities'); await expect(page.getByRole('button', { name: '發起活動', exact: true })).toBeVisible();
+  expect(await activityGeometry()).toEqual(home);
+  await page.goto('/activities'); await expect(page.getByRole('button', { name: '發起活動', exact: true })).toBeVisible();
+  expect(await activityGeometry()).toEqual(home);
   await page.goto('/activities?q=fixture&status=open&page=2');
   const navigation = page.getByRole('navigation', { name: '活動篩選', exact: true });
   await expect(navigation.getByRole('tab')).toHaveCount(0);
