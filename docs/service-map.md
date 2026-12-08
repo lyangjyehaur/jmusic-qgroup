@@ -1,8 +1,10 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-08 19:32:27（Asia/Taipei），以實際 systemd 程序、固定版本包、健康／版本 API、設定、備份與 release manifest 核對；公開 HTTPS 於 2026-12-08 19:32:27 核對。成分門檻沿用 2026-12-06 23:53:32 核對，解析及直接依賴沿用 2026-12-03 11:17–11:22 快照，其他版本沿用同日 08:49–08:50 快照；本輪只切換網站／官方 bot／前端。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機的私人清單保存於忽略版控目錄。
+網站／官方 bot 最後核對：2026-12-08 20:07:16（Asia/Taipei），以實際 systemd 程序、固定版本包、健康／版本 API、備份與 release manifest 核對；公開 HTTPS 於 2026-12-08 20:06:11 核對。本輪只清理舊版本，線上應用維持 19:30 的發布；成分門檻沿用 2026-12-06 23:53:32，解析及直接依賴沿用 2026-12-03 11:17–11:22，其他版本沿用同日 08:49–08:50 快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機的私人清單保存於忽略版控目錄。
 
 本次文件變更範圍為 `none`，記錄已完成的[活動管理權限與快捷操作](releases/2026-12-08-activity-admin-permissions.md)，實際發布範圍為 `both`（web API／frontend／官方 bot）。[通知按鈕與空白回呼](releases/2026-12-08-bot-notification-buttons.md)、[排行人數 iOS 修正](releases/2026-12-08-bot-ranking-ios-counts.md)與[日期星期](releases/2026-12-07-bot-card-weekdays.md)保留。服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
+
+20:05 完成[舊版本清理](releases/2026-12-08-old-release-cleanup.md)，範圍 `none`；移除過早的 Docker／原生／前端版本與重複部署包，保留目前及上一套已驗證的原生回退組合。網站與 bot 未重啟，磁碟可用約 15.7 GiB，使用率 58%。
 
 ## 主機分工
 
@@ -96,11 +98,11 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次 web／官方 bot 均 active／healthy，PID 分別 1829696／1830036，restart 0；實際 exe／cwd、連線／poll／ACK、前端 API pin 及備份核對通過。285 筆既有通知及設定保留，舊程序退出，Docker／Python 投遞者繼續停用。部署工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`。本輪磁碟滿造成一次自動回退，清理重複暫存及內容去重後成功；最後可用約 566 MiB，下次發布須先核對空間。其他依賴沿用原核對快照，平台實際顯示驗收見各發布紀錄。
+本次 web／官方 bot 均 active／healthy，PID 維持 1829696／1830036，restart 0；完整包、實際 exe／cwd、環境摘要、前端 API pin 及四份發布備份 marker 核對通過。部署工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`。19:30 發布曾因磁碟滿自動回退，重試成功後於 20:05 再清理舊版本；可用約 15.7 GiB。六個保留中的 Docker 容器及其映像均運行，imgproxy 健康；其他依賴版本沿用原核對快照，平台功能驗收見各發布紀錄。
 
 ## 先查什麼
 
-目前 web／bot 的固定版本包、發布工具、單邊更新與首次 Docker 回退見[原生發布](native-runtime.md)及[正式切換紀錄](releases/2026-12-06-native-systemd.md)。
+目前 web／bot 的固定版本包、發布工具與單邊更新見[原生發布](native-runtime.md)。可用回退組合及早期 Docker 退役情況見[舊版本清理](releases/2026-12-08-old-release-cleanup.md)；[首次切換紀錄](releases/2026-12-06-native-systemd.md)保留歷史狀態。
 
 下列都是唯讀檢查，不會重新發送消息、改群名或切換版本。
 
@@ -147,7 +149,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | server5 群名提醒 | [群名提醒指南](bot-group-name-reminder.md)、[即時刷新紀錄](releases/2026-12-01-group-name-webhook.md) | 持有／人工暫停與去重狀態、私人群配置；停用不自動恢復或覆蓋群名，不重播舊改名 |
 | server5 QQ runtime | 原 `/data/data1/qq-account-bot` 私人 Compose／部署紀錄 | QQ 登入資料、固定映像、本機端口；帳號連線切換須另行安排，不跟著 parser 或提醒程式更新 |
 
-server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1` 已停止並保留供首次原生回退；更早的 `qgroup-web`、`qgroup-music`、`qgroup-bot` 與 Python `qgroup.service` 已停用；其 exited／舊 unhealthy 紀錄不是目前正式站故障。舊 `/var/lib/qgroup`、`/var/lib/qgroup-music` 資料仍保留，不可拿舊 Compose 或舊 systemd 指令啟動目前正式站。`127.0.0.1:5098/me/songs` 是本機隔離預覽，不是第四個正式服務入口。
+server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qgroup-music`、`qgroup-bot` 及舊映像已於 2026-12-08 退役移除；舊 Python systemd 服務仍停用。舊 `/var/lib/qgroup`、`/var/lib/qgroup-music` 資料保留；目前回退只使用已保存的原生組合，不可拿舊 Compose 或舊 systemd 指令啟動正式站。`127.0.0.1:5098/me/songs` 是本機隔離預覽，不是第四個正式服務入口。
 
 ## 本機互動預覽
 
