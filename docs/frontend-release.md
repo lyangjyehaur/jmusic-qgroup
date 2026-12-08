@@ -50,7 +50,7 @@ python3 /path/to/approved-source/deploy/frontend_release.py activate \
 
 回退使用已保留的 `releases/<commit>-<manifest摘要前16位>`，以同一 `activate` 指令、原 manifest 摘要及目前 API SHA 驗證後切回。無須重建映像或重啟服務。前端與目前 API 不相容時拒絕回退；不能還原業務資料庫。2026-12-08 [舊版本清理](releases/2026-12-08-old-release-cleanup.md)後只保留目前及上一套已驗證的前端 release，共用 hash 資源仍保留；早期 Docker 回退已退役，成套回退依原生版本與 preservation 紀錄處理。
 
-前端檔案目錄需納入主機災難恢復清單，或保留核對過摘要的原始產物；它不混入 SQLite／刪除權威的業務備份。自動清理資源、CI 自動發布與相容性契約版本尚未實作。
+前端檔案目錄需納入主機災難恢復清單，或保留核對過摘要的原始產物；它不混入 SQLite／刪除權威的業務備份。已建立[本機 Codex 每週舊版本維護排程](releases/2026-12-08-release-cleanup-schedule.md)，保留目前及完整可回退組合；共用 hash 資源自動清理、伺服器固定清理程式、CI 自動發布與相容性契約版本尚未實作。
 
 ## 實作驗證
 

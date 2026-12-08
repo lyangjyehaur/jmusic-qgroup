@@ -34,4 +34,4 @@ web／bot 的 PID 維持 1829696／1830036，active／healthy，實際 exe／cwd
 
 私人逐項刪除清單、完整 image ID、進度、前後空間與核對證據保存在 server2 `/opt/qgroup-releases/cleanup-20261208/`，本機忽略版控目錄 `artifacts/private/activity-release-cleanup-20261208/` 保留副本。目錄 0700、檔案 0600，不公開配置、資料或憑證。
 
-本次只整理軟體版本；日誌、APT／npm 快取和其他產品的升級包沿用原狀態。版本清理仍是人工維護，沒有新增自動排程或自動保留門檻。
+本次只整理軟體版本；日誌、APT／npm 快取和其他產品的升級包沿用原狀態。本次清理當時沒有新增自動排程；稍後依使用者追加授權建立[本機 Codex 每週維護排程](2026-12-08-release-cleanup-schedule.md)，保留規則、依賴與驗證見該紀錄。
