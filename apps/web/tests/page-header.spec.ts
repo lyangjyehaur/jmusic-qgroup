@@ -15,7 +15,7 @@ async function fits(page: Page) {
     }
   }
 }
-for (const width of [320, 390, 1440]) {
+for (const width of [320, 390, 582, 1440]) {
   test(`page headings, embedded settings and returns share one layout at ${width}px`, async ({ page, context }) => {
     await login(context); await page.setViewportSize({ width, height: 844 });
     for (const [path, title, back] of [
@@ -34,9 +34,20 @@ for (const width of [320, 390, 1440]) {
     const music = page.locator('.app-page-header[data-context=page]');
     await expect(music.getByRole('link', { name: '建立詞條', exact: true })).toHaveAttribute('href', '/me/music/entries/new');
     await expect(music.getByRole('link', { name: /^我的成分/ })).toHaveAttribute('href', '/me/music');
-    if (width <= 768) {
-      const titleBox = await heading.boundingBox(), actions = await music.locator('.page-header-actions').boundingBox();
-      expect(actions!.y).toBeGreaterThanOrEqual(titleBox!.y + titleBox!.height);
+    for (const [path, title] of [['/activities', '活動'], ['/music', '音樂'], ['/anime', '番劇'], ['/people', '同好'], ['/me', '我的']]) {
+      await page.goto(path!);
+      const header = page.locator('.app-page-header[data-context=page]').filter({ has: page.getByRole('heading', { name: title!, level: 1, exact: true }) });
+      await expect(header.locator('.page-header-actions')).toBeVisible();
+      const geometry = await header.evaluate(el => {
+        const heading = el.querySelector('h1')!, title = heading.getBoundingClientRect(), actions = el.querySelector('.page-header-actions')!.getBoundingClientRect(), header = el.getBoundingClientRect();
+        return { title: title.toJSON(), actions: actions.toJSON(), header: header.toJSON(), lineHeight: parseFloat(getComputedStyle(heading).lineHeight) };
+      });
+      expect(geometry.title.height).toBeLessThanOrEqual(geometry.lineHeight + 1);
+      expect(geometry.actions.left).toBeGreaterThanOrEqual(geometry.title.right);
+      expect(Math.min(geometry.title.bottom, geometry.actions.bottom)).toBeGreaterThan(Math.max(geometry.title.top, geometry.actions.top));
+      expect(Math.abs(geometry.title.left - geometry.header.left)).toBeLessThanOrEqual(1);
+      expect(Math.abs(geometry.actions.right - geometry.header.right)).toBeLessThanOrEqual(1);
+      await fits(page);
     }
   });
 }
@@ -50,7 +61,7 @@ test('activity overview and song view preserve the same title, status, return an
   await expect(header.locator('.page-header-meta .status-strip')).toBeVisible();
   const original = await header.locator('.page-header-meta').textContent(); expect(original).toContain('即將開始');
   await expect(header.getByRole('link', { name: '← 返回參加紀錄', exact: true })).toHaveAttribute('href', returnTo);
-  await fits(page); await page.getByRole('navigation', { name: '活動內容', exact: true }).getByRole('link', { name: '歌單', exact: true }).click();
+  await fits(page); await header.getByRole('button', { name: '更多活動操作', exact: true }).click(); await page.getByRole('link', { name: '歌單', exact: true }).click();
   await expect(header.getByRole('heading', { level: 1 })).toHaveText(title!);
   expect(await header.getByRole('heading').evaluate(el => ({ fontSize: getComputedStyle(el).fontSize, lineHeight: getComputedStyle(el).lineHeight }))).toEqual(style);
   await expect(header.getByRole('link', { name: '分享活動', exact: true })).toHaveAttribute('href', '/activities/listen/share');

@@ -70,7 +70,7 @@ export function KimiMePage({ activeTab, panel }: { activeTab?: string; panel?: R
   };
 
   return <div className={'kimi page me-page' + (panel ? ' me-detail-page' : '')}>
-    <PageHeader title="我的" actions={overview && authenticated ? <ActionLink variant="primary" to="/me/music" startIcon={<Music2 size={16}/>}>編輯我的成分</ActionLink> : undefined}/>
+    <PageHeader inlineActions title="我的" actions={overview && authenticated ? <ActionLink variant="primary" to="/me/music" startIcon={<Music2 size={16}/>}>編輯我的成分</ActionLink> : undefined}/>
     {session.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()}/> : <>
       {overview && <section className="profile-banner me-profile" aria-label="我的資料">
         <div className="me-identity"><Avatar user={{ name: nickname, avatar: nickname.slice(0, 1), color: 'var(--moss)', avatarUrl: authenticated ? viewer!.qq.avatarUrl : undefined }} size="xl"/>

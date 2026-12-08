@@ -47,7 +47,7 @@ export function KimiMusicPage() {
   useEffect(()=>{if(view==='all'&&scrollToKind){document.getElementById('music-library-'+scrollToKind)?.scrollIntoView({block:'start'});setScrollToKind(null);}},[view,scrollToKind]);
   function chooseView(value:string){filters.updateMany({explorer:value,library:value==='all'?'all':''});}
   function completeLibrary(kind:'main'|'sub'){setScrollToKind(kind);chooseView('all');}
-  return <div className="kimi page music-page"><PageHeader title="音樂" actions={<><ActionLink to="/me/music/entries/new" startIcon={<Plus size={14}/>}>建立詞條</ActionLink><ActionLink variant="primary" to={editorPath} startIcon={<ListMusic size={17}/>}>我的成分{selection&&<Badge tone="green">{selection.selected.size}</Badge>}</ActionLink></>}/>
+  return <div className="kimi page music-page"><PageHeader inlineActions title="音樂" actions={<><ActionLink to="/me/music/entries/new" startIcon={<Plus size={14}/>}>建立詞條</ActionLink><ActionLink variant="primary" to={editorPath} startIcon={<ListMusic size={17}/>}>我的成分{selection&&<Badge tone="green">{selection.selected.size}</Badge>}</ActionLink></>}/>
     {query.data&&<OverviewStats label="音樂統計" items={[
       {label:uiText('成分'),value:query.data.stats.members},
       {label:uiText('詞條'),value:query.data.stats.entries},

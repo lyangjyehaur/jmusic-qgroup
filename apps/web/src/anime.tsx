@@ -231,7 +231,7 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
     </section>;
   }
   const title = isNew ? uiText('新增番劇') : isMatches ? uiText('番劇同好') : onlyMine ? uiText('我的觀看') : current?.entry.title ?? uiText('番劇');
-  return <div className="anime-page">{embedded ? <PageIntro title={title}/> : <PageHeader title={title} back={isNew || entryId || onlyMine ? <Link className="back-link" aria-label="番劇庫" to="/anime"><ArrowLeft size={18}/><span>番劇庫</span></Link> : undefined} actions={!isNew && !entryId && !onlyMine ? <><ActionLink to="/anime/new" startIcon={<Plus size={14}/>}>新增番劇</ActionLink><ActionLink variant="primary" to="/me/anime" startIcon={<ListVideo size={17}/>}>我的觀看</ActionLink></> : undefined}/>}
+  return <div className="anime-page">{embedded ? <PageIntro title={title}/> : <PageHeader inlineActions={!isNew && !entryId && !onlyMine} title={title} back={isNew || entryId || onlyMine ? <Link className="back-link" aria-label="番劇庫" to="/anime"><ArrowLeft size={18}/><span>番劇庫</span></Link> : undefined} actions={!isNew && !entryId && !onlyMine ? <><ActionLink to="/anime/new" startIcon={<Plus size={14}/>}>新增番劇</ActionLink><ActionLink variant="primary" to="/me/anime" startIcon={<ListVideo size={17}/>}>我的觀看</ActionLink></> : undefined}/>}
     {feedback}{viewer.authenticated && own.error && <Failure error={own.error} retry={() => void own.refetch()}/>}
     {isNew ? <>{!viewer.authenticated ? login : <>
       {record.value.mode === 'manual' ? metadataForm() : <>
