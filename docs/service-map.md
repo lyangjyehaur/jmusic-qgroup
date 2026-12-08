@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-08 11:02:28（Asia/Taipei），以實際 systemd 程序、版本包、健康／版本 API、設定及 release manifest 核對；保留服務／備份於 11:01:14、公開 HTTPS 於 11:02:59 核對。成分門檻沿用 2026-12-06 23:53:32 核對，解析及直接依賴沿用 2026-12-03 11:17–11:22 快照，其他版本來源沿用同日 08:49–08:50 快照。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機工作負載的私人清單保存於 `artifacts/private/service-map-20261202/`，不公開其配置。
+網站／官方 bot 最後核對：2026-12-08 19:32:27（Asia/Taipei），以實際 systemd 程序、固定版本包、健康／版本 API、設定、備份與 release manifest 核對；公開 HTTPS 於 2026-12-08 19:32:27 核對。成分門檻沿用 2026-12-06 23:53:32 核對，解析及直接依賴沿用 2026-12-03 11:17–11:22 快照，其他版本沿用同日 08:49–08:50 快照；本輪只切換網站／官方 bot／前端。本文涵蓋群聚看板及其直接依賴；其他站點與共用主機的私人清單保存於忽略版控目錄。
 
-本次文件變更範圍為 `none`，記錄已完成的[通知按鈕與空白回呼修正](releases/2026-12-08-bot-notification-buttons.md)，實際發布範圍為 `bot`。[排行人數 iOS 相容性修正](releases/2026-12-08-bot-ranking-ios-counts.md)繼續保留。web／官方 bot 繼續由 systemd 管理，API、前端 source 與 API pin 維持前輪版本，前輪[卡片星期與活動流程發布](releases/2026-12-07-bot-card-weekdays.md)仍保留；parser、imgproxy 與轉送常駐服務未切換。資料位置與健康 timer 不變；文件同步不再次部署。保全與回退要求以[發布政策](deployment-policy.md)及各服務指南為準。
+本次文件變更範圍為 `none`，記錄已完成的[活動管理權限與快捷操作](releases/2026-12-08-activity-admin-permissions.md)，實際發布範圍為 `both`（web API／frontend／官方 bot）。[通知按鈕與空白回呼](releases/2026-12-08-bot-notification-buttons.md)、[排行人數 iOS 修正](releases/2026-12-08-bot-ranking-ios-counts.md)與[日期星期](releases/2026-12-07-bot-card-weekdays.md)保留。服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
 
 ## 主機分工
 
@@ -86,9 +86,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `d25b59afdb2939a6084349f01794e3a3f11d4286`，manifest schema 19；活動通知日期帶星期 | `releases/web-d25b59afdb2939a6084349f01794e3a3f11d4286-c5253c507f92ba73` |
-| server2 官方 bot | `057477b3a1281596654c150fd641a09870320c51`，通知入口按鈕、空白回呼不額外回覆、排行人數單純連結與日期星期；systemd | `releases/bot-057477b3a1281596654c150fd641a09870320c51-2282b5b268a10413` |
-| server2 前端 | source／相容 API `d25b59afdb2939a6084349f01794e3a3f11d4286`；配套活動流程與後台預覽 | `releases/d25b59afdb2939a6084349f01794e3a3f11d4286-dcaa786310c8108f` |
+| server2 web API | `c492f3a8958ac8c22317f1187637c6ef98feef5c`，schema 19；管理員完整活動權限 | `releases/web-c492f3a8958ac8c22317f1187637c6ef98feef5c-e44de101a0127715` |
+| server2 官方 bot | `c492f3a8958ac8c22317f1187637c6ef98feef5c`；保留通知按鈕、空白回呼、排行與日期星期 | `releases/bot-c492f3a8958ac8c22317f1187637c6ef98feef5c-b042ccd960139c3a` |
+| server2 前端 | source／API pin `c492f3a8958ac8c22317f1187637c6ef98feef5c`；快捷操作、標題排版與更新提示 | `releases/c492f3a8958ac8c22317f1187637c6ef98feef5c-3cb1444a4d78359c` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -96,7 +96,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次 web、官方 bot 均 systemd active／healthy，PID 分別 1362561／1626695，restart 0，連線／poll／ACK 正常；web 未重啟，前端未切換。舊 bot PID 1601859 已退出，保留的 Docker／Python bot 均停止，固定版本包及映像保留；原生工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`，不代表應用版本。imgproxy、QQ runtime、parser 與轉送／群名提醒的運行狀態沿用前次核對，番劇轉送版本沿用更早快照。這是運行狀態核對，平台功能驗收另看各發布紀錄。server5 同機 Hindsight 先前已有自行重啟異常，屬另一工作負載，不因本文件變更處理。
+本次 web／官方 bot 均 active／healthy，PID 分別 1829696／1830036，restart 0；實際 exe／cwd、連線／poll／ACK、前端 API pin 及備份核對通過。285 筆既有通知及設定保留，舊程序退出，Docker／Python 投遞者繼續停用。部署工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`。本輪磁碟滿造成一次自動回退，清理重複暫存及內容去重後成功；最後可用約 566 MiB，下次發布須先核對空間。其他依賴沿用原核對快照，平台實際顯示驗收見各發布紀錄。
 
 ## 先查什麼
 
