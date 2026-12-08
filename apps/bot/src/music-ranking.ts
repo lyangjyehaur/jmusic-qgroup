@@ -57,7 +57,8 @@ export function answerBotMusicRanking(db: DB, argument: string, site: string): P
     markdown.push(...(rows.length ? ranked[kind].map((entry, index) => {
       const id = encodeURIComponent(entry.id).replaceAll('(', '%28').replaceAll(')', '%29');
       const url = site + '/music/entries/' + id + '?explorer=popular';
-      return (index + 1) + '. ' + name(entry.name) + ' · [**' + entry.count + ' 人**](' + url + ')';
+      // Keep QQ link labels plain to avoid nested emphasis compatibility issues.
+      return (index + 1) + '. ' + name(entry.name) + ' · [' + entry.count + ' 人](' + url + ')';
     }) : lines));
   }
   const url = site + '/music?explorer=popular' + (selection === 'all' ? '' : '#music-library-' + selection);

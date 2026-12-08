@@ -226,14 +226,18 @@ describe('native dispatched replies and current policy',()=>{
   });
   it('delivers ranking through the existing policy and plain/Markdown reply paths',async()=>{
     const s=setupService();
+    s.db.prepare('INSERT INTO music_entries VALUES(?,?,?)').run('ios-count','詞條','sub');
     await s.service.reply({...s.request,command:'排行',argument:'細分'},s.api,lifetime());
     expect(s.calls).toHaveLength(1);expect(s.calls[0]!.text).toContain('全站成分排行');
     expect(s.calls[0]!.options?.markdown).not.toContain('[查看完整排行]');
+    expect(s.calls[0]!.options?.markdown).toContain('[0 人](https://example.test/music/entries/ios-count?explorer=popular)');
+    expect(s.calls[0]!.options?.markdown).not.toContain('[**');
     const keyboard=s.calls[0]!.options?.keyboard as ReturnType<typeof renderBotWelcomeKeyboard>;
     expect(keyboard.content.rows[0]!.buttons[0]!.action.data).toContain('/music?explorer=popular');
     const links=new BotDispatchService({...s.config,keyboard:false});cleanup.push(()=>links.close());
     await links.reply({...s.request,command:'排行',argument:'細分',msgId:'no-ranking-buttons'},s.api,lifetime());
     expect(s.calls.at(-1)!.options?.markdown).toContain('[查看完整排行]');
+    expect(s.calls.at(-1)!.options?.markdown).toContain('[0 人](https://example.test/music/entries/ios-count?explorer=popular)');
     expect(s.calls.at(-1)!.options?.keyboard).toBeUndefined();
     s.setPolicy({groups:[]});
     await s.service.reply({...s.request,command:'排行',msgId:'blocked-ranking'},s.api,lifetime());
