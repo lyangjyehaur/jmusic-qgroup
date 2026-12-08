@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { botStrip } from '@qgroup/domain';
 import { groupBotCommand, hasBotQuote, normalizeBotContent } from './abbreviation-input';
 import { parseBotCommand, type BotCommand } from './commands';
 import type { QQBotAPI } from './api';
@@ -119,7 +120,11 @@ export class BotDispatcher {
         try{await this.options.api.ackInteraction(interactionId,0,lifetime);}catch(error){checkAbort(lifetime);this.#observer.event('interaction_ack_failed',safeError(error));}
         checkAbort(lifetime);if(!validPlatformId(group))return;
         await this.options.business.observe(group,type,undefined,lifetime);
-        const resolved=object(inner.resolved)?inner.resolved:{},[command,argument]=parseBotCommand(typeof resolved.button_data==='string'?resolved.button_data:'');
+        const resolved=object(inner.resolved)?inner.resolved:{};
+        if(typeof resolved.button_data!=='string'||!botStrip(resolved.button_data.replace(/[\u200b\ufeff]/g,''))){
+          this.#observer.event('interaction_ignored',{reason:'empty_button_data'});return;
+        }
+        const [command,argument]=parseBotCommand(resolved.button_data);
         this.#observer.event('command_parsed',{source:'button',command:command??'unknown',argument_ref:reference(argument)});
         // Only the outer dispatch ID authorizes an event reply.
         if(!validReplyToken(event.id)){this.#observer.event('reply_skipped',{reason:'invalid_event_id'});return;}

@@ -52,3 +52,9 @@
 與上一輪 bot 建置產物逐檔比較，只有 bot 的 maintenance、outbox、runtime、start 四個 bundle 改變；API、資料庫、公开指令、排行、歡迎、dispatch、transport、縮寫 bundle 的摘要相同，支持本輪 `bot` 單邊發布範圍。
 
 保留 Python 未改動，仍可使用原資料、通知及既有 keyboard；此次缺失入口補充只在 TypeScript bot 生效。新版 bot 與現行 API 的相容性建立在未變的 frozen context、schema 19 與網站入口上，不依賴新版 API。
+
+## 發布前補充核查
+
+2026-12-08 10:43:52（Asia/Taipei）唯讀核查：API／bot 健康，outbox 為 pending 9、sent 257、skipped 19，沒有 failed 或 sending。另發現空白或缺少 `button_data` 的按鈕回呼會被送進空白指令預設值，額外回覆活動卡；現在仍先 ACK、記錄互動，但不發額外卡片。一般只 @ 機器人的消息仍開啟活動清單，正常指令／未知非空指令與簡繁回呼保持原行為。
+
+此次重新擷取資料副本時間為 2026-12-08 10:45:16（Asia/Taipei），仍為 36 場活動、190 筆報名、77 位使用者；核對 47 張卡片及最新 bot 回歸。正式發布結果與實際版本另記錄於發布文件，不能以本節的來源或測試狀態冒充已部署。

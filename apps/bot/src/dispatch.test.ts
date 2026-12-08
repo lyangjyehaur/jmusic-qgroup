@@ -76,6 +76,19 @@ print(json.dumps([[bool(mentions_bot(v.get('mentions') or [],'BOT',v.get('conten
       ['ack','welcome-help'],['reply',{group:'group',command:'帮助',argument:'',eventId:'welcome-help-event'}],
     ]);
   });
+  it('ACKs empty or malformed button callbacks without sending an unsolicited activity card',async()=>{
+    const s=await setupRouting();
+    for(const [index,button_data] of [undefined,null,42,'',' \n\u200b\u3000'].entries()){
+      await s.dispatch.onDispatch(event('INTERACTION_CREATE',{id:'empty-button-'+index,type:11,data:{resolved:{button_data}}},'empty-event-'+index),lifetime());
+      await s.dispatch.drain();
+    }
+    expect(s.calls.filter(call=>call[0]==='ack')).toHaveLength(5);
+    expect(s.calls.filter(call=>call[0]==='reply')).toEqual([]);
+    expect(s.rows.filter(row=>row.event==='interaction_ignored').map(row=>row.reason)).toEqual(Array(5).fill('empty_button_data'));
+    // A direct empty mention still opens the activity list.
+    await s.dispatch.onDispatch(event('GROUP_AT_MESSAGE_CREATE',{id:'empty-mention',content:'<@BOT>'}),lifetime());await s.dispatch.drain();
+    expect(s.calls.filter(call=>call[0]==='reply')).toEqual([['reply',{group:'group',command:'活动',argument:'',msgId:'empty-mention'}]]);
+  });
   it('routes both scripts to the same command from messages and acknowledged button callbacks',async()=>{
     const s=await setupRouting();let index=0;
     const cases=BOT_SCRIPT_COMMAND_CASES.flatMap(([command,simplified,traditional])=>
@@ -117,7 +130,7 @@ print(json.dumps([[bool(mentions_bot(v.get('mentions') or [],'BOT',v.get('conten
     let release!:()=>void;const ack=new Promise<void>(resolve=>{release=resolve;});
     const s=await setupRouting({api:{ackInteraction:async()=>{await ack;throw Error('private error');}}}),stop=new AbortController();
     await s.dispatch.onDispatch(event('INTERACTION_CREATE',{type:11,id:'one'}),stop.signal);stop.abort();release();await s.dispatch.drain();expect(s.calls).toEqual([]);
-    await s.dispatch.onDispatch(event('INTERACTION_CREATE',{type:12,id:'two'}),lifetime());await s.dispatch.drain();expect(s.calls.map(c=>c[0])).toEqual(['observe','reply']);
+    await s.dispatch.onDispatch(event('INTERACTION_CREATE',{type:12,id:'two',data:{resolved:{button_data:'/活动'}}}),lifetime());await s.dispatch.drain();expect(s.calls.map(c=>c[0])).toEqual(['observe','reply']);
     expect(JSON.stringify(s.rows)).not.toContain('private error');
   });
   it('throttles ordinary observation, always records membership changes and sends no unsolicited replies',async()=>{
