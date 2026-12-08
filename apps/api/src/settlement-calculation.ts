@@ -2,7 +2,7 @@ import type { DB } from '@qgroup/database';
 import { FinanceTransaction, SettlementInput, SettlementSnapshot } from '@qgroup/contracts';
 import { parseAmount, parseWeight, splitCents } from '@qgroup/domain';
 import { z } from 'zod';
-import { legacyStamp, type EventRow } from './activity-arrangements';
+import { eventScopes, legacyStamp, type EventRow } from './activity-arrangements';
 import { financeEntries, financeParties, roomReconciliation, validateRoomJournal } from './finance-context';
 import { projectJournal } from './finance-projection';
 import { financeTransaction } from './finance';
@@ -198,8 +198,8 @@ export function calculateSettlement(
     : [];
   const arrangement = (rows: { id: string; name: string; payer_id: string; person_ids: string[] }[]) =>
     rows.map(({ id, name, payer_id, person_ids }) => ({ id, name, payer_id, person_ids }));
-  if (event.owner_id !== user.id && !equal(arrangement(rooms), arrangement(currentRooms(db, event.id))))
-    fail('只有發起者可以調整實際包間人員及付款人', 403);
+  if (!eventScopes(db, event, user.id).has('owner') && !equal(arrangement(rooms), arrangement(currentRooms(db, event.id))))
+    fail('只有發起者或管理員可以調整實際包間人員及付款人', 403);
   const items: z.infer<typeof SettlementInput>['items'] = rooms.length
     ? rooms.map((r) => ({
         id: r.id,

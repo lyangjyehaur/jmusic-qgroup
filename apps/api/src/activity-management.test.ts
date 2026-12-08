@@ -108,7 +108,7 @@ describe('published arrangements and per-person consent',()=>{
     const s=await setup();expect((await s.edit(s.input(),s.bob)).statusCode).toBe(403);s.db.exec("INSERT INTO event_roles VALUES('schedule','listen','bob','[\"schedule\"]','before')");
     for(const patch of [{feePolicy:'他人費用'},{visibility:'invitation',botEnabled:false},{botEnabled:false},{deadline:'2026-11-18T10:00:00+00:00'}])expect((await s.edit(s.input(patch),s.bob)).statusCode).toBe(403);
     expect((await s.edit({...s.input(),revision:0})).statusCode).toBe(409);expect((await s.edit(s.input({capacity:0},''),s.bob)).statusCode).toBe(200);
-    s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before')");expect((await s.edit(s.input({},''),s.bob)).statusCode).toBe(400);expect((await s.edit(s.input({deadline:'2026-11-18T10:00:00+00:00'}),s.bob)).statusCode).toBe(200);
+    s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before')");expect((await s.edit(s.input({},''),s.bob)).statusCode).toBe(200);expect((await s.edit(s.input({deadline:'2026-11-18T10:00:00+00:00'}),s.bob)).statusCode).toBe(200);
     expect(s.db.prepare("SELECT 1 FROM notifications WHERE kind='admin_event_updated'").get()).toBeDefined();
     expect((await s.respond('managed-listen',{},s.bob)).statusCode).toBe(403);expect((await s.respond('self-listen',{conditionsVersion:1})).statusCode).toBe(409);expect((await s.respond('self-listen',{decision:'declined'})).statusCode).toBe(400);expect((await s.respond('guest-listen')).statusCode).toBe(404);
   });

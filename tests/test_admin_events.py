@@ -1,4 +1,4 @@
-"""Named admins can assist published arrangements without acquiring owner/cohost rights."""
+"""Named administrators have organizer authority while preserving identities and consent."""
 import hashlib
 import json
 import os
@@ -63,16 +63,14 @@ class AdminEventTests(unittest.TestCase):
     def edit(self,client=None,**changes):
         return (client or self.admin).request(self.url,'PATCH',self.body(**changes))
 
-    def test_admin_edit_capability_is_separate_from_every_other_scope(self):
-        e=self.fresh()
-        self.assertTrue(e['can_assist_schedule']);self.assertTrue(e['can_edit_schedule'])
-        for name in ('is_owner','is_cohost','can_finish','can_settle','can_manage_roster','can_attendance','can_onsite'):
-            self.assertFalse(e[name],name)
-        self.assertEqual(e['management_scopes'],[])
+    def test_admin_has_organizer_capabilities_without_becoming_the_organizer(self):
+        e=self.fresh();owner=self.fresh(self.owner)
+        for name in ('is_owner','can_edit_schedule','can_finish','can_settle','can_manage_roster','can_attendance','can_onsite','can_manage_rooms','can_remove'):
+            self.assertEqual(e[name],owner[name],name)
+        self.assertEqual(set(e['management_scopes']),set(owner['management_scopes']))
+        self.assertEqual(e['owner_name'],owner['owner_name']);self.assertEqual(e['my_attendees'],[])
         ordinary=self.fresh(self.member)
-        self.assertFalse(ordinary['can_assist_schedule']);self.assertFalse(ordinary['can_edit_schedule'])
-        listed=self.admin.request('/api/events')[1]['events']
-        self.assertTrue(next(row for row in listed if row['id']==e['id'])['can_edit_schedule'])
+        self.assertFalse(ordinary['can_edit_schedule']);self.assertFalse(ordinary['is_owner'])
 
     def test_admin_schedule_change_keeps_owner_and_agreements_and_audits_real_actor(self):
         before=self.fresh();start=(datetime.fromisoformat(before['starts_at'])+timedelta(days=1)).isoformat(timespec='seconds')
@@ -81,7 +79,7 @@ class AdminEventTests(unittest.TestCase):
         self.assertEqual(status,200,after);self.assertEqual(after['title'],'更正后的通宵活动')
         self.assertEqual(after['location'],'新门店');self.assertEqual(after['starts_at'],start)
         self.assertEqual(after['conditions_version'],before['conditions_version']+1)
-        self.assertEqual(after['confirmed_count'],1);self.assertFalse(after['is_owner']);self.assertEqual(after['my_attendees'],[])
+        self.assertEqual(after['confirmed_count'],1);self.assertTrue(after['is_owner']);self.assertEqual(after['my_attendees'],[])
         self.assertEqual(after['participants'][0]['confirmation_state'],'pending')
         self.assertEqual(after['participants'][0]['accepted_conditions_version'],before['conditions_version'])
         with server.connect() as db:
@@ -97,10 +95,9 @@ class AdminEventTests(unittest.TestCase):
         history=self.owner.request(self.url+'/history')[1]
         self.assertIn('event_admin_updated',str(history));self.assertNotIn(self.admin_id,str(history))
 
-    def test_title_only_change_requires_reason_but_does_not_change_participant_agreement(self):
-        self.assertEqual(self.edit(title='仅改标题')[0],400)
+    def test_title_only_change_needs_no_admin_specific_reason_and_keeps_participant_agreement(self):
         before=self.fresh()
-        status,after=self.edit(title='仅改标题',reason='更正活动名称');self.assertEqual(status,200,after)
+        status,after=self.edit(title='仅改标题');self.assertEqual(status,200,after)
         self.assertEqual(after['conditions_version'],before['conditions_version'])
         self.assertEqual(after['participants'][0]['confirmation_state'],'accepted')
         with server.connect() as db:
@@ -125,14 +122,17 @@ class AdminEventTests(unittest.TestCase):
         self.assertEqual(status,200);self.assertFalse(replay['can_assist_schedule']);self.assertEqual(replay['revision'],after['revision'])
         self.assertEqual(self.edit(title='撤销后修改',reason='不应生效')[0],403)
 
-    def test_other_actions_and_owner_fields_remain_protected(self):
-        for action in ('pause','resume','start','finish','cancel','archive','unarchive','publish','formation','bot_sync','bot_retry'):
-            with self.subTest(action=action):
-                self.assertEqual(self.admin.request(self.url,'PATCH',dict(action=action,base_revision=self.fresh()['revision'],reason='越权操作',bot_enabled=True,outbox_id=1))[0],403)
-        for changes in (dict(fee_policy='改费用'),dict(visibility='invitation'),dict(bot_enabled=True),
+    def test_admin_can_change_owner_settings_and_lifecycle(self):
+        for changes in (dict(fee_policy='改费用'),dict(visibility='invitation'),dict(visibility='public',bot_enabled=True),
                         dict(withdrawal_deadline=(datetime.fromisoformat(self.event['starts_at'])-timedelta(hours=1)).isoformat(timespec='seconds'))):
-            with self.subTest(changes=changes):self.assertEqual(self.edit(reason='不能越权',**changes)[0],403)
-        self.assertEqual(self.admin.request(self.url+'/management/invitations','POST',dict(base_revision=self.fresh()['revision'],kind='transfer',target_name='接任人',reason='越权'))[0],403)
+            with self.subTest(changes=changes):
+                status,e=self.edit(reason='核对安排',**changes);self.assertEqual(status,200,e)
+        for action in ('pause','resume','start','finish','archive','unarchive'):
+            with self.subTest(action=action):
+                status,e=self.admin.request(self.url,'PATCH',dict(action=action,base_revision=self.fresh()['revision'],reason='核对安排'))
+                self.assertEqual(status,200,e)
+        with server.connect() as db:
+            self.assertEqual(db.execute('SELECT owner_id FROM events WHERE id=?',(self.event['id'],)).fetchone()[0],self.owner_id)
 
     def test_existing_custom_withdrawal_deadline_is_preserved(self):
         custom=(datetime.fromisoformat(self.event['starts_at'])-timedelta(hours=2)).isoformat(timespec='seconds')
@@ -140,17 +140,17 @@ class AdminEventTests(unittest.TestCase):
         start=(datetime.fromisoformat(e['starts_at'])+timedelta(days=1)).isoformat(timespec='seconds')
         status,after=self.edit(starts_at=start,deadline=start,reason='协助更正开始日期');self.assertEqual(status,200,after)
         self.assertEqual(after['withdrawal_deadline'],custom)
-        self.assertEqual(self.edit(withdrawal_deadline=start,reason='不能替换自定义约定')[0],403)
+        self.assertEqual(self.edit(withdrawal_deadline=start,reason='核对自定义约定')[0],200)
 
-    def test_drafts_private_and_terminal_events_keep_existing_access_boundaries(self):
+    def test_admin_can_edit_drafts_and_private_activities_but_terminal_arrangements_stay_locked(self):
         for mode in ('draft','invitation'):
             status,e=self.owner.request('/api/events','POST',{**self.data,**({'lifecycle':'draft'} if mode=='draft' else {'visibility':'invitation'})})
             self.assertEqual(status,201,e);path='/api/events/'+e['id']
-            self.assertEqual(self.admin.request(path)[0],404)
-            self.assertEqual(self.admin.request(path,'PATCH',dict(self.data,base_revision=e['revision'],reason='不可越权查看'))[0],404)
+            self.assertEqual(self.admin.request(path)[0],200)
+            self.assertEqual(self.admin.request(path,'PATCH',dict(self.data,base_revision=e['revision'],reason='核对活动'))[0],200)
         e=self.fresh();status,ended=self.owner.request(self.url,'PATCH',dict(action='finish',base_revision=e['revision']));self.assertEqual(status,200,ended)
         self.assertFalse(self.fresh()['can_assist_schedule']);self.assertFalse(self.fresh()['can_edit_schedule'])
-        self.assertEqual(self.edit(title='结束后不能重写',reason='锁定')[0],403)
+        self.assertEqual(self.edit(title='结束后不能重写',reason='锁定')[0],409)
 
     def test_revision_and_modern_protocol_are_required(self):
         body=self.body(title='改名称',reason='核对');body['base_revision']-=1

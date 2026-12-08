@@ -19,7 +19,7 @@ export function registerLegacyRooms(app: FastifyInstance, db: DB, security: Secu
     }
     requireActivityAccess(db, decoded.eventId, user.id);
     const event = eventRow(db, decoded.eventId)!;
-    requireRoomOwner(event, user.id);
+    requireRoomOwner(db, event, user.id);
     const signature = originalRequestSignature(input.method, input.path, input.data), old = db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id, input.requestKey) as { signature: string; response_json: string } | undefined;
     if (old && old.signature !== signature) throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT', '原操作編號與內容不符，請保留原紀錄；不能重試不同內容', 409));
     if (old) {

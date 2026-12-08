@@ -14,8 +14,11 @@ export type EventRow = {
   conditions_version:number; change_summary:string; cancellation_reason:string; bot_enabled:number; draft_join_owner:number;
 };
 export function eventRow(db:DB,id:string) { return db.prepare('SELECT * FROM events WHERE id=?').get(id) as EventRow|undefined; }
+export function isActivityAdministrator(db:DB,userId:string|null):boolean {
+  return !!userId&&!!db.prepare('SELECT 1 FROM user_admin_roles WHERE user_id=? AND is_admin=1 AND NOT EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=?)').get(userId,userId);
+}
 export function eventScopes(db:DB,event:Pick<EventRow,'id'|'owner_id'>,userId:string):Set<string> {
-  if(event.owner_id===userId)return new Set(['owner','schedule','roster','attendance','settlement']);
+  if(event.owner_id===userId||isActivityAdministrator(db,userId))return new Set(['owner','schedule','roster','attendance','settlement']);
   const row=db.prepare('SELECT permissions_json FROM event_roles WHERE event_id=? AND user_id=?').get(event.id,userId) as {permissions_json:string}|undefined;
   const scopes:unknown=row?JSON.parse(row.permissions_json):[];
   if(!Array.isArray(scopes)||scopes.some(scope=>typeof scope!=='string'))throw Error('Invalid stored event scopes');

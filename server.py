@@ -59,7 +59,7 @@ def serialize(db, event, viewer):
     result['bot_enabled'] = bool(event['bot_enabled'])
     result.pop('owner_id')
     result['ends_at'] = end_time(event).isoformat(timespec='seconds') if event['duration_hours'] else None
-    result['is_owner'] = event['owner_id'] == viewer
+    result['is_owner'] = permissions.has(db,event,viewer,'owner')
     result['removal_blocker'] = events.removal_blocker(db,event) if result['is_owner'] else ''
     result['can_remove'] = result['is_owner'] and event['status']!='deleted' and not result['removal_blocker']
     result['bot_feature_enabled'] = bot_outbox.enabled()
@@ -493,7 +493,7 @@ class Handler(BaseHTTPRequestHandler):
                         else:roster.invitation(db,event,suffix.split('/')[2])
                 else:
                     event = self.get_event(db,uid,user['id'],allow_deleted=True)
-                    if event['status']=='deleted' and event['owner_id']!=user['id']:
+                    if event['status']=='deleted' and not permissions.has(db,event,user['id'],'owner'):
                         raise APIError('活动已移除',404)
             new_route = suffix.startswith(('/rooms','/claims','/finance','/roster','/attendees','/invitations','/management','/attendance','/onsite','/settlement/detailed','/settlement/preview')) or path=='/api/notifications/read' or path.startswith(('/api/account/','/api/payment-codes','/api/time-polls'))
             if path.startswith('/api/time-polls') and not modern:

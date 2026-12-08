@@ -54,7 +54,7 @@ describe('activity roster and attendee music',()=>{
     for(const path of ['invite','invite/roster','invite/attendees/self-invite/music']){
       expect((await s.get(path,s.alice)).statusCode).toBe(200);expect((await s.get(path,s.bob)).statusCode).toBe(404);expect((await s.get(path,{cookie:s.alice.cookie})).statusCode).toBe(path.endsWith('/music')?409:404);
     }
-    s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,0,'before'); INSERT INTO event_access VALUES('karaoke','bob','before');");expect((await s.get('invite/roster',s.bob)).statusCode).toBe(404);
+    s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,0,'before'); INSERT INTO event_access VALUES('karaoke','bob','before');");expect((await s.get('invite/roster',s.bob)).statusCode).toBe(200);s.db.exec("DELETE FROM user_admin_roles");
     s.db.exec("INSERT INTO event_access VALUES('invite','bob','before');");expect((await s.get('invite/roster',s.bob)).statusCode).toBe(200);
     for(const path of ['draft','draft/roster','draft/attendees/self-draft/music'])expect((await s.get(path,s.bob)).statusCode).toBe(404);
     s.db.exec("INSERT INTO event_access VALUES('draft','bob','before'); INSERT INTO event_roles VALUES('role','draft','bob','[\"schedule\"]','before');");

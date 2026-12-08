@@ -1,7 +1,7 @@
 import type { DB } from '@qgroup/database';
 import type { z } from 'zod';
 import type { SaveRoomPlan } from '@qgroup/contracts';
-import { appendEventAudit, eventRow, legacyStamp, requireEventRevision, type EventRow } from './activity-arrangements';
+import { appendEventAudit, eventRow, eventScopes, legacyStamp, requireEventRevision, type EventRow } from './activity-arrangements';
 import { canonicalSettlement } from './settlement-calculation';
 import { journalRoomIds, normalizeRooms, roomPlan, settlementFail as fail, settlementRoster, settlementVersion } from './settlement-context';
 import { musicRoomSource } from './music-room-source';
@@ -9,11 +9,11 @@ import { musicRoomSource } from './music-room-source';
 export const roomPlanBlocker = (db: DB, event: EventRow) =>
   event.archived_at || ['draft', 'cancelled'].includes(event.lifecycle) || settlementVersion(db, event.id)
     ? '目前不能修改預分包間；已發布帳單請在結算中更正實際包間' : '';
-export function requireRoomOwner(event: EventRow, userId: string) {
-  if (event.owner_id !== userId) fail('只有發起者可以分配包間及指定付款人', 403);
+export function requireRoomOwner(db: DB, event: EventRow, userId: string) {
+  if (!eventScopes(db, event, userId).has('owner')) fail('只有發起者或管理員可以分配包間及指定付款人', 403);
 }
 export function prepareRoomPlan(db: DB, event: EventRow, user: { id: string; nickname: string }, input: z.infer<typeof SaveRoomPlan>) {
-  requireRoomOwner(event, user.id);
+  requireRoomOwner(db, event, user.id);
   requireEventRevision(event, input.revision);
   const blocker = roomPlanBlocker(db, event);
   if (blocker) fail(blocker, 409);

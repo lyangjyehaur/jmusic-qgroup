@@ -17,8 +17,8 @@ const actions=ActivityLifecycleAction.options;
 const ownerActions=new Set<Action>(['cancel','archive','unarchive','formation','remove']);
 function authorize(db:DB,id:string,userId:string,action?:Action){
   const event=eventRow(db,id);
-  // A removed activity is visible only to its owner for recovering the removal receipt.
-  if(event?.status==='deleted'&&event.owner_id===userId&&(!action||action==='remove'))return event;
+  // A removed activity is visible only to organizer authorities for recovering the removal receipt.
+  if(event?.status==='deleted'&&eventScopes(db,event,userId).has('owner')&&(!action||action==='remove'))return event;
   requireActivityAccess(db,id,userId);
   if(action&&!eventScopes(db,event!,userId).has(ownerActions.has(action)?'owner':'schedule'))throw withApiError(new DomainError('ACTIVITY_PERMISSION','沒有這項活動管理權限',403));
   return event!;

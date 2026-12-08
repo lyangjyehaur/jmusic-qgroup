@@ -7,11 +7,11 @@ import { z } from 'zod';
 import { AcceptActivityAccess, ActivityAccessResult } from '@qgroup/contracts';
 import { hash, type Security } from './security';
 import { eventRow, eventScopes, legacyStamp, requireEventRevision, storedArrangement } from './activity-arrangements';
-/** Preserve the original event access policy; site administrator is not an invitation. */
+/** Named administrators share organizer access; deleted activities stay hidden. */
 export function requireActivityAccess(db: DB, id: string, viewerId: string | null) {
   const event = db.prepare('SELECT id,owner_id,visibility,lifecycle,status,revision FROM events WHERE id=?').get(id) as {id:string;owner_id:string;visibility:string;lifecycle:string;status:string;revision:number} | undefined;
   if (!event || event.status === 'deleted') throw withApiError(new DomainError('NOT_FOUND', '找不到活動或尚未公開', 404));
-  let allowed = event.visibility === 'public' || event.owner_id === viewerId;
+  let allowed = event.visibility === 'public' || !!viewerId&&eventScopes(db,event,viewerId).has('owner');
   if (event.lifecycle === 'draft') {
     allowed = !!viewerId && eventScopes(db,event,viewerId).size > 0;
   } else if (!allowed && viewerId) allowed = !!db.prepare('SELECT 1 FROM event_access WHERE event_id=? AND user_id=?').get(id, viewerId);
@@ -45,7 +45,7 @@ export function registerActivityAccess(app:FastifyInstance,db:DB,security:Securi
     if(event.lifecycle==='draft')throw withApiError(new DomainError('NOT_FOUND','草稿尚未公開',404));
     let path='/activities/'+encodeURIComponent(id);
     if(event.visibility==='invitation'){
-      if(event.owner_id!==userId)throw withApiError(new DomainError('SHARE_PERMISSION','只有發起者可以取得邀請可見連結',403));
+      if(!userId||!eventScopes(db,event,userId).has('owner'))throw withApiError(new DomainError('SHARE_PERMISSION','只有發起者或管理員可以取得邀請可見連結',403));
       const {invite_token:token}=db.prepare('SELECT invite_token FROM events WHERE id=?').get(id) as {invite_token:string|null};
       if(!token||!/^[A-Za-z0-9_-]{32}$/.test(token))throw withApiError(new DomainError('INVITATION_NOT_FOUND','活動尚無有效邀請連結',409));
       path+='/access/'+token;

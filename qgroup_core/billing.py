@@ -7,7 +7,7 @@ import struct
 
 from .common import APIError, now, string
 from .events import has_ended
-from . import audit, payment_codes
+from . import audit, payment_codes, permissions
 
 
 def money(cents):
@@ -78,8 +78,8 @@ def qr_image(value):
 def save(db, event, user, data):
     from . import rooms
     if rooms.plan(db,event['id']):raise APIError('活动已设置包间，请刷新页面并核对实际包间后结算',409)
-    if event['owner_id'] != user['id']:
-        raise APIError('只有发起者可以填写结算',403)
+    if not permissions.has(db,event,user['id'],'owner'):
+        raise APIError('只有发起者或管理员可以填写结算',403)
     if not has_ended(event) and event['lifecycle']!='cancelled':
         raise APIError('活动结束后才能填写结算',409)
     if db.execute('SELECT 1 FROM settlement_details WHERE event_id=?',(event['id'],)).fetchone():

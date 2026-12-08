@@ -57,7 +57,7 @@ test('a confirmed arrangement save survives failed refresh and reload with no se
     return route.continue();
   });
   await page.goto('/activities/'+id+'/arrangements');await page.getByLabel('地點',{exact:true}).fill('新的地點');
-  await page.getByLabel('修改原因（重要安排或管理員協助必填）',{exact:true}).fill('更換場地');
+  await page.getByLabel('修改原因（重要安排變更必填）',{exact:true}).fill('更換場地');
   await page.getByRole('button',{name:'保存活動安排',exact:true}).click();
   await expect(page.getByText('活動安排已保存，但未能更新畫面。請按「重新讀取已保存安排」。',{exact:true})).toBeVisible();
   const rows=await durableRows(page);expect(rows.some(row=>row.key.includes('arrangements:')&&JSON.parse(row.raw).pending?.result?.id===id)).toBe(true);

@@ -16,16 +16,16 @@ type User={id:string;nickname:string};
 type Invitation={id:string;event_id:string;token:string;kind:'cohost'|'transfer';target_name:string;recipient_id:string|null;permissions_json:string;status:string;initiator_id:string;accepted_by:string|null;created_at:string;expires_at:string;accepted_at:string|null};
 type Role={id:string;event_id:string;user_id:string;permissions_json:string;created_at:string};
 function getEvent(db:DB,id:string){const event=eventRow(db,id);if(!event||event.status==='deleted')throw withApiError(new DomainError('NOT_FOUND','找不到活動或尚未公開',404));return event;}
-export function delegationOwner(db:DB,event:EventRow,userId:string){requireActivityAccess(db,event.id,userId);if(event.owner_id!==userId)throw withApiError(new DomainError('ACTIVITY_PERMISSION','只有發起者可以邀請或撤銷活動管理者',403));}
+export function delegationOwner(db:DB,event:EventRow,userId:string){requireActivityAccess(db,event.id,userId);if(!eventScopes(db,event,userId).has('owner'))throw withApiError(new DomainError('ACTIVITY_PERMISSION','只有發起者或管理員可以邀請或撤銷活動管理者',403));}
 function roles(db:DB,id:string){return (db.prepare('SELECT r.*,u.nickname FROM event_roles r JOIN users u ON u.id=r.user_id WHERE r.event_id=? ORDER BY r.created_at,r.id').all(id) as (Role&{nickname:string})[]).map(role=>({id:role.id,name:role.nickname,permissions:JSON.parse(role.permissions_json) as string[]}));}
 function snapshot(db:DB,event:EventRow){return {owner_name:(db.prepare('SELECT nickname FROM users WHERE id=?').get(event.owner_id) as {nickname:string}).nickname,roles:roles(db,event.id)};}
 export function activityDelegationSummary(db:DB,event:EventRow,userId:string) {
   const current=snapshot(db,event);
-  return {ownerName:current.owner_name,isOwner:event.owner_id===userId,myScopes:[...eventScopes(db,event,userId)],roles:current.roles};
+  return {ownerName:current.owner_name,isOwner:eventScopes(db,event,userId).has('owner'),myScopes:[...eventScopes(db,event,userId)],roles:current.roles};
 }
 export function delegationInvitation(db:DB,event:EventRow,token:string,now:Date){
-  const row=db.prepare("SELECT * FROM management_invitations WHERE event_id=? AND token=? AND status='pending' AND initiator_id=?").get(event.id,token,event.owner_id) as Invitation|undefined;
-  if(!row||!(Date.parse(row.expires_at)>now.getTime()))throw withApiError(new DomainError('MANAGEMENT_INVITATION_NOT_FOUND','交接邀請不存在、已過期、已接受或已撤銷',404));return row;
+  const row=db.prepare("SELECT * FROM management_invitations WHERE event_id=? AND token=? AND status='pending'").get(event.id,token) as Invitation|undefined;
+  if(!row||!eventScopes(db,event,row.initiator_id).has('owner')||!(Date.parse(row.expires_at)>now.getTime()))throw withApiError(new DomainError('MANAGEMENT_INVITATION_NOT_FOUND','交接邀請不存在、已過期、已接受或已撤銷',404));return row;
 }
 export function delegationRecipient(invitation:Invitation,userId:string|null){if(invitation.recipient_id&&invitation.recipient_id!==userId)throw withApiError(new DomainError('MANAGEMENT_RECIPIENT','這份交接邀請屬於另一位報名者，請使用受邀帳號',403));}
 
@@ -39,7 +39,7 @@ export function activityDelegationCommands(db:DB,now:()=>Date,defaults:ActivityB
   delegationOwner(db,event,user.id);
       requireEventRevision(event,input.revision);if(event.archived_at)throw withApiError(new DomainError('ACTIVITY_ARCHIVED','請先取消歸檔再邀請管理者',409));
       let recipientId:string|null=null;
-      if(input.attendeeId){const person=activityPeople(db,event.id).find(person=>person.id===input.attendeeId&&person.user_id&&person.status!=='withdrawn');if(!person)throw withApiError(new DomainError('MANAGEMENT_RECIPIENT','對方尚未綁定本人報名，請使用專屬交接連結',400));recipientId=person.user_id as string;if(recipientId===user.id)throw withApiError(new DomainError('MANAGEMENT_SELF','不能邀請自己接受交接',400));}
+      if(input.attendeeId){const person=activityPeople(db,event.id).find(person=>person.id===input.attendeeId&&person.user_id&&person.status!=='withdrawn');if(!person)throw withApiError(new DomainError('MANAGEMENT_RECIPIENT','對方尚未綁定本人報名，請使用專屬交接連結',400));recipientId=person.user_id as string;if(recipientId===user.id||recipientId===event.owner_id)throw withApiError(new DomainError('MANAGEMENT_SELF','不能邀請自己或現任發起者接受交接',400));}
       const permissions=input.kind==='cohost'?[...new Set(input.permissions)].sort():[];
 
   return {event,input,recipientId,permissions};
@@ -53,7 +53,7 @@ export function activityDelegationCommands(db:DB,now:()=>Date,defaults:ActivityB
  }
  function prepareAccept(event:EventRow,user:User,token:string,input:{revision:number}){
       const invitation=delegationInvitation(db,event,token,now());delegationRecipient(invitation,user.id);requireEventRevision(event,input.revision);
-      if(event.owner_id===user.id)throw withApiError(new DomainError('MANAGEMENT_SELF','發起者不能接受自己的交接邀請',409));
+      if(event.owner_id===user.id||invitation.initiator_id===user.id)throw withApiError(new DomainError('MANAGEMENT_SELF','不能接受自己發出的交接邀請或現任發起者的交接',409));
 
   return {event,invitation};
  }
@@ -118,13 +118,13 @@ export function registerActivityDelegation(app:FastifyInstance,db:DB,security:Se
     }).immediate();
   }
   app.get('/api/v2/activities/:id/delegation',async request=>db.transaction(()=>{
-    const {id}=ActivityPath.parse(request.params),user=security.scopedMember(request),event=getEvent(db,id);requireActivityAccess(db,id,user.id);const isOwner=event.owner_id===user.id;
+    const {id}=ActivityPath.parse(request.params),user=security.scopedMember(request),event=getEvent(db,id);requireActivityAccess(db,id,user.id);const isOwner=eventScopes(db,event,user.id).has('owner');
     const invitations=isOwner?(db.prepare("SELECT * FROM management_invitations WHERE event_id=? AND status='pending' AND expires_at>? ORDER BY created_at").all(id,legacyStamp(now())) as Invitation[]).map(invitation=>({id:invitation.id,token:invitation.token,kind:invitation.kind,targetName:invitation.target_name,permissions:JSON.parse(invitation.permissions_json),expiresAt:invitation.expires_at})):[];
-    return {id,title:event.title,revision:event.revision,...activityDelegationSummary(db,event,user.id),blocker:event.archived_at?'請先取消歸檔再邀請管理者':'',targets:isOwner?activityPeople(db,id).filter(person=>person.user_id&&person.user_id!==user.id&&person.status!=='withdrawn').map(person=>({id:person.id,name:person.nickname})):[],invitations};
+    return {id,title:event.title,revision:event.revision,...activityDelegationSummary(db,event,user.id),blocker:event.archived_at?'請先取消歸檔再邀請管理者':'',targets:isOwner?activityPeople(db,id).filter(person=>person.user_id&&person.user_id!==user.id&&person.user_id!==event.owner_id&&person.status!=='withdrawn').map(person=>({id:person.id,name:person.nickname})):[],invitations};
   })());
   app.get('/api/v2/activities/:id/delegation/preview/:token',routeOptions,async request=>db.transaction(()=>{
     const {id,token}=ActivityTokenPath.parse(request.params),event=getEvent(db,id),invitation=delegationInvitation(db,event,token,now()),viewer=activityViewer(security,request);delegationRecipient(invitation,viewer);
-    return {id,title:event.title,ownerName:snapshot(db,event).owner_name,kind:invitation.kind,targetName:invitation.target_name,permissions:JSON.parse(invitation.permissions_json),expiresAt:invitation.expires_at,revision:event.revision,isOwner:event.owner_id===viewer};
+    return {id,title:event.title,ownerName:snapshot(db,event).owner_name,kind:invitation.kind,targetName:invitation.target_name,permissions:JSON.parse(invitation.permissions_json),expiresAt:invitation.expires_at,revision:event.revision,isOwner:event.owner_id===viewer||invitation.initiator_id===viewer};
   })());
   app.post('/api/v2/activities/:id/delegation/invitations',routeOptions,async request=>{
     const {id}=ActivityPath.parse(request.params),input=InviteActivityManager.parse(request.body);

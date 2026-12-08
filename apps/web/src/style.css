@@ -137,7 +137,7 @@ aside > p { padding: var(--app-space-3); line-height: 1.8; }
 dl { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: var(--app-space-5); font-size: var(--app-font-meta); line-height: 1.8; }
 dt { color: var(--app-muted); } dd { margin: 0; overflow-wrap: anywhere; }
 .description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.9; }
-.notice { padding: var(--app-space-5) var(--app-space-5); margin: var(--app-space-5) 0; background: var(--app-soft); border-left: 3px solid var(--app-notice-line); font-size: var(--app-font-meta); line-height: 1.8; }
+
 .failure { padding: var(--app-space-7); }
 .back { display: inline-block; margin: var(--app-space-4) 0; font-size: var(--app-font-meta); }
 .pagination { display: flex; justify-content: center; gap: var(--app-space-5); margin-top: var(--app-space-7); }

@@ -136,7 +136,6 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
       if(follow===undefined){try{follow=!before.deadline||before.deadline===formEnd(before);}catch{follow=!before.deadline;}}
       if(follow){try{next.deadline=formEnd(next);}catch{next.deadline='';}next.deadlineFollowsEnd=true;}
     }
-    if(published&&saved?.assisted&&next.deadline!==before.deadline&&before.withdrawalDeadline===before.deadline)next.withdrawalDeadline=next.deadline;
     record.change({...draft,form:next});setMessage('');setConfirmRemove(false);setConfirmPublish(false);setTimeCheck(false);
   }
   async function submit(kind:'save'|'remove'|'publish'='save',timeConfirmed=false){
@@ -233,7 +232,6 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
     {saved&&!compact&&<div className="page-actions"><Link to={'/activities/'+encodeURIComponent(saved.id)+'/delegation'}>管理分工</Link></div>}
     {comparison&&saved&&<Comparison saved={saved}/>}
     {draft.legacySource&&<WarningNotice announce>已帶入舊稿；原保存版本：{draft.legacySource.baseRevision??'未記錄'}。{draft.legacySource.reviewRequired?'請先核對目前安排，輸入仍保留。':''}{draft.legacySource.notes.map((note,i)=><Text key={i}>{note.field}：{note.original||'未填'}。{note.message}；請在對應欄位補齊。</Text>)}</WarningNotice>}
-    {published&&saved?.assisted&&<WarningNotice>以管理員身分協助修改，必須填寫原因；不授予名單或帳務權限。原退出期限若連動報名截止，會一併連動。</WarningNotice>}
     {published&&saved?.canEdit===false&&<WarningNotice>目前不能修改活動安排；請核對活動狀態與管理權限。</WarningNotice>}
     <div className="activity-editor"><form ref={formRef} className="activity-form" noValidate onSubmit={event=>{event.preventDefault();void submit(saved?'save':'publish');}}>
       <fieldset className="activity-form-fields" disabled={locked}><legend className="sr-only">活動安排</legend>
@@ -263,12 +261,12 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
         {!compact&&<div className="span-2"><Switch aria-label="啟用成團條件" checked={Number(f.minimumParticipants)>0} onChange={e=>edit({minimumParticipants:e.target.checked?'4':'0'})} label="啟用成團條件"/>{Number(f.minimumParticipants)>0&&<Field label="最低成團人數" hint="開始時未達人數會自動取消活動。"><input type="number" min="1" max="500" step="1" value={f.minimumParticipants} onChange={e=>edit({minimumParticipants:e.target.value})}/></Field>}</div>}
         {!compact&&<Field label="可見性"><Select value={f.visibility} disabled={!owner||locked} onChange={e=>edit({visibility:e.target.value as FormValue['visibility'],botEnabled:e.target.value==='public'?f.botEnabled:false})}><option value="public">公開</option><option value="invitation">邀請可見</option></Select></Field>}
         {(show('time')||show('deadline'))&&<Field label="報名截止" hint="預設與活動結束時間一致；可手動提前。"><input id="activity-deadline" type="datetime-local" step="1" value={f.deadline} onChange={e=>edit({deadline:e.target.value})}/></Field>}
-        {(show('time')||show('withdrawal')||compact&&requestedField==='deadline'&&!!saved?.assisted)&&<Field label="退出期限" hint="留空依報名截止時間；僅發起者可修改。"><input id="activity-withdrawal" type="datetime-local" step="1" value={f.withdrawalDeadline} disabled={!owner||locked} onChange={e=>edit({withdrawalDeadline:e.target.value})}/></Field>}
+        {(show('time')||show('withdrawal')||compact&&requestedField==='deadline'&&!!saved?.assisted)&&<Field label="退出期限" hint="留空依報名截止時間；發起者與管理員可修改。"><input id="activity-withdrawal" type="datetime-local" step="1" value={f.withdrawalDeadline} disabled={!owner||locked} onChange={e=>edit({withdrawalDeadline:e.target.value})}/></Field>}
         {(show('time')||show('deadline'))&&<Button variant="secondary" disabled={locked} onClick={()=>{try{edit({deadline:formEnd(f),deadlineFollowsEnd:true});}catch{setMessage(uiText('請先填寫有效的活動時間。'), 'error');}}}>截止跟隨活動結束</Button>}
         {!compact&&<Field label="活動時區" hint="日期與時間依此時區輸入。"><input value={f.timezone} maxLength={100} placeholder="Asia/Shanghai" onChange={e=>edit({timezone:e.target.value})}/></Field>}
       </div></section>}
       {!compact&&Number(f.minimumParticipants)>0&&!advanced&&<WarningNotice>已設定 {f.minimumParticipants} 人成團；開始時不足會自動取消。可在進階設定修改。</WarningNotice>}
-      {saved&&<Field label={published?'修改原因（重要安排或管理員協助必填）':'修改原因（選填）'} hint={published?'時間、地點、費用等安排變更時填寫；其他參加者需重新確認。最多 200 字。':'最多 200 字。'} className="span-2"><input value={draft.reason} maxLength={400} onChange={e=>{record.change({...draft,reason:limitText(e.target.value,200)});setMessage('');}}/></Field>}
+      {saved&&<Field label={published?'修改原因（重要安排變更必填）':'修改原因（選填）'} hint={published?'時間、地點、費用等安排變更時填寫；其他參加者需重新確認。最多 200 字。':'最多 200 字。'} className="span-2"><input value={draft.reason} maxLength={400} onChange={e=>{record.change({...draft,reason:limitText(e.target.value,200)});setMessage('');}}/></Field>}
       </fieldset>
       {!saved&&<p className="activity-publish-consent">發布即以本人報名，並接受以上安排與費用規則。</p>}
       <div className="draft-save-bar sticky-save-bar"><Text>{draft.pending?.kind==='save'&&draft.pending.result?'已保存，等待更新畫面':draft.pending?'操作結果待確認':dirty?'有未保存修改':saved?'目前安排已保存':'尚未發布'}</Text>

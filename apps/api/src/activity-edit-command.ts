@@ -3,12 +3,12 @@ import type { z } from 'zod';
 import type { ActivityArrangementInput } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import { withApiError } from './error-display';
-import { appendEventAudit, arrangementSnapshot, validateArrangementValues, eventRow, eventScopes, eventSnapshot, legacyStamp, type EventRow } from './activity-arrangements';
+import { appendEventAudit, arrangementSnapshot, validateArrangementValues, eventRow, eventScopes, isActivityAdministrator, eventSnapshot, legacyStamp, type EventRow } from './activity-arrangements';
 import { activityPeopleSnapshot, rebalanceActivity, rosterDelta } from './activity-publish';
 import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
 const fields=['category','starts_at','duration_hours','location','description','withdrawal_deadline','timezone','fee_policy'] as const;
 const labels={category:'类型',starts_at:'时间',duration_hours:'时长',location:'地点',description:'注意事项',withdrawal_deadline:'退出期限',timezone:'时区',fee_policy:'费用规则'};
-export function canAssistActivitySchedule(db:DB,event:EventRow,userId:string){return ['scheduled','ongoing'].includes(event.lifecycle)&&!event.archived_at&&!!db.prepare('SELECT 1 FROM user_admin_roles WHERE user_id=? AND is_admin=1 AND NOT EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=?)').get(userId,userId);}
+export function canAssistActivitySchedule(db:DB,event:EventRow,userId:string){return ['scheduled','ongoing'].includes(event.lifecycle)&&!event.archived_at&&isActivityAdministrator(db,userId);}
 export function requireActivitySchedule(db:DB,event:EventRow,userId:string){
   if(!eventScopes(db,event,userId).has('schedule')&&!canAssistActivitySchedule(db,event,userId))throw withApiError(new DomainError('ACTIVITY_PERMISSION','沒有這項活動管理權限',403));
 }
@@ -17,10 +17,9 @@ export function prepareActivityEdit(db:DB,event:EventRow,user:{id:string;nicknam
   const id=event.id;requireActivitySchedule(db,event,user.id);
   if(['ended','cancelled'].includes(event.lifecycle)||event.archived_at||db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(id))throw withApiError(new DomainError('ACTIVITY_LOCKED','活動已結束、取消、歸檔或已有結算，不能重寫安排',409));
   const assisted=assistedOverride??(event.owner_id!==user.id&&canAssistActivitySchedule(db,event,user.id));
-  if(assisted&&!reason)throw withApiError(new DomainError('ADMIN_REASON_REQUIRED','管理員協助修改活動請填寫原因',400));
   const v=validateArrangementValues({...values},time,event.lifecycle==='draft',event),priorWithdrawal=event.withdrawal_deadline||event.deadline;
   const linkedWithdrawal=assisted&&priorWithdrawal===event.deadline&&(v.withdrawalDeadline||v.deadline)===v.deadline;
-  if(event.owner_id!==user.id&&(v.botEnabled!==!!event.bot_enabled||v.feePolicy!==event.fee_policy||v.visibility!==event.visibility||((v.withdrawalDeadline||v.deadline)!==priorWithdrawal&&!linkedWithdrawal)))throw withApiError(new DomainError('OWNER_SETTINGS','群同步、費用規則、退出期限及可見性需由發起者修改',403));
+  if(!eventScopes(db,event,user.id).has('owner')&&(v.botEnabled!==!!event.bot_enabled||v.feePolicy!==event.fee_policy||v.visibility!==event.visibility||((v.withdrawalDeadline||v.deadline)!==priorWithdrawal&&!linkedWithdrawal)))throw withApiError(new DomainError('OWNER_SETTINGS','群同步、費用規則、退出期限及可見性需由發起者或管理員修改',403));
   const confirmed=(db.prepare("SELECT count(*) AS n FROM attendees WHERE event_id=? AND status='confirmed'").get(id) as {n:number}).n;
   if(v.capacity&&v.capacity<confirmed)throw withApiError(new DomainError('CAPACITY_BELOW_ROSTER','人數上限低於正式報名人數，請先處理超額人員',409));
   

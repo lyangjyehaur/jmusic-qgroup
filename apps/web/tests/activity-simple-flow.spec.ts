@@ -9,7 +9,7 @@ async function read(context:BrowserContext,path:string){const r=await context.re
 async function activity(context:BrowserContext,minimumParticipants=0,category='约K'){
   await login(context);const r=await context.request.post('/api/v2/activities/drafts',{headers:await headers(context),data:{publish:true,confirm:true,acceptConditions:true,values:{title:'簡化活動流程',category,location:'原集合地點',startsAt:'2099-12-12T18:00:00+08:00',deadline:'2099-12-12T21:00:00+08:00',capacity:5,minimumParticipants,description:'原注意事項',feePolicy:'原費用'}}});expect(r.ok()).toBe(true);return (await r.json()).id as string;
 }
-async function changeTime(page:Page,time:string){await page.getByRole('link',{name:'修改時間',exact:true}).click();await page.getByLabel('開始時間',{exact:true}).fill(time);await page.getByLabel('修改原因（重要安排或管理員協助必填）',{exact:true}).fill('調整集合時間');await page.getByRole('button',{name:'保存活動安排',exact:true}).click();await page.getByRole('button',{name:'完成，返回活動',exact:true}).click();}
+async function changeTime(page:Page,time:string){await page.getByRole('link',{name:'修改時間',exact:true}).click();await page.getByLabel('開始時間',{exact:true}).fill(time);await page.getByLabel('修改原因（重要安排變更必填）',{exact:true}).fill('調整集合時間');await page.getByRole('button',{name:'保存活動安排',exact:true}).click();await page.getByRole('button',{name:'完成，返回活動',exact:true}).click();}
 
 test('ordinary publishing needs only the short form and produces no management tasks',async({page,context})=>{
   await login(context);await page.goto('/activities/new');await expect(page.getByLabel('費用規則',{exact:true})).toBeHidden();await expect(page.getByLabel('人數上限',{exact:true})).toBeHidden();await expect(page.getByLabel('啟用成團條件',{exact:true})).toBeHidden();

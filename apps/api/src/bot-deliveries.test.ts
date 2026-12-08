@@ -48,10 +48,10 @@ describe('bot delivery administration and explicit retry',()=>{
     const detail=await s.get('/api/v2/admin/bot/deliveries/'+large,s.admin);expect(detail.json().reviewToken).toBeNull();expect(detail.body).not.toContain('PRIVATE CLAIM');
     expect((await s.get('/api/v2/admin/bot/deliveries?before=1 OR 1=1',s.admin)).statusCode).toBe(400);
   });
-  it('enforces owner/settlement scopes independently from site admin and rechecks revoked permissions for receipt recovery',async()=>{
+  it('enforces owner/settlement scopes for administrators and delegated managers and rechecks revoked permissions for receipt recovery',async()=>{
     const s=await setup(),one=s.insert(),settlement=s.insert({kind:'settlement_updated'});
     expect((await s.get(s.base(),s.bob)).statusCode).toBe(403);expect((await s.get('/api/v2/admin/bot/deliveries',s.bob)).statusCode).toBe(403);
-    s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'synthetic')");expect((await s.get('/api/v2/admin/bot/deliveries',s.bob)).statusCode).toBe(200);expect((await s.get(s.base(),s.bob)).statusCode).toBe(403);
+    s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'synthetic')");expect((await s.get('/api/v2/admin/bot/deliveries',s.bob)).statusCode).toBe(200);expect((await s.get(s.base(),s.bob)).statusCode).toBe(200);s.db.exec("DELETE FROM user_admin_roles WHERE user_id='bob'");
     s.db.prepare("INSERT INTO event_roles(event_id,user_id,permissions_json,created_at) VALUES('listen','bob',?,'before')").run('["settlement"]');
     const list=BotDeliveries.parse((await s.get(s.base(),s.bob)).json());expect(list.entries.map(r=>r.id)).toEqual([settlement]);expect((await s.get(s.base()+'/'+one,s.bob)).statusCode).toBe(403);
     const checked=await s.review(settlement,s.base(),s.bob),key=randomUUID();expect((await s.post(settlement,checked.reviewToken!,key,s.base(),s.bob)).statusCode).toBe(200);

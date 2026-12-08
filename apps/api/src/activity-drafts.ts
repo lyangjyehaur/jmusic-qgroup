@@ -9,7 +9,7 @@ import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { hash, type Security } from './security';
 import { requireActivityAccess } from './activity-access';
-import { appendEventAudit, arrangementValues, eventRow, eventScopes, eventSnapshot, legacyStamp, removalBlocker, requireEventRevision, storedArrangement } from './activity-arrangements';
+import { appendEventAudit, arrangementValues, eventRow, eventScopes, isActivityAdministrator, eventSnapshot, legacyStamp, removalBlocker, requireEventRevision, storedArrangement } from './activity-arrangements';
 import { publishActivityDraft } from './activity-publish';
 import { type ActivityBotDefaults } from './activity-bot';
 import { priorCreateIntent,recordCreateIntent } from './create-intents';
@@ -36,9 +36,9 @@ export function registerActivityDrafts(app:FastifyInstance,db:DB,security:Securi
     const {page}=PageQuery.parse(request.query);
     const rows=db.prepare(`SELECT e.id,e.title,e.starts_at,e.owner_id,e.revision,u.nickname AS owner_name,r.permissions_json
       FROM events e JOIN users u ON u.id=e.owner_id LEFT JOIN event_roles r ON r.event_id=e.id AND r.user_id=?
-      WHERE e.lifecycle='draft' AND e.status!='deleted' AND (e.owner_id=? OR json_array_length(r.permissions_json)>0)
-      ORDER BY e.created_at DESC,e.id DESC LIMIT 21 OFFSET ?`).all(user.id,user.id,(page-1)*20) as {id:string;title:string;starts_at:string;owner_id:string;revision:number;owner_name:string;permissions_json:string|null}[];
-    return {page,hasMore:rows.length>20,drafts:rows.slice(0,20).map(row=>{const scopes=eventScopes(db,eventRow(db,row.id)!,user.id);return {id:row.id,title:row.title,startsAt:row.starts_at,ownerName:row.owner_name,isOwner:row.owner_id===user.id,canEdit:scopes.has('schedule'),revision:row.revision};})};
+      WHERE e.lifecycle='draft' AND e.status!='deleted' AND (e.owner_id=? OR json_array_length(r.permissions_json)>0 OR ?)
+      ORDER BY e.created_at DESC,e.id DESC LIMIT 21 OFFSET ?`).all(user.id,user.id,Number(isActivityAdministrator(db,user.id)),(page-1)*20) as {id:string;title:string;starts_at:string;owner_id:string;revision:number;owner_name:string;permissions_json:string|null}[];
+    return {page,hasMore:rows.length>20,drafts:rows.slice(0,20).map(row=>{const scopes=eventScopes(db,eventRow(db,row.id)!,user.id);return {id:row.id,title:row.title,startsAt:row.starts_at,ownerName:row.owner_name,isOwner:scopes.has('owner'),canEdit:scopes.has('schedule'),revision:row.revision};})};
   })());
   app.get('/api/v2/activities/:id/draft',async request=>db.transaction(()=>activityDraft(db,ActivityPath.parse(request.params).id,security.scopedMember(request).id))());
   app.get('/api/v2/activities/draft-results/:requestId',async request=>db.transaction(()=>{

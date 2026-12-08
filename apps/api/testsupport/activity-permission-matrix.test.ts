@@ -12,8 +12,8 @@ type State = typeof states[number];
 type Headers = Record<string, string>;
 
 // Expected authority is declared here, independently of the production guards.
-// Invitation access and draft access are separate; neither administration nor
-// managing a person grants them automatically.
+// Administrators share organizer access. Delegated roles and managing a person
+// retain their independent invitation and draft access boundaries.
 const actors = [
   { id: 'alice', member: true, private: true, draft: true, scopes: ['owner', 'schedule', 'roster', 'attendance', 'settlement'], admin: false },
   { id: 'schedule', member: true, private: true, draft: true, scopes: ['schedule'], admin: false },
@@ -25,8 +25,8 @@ const actors = [
   { id: 'invitee', member: true, private: true, draft: false, scopes: [], admin: false },
   { id: 'attendee', member: true, private: false, draft: false, scopes: [], admin: false },
   { id: 'outsider', member: true, private: false, draft: false, scopes: [], admin: false },
-  { id: 'admin', member: true, private: false, draft: false, scopes: [], admin: true },
-  { id: 'invited-admin', member: true, private: true, draft: false, scopes: [], admin: true },
+  { id: 'admin', member: true, private: true, draft: true, scopes: ['owner', 'schedule', 'roster', 'attendance', 'settlement'], admin: true },
+  { id: 'invited-admin', member: true, private: true, draft: true, scopes: ['owner', 'schedule', 'roster', 'attendance', 'settlement'], admin: true },
   { id: 'rescue', member: false, private: false, draft: false, scopes: [], admin: false },
   { id: 'visitor', member: false, private: false, draft: false, scopes: [], admin: false },
   { id: 'anonymous', member: false, private: false, draft: false, scopes: [], admin: false },
@@ -50,8 +50,8 @@ async function setup() {
   }
   for (const state of states) {
     for (const actor of actors.filter(actor => actor.member && actor.id !== 'alice')) {
-      if (actor.scopes.length) db.prepare('INSERT INTO event_roles VALUES(?,?,?,?,?)').run(state + '-' + actor.id, state, actor.id, JSON.stringify(actor.scopes), stamp);
-      if (actor.private) db.prepare('INSERT INTO event_access VALUES(?,?,?)').run(state, actor.id, stamp);
+      if (actor.scopes.length && !actor.admin) db.prepare('INSERT INTO event_roles VALUES(?,?,?,?,?)').run(state + '-' + actor.id, state, actor.id, JSON.stringify(actor.scopes), stamp);
+      if (actor.private && !actor.admin) db.prepare('INSERT INTO event_access VALUES(?,?,?)').run(state, actor.id, stamp);
     }
     for (const [suffix, userId, name] of [['person', 'attendee', '本人'], ['guest', null, '同行']] as const) {
       db.prepare(`INSERT INTO attendees(id,event_id,manager_id,user_id,name,note,payer_kind,status,created_at,updated_at,accepted_conditions_version,confirmation_state)
@@ -124,21 +124,21 @@ describe('independent activity role and state matrix', () => {
       if (expected === 200 && suffix === 'arrangements' && state === 'draft') expected = 409;
       if (expected === 200 && suffix === 'attendance' && !has(actor, 'attendance')) expected = 403;
       if (expected === 200 && suffix === 'draft' && state !== 'draft') expected = actor.scopes.length ? 409 : 404;
-      if (state === 'deleted' && suffix === 'lifecycle' && actor.id === 'alice') expected = 200;
+      if (state === 'deleted' && suffix === 'lifecycle' && has(actor, 'owner')) expected = 200;
       const response = await s.read(state, suffix, actor);
       expect(response.statusCode, suffix + ': ' + response.body).toBe(expected);
       if (response.statusCode === 200) {
         const data = response.json();
-        if (suffix === 'arrangements') expect(data).toMatchObject({ isOwner: actor.id === 'alice', assisted: actor.admin, canEdit: has(actor, 'schedule') || actor.admin });
+        if (suffix === 'arrangements') expect(data).toMatchObject({ isOwner: has(actor, 'owner'), assisted: actor.admin, canEdit: has(actor, 'schedule') || actor.admin });
         if (suffix === 'attendance') expect(data).toMatchObject({ canObserve: false, canAdd: false });
-        if (suffix === 'draft') expect(data).toMatchObject({ isOwner: actor.id === 'alice', canEdit: has(actor, 'schedule') });
+        if (suffix === 'draft') expect(data).toMatchObject({ isOwner: has(actor, 'owner'), canEdit: has(actor, 'schedule') });
         if (suffix === 'lifecycle') expect(data.actions.map((action: { action: string }) => action.action)).toEqual(has(actor, 'owner')
           ? ['pause', 'resume', 'formation', 'start', 'finish', 'cancel', 'archive', 'unarchive', 'remove']
           : has(actor, 'schedule') ? ['pause', 'resume', 'start', 'finish'] : []);
         if (suffix === 'delegation') {
-          expect(data.invitations).toHaveLength(actor.id === 'alice' ? 1 : 0);
-          expect(data.targets).toHaveLength(actor.id === 'alice' ? 1 : 0);
-          if (actor.id !== 'alice') expect(response.body).not.toContain(invitationToken(state));
+          expect(data.invitations).toHaveLength(has(actor, 'owner') ? 1 : 0);
+          expect(data.targets).toHaveLength(has(actor, 'owner') ? 1 : 0);
+          if (!has(actor, 'owner')) expect(response.body).not.toContain(invitationToken(state));
         }
       }
     }
@@ -155,7 +155,7 @@ describe('independent activity role and state matrix', () => {
       { suffix: 'attendees/' + state + '-person/conditions', method: 'POST' as const, allowed: actor.id === 'manager', payload: consent },
       { suffix: 'invitations', method: 'POST' as const, allowed: has(actor, 'roster'), payload: { revision: 0, people: onsite.people, reason: '補報名', confirm: true } },
       { suffix: 'finance', method: 'POST' as const, allowed: has(actor, 'settlement'), payload: { revision: 0, operation: { command: 'close' }, preview_token: 'a'.repeat(64), confirm: true } },
-      { suffix: 'delegation/invitations', method: 'POST' as const, allowed: actor.id === 'alice',
+      { suffix: 'delegation/invitations', method: 'POST' as const, allowed: has(actor, 'owner'),
         payload: { revision: 0, kind: 'cohost', targetName: '交接對象', permissions: ['schedule'], reason: '交接', confirm: true } },
     ];
     for (const command of commands.filter(command => !command.allowed || !access)) {
@@ -231,14 +231,13 @@ describe('activity permission changes and receipt replay', () => {
     s.db.prepare("UPDATE event_roles SET permissions_json='[\"roster\"]' WHERE event_id='listen' AND user_id='combined'").run();
     const before = snapshot(s.db);
     expect((await s.write('listen', 'attendance/listen-person', observe, actor, key)).statusCode).toBe(403);
-    for (const id of ['attendance', 'roster', 'combined', 'admin']) expect((await s.write('listen', 'onsite', { ...onsite, revision: first.json().revision }, actorById(id))).statusCode).toBe(403);
+    for (const id of ['attendance', 'roster', 'combined']) expect((await s.write('listen', 'onsite', { ...onsite, revision: first.json().revision }, actorById(id))).statusCode).toBe(403);
     expect(snapshot(s.db)).toEqual(before);
   });
 });
 
 describe('authorized activity commands and state locks', () => {
   for (const id of ['alice', 'schedule', 'admin', 'invited-admin']) for (const state of ['listen', 'invite'] as const) {
-    if (state === 'invite' && id === 'admin') continue;
     it(id + ' edits ' + state + ' arrangements with the current authority', async () => {
       const s = await setup(), actor = actorById(id), key = randomUUID();
       const payload = { revision: 0, values: { ...values(), visibility: state === 'invite' ? 'invitation' : 'public' }, reason: '核對安排' };
@@ -250,7 +249,7 @@ describe('authorized activity commands and state locks', () => {
       expect(snapshot(s.db)).toEqual(before);
     });
   }
-  for (const id of ['alice', 'schedule']) it(id + ' can edit a draft and pause published registration', async () => {
+  for (const id of ['alice', 'schedule', 'admin']) it(id + ' can edit a draft and pause published registration', async () => {
     const s = await setup(), actor = actorById(id);
     const draft = await s.write('draft', 'draft', { revision: 0, values: values(), reason: '核對草稿' }, actor, randomUUID(), 'PUT');
     expect(draft.statusCode, draft.body).toBe(200);
@@ -259,14 +258,14 @@ describe('authorized activity commands and state locks', () => {
     expect(s.db.prepare("SELECT lifecycle,registration_open FROM events WHERE id='listen'").get()).toEqual({ lifecycle: 'scheduled', registration_open: 0 });
     expect(s.db.prepare('SELECT * FROM bot_outbox').all()).toEqual([]);
   });
-  for (const id of ['alice', 'roster', 'combined']) it(id + ' can issue a registration invitation', async () => {
+  for (const id of ['alice', 'roster', 'combined', 'admin']) it(id + ' can issue a registration invitation', async () => {
     const s = await setup();
     const response = await s.write('listen', 'invitations', { revision: 0, people: onsite.people, reason: '補報名', confirm: true }, actorById(id));
     expect(response.statusCode, response.body).toBe(200);
     expect(s.db.prepare("SELECT manager_id,name,status FROM attendees WHERE event_id='listen' AND status='invited'").all()).toEqual([{ manager_id: id, name: '現場同行', status: 'invited' }]);
     expect(s.db.prepare('SELECT * FROM finance_entries').all()).toEqual([]);
   });
-  for (const id of ['alice', 'attendance', 'combined']) it(id + ' can observe attendance after the activity starts', async () => {
+  for (const id of ['alice', 'attendance', 'combined', 'admin']) it(id + ' can observe attendance after the activity starts', async () => {
     const s = await setup();
     s.db.exec("UPDATE events SET lifecycle='ongoing',actual_started_at='2026-11-16T23:00:00+00:00' WHERE id='listen'");
     const actor = actorById(id), context = await s.read('listen', 'attendance', actor);
@@ -276,7 +275,7 @@ describe('authorized activity commands and state locks', () => {
     expect(response.statusCode, response.body).toBe(200);
     expect(s.db.prepare("SELECT attendance,status,manager_id FROM attendees WHERE id='listen-person'").get()).toEqual({ attendance: 'present', status: 'confirmed', manager_id: 'manager' });
   });
-  for (const id of ['alice', 'combined']) it(id + ' can add an onsite person with both required scopes', async () => {
+  for (const id of ['alice', 'combined', 'admin']) it(id + ' can add an onsite person with both required scopes', async () => {
     const s = await setup();
     s.db.exec("UPDATE events SET lifecycle='ongoing',actual_started_at='2026-11-16T23:00:00+00:00' WHERE id='listen'");
     const response = await s.write('listen', 'onsite', onsite, actorById(id));
@@ -311,7 +310,7 @@ describe('authorized activity commands and state locks', () => {
     const before = snapshot(s.db), read = await s.read('listen', 'arrangements', actor);
     expect(read.statusCode, read.body).toBe(200); expect(read.json().canEdit).toBe(false);
     const response = await s.write('listen', 'arrangements', { revision: 0, values: values(), reason: '核對安排' }, actor, randomUUID(), 'PUT');
-    expect(response.statusCode, response.body).toBe(lock === 'archived' && id === 'admin' ? 403 : 409);
+    expect(response.statusCode, response.body).toBe(409);
     expect(snapshot(s.db)).toEqual(before);
   });
   it('requires unarchiving before attendance changes and disallows onsite additions after settlement', async () => {

@@ -2,7 +2,7 @@
 import json
 
 from .common import APIError, now, string
-from . import audit
+from . import audit, permissions
 
 
 def migrate(db):
@@ -58,7 +58,7 @@ def normalize(source,people,payers,final=False):
 
 def save_plan(db,event,user,data):
     from . import settlements
-    if event['owner_id']!=user['id']:raise APIError('只有发起者可以分配包间及指定付款人',403)
+    if not permissions.has(db,event,user['id'],'owner'):raise APIError('只有发起者或管理员可以分配包间及指定付款人',403)
     if event['archived_at'] or event['lifecycle'] in ('draft','cancelled') or settlements.latest_version(db,event['id']):
         raise APIError('当前不能修改预分包间；已发布账单请在结算中更正实际包间',409)
     ctx=settlements.context(db,event,user)

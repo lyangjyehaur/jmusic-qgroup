@@ -205,8 +205,16 @@ test('the update notice applies a version on the current page and preserves othe
         const notice = page.locator('.app-status-notices .notice-warning');
         await expect(notice.getByRole('button', { name: '套用最新版', exact: true })).toBeVisible();
         await expect(notice.getByRole('link')).toHaveCount(0);
-        await page.setViewportSize({ width: 320, height: 844 });
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        for (const width of [320,622,1280]) {
+            await page.setViewportSize({ width, height: 925 });
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+            const button=notice.getByRole('button', { name: '套用最新版', exact: true });
+            await expect(button).toHaveClass(/button-secondary/);
+            const content=await notice.locator('.notice-content').boundingBox(),actions=await button.boundingBox();
+            expect(actions!.x+actions!.width).toBeLessThanOrEqual(content!.x+content!.width+1);
+            expect(actions!.x).toBeGreaterThanOrEqual(content!.x);
+            if(width>=622){const message=await notice.locator('.notice-message').boundingBox();expect(Math.abs((actions!.y+actions!.height/2)-(message!.y+message!.height/2))).toBeLessThan(2);}
+        }
         await context.setOffline(true);
         await expect(notice.getByRole('button', { name: '套用最新版', exact: true })).toBeDisabled();
         await context.setOffline(false);

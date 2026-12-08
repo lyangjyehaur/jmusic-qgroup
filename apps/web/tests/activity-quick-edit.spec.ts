@@ -15,7 +15,7 @@ async function published(context:BrowserContext,patch:Record<string,unknown>={})
   expect(response.status()).toBe(200);return (await response.json()).id as string;
 }
 async function arrangement(context:BrowserContext,id:string){return(await context.request.get('/api/v2/activities/'+id+'/arrangements',{headers:await headers(context)})).json();}
-const reason='修改原因（重要安排或管理員協助必填）';
+const reason='修改原因（重要安排變更必填）';
 test('location shortcut opens only the related fields and saves without changing other arrangements',async({page,context})=>{
   const id=await published(context),before=await arrangement(context,id),writes:string[]=[];
   page.on('request',r=>{if(r.method()==='PUT'&&r.url().endsWith('/arrangements'))writes.push(r.url());});
@@ -63,15 +63,16 @@ test('every shortcut opens its corresponding control and empty optional informat
   }
   await page.getByRole('button',{name:'編輯其他安排',exact:true}).click();await expect(page.getByLabel('活動名稱',{exact:true})).toBeVisible();
 });
-test('guests have no shortcut and administrators can edit arrangements without gaining owner-only settings',async({page,context})=>{
+test('guests have no shortcut and administrators have the same arrangement controls as organizers',async({page,context})=>{
   const id=await published(context);await login(context,'bob');await page.goto('/activities/'+id);await expect(page.getByRole('button',{name:'本人報名',exact:true})).toBeVisible();await expect(page.locator('.activity-arrangement-shortcut')).toHaveCount(0);
   await context.clearCookies();await page.goto('/activities/'+id);await expect(page.getByRole('link',{name:'登入報名',exact:true})).toBeVisible();await expect(page.locator('.activity-arrangement-shortcut')).toHaveCount(0);
   await login(context,'registration-admin');await page.goto('/activities/'+id);
-  await expect(page.getByRole('link',{name:'修改時間',exact:true})).toBeVisible();await expect(page.getByRole('link',{name:'修改費用規則',exact:true})).toHaveCount(0);await expect(page.getByRole('link',{name:'修改退出期限',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'修改時間',exact:true})).toBeVisible();await expect(page.getByRole('link',{name:'修改費用規則',exact:true})).toBeVisible();await page.getByRole('button',{name:'報名期限與其他安排',exact:true}).click();await expect(page.getByRole('link',{name:'修改退出期限',exact:true})).toBeVisible();
   await page.getByRole('link',{name:'修改地點',exact:true}).click();await expect(page.getByLabel('地點',{exact:true})).toBeEnabled();
   await page.getByLabel('地點',{exact:true}).fill('管理員協助修改');await page.getByLabel(reason,{exact:true}).fill('協助調整地點');
   await page.getByRole('button',{name:'保存活動安排',exact:true}).click();await expect(page.getByText('活動安排已保存。',{exact:true})).toBeVisible();
   const saved=await arrangement(context,id);expect(saved.values.location).toBe('管理員協助修改');expect(saved.values.feePolicy).toBe('原費用規則');
+  await page.getByRole('button',{name:'完成，返回活動',exact:true}).click();await page.getByRole('link',{name:'修改費用規則',exact:true}).click();await expect(page.getByLabel('費用規則',{exact:true})).toBeEnabled();await page.getByLabel('費用規則',{exact:true}).fill('管理員核對費用');await page.getByLabel(reason,{exact:true}).fill('核對費用');await page.getByRole('button',{name:'保存活動安排',exact:true}).click();await expect(page.getByText('活動安排已保存。',{exact:true})).toBeVisible();await expect.poll(async()=>(await arrangement(context,id)).values.feePolicy).toBe('管理員核對費用');
 });
 test('a shortcut displays other unsaved arrangements instead of silently submitting hidden changes',async({page,context})=>{
   const id=await published(context);await page.goto('/activities/'+id+'/arrangements');
