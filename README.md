@@ -144,6 +144,8 @@ web／官方 bot 已于 2026-12-06 改由 systemd 管理，保留原应用版本
 
 正式站已切换为统一版 TypeScript 网站与 bot，首次切换来源为 `54107b8a3c07444b1a3bd31188824bcfadaad4a8`；迁移、备份及恢复限制见[统一版切换记录](docs/releases/2026-11-25-unified-rebuild.md)。网站此前单边更新活动分类，活动按预定结束时间自动归入往期，详见[活动分类发布记录](docs/releases/2026-11-25-activity-history.md)。2026-12-06 已[切换为原生 systemd](docs/releases/2026-12-06-native-systemd.md)，首次交接保留当时应用版本；当前组合以本轮日期星期发布及服务总览为准。2026-12-08 已[清理过早版本](docs/releases/2026-12-08-old-release-cleanup.md)，早期 Docker 容器／映像及部署目录已退役，现保留当前及上一套已验证的原生回退组合；仓库中的 Compose 仅为历史配置，不能启动当前服务。
 
+旧原生／前端版本包由 [server2 cron 每周安全清理](docs/release-cleanup.md)，每周日台北时间 04:00，仅删除超过 14 天且无引用、完整验证通过的软件包；线上及核准回退组合持续保留，资料、备份、封存与共享 assets 不纳入删除。本机 Codex 排程已停用，实际安装来源及试跑见[维护纪录](docs/releases/2026-12-08-server-release-cleanup.md)。
+
 - 正式入口仍为 `https://kanban.danndann.cn`，沿用 1Panel 的 `127.0.0.1:8791` 上游。
 - 当前服务：`qgroup-native@web.service`、`qgroup-native@bot.service`，程序与固定 Node 位于 `/opt/qgroup-native/<web或bot>/current`。私人环境 `/etc/qgroup-native/web.env`、`bot.env` 为 root 0600，完整保留原配置；工具 `/opt/qgroup-native/tools`、版本记录 `/opt/qgroup/release-manifest.json`。不打印环境原文。
 - 独立前端：`/opt/qgroup-frontend`；systemd 私人 mount namespace 唯读挂载父目录，让 `current` 切换可见。纯前端仍只切静态包。早期 Docker Compose／override 部署目录已退役；切换与回退依原生发布指南及保留的 preservation 记录。

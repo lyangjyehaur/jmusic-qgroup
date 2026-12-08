@@ -6,7 +6,7 @@
 
 20:05 完成[舊版本清理](releases/2026-12-08-old-release-cleanup.md)，範圍 `none`；移除過早的 Docker／原生／前端版本與重複部署包，保留目前及上一套已驗證的原生回退組合。網站與 bot 未重啟，磁碟可用約 15.7 GiB，使用率 58%。
 
-另於 2026-12-08 建立[本機 Codex 舊版本每週維護排程](releases/2026-12-08-release-cleanup-schedule.md)，範圍 `none`，每週日台北時間 04:00 檢查 server2 並依保留規則安全刪除；20:26:23 再核對保留包、實際程序與 timers，沒有額外已安裝版本候選，未刪除或重啟服務。此為本機排程，依賴本機 Codex 與 SSH，不是 server2 timer。
+另於 2026-12-08 改為 [server2 舊版本每週清理 cron](releases/2026-12-08-server-release-cleanup.md)，範圍 `none`（維護工具），每週日台北時間 04:00 執行；只刪除超過 14 天、完整驗證且無引用的原生／前端版本包，保留核准回退組合。20:54:21 正式 dry-run 通過六份保留包且無候選，20:56:46 同一條排程命令首次人工執行完成、零刪除、程序及 runtime manifest 不變；本機 Codex 排程於 20:56:21 停用，不再依賴管理者電腦。
 
 ## 主機分工
 
@@ -61,7 +61,7 @@ flowchart LR
 | --- | --- | --- |
 | server2 | `qgroup-native-health@web.timer`、`@bot.timer` | 每 30 秒核對來源及健康，探測失敗不額外重啟 bot |
 | server2 | `qgroup-backup.timer`、`qgroup-backup.service` | 每日成套備份；timer 為 UTC 19:20 加 0–5 分鐘延遲，即台北次日 03:20–03:25，實際時間以 list-timers 為準 |
-| 本機 Codex → server2 | Scheduled `qgroup 舊版本定期清理` | 每週日台北 04:00；保留線上及完整回退組合，只清理超過 14 天且確認退役／重複的軟體包；本機開機、Codex 可運行及 SSH 是執行依賴 |
+| server2 | `/etc/cron.d/qgroup-release-cleanup` | 每週日台北 04:00；固定來源工具 `/opt/qgroup-maintenance/releases/<SHA>`；完整結果 `/var/lib/qgroup-release-cleanup`；依賴 cron、root 程序／掛載查詢及原有健康 timers，本機 Codex 排程已停用 |
 | server4 | 一次性 `qgroup-native-build`（`qgroupbuild`） | 固定 Node／npm 與下載 cache，按原生指南限額建置，完成後無 daemon |
 | server4 | `qgroup-anime-metadata-access.service` | 只放行網站主機到番劇私人端口 |
 | server4 | `qgroup-spotify-relay-access.service` | 只放行 server5 經 ZeroTier 到 Spotify 私人端口 |
