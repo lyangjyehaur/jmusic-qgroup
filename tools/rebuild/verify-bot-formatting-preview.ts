@@ -14,6 +14,7 @@ import { activityBotPolicy, buildActivityBotMessage } from '../../apps/api/src/a
 import { eventRow } from '../../apps/api/src/activity-arrangements';
 import { composeTimePollBotMessage } from '../../apps/api/src/time-poll-bot';
 import { pollOptions, type PollRow } from '../../apps/api/src/time-poll-context';
+import { outboxBody, withNotificationButtons } from '../../apps/bot/src/outbox-planning';
 
 const folder=resolve(process.argv[2]??''),privateRoot=resolve('artifacts/private');
 assert(folder.startsWith(privateRoot+'/'),'Use a private snapshot directory');
@@ -118,7 +119,14 @@ try{
     if(['conditions_changed','settlement_updated'].includes(kind)&&message.context.version){
       assert(message.markdown?.includes('第 '+message.context.version+' 版'),kind+' lost its version');
     }
-    add('notification:'+kind,message.text,message.markdown,renderBotKeyboard(message.buttons.map(([label,data,jump])=>[label,data?data+' '+sourceEvent.id:'',jump])),!!config.templates[kind+'@md']);
+    // Exercise the actual older-API path: no producer keyboard, followed by
+    // consumer supplementation using only the frozen notification entrance.
+    const payload=withNotificationButtons({text:message.text,msg_type:0,markdown_text:message.markdown,_template_context:message.context},kind,true);
+    const keyboard=payload.keyboard as BotKeyboard;assert(keyboard,kind+' missing consumer keyboard');
+    assert.equal(keyboard.content.rows[0]!.buttons[0]!.action.data,message.context.url);
+    const prepared=outboxBody(payload,true,['kanban.danndann.cn'],!config.templates[kind+'@md']);
+    assert(prepared.body,kind+' failed final body validation');
+    add('notification:'+kind,message.text,message.markdown,keyboard,!!config.templates[kind+'@md']);
   }
   const poll=db.prepare('SELECT * FROM time_polls ORDER BY created_at DESC LIMIT 1').get() as PollRow|undefined;
   assert(poll,'Snapshot needs a real poll for the seventeenth notification kind');
@@ -141,6 +149,6 @@ try{
   const htmlText='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Bot 消息排版預覽</title><style>body{margin:0;padding:24px;background:#f0f2f5;font:15px/1.6 system-ui,sans-serif;color:#202124}.note{margin-bottom:20px}.grid{display:grid;grid-template-columns:repeat(3,390px);align-items:start;gap:24px}.source{font-size:13px;color:#666;margin-bottom:6px}.card{background:white;padding:20px;border-radius:12px;overflow-wrap:anywhere}h2{font-size:21px;margin:0 0 8px}a{color:#1768ac;text-decoration:none}.gap{height:12px}.fact{padding-left:16px;position:relative}.fact:before{content:"•";position:absolute;left:0}.nested{margin-left:18px;font-size:14px}blockquote{border-left:3px solid #ddd;padding-left:10px;margin:0;color:#666}.buttons{display:flex;gap:8px;margin-top:8px}.button{border:1px solid #ddd;padding:5px 8px;border-radius:5px;text-align:center;flex:1;font-size:14px}.primary{border-color:#1768ac;color:#1768ac}</style><div class="note">'+escape('資料擷取：'+manifest.capturedAt+'；HTML 排版近似預覽，並非 QQ 客戶端實測。')+'</div><div class="grid">'+cards.map(card=>'<section data-source="'+escape(card.source)+'"><div class="source">'+escape(card.source)+'</div><div class="card">'+html(card.markdown)+(card.keyboard?.content.rows.map(row=>'<div class="buttons">'+row.buttons.map(button=>'<div class="button '+(button.render_data.style===1?'primary':'')+'">'+escape(button.render_data.label)+'</div>').join('')+'</div>').join('')??'')+'</div></section>').join('')+'</div></html>';
   for(const [file,body] of [['messages.json',JSON.stringify(cards,null,2)],['messages.html',htmlText]] as const){const path=join(folder,file);writeFileSync(path,body,{mode:0o600});chmodSync(path,0o600);}
   verifyFiles();
-  const report={capturedAt:manifest.capturedAt,verifiedAt:new Date().toISOString(),counts:manifest.counts,commands:cards.filter(card=>card.source.startsWith('command:')).length,notificationKinds:Object.keys(BOT_KINDS).length,messageExamples:cards.length,notificationExamples,listSources:cards.filter(card=>/^- /m.test(card.markdown)).map(card=>card.source),buttonReplacementSources:replacedSources,linkFallbacksVerified:true,snapshotUnchanged:true,externalDelivery:false,preview:'HTML approximation; QQ device rendering not tested'};
+  const report={capturedAt:manifest.capturedAt,verifiedAt:new Date().toISOString(),counts:manifest.counts,commands:cards.filter(card=>card.source.startsWith('command:')).length,notificationKinds:Object.keys(BOT_KINDS).length,messageExamples:cards.length,notificationExamples,olderAPIKeyboardFallbackKinds:16,listSources:cards.filter(card=>/^- /m.test(card.markdown)).map(card=>card.source),buttonReplacementSources:replacedSources,linkFallbacksVerified:true,snapshotUnchanged:true,externalDelivery:false,preview:'HTML approximation; QQ device rendering not tested'};
   writeFileSync(join(folder,'formatting-verification.json'),JSON.stringify(report,null,2),{mode:0o600});console.log(JSON.stringify(report,null,2));
 }finally{globalThis.fetch=fetcher;db.close();}

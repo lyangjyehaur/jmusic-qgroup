@@ -29,7 +29,7 @@ import {
   renewOutbox,
   type OutboxRow,
 } from './outbox-store';
-import { outboxBody, outboxSkipReason, prepareOutboxPayload, reminderKinds } from './outbox-planning';
+import { outboxBody, outboxSkipReason, prepareOutboxPayload, reminderKinds, withNotificationButtons } from './outbox-planning';
 import { checkAbort, within } from './lifecycle';
 
 export type DeliveryResult = 'sent' | 'simulated' | 'skipped' | 'failed' | 'deferred' | 'pending';
@@ -233,8 +233,10 @@ export class BotOutboxWorker {
     if (block) return this.#skip(row, block);
     const reason = outboxSkipReason(this.db, row, policy, this.config.group, this.#now());
     if (reason) return this.#skip(row, reason);
-    const payload = prepareOutboxPayload(this.db, row, policy, this.#now(), this.options.composition ?? {});
-    if (!payload) return this.#skip(row, row.poll_id ? '投票已不适用' : '提醒已不适用');
+    const composition={baseURL:this.config.baseURL,keyboard:this.config.keyboard,...this.options.composition};
+    const planned = prepareOutboxPayload(this.db, row, policy, this.#now(), composition);
+    if (!planned) return this.#skip(row, row.poll_id ? '投票已不适用' : '提醒已不适用');
+    const payload=withNotificationButtons(planned,row.kind,!!composition.keyboard&&this.config.markdownReplies);
     // Unknown frozen bodies may be custom-authored; only deduplicate known built-in cards.
     const replaceLinks=(!!row.poll_id||reminderKinds.has(row.kind)||object(payload._template_context))&&!Object.hasOwn(policy.templates,row.kind+'@md');
     const prepared = outboxBody(payload, this.config.markdownReplies, this.config.allowedLinkHosts,replaceLinks);

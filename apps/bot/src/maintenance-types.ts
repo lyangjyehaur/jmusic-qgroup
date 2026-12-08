@@ -5,7 +5,7 @@ import type { BotAPIResult } from './api';
 import type { BotHealth, LogFields } from './observability';
 import type { GatewayState } from './gateway';
 import type { DeliveryResult } from './outbox';
-export type MaintenanceConfig=Pick<BotConfig,'database'|'group'|'dryRun'|'markdownReplies'|'allowedLinkHosts'|'baseURL'|'pollInterval'|'maxAttempts'|'batch'|'claimTimeout'|'logDirectory'|'logContent'|'logContentLimit'>;
+export type MaintenanceConfig=Pick<BotConfig,'database'|'group'|'dryRun'|'markdownReplies'|'keyboard'|'allowedLinkHosts'|'baseURL'|'pollInterval'|'maxAttempts'|'batch'|'claimTimeout'|'logDirectory'|'logContent'|'logContentLimit'>;
 export type StartupRefusalReason='unreviewed_sending'|'unsupported_schema'|'recovery_review';
 export type RuntimePolicy={revision:number;dryRun:boolean;group:string};
 export type RuntimeState=NonNullable<BotHealth['runtime_state']>;
