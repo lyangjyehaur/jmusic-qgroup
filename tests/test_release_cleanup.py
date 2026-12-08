@@ -1,4 +1,5 @@
 import copy
+import errno
 import fcntl
 import json
 import os
@@ -215,6 +216,38 @@ class ReleaseCleanupTests(unittest.TestCase):
             refs = self.cleaner.references()
         self.assertTrue(self.cleaner.referenced(old, refs))
         self.assertFalse(self.cleaner.referenced(self.cleaner.front / 'releases' / self.old_front['release'], refs))
+
+    def test_exited_zombie_without_namespace_is_skipped_but_live_error_refuses(self):
+        self.refs.stop()
+        proc = self.root / 'proc/123'
+        (proc / 'fd').mkdir(parents=True)
+        (proc / 'status').write_text('State:\tZ (zombie)\n')
+        (proc / 'maps').write_text('')
+        original = Path.read_text
+        def read(path, *args, **kwargs):
+            if path == proc / 'mountinfo':
+                raise OSError(errno.EINVAL, 'No namespace', str(path))
+            return original(path, *args, **kwargs)
+        with patch.object(Path, 'read_text', read), patch.object(cleanup, 'run', return_value=''):
+            self.assertEqual(self.cleaner.references(), set())
+            (proc / 'status').write_text('State:\tS (sleeping)\n')
+            with self.assertRaisesRegex(cleanup.Refuse, 'references'):
+                self.cleaner.references()
+
+    def test_unreadable_live_process_is_never_ignored(self):
+        self.refs.stop()
+        proc = self.root / 'proc/123'
+        (proc / 'fd').mkdir(parents=True)
+        (proc / 'status').write_text('State:\tS (sleeping)\n')
+        (proc / 'maps').write_text('')
+        original = Path.read_text
+        def read(path, *args, **kwargs):
+            if path == proc / 'mountinfo':
+                raise PermissionError(errno.EACCES, 'Access denied', str(path))
+            return original(path, *args, **kwargs)
+        with patch.object(Path, 'read_text', read):
+            with self.assertRaisesRegex(cleanup.Refuse, 'references'):
+                self.cleaner.references()
 
 
 if __name__ == '__main__':

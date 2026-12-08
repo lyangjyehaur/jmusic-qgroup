@@ -216,6 +216,13 @@ class Cleaner:
                     add_mount(fields[3])
                     add_mount(fields[4])
             except OSError as e:
+                if e.errno == errno.EINVAL and e.filename == str(proc / 'mountinfo'):
+                    # Linux exposes exited, unreaped tasks in /proc, but their
+                    # mount namespace is gone. Require a zombie state and no
+                    # mappings/open descriptors; never ignore errors on live tasks.
+                    status = dict(line.split(':', 1) for line in (proc / 'status').read_text().splitlines())
+                    if status.get('State', '').strip().startswith('Z ') and not (proc / 'maps').read_text() and not list((proc / 'fd').iterdir()):
+                        continue
                 if e.errno not in (errno.ENOENT, errno.ESRCH):
                     raise Refuse('Cannot fully discover process references') from e
         ids = run(['docker', 'ps', '-aq']).split()
