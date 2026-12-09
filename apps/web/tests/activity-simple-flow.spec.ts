@@ -17,9 +17,11 @@ test('ordinary publishing needs only the short form and produces no management t
   await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();const id=new URL(page.url()).pathname.split('/')[2];const saved=await read(context,'/activities/'+id+'/arrangements');expect(saved.values.minimumParticipants).toBe(0);expect((await read(context,'/me/todos?event='+id)).todos).toEqual([]);
   await expect(page.getByRole('navigation',{name:'活動內容',exact:true}).getByRole('link')).toHaveCount(3);await expect(page.getByRole('link',{name:'結束並結算',exact:true})).toHaveCount(0);await expect(page.locator('.detail-aside')).toHaveCount(0);
 });
-test('browsing keeps five entry links while detailed filters remain optional',async({page,context})=>{
-  await login(context);await page.goto('/activities');const tabs=page.getByRole('navigation',{name:'活動篩選',exact:true});await expect(tabs.getByRole('link')).toHaveCount(5);await expect(page.getByText('我的待辦',{exact:true})).toHaveCount(0);await expect(page.getByLabel('篩選活動狀態',{exact:true})).toBeHidden();await expect(tabs.getByRole('link',{name:'時間投票',exact:true})).toBeVisible();await expect(tabs.getByRole('link',{name:'參與統計',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'更多篩選',exact:true}).click();await expect(page.getByLabel('篩選活動狀態',{exact:true})).toBeVisible();
+test('browsing keeps five entry links and directly visible status filters',async({page,context})=>{
+  await login(context);await page.goto('/activities');const tabs=page.getByRole('navigation',{name:'活動篩選',exact:true});await expect(tabs.getByRole('link')).toHaveCount(5);await expect(page.getByText('我的待辦',{exact:true})).toHaveCount(0);await expect(page.getByLabel('篩選活動狀態',{exact:true})).toBeVisible();await expect(tabs.getByRole('link',{name:'時間投票',exact:true})).toBeVisible();await expect(tabs.getByRole('link',{name:'參與統計',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'更多篩選',exact:true})).toHaveCount(0);
+  await page.getByLabel('篩選活動狀態',{exact:true}).click();await page.getByRole('option',{name:'報名中',exact:true}).click();await expect(page).toHaveURL(/status=open/);
+  await page.goto('/me/activities');await expect(page.getByLabel('篩選活動狀態',{exact:true})).toBeVisible();
 });
 for(const category of ['约K','聚餐','运动','出游','游戏','其他'])test(`only karaoke has a direct playlist tab: ${category}`,async({page,context})=>{
   const id=await activity(context,0,category),base='/activities/'+id,hasPlaylist=category==='约K';
