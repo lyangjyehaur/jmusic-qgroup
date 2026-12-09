@@ -168,7 +168,7 @@ server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qg
 
 2026-12-09 舊活動查看邀請的副本頁面驗收入口為本機 `127.0.0.1:5099`，私人腳本 `artifacts/private/group-legacy-20261209-7h9nfrb9/serve-access-copy-v1.ts`、候選與報告目錄 `candidate-access-browser-v1/`。沿用 14:38:48 清理來源，在隔離 schema 19 副本由原 API 產生本機接受回執，再遷移群 schema 20；這不是正式待確認操作。僅本機新登入，保留 HTTP 限流，停用外部 fetch、bot 投遞、通知與背景排程；完整正式入口的群 schema 守衛保持。建置後頁面的導入、唯讀核對、canonical 連結及確認封存已通過，業務表不變、無外部請求或接受邀請重播。已核對端口及入口後 SIGINT 正常停止（退出 0），私人證據保留。本段文件範圍 `none`，不更動正式服務。
 
-2026-12-09 未分群原稿恢復的隔離驗收預留本機 `127.0.0.1:5100`，私人入口 `artifacts/private/group-legacy-20261209-7h9nfrb9/serve-inventory-copy-v1.ts`、副本與報告 `candidate-inventory-browser-v1/`。沿用 14:38:48 清理副本及隔離原 API 產生的接受回執；只在新副本輪換活動 token，驗證無須原邀請頁的收件匣入口。前端取自獨立工作目錄本批建置，API 使用保存的 `6de25c5524a03b6aa3830829d01591cdab501939` 演練組裝；本機登入、外部 fetch／通知／投遞與背景業務排程停用，HTTP 限流保持。尚未啟動，不代表正式服務新增或正式版本變更；文件範圍 `none`。
+2026-12-09 未分群原稿恢復的隔離驗收使用本機 `127.0.0.1:5100`，私人入口 `artifacts/private/group-legacy-20261209-7h9nfrb9/serve-inventory-copy-v1.ts`、副本與報告 `candidate-inventory-browser-v1/`。沿用 14:38:48 清理副本及隔離原 API 產生的接受回執；只在新副本輪換活動 token，驗證無須原邀請頁的收件匣入口。前端為 `50a715871675f8c242f9afab4b30a0ca8161161e` 的獨立工作目錄建置，API 使用保存的 `6de25c5524a03b6aa3830829d01591cdab501939` 演練組裝；本機登入、外部 fetch／通知／投遞與背景業務排程停用，HTTP 限流保持。建置後頁面驗收通過，沒有 token 頁請求或業務表變更；已核對 PID 及端口後 SIGINT 正常停止（退出 0）。不代表正式服務新增或正式版本變更；文件範圍 `none`。
 
 ## 文件維護
 

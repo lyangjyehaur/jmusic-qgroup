@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {useParams,Link} from './router';
 import {useGroupPage} from './group-page-context';
-import {listDurableDrafts,listDurableVersions,openDraft,retireDraft,confirmLegacyDraftVersion} from './draft-store';
+import {listDurableDrafts,listDurableVersions,openDraft,retireDraft,confirmLegacyDraftVersion,deviceDraftEpoch} from './draft-store';
 import {legacyDraftRequest,legacyArchiveResolved} from './group-legacy-drafts';
 import {isLegacyPageDraft,LegacyPageDraftEnvelope} from './page-draft';
 import {PageIntro,Failure} from './shared';
@@ -19,6 +19,7 @@ export function GroupLegacyRecovery(){
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),active=useRef(true);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  const query=useQuery({queryKey:['legacy-group-recovery',page.client.id,key??'all'],queryFn:async()=>{
+  const epoch=await deviceDraftEpoch();page.assertCurrent();
   const [saved,versions]=await Promise.all([listDurableDrafts(page.viewer.scope,page.client.id),listDurableVersions(page.viewer.scope,page.client.id)]);
   page.assertCurrent();
   const rows=[...saved.map(row=>({...row,id:row.key,saved:true})),...versions.map(row=>({...row,saved:false}))].flatMap<RecoveryRow>(row=>{
@@ -31,8 +32,11 @@ export function GroupLegacyRecovery(){
     return key?[]:[{...row,input:undefined,problem:e instanceof Error?e.message:'無法讀取舊操作；請下載原稿保全',resolved:false}];
    }
   });
-  const originals=await readOriginalGroupDrafts(page,page.session?.scope??null,[...saved,...versions],key);page.assertCurrent();
-  return {rows,originals};
+  let originals:GroupLegacyOriginal[]=[],originalSourceUnavailable=false;
+  try{originals=await readOriginalGroupDrafts(page,page.session?.scope??null,[...saved,...versions],key);}
+  catch{page.assertCurrent();originalSourceUnavailable=true;}
+  if(await deviceDraftEpoch()!==epoch)throw Error('本機原稿已因登出清除；請重新讀取');
+  page.assertCurrent();return {rows,originals,originalSourceUnavailable};
  },staleTime:0,refetchOnWindowFocus:'always'});
  type Row=RecoveryRow;
  async function preserve(row:GroupLegacyOriginal){
@@ -74,6 +78,7 @@ export function GroupLegacyRecovery(){
  }
  return <><PageIntro title="舊操作結果"/>
   {query.isPending?<LoadingNotice>正在讀取原稿…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>
+   {query.data.originalSourceUnavailable&&<ErrorNotice>無法核對未分群原稿來源；原稿保留。<Button variant="secondary" disabled={!!busy||query.isFetching} onClick={()=>void query.refetch()}>重新核對原稿來源</Button></ErrorNotice>}
    {query.data.originals.length>0&&<><h2>尚未分群的舊操作原稿</h2><InfoNotice>依原來源保全至本群，再唯讀核對原結果。</InfoNotice><ul>{query.data.originals.map(row=><li key={row.id}>
     <p>{row.label} · {row.versionId?'保全版本':'結果待確認'}</p>
     {row.problem&&<ErrorNotice>{row.problem}</ErrorNotice>}
@@ -91,7 +96,7 @@ export function GroupLegacyRecovery(){
     {!row.resolved&&result?.committed&&<Button disabled={!!busy} onClick={()=>void resolve(row)}>保全原稿並結束此操作</Button>}
     <Button variant="secondary" onClick={()=>download(row)}>下載原稿</Button>
    </li>;
-  })}</ul>:!query.data.originals.length&&<InfoNotice>本瀏覽器沒有此操作的可核對原稿。</InfoNotice>}
+  })}</ul>:!query.data.originals.length&&!query.data.originalSourceUnavailable&&<InfoNotice>本瀏覽器沒有此操作的可核對原稿。</InfoNotice>}
   </>}
   {error&&<ErrorNotice>{error}</ErrorNotice>}
   <div className="page-actions">{key&&<Link to="/me/legacy-operation-results">查看全部舊操作原稿</Link>}
