@@ -6,10 +6,15 @@ const origin=`http://127.0.0.1:${process.env.REBUILD_TEST_PORT??5082}`;
 async function login(context:BrowserContext,user='alice'){await context.addCookies([{name:'kanban_session',value:'fixture-'+user,url:origin}]);}
 async function headers(context:BrowserContext){const v=await(await context.request.get('/api/v2/session')).json();return {Origin:origin,'X-Account-Scope':v.scope,'X-CSRF-Token':v.csrf,'Idempotency-Key':crypto.randomUUID()};}
 async function read(context:BrowserContext,path:string){const r=await context.request.get('/api/v2'+path,{headers:await headers(context)});expect(r.ok()).toBe(true);return r.json();}
-async function activity(context:BrowserContext,minimumParticipants=0,category='约K'){
-  await login(context);const r=await context.request.post('/api/v2/activities/drafts',{headers:await headers(context),data:{publish:true,confirm:true,acceptConditions:true,values:{title:'簡化活動流程',category,location:'原集合地點',startsAt:'2099-12-12T18:00:00+08:00',deadline:'2099-12-12T21:00:00+08:00',capacity:5,minimumParticipants,description:'原注意事項',feePolicy:'原費用'}}});expect(r.ok()).toBe(true);return (await r.json()).id as string;
+async function activity(context:BrowserContext,minimumParticipants=0,category='约K',capacity=5){
+  await login(context);const r=await context.request.post('/api/v2/activities/drafts',{headers:await headers(context),data:{publish:true,confirm:true,acceptConditions:true,values:{title:'簡化活動流程',category,location:'原集合地點',startsAt:'2099-12-12T18:00:00+08:00',deadline:'2099-12-12T21:00:00+08:00',capacity,minimumParticipants,description:'原注意事項',feePolicy:'原費用'}}});expect(r.ok()).toBe(true);return (await r.json()).id as string;
 }
 async function changeTime(page:Page,time:string){await page.getByRole('link',{name:'修改時間',exact:true}).click();await page.getByLabel('開始時間',{exact:true}).fill(time);await page.getByLabel('修改原因（重要安排變更必填）',{exact:true}).fill('調整集合時間');await page.getByRole('button',{name:'保存活動安排',exact:true}).click();await page.getByRole('button',{name:'完成，返回活動',exact:true}).click();}
+async function lifecycle(context:BrowserContext,id:string,action:'pause'|'finish'|'cancel'){
+  const current=await read(context,'/activities/'+id+'/lifecycle');
+  const response=await context.request.post('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context),data:{revision:current.revision,action,reason:action==='cancel'?'取消隔離測試活動':'',confirm:true}});
+  expect(response.ok(),await response.text()).toBe(true);
+}
 
 test('ordinary publishing needs only the short form and produces no management tasks',async({page,context})=>{
   await login(context);await page.goto('/activities/new');await expect(page.getByLabel('費用規則',{exact:true})).toBeHidden();await expect(page.getByLabel('人數上限',{exact:true})).toBeHidden();await expect(page.getByLabel('啟用成團條件',{exact:true})).toBeHidden();
@@ -22,6 +27,26 @@ test('browsing keeps five entry links and directly visible status filters',async
   await expect(page.getByRole('button',{name:'更多篩選',exact:true})).toHaveCount(0);
   await page.getByLabel('篩選活動狀態',{exact:true}).click();await page.getByRole('option',{name:'報名中',exact:true}).click();await expect(page).toHaveURL(/status=open/);
   await page.goto('/me/activities');await expect(page.getByLabel('篩選活動狀態',{exact:true})).toBeVisible();
+});
+test('activity list replaces the open status with own registration and keeps arrangement and ended states',async({page,context})=>{
+  const id=await activity(context,0,'其他',2),base='/activities/'+id;
+  const row=page.locator('.activity-row').filter({has:page.locator('a.activity-card-link[href="'+base+'"]')}),status=row.locator('.activity-status');
+  await page.goto('/activities');await expect(status.getByText('已報名',{exact:true})).toBeVisible();await expect(row.locator('.my-registration')).toHaveCount(0);
+  await login(context,'bob');await page.goto('/activities');await expect(status.getByText('報名中',{exact:true})).toBeVisible();
+  await page.goto(base);await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();
+  await page.goto('/activities?status=full');await expect(status.getByText('已報名',{exact:true})).toBeVisible();await expect(status.getByText('已額滿',{exact:true})).toHaveCount(0);
+  await login(context);await page.goto(base);await changeTime(page,'19:00:00');
+  await login(context,'bob');await page.goto('/activities');await expect(status.getByText('已報名',{exact:true})).toBeVisible();await expect(status.getByText('安排待確認',{exact:true})).toBeVisible();
+  await login(context);await lifecycle(context,id,'pause');await login(context,'bob');await page.goto('/me/activities');await expect(status.getByText('已報名',{exact:true})).toBeVisible();await expect(status.getByText('安排待確認',{exact:true})).toBeVisible();
+  await login(context);await lifecycle(context,id,'finish');await login(context,'bob');await page.goto('/activities?period=history');await expect(status.getByText('已結束',{exact:true})).toBeVisible();await expect(status.getByText('已報名',{exact:true})).toHaveCount(0);
+});
+test('activity list shows the own waiting position and prioritizes cancellation over a retained waiting entry',async({page,context})=>{
+  const id=await activity(context,0,'其他',1),base='/activities/'+id;
+  const row=page.locator('.activity-row').filter({has:page.locator('a.activity-card-link[href="'+base+'"]')}),status=row.locator('.activity-status');
+  await login(context,'bob');await page.goto(base);await page.getByRole('button',{name:'本人加入候補',exact:true}).click();await page.getByRole('dialog',{name:'確認加入候補',exact:true}).getByRole('button',{name:'確認加入候補',exact:true}).click();await expect(page.getByRole('heading',{name:'候補第 1 位',exact:true})).toBeVisible();
+  await page.goto('/activities');await expect(status.getByText('候補第 1 位',{exact:true})).toBeVisible();await expect(status.getByText('已報名',{exact:true})).toHaveCount(0);await expect(row.locator('.my-registration')).toHaveCount(0);
+  await page.setViewportSize({width:320,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await login(context);await lifecycle(context,id,'cancel');await login(context,'bob');await page.goto('/activities?period=history');await expect(status.getByText('已取消',{exact:true})).toBeVisible();await expect(status.getByText('候補第 1 位',{exact:true})).toHaveCount(0);
 });
 for(const category of ['约K','聚餐','运动','出游','游戏','其他'])test(`only karaoke has a direct playlist tab: ${category}`,async({page,context})=>{
   const id=await activity(context,0,category),base='/activities/'+id,hasPlaylist=category==='约K';

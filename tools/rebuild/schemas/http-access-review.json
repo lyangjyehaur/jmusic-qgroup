@@ -93,7 +93,7 @@
     "apps/api/src/privacy.ts": "c8cf8680b03d0283dd56a57f8e76d40faa18af7f73b6386a267e30301f00a4bd",
     "apps/api/src/qq-provider.ts": "150c75798935fae2563e5e163b406b6c789bf251ec8707e3959773c13cf65e0e",
     "apps/api/src/registration-settings.ts": "9859567ac170a0bff569bd3fb9d015efc30ed4f1b877d2ef3ed6cf3e3ec94e1f",
-    "apps/api/src/repositories.ts": "563d9bfe38e1adfae6545b8e9cdad50981c4ae46d6dbdf3fa0697ee3de9c22a5",
+    "apps/api/src/repositories.ts": "d5b55e1e2ce33d95ad9cc36278d20f611b65f20c6f3c81dd5b5a647a9fe41200",
     "apps/api/src/room-plan-command.ts": "68c8eb5e16c4193d426e99a1c85a4e9c2977afa9700cf316896bdbb97c8624c6",
     "apps/api/src/search.ts": "855ba0bbee2f73f6fa76b639fc1ec76b056fa5ab321843b70023ae1518a52770",
     "apps/api/src/security.ts": "c932d7b550e85a0cd10e6a43f7f15b30d37786ca9fb5a4e618688cd25dd3e088",
@@ -108,7 +108,7 @@
     "apps/api/src/time-polls.ts": "aad8cc46a481c3e60f36f25dfa4d484e9cc737ef28d7451cddcd7f2107af0189",
     "packages/contracts/package.json": "e028582daa7820b7ded61d3d5be755f776414c8e15eefa35ee642a0eef35381f",
     "packages/contracts/src/accounts.ts": "d32be306eade773d74b1bcdee105f7751c50354b211a2f6dee84bafa9856b438",
-    "packages/contracts/src/activities.ts": "e1c9616f8df83ef4bdbbb8633825781414e08d52cd65975641714efa8cd8bd06",
+    "packages/contracts/src/activities.ts": "06c8234445d48b89d4862d37233769ea3512f47f0297a9f3e1581ddd57da10d4",
     "packages/contracts/src/activity-arrangements.ts": "99a03aa9c8e7dce924117d542c5ebdd2610313a6bb375262cbcd0c405cbea3b9",
     "packages/contracts/src/activity-capabilities.ts": "d6aff264d67782112455ff4a80d03b87c47ca2b8111255a808c6d60d4f898ce9",
     "packages/contracts/src/activity-roster.ts": "82b43e7a494e17f5605c164eac83e47ff671cf7ea2fc0d211d9ae1463e95f07f",
@@ -197,7 +197,8 @@
         "With scope validate the current device; scope mismatches fail before returning personalized counts.",
         "Filters apply to the authorized collection before pagination; summary and per-event registration disclose only the current member.",
         "Historical activities below the configured confirmed-roster minimum have an unformed browse classification; cancelled activities retain cancellation state, and archived filtering remains available. The classification does not write lifecycle, finance or bot records.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "Personal registration status, waiting position and arrangement confirmation state belong only to the current scoped member; a manager's companions do not become their own registration. Waiting positions follow existing roster party order. These reads do not change roster, conditions or bot records."
       ],
       "dependencies": [
         "packages/contracts/package.json",
@@ -1702,7 +1703,8 @@
       "conditions": [
         "Search and status filters apply after existing participation and activity access checks, before pagination; counts use the same scoped membership rule.",
         "Historical activities below the configured confirmed-roster minimum have an unformed browse classification; cancelled activities retain cancellation state, and archived filtering remains available. The classification does not write lifecycle, finance or bot records.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "Personal registration status, waiting position and arrangement confirmation state belong only to the current scoped member; a manager's companions do not become their own registration. Waiting positions follow existing roster party order. These reads do not change roster, conditions or bot records."
       ],
       "dependencies": [
         "apps/api/src/security.ts",

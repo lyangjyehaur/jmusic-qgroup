@@ -12,7 +12,8 @@
 .kimi .activity-card-link::after { content:""; position:absolute; inset:0; border-radius:inherit; }
 .kimi .activity-row:has(.activity-card-link:focus-visible) { outline:var(--app-focus-width) solid var(--app-focus-ring); outline-offset:var(--app-focus-offset); }
 .kimi .activity-card-link:focus-visible { outline:none; }
-.kimi .activity-row .my-registration a { position:relative; z-index:var(--app-layer-content); }
+.kimi .activity-row .activity-status a { position:relative; z-index:var(--app-layer-content); display:inline-flex; align-items:center; min-height:32px; }
+.kimi .activity-status .activity-registration-note { color:var(--moss); }
 .kimi .activity-row:last-child { border-bottom:1px solid var(--line-soft); }
 .kimi .activity-row:hover { background:var(--app-panel-tint); border-color:var(--line); }
 .kimi .activity-date { width:100%; padding:var(--app-space-2) var(--app-space-1); border:0; border-radius:var(--app-radius-control); background:var(--moss-soft); gap:var(--app-optical-2); }
@@ -30,7 +31,6 @@
 .kimi .activity-card-time-range { display:inline-flex; flex-wrap:wrap; }
 .kimi .activity-card-time-range > span { white-space:nowrap; }
 .kimi .activity-meta svg { margin-top:var(--app-optical-2); flex-shrink:0; }
-.kimi .my-registration { flex-wrap:wrap; }
 .kimi .activity-progress { display:grid; grid-template-columns:minmax(0,1fr) 112px; gap:var(--app-space-4); align-items:center; min-width:0; }
 .kimi .activity-progress .activity-status { justify-self:end; }
 .kimi .activity-capacity { display:grid; gap:var(--app-optical-3); margin:0; min-width:0; }
@@ -55,6 +55,7 @@
   .kimi .activity-list-header { display:none; }
 }
 @media(--app-mobile) {
+  .kimi .activity-row .activity-status a { min-height:44px; }
   .kimi .activity-row { grid-template-columns:40px minmax(0,1fr); padding:var(--app-activity-row-padding) var(--app-space-3); gap:var(--app-row-gap); }
   .kimi .me-activity-list .activity-row { grid-template-columns:36px minmax(0,1fr); }
   .kimi .activity-meta { font-size: var(--app-font-meta); margin-top:var(--app-space-2); }

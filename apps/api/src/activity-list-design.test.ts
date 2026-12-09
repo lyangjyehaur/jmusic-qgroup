@@ -27,6 +27,35 @@ test('distinguishes capacity, registration pause and actual lifecycle without ch
  expect(db.prepare("SELECT status FROM attendees WHERE id='full-self'").get()).toEqual({status:'confirmed'});
 });
 
+test('returns only the scoped viewer registration, with roster-consistent waiting position and arrangement state',async()=>{
+ const {app,db,headers}=await setup();
+ for(const id of ['first-party','second-party'])db.prepare("INSERT INTO roster_parties(id,event_id,manager_id,queue_mode,created_at) VALUES(?,'listen','alice','individual','before')").run(id);
+ const insert=db.prepare("INSERT INTO attendees(id,event_id,manager_id,user_id,party_id,name,payer_kind,status,confirmation_state,created_at,updated_at) VALUES(?,'listen','alice',?,?,'本人','self',?,?,'before','before')");
+ // The older attendee belongs to the later party; queue order follows party order.
+ insert.run('own','alice','second-party','waiting','pending');
+ insert.run('guest',null,'first-party','waiting','accepted');
+ insert.run('bob-own','bob','first-party','confirmed','accepted');
+ insert.run('not-waiting',null,'first-party','tentative','accepted');
+ const before=db.prepare('SELECT * FROM attendees ORDER BY seq').all();
+ for(const url of ['/api/v2/activities','/api/v2/me/activities']){
+  const own=(await app.inject({url,headers})).json().events.find((event:{id:string})=>event.id==='listen');
+  expect(own).toMatchObject({myRegistration:'waiting',myWaitingPosition:2,myConfirmationState:'pending'});
+ }
+ const roster=(await app.inject({url:'/api/v2/activities/listen/roster',headers})).json();
+ expect(roster.participants.find((person:{isMe:boolean})=>person.isMe).waitingPosition).toBe(2);
+ const anonymous=(await app.inject({url:'/api/v2/activities',headers:{cookie:headers.cookie}})).json();
+ expect(anonymous.events.find((event:{id:string})=>event.id==='listen')).toMatchObject({myRegistration:null,myWaitingPosition:null,myConfirmationState:null});
+ const cookie='kanban_session=fixture-bob',viewer=(await app.inject({url:'/api/v2/session',headers:{cookie}})).json();
+ const bob=(await app.inject({url:'/api/v2/activities',headers:{cookie,'x-account-scope':viewer.scope}})).json();
+ expect(bob.events.find((event:{id:string})=>event.id==='listen')).toMatchObject({myRegistration:'confirmed',myWaitingPosition:null,myConfirmationState:'accepted'});
+ expect(db.prepare('SELECT * FROM attendees ORDER BY seq').all()).toEqual(before);
+ for(const [status,confirmation] of [['tentative','accepted'],['confirmed','declined'],['withdrawn','accepted']]){
+  db.prepare('UPDATE attendees SET status=?,confirmation_state=? WHERE id=\'own\'').run(status,confirmation);
+  const result=(await app.inject({url:'/api/v2/activities',headers})).json().events.find((event:{id:string})=>event.id==='listen');
+  expect(result).toMatchObject({myRegistration:status==='withdrawn'?null:status,myWaitingPosition:null,myConfirmationState:status==='withdrawn'?null:confirmation});
+ }
+});
+
 test.each(['scheduled','ongoing','ended'])('classifies under-minimum historical %s activities separately without changing actual lifecycle',async lifecycle=>{
  const {app,db,headers}=await setup();
  db.prepare("UPDATE events SET lifecycle=?,starts_at='2026-11-16T12:00:00+08:00',duration_hours=3,minimum_participants=2,formation_state='pending' WHERE id='listen'").run(lifecycle);
