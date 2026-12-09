@@ -17,6 +17,7 @@ import {useDurableRecord} from '../src/durable-record';
 import {useReviewedDraft} from '../src/reviewed-draft';
 import {DraftFeedback} from '../src/draft-feedback';
 import {GroupLegacyRecovery} from '../src/group-legacy-recovery';
+import {MusicRecovery} from '../src/music-recovery';
 import {ActivityAccessPage} from '../src/activity-access';
 import {z} from 'zod';
 const a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32);
@@ -39,6 +40,7 @@ export function Layout(){
  useEffect(()=>{state.pages.push(page);},[page]);
  useEffect(()=>{state.bindings.push(pageBinding(session.data)?.client.id);},[session.data]);
  const music=useQuery({queryKey:['music'],queryFn:()=>page.http.requestContract('GET /api/v2/me/music',{})});
+ if(location.pathname==='/me/music/recover')return <main><MusicRecovery/></main>;
  if(location.pathname==='/me/profile')return <main><AccountProfilePage/></main>;
  if(location.pathname==='/summary'&&session.data)return <main><ParticipationSummary viewer={session.data}/><Link to={'/g/'+b+'/summary'}>切群</Link></main>;
  if(location.pathname==='/legacy-probe')return <main><LegacyProbe/></main>;

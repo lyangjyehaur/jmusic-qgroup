@@ -35,3 +35,17 @@ it('does not reinterpret a membership service failure as public access',async()=
  const client=createGroupClient({groupId,account:viewer,fetch});
  try{await expect(readGroupPageBootstrap(client,viewer,'/music/entries/entry')).rejects.toMatchObject({status:503});expect(fetch).toHaveBeenCalledOnce();}finally{client.close();}
 });
+
+it.each([false,true])('bootstraps recovery for a qualified nonmember, authenticated=%s, without granting business membership',async authenticated=>{
+ const viewer:Viewer=authenticated?{...anonymous,authenticated:true,nickname:'account',administrator:false,musicEpoch:0,qq:{bound:false,nickname:'',avatarUrl:'',unionidBound:false,needsReauth:false}}:anonymous,requests:string[]=[],authority='b'.repeat(64);
+ const client=createGroupClient({groupId,account:viewer,fetch:async url=>{requests.push(String(url));return String(url).endsWith('/music/claim/session')?new Response(JSON.stringify({groupId,scope:authority})):missing();}});
+ try{expect(await readGroupPageBootstrap(client,viewer,'/me/music/recover')).toEqual({mode:'admission',entryKey:'/me/music/recover',authorityScope:authority});expect(requests).toEqual([...(authenticated?['/api/v2/groups/'+groupId+'/session']:[]),'/api/v2/groups/'+groupId+'/music/claim/session']);}finally{client.close();}
+});
+it.each([404,503])('does not reinterpret a recovery admission refusal %s as a public or member page',async status=>{
+ const fetch=vi.fn(async()=>new Response(JSON.stringify({code:status===404?'GROUP_NOT_FOUND':'INTERNAL_ERROR',message:'Cannot verify admission'}),{status})),client=createGroupClient({groupId,account:anonymous,fetch});
+ try{await expect(readGroupPageBootstrap(client,anonymous,'/me/music/recover')).rejects.toMatchObject({status});expect(fetch).toHaveBeenCalledOnce();}finally{client.close();}
+});
+it('rejects a recovery authority belonging to a different group',async()=>{
+ const client=createGroupClient({groupId,account:anonymous,fetch:async()=>new Response(JSON.stringify({groupId:'g_'+'b'.repeat(32),scope:'b'.repeat(64)}))});
+ try{await expect(readGroupPageBootstrap(client,anonymous,'/me/music/recover')).rejects.toMatchObject({code:'GROUP_AUTHORITY_CHANGED'});}finally{client.close();}
+});

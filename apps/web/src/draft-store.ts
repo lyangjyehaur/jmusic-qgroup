@@ -105,6 +105,16 @@ function handleExpired(handle:DraftHandle,current:Awaited<ReturnType<typeof epoc
    groupId!==undefined&&current.groupEpoch!==handle.groupEpoch||
    isMusic(handle.key)&&current.musicEpoch!==handle.musicEpoch||isAdmin(handle.key)&&current.adminEpoch!==handle.adminEpoch;
 }
+/** Verify a lookup without rewriting or archiving the original. Local erasure,
+ * logout and same-key edits fence delayed read results as well as writes. */
+export function assertDraftCurrent(handle:DraftHandle){
+ return transaction('readonly',async tx=>{
+  const now=await epochs(tx,handle.scope,handle.groupId);
+  if(handleExpired(handle,now))throw expiredError(handle.key);
+  const row=await request(tx.objectStore('drafts').get(handle.key)) as Row|undefined;
+  if(row&&row.scope!==handle.scope||(row?.revision??0)!==handle.revision)throw new DraftConflict('其他分頁已更新原稿，請重新讀取後核對。');
+ });
+}
 /** Read-only fence for delayed results that must not survive local logout cleanup. */
 export function deviceDraftEpoch() {
   return transaction('readonly', async tx => {

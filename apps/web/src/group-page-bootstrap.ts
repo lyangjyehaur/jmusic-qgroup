@@ -6,7 +6,7 @@ import {ApiError} from './api-errors';
 export type GroupPageBootstrap={
  session?:z.infer<typeof GroupSession>;
  authorityScope?:string;
- mode:'member'|'resource'|'invitation'|'public';
+ mode:'member'|'resource'|'invitation'|'public'|'admission';
  entryKey:string;
 };
 export function activityPageTarget(path:string){
@@ -30,6 +30,11 @@ export async function readGroupPageBootstrap(client:GroupClient,account:Viewer,p
   return {session,authorityScope:('scope' in preview?preview.scope:session?.scope)??undefined,mode:'invitation',entryKey:path};
  }
  if(session)return {session,authorityScope:session.scope,mode:'member',entryKey:'member'};
+ if(path==='/me/music/recover'){
+  const claim=await http.requestContract('GET /api/v2/groups/:groupId/music/claim/session',{params:{groupId},signal,cache:'no-store'});
+  if(claim.groupId!==groupId)throw new ApiError(409,'GROUP_AUTHORITY_CHANGED','群資格已變更，請重新讀取');
+  return {authorityScope:claim.scope,mode:'admission',entryKey:path};
+ }
  if(target){
   if(account.authenticated){try{const resource=await http.requestContract('GET /api/v2/groups/:groupId/activities/:id/session',{params:{groupId,id:target.id},signal,cache:'no-store'});return {authorityScope:resource.scope,mode:'resource',entryKey:'/activities/'+target.id};}catch(error){if(!missing(error))throw error;}}
   await http.requestContract('GET /api/v2/groups/:groupId/activities/:id',{params:{groupId,id:target.id},signal,cache:'no-store'});

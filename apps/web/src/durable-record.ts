@@ -2,7 +2,7 @@ import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState, type SetStateAction } from 'react';
 import { useBlocker, type BlockerFunction } from './router';
-import { DraftConflict, DraftExpired, discardDraft, draftVersions, openDraft, retireDraft, saveDraft, type DraftHandle, type DraftVersion } from './draft-store';
+import { DraftConflict, DraftExpired, assertDraftCurrent, discardDraft, draftVersions, openDraft, retireDraft, saveDraft, type DraftHandle, type DraftVersion } from './draft-store';
 import {useGroupPage} from './group-page-context';
 import {encodePageDraft,decodePageDraft,pageDraftRaw,LegacyDraftRecoveryRequired,isLegacyPageDraft} from './page-draft';
 import {openPageDraft,legacyDraftRecoveryPath} from './group-legacy-drafts';
@@ -12,6 +12,9 @@ type RecordOptions<T> = {
   serialize?: (value: T) => string; dirty: (value: T) => boolean;
   pending: (value: T) => boolean;
   sharedAccount?:boolean;
+  // Safe lookup pointers carry no write authority. Their protocol must verify
+  // the current device, original ID and intent before any explicit action.
+  readOnlyPointer?:true;
   // Clean saved placeholders can acquire a new URL preset without restoring old user input.
   needsRestore?: (raw: string) => boolean;
 };
@@ -39,7 +42,7 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
   function apply(raw: string | null) {
     setConflict(false);
     try {
-      const next = raw === null ? optionsRef.current.seed() : decodePageDraft(raw,page,optionsRef.current.parse,optionsRef.current.pending);
+      const next = raw === null ? optionsRef.current.seed() : decodePageDraft(raw,page,optionsRef.current.parse,optionsRef.current.readOnlyPointer?()=>false:optionsRef.current.pending);
       replace(next); setReadError(''); setDamagedRaw(null); setNeedsRestore(raw !== null && !optionsRef.current.pending(next) && (optionsRef.current.needsRestore?.(pageDraftRaw(raw,page)) ?? optionsRef.current.dirty(next)));
       if(raw === null && optionsRef.current.dirty(next)) void persist(next); setEpoch(n => n + 1);
     } catch(error) { setDamagedRaw(raw); setReadError(error instanceof LegacyDraftRecoveryRequired?error.message:uiText("無法讀取原稿，請先保全原稿再繼續。")); }
@@ -72,6 +75,12 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
     queue.current = result.then(() => {});
     void result.finally(() => { if (active.current) setSaving(n => n - 1); });
     return result;
+  }
+  async function read<R>(work:()=>Promise<R>):Promise<R>{
+    const loaded=handle.current;
+    if(!loaded||revoked.current||halted.current)throw new DraftExpired(uiText('原稿已失效，請重新載入頁面。'));
+    const fence=async()=>{try{await assertDraftCurrent(loaded);page?.assertCurrent();}catch(error){if(error instanceof DraftConflict||error instanceof DraftExpired)await failure(error,uiText('原稿已變更，請重新核對。'));throw error;}};
+    await fence();const result=await work();await fence();return result;
   }
   function persist(next: T, preserve = false, text = uiText("無法保存原稿及操作編號，尚未送出。")) {
     const raw = encode(next);
@@ -106,7 +115,7 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
   async function restoreVersion(id: string) {
     if (busyRef.current || loading || readError) return;
     const version = versions.find(row => row.id === id); if (!version) return;
-    let next: T; try { next = decodePageDraft(version.raw,page,optionsRef.current.parse,optionsRef.current.pending); } catch { setMessage(uiText("這份原稿格式無法讀取，請下載保全檔。"), 'error'); return; }
+    let next: T; try { next = decodePageDraft(version.raw,page,optionsRef.current.parse,optionsRef.current.readOnlyPointer?()=>false:optionsRef.current.pending); } catch { setMessage(uiText("這份原稿格式無法讀取，請下載保全檔。"), 'error'); return; }
     setBusy(true);
     try { if (await persist(next, true)) { replace(next); setNeedsRestore(false); setEpoch(n => n + 1); setMessage(uiText("已載入保全版本；請核對原操作與最新資料。")); await loadVersions(); } }
     finally { if (active.current) setBusy(false); }
@@ -128,7 +137,7 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
       return true;
     } finally { if (active.current) setBusy(false); }
   }
-  return { value, change, replace, persist, retire, begin, unavailable, locked, busy, setBusy, active, dirty,legacyRecoveryTo:legacyDraftRecoveryPath(damagedRaw,page?.client.id),
+  return { value, change, replace, persist, retire, read, begin, unavailable, locked, busy, setBusy, active, dirty,legacyRecoveryTo:legacyDraftRecoveryPath(damagedRaw,page?.client.id),
     loading, saving:!!saving, readError, damagedRaw, storageError, message, setMessage, needsRestore, restore:() => {setNeedsRestore(false); setEpoch(n => n + 1);},
     conflict, expired, versions, recover, restoreVersion, refreshVersions:loadVersions, canLeave, discard,
     hasPending:options.pending(value)||isLegacyPageDraft(damagedRaw), canDiscard:!loading&&!busy&&!readError&&!options.pending(value), epoch };
