@@ -8,6 +8,7 @@ export async function advancedActivity(page:Page){
   if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
 }
 export async function fillAdvancedActivity(page:Page,label:string,value:string){
-  if(['人數上限','費用規則','注意事項'].includes(label)){const toggle=page.getByRole('button',{name:'名額、費用與注意事項',exact:true});if(await toggle.count()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();}else await advancedActivity(page);
-  await page.getByLabel(label,{exact:true}).fill(value);
+  const control=page.getByLabel(label,{exact:true});
+  if(!await control.isVisible())await advancedActivity(page);
+  await control.fill(value);
 }

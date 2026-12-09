@@ -17,9 +17,9 @@ async function lifecycle(context:BrowserContext,id:string,action:'pause'|'finish
 }
 
 test('ordinary publishing needs only the short form and produces no management tasks',async({page,context})=>{
-  await login(context);await page.goto('/activities/new');await expect(page.getByLabel('費用規則',{exact:true})).toBeHidden();await expect(page.getByLabel('人數上限',{exact:true})).toBeHidden();await expect(page.getByLabel('啟用成團條件',{exact:true})).toBeHidden();
+  await login(context);await page.goto('/activities/new');await expect(page.getByLabel('費用規則',{exact:true})).toHaveCount(0);await expect(page.getByLabel('人數上限',{exact:true})).toBeHidden();await expect(page.getByLabel('啟用成團條件',{exact:true})).toBeVisible();await expect(page.getByLabel('啟用成團條件',{exact:true})).not.toBeChecked();await expect(page.getByLabel('注意事項',{exact:true})).toBeVisible();await page.getByLabel('注意事項',{exact:true}).fill('費用依實際人數分攤\n請帶水壺');
   await page.getByLabel('活動名稱',{exact:true}).fill('普通約人');await page.getByLabel('地點',{exact:true}).fill('集合地點');await setActivityStart(page,'2099-12-12T18:00');await page.getByRole('button',{name:'發布活動',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();const id=new URL(page.url()).pathname.split('/')[2];const saved=await read(context,'/activities/'+id+'/arrangements');expect(saved.values.minimumParticipants).toBe(0);expect((await read(context,'/me/todos?event='+id)).todos).toEqual([]);
+  await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();const id=new URL(page.url()).pathname.split('/')[2];const saved=await read(context,'/activities/'+id+'/arrangements');expect(saved.values).toMatchObject({minimumParticipants:0,description:'費用依實際人數分攤\n請帶水壺',feePolicy:''});expect((await read(context,'/me/todos?event='+id)).todos).toEqual([]);
   await expect(page.getByRole('navigation',{name:'活動內容',exact:true}).getByRole('link')).toHaveCount(2);await expect(page.getByRole('link',{name:'結束並結算',exact:true})).toHaveCount(0);await expect(page.locator('.detail-aside')).toHaveCount(0);
 });
 test('browsing keeps five entry links and directly visible status filters',async({page,context})=>{
@@ -79,9 +79,18 @@ for(const category of ['约K','聚餐','运动','出游','游戏','其他'])test
 });
 test('repeat activity reviews new dates and preserves rules without copying the roster',async({page,context})=>{
   const id=await activity(context,4);await page.goto('/activities/'+id);await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('link',{name:'再辦一次',exact:true}).click();
-  await expect(page.getByLabel('活動日期',{exact:true})).toHaveValue('');await expect(page.getByLabel('費用規則',{exact:true})).toHaveValue('原費用');await expect(page.getByText('已設定 4 人成團；開始時不足會自動取消。可在進階設定修改。',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('活動日期',{exact:true})).toHaveValue('');await expect(page.getByLabel('費用規則',{exact:true})).toHaveCount(0);await expect(page.getByLabel('注意事項',{exact:true})).toHaveValue('原注意事項\n\n費用規則：\n原費用');await expect(page.getByLabel('最低成團人數',{exact:true})).toHaveValue('4');
   await setActivityStart(page,'2099-12-20T18:00');await advancedActivity(page);await expectControlValue(page.getByLabel('報名截止',{exact:true}),'2099-12-20T21:00');await page.getByLabel('啟用成團條件',{exact:true}).uncheck();await page.getByRole('button',{name:'發布活動',exact:true}).click();
-  await expect(page).toHaveURL(/\/activities\/[a-f0-9]{16}$/);const next=new URL(page.url()).pathname.split('/')[2]!;expect(next).not.toBe(id);expect((await read(context,'/activities/'+next+'/roster')).participants).toHaveLength(1);expect((await read(context,'/activities/'+next+'/arrangements')).values.minimumParticipants).toBe(0);
+  await expect(page).toHaveURL(/\/activities\/[a-f0-9]{16}$/);const next=new URL(page.url()).pathname.split('/')[2]!;expect(next).not.toBe(id);expect((await read(context,'/activities/'+next+'/roster')).participants).toHaveLength(1);expect((await read(context,'/activities/'+next+'/arrangements')).values).toMatchObject({minimumParticipants:0,description:'原注意事項\n\n費用規則：\n原費用',feePolicy:''});
+});
+test('copying long existing notes and fees keeps all text and rejects overflow without creating an activity',async({page,context})=>{
+  const id=await activity(context),current=await read(context,'/activities/'+id+'/arrangements');
+  const description='長'.repeat(3000),feePolicy='費'.repeat(1000);
+  const response=await context.request.put('/api/v2/activities/'+id+'/arrangements',{headers:await headers(context),data:{revision:current.revision,values:{...current.values,description,feePolicy},reason:'核對原說明'}});expect(response.ok()).toBe(true);
+  await page.goto('/activities/new?copyFrom='+id);const notes=page.getByLabel('注意事項',{exact:true}),combined=description+'\n\n費用規則：\n'+feePolicy;
+  await expect(notes).toHaveValue(combined);await setActivityStart(page,'2099-12-20T18:00');
+  const writes:string[]=[];page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/activities/drafts'))writes.push(r.url());});
+  await page.getByRole('button',{name:'建立活動草稿',exact:true}).click();await expect(page.getByText('注意事項最多 3000 字，請縮短後再保存。',{exact:true})).toBeVisible();await expect(notes).toHaveValue(combined);expect(writes).toEqual([]);
 });
 test('pending arrangement consent does not block repeated edits and the participant can accept the latest version',async({page,context})=>{
   const id=await activity(context);await login(context,'bob');await page.goto('/activities/'+id);await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();

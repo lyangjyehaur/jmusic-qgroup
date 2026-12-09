@@ -249,7 +249,10 @@ def answer(db, command, argument=''):
     elif command == '地点':
         lines = [head, '地点：'+event['location'], '请到活动页点击导航。', '', url]
     elif command == '规则':
-        lines = [head, '费用约定：'+(event['fee_policy'] or '未填写，请向发起者确认'),
+        rules = (['费用约定：'+event['fee_policy']] if event['fee_policy'] else [] if event['description'] else ['费用约定：未填写，请向发起者确认'])
+        if event['description']:
+            rules.append('注意事项：'+event['description'])
+        lines = [head, *rules,
                  '退出期限：'+bot_outbox.local_time(event['withdrawal_deadline'] or event['deadline'], event['timezone']),
                  '期限后正式报名须申请退出；退出不等于退款。最终金额以核对发布的账单为准。', '',
                  bot_outbox.event_url(event['id'], action='conditions')]
@@ -300,7 +303,7 @@ def _generic_markdown(db, command, argument, event=None):
     if has_roster:
         del lines[-len(roster):]
     text = (md.render_rules(context, event['fee_policy'],
-                            bot_outbox.local_time(event['withdrawal_deadline'] or event['deadline'], event['timezone']), url)
+                            bot_outbox.local_time(event['withdrawal_deadline'] or event['deadline'], event['timezone']), url, event['description'])
             if command == '规则' and event is not None
             else md.render_command(command, head, lines, url, context=context))
     return bot_views.with_roster(text,roster,markdown=True) if has_roster else text

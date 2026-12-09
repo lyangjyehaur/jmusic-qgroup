@@ -62,6 +62,21 @@ function bill(db:DB,closed=false,version=1){
 }
 const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写'&&c!=='排行');
 describe('native public bot commands',()=>{
+  it.each([
+    ['注意事项与费用均未填','',''],
+    ['费用在注意事项内','每人 100 元\n自备饮料',''],
+    ['原费用与注意事项并存','18 点集合','原费用每人 100 元'],
+  ])('rules preserve %s in plain and Markdown in both bot implementations',(_case,description,feePolicy)=>{
+    const s=setup();s.db.prepare('UPDATE events SET description=?,fee_policy=? WHERE id=?').run(description,feePolicy,ids.listen);
+    const expected=python(s.path,"print(json.dumps(dict(text=replies.answer(db,'规则',values)[0],markdown=replies.answer_markdown(db,'规则',values),keyboard=None)))",ids.listen);
+    const actual=s.answer('规则',ids.listen);expect(actual).toEqual(expected);
+    for(const content of [actual.text,actual.markdown!]){
+      for(const line of description.split('\n').filter(Boolean))expect(content).toContain(line);
+      if(feePolicy)expect(content).toContain(feePolicy);
+      expect(content.includes('未填写，请向发起者确认')).toBe(!description&&!feePolicy);
+      expect(content).toContain('退出期限');expect(content).toContain('action=conditions');
+    }
+  });
   it('keeps selection buttons bounded and uses stable activity URLs rather than list positions',()=>{
     const s=setup(),base=eventRow(s.db,ids.listen)!;
     for(let i=0;i<10;i++){

@@ -148,8 +148,9 @@ export function renderBotCommand(command:string,head:string,body:readonly string
   if(url)lines.push(BOT_BLANK,'['+link+']('+url+')');
   return lines.join('\n');
 }
-export function renderBotRules(context:BotCardContext,feePolicy:string,deadline:string,url:string){
-  return renderBotCommand('规则','',['费用约定：'+(feePolicy||'未填写，请向发起者确认'),'退出期限：'+deadline],url,context,
+export function renderBotRules(context:BotCardContext,feePolicy:string,deadline:string,url:string,description=''){
+  const rules=[...(feePolicy?['费用约定：'+feePolicy]:description?[]:['费用约定：未填写，请向发起者确认']),...(description?['注意事项：'+description]:[])];
+  return renderBotCommand('规则','',[...rules,'退出期限：'+deadline],url,context,
     ['期限后正式报名须申请退出；退出不等于退款。','最终金额以核对发布的账单为准。']);
 }
 export function renderBotEvent(title:string,when:string,facts:readonly (readonly [string,string])[],url:string,countdown='') {

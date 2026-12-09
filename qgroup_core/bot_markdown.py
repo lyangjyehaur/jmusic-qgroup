@@ -271,10 +271,11 @@ def render_command(command, head, body, url, link_label=None, *, context=None, i
     return '\n'.join(lines)
 
 
-def render_rules(context, fee_policy, deadline, url):
-    return render_command('规则', '', [
-        '费用约定：'+(fee_policy or '未填写，请向发起者确认'), '退出期限：'+deadline,
-    ], url, context=context, items=[
+def render_rules(context, fee_policy, deadline, url, description=''):
+    rules = (['费用约定：'+fee_policy] if fee_policy else [] if description else ['费用约定：未填写，请向发起者确认'])
+    if description:
+        rules.append('注意事项：'+description)
+    return render_command('规则', '', rules+['退出期限：'+deadline], url, context=context, items=[
         '期限后正式报名须申请退出；退出不等于退款。', '最终金额以核对发布的账单为准。',
     ])
 

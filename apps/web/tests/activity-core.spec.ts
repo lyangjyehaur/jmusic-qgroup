@@ -78,9 +78,9 @@ test('an oversized restored reason is rejected before persisting a pending comma
   await expect(page.getByText('修改原因最多 200 字，請縮短後再保存。',{exact:true})).toBeVisible();expect(writes).toBe(0);
   expect((await durableRows(page)).filter(row=>row.key.includes('arrangements:')).every(row=>!JSON.parse(row.raw).pending)).toBe(true);
 });
-test('authoring exposes capacity and fees while the overview keeps optional management and empty rooms out of the main flow',async({page,context})=>{
+test('authoring exposes notes and formation with capacity in advanced while empty rooms stay out of the main flow',async({page,context})=>{
   await login(context);await page.goto('/activities/new');
-  await expect(page.getByLabel('人數上限',{exact:true})).toBeHidden();await expect(page.getByLabel('費用規則',{exact:true})).toBeHidden();await page.getByRole('button',{name:'名額、費用與注意事項',exact:true}).click();await expect(page.getByLabel('費用規則',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('人數上限',{exact:true})).toBeHidden();await expect(page.getByLabel('費用規則',{exact:true})).toHaveCount(0);await expect(page.getByLabel('注意事項',{exact:true})).toBeVisible();await expect(page.getByLabel('啟用成團條件',{exact:true})).toBeVisible();
   await expect(page.getByLabel('可見性',{exact:true})).not.toBeVisible();
   const id=await published(context);await page.goto('/activities/'+id);
   await expect(page.getByRole('link',{name:'編輯活動安排',exact:true})).toBeVisible();

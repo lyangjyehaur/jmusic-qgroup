@@ -43,7 +43,7 @@ export function answerPublicBotCommand(db:DB, command:PublicBotCommand|null, arg
       const links:[string,string][]=link?[[label,link]]:[];
       if(event&&link!==url(event))links.push(['活动详情',url(event)]);
       const markdown=command==='规则'&&event&&context
-        ?renderBotRules(context,event.fee_policy||'',botLocalTime(event.withdrawal_deadline||event.deadline,event.timezone),link)
+        ?renderBotRules(context,event.fee_policy||'',botLocalTime(event.withdrawal_deadline||event.deadline,event.timezone),link,event.description||'')
         :renderBotCommand(command!,head,lines,link,context);
       return reply(text,hasRoster?withBotRoster(markdown,roster,true):markdown,links);
     }
@@ -104,7 +104,7 @@ export function answerPublicBotCommand(db:DB, command:PublicBotCommand|null, arg
     }else if(command==='地点'){
       lines=[head,'地点：'+event.location,'请到活动页点击导航。','',url(event)];
     }else if(command==='规则'){
-      lines=[head,'费用约定：'+(event.fee_policy||'未填写，请向发起者确认'),'退出期限：'+botLocalTime(event.withdrawal_deadline||event.deadline,event.timezone),'期限后正式报名须申请退出；退出不等于退款。最终金额以核对发布的账单为准。','',url(event,'conditions')];
+      lines=[head,...(event.fee_policy?['费用约定：'+event.fee_policy]:event.description?[]:['费用约定：未填写，请向发起者确认']),...(event.description?['注意事项：'+event.description]:[]),'退出期限：'+botLocalTime(event.withdrawal_deadline||event.deadline,event.timezone),'期限后正式报名须申请退出；退出不等于退款。最终金额以核对发布的账单为准。','',url(event,'conditions')];
     }else throw Error('Unimplemented public command: '+command);
     return generic(lines.join('\n'));
   })();
