@@ -35,7 +35,7 @@ for (const width of [320, 390, 582, 1440]) {
     const music = page.locator('.app-page-header[data-context=page]');
     await expect(music.getByRole('link', { name: '建立詞條', exact: true })).toHaveAttribute('href', '/me/music/entries/new');
     await expect(music.getByRole('link', { name: /^我的成分/ })).toHaveAttribute('href', '/me/music');
-    for (const [path, title] of [['/activities', '活動'], ['/music', '音樂'], ['/anime', '番劇'], ['/people', '同好'], ['/me', '我的']]) {
+    for (const [path, title] of [['/activities', '活動'], ['/activities/new', '發起活動'], ['/music', '音樂'], ['/anime', '番劇'], ['/people', '同好'], ['/me', '我的']]) {
       await page.goto(path!);
       const header = page.locator('.app-page-header[data-context=page]').filter({ has: page.getByRole('heading', { name: title!, level: 1, exact: true }) });
       await expect(header.locator('.page-header-actions')).toBeVisible();

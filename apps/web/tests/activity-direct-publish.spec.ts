@@ -8,7 +8,7 @@ async function fill(page:Page){await page.getByLabel('活動名稱',{exact:true}
 async function scope(context:BrowserContext){const s=await(await context.request.get('/api/v2/session')).json();return {'X-Account-Scope':s.scope};}
 test('uses legacy defaults and publishes in one request with end-time cutoff and the owner registered',async({page,context})=>{
   await login(context);await page.goto('/activities/new');
-  await expect(page.getByLabel('發布後同步到 QQ 群',{exact:true})).toBeChecked();
+  await expect(page.getByLabel('發布後同步到 QQ 群',{exact:true})).toBeHidden();await expect(page.getByLabel('發布後同步到 QQ 群',{exact:true})).toBeChecked();
   await expectControlValue(page.getByLabel('開始時間',{exact:true}), '18:00');
   await expect(page.getByLabel('報名截止',{exact:true})).not.toBeVisible();
   await fill(page);await chooseOption(page,'活動類型',{label:'聚餐'});await expect(page.getByLabel('持續時間',{exact:true})).toContainText('2 小時');
