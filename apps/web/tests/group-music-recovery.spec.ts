@@ -48,7 +48,7 @@ for(const member of [true,false])test(`${member?'member':'admitted visitor'} sta
  await expect(page.getByRole('button',{name:'前往 QQ 授權找回',exact:true})).toBeVisible();await noSecrets(page);
  const rows=await saved(page);expect(rows).toHaveLength(1);expect(rows[0].key).toContain(':group:'+a+':');expect(JSON.parse(JSON.parse(rows[0].raw).raw)).toEqual({requestId:s.state.status.claimId,legacyQQ:'10001'});
  await page.getByRole('checkbox',{name:/我已閱讀並同意/}).check();await page.getByRole('button',{name:'前往 QQ 授權找回',exact:true}).click();await expect(page).toHaveURL('https://lifetime.invalid/__oauth');
- const auth=s.requests.filter(r=>r.path.endsWith('/auth/qq/start'));expect(auth).toHaveLength(1);expect(auth[0].path).toBe('/api/v2/auth/qq/start');expect(auth[0].body).toMatchObject({musicClaimId:s.state.status.claimId,musicClaimGroupId:a,mode:member?'bind':'login'});expect(auth[0].body).not.toHaveProperty('pin');expect(s.requests.some(r=>r.path.includes(b))).toBe(false);
+ const auth=s.requests.filter(r=>r.path.endsWith('/auth/qq/start'));expect(auth).toHaveLength(1);expect(auth[0]!.path).toBe('/api/v2/auth/qq/start');expect(auth[0]!.body).toMatchObject({musicClaimId:s.state.status.claimId,musicClaimGroupId:a,mode:member?'bind':'login'});expect(auth[0]!.body).not.toHaveProperty('pin');expect(s.requests.some(r=>r.path.includes(b))).toBe(false);
 });
 test('completed claim after authority change preserves exact original bytes and resolves by GET without replay',async({page})=>{
  const s=await setup(page),old=await original(page);s.state.status=result('completed');await page.reload();await expect(page.getByRole('link',{name:'編輯原成分',exact:true})).toBeVisible();expect((await saved(page)).find((r:any)=>r.key===old.key).raw).toBe(old.raw);
