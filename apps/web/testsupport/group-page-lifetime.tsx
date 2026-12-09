@@ -1,7 +1,7 @@
 import {StrictMode,useEffect} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createMemoryRouter,RouterProvider} from 'react-router-dom';
-import {QueryClient,QueryClientProvider,useQuery} from '@tanstack/react-query';
+import {QueryClient,QueryClientProvider,useQuery,useQueryClient} from '@tanstack/react-query';
 import {GroupEntry} from '../src/group-entry';
 import {useGroupPage} from '../src/group-page-context';
 import {usePageSessionQuery} from '../src/page-session';
@@ -20,7 +20,7 @@ import {GroupLegacyRecovery} from '../src/group-legacy-recovery';
 import {ActivityAccessPage} from '../src/activity-access';
 import {z} from 'zod';
 const a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32);
-const state={pages:[] as NonNullable<ReturnType<typeof useGroupPage>>[],bindings:[] as (string|undefined)[],router:undefined as ReturnType<typeof createMemoryRouter>|undefined,openDraft,saveDraft,listDurableDrafts,listDurableVersions,clearDurableDrafts,clearDurableGroupDrafts,discardDraft,encodePageDraft,sent:0};
+const state={pages:[] as NonNullable<ReturnType<typeof useGroupPage>>[],queryClients:[] as QueryClient[],bindings:[] as (string|undefined)[],router:undefined as ReturnType<typeof createMemoryRouter>|undefined,openDraft,saveDraft,listDurableDrafts,listDurableVersions,clearDurableDrafts,clearDurableGroupDrafts,discardDraft,encodePageDraft,sent:0};
 Object.assign(window,{groupLifetime:state});
 const probeSchema=z.object({value:z.string(),dirty:z.boolean(),pending:z.object({key:z.string().uuid(),input:z.record(z.string(),z.unknown())}).optional()});
 function LegacyProbe(){
@@ -34,7 +34,8 @@ function ReviewedLegacyProbe(){
  return <><input aria-label="原輸入" value={record.draft.value} disabled={record.locked} onChange={e=>record.edit(e.target.value)}/><button disabled={record.locked} onClick={()=>void record.submit({label:record.draft.value})}>送出探針</button><DraftFeedback form={record} placement="inline"/></>;
 }
 export function Layout(){
- const page=useGroupPage()!,location=useLocation(),session=useQuery(usePageSessionQuery());
+ const page=useGroupPage()!,location=useLocation(),session=useQuery(usePageSessionQuery()),client=useQueryClient();
+ useEffect(()=>{state.queryClients.push(client);},[client]);
  useEffect(()=>{state.pages.push(page);},[page]);
  useEffect(()=>{state.bindings.push(pageBinding(session.data)?.client.id);},[session.data]);
  const music=useQuery({queryKey:['music'],queryFn:()=>page.http.requestContract('GET /api/v2/me/music',{})});

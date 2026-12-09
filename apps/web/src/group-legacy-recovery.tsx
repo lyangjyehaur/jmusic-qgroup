@@ -15,7 +15,7 @@ type RecoveryRow={id:string;key:string;raw:string;saved:boolean;resolved:boolean
 
 export function GroupLegacyRecovery(){
  const page=useGroupPage()!,{key}=useParams();
- const [results,setResults]=useState<Record<string,z.infer<typeof GroupLegacyRequestReceipt>>>({});
+ const [results,setResults]=useState<Record<string,{raw:string;receipt:z.infer<typeof GroupLegacyRequestReceipt>}>>({});
  const [busy,setBusy]=useState(''),[error,setError]=useState(''),active=useRef(true);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  const query=useQuery({queryKey:['legacy-group-recovery',page.client.id,key??'all'],queryFn:async()=>{
@@ -52,12 +52,13 @@ export function GroupLegacyRecovery(){
   setBusy(row.id);setError('');
   try{
    const result=await page.http.requestContract('POST /api/v2/groups/:groupId/me/legacy-requests/check',{params:{groupId:page.client.id},body:row.input,groupScope:page.client.authorityScope!});
-   page.assertCurrent();if(active.current)setResults(old=>({...old,[row.id]:result}));
+   page.assertCurrent();if(active.current)setResults(old=>({...old,[row.id]:{raw:row.raw,receipt:result}}));
   }catch(e){if(active.current)setError(e instanceof Error?e.message:'無法確認原操作結果');}
   finally{if(active.current)setBusy('');}
  }
  async function resolve(row:Row){
-  if(busy||row.resolved||!row.input||!results[row.id]?.committed)return;
+  const verified=results[row.id];
+  if(busy||row.resolved||!row.input||verified?.raw!==row.raw||!verified.receipt.committed)return;
   setBusy(row.id);setError('');
   try{
    page.assertCurrent();const current=await openDraft(row.key,page.viewer.scope);page.assertCurrent();
@@ -86,7 +87,7 @@ export function GroupLegacyRecovery(){
     <Button variant="secondary" onClick={()=>download(row)}>下載原稿</Button>
    </li>)}</ul></>}
    {query.data.rows.length?<ul>{query.data.rows.map(row=>{
-   const result=results[row.id],target=result?.target;
+   const verified=results[row.id],result=verified?.raw===row.raw?verified.receipt:undefined,target=result?.target;
    return <li key={row.id}>
     <p>{row.input?.path.includes('time-polls')?'時間投票':row.input?.path.includes('/anime')?'番劇操作':row.input?.path.includes('/me/')?'個人成分操作':'活動操作'} · {row.resolved?'結果已確認':row.saved?'結果待確認':'保全版本'}</p>
     {row.problem&&<ErrorNotice>{row.problem}</ErrorNotice>}
