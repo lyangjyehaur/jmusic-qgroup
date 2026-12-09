@@ -9,6 +9,7 @@ import {assertForwardImage,forwardHash,type PinnedForwardBytes} from './forward-
 import {object} from './music-codec';
 import {readForwardLegacyResetVault} from './forward-legacy-reset-vault';
 import type {LegacyResetIdentityMemberInput} from './forward-legacy-reset-identity-members';
+import {withPrivateStdin} from '../../packages/runtime/src/private-stdin';
 
 const sha=z.string().regex(/^[a-f0-9]{64}$/),key=z.string().regex(/^(?:[0-9]{4,12}|m_[a-f0-9]{24})$/),memberKeys=z.array(key).max(100000);
 const reference=z.object({bytes:z.string().max(90*1024*1024),sha256:sha}).strict();
@@ -30,7 +31,7 @@ elif value['mode']=='extract':print(json.dumps([base64.b64encode(member).decode(
 else:print(json.dumps(verify_reset_member_disposition(value)))
 `;
 function call(payload:unknown){
- try{return JSON.parse(execFileSync('python3',['-I','-c',script,fileURLToPath(new URL('../../',import.meta.url))],{input:JSON.stringify(payload),encoding:'utf8',timeout:60000,maxBuffer:192*1024*1024,stdio:['pipe','pipe','pipe']}));}
+ try{return withPrivateStdin(JSON.stringify(payload),fd=>JSON.parse(execFileSync('python3',['-I','-c',script,fileURLToPath(new URL('../../',import.meta.url))],{encoding:'utf8',timeout:60000,maxBuffer:192*1024*1024,stdio:[fd,'pipe','pipe']})));}
  catch(error){
   const timedOut=error instanceof Error&&'code' in error&&error.code==='ETIMEDOUT';
   throw Error('Original reset member disposition relation '+(timedOut?'exceeded its 60 second deadline':'failed')+'; retain every private source');

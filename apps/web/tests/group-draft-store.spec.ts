@@ -127,6 +127,32 @@ test('rejects source races, authority changes and erasure during legacy adoption
  expect(result).toEqual({changed:true,afterAuthority:'{"value":"original"}',conflict:true,erased:true,group:[],versions:[],original:'{"value":"other tab"}'});
 });
 
+test('adopts a historical original once while preserving both active inputs and rejecting changed version bytes',async({page})=>{
+ const result=await page.evaluate(async()=>{
+  const s=window.qgroupStore,scope='a'.repeat(64),a='g_'+'a'.repeat(32),key='qgroup:rebuild:music:v1:'+scope,target=window.qgroupKey(key,scope,a),raw='{"pending":{"key":"11111111-1111-4111-8111-111111111111","input":{}}}';
+  const original=await s.openDraft(key,scope),first=await s.saveDraft(original.handle,raw);await s.saveDraft(first,'{"value":"active original"}',true);const source=(await s.openDraft(key,scope)).handle,version=(await s.listDurableVersions(scope))[0]!;
+  const destination=await s.openDraft(target,scope),current=window.qgroupPayload(destination.handle,'{"value":"active group"}');await s.saveDraft(destination.handle,current);
+  const wrapped=JSON.stringify({version:'legacy_group_page_draft_v1',groupId:a,accountScope:scope,sourceId:'original',sourceDigest:'c'.repeat(64),namespace:'rebuild_v2',raw});
+  let changed=false;try{await s.adoptLegacyDraftVersion(source,version.id,raw+' ',target,wrapped,()=>{});}catch{changed=true;}
+  await s.adoptLegacyDraftVersion(source,version.id,raw,target,wrapped,()=>{});await s.adoptLegacyDraftVersion(source,version.id,raw,target,wrapped,()=>{});
+  return {changed,original:(await s.openDraft(key,scope)).raw,group:(await s.openDraft(target,scope)).raw,versions:(await s.listDurableVersions(scope,a)).map(v=>v.raw),current,wrapped};
+ });
+ expect(result.changed).toBe(true);expect(result.original).toBe('{"value":"active original"}');expect(result.group).toBe(result.current);expect(result.versions).toEqual([result.wrapped]);
+});
+
+test('historical adoption refuses authority loss and group or device erasure without seeding a target',async({page})=>{
+ const result=await page.evaluate(async()=>{
+  const s=window.qgroupStore,scope='a'.repeat(64),a='g_'+'a'.repeat(32),key='qgroup:rebuild:music:v1:'+scope,target=window.qgroupKey(key,scope,a),raw='{"pending":{"key":"11111111-1111-4111-8111-111111111111","input":{}}}';
+  const original=await s.openDraft(key,scope),first=await s.saveDraft(original.handle,raw);await s.saveDraft(first,'{"value":"active original"}',true);const source=(await s.openDraft(key,scope)).handle,version=(await s.listDurableVersions(scope))[0]!;
+  const wrapped=JSON.stringify({version:'legacy_group_page_draft_v1',groupId:a,accountScope:scope,sourceId:'original',sourceDigest:'c'.repeat(64),namespace:'rebuild_v2',raw});
+  let authority=false,group=false,device=false;try{await s.adoptLegacyDraftVersion(source,version.id,raw,target,wrapped,()=>{throw Error('retired page');});}catch{authority=true;}
+  await s.clearDurableGroupDrafts(scope,a);try{await s.adoptLegacyDraftVersion(source,version.id,raw,target,wrapped,()=>{});}catch(e){group=e instanceof s.DraftExpired;}
+  await s.clearDurableDrafts();try{await s.adoptLegacyDraftVersion(source,version.id,raw,target,wrapped,()=>{});}catch(e){device=e instanceof s.DraftExpired;}
+  return {authority,group,device,targets:await s.listDurableDrafts(scope,a)};
+ });
+ expect(result).toEqual({authority:true,group:true,device:true,targets:[]});
+});
+
 test('confirms a historical original without overwriting another active input and refuses a changed version',async({page})=>{
  const result=await page.evaluate(async()=>{
   const s=window.qgroupStore,scope='a'.repeat(64),a='g_'+'a'.repeat(32),key='qgroup:rebuild:music:v1:'+scope,target=window.qgroupKey(key,scope,a),raw='{"pending":{"key":"11111111-1111-4111-8111-111111111111","input":{}}}';

@@ -111,6 +111,54 @@ async function legacySource(page:Page){
  });return queries;
 }
 
+test('original inventory recovers an expired invitation without opening or replaying the token page',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');const sources=await legacySource(page),token='t'.repeat(32),requestKey='11111111-1111-4111-8111-111111111111',originalKey='qgroup:rebuild:activity-draft:access:v1:'+scope+':listen:'+token,raw=' { "key":"'+requestKey+'", "input":{"revision":7,"confirm":true} } ';
+ await page.evaluate(({originalKey,raw})=>sessionStorage.setItem(originalKey,raw),{originalKey,raw});
+ const invitationRequests:string[]=[],checks:unknown[]=[];
+ await page.route('https://lifetime.invalid/api/v2/**/access/'+token+'**',async route=>{invitationRequests.push(route.request().url());await route.fulfill({status:404,json:{code:'NOT_FOUND',message:'邀請已失效'}});});
+ await page.route('https://lifetime.invalid/api/v2/groups/'+a+'/me/legacy-requests/check',async route=>{checks.push(route.request().postDataJSON());await route.fulfill({json:{groupId:a,committed:true,target:{kind:'activity',id:'listen'}}});});
+ await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/me/legacy-operation-results'),a);
+ await expect(page.getByRole('heading',{name:'尚未分群的舊操作原稿',exact:true})).toBeVisible();expect(checks).toEqual([]);
+ expect(await page.evaluate(originalKey=>sessionStorage.getItem(originalKey),originalKey)).toBe(raw);
+ await page.getByRole('button',{name:'保全至本群',exact:true}).click();await expect(page.getByRole('button',{name:'唯讀核對原結果',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'尚未分群的舊操作原稿',exact:true})).toHaveCount(0);
+ expect(await page.evaluate(async({scope,a})=>JSON.parse((await (window as any).groupLifetime.listDurableDrafts(scope,a))[0].raw).raw,{scope,a})).toBe(raw);
+ expect(checks).toEqual([]);await page.getByRole('button',{name:'唯讀核對原結果',exact:true}).click();await expect(page.getByRole('link',{name:'開啟原結果',exact:true})).toHaveAttribute('href','/g/'+a+'/activities/listen');
+ expect(checks).toEqual([{namespace:'rebuild_v2',sourceId:'original',sourceDigest:'d'.repeat(64),requestKey,method:'POST',path:'/api/v2/activities/listen/access/'+token+'/accept',data:{revision:7,confirm:true}}]);
+ await page.getByRole('button',{name:'保全原稿並結束此操作',exact:true}).click();await expect(page.getByText('結果已確認',{exact:false})).toBeVisible();
+ await expect(page.getByRole('button',{name:'保全至本群',exact:true})).toHaveCount(0);expect(invitationRequests).toEqual([]);expect(sources).toContain(a);
+});
+
+test('inventory preserves historical originals and keeps competing active group input unchanged',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');await legacySource(page);
+ const token='t'.repeat(32),key='qgroup:rebuild:activity-draft:access:v1:'+scope+':listen:'+token,raw=JSON.stringify({key:'11111111-1111-4111-8111-111111111111',input:{revision:7,confirm:true}});
+ const current=await page.evaluate(async({scope,key,raw})=>{
+  const s=(window as any).groupLifetime,p=s.pages.filter((p:any)=>p.isActive()).at(-1),opened=await s.openDraft(key,scope),h=await s.saveDraft(opened.handle,raw);await s.saveDraft(h,'null',true);await s.discardDraft((await s.openDraft(key,scope)).handle);
+  const target=p.client.draftKey(key),other=await s.openDraft(target,scope),current=s.encodePageDraft(JSON.stringify({key:'22222222-2222-4222-8222-222222222222',input:{revision:8,confirm:true}}),p);await s.saveDraft(other.handle,current);return current;
+ },{scope,key,raw});
+ await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/me/legacy-operation-results'),a);
+ await expect(page.getByRole('button',{name:'保全至本群',exact:true})).toBeVisible();await page.getByRole('button',{name:'保全至本群',exact:true}).click();
+ await expect(page.getByRole('button',{name:'唯讀核對原結果',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'保全至本群',exact:true})).toHaveCount(0);
+ const stored=await page.evaluate(async({scope,a})=>{const s=(window as any).groupLifetime;return {active:(await s.listDurableDrafts(scope,a))[0].raw,versions:(await s.listDurableVersions(scope,a)).map((r:any)=>r.raw),originals:(await s.listDurableVersions(scope)).map((r:any)=>r.raw)};},{scope,a});
+ expect(stored.active).toBe(current);expect(stored.versions.some((v:string)=>JSON.parse(v).raw===raw)).toBe(true);expect(stored.originals).toContain(raw);
+});
+
+test('wrong-group inventory does not expose an unscoped original or consume its session bytes',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');await legacySource(page);const originalKey='qgroup:rebuild:activity-draft:access:v1:'+scope+':listen:'+'t'.repeat(32),raw=JSON.stringify({key:'11111111-1111-4111-8111-111111111111',input:{revision:7,confirm:true}});
+ await page.evaluate(({originalKey,raw})=>sessionStorage.setItem(originalKey,raw),{originalKey,raw});
+ await page.evaluate(b=>(window as any).groupLifetime.router.navigate('/g/'+b+'/me/legacy-operation-results'),b);
+ await expect(page.getByText('本瀏覽器沒有此操作的可核對原稿。',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'下載原稿',exact:true})).toHaveCount(0);
+ expect(await page.evaluate(originalKey=>sessionStorage.getItem(originalKey),originalKey)).toBe(raw);
+});
+
+test('damaged originals remain downloadable without entering an editor or group store',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');await legacySource(page);const key='qgroup:rebuild:music:v1:'+scope,raw='{broken';
+ await page.evaluate(({key,raw})=>sessionStorage.setItem(key,raw),{key,raw});await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/me/legacy-operation-results'),a);
+ await expect(page.getByRole('button',{name:'下載原稿',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'保全至本群',exact:true})).toHaveCount(0);
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'下載原稿',exact:true}).click();expect((await download).suggestedFilename()).toBe('qgroup-original-draft.json');
+ expect(await page.evaluate(({key})=>sessionStorage.getItem(key),{key})).toBe(raw);expect(await page.evaluate(async({scope,a})=>(await (window as any).groupLifetime.listDurableDrafts(scope,a)).length,{scope,a})).toBe(0);
+});
+
 test('original access recovery uses captured membership for source adoption while keeping token authority and never replays acceptance',async({page})=>{
  const s=await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');const sources=await legacySource(page),token='t'.repeat(32),requestKey='11111111-1111-4111-8111-111111111111',originalKey='qgroup:rebuild:activity-draft:access:v1:'+scope+':listen:'+token,raw=' { "key":"'+requestKey+'", "input":{"revision":7,"confirm":true} } ';
  await page.evaluate(async({originalKey,raw,scope})=>{const s=(window as any).groupLifetime,opened=await s.openDraft(originalKey,scope);await s.saveDraft(opened.handle,raw);},{originalKey,raw,scope});

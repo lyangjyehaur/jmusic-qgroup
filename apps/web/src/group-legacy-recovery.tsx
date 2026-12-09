@@ -10,6 +10,7 @@ import {Button} from './kimi-ui';
 import {LoadingNotice,InfoNotice,ErrorNotice} from './notices';
 import type {GroupLegacyRequestReceipt} from '@qgroup/contracts';
 import type {z} from 'zod';
+import {readOriginalGroupDrafts,preserveOriginalGroupDraft,type GroupLegacyOriginal} from './group-legacy-originals';
 type RecoveryRow={id:string;key:string;raw:string;saved:boolean;resolved:boolean;input:ReturnType<typeof legacyDraftRequest>|undefined;problem:string};
 
 export function GroupLegacyRecovery(){
@@ -20,7 +21,7 @@ export function GroupLegacyRecovery(){
  const query=useQuery({queryKey:['legacy-group-recovery',page.client.id,key??'all'],queryFn:async()=>{
   const [saved,versions]=await Promise.all([listDurableDrafts(page.viewer.scope,page.client.id),listDurableVersions(page.viewer.scope,page.client.id)]);
   page.assertCurrent();
-  return [...saved.map(row=>({...row,id:row.key,saved:true})),...versions.map(row=>({...row,saved:false}))].flatMap<RecoveryRow>(row=>{
+  const rows=[...saved.map(row=>({...row,id:row.key,saved:true})),...versions.map(row=>({...row,saved:false}))].flatMap<RecoveryRow>(row=>{
    if(!isLegacyPageDraft(row.raw))return [];
    try{
     const input=legacyDraftRequest(row.key,row.raw,page.viewer.scope,page.client.id);
@@ -30,8 +31,18 @@ export function GroupLegacyRecovery(){
     return key?[]:[{...row,input:undefined,problem:e instanceof Error?e.message:'無法讀取舊操作；請下載原稿保全',resolved:false}];
    }
   });
+  const originals=await readOriginalGroupDrafts(page,page.session?.scope??null,[...saved,...versions],key);page.assertCurrent();
+  return {rows,originals};
  },staleTime:0,refetchOnWindowFocus:'always'});
- type Row=NonNullable<typeof query.data>[number];
+ type Row=RecoveryRow;
+ async function preserve(row:GroupLegacyOriginal){
+  if(busy||!row.input)return;setBusy(row.id);setError('');
+  try{
+   await preserveOriginalGroupDraft(row,page,page.session?.scope??null);
+   if(active.current)await query.refetch();
+  }catch(e){if(active.current)setError(e instanceof Error?e.message:'保全尚未完成；原稿仍保留');}
+  finally{if(active.current)setBusy('');}
+ }
  async function check(row:Row){
   if(busy||!row.input)return;
   setBusy(row.id);setError('');
@@ -55,14 +66,21 @@ export function GroupLegacyRecovery(){
   }catch(e){if(active.current)setError(e instanceof Error?e.message:'確認狀態尚未保存，原稿保留');}
   finally{if(active.current)setBusy('');}
  }
- function download(row:Row){
+ function download(row:Pick<Row,'raw'>){
   page.assertCurrent();
   let raw=row.raw;try{raw=LegacyPageDraftEnvelope.parse(JSON.parse(raw)).raw;}catch{/* Preserve damaged envelope bytes. */}
   const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=document.createElement('a');
   link.href=url;link.download='qgroup-original-draft.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  return <><PageIntro title="舊操作結果"/>
-  {query.isPending?<LoadingNotice>正在讀取原稿…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:query.data.length?<ul>{query.data.map(row=>{
+  {query.isPending?<LoadingNotice>正在讀取原稿…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>
+   {query.data.originals.length>0&&<><h2>尚未分群的舊操作原稿</h2><InfoNotice>依原來源保全至本群，再唯讀核對原結果。</InfoNotice><ul>{query.data.originals.map(row=><li key={row.id}>
+    <p>{row.label} · {row.versionId?'保全版本':'結果待確認'}</p>
+    {row.problem&&<ErrorNotice>{row.problem}</ErrorNotice>}
+    {row.input&&<Button disabled={!!busy} onClick={()=>void preserve(row)}>保全至本群</Button>}
+    <Button variant="secondary" onClick={()=>download(row)}>下載原稿</Button>
+   </li>)}</ul></>}
+   {query.data.rows.length?<ul>{query.data.rows.map(row=>{
    const result=results[row.id],target=result?.target;
    return <li key={row.id}>
     <p>{row.input?.path.includes('time-polls')?'時間投票':row.input?.path.includes('/anime')?'番劇操作':row.input?.path.includes('/me/')?'個人成分操作':'活動操作'} · {row.resolved?'結果已確認':row.saved?'結果待確認':'保全版本'}</p>
@@ -73,7 +91,8 @@ export function GroupLegacyRecovery(){
     {!row.resolved&&result?.committed&&<Button disabled={!!busy} onClick={()=>void resolve(row)}>保全原稿並結束此操作</Button>}
     <Button variant="secondary" onClick={()=>download(row)}>下載原稿</Button>
    </li>;
-  })}</ul>:<InfoNotice>本瀏覽器沒有此操作的可核對原稿。</InfoNotice>}
+  })}</ul>:!query.data.originals.length&&<InfoNotice>本瀏覽器沒有此操作的可核對原稿。</InfoNotice>}
+  </>}
   {error&&<ErrorNotice>{error}</ErrorNotice>}
   <div className="page-actions">{key&&<Link to="/me/legacy-operation-results">查看全部舊操作原稿</Link>}
   <Link to="/inbox">回到收件匣</Link></div>

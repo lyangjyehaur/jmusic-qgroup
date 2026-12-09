@@ -179,6 +179,25 @@ export async function adoptLegacyDraft(source:DraftHandle,sourceRaw:string,targe
   for(const kind of ['music','admin','group'])tx.objectStore('epochs').put(targetEpochs[(kind+'Epoch') as 'musicEpoch'|'adminEpoch'|'groupEpoch'],epochKey(kind,source.scope,target.groupId));
  });
 }
+/** A historical original stays in history; unrelated active input is retained. */
+export async function adoptLegacyDraftVersion(source:DraftHandle,versionId:string,sourceRaw:string,targetKey:string,targetRaw:string,assertCurrent:()=>void){
+ validate(source.key,source.scope);validate(targetKey,source.scope);validateRaw(targetKey,targetRaw,source.scope);
+ const original=draftKeyIdentity(source.key),target=draftKeyIdentity(targetKey),envelope=LegacyPageDraftEnvelope.parse(JSON.parse(targetRaw));
+ if(original.groupId||!target.groupId||original.key!==target.key||envelope.raw!==sourceRaw)throw Error('原稿來源與群目的地不符');
+ return transaction('readwrite',async tx=>{
+  const originalEpochs=await epochs(tx,source.scope),targetEpochs=await epochs(tx,source.scope,target.groupId);
+  assertCurrent();if(handleExpired(source,originalEpochs)||targetEpochs.deviceEpoch!==source.deviceEpoch||targetEpochs.groupEpoch!==0||isMusic(targetKey)&&targetEpochs.musicEpoch!==0||isAdmin(targetKey))throw expiredError(targetKey);
+  const version=await request(tx.objectStore('versions').get(versionId)) as DraftVersion|undefined;
+  if(!version||version.key!==source.key||version.scope!==source.scope||version.raw!==sourceRaw)throw new DraftConflict('保全版本已變更；請重新讀取後核對');
+  const store=tx.objectStore('drafts'),previous=await request(store.get(targetKey)) as Row|undefined;
+  if(previous&&previous.scope!==source.scope)throw Error('原稿帳號不符');
+  const imported=await request(tx.objectStore('versions').index('key').getAll(targetKey)) as DraftVersion[];
+  assertCurrent();if(previous?.raw===targetRaw||imported.some(v=>v.scope===source.scope&&v.raw===targetRaw))return;
+  if(previous&&previous.raw!==null)archive(tx,targetKey,source.scope,targetRaw,'舊群原稿');
+  else store.put({key:targetKey,scope:source.scope,revision:(previous?.revision??0)+1,raw:targetRaw,at:Date.now()} satisfies Row);
+  for(const kind of ['music','admin','group'])tx.objectStore('epochs').put(targetEpochs[(kind+'Epoch') as 'musicEpoch'|'adminEpoch'|'groupEpoch'],epochKey(kind,source.scope,target.groupId));
+ });
+}
 /** Confirmation preserves exact bytes without changing an unrelated active draft. */
 export async function confirmLegacyDraftVersion(handle:DraftHandle,versionId:string,raw:string,assertCurrent:()=>void){
  validate(handle.key,handle.scope);validateRaw(handle.key,raw,handle.scope);LegacyPageDraftEnvelope.parse(JSON.parse(raw));

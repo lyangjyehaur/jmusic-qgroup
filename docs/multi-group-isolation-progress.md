@@ -745,3 +745,16 @@ API／web／bot 完整建置及 built smoke 通過，451 operations／227 browse
 沿用 **2026-12-09 14:38:48 Asia/Taipei** 的最新保存正式清理副本，在隔離 schema 19 由原 API 接受一筆查看邀請，再遷移 schema 20。這筆回執來源為 `new-isolated-command-on-real-data-copy`、`capturedPendingOperation:false`，不能冒稱捕捉到的正式待確認操作。3 次唯讀重驗、B 群拒絕、旋轉 token 後核對及 public／owner 仍拒絕已撤銷 grant 通過，外鍵有效。建置後實際邀請頁完成 top-level 原稿導入、原結果核對、canonical 連結與確認封存，events／event_access／原及群 receipts／music profiles／notifications／outbox 摘要不變，page error、外部請求與接受邀請 POST 均為 0；截圖已檢視。驗收入口正常停止，原清理來源不變，證據存私人忽略目錄。
 
 token 已失效而無法掛載原邀請頁的通用原稿來源清單、舊 PIN／recovery 協議仍未完成；本節不代表所有舊操作可恢復。另需完整回歸逾時原因、正式 scoped native／bot runtime、正式保全來源與平台介面、核准群與 service grants、delivery handoff／sending／uncertain／retry／history／pacing、安全回退、B01–B15 與實際版本組合及最新副本升級／回退／正式多群負載驗收，未達成正式切換條件。
+
+## P4／P5 接入進展：未分群原稿清單與保全驗證輸入
+
+更新日期：2026-12-09（Asia/Taipei）。功能評估範圍 `both`，涉及網站原稿恢復與跨服務保全工具；服務分布文件範圍 `none`。在獨立工作目錄實作，原 `6de25c5524a03b6aa3830829d01591cdab501939` 的完整診斷回歸固定來源繼續執行。沒有推送、整合 main、正式部署或外部投遞。
+
+- 收件匣新增舊操作原稿與結果入口，不依賴原資源／token 頁能掛載。先由已捕捉的會員 scope 核對 frozen browser source 與原群，再讀此帳號可恢復的未分群原稿；錯群／無 source／token authority 不讀取未分群 payload。清單只顯示操作類型及狀態，目的地來自已審核 key；不使用導航偏好、不顯示 payload、token、PIN 或帳號保全內容。
+- 使用者明確保全時再次核對 source，保存原 bytes／UUID／來源 fingerprint 到本群 recovery envelope；不轉成可重送的群命令。支援 active、session 與歷史原稿；歷史保全不覆寫來源或目的地現有輸入，重複保全不新增版本。既有 group／music／device epoch、來源版本與頁面權威守衛持續拒絕清除、撤權或跨分頁競爭。損壞與未支援協議可下載原稿；未送出的普通表單維持原頁恢復。
+- 完整診斷輪次捕捉到 288,864 bytes 的 verify 輸入在 Python 完成匯入約 91 ms 後停於 `sys.stdin.buffer.read()`，10 秒 traceback 重複 5 次、60 秒後 `ETIMEDOUT`；未進入 JSON parse 或 relation 驗證。這證明此次逾時的阻塞位置，尚未證明 Node／作業系統 pipe 的底層失效機制。新保全 verifier 改以 0700 臨時目錄內的 0600 regular file 作 stdin，傳遞前 unlink，子程序仍按原 60 秒期限執行；不傳 payload 到 argv／env，成功與失敗均關閉 descriptor 並清除暫存目錄。完整 relation、回執與來源斷言未放寬。
+- 原 public-service-lock fixture 使用 creation mode，會受 077 umask 影響成為 0600，造成原拒絕案例實際沒有公開 lock。現在明確 chmod 0644 並核對，再檢查維運拒絕、錯誤遮蔽與業務資料不變；正式 lock 驗證規則未修改。
+
+本批單元原稿／page draft **2 檔 16 項通過**；永久瀏覽器原稿 store／頁面生命週期 **29 項通過**，含失效邀請不開原 token 頁、不重送接受、歷史保全、錯群拒絕、損壞原稿下載及原稿 bytes／scope 保存。保全 stdin／原 disposition／retired recovery／board／retirement sources／erasure authority **6 檔 111 項通過**，使用未加 instrumentation 的程式、原期限及私人 077 umask；此局部成功不替代尚未完成的完整回歸。初次 TypeScript 檢查的 nullable source、可選 account scope、flatMap union 與 fixture 型別錯誤保留，修正型別與資料準備，未關閉檢查。
+
+建置與清理副本頁面驗收仍在進行，本節暫不記成功。完整正式 schema 20 startup guard 與 `releaseEligible:false` 保持；舊 PIN／recovery、正式 scoped native／bot runtime、正式保全來源與平台介面、核准群及 service grants、投遞交接／未知狀態／重試／歷史／限流、安全回退、B01–B15 與實際版本組合、最新副本升級／回退及正式多群負載仍未完成，不能安排正式切換。

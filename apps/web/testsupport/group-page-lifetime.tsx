@@ -7,7 +7,7 @@ import {useGroupPage} from '../src/group-page-context';
 import {usePageSessionQuery} from '../src/page-session';
 import {Link,useLocation,Routes,Route} from '../src/router';
 import {pageBinding} from '../src/page-binding';
-import {openDraft,saveDraft,listDurableDrafts,clearDurableDrafts} from '../src/draft-store';
+import {openDraft,saveDraft,listDurableDrafts,listDurableVersions,clearDurableDrafts,clearDurableGroupDrafts,discardDraft} from '../src/draft-store';
 import {encodePageDraft} from '../src/page-draft';
 import {GroupSwitcher} from '../src/group-switcher';
 import {AccountProfilePage} from '../src/account-profile';
@@ -20,7 +20,7 @@ import {GroupLegacyRecovery} from '../src/group-legacy-recovery';
 import {ActivityAccessPage} from '../src/activity-access';
 import {z} from 'zod';
 const a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32);
-const state={pages:[] as NonNullable<ReturnType<typeof useGroupPage>>[],bindings:[] as (string|undefined)[],router:undefined as ReturnType<typeof createMemoryRouter>|undefined,openDraft,saveDraft,listDurableDrafts,clearDurableDrafts,encodePageDraft,sent:0};
+const state={pages:[] as NonNullable<ReturnType<typeof useGroupPage>>[],bindings:[] as (string|undefined)[],router:undefined as ReturnType<typeof createMemoryRouter>|undefined,openDraft,saveDraft,listDurableDrafts,listDurableVersions,clearDurableDrafts,clearDurableGroupDrafts,discardDraft,encodePageDraft,sent:0};
 Object.assign(window,{groupLifetime:state});
 const probeSchema=z.object({value:z.string(),dirty:z.boolean(),pending:z.object({key:z.string().uuid(),input:z.record(z.string(),z.unknown())}).optional()});
 function LegacyProbe(){
