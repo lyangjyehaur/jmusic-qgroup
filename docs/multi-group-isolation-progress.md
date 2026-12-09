@@ -797,3 +797,13 @@ token 已失效而無法掛載原邀請頁的通用原稿來源清單、舊 PIN�
 2026-12-09 使用者明確要求：加上多群支援後，在尚未新增其他群的情境，現有群所有操作必須與切換前實際正式版本一致，不能有偏差。本批範圍 `none`，將要求加入 AGENTS、實施計畫、[逐項一致性驗收](multi-group-single-group-parity.md)及發布政策；不改產品、測試斷言、正式服務或資料。
 
 原計畫的「操作步驟盡量保持」與將後台權限收斂視為默認可接受改動均已收緊。入口、步驟、資料／排序／計算、權限／設定、登入與找回、草稿／未知結果、bot／外部服務／投遞及維運操作須逐項對照；任何偏差或未驗證項目阻擋正式切換。已重現的舊 pending claim 變 unavailable 明確列為待修偏差，不能用新找回流程通過或完整單元回歸成功取代。現有驗收結果保留其原範圍，尚不宣稱整體一致性完成。
+
+## 原群單群實際對照與活動列表修正
+
+2026-12-09 22:44–22:45（Asia/Taipei）重新唯讀核對實際 `4563395fff44e62e88a6292f73377dd904b68328` web／bot 版本包與前端入口，於 22:45:13 擷取新的清理一致性副本。候選只遷移原群，不建立 B／C；兩份資料使用相同時間與本機測試身份。72 張原群表的原欄位完整一致，HTTP 讀取沒有副本寫入；四種身份與 244 個 bot 別名解析對照一致。原始回覆、錯誤、排序與 URL 沒有正規化後冒稱通過。
+
+本批程式範圍 `both`，固定提交 `63f17bab77d8cdd9d6923958fa882a9bc3611342`：活動列表補回正式版的候補位置與待確認狀態，依本群 party／attendee 原隊列排序；未填成分的會員草稿列表恢復原讀取規則，仍驗會員與跨群權限。實際副本重驗及 11 檔 74 項相關回歸、TypeScript rebuild 與 API／bot 建置通過，未重跑該提交的完整回歸；合成候補案例沒有冒稱副本現存 waiting 資料。
+
+五個原 PIN／QQ 切換階段透過最新副本與 fake provider 完整執行原 callback／finish，再逐項遷移比較。原身份、claim 欄位及期限一致，但 pending／authorized／completed 均 unavailable，三個 pending 原 UUID 重試另外因 input signature 不同變成 409 REQUEST_CONFLICT。這些均是待修偏差，並非正式 pending 擷取；清理候選工具防護保持。原管理／API 入口、訪客權限及錯誤語意、bot 文字／深鏈、原 token／匿名識別與未完成操作承接、維運／投遞／回退等仍阻擋切換。
+
+完整觀測數、固定來源、證據及驗收限制見[2026-12-09 單群對照](multi-group-single-group-parity-20261209.md)。最後私人報告為 `single-group-read-report-v5.json` 與 `claim-handoff-report-v2.json`；早期無效 period、工具與 fixture 失敗紀錄保留。文件範圍 `none`，沒有推送、整合 main、部署、正式資料寫入或真 QQ 投遞，startup guard 與 `releaseEligible:false` 保持。

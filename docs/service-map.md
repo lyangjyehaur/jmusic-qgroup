@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-09 13:17:10（Asia/Taipei），以實際 systemd 程序、固定版本包、健康／版本 API、備份與 release manifest 核對；公開 HTTPS 於 2026-12-09 13:21:22 核對。本輪發布活動發起與報名流程簡化，並恢復備份仍引用的固定 Python 工具。其他直接依賴版本沿用既有快照；本文涵蓋群聚看板及其直接依賴，私人清單保存於忽略版控目錄。
+網站／官方 bot 版本與程序最後核對：2026-12-09 22:44–22:45（Asia/Taipei），固定版本包、逐檔摘要、實際 exe／cwd 與既有健康紀錄一致；前端 current／version／API pin 同步唯讀核對。完整配置／備份核對沿用 13:17:10，公開 HTTPS 沿用 13:21:22；本輪未重新核對這些項目。當日正式發布活動發起與報名流程簡化，並恢復備份仍引用的固定 Python 工具。其他直接依賴版本沿用既有快照；本文涵蓋群聚看板及其直接依賴，私人清單保存於忽略版控目錄。
 
 本次文件變更範圍為 `none`，記錄已完成的[活動發起與報名流程簡化](releases/2026-12-09-activity-authoring-signup.md)，實際發布範圍為 `both`（web API／frontend／官方 bot）。原活動管理權限、通知按鈕、空白回呼、排行與日期星期功能保留。服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
 
@@ -155,6 +155,8 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qgroup-music`、`qgroup-bot` 及舊映像已於 2026-12-08 退役移除；舊 Python systemd 服務仍停用。舊 `/var/lib/qgroup`、`/var/lib/qgroup-music` 資料保留；目前回退只使用已保存的原生組合，不可拿舊 Compose 或舊 systemd 指令啟動正式站。`127.0.0.1:5098/me/songs` 是本機隔離預覽，不是第四個正式服務入口。
 
 2026-12-09 15:43:00–15:43:09（Asia/Taipei）追加唯讀核對：server2 web／bot 仍為上方 `4563395fff44e62e88a6292f73377dd904b68328` 固定版本包。兩邊各 8,442 檔 inventory／摘要／mode、實際程序 exe digest／cwd、active/running 及既有健康 timer 紀錄一致，Node v22.22.3。發布工具來源仍獨立記為 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`。此輪沒有觸發健康服務、重啟、發布或 QQ 投遞，其他依賴核對時間沿用上方紀錄。隔離開發與核對證據見[隔離進展](multi-group-isolation-progress.md#p4p5-接入進展舊操作原稿與自動成團)。
+
+2026-12-09 22:44–22:45（Asia/Taipei）再次唯讀核對：web／bot 仍為上述固定來源，兩邊各 8,442 檔 inventory／摘要／mode、實際 exe／cwd、Node 與既有健康紀錄一致。前端 current／version／API pin 仍為 `4563395fff44e62e88a6292f73377dd904b68328`；本輪未另遍驗其全部靜態檔。沒有新增、移動、重啟或部署服務。22:45:13 取得新的清理一致性副本，僅供本機單群對照，詳見[本輪驗證](multi-group-single-group-parity-20261209.md)。其餘外部依賴核對時間沿用原紀錄，不能當成本輪重新核對。
 
 ## 本機互動預覽
 
