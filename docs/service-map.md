@@ -166,6 +166,8 @@ server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qg
 
 2026-12-09 多群組裝驗收使用本機 `127.0.0.1:5098`；私人入口 `artifacts/private/group-legacy-20261209-7h9nfrb9/serve-composition-copy-v7.ts`，資料、媒體與驗收報告在同目錄 `candidate-browser-v7/`。使用 14:38:48（Asia/Taipei）的正式唯讀清理副本、僅本機登入與共用 HTTP／群服務演練組裝；外部 fetch、群通知、投遞及背景業務排程停用，HTTP 限流保持。42 頁、切群、單群進入、自行降權及實際舊活動原稿的唯讀恢復驗收通過。完成後已核對 PID、端口與 v7 入口，SIGINT 正常停止（退出 0）；私人副本及報告保留、忽略版控。完整正式入口仍拒絕 schema 20，預覽不作為發布模式。此文件變更範圍為 `none`，沒有正式服務或版本變更。
 
+2026-12-09 舊活動查看邀請的副本頁面驗收入口為本機 `127.0.0.1:5099`，私人腳本 `artifacts/private/group-legacy-20261209-7h9nfrb9/serve-access-copy-v1.ts`、候選與報告目錄 `candidate-access-browser-v1/`。沿用 14:38:48 清理來源，在隔離 schema 19 副本由原 API 產生本機接受回執，再遷移群 schema 20；這不是正式待確認操作。僅本機新登入，保留 HTTP 限流，停用外部 fetch、bot 投遞、通知與背景排程；完整正式入口的群 schema 守衛保持。建置後頁面的導入、唯讀核對、canonical 連結及確認封存已通過，業務表不變、無外部請求或接受邀請重播。已核對端口及入口後 SIGINT 正常停止（退出 0），私人證據保留。本段文件範圍 `none`，不更動正式服務。
+
 ## 文件維護
 
 新增、移動、停用服務，或變更端口、依賴、資料／憑證位置時，同步更新本文相應列與呼叫圖。發布後更新核對日期、實際運行版本及發布紀錄連結；歷史完整 SHA、摘要與驗證結果保留在 `docs/releases/`。主機唯讀清單與私人配置原文留在忽略版控目錄。main 提交、health 成功、政策文件存在，均不能代替實際部署或相容性驗證。

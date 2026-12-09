@@ -66,6 +66,18 @@ it('binds person and anime result recovery to the original reviewed key and pend
  expect(()=>legacyDraftRequest(page().client.draftKey('qgroup:rebuild:anime-draft:v1:'+scope+':entry'),legacy(JSON.stringify({pending:{key:uuid,path:'entry',id:'foreign',input:{}}})),scope,a)).toThrow('尚無');
  expect(()=>legacyDraftRequest(page().client.draftKey('qgroup:rebuild:activity-draft:registration:v1:'+scope+':event:signup'),legacy(JSON.stringify({pending:{key:uuid,kind:'person',personId:'person',input:{}}})),scope,a)).toThrow('目標不符');
 });
+it('recovers top-level original activity access records from their reviewed key and keeps the exact UUID and input',()=>{
+ const token='t'.repeat(32),id='event_1-2',k=page().client.draftKey('qgroup:rebuild:activity-draft:access:v1:'+scope+':'+id+':'+token),input={revision:7,confirm:true},raw=legacy(JSON.stringify({key:uuid,input}));
+ expect(legacyDraftRequest(k,raw,scope,a)).toEqual({namespace:'rebuild_v2',sourceId:'original',sourceDigest:'c'.repeat(64),requestKey:uuid,method:'POST',path:'/api/v2/activities/'+encodeURIComponent(id)+'/access/'+token+'/accept',data:input});
+ expect(legacyDraftRecoveryPath(raw,a)).toBe('/g/'+a+'/me/legacy-operation-results/'+uuid);
+ expect(()=>legacyDraftRequest(k,raw,scope,b)).toThrow('不符');
+ expect(()=>legacyDraftRequest(k,raw,'f'.repeat(64),a)).toThrow('不符');
+ for(const payload of [{pending:{key:uuid,input}},{key:'broken',input},{key:uuid,input:{revision:7,confirm:false}},{key:uuid,input,path:'/untrusted'},{key:uuid,input:{...input,token:'untrusted'}}])expect(()=>legacyDraftRequest(k,legacy(JSON.stringify(payload)),scope,a)).toThrow();
+ for(const target of ['event:broken','.:'+token,'..:'+token,'x'.repeat(81)+':'+token,'活動/原結果:'+token])expect(()=>legacyDraftRequest(page().client.draftKey('qgroup:rebuild:activity-draft:access:v1:'+scope+':'+target),raw,scope,a)).toThrow();
+ expect(legacyDraftRecoveryPath(legacy(JSON.stringify({key:'broken',input})),a)).toBe('/g/'+a+'/me/legacy-operation-results');
+ const storage={length:1,key:()=>k,getItem:()=>raw};
+ expect(pendingOperations(storage,scope,a)).toEqual([expect.objectContaining({requestKey:uuid,recoveryOnly:true,to:'/g/'+a+'/me/legacy-operation-results/'+uuid})]);
+});
 it('preserves raw bytes in a group envelope and verifies account and group before reading',()=>{
  const p=page(),raw=' { "value" : "原稿" } ',wrapped=encodePageDraft(raw,p);
  expect(pageDraftRaw(wrapped,p)).toBe(raw);expect(decodePageDraft(wrapped,p,parse,pending).value).toBe('原稿');

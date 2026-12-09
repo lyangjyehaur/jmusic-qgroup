@@ -5,7 +5,7 @@ import {QueryClient,QueryClientProvider,useQuery} from '@tanstack/react-query';
 import {GroupEntry} from '../src/group-entry';
 import {useGroupPage} from '../src/group-page-context';
 import {usePageSessionQuery} from '../src/page-session';
-import {Link,useLocation} from '../src/router';
+import {Link,useLocation,Routes,Route} from '../src/router';
 import {pageBinding} from '../src/page-binding';
 import {openDraft,saveDraft,listDurableDrafts,clearDurableDrafts} from '../src/draft-store';
 import {encodePageDraft} from '../src/page-draft';
@@ -17,6 +17,7 @@ import {useDurableRecord} from '../src/durable-record';
 import {useReviewedDraft} from '../src/reviewed-draft';
 import {DraftFeedback} from '../src/draft-feedback';
 import {GroupLegacyRecovery} from '../src/group-legacy-recovery';
+import {ActivityAccessPage} from '../src/activity-access';
 import {z} from 'zod';
 const a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32);
 const state={pages:[] as NonNullable<ReturnType<typeof useGroupPage>>[],bindings:[] as (string|undefined)[],router:undefined as ReturnType<typeof createMemoryRouter>|undefined,openDraft,saveDraft,listDurableDrafts,clearDurableDrafts,encodePageDraft,sent:0};
@@ -41,6 +42,7 @@ export function Layout(){
  if(location.pathname==='/summary'&&session.data)return <main><ParticipationSummary viewer={session.data}/><Link to={'/g/'+b+'/summary'}>切群</Link></main>;
  if(location.pathname==='/legacy-probe')return <main><LegacyProbe/></main>;
  if(location.pathname==='/reviewed-legacy-probe')return <main><ReviewedLegacyProbe/></main>;
+ if(location.pathname.includes('/access/')&&page.viewer.authenticated)return <main><Routes><Route path="activities/:id/access/:token" element={<ActivityAccessPage/>}/></Routes></main>;
  if(location.pathname.startsWith('/me/legacy-operation-results'))return <main><GroupLegacyRecovery/></main>;
  return <main><GroupSwitcher/><p data-testid="group">{page.client.id}</p><p data-testid="local">{location.pathname}</p><p data-testid="name">{session.data?.authenticated?session.data.nickname:'guest'}</p><p data-testid="music" data-error={String(music.error)}>{music.isSuccess?'loaded':music.error?'failed':'pending'}</p><Link to={'/g/'+(page.client.id===a?b:a)+'/activities'}>切群</Link><Link to="/music">音樂</Link><Link to="/me/accounts">帳號</Link><button onClick={()=>void session.refetch()}>刷新</button></main>;
 }

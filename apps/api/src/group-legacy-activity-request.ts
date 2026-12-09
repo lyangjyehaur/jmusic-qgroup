@@ -1,5 +1,5 @@
 import type {DB,GroupContext} from '@qgroup/database';
-import {ActivityDraftResult,AttendanceResult,SettlementResult,FinanceResult,PlaylistResult,
+import {ActivityDraftResult,AttendanceResult,SettlementResult,FinanceResult,PlaylistResult,AcceptActivityAccess,ActivityAccessResult,
  ChangeActivityLifecycle,SubmitRegistration,ChangeRegistration,RespondActivityConditions,
  ChangeAttendance,AddOnsite,FinanceSaveInput,SaveSettlement,SaveRoomPlan,PlaylistCommand,
  IssueActivityInvitations,AcceptActivityInvitation,ActivityInvitationResult,
@@ -7,6 +7,7 @@ import {ActivityDraftResult,AttendanceResult,SettlementResult,FinanceResult,Play
  InviteActivityManager,AcceptActivityManager,RevokeActivityManager,ActivityDelegationResult} from '@qgroup/contracts';
 import type {z} from 'zod';
 import type {GroupLegacyRequestCheck} from '@qgroup/contracts';
+import {ActivityTokenPath} from '@qgroup/contracts/http-paths';
 import {DomainError} from '@qgroup/domain';
 import {withApiError} from './error-display';
 import {hash} from './security';
@@ -15,7 +16,8 @@ import {groupRequireFinanceAuthority} from './group-finance-command';
 import {requireGroupSettlement} from './group-settlement-context';
 import {authorizeGroupPlaylistCommand} from './group-playlist-results';
 import {readGroupAuthorityResult} from './group-activity-authority-results';
-type Recovery={signature:string;authorize:(db:DB,context:GroupContext,raw:unknown)=>string};
+import {requireGroupActivityAccess} from './group-activities-repository';
+type Recovery={signature:string;musicAccessRequired?:false;authorize:(db:DB,context:GroupContext,raw:unknown)=>string};
 const invalid=()=>withApiError(new DomainError('LEGACY_SOURCE_UNAVAILABLE','無法核對舊操作來源，請保全原紀錄；不能改用新版重送',409));
 /** Original signatures use each route's parsed input and encoded identities.
  * Authorization is read-only and rechecks current resource authority. */
@@ -23,6 +25,18 @@ export function legacyActivityRequest(check:z.infer<typeof GroupLegacyRequestChe
  if(check.method!=='POST')return undefined;
  const route=/^\/api\/v2\/activities\/([^/]+)\/(.+)$/.exec(check.path);if(!route)return undefined;
  const id=decodeURIComponent(route[1]!),suffix=route[2]!,digest=(input:unknown)=>hash(JSON.stringify(input));
+ const access=/^access\/([^/]+)\/accept$/.exec(suffix);
+ if(access){
+  const {token}=ActivityTokenPath.parse({id,token:decodeURIComponent(access[1]!)}),input=AcceptActivityAccess.parse(check.data);
+  return {signature:'activity-access:'+digest({id,token,input}),musicAccessRequired:false,authorize(db,context,raw){
+   if(ActivityAccessResult.parse(raw).id!==id)throw invalid();
+   requireGroupActivityAccess(db,context,id);
+   // A current public/owner permission cannot stand in for the accepted grant.
+   // The frozen receipt proves the original token; it need not still be usable.
+   if(!db.prepare('SELECT 1 FROM event_access WHERE group_id=? AND event_id=? AND user_id=?').get(context.groupId,id,context.actorId))throw invalid();
+   return id;
+  }};
+ }
  function activity(signature:string,operation:GroupActivityOperation,detail:GroupActivityOperationDetail={},shape:'activity'|'attendance'|'rooms'='activity'):Recovery{
   return {signature,authorize(db,context,raw){
    const result=shape==='attendance'?{...AttendanceResult.parse(raw),removed:false}:shape==='rooms'?{...SettlementResult.parse(raw),removed:false}:ActivityDraftResult.parse(raw);

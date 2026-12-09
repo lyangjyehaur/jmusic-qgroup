@@ -101,8 +101,8 @@
     "apps/api/src/group-finance-results.ts": "56065748ad2ed9f13c457e6247149837a141736333ca048faacd5df1c75c8044",
     "apps/api/src/group-finance.ts": "6f338ae52739d4dbd66b01e61a4c5aaa42a20c207ca588acf7aea1e6d470c779",
     "apps/api/src/group-inbox.ts": "7bdbacc0e2adb39bd79e7a82d59203c1848cdd056e8e298e1ef9204bc987d9b8",
-    "apps/api/src/group-legacy-activity-request.ts": "86ba568ed84056efe7f685fdffb4443c239e04f47580871fab77033434c9ef27",
-    "apps/api/src/group-legacy-recovery.ts": "81aceaad95fb9cf66e10028acac8e4750a373e4d6de970bf5da874f95b48325a",
+    "apps/api/src/group-legacy-activity-request.ts": "aa4e8e217f08e1859bfeb97d513f070fde6cdc26f7d549c57af5a11efcb3a570",
+    "apps/api/src/group-legacy-recovery.ts": "5e82eef4bca9e93c8600e017db49966c1711021f58fe3f5ec0d1ffae083530c3",
     "apps/api/src/group-music-catalog-data.ts": "b1a0bb17dfac4fc8ab7e306a6a91c351e5cbbc315f324deeb94cd2c38db6998e",
     "apps/api/src/group-music-catalog.ts": "adbcc2c9bc783ade274cbf8a7db8cb9230c6bbdfd303a17601129683c8880886",
     "apps/api/src/group-music-circles.ts": "d7d901faab52e4544c168a07f4633d7867851fe47d03d3e11db246c27361ecaa",
@@ -224,6 +224,7 @@
     "packages/contracts/package.json": "e028582daa7820b7ded61d3d5be755f776414c8e15eefa35ee642a0eef35381f",
     "packages/contracts/src/accounts.ts": "d32be306eade773d74b1bcdee105f7751c50354b211a2f6dee84bafa9856b438",
     "packages/contracts/src/activities.ts": "06c8234445d48b89d4862d37233769ea3512f47f0297a9f3e1581ddd57da10d4",
+    "packages/contracts/src/activity-access.ts": "b59ddd9c2d1c6ca6ad6618db2edca88992c74a7cb413af2553ba6b2f647da365",
     "packages/contracts/src/activity-arrangements.ts": "99a03aa9c8e7dce924117d542c5ebdd2610313a6bb375262cbcd0c405cbea3b9",
     "packages/contracts/src/activity-capabilities.ts": "d6aff264d67782112455ff4a80d03b87c47ca2b8111255a808c6d60d4f898ce9",
     "packages/contracts/src/activity-claims.ts": "726510b75f2cc093601d6a5a1cdd4bf8dd20b2fb6973703965a68718c0926716",
@@ -12749,7 +12750,8 @@
       "mode": "member-write",
       "conditions": [
         "Read-only recovery requires the immutable source namespace, matching source digest, own frozen receipt fingerprint and exact original input signature.",
-        "Rechecks current group, activity command authority, consumed-token ownership and same-group anime resources; original music operations require current profile identity and epoch. Missing proof never replays, adopts or writes an operation."
+        "Rechecks current group, activity command authority, consumed-token ownership and same-group anime resources; original music operations require current profile identity and epoch. Missing proof never replays, adopts or writes an operation.",
+        "Original activity access acceptance requires a strict granted receipt, exact historical token signature, current same-group activity visibility and an explicit same-actor event_access grant. A rotated token need not remain usable; owner/public access cannot replace the accepted grant. This protocol does not require a music profile."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -12787,7 +12789,10 @@
         "packages/contracts/src/activity-playlist.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "packages/contracts/src/activity-access.ts",
+        "packages/contracts/src/http-paths.ts",
+        "apps/api/src/group-activities-repository.ts"
       ],
       "additionalHeaders": []
     }

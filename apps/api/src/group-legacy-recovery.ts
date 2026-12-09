@@ -27,7 +27,7 @@ type Check=z.infer<typeof GroupLegacyRequestCheck>;
 type Native={signature:string;kind:'activity';operation:GroupActivityOperation;id?:string}|{signature:string;kind:'poll';operation:GroupPollOperation;id?:string}|{signature:string;kind:'music';operation:'selection'|'fields'|'contact';epoch:number;profileId?:string}|{signature:string;kind:'onboarding';epoch:number}
  |{signature:string;kind:'entries';input:z.infer<typeof MusicEntryCommand>}
  |{signature:string;kind:'anime';operation:'create'|'edit';id?:string}
- |{signature:string;kind:'other-activity';authorize:NonNullable<ReturnType<typeof legacyActivityRequest>>['authorize']}
+ |{signature:string;kind:'other-activity';musicAccessRequired?:false;authorize:NonNullable<ReturnType<typeof legacyActivityRequest>>['authorize']}
  |{signature:string;kind:'anime-personal';input:z.infer<typeof SaveMyAnime>};
 function nativeRequest(input:Check):Native {
  const {method,path,data}=input;
@@ -105,7 +105,7 @@ export function checkGroupLegacyRequest(db:DB,context:GroupContext,input:Check){
   if(row.signature!==(protocol?.signature??originalRequestSignature(input.method,input.path,input.data)))throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符，請保留原紀錄；不能改用新版操作重送',409));
   const raw:unknown=JSON.parse(row.response_json);
   if(protocol?.kind==='other-activity'){
-   requireGroupActivityMusicAccess(db,context);const id=protocol.authorize(db,context,raw);
+   if(protocol.musicAccessRequired!==false)requireGroupActivityMusicAccess(db,context);const id=protocol.authorize(db,context,raw);
    return {groupId:context.groupId,committed:true,target:{kind:'activity' as const,id}};
   }
   if(protocol?.kind==='entries'){

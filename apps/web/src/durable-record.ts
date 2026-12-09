@@ -48,7 +48,7 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
     active.current = true; let cancelled = false;
     void (async () => {
       try {
-        const saved = await openPageDraft(options.key, options.scope,page,optionsRef.current.parse,optionsRef.current.pending);
+        const saved = await openPageDraft(options.key, options.scope,page,optionsRef.current.parse,optionsRef.current.pending,page?.session?.scope??null);
         if (cancelled) return;
         handle.current = saved.handle; apply(saved.raw); await loadVersions();
       } catch { if (!cancelled) setReadError(uiText("無法讀取原稿，請先保全原稿再繼續。")); }

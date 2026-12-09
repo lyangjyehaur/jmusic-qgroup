@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {afterEach,expect,it} from 'vitest';
-import {openDatabase,migrateGroupIsolation,requireGroupMember} from '@qgroup/database';
+import {openDatabase,migrateGroupIsolation,requireGroupMember,provisionGroup} from '@qgroup/database';
 import {fixture} from '../testsupport/fixture';
 import {createApp} from './app';
 import {accountScope} from './security';
@@ -19,6 +19,35 @@ async function setup(){
  const migrate=async()=>{await app.close();migrateGroupIsolation(db,{sourceId:'original',groupId:group,name:'A',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},time);const source=readLegacyBrowserSource(db,'alice',accountScope('alice'),'rebuild_v2')!;return (record:typeof records[number])=>checkGroupLegacyRequest(db,requireGroupMember(db,group,record.user),{...record,namespace:'rebuild_v2',sourceId:source.sourceId,sourceDigest:source.sourceDigest});};
  return {db,read,send,preview,records,migrate};
 }
+it('recovers the original activity access receipt after token rotation without replay or music eligibility, and checks the explicit same-actor grant',async()=>{
+ const s=await setup(),token='t'.repeat(32);
+ s.db.prepare("UPDATE events SET visibility='invitation',invite_token=? WHERE id='listen'").run(token);
+ const revision=(s.db.prepare("SELECT revision FROM events WHERE id='listen'").get() as {revision:number}).revision;
+ await s.send('/api/v2/activities/listen/access/'+token+'/accept',{revision,confirm:true},'bob');
+ const check=await s.migrate(),record=s.records[0]!;
+ s.db.prepare('UPDATE events SET invite_token=? WHERE group_id=? AND id=?').run('r'.repeat(32),group,'listen');
+ const before=s.db.serialize(),result={groupId:group,committed:true,target:{kind:'activity',id:'listen'}};
+ expect(s.db.prepare('SELECT 1 FROM music_profiles WHERE group_id=? AND user_id=?').get(group,'bob')).toBeUndefined();
+ for(let i=0;i<3;i++)expect(check(record)).toEqual(result);
+ expect(s.db.serialize()).toEqual(before);expect(JSON.stringify(check(record))).not.toContain(token);
+ expect(()=>check({...record,data:{revision:revision+1,confirm:true}})).toThrow('原操作編號與內容不符');
+ expect(check({...record,user:'alice'})).toEqual({groupId:group,committed:false});
+ const other=provisionGroup(s.db,{name:'B',adminUserIds:['bob']},'offline:unit',time).id,source=readLegacyBrowserSource(s.db,'bob',accountScope('bob'),'rebuild_v2')!;
+ expect(()=>checkGroupLegacyRequest(s.db,requireGroupMember(s.db,other,'bob'),{...record,namespace:'rebuild_v2',sourceId:source.sourceId,sourceDigest:source.sourceDigest})).toThrow('舊操作來源');
+ s.db.prepare('DELETE FROM event_access WHERE group_id=? AND event_id=? AND user_id=?').run(group,'listen','bob');
+ s.db.prepare("UPDATE events SET visibility='public',owner_id='bob' WHERE group_id=? AND id='listen'").run(group);
+ expect(()=>check(record)).toThrow('舊操作來源');
+});
+it.each(['result-id','granted','extra-field','signature'] as const)('rejects a frozen corrupt original access %s instead of returning a successful recovery',async kind=>{
+ const s=await setup(),token='t'.repeat(32);
+ s.db.prepare("UPDATE events SET invite_token=? WHERE id='listen'").run(token);
+ const revision=(s.db.prepare("SELECT revision FROM events WHERE id='listen'").get() as {revision:number}).revision;
+ await s.send('/api/v2/activities/listen/access/'+token+'/accept',{revision,confirm:true},'bob');
+ const record=s.records[0]!;
+ if(kind==='signature')s.db.prepare('UPDATE request_results SET signature=? WHERE user_id=? AND request_key=?').run('forged','bob',record.requestKey);
+ else s.db.prepare('UPDATE request_results SET response_json=? WHERE user_id=? AND request_key=?').run(JSON.stringify(kind==='result-id'?{id:'karaoke',granted:true}:kind==='granted'?{id:'listen',granted:false}:{id:'listen',granted:true,token}),'bob',record.requestKey);
+ const check=await s.migrate(),before=s.db.serialize();expect(()=>check(record)).toThrow();expect(s.db.serialize()).toEqual(before);
+});
 it('recovers original entry create/update/delete, including profile creation, and rejects epoch or profile reassignment without replay',async()=>{
  const s=await setup();
  await s.send('/api/v2/me/music',{profileId:null,musicEpoch:0,revision:0,selections:[{entryId:'main-0',level:1}]},'alice','PUT');

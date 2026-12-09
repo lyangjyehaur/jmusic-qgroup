@@ -5,18 +5,24 @@ import {encodePageDraft,LegacyPageDraftEnvelope,isLegacyPageDraft} from './page-
 import {z} from 'zod';
 import {GroupLegacyRequestCheck} from '@qgroup/contracts';
 import {groupPagePath} from '@qgroup/domain/group-navigation';
+import {activityAccessDraftRoute,PendingActivityAccess} from './activity-access-record';
 export function legacyArchiveResolved(key:string,raw:string,versions:DraftVersion[]){
  if(!isLegacyPageDraft(raw))return false;
  return versions.some(v=>v.key===key&&v.raw===raw&&v.reason==='原操作結果已確認');
 }
 export function legacyDraftRecoveryPath(raw:string|null,groupId:string|undefined){
  if(!groupId||!isLegacyPageDraft(raw))return undefined;
- try{const value=LegacyPageDraftEnvelope.parse(JSON.parse(raw!));if(value.groupId!==groupId)return groupPagePath(groupId,'/me/legacy-operation-results');const pending=z.object({key:z.string().uuid()}).passthrough().parse(JSON.parse(value.raw).pending);return groupPagePath(value.groupId,'/me/legacy-operation-results/'+pending.key);}catch{return groupPagePath(groupId,'/me/legacy-operation-results');}
+ try{const value=LegacyPageDraftEnvelope.parse(JSON.parse(raw!));if(value.groupId!==groupId)return groupPagePath(groupId,'/me/legacy-operation-results');const original=JSON.parse(value.raw),pending=original?.pending===undefined?PendingActivityAccess.parse(original):z.object({key:z.string().uuid()}).passthrough().parse(original.pending);return groupPagePath(value.groupId,'/me/legacy-operation-results/'+pending.key);}catch{return groupPagePath(groupId,'/me/legacy-operation-results');}
 }
 /** Original paths come from the reviewed local key; no stored URL is trusted. */
 export function legacyDraftRequest(key:string,raw:string,scope:string,groupId:string){
  const envelope=LegacyPageDraftEnvelope.parse(JSON.parse(raw)),identity=draftKeyIdentity(key);
  if(envelope.accountScope!==scope||envelope.groupId!==groupId||identity.groupId!==groupId)throw Error('舊原稿帳號或群組不符');
+ const access=activityAccessDraftRoute(identity.key,scope);
+ if(access){
+  const pending=PendingActivityAccess.parse(JSON.parse(envelope.raw));
+  return GroupLegacyRequestCheck.parse({namespace:envelope.namespace,sourceId:envelope.sourceId,sourceDigest:envelope.sourceDigest,requestKey:pending.key,method:'POST',path:'/api/v2'+access.path+'/accept',data:pending.input});
+ }
  const pending=z.object({key:z.string().uuid(),input:z.record(z.string(),z.unknown()),kind:z.string().optional(),path:z.string().optional(),id:z.string().optional(),personId:z.string().optional(),claimId:z.string().optional(),target:z.string().optional(),itemId:z.string().optional()}).passthrough().parse(JSON.parse(envelope.raw).pending);
  let method:'POST'|'PUT'='POST',path:string;
  const activity=new RegExp('^qgroup:rebuild:activity-draft:(arrangements:)?v1:'+scope+':(.+)$').exec(identity.key),poll=new RegExp('^qgroup:rebuild:activity-draft:poll-(create|vote|manage):v1:'+scope+':([^:]+)$').exec(identity.key);
@@ -75,18 +81,20 @@ export function legacyDraftRequest(key:string,raw:string,scope:string,groupId:st
  return GroupLegacyRequestCheck.parse({namespace:envelope.namespace,sourceId:envelope.sourceId,sourceDigest:envelope.sourceDigest,requestKey:pending.key,method,path,data:pending.input});
 }
 /** Shared-account and old administrator records retain their own protocols.
- * No unscoped record is assigned using a navigation preference. */
-export async function openPageDraft<T>(key:string,scope:string,page:PageBinding|undefined,parse:(raw:string)=>T,pending:(value:T)=>boolean){
+ * No unscoped record is assigned using a navigation preference. The source read
+ * uses captured membership authority even when the page owns a token scope. */
+export async function openPageDraft<T>(key:string,scope:string,page:PageBinding|undefined,parse:(raw:string)=>T,pending:(value:T)=>boolean,memberScope:string|null=page?.client.authorityScope??null){
  if(!page)return openDraft(key,scope);page.assertCurrent();
  const identity=draftKeyIdentity(key),originalKey=identity.key;
  if(identity.groupId!==page.client.id||scope!==page.client.accountScope)throw Error('原稿群組或帳號不符');
  if(!/^qgroup:rebuild:(?:activity-draft:|anime-draft:v1:|music:(?:v1:|fields:|contact:|entries:|welcome:))/.test(originalKey))return openDraft(key,scope);
+ if(!memberScope)return openDraft(key,scope);
  const rows=await listDurableDrafts(scope),stored=rows.find(row=>row.key===originalKey)?.raw,session=sessionStorage.getItem(originalKey);
  page.assertCurrent();if(stored===undefined&&session===null)return openDraft(key,scope);
  const source=await page.http.requestContract('GET /api/v2/me/legacy-browser/source',{query:{namespace:'rebuild_v2',groupId:page.client.id},cache:'no-store'});
  page.assertCurrent();if(!source)return openDraft(key,scope);
  if(source.groupId!==page.client.id)throw Error('舊原稿來源群組不符');
- if(source.scope!==page.client.authorityScope)throw Error('群資格已變更；舊原稿仍保留');
+ if(source.scope!==memberScope)throw Error('群資格已變更；舊原稿仍保留');
  const old=await openDraft(originalKey,scope);page.assertCurrent();if(old.raw===null)return openDraft(key,scope);
  const value=parse(old.raw),raw=pending(value)?JSON.stringify(LegacyPageDraftEnvelope.parse({version:'legacy_group_page_draft_v1',groupId:source.groupId,accountScope:scope,sourceId:source.sourceId,sourceDigest:source.sourceDigest,namespace:'rebuild_v2',raw:old.raw})):encodePageDraft(old.raw,page);
  await adoptLegacyDraft(old.handle,old.raw,key,raw,page.assertCurrent);page.assertCurrent();return openDraft(key,scope);

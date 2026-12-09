@@ -729,3 +729,19 @@ retained composition v2 在副本 schema 19 checkpoint 上演練共用 app、dur
 原程式與期限的單 worker 補驗 **2 檔／19 項通過**（28.59 秒）。另以私人 preload 記錄子程序 phase／大小／耗時與有界 traceback，2 workers 的同兩檔診斷 **19 項通過**（21.96 秒）：44 次被觀察的 startup／extract／verify 均完成，最大 input 289,140 bytes，最慢約 196ms，沒有 traceback dump。此輪未重現全套逾時，仍未證明根因；不擴大 deadline、不刪 relation／來源保全斷言、不把補驗替代完整回歸。
 
 私人 `composition-acceptance-evidence-v7.json` 保存 10 份報告、截圖及 log 的 SHA256／size 與固定來源，後續診斷另留版本化證據。原清理來源摘要 `8db010a44fef01f496f1363d945b7945c3869f7b826088861aa5ea83bbe0c300` 保持；私人目錄 0700、檔案 0600 且忽略版控。正式 schema 20 startup guard 與 `releaseEligible:false` 保持；未完成項目仍阻擋正式切換，不能承諾目前上線完全無感。
+
+## P4／P5 舊活動查看邀請原稿恢復
+
+更新日期：2026-12-09（Asia/Taipei）。發布評估範圍 `both`：API 恢復、群資格與網站邀請入口涉及切換後的共用資料契約；服務紀錄文件範圍 `none`。本機開發與清理副本驗證，沒有推送、正式部署、正式資料寫入或真 QQ 投遞。
+
+- 恢復原 `PendingActivityAccess` 的 top-level `{key,input}`，保留 UUID 與原 bytes。請求目的地僅由已審核的 account／group local key、活動 ID 及 token 推導，嚴格拒絕任意 path／token 欄位、錯帳號／群或损壞輸入；舊原稿的核對連結帶原 UUID，收件匣維持唯讀恢復路徑。原 HTTP path 字元限制保持，不因測試放寬。
+- 後端比對 frozen provenance／receipt fingerprint 與原 `activity-access:` signature，嚴格核對 `{id,granted:true}`。要求目前同群、同 actor 的明確 `event_access` 與活動存取；token 輪換後仍可唯讀確認已接受結果。owner 或 public 權限不能替代已撤銷的接受 grant；不重送 token、不建立 grant、不返回原 token 或私人回執。此原協議不要求成分資格，其他活動操作既有 music gate 保持。
+- token 頁的 client authority 與會員 source scope 分別使用。durable hook 把已 captured `page.session.scope` 交給原稿導入，來源 scope 必須與會員 scope 相同；token 的 captured page assertion 保持。沒有會員 session 時不讀取會員來源、不導入 unscoped 原稿；資格變更時保留原稿並拒絕導入。
+
+針對性同一輪 **6 檔／78 項通過**，含原 API 產生回執後遷移、token 輪換、錯群／actor、撤銷 grant、嚴格 result／signature 與群 HTTP 契約。永久瀏覽器回歸 **14 項通過**，含實際邀請頁下會員／token scope 分離、導入、唯讀核對、canonical 原結果、確認後保全，以及錯會員 scope／無資格拒絕。初輪單元 fixture 使用被既有 path contract 拒絕的非 ASCII ID，修正為支援 ID 並保留拒絕案例；瀏覽器 fixture 的 descendant route、不存在的離開確認、cached membership 與不完整 error body 已逐項修正，失敗證據保留，不計通過。
+
+API／web／bot 完整建置及 built smoke 通過，451 operations／227 browser bindings 保持。新增依賴與兩份變動 API 的 HTTP source pins 經 review 更新，`permissionBindingsComplete:false`、`requireAllOperations:true`、`boundaryCoverageComplete:true` 未放寬；首次建置的 stale／missing pin 拒絕保留，不記成功。完整正式 schema 20 startup guard 與 `releaseEligible:false` 保持。
+
+沿用 **2026-12-09 14:38:48 Asia/Taipei** 的最新保存正式清理副本，在隔離 schema 19 由原 API 接受一筆查看邀請，再遷移 schema 20。這筆回執來源為 `new-isolated-command-on-real-data-copy`、`capturedPendingOperation:false`，不能冒稱捕捉到的正式待確認操作。3 次唯讀重驗、B 群拒絕、旋轉 token 後核對及 public／owner 仍拒絕已撤銷 grant 通過，外鍵有效。建置後實際邀請頁完成 top-level 原稿導入、原結果核對、canonical 連結與確認封存，events／event_access／原及群 receipts／music profiles／notifications／outbox 摘要不變，page error、外部請求與接受邀請 POST 均為 0；截圖已檢視。驗收入口正常停止，原清理來源不變，證據存私人忽略目錄。
+
+token 已失效而無法掛載原邀請頁的通用原稿來源清單、舊 PIN／recovery 協議仍未完成；本節不代表所有舊操作可恢復。另需完整回歸逾時原因、正式 scoped native／bot runtime、正式保全來源與平台介面、核准群與 service grants、delivery handoff／sending／uncertain／retry／history／pacing、安全回退、B01–B15 與實際版本組合及最新副本升級／回退／正式多群負載驗收，未達成正式切換條件。
