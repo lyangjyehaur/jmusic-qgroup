@@ -709,3 +709,23 @@ native recovery／page draft 的 3 檔 24 項、最後瀏覽器回歸 19 項、�
 完整 API／web／bot 建置與 451 operations／227 bindings 檢查通過。最終建置產物 smoke 通過；節奏受控的最新保存副本 42 頁及舊原稿恢復驗收正在核對，結果另行追加，不能先宣稱通過。新完整 Vitest 將固定本輪提交執行；前輪失敗與局部補驗限制仍保留。
 
 未完成：正式 scoped native／bot runtime 接入及 retained authority／平台保全介面；正式群與 service grant 核准；來源／delivery handoff、sending／uncertain／retry／history／pacing；未支援舊 PIN／recovery／activity access 原稿；保持隔離的回退及 B01–B15／實際運行版本組合、最新副本升級／回退／多群負載成套驗收。尚未達成正式切換條件。
+
+## P5 共用組裝副本驗收與完整回歸結果
+
+更新日期：2026-12-09（Asia/Taipei）。本節證據固定程式提交 `65ed731a141818c7c336724c59ca34cbc6696fea`；文件發布範圍 `none`，所記錄功能的評估範圍仍為 `both`。本機驗收沒有推送、正式部署、正式資料寫入或真 QQ 投遞。
+
+使用 **2026-12-09 14:38:48 Asia/Taipei** 擷取的清理一致性副本完成 v7 共用組裝瀏覽器验收：42 頁的文件、靜態資源、標題及 HTTP 檢查全部通過，含切群、單群自動進入、群標籤與 B 群自行降權後遺失回應的精確唯讀核對。原 bytes 與原 authority 保存，已確認歷史隱藏且不重播；page error 與外部請求均為 0。未採用 bot binding 的管理投遞頁返回 409 是預期拒絕，不能當作投遞功能通過。另以實際舊活動原稿完成導入、唯讀核對、canonical 原結果連結及確認封存，沒有業務寫入；截圖與「我的」參與統計已檢視。產品 HTTP 180/min 限流保持，verifier 每 110 次 API 請求等待 60 秒。
+
+前輪 v4 限流及參與統計 404、v5 建置期間舊 index／被清除 assets 的空殼，以及 v6 verifier 只認 h1／挑到本人後誤判正常 COMPARE_SELF 400，均保留失敗證據，不計為完整通過。v7 verifier 同時接受 h1／h2 並選其他人，沒有放寬產品驗證。v7 演練服務已正常停止，維護入口見 [服務分布](service-map.md)。
+
+retained composition v2 在副本 schema 19 checkpoint 上演練共用 app、durable journal 與獨立保全權威：A 群刪除、authority append、歷史配對備份排除已刪成分、B 群資料與外鍵保持，close／reopen 後原 receipt 保存且不重播；回繞 authority head 時 HTTP 503 且備份 capture 拒絕。baseline 的實際 ledger 為空，使用的是明確 synthetic rehearsal retention authority chain。v1 私人 verifier 未正規化 capturedAt 而被 datetime schema 拒絕；v2 修正 verifier 並新建證據，沒有覆寫 v1。本機 inherited FD／Python flock helper 不等於正式 Linux 鎖驗收；`linuxProductionLockVerified:false`、`formalAuthorityAdoptionAccepted:false` 與 `releaseEligible:false` 保持。
+
+兩群並行讀取以 A 群 captured 資料、B 群空的新演練群，涵蓋活動、我的活動、參與統計、音樂／番劇、我的成分、引導及通知數 8 類。16 次 baseline、8 波各 16 並行，共 **128 次精確回應比對**通過；另 8 次 B 群讀 A 群活動／番劇資源均拒絕 404。candidate serialize bytes、原來源與外鍵保持，外部請求為 0。p50 35ms／p95 63ms／max 63ms 是本機結果；`productionLoadVerified:false`，不代表正式負載或公平排程通過。
+
+現行 bot 對照固定為 15:43 唯讀核對的實際線上來源 `4563395fff44e62e88a6292f73377dd904b68328`。私人原始封存 **2,267 個 Git blobs** 全部驗 SHA1，4 個共用套件 alias 指向封存來源。34 場實際公開活動的 **244 次 alias parse、1,005 次精確公開回覆與 26 次 B 群空結果**通過；只正規化 canonical 群 URL 與「全站成分→本群成分」。原來源與 memory candidate 不改、外鍵有效，無外部投遞。這不是完整 B01–B15、正式 worker 或真 QQ 驗收，不以舊 c044／ea5 冒用現行來源。
+
+固定 `65ed731` 的完整 Vitest（2 workers、單項 60 秒、hook 120 秒）結果為 **349 檔：347 通過／2 失敗；5,175 項：5,156 通過／19 skipped**，耗時 1,720.64 秒。兩個 beforeAll 都明確在 `forward-legacy-reset-member-disposition.ts` 的 Python `verify` 子程序觸發 `ETIMEDOUT`，超過原有 60 秒期限；不是資料斷言失敗，也不能只改 hook timeout。保留全套失敗結果，沒有記成一次完整成功。
+
+原程式與期限的單 worker 補驗 **2 檔／19 項通過**（28.59 秒）。另以私人 preload 記錄子程序 phase／大小／耗時與有界 traceback，2 workers 的同兩檔診斷 **19 項通過**（21.96 秒）：44 次被觀察的 startup／extract／verify 均完成，最大 input 289,140 bytes，最慢約 196ms，沒有 traceback dump。此輪未重現全套逾時，仍未證明根因；不擴大 deadline、不刪 relation／來源保全斷言、不把補驗替代完整回歸。
+
+私人 `composition-acceptance-evidence-v7.json` 保存 10 份報告、截圖及 log 的 SHA256／size 與固定來源，後續診斷另留版本化證據。原清理來源摘要 `8db010a44fef01f496f1363d945b7945c3869f7b826088861aa5ea83bbe0c300` 保持；私人目錄 0700、檔案 0600 且忽略版控。正式 schema 20 startup guard 與 `releaseEligible:false` 保持；未完成項目仍阻擋正式切換，不能承諾目前上線完全無感。
