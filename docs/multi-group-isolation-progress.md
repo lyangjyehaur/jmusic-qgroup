@@ -791,3 +791,9 @@ token 已失效而無法掛載原邀請頁的通用原稿來源清單、舊 PIN�
 固定 `3eb23fd` 的完整回歸結果：**354 檔／5,201 項全部通過**，978.16 秒（4 workers、單項 60 秒、hook 120 秒、無 instrumentation）。私人 `music-recovery-acceptance-evidence-v3.json` 記錄固定來源、最終完整結果、v6／v7 副本、舊授權診斷，以及前輪失敗證據；不覆寫 v1／v2。私人副本及報告維持忽略版控，目錄 0700／檔案 0600。
 
 這些命令為 `new-isolated-command-on-real-data-copy`、`capturedPendingOperation:false`，不是擷取到的正式 in-flight PIN／OAuth；舊 unscoped 找回來源、原 claim 授權狀態及正式憑證承接仍未完成。正式 scoped native／bot runtime、retained authority／平台保全、群與 service grants 核准、投遞交接／未知狀態／重試／歷史／限流、保持隔離的回退、B01–B15／實際版本組合與最新副本升級／回退／正式多群負載仍阻擋切換。完整 schema 20 startup guard 與 `releaseEligible:false` 保持，不能承諾目前直接上線完全無感。
+
+## 原群操作一致性的硬性要求
+
+2026-12-09 使用者明確要求：加上多群支援後，在尚未新增其他群的情境，現有群所有操作必須與切換前實際正式版本一致，不能有偏差。本批範圍 `none`，將要求加入 AGENTS、實施計畫、[逐項一致性驗收](multi-group-single-group-parity.md)及發布政策；不改產品、測試斷言、正式服務或資料。
+
+原計畫的「操作步驟盡量保持」與將後台權限收斂視為默認可接受改動均已收緊。入口、步驟、資料／排序／計算、權限／設定、登入與找回、草稿／未知結果、bot／外部服務／投遞及維運操作須逐項對照；任何偏差或未驗證項目阻擋正式切換。已重現的舊 pending claim 變 unavailable 明確列為待修偏差，不能用新找回流程通過或完整單元回歸成功取代。現有驗收結果保留其原範圍，尚不宣稱整體一致性完成。
