@@ -30,6 +30,7 @@ const AdminMusicErasurePage = lazyPage(() => import('./admin-music-erasure').the
 const InboxPage = lazyPage(() => import('./inbox').then(module => ({ default: module.InboxPage })));
 const AccountPrivacy = lazyPage(() => import('./account-privacy').then(module => ({default:module.AccountPrivacy})));
 const GroupAdministrationRecovery = lazyPage(() => import('./group-administration-recovery').then(module => ({default:module.GroupAdministrationRecovery})));
+const GroupLegacyRecovery = lazyPage(() => import('./group-legacy-recovery').then(module => ({default:module.GroupLegacyRecovery})));
 const LegacyLocalPage = lazyPage(() => import('./legacy-local').then(module => ({ default: module.LegacyLocalPage })));
 const ActivityWorkspace = lazyPage(() => import('./activity-workspace').then(module => ({ default: module.ActivityWorkspace })));
 const ActivityDraftPage = lazyPage(() => import('./activity-drafts').then(module => ({ default: module.ActivityDraftPage })));
@@ -116,6 +117,8 @@ function createAppRouter() { const pages = [
   { path: 'me/appearance', element: <AppearancePage /> },
   { path: 'inbox', element: <InboxPage /> },
   { path: 'me/operation-results/:key', element: <GroupAdministrationRecovery /> },
+  { path: 'me/legacy-operation-results', element: <GroupLegacyRecovery /> },
+  { path: 'me/legacy-operation-results/:key', element: <GroupLegacyRecovery /> },
   { path: 'me/local-history', element: <LegacyLocalPage /> },
   { index: true, element: <Activities /> }, { path: 'activities', element: <Activities /> }, { path: 'activities/:id', element: <ActivityWorkspace />, children: [
     { index: true },

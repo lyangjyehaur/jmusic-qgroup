@@ -19,7 +19,7 @@ const participant = (context: GroupContext) => context.authority === 'member' ||
 /** Raw arrangement facts for authorized commands and bot producers; never an HTTP projection. */
 export function readGroupEvent(db: DB, context: GroupContext, id: string): EventRow & { group_id: string } {
   return withGroupTransaction(db, context, () => {
-    if (!['member', 'resource', 'bot'].includes(context.authority) ||
+    if ((!['member', 'resource', 'bot'].includes(context.authority) && !(context.authority==='scheduler'&&context.taskKind==='activity_formation')) ||
       (context.authority === 'resource' && (context.resourceKind !== 'activity' || context.resourceId !== id))) throw unavailable();
     const event = db.prepare('SELECT * FROM events WHERE group_id=? AND id=?').get(context.groupId, id) as (EventRow & { group_id: string }) | undefined;
     if (!event) throw unavailable();

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type SetStateAction } from 'react';
 import { useBlocker, type BlockerFunction } from './router';
 import { DraftConflict, DraftExpired, discardDraft, draftVersions, openDraft, retireDraft, saveDraft, type DraftHandle, type DraftVersion } from './draft-store';
 import {useGroupPage} from './group-page-context';
-import {encodePageDraft,decodePageDraft,pageDraftRaw} from './page-draft';
+import {encodePageDraft,decodePageDraft,pageDraftRaw,LegacyDraftRecoveryRequired,isLegacyPageDraft} from './page-draft';
+import {openPageDraft,legacyDraftRecoveryPath} from './group-legacy-drafts';
 /** Browser persistence only; each caller keeps its own business validation and exact pending format. */
 type RecordOptions<T> = {
   key: string; scope: string; seed: () => T; parse: (raw: string) => T;
@@ -41,13 +42,13 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
       const next = raw === null ? optionsRef.current.seed() : decodePageDraft(raw,page,optionsRef.current.parse,optionsRef.current.pending);
       replace(next); setReadError(''); setDamagedRaw(null); setNeedsRestore(raw !== null && !optionsRef.current.pending(next) && (optionsRef.current.needsRestore?.(pageDraftRaw(raw,page)) ?? optionsRef.current.dirty(next)));
       if(raw === null && optionsRef.current.dirty(next)) void persist(next); setEpoch(n => n + 1);
-    } catch { setDamagedRaw(raw); setReadError(uiText("無法讀取原稿，請先保全原稿再繼續。")); }
+    } catch(error) { setDamagedRaw(raw); setReadError(error instanceof LegacyDraftRecoveryRequired?error.message:uiText("無法讀取原稿，請先保全原稿再繼續。")); }
   }
   useEffect(() => {
     active.current = true; let cancelled = false;
     void (async () => {
       try {
-        const saved = await openDraft(options.key, options.scope);
+        const saved = await openPageDraft(options.key, options.scope,page,optionsRef.current.parse,optionsRef.current.pending);
         if (cancelled) return;
         handle.current = saved.handle; apply(saved.raw); await loadVersions();
       } catch { if (!cancelled) setReadError(uiText("無法讀取原稿，請先保全原稿再繼續。")); }
@@ -87,6 +88,7 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
     return enqueue(loaded => retireDraft(loaded, sourceRaw, destination), uiText('操作已完成，但無法保存本機確認狀態；原操作仍保留。'));
   }
   async function recover() {
+    if(isLegacyPageDraft(damagedRaw))return;
     if (busyRef.current || loading) return; setBusy(true);
     try {
       await queue.current;
@@ -126,10 +128,10 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
       return true;
     } finally { if (active.current) setBusy(false); }
   }
-  return { value, change, replace, persist, retire, begin, unavailable, locked, busy, setBusy, active, dirty,
+  return { value, change, replace, persist, retire, begin, unavailable, locked, busy, setBusy, active, dirty,legacyRecoveryTo:legacyDraftRecoveryPath(damagedRaw,page?.client.id),
     loading, saving:!!saving, readError, damagedRaw, storageError, message, setMessage, needsRestore, restore:() => {setNeedsRestore(false); setEpoch(n => n + 1);},
     conflict, expired, versions, recover, restoreVersion, refreshVersions:loadVersions, canLeave, discard,
-    hasPending:options.pending(value), canDiscard:!loading&&!busy&&!readError&&!options.pending(value), epoch };
+    hasPending:options.pending(value)||isLegacyPageDraft(damagedRaw), canDiscard:!loading&&!busy&&!readError&&!options.pending(value), epoch };
 }
 
 /** A page owns one router blocker, including any nested memory-only operation. */

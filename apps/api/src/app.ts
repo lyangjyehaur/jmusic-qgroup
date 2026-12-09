@@ -141,6 +141,7 @@ import { registerPublicAPI } from './public-api';
 import { registerGroupPublicAPI } from './group-public-api';
 import { ScopedGroupNameWebhook, type ScopedGroupNameWebhookConfig } from './scoped-group-name-webhook';
 import {registerFrontendRelease} from './frontend-release';
+import {registerGroupLegacyRecovery} from './group-legacy-recovery';
 import { finalizeDueActivityFormations } from './activity-formation';
 import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
@@ -236,6 +237,7 @@ export function createApp(options: AppOptions) {
     registerAuth(app, db, security, now, options.qq, musicClaims);
     registerGroupPublicAPI(app,db,now);
     registerGroups(app, db, security, now);
+    registerGroupLegacyRecovery(app,db,security);
     registerGroupOnboarding(app,db,security,now,options.botEnabledDefault);
     registerGroupSearch(app,db,security,now);
     registerGroupInbox(app,db,security,now);

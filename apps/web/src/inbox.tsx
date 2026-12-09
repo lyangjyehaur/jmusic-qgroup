@@ -1,4 +1,5 @@
 import {administrationArchiveResolved} from './group-administration-record';
+import {legacyArchiveResolved} from './group-legacy-drafts';
 import {pageBinding} from './page-binding';
 import './kimi/generated/inbox.css';
 import { useOperationMessage } from './operation-message';
@@ -39,6 +40,7 @@ function usePendingOperations(viewer:Member){
       const [groupSaved,groupVersions,sharedSaved,sharedVersions,erasures]=await Promise.all([listDurableDrafts(viewer.scope,groupId),listDurableVersions(viewer.scope,groupId),groupId?listDurableDrafts(viewer.scope):[],groupId?listDurableVersions(viewer.scope):[],erasureInventory(viewer.scope,groupId)]), saved=[...groupSaved,...sharedSaved],versions=[...groupVersions,...sharedVersions],values=new Map(saved.map(row=>[row.key,row.raw]));
       const keys=[...values.keys()], durable=pendingOperations({length:keys.length,key:i=>keys[i]??null,getItem:key=>values.get(key)??null},viewer.scope,pageBinding(viewer)?.client.id);
       for(const version of versions){
+        if(legacyArchiveResolved(version.key,version.raw,versions))continue;
         if(administrationArchiveResolved(version.key,version.raw,values.get(version.key),viewer.scope))continue;
         const recovered=pendingOperations({length:1,key:()=>version.key,getItem:()=>version.raw},viewer.scope,pageBinding(viewer)?.client.id)[0];
         if(recovered&&!durable.some(row=>row.to===recovered.to&&row.requestKey&&row.requestKey===recovered.requestKey))

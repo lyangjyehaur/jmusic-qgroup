@@ -1,7 +1,9 @@
 import {test,expect,type Page} from '@playwright/test';
 import {build} from 'esbuild';
 import {fileURLToPath} from 'node:url';
+import {readFileSync} from 'node:fs';
 const root=fileURLToPath(new URL('../../../',import.meta.url)),a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32),scope='a'.repeat(64);
+const dialogStyles=readFileSync(root+'node_modules/yahha-ui/dist/style.css','utf8');
 let code='';
 test.beforeAll(async()=>{const result=await build({absWorkingDir:root,entryPoints:['apps/web/testsupport/group-page-lifetime.tsx'],bundle:true,write:false,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'layout-probe',setup(build){build.onResolve({filter:/^\.\/layout$/},args=>args.importer.endsWith('/group-entry.tsx')?{path:fileURLToPath(new URL('../testsupport/group-page-lifetime.tsx',import.meta.url))}:undefined);build.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));build.onLoad({filter:/\/analytics\.ts$/},()=>({contents:'export const analyticsRequest=()=>{};',loader:'ts'}));}}]});code=result.outputFiles[0]!.text;});
 // Only minimal isolated data is used here to exercise React lifetime, not business acceptance.
@@ -9,7 +11,7 @@ async function setup(page:Page,start?:string){
  const requests:string[]=[],saves:{path:string;body:unknown;requestId:string|undefined}[]=[];let nickname='A member',revision=1;
  await page.route('https://lifetime.invalid/**',async route=>{
   const path=new URL(route.request().url()).pathname;
-  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+dialogStyles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
   requests.push(path);
   if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:true,scope,csrf:'csrf',nickname:'global',administrator:false,musicEpoch:0,qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0},qq:{bound:false,nickname:'',avatarUrl:'',unionidBound:false,needsReauth:false}}});return;}
   if(path==='/api/v2/me/groups'){await route.fulfill({json:{groups:[a,b].map(id=>({id,name:id===a?'A':'B',revision:1,status:'active',role:'member',membershipRevision:1}))}});return;}
@@ -62,7 +64,7 @@ test('keeps the actual switcher open through its authority refetch and follows t
 test('anonymous invitation pages mount without a group-membership session and preserve their login destination',async({page})=>{
  const token='t'.repeat(32),destination='/g/'+a+'/activities/listen/access/'+token,requests:string[]=[];
  await page.route('https://lifetime.invalid/**',async route=>{const path=new URL(route.request().url()).pathname;requests.push(path);
-  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+dialogStyles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
   if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:false,scope,csrf:'csrf',qqEnabled:true,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
   if(path.endsWith('/access/'+token)){await route.fulfill({json:{id:'listen',title:'公開邀請',revision:1,scope:null}});return;}
   await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有本群資格'}});
@@ -73,7 +75,7 @@ test('anonymous invitation pages mount without a group-membership session and pr
 test('anonymous catalog deep links mount through the public catalog without granting membership',async({page})=>{
  const destination='/g/'+a+'/music/entries/entry',requests:string[]=[];
  await page.route('https://lifetime.invalid/**',async route=>{const path=new URL(route.request().url()).pathname;requests.push(path);
-  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+dialogStyles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
   if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:false,scope,csrf:'csrf',qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
   if(path==='/api/v2/groups/'+a+'/music/catalog'){await route.fulfill({json:{entries:[],categories:[],stats:{members:0,entries:0,recentMembers24h:0,recentEntries24h:0,asOf:0}}});return;}
   await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有本群資格'}});
@@ -81,4 +83,59 @@ test('anonymous catalog deep links mount through the public catalog without gran
  await page.goto('https://lifetime.invalid/?start='+encodeURIComponent(destination));await expect(page.getByTestId('group')).toHaveText(a);await expect(page.getByTestId('local')).toHaveText('/music/entries/entry');
  expect(requests).not.toContain('/api/v2/groups/'+a+'/session');expect(requests.some(path=>path.endsWith('/members'))).toBe(false);
  expect(await page.evaluate(()=>{const s=(window as any).groupLifetime,p=s.pages.filter((p:any)=>p.isActive()).at(-1);return {mode:p.mode,authority:p.client.authorityScope,member:!!p.session};})).toEqual({mode:'public',authority:undefined,member:false});
+});
+
+async function seedOriginal(page:Page,raw:string){
+ await page.evaluate(async({raw,scope})=>{const s=(window as any).groupLifetime,key='qgroup:rebuild:music:v1:'+scope,opened=await s.openDraft(key,scope);await s.saveDraft(opened.handle,raw);},{raw,scope});
+}
+async function legacySource(page:Page){
+ const queries:string[]=[];
+ await page.route('https://lifetime.invalid/api/v2/me/legacy-browser/source?**',async route=>{
+  const group=new URL(route.request().url()).searchParams.get('groupId');queries.push(group??'');
+  await route.fulfill({json:group===a?{namespace:'rebuild_v2',sourceId:'original',sourceDigest:'d'.repeat(64),groupId:a,scope:'b'.repeat(64)}:null});
+ });return queries;
+}
+
+test('restores unsent original input only in its source group and keeps group B usable',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');const sources=await legacySource(page);
+ const raw=' { "value":"舊群原輸入", "dirty":true } ';await seedOriginal(page,raw);
+ await page.evaluate(b=>(window as any).groupLifetime.router.navigate('/g/'+b+'/legacy-probe'),b);
+ await expect(page.getByLabel('原輸入')).toBeEnabled();await expect(page.getByLabel('原輸入')).toHaveValue('');
+ expect(await page.evaluate(async scope=>(await (window as any).groupLifetime.openDraft('qgroup:rebuild:music:v1:'+scope,scope)).raw,scope)).toBe(raw);
+ await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/legacy-probe'),a);
+ await expect(page.getByRole('button',{name:'恢復本機原稿',exact:true})).toBeVisible();await page.getByRole('button',{name:'恢復本機原稿',exact:true}).click();
+ await expect(page.getByLabel('原輸入')).toHaveValue('舊群原輸入');await expect(page.getByLabel('原輸入')).toBeEnabled();
+ expect(sources).toContain(b);expect(sources).toContain(a);expect(await page.evaluate(()=>(window as any).groupLifetime.sent)).toBe(0);
+});
+
+for(const kind of ['durable','reviewed'] as const)test(kind+' hook routes original uncertain work to read-only recovery and never sends it',async({page})=>{
+ const s=await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');await legacySource(page);
+ const requestKey='11111111-1111-4111-8111-111111111111',raw=kind==='durable'?JSON.stringify({value:'原輸入',dirty:true,pending:{key:requestKey,input:{label:'原輸入'}}}):JSON.stringify({dirty:true,pending:{key:requestKey,input:{label:'原輸入'}}});
+ await seedOriginal(page,raw);await page.evaluate(({a,kind})=>(window as any).groupLifetime.router.navigate('/g/'+a+'/'+(kind==='durable'?'legacy-probe':'reviewed-legacy-probe')),{a,kind});
+ await expect(page.getByRole('link',{name:'唯讀核對舊操作結果',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'送出探針',exact:true})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'保全原稿後繼續',exact:true})).toHaveCount(0);
+ const before=await page.evaluate(async({scope,a})=>(await (window as any).groupLifetime.listDurableDrafts(scope,a))[0].raw,{scope,a});expect(JSON.parse(before).raw).toBe(raw);
+ const checks:unknown[]=[];await page.route('https://lifetime.invalid/api/v2/groups/'+a+'/me/legacy-requests/check',async route=>{checks.push(route.request().postDataJSON());await route.fulfill({json:{groupId:a,committed:true}});});
+ await page.getByRole('link',{name:'唯讀核對舊操作結果',exact:true}).click();await page.getByRole('button',{name:'保留操作並離開',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'舊操作結果',exact:true})).toBeVisible();expect(checks).toHaveLength(0);
+ await page.getByRole('button',{name:'唯讀核對原結果',exact:true}).click();await expect(page.getByText('原編號與內容已有提交回執。',{exact:true})).toBeVisible();expect(checks).toEqual([expect.objectContaining({requestKey,path:'/api/v2/me/music',data:{label:'原輸入'}})]);
+ await page.getByRole('button',{name:'保全原稿並結束此操作',exact:true}).click();
+ await expect.poll(()=>page.evaluate(async({scope,a})=>(await (window as any).groupLifetime.listDurableDrafts(scope,a)).length,{scope,a})).toBe(0);
+ expect(await page.evaluate(()=>(window as any).groupLifetime.sent)).toBe(0);expect(s.requests.some(path=>path==='/api/v2/me/music')).toBe(false);
+});
+
+test('a delayed source lookup cannot adopt originals after switching the captured group',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ let release:()=>void=()=>{},requested=false;
+ const gate=new Promise<void>(resolve=>{release=resolve;});
+ await page.route('https://lifetime.invalid/api/v2/me/legacy-browser/source?**',async route=>{
+  const group=new URL(route.request().url()).searchParams.get('groupId');
+  if(group===a){requested=true;await gate;await route.fulfill({json:{namespace:'rebuild_v2',sourceId:'original',sourceDigest:'d'.repeat(64),groupId:a,scope:'b'.repeat(64)}});}
+  else await route.fulfill({json:null});
+ });
+ const raw='{"value":"原群未送原稿","dirty":true}';await seedOriginal(page,raw);
+ await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/legacy-probe'),a);await expect.poll(()=>requested).toBe(true);
+ await page.evaluate(b=>(window as any).groupLifetime.router.navigate('/g/'+b+'/activities'),b);await expect(page.getByTestId('group')).toHaveText(b);release();
+ await expect.poll(()=>page.evaluate(async({scope,a})=>(await (window as any).groupLifetime.listDurableDrafts(scope,a)).length,{scope,a})).toBe(0);
+ expect(await page.evaluate(async scope=>(await (window as any).groupLifetime.openDraft('qgroup:rebuild:music:v1:'+scope,scope)).raw,scope)).toBe(raw);
 });

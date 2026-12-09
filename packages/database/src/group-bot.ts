@@ -85,6 +85,16 @@ export function enqueueGroupDelivery(db: DB, context: GroupContext, input: Group
   },true);
 }
 
+/** The formation scheduler may queue only the cancellation it has persisted.
+ * It receives no private-delivery, poll or general bot authority. */
+export function enqueueFormationCancellationDelivery(db:DB,context:GroupContext,input:GroupDeliveryInput,now=new Date(),defaults:BotPolicyDefaults={}){
+  return withGroupTransaction(db,context,()=>{
+    if(context.authority!=='scheduler'||context.taskKind!=='activity_formation'||input.entity.kind!=='activity'||input.channel!=='group'||input.kind!=='event_cancelled'||input.recipientUserId||input.dueAt)throw unavailable();
+    if(!db.prepare("SELECT 1 FROM events WHERE group_id=? AND id=? AND lifecycle='cancelled' AND status='cancelled' AND formation_state='unformed' AND actual_started_at IS NULL").get(context.groupId,input.entity.id))throw unavailable();
+    return enqueueVerifiedGroupDelivery(db,context,input,now,defaults);
+  },true);
+}
+
 /** A requester can notify only the manager/owner of this exact pending claim. */
 export function enqueueClaimRequestDelivery(db:DB,context:GroupContext,recipientUserId:string,payload:Record<string,unknown>,factKey:string,now=new Date(),defaults:BotPolicyDefaults={}) {
   return withGroupTransaction(db,context,()=>{

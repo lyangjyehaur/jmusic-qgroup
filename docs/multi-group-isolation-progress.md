@@ -660,3 +660,23 @@ API／web／bot 完整建置及 built smoke 通過，包含 legacy 合作方、�
 清理副本的 bot_enabled 已全部關閉，因此原樣群名快照為 0；另在兩份 disposable memory images 只把公開活動 opt-in，保留真實時間／地點／狀態／分布，32 場窄投影與原 helper 一致。以保存且有發布紀錄的 reminder 來源 `9f5981e40e6eedcd99fab03b5405735bf4017478` 比較 171 個真實開始／結束前後與日期邊界的 name／reason／next_boundary，全部一致；該來源不冒稱本次重新核對的 server5 運行版本。Python fake OneBot 驗證只讀指定來源／只改指定 synthetic numeric QQ 目的地及重啟不重播，沒有網路投遞路徑。主來源與保存候選的通知 opt-in 不變，不把受控資格測試記為真 QQ 或正式配置驗收。
 
 這批完成服務邊界與隔離適配器，完整 schema 20 startup guard、`releaseEligible:false` 保持。仍須完整 API／bot runtime 接入、一般舊原稿／未知結果來源、正式群及 service grant 核准、停機遷移允許來源／sending／uncertain／限流與歷史承接、平台保全、安全回退、全部 B01–B15 與實際服務版本組合，以及最新副本升級／回退／多群負載成套驗收。這些項目未完成前不安排正式切換。
+
+## P4／P5 接入進展：舊操作原稿與自動成團
+
+更新日期：2026-12-09（Asia/Taipei）。發布範圍 `both`：涉及不可變舊回執來源、群資料庫、瀏覽器恢復及 bot 取消通知。本機實作與隔離副本驗證，尚未正式發布。
+
+- 舊瀏覽器原稿從已審核 local key 與 pending target 導入，保存原 bytes、UUID、來源及回執 fingerprint；不接受原稿內任意目的地、不自動改寫為群操作或重送。原結果核對重新驗證目前群／資源權限與精確 typed 回執，確認後仍保存歷史原稿。
+- 恢復涵蓋既有活動草稿、投票、成分選擇／欄位／聯絡／引導，以及音樂詞條與其 profile 回執、番劇建立／修改／個人狀態、活動報名／同意／生命週期／出席／現場／分房／帳務／結算／歌單、邀請／認領／委派。修正 arrangements 原 signature 必須使用 `activity-management:arrangement:<id>:<hash>`。尚未支援的認領 PIN／recovery、activity access 等協議仍封鎖並可下載原稿；不宣稱所有舊原稿已完成恢復。結算 parser 與授權已涵蓋，但本批 native integration 尚未建立實際結算回執。
+- 新增分群自動成團模組，維持原版 future enrollment、開始時成團／取消、斷線 catch-up、歷史與手動決策語意；writer transaction 重新核對群資格，計數、audit、站內通知與 bot cancellation 均限本群。scheduler 只有指定活動與取消通知權限，沒有一般 member、poll、private delivery 或其他 scheduler 的權限；bot hook 失敗保留業務寫入。完整 runtime 排程接入仍待完成。
+
+使用 **2026-12-09 14:38:48 Asia/Taipei** 擷取的正式清理一致性副本，範圍 77 users、36 events、190 attendees、99 profiles、164 music entries、110 anime entries 與 115 pinned media。919 原回執 bytes／fingerprint 保持，B 群操作不改 A 群；最新副本 42 頁與群切換／單群自動進入／自行降權恢復通過。實際 native 詞條修改、番劇個人狀態共 2 次命令／6 次唯讀重驗保持原回執；該身份沒有 authored anime，實際副本未驗 anime edit。9 個實際 eligible 活動、25 個時間點、9 個結果與原版 events／attendees／audit／notifications／finance／settlements 完全一致。副本不连正式寫入端、待送與通知停用；不可變清理來源未改。
+
+built web 的實際舊活動原稿導入、唯讀核對、canonical 原結果連結與確認封存再次通過，沒有 page error、外部請求或業務寫入；截圖已檢視。先前因私人候選目錄已存在而未啟動 server 的一輪不計通過；本輪另建 `candidate-browser-v2`，保留舊證據。
+
+native recovery／page draft 的 3 檔 24 項、最後瀏覽器回歸 19 項、完整 API／web／bot build（451 operations／227 bindings）、built smoke 與 diff whitespace 檢查通過。formation 初輪為 29 通過／1 個 ownership fixture 錯誤，修正為獨立群資源後該檔 5 項通過，沒有放寬 ownership ledger。各輪不相加為單次全套。完整 Vitest 一輪因昂貴 rollback history 超過預設 5 秒而中止；單項也確認為 timeout，未證實資料斷言失敗，未放寬保全斷言，仍需有界 timeout 下重新跑穩定版本全套。
+
+**2026-12-09 15:43:00–15:43:09 Asia/Taipei** 唯讀核對 server2，實際 web／bot 皆為 `4563395fff44e62e88a6292f73377dd904b68328`，每個版本包 8,442 檔完整摘要／mode、實際程序 exe digest／cwd、active/running 及既有健康紀錄通過，Node v22.22.3；發布工具来源獨立為 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`。此核對沒有重啟、觸發健康服務、讀出 env 或真 QQ 投遞。舊紀錄中的 c044／ea5 不代表目前線上版本。
+
+完整 schema 20 startup guard 與 `releaseEligible:false` 保持。還需整合最新主線及核對現行活動管理員／bot 注意事項、星期、按鈕和排行；完整 API／bot runtime、privacy／paired backup／formation／trend 排程、服務開啟與來源／delivery handoff、sending／uncertain／retry／history／pacing、平台保全、正式群與 grant 核准、未支援舊原稿、安全回退，以及 B01–B15／最新副本升級與多群負載成套驗收。局部測試與建置不是正式切換許可。
+
+整合主線前另以 60 秒單項 timeout 跑 native recovery、page draft、群／原自動成團、群 activity bot 與 trend 的同一輪驗證：**7 檔 54 項全部通過**（146 秒）。這個結果有界且含修正 ownership fixture 後的成團測試，不取代完整回歸。

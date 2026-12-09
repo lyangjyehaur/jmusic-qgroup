@@ -1,5 +1,5 @@
 import {administrationTarget} from './group-administration-record';
-import {inspectPageDraft} from './page-draft';
+import {inspectPageDraft,LegacyPageDraftEnvelope} from './page-draft';
 import { OnboardingDraft } from './onboarding-record';
 import { AnimeDraft, animeDraftRoute } from './anime-record';
 import { musicRoomDraftTarget,musicRoomLegacyKey,musicRoomLegacyMatches } from './music-room-record';
@@ -154,6 +154,42 @@ export async function openDraft(key: string, scope: string) {
   if (legacy !== null && importableLegacy && sessionStorage.getItem(legacyKey) === legacy) sessionStorage.removeItem(legacyKey);
   return result;
 }
+/** Atomic source-to-group adoption preserves original bytes and fences old tabs.
+ * Conflicting destination input is retained, with the old input in history. */
+export async function adoptLegacyDraft(source:DraftHandle,sourceRaw:string,targetKey:string,targetRaw:string,assertCurrent:()=>void){
+ validate(source.key,source.scope);validate(targetKey,source.scope);validateRaw(targetKey,targetRaw,source.scope);
+ const sourceIdentity=draftKeyIdentity(source.key),target=draftKeyIdentity(targetKey);
+ if(sourceIdentity.groupId||!target.groupId||sourceIdentity.key!==target.key)throw Error('原稿來源與群目的地不符');
+ return transaction('readwrite',async tx=>{
+  const originalEpochs=await epochs(tx,source.scope),targetEpochs=await epochs(tx,source.scope,target.groupId);
+  assertCurrent();if(handleExpired(source,originalEpochs)||targetEpochs.deviceEpoch!==source.deviceEpoch||targetEpochs.groupEpoch!==0||isMusic(targetKey)&&targetEpochs.musicEpoch!==0||isAdmin(targetKey))throw expiredError(targetKey);
+  const store=tx.objectStore('drafts'),row=await request(store.get(source.key)) as Row|undefined;
+  const previous=await request(store.get(targetKey)) as Row|undefined;
+  if(previous&&previous.scope!==source.scope)throw Error('原稿帳號不符');
+  if(row?.scope===source.scope&&row.raw===null&&row.revision===source.revision+1){
+   const index=tx.objectStore('versions').index('key'),originals=await request(index.getAll(source.key)) as DraftVersion[],imported=await request(index.getAll(targetKey)) as DraftVersion[];
+   assertCurrent();
+   if(originals.some(v=>v.scope===source.scope&&v.raw===sourceRaw&&v.reason==='群遷移前原稿')&&(previous?.raw===targetRaw||imported.some(v=>v.scope===source.scope&&v.raw===targetRaw&&v.reason==='舊群原稿')))return;
+  }
+  if(!row||row.scope!==source.scope||row.revision!==source.revision||row.raw!==sourceRaw)throw new DraftConflict('其他分頁已更新舊原稿；請重新讀取後核對');
+  assertCurrent();archive(tx,source.key,source.scope,sourceRaw,'群遷移前原稿');
+  if(previous?.raw!==null&&previous){if(previous.raw!==targetRaw)archive(tx,targetKey,source.scope,targetRaw,'舊群原稿');}
+  else store.put({key:targetKey,scope:source.scope,revision:(previous?.revision??0)+1,raw:targetRaw,at:Date.now()} satisfies Row);
+  store.put({...row,raw:null,revision:row.revision+1,at:Date.now()});
+  for(const kind of ['music','admin','group'])tx.objectStore('epochs').put(targetEpochs[(kind+'Epoch') as 'musicEpoch'|'adminEpoch'|'groupEpoch'],epochKey(kind,source.scope,target.groupId));
+ });
+}
+/** Confirmation preserves exact bytes without changing an unrelated active draft. */
+export async function confirmLegacyDraftVersion(handle:DraftHandle,versionId:string,raw:string,assertCurrent:()=>void){
+ validate(handle.key,handle.scope);validateRaw(handle.key,raw,handle.scope);LegacyPageDraftEnvelope.parse(JSON.parse(raw));
+ return transaction('readwrite',async tx=>{
+  const now=await epochs(tx,handle.scope,handle.groupId);assertCurrent();
+  if(handleExpired(handle,now))throw expiredError(handle.key);
+  const version=await request(tx.objectStore('versions').get(versionId)) as DraftVersion|undefined;
+  if(!version||version.key!==handle.key||version.scope!==handle.scope||version.raw!==raw)throw new DraftConflict('保全版本已變更，請重新核對');
+  assertCurrent();archive(tx,handle.key,handle.scope,raw,'原操作結果已確認');
+ });
+}
 /** A committed CAS failure preserves the competing payload; it never overwrites another tab. */
 export async function saveDraft(handle: DraftHandle, raw: string, preserve = false) {
   validate(handle.key, handle.scope); validateRaw(handle.key, raw,handle.scope);
@@ -255,7 +291,7 @@ export function clearDurableGroupDrafts(scope:string,groupId:string) {
 }
 
 /** Retire a resolved source and optionally seed its server-assigned target in the same commit. */
-export async function retireDraft(handle: DraftHandle, sourceRaw: string, target?: {key: string; raw: string}) {
+export async function retireDraft(handle: DraftHandle, sourceRaw: string, target?: {key: string; raw: string}, preserveSource = false) {
   validate(handle.key, handle.scope); validateRaw(handle.key, sourceRaw,handle.scope); if (target) { validate(target.key, handle.scope); validateRaw(target.key, target.raw,handle.scope); if(target.key===handle.key)throw Error('來源與目標原稿不能相同'); }
   if(target&&draftKeyIdentity(target.key).groupId!==draftKeyIdentity(handle.key).groupId)throw Error('原稿群組不符');
   const result = await transaction('readwrite', async tx => {
@@ -270,6 +306,10 @@ export async function retireDraft(handle: DraftHandle, sourceRaw: string, target
       if (prior && prior.scope !== handle.scope) throw Error('原稿帳號不符');
       // A target may already contain edits made after an uncertain creation. Keep those edits.
       if (!prior || prior.raw === null) store.put({key:target.key,scope:handle.scope,revision:(prior?.revision??0)+1,raw:target.raw,at:Date.now()} satisfies Row);
+    }
+    if(preserveSource){
+      if(row.raw!==sourceRaw)throw new DraftConflict('原稿內容已變更，請重新核對');
+      archive(tx,handle.key,handle.scope,sourceRaw,'原操作結果已確認');
     }
     const revision = handle.revision + 1;
     store.put({...row,revision,raw:null,at:Date.now()});

@@ -268,6 +268,23 @@ CREATE TABLE group_migration_sources(
   source_digest TEXT NOT NULL CHECK(length(source_digest)=64),created_at TEXT NOT NULL,
   UNIQUE(group_id,source_id)
 );
+CREATE TABLE group_legacy_browser_sources(
+ namespace TEXT PRIMARY KEY CHECK(namespace IN ('rebuild_v2','python_board_v1')),
+ source_id TEXT NOT NULL,group_id TEXT NOT NULL,
+ FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
+);
+CREATE TABLE group_legacy_request_sources(
+ user_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,source_id TEXT NOT NULL,group_id TEXT NOT NULL,
+ receipt_digest TEXT NOT NULL CHECK(length(receipt_digest)=64),
+ PRIMARY KEY(user_id,request_key),
+ FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
+);
+CREATE TRIGGER group_legacy_browser_source_no_replace BEFORE INSERT ON group_legacy_browser_sources
+ WHEN EXISTS(SELECT 1 FROM group_legacy_browser_sources WHERE namespace=NEW.namespace)
+ BEGIN SELECT RAISE(ABORT,'Legacy browser source is immutable'); END;
+CREATE TRIGGER group_legacy_request_source_no_replace BEFORE INSERT ON group_legacy_request_sources
+ WHEN EXISTS(SELECT 1 FROM group_legacy_request_sources WHERE user_id=NEW.user_id AND request_key=NEW.request_key)
+ BEGIN SELECT RAISE(ABORT,'Legacy request source is immutable'); END;
 CREATE TABLE group_music_document_sources(
   group_id TEXT NOT NULL,kind TEXT NOT NULL,position INTEGER NOT NULL,source_id TEXT NOT NULL,
   map_target_id TEXT NOT NULL,map_payload_digest TEXT NOT NULL,resource_id TEXT NOT NULL,
@@ -623,6 +640,7 @@ END;
 `;
 
 export const groupAppendOnlyTables = [
+  'group_legacy_browser_sources', 'group_legacy_request_sources',
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
   'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_music_profile_sources', 'group_operation_security', 'group_wallpaper_legacy_sources', 'account_erasure_authorities', 'group_erasure_authorities', 'group_erasure_resources', 'group_erasure_results', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
 ] as const;

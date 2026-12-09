@@ -1,5 +1,5 @@
 import {draftKeyIdentity} from './group-draft-key';
-import {inspectPageDraft} from './page-draft';
+import {inspectPageDraft,isLegacyPageDraft} from './page-draft';
 import {groupPagePath} from '@qgroup/domain/group-navigation';
 import {administrationTarget,readAdministrationDraft} from './group-administration-record';
 import { uiText } from './language';
@@ -135,9 +135,9 @@ export function pendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>
   }
   let captured:{raw:string;groupId?:string;authorityScope?:string;recoveryOnly?:true};
   try{captured=inspectPageDraft(storage.getItem(key)??'null',key,scope);}
-  catch{const candidates=legacyPendingOperations({length:1,key:()=>identity.key,getItem:()=>'{"pending":{}}'},scope);rows.push(...candidates.map(row=>({...row,id:key,damaged:true,...identity.groupId?{groupId:identity.groupId,to:groupPagePath(identity.groupId,row.to)}:{}})));continue;}
+  catch{const recoveryOnly=isLegacyPageDraft(storage.getItem(key));const candidates=legacyPendingOperations({length:1,key:()=>identity.key,getItem:()=>'{"pending":{}}'},scope);rows.push(...candidates.map(row=>({...row,id:key,damaged:true,...recoveryOnly?{recoveryOnly:true as const}:{},...identity.groupId?{groupId:identity.groupId,to:groupPagePath(identity.groupId,recoveryOnly?'/me/legacy-operation-results':row.to)}:{}})));continue;}
   const candidates=legacyPendingOperations({length:1,key:()=>identity.key,getItem:()=>captured.raw},scope);
-  rows.push(...candidates.map(row=>({...row,id:key,...captured.groupId?{groupId:captured.groupId,authorityScope:captured.authorityScope,to:groupPagePath(captured.groupId,row.to)}:{}})));
+  rows.push(...candidates.map(row=>({...row,id:key,...captured.groupId?{groupId:captured.groupId,authorityScope:captured.authorityScope,...captured.recoveryOnly?{recoveryOnly:true as const}:{},to:groupPagePath(captured.groupId,captured.recoveryOnly?'/me/legacy-operation-results'+(row.requestKey?'/'+row.requestKey:''):row.to)}:{}})));
  }
  return rows;
 }

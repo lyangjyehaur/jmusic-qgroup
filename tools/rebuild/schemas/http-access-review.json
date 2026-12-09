@@ -42,7 +42,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
-    "apps/api/src/app.ts": "478a8bbdc5575fdf491cb6486c34886129128808d96ab72aaf4f9cad9994aa65",
+    "apps/api/src/app.ts": "2e209208d1852410f428d5c90f3292ef34530cbea0356c42e727fbebf995d52d",
     "apps/api/src/appearance.ts": "ed3b649b7d49834447020da8bfbf55355c4076b4cc944c9e25676abca956c29b",
     "apps/api/src/auth.ts": "022abb6a5fc103d647bb7970984b3be58151c2de128196cde3952b4c6182ca75",
     "apps/api/src/bot-deliveries.ts": "9b833ad60e6ea16477bd53e01a2ac745e94c8567a3df74b0a03a28bf18cf7e76",
@@ -56,13 +56,13 @@
     "apps/api/src/finance.ts": "752858484b8104b1ed2d768ca9f5c2284a12be16ea5221e1a5b3bce2698248aa",
     "apps/api/src/group-account-erasure.ts": "e674c0204e7f52e525f628b49b003a1b172b69ea6e3e8203c47ae9a4b729a804",
     "apps/api/src/group-account-nickname.ts": "95fda6ef010abe4313fcce7c29eed0a4d249bbfda6a676ea7a99e01cb835ddc2",
-    "apps/api/src/group-activities-repository.ts": "a93cc5ba0a65bc074701cffcb0596034582aecb1c1c062abd8e6654279db2004",
+    "apps/api/src/group-activities-repository.ts": "d6fe5e1cd6f96df4bb5176d706a0dc4036753fed803524385d658de597865159",
     "apps/api/src/group-activity-access.ts": "af008af4d597bcfa317ac129ef5690d36096a9c5ea31bbb25244005d6a7fdd68",
     "apps/api/src/group-activity-arrangements.ts": "2ae699c438ffd6443a847b303fc9b0725a6a28ab73c069cd54233b03f7ad2f09",
     "apps/api/src/group-activity-attendance-routes.ts": "1f0fd5ecbfb273cb5767c49d48efb43a444bf861df1f80359335d54002e99153",
     "apps/api/src/group-activity-attendance.ts": "dc894b274f786f1068ee73befe5b9c501e0b9f6e8f384987d1a9a4aece7fac86",
     "apps/api/src/group-activity-authority-results.ts": "2862d8309cc963d24a118b13e192ff681a61b2cf9d3144181dfcde0a72c4aaf0",
-    "apps/api/src/group-activity-bot.ts": "f107489393292cbac73d73c594a7d1fad88eec0e109ad6c86ab136073ec4c1db",
+    "apps/api/src/group-activity-bot.ts": "d27dad3f498bc2e0e9cd734bdf67502a0b4a8387fde23213386415cc82165388",
     "apps/api/src/group-activity-capabilities.ts": "3270d663ed1bcf86b8197233e3f4b4cf423e56c685383276b220f363d4d23dfd",
     "apps/api/src/group-activity-claim-context.ts": "39ee4563b27b278511bf88815843268887376153fa1cae0d4a973feb8fa3fe54",
     "apps/api/src/group-activity-claims.ts": "35b88c618d3e66884407e48975c42153ccdd97e4f875e3d2107858fddf433c54",
@@ -243,12 +243,12 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "3231c1bb58ada0f813c9f8a44aa2864dfeead8a69f7ad1079474be9630ca9652",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "8f651445b9037012b393025a7249ae9bb66950b67a58bdd9a9e1b24746dc8d0f",
+    "packages/contracts/src/http/operations.generated.ts": "12cee38b7573f216fc26cb6cfb34876f7c17ff60c8d95c4f3c1c1cace3f0caa1",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "79bb2858b7aae290ec2740da9d39d878ea1bc71495846012154dcee2e703599c",
+    "packages/contracts/src/http/responses.ts": "066b20aa83fbd9f1a65b2d72c461f974dfc4d40c51f660aea173e2d16db8f321",
     "packages/contracts/src/http/transport.ts": "24ab9f9551ffcecb6125c85f2ac20a685a1af27a085271284b4e0fee567c178f",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
-    "packages/contracts/src/index.ts": "8bfe409bbcfa621838b99df3f0102bea4aa049301360726e5a9c740347c25410",
+    "packages/contracts/src/index.ts": "a767c04cbfdf46f27673c8b75de67f2fde1734ca183679dbe62d2c406075f414",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
@@ -276,11 +276,11 @@
     "packages/contracts/src/session.ts": "e5a49c1014ad30ff069c65cc20ac4ebd63219ed84fbb62e26b36b95b407ca97c",
     "packages/contracts/src/settlements.ts": "44737d60001e0f1b3cffc84f22b05697cfaa0f0d8de5c9fe18c172604200dba4",
     "packages/contracts/src/time-polls.ts": "a5cb3725e9cb09b611e511d76ba7433f952da5984fd9e9cc3084ffe8088b52bf",
-    "packages/database/src/group-bot.ts": "e1bb5b28ba94ffdf226f46941b1ff247bed680fca1e5413b00234deecda4f673",
+    "packages/database/src/group-bot.ts": "4b933fc616323343c908f187584cb0308aefd767ceb99206770fef2bdfd26669",
     "packages/database/src/group-management.ts": "d1f5d800811c51bc520f105fe93f10860820d290267cb054fd053bb9bd6eb92e",
-    "packages/database/src/group-migration.ts": "1a1fef39fc8b715824d4748d23c1abbd81298b047a64ab9df9ac91ea06615d63",
-    "packages/database/src/group-schema.ts": "a541b2e2c2a1fea2f4158177d9bcfa3a6b1e4459b4cab7cf521fb1a964f372b5",
-    "packages/database/src/groups.ts": "ef5251c48c6538de82e6495ff71596f1bb8880a42e6d08a7810ae69979c4b476",
+    "packages/database/src/group-migration.ts": "2b5b101a6570c297d750da90c43e193f1d9fce95aaa5f5b38624c8189829aa3a",
+    "packages/database/src/group-schema.ts": "73a5ec9823a3891836d9903e69aef75797e9bc2994ab42bafc9069214813a5ad",
+    "packages/database/src/groups.ts": "ff30380a6ab49696e31b0e3d4019d0b7f76919d3f20f7028913ff7fca0748ba8",
     "packages/database/src/index.ts": "710cfde0b71de8251fa169ed47bc3fdd43aed4723960fa36a4d00d1e286251bb",
     "packages/database/src/legacy-erasure.ts": "305b14b6da1488ca58c2692d79caf3535b5a621cbed2107ca1ae10e66984d8b7",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
@@ -294,7 +294,14 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "apps/api/src/group-legacy-recovery.ts": "81aceaad95fb9cf66e10028acac8e4750a373e4d6de970bf5da874f95b48325a",
+    "packages/database/src/legacy-request-source.ts": "6134bdc2221262743f15fefb2fd61b56be58727172c6698049065f2d85c76d37",
+    "packages/contracts/src/group-legacy-recovery.ts": "bfa5d731e776974b940d67ac8ec082abccc2f2afb4c13c4798aaddbca791871e",
+    "packages/contracts/src/legacy-local.ts": "0811bdb273e2df4bf9d6ee6c2089d62436d607ff1f09815b30efd3d9b7986a5f",
+    "apps/api/src/group-legacy-activity-request.ts": "86ba568ed84056efe7f685fdffb4443c239e04f47580871fab77033434c9ef27",
+    "packages/contracts/src/activity-registration.ts": "9388ec6393dccb85c8c62a329704471c7d9927dd603291b54dd8f4960d7d192b",
+    "apps/api/src/group-activity-formation.ts": "d501d6b408e421eac72400feacd54ebafe1db71c4252a7e4b65e344fdbffbf5c"
   },
   "operations": [
     {
@@ -1836,7 +1843,7 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the current account and this device’s previously authorized active accounts are returned.",
+        "Only the current account and this device\u2019s previously authorized active accounts are returned.",
         "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
       ],
       "dependencies": [
@@ -3705,7 +3712,7 @@
       "mode": "device-write",
       "conditions": [
         "Use a verified unexpired attempt belonging to the current device and provider.",
-        "Binding requires a member and rejects another account’s identity; login does not merge accounts.",
+        "Binding requires a member and rejects another account\u2019s identity; login does not merge accounts.",
         "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires explicit claim group. Schema 19 behavior stays unchanged.",
         "Under schema 20, account login/return paths never infer group admission. Scoped OAuth admission is carried by immutable per-attempt proof and revalidated at callback and finish against originating and verified target group authority; account creation, explicit membership, histories, consent, identity and session rotate atomically. Global name registration stays closed; only the explicit self-join group route may register. Group business gates/admin/epochs are absent from global session."
       ],
@@ -4777,7 +4784,7 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
+        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person\u2019s vote does not invalidate the token.",
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
@@ -6607,7 +6614,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -6635,7 +6642,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -11855,6 +11862,78 @@
       "additionalHeaders": [
         "x-group-scope"
       ]
+    },
+    {
+      "id": "GET /api/v2/me/legacy-browser/source",
+      "file": "apps/api/src/group-legacy-recovery.ts",
+      "mode": "scoped-member",
+      "conditions": [
+        "Resolves the immutable original browser namespace to its captured source group; authorizes the explicit group first and returns null when that group does not own the namespace. Without an explicit group, requires current source-group membership."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-activity-results.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/legacy-local.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/database/src/legacy-request-source.ts",
+        "packages/contracts/src/group-legacy-recovery.ts",
+        "packages/contracts/src/legacy-local.ts",
+        "apps/api/src/group-music-repository.ts",
+        "packages/contracts/src/onboarding.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/groups/:groupId/me/legacy-requests/check",
+      "file": "apps/api/src/group-legacy-recovery.ts",
+      "mode": "member-write",
+      "conditions": [
+        "Read-only recovery requires the immutable source namespace, matching source digest, own frozen receipt fingerprint and exact original input signature.",
+        "Rechecks current group, activity command authority, consumed-token ownership and same-group anime resources; original music operations require current profile identity and epoch. Missing proof never replays, adopts or writes an operation."
+      ],
+      "dependencies": [
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-activity-results.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/group-music-results.ts",
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/legacy-local.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/group-migration.ts",
+        "packages/database/src/legacy-request-source.ts",
+        "packages/contracts/src/group-legacy-recovery.ts",
+        "packages/contracts/src/legacy-local.ts",
+        "apps/api/src/group-music-repository.ts",
+        "packages/contracts/src/onboarding.ts",
+        "apps/api/src/group-legacy-activity-request.ts",
+        "apps/api/src/group-anime-data.ts",
+        "apps/api/src/group-anime-write.ts",
+        "apps/api/src/group-finance-command.ts",
+        "apps/api/src/group-settlement-context.ts",
+        "apps/api/src/group-playlist-results.ts",
+        "apps/api/src/group-activity-authority-results.ts",
+        "packages/contracts/src/music-catalog.ts",
+        "packages/contracts/src/anime.ts",
+        "packages/contracts/src/activity-arrangements.ts",
+        "packages/contracts/src/activity-registration.ts",
+        "packages/contracts/src/activity-invitations.ts",
+        "packages/contracts/src/activity-claims.ts",
+        "packages/contracts/src/activity-delegation.ts",
+        "packages/contracts/src/finance.ts",
+        "packages/contracts/src/settlements.ts",
+        "packages/contracts/src/activity-playlist.ts"
+      ],
+      "additionalHeaders": []
     }
   ],
   "requireAllOperations": true,

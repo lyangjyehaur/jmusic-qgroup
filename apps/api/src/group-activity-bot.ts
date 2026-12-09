@@ -1,4 +1,4 @@
-import { readGroupBotPolicy, enqueueGroupDelivery, withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
+import { readGroupBotPolicy, enqueueGroupDelivery, enqueueFormationCancellationDelivery, withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
 import { BOT_KINDS, type BotPolicy } from '@qgroup/contracts';
 import { botLocalTime, groupPagePath } from '@qgroup/domain';
 import type { ActivityBotDefaults } from './activity-bot';
@@ -72,7 +72,7 @@ export function createGroupActivityBot(db: DB, context: GroupContext, now: () =>
   const write = <T>(work: () => T) => withGroupTransaction(db, context, work, true);
   function enqueue(current: EventRow, kind: ActivityBotKind, planned: ActivityMessage, options: ActivityBotEnqueueOptions) {
     if (!botShareable(current)) return false;
-    return enqueueGroupDelivery(db, context, {
+    return (context.authority==='scheduler'?enqueueFormationCancellationDelivery:enqueueGroupDelivery)(db, context, {
       entity: { kind: 'activity', id: current.id }, kind, channel: 'group',
       payload: activityBotPayload(current, planned, options, defaults.keyboard), factKey: options.factKey,
       ...(options.dueAt ? { dueAt: new Date(options.dueAt) } : {}),

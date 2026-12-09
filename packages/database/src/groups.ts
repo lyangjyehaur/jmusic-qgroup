@@ -15,7 +15,7 @@ export type GroupContext = Readonly<{
   servicePurpose?: 'partner_read' | 'group_name';
   removedOwner?: boolean;
   receiptId?: string;
-  taskKind?: 'music_trend';
+  taskKind?: 'music_trend' | 'activity_formation';
   policyRevision: number;
   [groupContextBrand]: true;
 }>;
@@ -145,8 +145,8 @@ export function requirePublicAnimeCatalogGroup(db:DB,groupId:string):GroupContex
 }
 
 /** Internal scheduler authority; never derive this from an HTTP or partner request. */
-export function requireGroupTask(db:DB,groupId:string,taskKind:'music_trend'):GroupContext {
- if(taskKind!=='music_trend')throw unavailable();const group=groupRevision(db,groupId);
+export function requireGroupTask(db:DB,groupId:string,taskKind:'music_trend'|'activity_formation'):GroupContext {
+ if(!['music_trend','activity_formation'].includes(taskKind))throw unavailable();const group=groupRevision(db,groupId);
  return seal(db,{groupId,groupRevision:group.revision,authorityRevision:group.revision,policyRevision:group.policy_revision,authority:'scheduler',actorId:'scheduler:'+taskKind,role:'reader',taskKind},()=>requireGroupTask(db,groupId,taskKind));
 }
 

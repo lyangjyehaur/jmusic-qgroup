@@ -89,3 +89,53 @@ test('preserves exact group administration originals across revocation and confi
  });
  expect(result.expired).toBe(true);expect(result.kept).toBe(true);expect(result.versions).toEqual([result.raw]);expect(JSON.parse(result.current[0]!).authorityScope).toBe('b'.repeat(64));
 });
+
+test('adopts exact legacy bytes atomically, preserves conflicts and fences stale original tabs',async({page})=>{
+ const result=await page.evaluate(async()=>{
+  const s=window.qgroupStore,scope='a'.repeat(64),a='g_'+'a'.repeat(32),key='qgroup:rebuild:music:v1:'+scope,target=window.qgroupKey(key,scope,a),raw=' { "pending": {"key":"11111111-1111-4111-8111-111111111111","input":{}}, "value":"原稿" } ';
+  const opened=await s.openDraft(key,scope),source=await s.saveDraft(opened.handle,raw),wrapped=JSON.stringify({version:'legacy_group_page_draft_v1',groupId:a,accountScope:scope,sourceId:'original',sourceDigest:'c'.repeat(64),namespace:'rebuild_v2',raw});
+  await s.adoptLegacyDraft(source,raw,target,wrapped,()=>{});
+  let stale=false;try{await s.saveDraft(source,'{"late":"old tab"}');}catch(e){stale=e instanceof s.DraftConflict;}
+  const current=await s.openDraft(target,scope);await s.retireDraft(current.handle,wrapped,undefined,true);
+  return {stale,old:(await s.openDraft(key,scope)).raw,current:(await s.openDraft(target,scope)).raw,originals:(await s.listDurableVersions(scope)).map(r=>r.raw),groupVersions:(await s.listDurableVersions(scope,a)).map(r=>r.raw),raw,wrapped};
+ });
+ expect(result.stale).toBe(true);expect(result.old).toBeNull();expect(result.current).toBeNull();
+ expect(result.originals).toContain(result.raw);expect(result.groupVersions).toEqual([result.wrapped]);
+});
+
+test('retains an existing destination and archives the old pending draft with its source proof',async({page})=>{
+ const result=await page.evaluate(async()=>{
+  const s=window.qgroupStore,scope='a'.repeat(64),a='g_'+'a'.repeat(32),key='qgroup:rebuild:music:v1:'+scope,target=window.qgroupKey(key,scope,a),raw='{"value":"old"}';
+  const opened=await s.openDraft(key,scope),source=await s.saveDraft(opened.handle,raw),destination=await s.openDraft(target,scope),current=window.qgroupPayload(destination.handle,'{"value":"current"}');await s.saveDraft(destination.handle,current);
+  const imported=JSON.stringify({version:'legacy_group_page_draft_v1',groupId:a,accountScope:scope,sourceId:'original',sourceDigest:'c'.repeat(64),namespace:'rebuild_v2',raw});
+  await s.adoptLegacyDraft(source,raw,target,imported,()=>{});
+  return {raw:(await s.openDraft(target,scope)).raw,versions:(await s.listDurableVersions(scope,a)).map(r=>r.raw),original:(await s.openDraft(key,scope)).raw,current,imported};
+ });
+ expect(result.raw).toBe(result.current);expect(result.versions).toEqual([result.imported]);expect(result.original).toBeNull();
+});
+
+test('rejects source races, authority changes and erasure during legacy adoption without partial writes',async({page})=>{
+ const result=await page.evaluate(async()=>{
+  const s=window.qgroupStore,scope='a'.repeat(64),a='g_'+'a'.repeat(32),key='qgroup:rebuild:music:v1:'+scope,target=window.qgroupKey(key,scope,a),raw='{"value":"original"}';
+  const opened=await s.openDraft(key,scope),source=await s.saveDraft(opened.handle,raw),wrapped=JSON.stringify({version:'legacy_group_page_draft_v1',groupId:a,accountScope:scope,sourceId:'original',sourceDigest:'c'.repeat(64),namespace:'rebuild_v2',raw});
+  let changed=false;try{await s.adoptLegacyDraft(source,raw,target,wrapped,()=>{throw Error('authority changed');});}catch{changed=true;}
+  const afterAuthority=(await s.openDraft(key,scope)).raw;
+  const newer=await s.saveDraft(source,'{"value":"other tab"}');let conflict=false;try{await s.adoptLegacyDraft(source,raw,target,wrapped,()=>{});}catch(e){conflict=e instanceof s.DraftConflict;}
+  await s.clearDurableGroupDrafts(scope,a);let erased=false;try{await s.adoptLegacyDraft(newer,'{"value":"other tab"}',target,wrapped,()=>{});}catch(e){erased=e instanceof s.DraftExpired;}
+  return {changed,afterAuthority,conflict,erased,group:await s.listDurableDrafts(scope,a),versions:await s.listDurableVersions(scope,a),original:(await s.openDraft(key,scope)).raw};
+ });
+ expect(result).toEqual({changed:true,afterAuthority:'{"value":"original"}',conflict:true,erased:true,group:[],versions:[],original:'{"value":"other tab"}'});
+});
+
+test('confirms a historical original without overwriting another active input and refuses a changed version',async({page})=>{
+ const result=await page.evaluate(async()=>{
+  const s=window.qgroupStore,scope='a'.repeat(64),a='g_'+'a'.repeat(32),key='qgroup:rebuild:music:v1:'+scope,target=window.qgroupKey(key,scope,a),raw='{"pending":{"key":"11111111-1111-4111-8111-111111111111","input":{}}}';
+  const original=await s.openDraft(key,scope),source=await s.saveDraft(original.handle,raw),opened=await s.openDraft(target,scope),current=window.qgroupPayload(opened.handle,'{"value":"current"}');await s.saveDraft(opened.handle,current);
+  const wrapped=JSON.stringify({version:'legacy_group_page_draft_v1',groupId:a,accountScope:scope,sourceId:'original',sourceDigest:'c'.repeat(64),namespace:'rebuild_v2',raw});await s.adoptLegacyDraft(source,raw,target,wrapped,()=>{});
+  const version=(await s.listDurableVersions(scope,a))[0]!,handle=(await s.openDraft(target,scope)).handle;
+  let mismatch=false;try{await s.confirmLegacyDraftVersion(handle,version.id,JSON.stringify({...JSON.parse(wrapped),raw:'changed'}),()=>{});}catch(e){mismatch=e instanceof s.DraftConflict;}
+  await s.confirmLegacyDraftVersion(handle,version.id,wrapped,()=>{});
+  return {mismatch,current:(await s.openDraft(target,scope)).raw,expected:current,versions:(await s.listDurableVersions(scope,a)).map(v=>({raw:v.raw,reason:v.reason})),wrapped};
+ });
+ expect(result.mismatch).toBe(true);expect(result.current).toBe(result.expected);expect(result.versions).toContainEqual({raw:result.wrapped,reason:'原操作結果已確認'});
+});

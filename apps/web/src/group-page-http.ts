@@ -9,6 +9,7 @@ import type {GroupPageBootstrap} from './group-page-bootstrap';
 import {bindPageViewer,type PageHttp} from './page-binding';
 type Key=keyof typeof HttpRoutes;
 const accountOperations=new Set<Key>([
+ 'GET /api/v2/me/legacy-browser/source',
  'DELETE /api/v2/me/payment-codes/:codeId','GET /api/v2/account/privacy','POST /api/v2/account/privacy/erase','POST /api/v2/account/privacy/receipt',
  'GET /api/v2/anime/poster','GET /api/v2/auth/qq/status','POST /api/v2/auth/logout','POST /api/v2/auth/qq/cancel','POST /api/v2/auth/qq/finish',
  'POST /api/v2/device-links/accept','POST /api/v2/device-links/view',

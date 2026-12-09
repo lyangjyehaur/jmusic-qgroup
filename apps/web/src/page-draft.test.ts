@@ -1,6 +1,7 @@
 import {expect,it,vi} from 'vitest';
 import {createGroupClient} from './group-client';
-import {encodePageDraft,decodePageDraft,inspectPageDraft,pageDraftRaw} from './page-draft';
+import {encodePageDraft,decodePageDraft,inspectPageDraft,pageDraftRaw,LegacyPageDraftEnvelope,isLegacyPageDraft,LegacyDraftRecoveryRequired} from './page-draft';
+import {legacyDraftRecoveryPath,legacyDraftRequest,legacyArchiveResolved} from './group-legacy-drafts';
 import {pendingOperations} from './pending-operations';
 import type {PageBinding} from './page-binding';
 vi.mock('./analytics',()=>({analyticsRequest:vi.fn()}));
@@ -8,6 +9,63 @@ const a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32),scope='a'.repeat(64),authority
 const page=(id=a,authorityScope=authority):PageBinding=>{const client=createGroupClient({groupId:id,account:{scope},authorityScope});return {client,http:client.http,assertCurrent:()=>{}};};
 const parse=(raw:string)=>JSON.parse(raw) as {pending?:{key:string;input:object};value:string};
 const pending=(value:ReturnType<typeof parse>)=>!!value.pending;
+const uuid='11111111-1111-4111-8111-111111111111';
+const legacy=(raw:string)=>JSON.stringify(LegacyPageDraftEnvelope.parse({version:'legacy_group_page_draft_v1',groupId:a,accountScope:scope,sourceId:'original',sourceDigest:'c'.repeat(64),namespace:'rebuild_v2',raw}));
+it('inventories original pending bytes without assigning current write authority',()=>{
+ const p=page(),raw=' { "value" : "原稿", "pending": {"key":"'+uuid+'","input":{}} } ',wrapped=legacy(raw);
+ expect(pageDraftRaw(wrapped,p)).toBe(raw);
+ expect(inspectPageDraft(wrapped,p.client.draftKey(key),scope)).toEqual({raw,groupId:a,recoveryOnly:true});
+ expect(()=>decodePageDraft(wrapped,p,parse,pending)).toThrow(LegacyDraftRecoveryRequired);
+ expect(legacyDraftRecoveryPath(wrapped,a)).toBe('/g/'+a+'/me/legacy-operation-results/'+uuid);
+});
+it('keeps damaged recovery markers blocked even when the request UUID or envelope cannot be decoded',()=>{
+ const damaged=[legacy('{"pending":{"key":"broken"}}'),JSON.stringify({version:'legacy_group_page_draft_v1',groupId:a,raw:'{broken'}),'{"version":"legacy_group_page_draft_v1",'];
+ for(const raw of damaged){expect(isLegacyPageDraft(raw)).toBe(true);expect(()=>decodePageDraft(raw,page(),parse,pending)).toThrow(LegacyDraftRecoveryRequired);expect(legacyDraftRecoveryPath(raw,a)).toBe('/g/'+a+'/me/legacy-operation-results');}
+ expect(isLegacyPageDraft('{"value":"ordinary"}')).toBe(false);
+ const damagedKey=page().client.draftKey(key);expect(pendingOperations({length:1,key:()=>damagedKey,getItem:()=>damaged[1]!},scope,a)[0]).toMatchObject({damaged:true,recoveryOnly:true,to:'/g/'+a+'/me/legacy-operation-results'});
+});
+it('hides only exact confirmed archived bytes and leaves different inputs or source proofs unresolved',()=>{
+ const k=page().client.draftKey(key),raw=legacy(JSON.stringify({pending:{key:uuid,input:{label:'original'}}})),versions=[{id:'version',key:k,raw,scope,at:1,reason:'原操作結果已確認'}];
+ expect(legacyArchiveResolved(k,raw,versions)).toBe(true);
+ expect(legacyArchiveResolved(k,legacy(JSON.stringify({pending:{key:uuid,input:{label:'other'}}})),versions)).toBe(false);
+ expect(legacyArchiveResolved(k,JSON.stringify({...JSON.parse(raw),sourceId:'foreign'}),versions)).toBe(false);
+ expect(legacyArchiveResolved(k,raw,versions.map(v=>({...v,reason:'舊群原稿'})))).toBe(false);
+});
+it('derives original activity, poll, music and onboarding paths from reviewed keys only',()=>{
+ const cases=[
+  ['activity-draft:v1:'+scope+':new','create','POST','/api/v2/activities/drafts'],
+  ['activity-draft:arrangements:v1:'+scope+':event','save','PUT','/api/v2/activities/event/arrangements'],
+  ['activity-draft:poll-vote:v1:'+scope+':poll',undefined,'POST','/api/v2/time-polls/poll/votes'],
+  ['music:fields:v1:'+scope+':0:profile',undefined,'PUT','/api/v2/me/music/fields'],
+  ['music:welcome:v1:'+scope+':0','onboarding','POST','/api/v2/me/onboarding'],
+  ['music:welcome:v1:'+scope+':0','selections','PUT','/api/v2/me/music'],
+  ['music:entries:v1:'+scope+':new',undefined,'POST','/api/v2/me/music/entries'],
+  ['music:welcome:v1:'+scope+':0','entry','POST','/api/v2/me/music/entries'],
+  ['music:welcome:v1:'+scope+':0','anime','POST','/api/v2/me/anime'],
+  ['activity-draft:finance:v1:'+scope+':event',undefined,'POST','/api/v2/activities/event/finance'],
+  ['activity-draft:lifecycle:v1:'+scope+':event',undefined,'POST','/api/v2/activities/event/lifecycle'],
+ ] as const;
+ for(const [suffix,kind,method,path] of cases){
+  const k=page().client.draftKey('qgroup:rebuild:'+suffix),raw=legacy(JSON.stringify({pending:{key:uuid,kind,input:{},path:'/untrusted'}}));
+  expect(legacyDraftRequest(k,raw,scope,a)).toMatchObject({namespace:'rebuild_v2',sourceId:'original',requestKey:uuid,method,path,data:{}});
+  expect(()=>legacyDraftRequest(k,raw,scope,b)).toThrow('不符');
+ }
+ expect(()=>legacyDraftRequest(page().client.draftKey('qgroup:rebuild:music:claim:v1:'+scope),legacy(JSON.stringify({pending:{key:uuid,input:{}}})),scope,a)).toThrow('尚無');
+});
+it('binds person and anime result recovery to the original reviewed key and pending target',()=>{
+ const cases=[
+  ['activity-draft:registration:v1:'+scope+':event:manage',{kind:'person',personId:'person'},'/api/v2/activities/event/attendees/person/registration'],
+  ['activity-draft:consent:v1:'+scope+':event',{personId:'person'},'/api/v2/activities/event/attendees/person/conditions'],
+  ['activity-draft:attendance:v1:'+scope+':event',{kind:'observe',personId:'person'},'/api/v2/activities/event/attendance/person'],
+  ['activity-draft:attendance:v1:'+scope+':event',{kind:'onsite'},'/api/v2/activities/event/onsite'],
+  ['anime-draft:v1:'+scope+':new',{path:'create'},'/api/v2/anime'],
+  ['anime-draft:v1:'+scope+':entry',{path:'entry',id:'entry'},'/api/v2/anime/entry'],
+  ['anime-draft:v1:'+scope+':home',{path:'mine'},'/api/v2/me/anime'],
+ ] as const;
+ for(const [suffix,patch,path] of cases){const k=page().client.draftKey('qgroup:rebuild:'+suffix),raw=legacy(JSON.stringify({pending:{key:uuid,input:{},...patch}}));expect(legacyDraftRequest(k,raw,scope,a).path).toBe(path);}
+ expect(()=>legacyDraftRequest(page().client.draftKey('qgroup:rebuild:anime-draft:v1:'+scope+':entry'),legacy(JSON.stringify({pending:{key:uuid,path:'entry',id:'foreign',input:{}}})),scope,a)).toThrow('尚無');
+ expect(()=>legacyDraftRequest(page().client.draftKey('qgroup:rebuild:activity-draft:registration:v1:'+scope+':event:signup'),legacy(JSON.stringify({pending:{key:uuid,kind:'person',personId:'person',input:{}}})),scope,a)).toThrow('目標不符');
+});
 it('preserves raw bytes in a group envelope and verifies account and group before reading',()=>{
  const p=page(),raw=' { "value" : "原稿" } ',wrapped=encodePageDraft(raw,p);
  expect(pageDraftRaw(wrapped,p)).toBe(raw);expect(decodePageDraft(wrapped,p,parse,pending).value).toBe('原稿');

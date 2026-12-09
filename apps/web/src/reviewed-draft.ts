@@ -8,7 +8,8 @@ import { ApiError } from './api';
 import { DraftConflict, DraftExpired, discardDraft, draftVersions, openDraft, saveDraft, type DraftHandle, type DraftVersion } from './draft-store';
 import { sameDraftValue } from './draft-equality';
 import {pageBinding,pageDraftKey} from './page-binding';
-import {encodePageDraft,decodePageDraft} from './page-draft';
+import {encodePageDraft,decodePageDraft,LegacyDraftRecoveryRequired,isLegacyPageDraft} from './page-draft';
+import {openPageDraft,legacyDraftRecoveryPath} from './group-legacy-drafts';
 /** Persist the exact account-scoped payload before sending; uncertain delivery requires an explicit retry. */
 export function useReviewedDraft<T, S, F>(options: {
   key: string; viewer: Member; initial: F;
@@ -41,6 +42,8 @@ export function useReviewedDraft<T, S, F>(options: {
   const [draft, setDraft] = useState<Draft>(() => ({ value: options.blank(options.initial), dirty: false })),
     [data, setData] = useState(options.initial), [loading, setLoading] = useState(true),
     [needsRestore, setNeedsRestore] = useState(false), [readError, setReadError] = useState(''),
+    [legacyRecoveryTo,setLegacyRecoveryTo]=useState<string|undefined>(),
+    [legacyRecoveryOnly,setLegacyRecoveryOnly]=useState(false),
     [storageError, setStorageError] = useState(''), [message, setMessage] = useOperationMessage(),
     [busy, setBusy] = useState(false), [saving, setSaving] = useState(0), [epoch, setEpoch] = useState(0),
     [conflict, setConflict] = useState(false), [expired, setExpired] = useState(false), [versions, setVersions] = useState<DraftVersion[]>([]);
@@ -55,6 +58,8 @@ export function useReviewedDraft<T, S, F>(options: {
     if (active.current) setVersions(rows);
   }
   function applyRaw(raw: string | null) {
+    setLegacyRecoveryOnly(isLegacyPageDraft(raw));
+    setLegacyRecoveryTo(legacyDraftRecoveryPath(raw,page?.client.id));
     setConflict(false);
     try {
       const saved: Draft = raw === null ? { value: baseline.current, dirty: false } : parse(raw);
@@ -67,13 +72,13 @@ export function useReviewedDraft<T, S, F>(options: {
       }
       setDraft(next); setNeedsRestore(next.dirty && !next.pending); setReadError(''); setConflict(false);
       setEpoch(n => n + 1);
-    } catch { setReadError(uiText("無法讀取原稿，請先保全原稿再繼續。")); }
+    } catch(error) { setReadError(error instanceof LegacyDraftRecoveryRequired?error.message:uiText("無法讀取原稿，請先保全原稿再繼續。")); }
   }
   useEffect(() => {
     active.current = true; let cancelled = false;
     void (async () => {
       try {
-        const saved = await openDraft(key, viewer.scope);
+        const saved = await openPageDraft(key, viewer.scope,page,parseValue,value=>!!value.pending);
         if (cancelled) return;
         handle.current = saved.handle; halted.current = false; applyRaw(saved.raw);
         await loadVersions();
@@ -170,6 +175,7 @@ export function useReviewedDraft<T, S, F>(options: {
     } finally { submitting.current = false; if (active.current) setBusy(false); }
   }
   async function recover() {
+    if(legacyRecoveryOnly)return;
     if (busy || loading) return;
     setBusy(true);
     try {
@@ -232,9 +238,9 @@ export function useReviewedDraft<T, S, F>(options: {
   }
   async function discardAndLeave() { const proceed = blocker.proceed; if (await discard()) proceed?.(); }
   return {
-    draft, data, locked, busy, dirty, blocker, readError, storageError, message, setMessage,
+    draft, data, locked, busy, dirty, blocker, readError, storageError, message, setMessage,legacyRecoveryTo,
     edit, refresh, submit, recover, epoch, active, setBusy, leave, discard, discardAndLeave,
-    hasPending:!!draft.pending, canDiscard:!loading&&!busy&&!readError&&!draft.pending,
+    hasPending:!!draft.pending||legacyRecoveryOnly, canDiscard:!loading&&!busy&&!readError&&!draft.pending,
     loading, saving: saving > 0, needsRestore, restore: () => setNeedsRestore(false), conflict, expired, versions, restoreVersion,
   };
 }

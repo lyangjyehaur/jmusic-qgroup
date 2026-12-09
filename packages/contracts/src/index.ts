@@ -75,3 +75,4 @@ export * from './admin-privacy';
 export * from './admin-music';
 export * from './onboarding';
 export * from './groups';
+export * from './group-legacy-recovery';
