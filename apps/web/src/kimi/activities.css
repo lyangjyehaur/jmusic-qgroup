@@ -13,7 +13,7 @@
 .kimi .activity-row:has(.activity-card-link:focus-visible) { outline:var(--app-focus-width) solid var(--app-focus-ring); outline-offset:var(--app-focus-offset); }
 .kimi .activity-card-link:focus-visible { outline:none; }
 .kimi .activity-row .activity-status a { position:relative; z-index:var(--app-layer-content); display:inline-flex; align-items:center; min-height:32px; }
-.kimi .activity-status .activity-registration-note { color:var(--moss); }
+.kimi .activity-status .activity-registration-note { color:var(--amber); }
 .kimi .activity-row:last-child { border-bottom:1px solid var(--line-soft); }
 .kimi .activity-row:hover { background:var(--app-panel-tint); border-color:var(--line); }
 .kimi .activity-date { width:100%; padding:var(--app-space-2) var(--app-space-1); border:0; border-radius:var(--app-radius-control); background:var(--moss-soft); gap:var(--app-optical-2); }
