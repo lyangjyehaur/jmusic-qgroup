@@ -42,11 +42,10 @@ export function groupActivityArrangements(db: DB, context: GroupContext, id: str
 }
 
 export function registerGroupActivityDrafts(app: FastifyInstance, db: DB, security: Security, now: () => Date, defaults: ActivityBotDefaults = {}) {
-  app.get('/api/v2/groups/:groupId/me/activity-drafts', groupActivityReadOptions, async request => {
+  app.get('/api/v2/groups/:groupId/me/activity-drafts', async request => {
     const { groupId } = GroupPath.parse(request.params), { page } = PageQuery.parse(request.query);
     const { context } = groupMemberRead(db, security, request, groupId);
     return withGroupTransaction(db, context, () => {
-      requireGroupOperationAccess(db, context, request);
       const rows = db.prepare(`SELECT e.id,e.title,e.starts_at,e.owner_id,e.revision,${groupActivityNameSQL('e.group_id','e.owner_id','e.id')} AS owner_name
         FROM events e JOIN users u ON u.id=e.owner_id LEFT JOIN group_member_profiles p ON p.group_id=e.group_id AND p.user_id=e.owner_id
         LEFT JOIN event_roles r ON r.group_id=e.group_id AND r.event_id=e.id AND r.user_id=?

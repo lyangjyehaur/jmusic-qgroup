@@ -79,10 +79,18 @@ function matches(event: ActivityView, filters: ListFilters) {
 }
 function ownRegistration(db: DB, context: GroupContext, eventId: string) {
   const userId = participant(context);
-  if (!userId) return null;
-  return (db.prepare(`SELECT status FROM attendees WHERE group_id=? AND event_id=? AND user_id=?
+  const empty = { myRegistration: null, myWaitingPosition: null, myConfirmationState: null };
+  if (!userId) return empty;
+  const own = db.prepare(`SELECT id,status,confirmation_state FROM attendees WHERE group_id=? AND event_id=? AND user_id=?
     AND status IN ('confirmed','waiting','tentative') ORDER BY created_at,id LIMIT 1`).get(context.groupId, eventId, userId) as
-    { status: 'confirmed' | 'waiting' | 'tentative' } | undefined)?.status ?? null;
+    { id: string; status: 'confirmed' | 'waiting' | 'tentative'; confirmation_state: string } | undefined;
+  if (!own) return empty;
+  const waiting = own.status === 'waiting' ? db.prepare(`SELECT a.id FROM attendees a
+    LEFT JOIN roster_parties party ON party.group_id=a.group_id AND party.id=a.party_id
+    WHERE a.group_id=? AND a.event_id=? AND a.status='waiting' ORDER BY party.seq,a.seq`)
+    .all(context.groupId, eventId) as { id: string }[] : [];
+  return { myRegistration: own.status, myWaitingPosition: own.status === 'waiting' ? waiting.findIndex(person => person.id === own.id) + 1 : null,
+    myConfirmationState: own.confirmation_state };
 }
 
 /** Financial participation uses the same invoice identities as the existing personal list. */
@@ -127,14 +135,14 @@ export function listGroupActivities(db: DB, context: GroupContext, page: number,
     const events = browseRows(db, context, period === 'history').map(row => serializeEvent(row, now))
       .filter(event => historical(event) === (period === 'history') && matches(event, filters));
     const start = (page - 1) * 20;
-    return { events: events.slice(start, start + 20).map(event => ({ ...event, myRegistration: ownRegistration(db, context, event.id) })),
+    return { events: events.slice(start, start + 20).map(event => ({ ...event, ...ownRegistration(db, context, event.id) })),
       page, hasMore: events.length > start + 20, total: events.length, summary: summary(db, context, now) };
   });
 }
 export function listMyGroupActivities(db: DB, context: GroupContext, page: number, now: Date, filters: ListFilters = {}) {
   return withGroupTransaction(db, context, () => {
     const events = myRows(db, context).map(row => serializeEvent(row, now)).filter(event => matches(event, filters)), start = (page - 1) * 20;
-    return { events: events.slice(start, start + 20).map(event => ({ ...event, myRegistration: ownRegistration(db, context, event.id) })),
+    return { events: events.slice(start, start + 20).map(event => ({ ...event, ...ownRegistration(db, context, event.id) })),
       page, hasMore: events.length > start + 20, total: events.length, summary: summary(db, context, now) };
   });
 }
