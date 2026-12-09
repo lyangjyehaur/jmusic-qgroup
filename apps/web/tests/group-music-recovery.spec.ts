@@ -8,15 +8,15 @@ const styles=readFileSync(root+'node_modules/yahha-ui/dist/style.css','utf8');le
 test.beforeAll(async()=>{const result=await build({absWorkingDir:root,entryPoints:['apps/web/testsupport/group-page-lifetime.tsx'],bundle:true,write:false,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'layout-probe',setup(build){build.onResolve({filter:/^\.\/layout$/},args=>args.importer.endsWith('/group-entry.tsx')?{path:fileURLToPath(new URL('../testsupport/group-page-lifetime.tsx',import.meta.url))}:undefined);build.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));build.onLoad({filter:/\/analytics\.ts$/},()=>({contents:'export const analyticsRequest=()=>{};',loader:'ts'}));}}]});code=result.outputFiles[0]!.text;});
 const result=(status='authorized')=>({status,claimId:id,expiresAt:'2027-01-01T00:00:00Z',profileId:status==='unavailable'?'':'m_'+'1'.repeat(24),name:status==='unavailable'?'':'原成分',legacyQQ:status==='unavailable'?'':'10001',targetNickname:status==='unavailable'?'':'本群帳號'});
 async function setup(page:Page,authenticated=true){
- const requests:{path:string;method:string;query:string;body:any}[]=[],state={status:{status:'none'} as any,authority,fail:false};
+ const requests:{path:string;method:string;query:string;body:any}[]=[],state={status:{status:'none'} as any,authority,fail:false,authenticated};
  await page.route('https://lifetime.invalid/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname,method=route.request().method();
   if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+styles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
   requests.push({path,method,query:url.search,body:route.request().postDataJSON()});
   if(path==='/__oauth'){await route.fulfill({body:'QQ 授權測試入口'});return;}
-  if(path==='/api/v2/session'){await route.fulfill({json:{authenticated,scope,csrf:'csrf',...(authenticated?{nickname:'global',administrator:false,musicEpoch:0,qq:{bound:false,nickname:'',avatarUrl:'',unionidBound:false,needsReauth:false}}:{}),qqEnabled:true,privacyVersion:'v1',privacyAccepted:false,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
+  if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:state.authenticated,scope,csrf:'csrf',...(state.authenticated?{nickname:'global',administrator:false,musicEpoch:0,qq:{bound:false,nickname:'',avatarUrl:'',unionidBound:false,needsReauth:false}}:{}),qqEnabled:true,privacyVersion:'v1',privacyAccepted:false,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
   if(path==='/api/v2/groups/'+a+'/session'){
-   if(!authenticated){await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有會員資格'}});return;}
+   if(!state.authenticated){await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有會員資格'}});return;}
    await route.fulfill({json:{group:{id:a,name:'A',revision:1,status:'active',role:'member',membershipRevision:1},profile:{nickname:'本群帳號',revision:1},policy:{revision:1,policy:{}},musicEpoch:0,musicAccess:{enabled:false,ready:false,revision:1},scope:state.authority}});return;
   }
   if(path==='/api/v2/groups/'+a+'/music/claim/session'){await route.fulfill({json:{groupId:a,scope:state.authority}});return;}
@@ -78,4 +78,14 @@ for(const kind of ['logout','music','group','edit'])test(`delayed read after loc
 });
 test('unscoped legacy recovery secrets stay in their original protocol and do not block a new group form',async({page})=>{
  const s=await setup(page),key='qgroup:rebuild:music:claim:v1:'+scope,raw=JSON.stringify({requestId:id,legacyQQ:'10001',pin:'123456'});await page.evaluate(({key,raw})=>sessionStorage.setItem(key,raw),{key,raw});await page.reload();await expect(page.getByLabel('舊 QQ',{exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'下載舊操作紀錄',exact:true})).toHaveCount(0);expect(await page.evaluate(key=>sessionStorage.getItem(key),key)).toBe(raw);expect(s.requests.filter(r=>r.method==='POST')).toHaveLength(0);await noSecrets(page);
+});
+for(const action of ['finish','cancel','uncertain'])test(`canonical claim OAuth ${action} retains the recovery return and does not enter welcome`,async({page})=>{
+ const s=await setup(page,false),destination='/g/'+a+'/me/music/recover';
+ await page.route('https://lifetime.invalid/api/v2/auth/qq/status',route=>route.fulfill({json:{status:'verified',attemptId:'d'.repeat(64),mode:'login',qqNickname:'授權帳號',currentNickname:'',targetNickname:'',existingAccount:false,conflict:false,returnTo:destination}}));
+ await page.route('https://lifetime.invalid/api/v2/auth/qq/'+(action==='cancel'?'cancel':'finish'),async route=>{s.state.authenticated=true;s.state.status=result('authorized');await route.fulfill(action==='uncertain'?{body:'{',contentType:'application/json'}:{json:{returnTo:destination,switched:true,newAccount:true}});});
+ await page.goto('https://lifetime.invalid/?start='+encodeURIComponent('/auth/confirm'));await expect(page.getByRole('button',{name:'確認登入',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:action==='cancel'?'取消並返回':'確認登入',exact:true}).click();
+ if(action==='uncertain'){const link=page.getByRole('link',{name:'核對找回狀態',exact:true});await expect(link).toHaveAttribute('href',destination);await expect(page.getByRole('button',{name:'確認登入',exact:true})).toBeDisabled();}
+ else{await expect(page.getByRole('heading',{name:'找回成分',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'確認關聯原成分',exact:true})).toBeVisible();expect(await page.evaluate(()=>(window as any).groupLifetime.router.state.location.pathname)).toBe(destination);}
+ expect(s.requests.some(r=>r.path.includes('/welcome'))).toBe(false);
 });

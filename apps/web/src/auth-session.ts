@@ -5,6 +5,7 @@ import { createWebHttpClient } from './http';
 import { usePageSessionQuery } from './shared';
 import { announceAccountChange } from './account-session';
 import { onboardingPath } from './onboarding-path';
+import {isMusicRecoveryReturn} from './music-recovery-path';
 import {pageBinding} from './page-binding';
 
 export const authHeaders = (viewer: Viewer) => ({ 'Content-Type': 'application/json', 'X-Account-Scope': viewer.scope, 'X-CSRF-Token': viewer.csrf });
@@ -19,6 +20,6 @@ export function useAccountChange() {
     announceAccountChange(logout);
     const next = await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 });
     queryClient.removeQueries({ queryKey: ['private'], predicate: query => query.queryKey[1] !== next.scope });
-    navigate(welcome && returnTo !== '/welcome' && !returnTo.startsWith('/welcome?') && !returnTo.startsWith('/me/music/recover') ? onboardingPath(returnTo) : localReturn(returnTo), { replace: true, state: message ? { accountMessage: message } : null });
+    navigate(welcome && returnTo !== '/welcome' && !returnTo.startsWith('/welcome?') && !isMusicRecoveryReturn(returnTo) ? onboardingPath(returnTo) : localReturn(returnTo), { replace: true, state: message ? { accountMessage: message } : null });
   };
 }

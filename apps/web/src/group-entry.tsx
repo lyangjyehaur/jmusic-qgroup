@@ -43,7 +43,11 @@ export function GroupEntry(){
  return <GroupPage key={identity} groupId={groupId} account={account.data!} bootstrap={group.data} refresh={async()=>{
   const fresh=await outer.fetchQuery({...accountSessionQuery,staleTime:0});
   if(fresh.scope!==account.data!.scope||fresh.csrf!==account.data!.csrf)throw Error('帳號已變更');
-  const next=await read(fresh);return {account:fresh,bootstrap:next};
+  const next=await read(fresh);
+  // Publish fresh admission/membership to the outer owner before retiring the
+  // old page. A completed claim can open its profile without waiting for polling.
+  if(next.session)outer.setQueryData(memberOptions.queryKey,next.session);
+  outer.setQueryData(options.queryKey,next);return {account:fresh,bootstrap:next};
  }}/>
 }
 function GroupPage({groupId,account,bootstrap,refresh}:{groupId:string;account:Viewer;bootstrap:GroupPageBootstrap;refresh:()=>Promise<{account:Viewer;bootstrap:GroupPageBootstrap}>}){

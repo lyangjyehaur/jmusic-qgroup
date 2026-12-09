@@ -79,7 +79,8 @@ export function useDurableValue<T>(options: RecordOptions<T>) {
   async function read<R>(work:()=>Promise<R>):Promise<R>{
     const loaded=handle.current;
     if(!loaded||revoked.current||halted.current)throw new DraftExpired(uiText('原稿已失效，請重新載入頁面。'));
-    const fence=async()=>{try{await assertDraftCurrent(loaded);page?.assertCurrent();}catch(error){if(error instanceof DraftConflict||error instanceof DraftExpired)await failure(error,uiText('原稿已變更，請重新核對。'));throw error;}};
+    const ownUpdate=()=>{if(handle.current!==loaded)throw new DOMException('原稿讀取已由本頁的新操作取代','AbortError');};
+    const fence=async()=>{try{ownUpdate();await assertDraftCurrent(loaded);ownUpdate();page?.assertCurrent();}catch(error){ownUpdate();if(error instanceof DraftConflict||error instanceof DraftExpired)await failure(error,uiText('原稿已變更，請重新核對。'));throw error;}};
     await fence();const result=await work();await fence();return result;
   }
   function persist(next: T, preserve = false, text = uiText("無法保存原稿及操作編號，尚未送出。")) {
