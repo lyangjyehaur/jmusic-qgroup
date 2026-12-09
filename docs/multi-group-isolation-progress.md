@@ -764,3 +764,30 @@ token 已失效而無法掛載原邀請頁的通用原稿來源清單、舊 PIN�
 檢視時補上來源 API 暫時不可用的情境：只阻擋未分群原稿導入，已有本群原稿仍可下載，並提供重新核對來源。外層 device epoch 與 captured page assertion 避免來源錯誤處理吞掉登出清除／群權威失效。接著把 checked receipt 綁定當時核對的完整 envelope bytes；同一 key 經其他分頁更新、重新讀取後，舊回執不再顯示確認或原結果，必須重新核對新 UUID／內容。最後永久瀏覽器 **32 項全數通過**；29／30／31 項為先前輪次，有重疊不相加。`50a7158` 與 `b648adb` 的完整回歸因上述補強有意中止（退出 130），原證據保留、不記成功；最終修正版本另做固定來源完整回歸。`b648adb8845eccb08210a0f1f190111dc98b687e` 建置亦通過，未將後續 bytes 綁定變更冒用為已驗收版本。
 
 舊成分找回使用獨立 `requestId`／`legacyQQ`／`action` 與 QQ 授權階段，不是一般 `{key,input}` 回執。PIN 不進本機儲存，尚須原 claim 狀態與授權來源核對；不能只擴充一般原稿 parser 當成恢復完成。完整正式 schema 20 startup guard 與 `releaseEligible:false` 保持；舊 PIN／recovery、正式 scoped native／bot runtime、正式保全來源與平台介面、核准群及 service grants、投遞交接／未知狀態／重試／歷史／限流、安全回退、B01–B15 與實際版本組合、最新副本升級／回退及正式多群負載仍未完成，不能安排正式切換。
+
+## 原稿恢復完整回歸與分群成分找回
+
+更新日期：2026-12-09（Asia/Taipei）。功能評估範圍 `both`：群找回入口與 QQ 返回依賴共用身份、群資料及切換後的 bot 版本；本節及服務分布文件範圍 `none`。沒有推送、整合 main、正式發布、正式資料寫入或真 QQ 投遞。
+
+原稿清單固定 `68155a66b9534cfeaf5469644f39e922a0be33e5` 的完整回歸為 **351 檔：350 通過／1 失敗；5,191 項：5,190 通過／1 失敗**，1,122.74 秒。唯一失敗是 notice scanner 發現來源重試按鈕位於公告內容；`553f64190d1d140f2f2c34940b13fed5fa1c9fa4` 將按鈕移至 `ErrorNotice.actions`，沒有放寬 scanner。4 項相關測試通過後，同版本原期限、無 instrumentation 的新完整輪次 **351 檔／5,191 項全部通過**，1,264.81 秒（4 workers、單項 60 秒、hook 120 秒）。前輪失敗證據保留。
+
+`68155a6` 的 API／web／bot 建置、built smoke 及實際原稿清單副本 v2 均通過；沿用 14:38:48 清理來源及隔離原 API 產生的接受回執，前端與演練 API 都固定 `68155a6`。token 輪換後完成收件匣入口、未分群原稿保全、唯讀核對與原 bytes 歷史保存，沒有原 token 頁請求、接受邀請重播、業務表變更、page error 或外部請求。截圖已檢視，服務已停止。私人 `inventory-acceptance-evidence-v7.json` 分別記錄 `68155a6` 的 build／副本來源與 `553f641` 的 notice 修正／完整回歸，不冒用成相同提交。
+
+- 分群找回頁先讀指定群的 sealed admission；非會員只取得找回資格，不能讀一般群業務。QQ 找回使用 account `POST /api/v2/auth/qq/start`，明確帶 captured `musicClaimGroupId`，不套用一般群註冊契約。成功、取消、衝突、過期與未知登入結果均保留 canonical 原群返回。
+- 本群安全 pointer 只保存 requestId、可選 legacyQQ 及 action；沒有 QQ 的紀錄只允許取消。PIN、digest 與 OAuth proof 不入本機儲存；不讀取或移動 unscoped PIN 原稿。群權威變更後僅允許解碼安全 pointer，每次 HTTP 仍由後端驗原裝置／UUID／current intent proof；其他業務寫入與 legacy envelope 防護保持。
+- 唯讀核對在請求前後驗 local device／music／group epoch 與同 key revision，不重包原稿；結果確認保存原 bytes 歷史。登出、刪除、跨分頁修改及遲到回應拒絕。本頁自己保存新操作造成的舊讀取以 AbortError 退出，避免誤標記永久衝突。
+- `ed578a3fbea8c613ca37a2b4c711e74c661f4e73` 修正成功關聯後立即開啟成分頁的競爭：尚未確認會員資格的頁面變更目的地時重新讀資格，避免沿用舊 admission 的 404；一般會員導航保持原群頁 owner／cache。永久測試固定阻塞舊頁的資格刷新，同時點擊編輯；原 `c9c8c7b` 失敗，修正後的新頁不等 30 秒 polling 即可讀取會員成分。初次 `527a799` 對全部路徑更換 membership key，造成既有同群頁生命週期斷言失敗（47 通過／1 失敗）；沒有放寬斷言，調整為只重查未取得會員資格的目的地後，**48 項全部通過**。最後固定 `3eb23fd762126a4ccc616307fb06095c89b181f4` 及本工作目錄 workspace 依賴的群瀏覽器重驗 **48 項全部通過**，41.3 秒；API／web／bot 建置與 built smoke 亦通過。
+
+`c9c8c7bd06f737f2978c3f47dc361e83684eb5df` 的完整 API／web／bot 建置、built smoke、分群瀏覽器 **47 項**與原 schema 19 找回／durable 瀏覽器 **25 項**通過，451 operations／227 bindings 與原預算保持。固定此提交的新完整 Vitest 為 **354 檔：352 通過／2 失敗；5,201 項：5,199 通過／2 失敗**，933.81 秒；未記成功。identity-member Python verifier 明確 ETIMEDOUT，仍使用原 60 秒期限；另 error-display 的 metadata 因整份 node_modules 指向主工作目錄，alias 與相對路徑載入不同 worktree 的 WeakMap 而不相通。相同簡繁失敗單檔再次重現，後續修正本機依賴連結，不改產品文字或斷言。保全 identity-member 與同管線 generations 改用既有 unlinked private regular-file stdin，原 60／30 秒期限、來源／relation／回執斷言保持；固定 `3eb23fd`、本工作目錄 workspace 連結的六檔重建／stdin／簡繁回歸 **6 檔／122 項全部通過**，165.70 秒；不把前輪 timeout 宣稱為已捕捉 Python 阻塞位置。
+
+原 schema 19 初輪有 3 項因本頁保存被誤判衝突而失敗；相同 baseline 3 項通過，修正後才重跑完整 25 項，不歸因於 fixture。額外登入／引導回歸初輪 21 通過／1 失敗；baseline 同樣因未展開現行「更多活動操作」而找不到編輯成分連結。只修正測試先開選單，產品入口與原斷言保持。固定 `3eb23fd` 的現行建置重新驗收原 schema 19 找回／durable 25 項及登入／引導 22 項，共 **47 項全部通過**，3.4 分鐘；與先前重疊輪次不相加。
+
+實際副本 v4 固定 `c9c8c7b`，來源為 **2026-12-09 14:38:48 Asia/Taipei** 的清理一致性副本（77 users、36 events、190 attendees、99 profiles、164 music entries、110 anime entries、115 pinned media）。一份實際未關聯成分只在 disposable copy 設 synthetic PIN，本機 QQ provider 走原 callback／finish 邏輯，外部 fetch、通知、投遞與背景排程停用。完成訪客 PIN 找回、account QQ 授權、關聯已成功但回應損壞、reload 後唯讀核對與精確原稿封存；start／finish 各一次，B 群及 107 張不相關群表、原選擇／欄位不變，外鍵與來源摘要有效，page error／外部請求均 0，390px 無溢出。v1 OAuth 返回錯頁、v2／v3 verifier 未等待儲存完成及 v5 成功後立即導航的產品競爭均保留失敗證據；v4 只證明 reload 後恢復，不代表 v5 情境通過。
+
+實際副本 v6／v7 的前端與演練 API 均固定 `3eb23fd762126a4ccc616307fb06095c89b181f4`，分別使用新的私人候選。v6 正常關聯回應後立即點擊編輯，在原 10／15 秒期限內讀取會員成分，不等 polling；v7 重新驗證關聯已完成但回應損壞、reload 後唯讀核對及精確原稿 bytes 歷史保存。兩輪 start／finish 各一次，B 群、107 張無關群表及原選擇／欄位不變，來源摘要／外鍵有效、page error／外部請求均 0，390px 無溢出；截圖已檢視，服務均核對端口／PID／入口後 SIGTERM 正常停止（退出 0），5101 已無 listener。
+
+另以同一實際清理來源建立新的私人離線診斷副本，僅在副本製造一筆 synthetic 的原 schema 19 pending claim。遷移前為 pending；遷移後原欄位 bytes、到期時間及原群歸屬都保留，但缺少 `group_music_claim_authorities`，scoped reader 明確返回 unavailable，私人欄位空白。來源不變、外鍵有效且未啟動服務；這是尚未接入的舊授權延續重現，不能記為找回相容性驗收通過。原清理副本工具拒絕 active credentials／claims 的防護保持。
+
+固定 `3eb23fd` 的完整回歸結果：**354 檔／5,201 項全部通過**，978.16 秒（4 workers、單項 60 秒、hook 120 秒、無 instrumentation）。私人 `music-recovery-acceptance-evidence-v3.json` 記錄固定來源、最終完整結果、v6／v7 副本、舊授權診斷，以及前輪失敗證據；不覆寫 v1／v2。私人副本及報告維持忽略版控，目錄 0700／檔案 0600。
+
+這些命令為 `new-isolated-command-on-real-data-copy`、`capturedPendingOperation:false`，不是擷取到的正式 in-flight PIN／OAuth；舊 unscoped 找回來源、原 claim 授權狀態及正式憑證承接仍未完成。正式 scoped native／bot runtime、retained authority／平台保全、群與 service grants 核准、投遞交接／未知狀態／重試／歷史／限流、保持隔離的回退、B01–B15／實際版本組合與最新副本升級／回退／正式多群負載仍阻擋切換。完整 schema 20 startup guard 與 `releaseEligible:false` 保持，不能承諾目前直接上線完全無感。

@@ -170,6 +170,10 @@ server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qg
 
 2026-12-09 未分群原稿恢復的隔離驗收使用本機 `127.0.0.1:5100`，私人入口 `artifacts/private/group-legacy-20261209-7h9nfrb9/serve-inventory-copy-v1.ts`、副本與報告 `candidate-inventory-browser-v1/`。沿用 14:38:48 清理副本及隔離原 API 產生的接受回執；只在新副本輪換活動 token，驗證無須原邀請頁的收件匣入口。前端為 `50a715871675f8c242f9afab4b30a0ca8161161e` 的獨立工作目錄建置，API 使用保存的 `6de25c5524a03b6aa3830829d01591cdab501939` 演練組裝；本機登入、外部 fetch／通知／投遞與背景業務排程停用，HTTP 限流保持。建置後頁面驗收通過，沒有 token 頁請求或業務表變更；已核對 PID 及端口後 SIGINT 正常停止（退出 0）。不代表正式服務新增或正式版本變更；文件範圍 `none`。
 
+同日原稿清單 v2 沿用 `127.0.0.1:5100`，入口 `serve-inventory-copy-v2.ts`、候選 `candidate-inventory-browser-v2/`（同一私人目錄）；前端與演練 API 均固定 `68155a66b9534cfeaf5469644f39e922a0be33e5`。最新保存清理來源、入口保全／唯讀核對／歷史封存及來源 outage 驗收通過，服務已核對 PID 後正常停止。v1 原證據保留，兩者不是正式入口。
+
+同日分群成分找回副本使用 `127.0.0.1:5101`，私人入口 `serve-music-recovery-copy-v1.ts` 至 `serve-music-recovery-copy-v7.ts`，各自建立新的 `candidate-music-recovery-v*/`，不覆寫舊候選。v4 前端與演練 API 固定 `c9c8c7bd06f737f2978c3f47dc361e83684eb5df`，沿用 14:38:48 清理來源；僅在副本設定 synthetic PIN／QQ provider，停用外部 fetch、bot 通知／投遞與背景排程，HTTP 限流保持。v4 的遺失關聯回應、reload／唯讀恢復及原 bytes 歷史保存通過，B 群與無關業務不變；v1–v3 及 v5 失敗紀錄保留，不計成功。各程序停止前核對端口、PID 與完整入口，SIGTERM 正常停止（退出 0）。v6／v7 前端與演練 API 均固定 `3eb23fd762126a4ccc616307fb06095c89b181f4`，分別補驗正常成功後立即編輯及遺失回應後精確原稿封存，均通過；兩輪服務均正常停止，唯讀核對 5101 已無 listener。另有新的私人離線 `candidate-legacy-claim-gap-v1/`，只重現 synthetic 舊 pending claim 缺少群 authority 而 unavailable，不啟動任何服務，不能作正式授權承接證明。範圍 `none`；正式服務、憑證、群配置與運行版本不變，詳見[找回驗收](multi-group-isolation-progress.md#原稿恢復完整回歸與分群成分找回)。
+
 ## 文件維護
 
 新增、移動、停用服務，或變更端口、依賴、資料／憑證位置時，同步更新本文相應列與呼叫圖。發布後更新核對日期、實際運行版本及發布紀錄連結；歷史完整 SHA、摘要與驗證結果保留在 `docs/releases/`。主機唯讀清單與私人配置原文留在忽略版控目錄。main 提交、health 成功、政策文件存在，均不能代替實際部署或相容性驗證。
