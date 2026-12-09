@@ -8,6 +8,7 @@ import {forwardHash,assertForwardImage,type PinnedForwardBytes} from './forward-
 import {assertForwardIdentity,musicBytes} from './forward-music-sources';
 import {object} from './music-codec';
 import {readForwardLegacyResetVault,type LegacyResetVaultInput} from './forward-legacy-reset-vault';
+import {withPrivateStdin} from '../../packages/runtime/src/private-stdin';
 export type LegacyResetIdentityMemberInput={vault:LegacyResetVaultInput;music:PinnedForwardBytes;identity:PinnedForwardBytes};
 const sha=z.string().regex(/^[a-f0-9]{64}$/),memberKeys=z.array(z.string().regex(/^(?:[0-9]{4,12}|m_[a-f0-9]{24})$/)).max(100000),receiptSchema=z.object({originalMusicSha256:sha,originalIdentitySha256:sha,projectedMusicSha256:sha,recoveredKeys:memberKeys,unloadedResetKeys:memberKeys,unloadedResetMembersCovered:z.literal(true),originalValuesTypesAndOrderVerified:z.literal(true),originalIdentityImageRetained:z.literal(true),authenticationActive:z.literal(false),latestSourceAncestryVerified:z.literal(false),releaseEligible:z.literal(false)}).strict();
 const script=`import json,base64,sys
@@ -24,7 +25,7 @@ function call(payload:unknown){
   try{
     // A disposable Python verifier can be delayed by concurrent reconstruction.
     // Keep a bounded deadline and fail closed without exposing private stderr.
-    result=JSON.parse(execFileSync('python3',['-I','-c',script,fileURLToPath(new URL('../../',import.meta.url))],{input:JSON.stringify(payload),encoding:'utf8',timeout:60000,maxBuffer:192*1024*1024,stdio:['pipe','pipe','pipe']}));
+    result=withPrivateStdin(JSON.stringify(payload),fd=>JSON.parse(execFileSync('python3',['-I','-c',script,fileURLToPath(new URL('../../',import.meta.url))],{encoding:'utf8',timeout:60000,maxBuffer:192*1024*1024,stdio:[fd,'pipe','pipe']})));
   }catch(error){
     const timedOut=error!==null&&typeof error==='object'&&'code' in error&&error.code==='ETIMEDOUT';
     throw Error(timedOut?'Original reset identity member relation failed: verification timed out; retain original sources':'Original reset identity member relation failed; retain original sources');
