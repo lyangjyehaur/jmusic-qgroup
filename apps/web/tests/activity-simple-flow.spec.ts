@@ -15,7 +15,7 @@ test('ordinary publishing needs only the short form and produces no management t
   await login(context);await page.goto('/activities/new');await expect(page.getByLabel('費用規則',{exact:true})).toBeHidden();await expect(page.getByLabel('人數上限',{exact:true})).toBeHidden();await expect(page.getByLabel('啟用成團條件',{exact:true})).toBeHidden();
   await page.getByLabel('活動名稱',{exact:true}).fill('普通約人');await page.getByLabel('地點',{exact:true}).fill('集合地點');await setActivityStart(page,'2099-12-12T18:00');await page.getByRole('button',{name:'發布活動',exact:true}).click();
   await expect(page.getByRole('heading',{name:'已報名',exact:true})).toBeVisible();const id=new URL(page.url()).pathname.split('/')[2];const saved=await read(context,'/activities/'+id+'/arrangements');expect(saved.values.minimumParticipants).toBe(0);expect((await read(context,'/me/todos?event='+id)).todos).toEqual([]);
-  await expect(page.getByRole('navigation',{name:'活動內容',exact:true}).getByRole('link')).toHaveCount(3);await expect(page.getByRole('link',{name:'結束並結算',exact:true})).toHaveCount(0);await expect(page.locator('.detail-aside')).toHaveCount(0);
+  await expect(page.getByRole('navigation',{name:'活動內容',exact:true}).getByRole('link')).toHaveCount(2);await expect(page.getByRole('link',{name:'結束並結算',exact:true})).toHaveCount(0);await expect(page.locator('.detail-aside')).toHaveCount(0);
 });
 test('browsing keeps five entry links and directly visible status filters',async({page,context})=>{
   await login(context);await page.goto('/activities');const tabs=page.getByRole('navigation',{name:'活動篩選',exact:true});await expect(tabs.getByRole('link')).toHaveCount(5);await expect(page.getByText('我的待辦',{exact:true})).toHaveCount(0);await expect(page.getByLabel('篩選活動狀態',{exact:true})).toBeVisible();await expect(tabs.getByRole('link',{name:'時間投票',exact:true})).toBeVisible();await expect(tabs.getByRole('link',{name:'參與統計',exact:true})).toBeVisible();
@@ -28,7 +28,10 @@ for(const category of ['约K','聚餐','运动','出游','游戏','其他'])test
   const writes:string[]=[];page.on('request',r=>{if(r.method()!=='GET'&&r.url().includes('/api/'))writes.push(r.url());});
   await page.goto(base+'?from=%2Fme%2Fparticipation%3Fstatus%3Dactive');
   const nav=page.getByRole('navigation',{name:'活動內容',exact:true});
-  await expect(nav.getByRole('link')).toHaveCount(hasPlaylist?3:2);
+  await expect(nav).toHaveCount(Number(hasPlaylist));
+  await expect(nav.getByRole('link')).toHaveCount(hasPlaylist?2:0);
+  await expect(page.getByRole('link',{name:'報名名單',exact:true})).toHaveCount(0);
+  await expect(page.locator('#participants')).toBeVisible();
   await expect(nav.getByRole('link',{name:'歌單',exact:true})).toHaveCount(Number(hasPlaylist));
   await page.getByRole('button',{name:'更多活動操作',exact:true}).click();
   await expect(page.locator('.activity-menu').getByRole('link',{name:'歌單',exact:true})).toHaveCount(0);
@@ -40,10 +43,13 @@ for(const category of ['约K','聚餐','运动','出游','游戏','其他'])test
     await expect(nav.getByRole('link',{name:'歌單',exact:true})).toHaveCount(1);
   }else{
     await page.goto(base+'?view=songs');
-    await expect(nav.getByRole('link',{name:'總覽',exact:true})).toHaveAttribute('aria-current','page');
+    await expect(page.locator('#participants')).toBeVisible();
     await expect(page.locator('.playlist-workspace')).toHaveCount(0);
     await expect(page.getByRole('button',{name:'啟用歌單',exact:true})).toHaveCount(0);
   }
+  await page.goto(base+'?view=members#participants');
+  await expect(page.locator('#participants').getByRole('link',{name:'管理此人的報名',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'報名名單',exact:true})).toHaveCount(0);
   expect(writes).toEqual([]);
 });
 test('repeat activity reviews new dates and preserves rules without copying the roster',async({page,context})=>{

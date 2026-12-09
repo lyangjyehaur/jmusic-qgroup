@@ -49,7 +49,7 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
   const shortcut=(field:ArrangementShortcutField)=><ArrangementShortcut eventId={id} field={field} canEdit={canEdit} isOwner={isOwner}/>;
   const hasPlaylist=event.category==='约K';
   const requestedTab=activeTab??(location.hash==='#participants'?'members':['members','rooms','songs','manage'].includes(search.get('view')??'')?search.get('view')!:'overview');
-  const tab=requestedTab==='songs'&&!hasPlaylist?'overview':requestedTab;
+  const tab=requestedTab==='members'||requestedTab==='songs'&&!hasPlaylist?'overview':requestedTab;
   const tabURL=(value:string)=>{const params=new URLSearchParams(search);params.delete('view');params.delete('task');if(!['overview','settlement'].includes(value))params.set('view',value);const hash=value==='members'?'#participants':location.hash==='#participants'?'':location.hash;return base+(value==='settlement'?'/settlement':'')+(params.size?'?'+params:'')+hash;};
   const relatedActions = <><Link to={'/me/music?from='+encodeURIComponent(base+location.search+location.hash)}>編輯我的成分</Link><Link to={base+'/finance'}>收付款帳本</Link>{viewer?.authenticated&&<ActivityManagement event={event} viewer={viewer} navigation advanced={tab==='manage'} manageTo={tabURL('manage')}/>}</>;
   const activityHeader=<PageHeader title={event.title} back={<div className="detail-back-row"><Link className="back" to={participationBack ?? '/activities'}>{participationBack ? '← 返回參加紀錄' : '← 所有活動'}</Link></div>} meta={<div className="status-strip"><Badge tone={unformed?'amber':event.phase==='ongoing'&&!event.estimatedOver?'blue':'neutral'}>{unformed?(event.phase==='cancelled'?'未成團 · 已取消':'未成團'):event.archived?'已歸檔':event.estimatedOver?'往期':phaseLabel[event.phase]??event.phase}</Badge><Badge>{activityCategoryLabel(event.category)}</Badge>{tab==='songs'?<span className="playlist-event-people">{event.confirmed} 人已報名{event.waiting>0?' · '+event.waiting+' 人候補':''}</span>:<><ActivityNumbers confirmed={event.confirmed} minimumParticipants={event.minimumParticipants} capacity={event.capacity} waiting={event.waiting} formationState={event.actualStartedAt?'formed':event.formationState} finished={event.estimatedOver||['ended','cancelled'].includes(event.phase)}/>{shortcut('capacity')}</>}</div>} actions={<div className="page-actions">{(event.estimatedOver||['ended','cancelled'].includes(event.phase))&&<ActionLink variant="primary" to={'/activities/new?copyFrom='+encodeURIComponent(id)}>再辦一次</ActionLink>}<ActionLink to={base+'/share'} aria-label="分享活動">{tab==='songs'?<Share2 size={17}/>:uiText('分享活動')}</ActionLink><PopupMenu className="activity-more" onOpenChange={setMoreOpen} label="更多活動操作" title={tab==='songs'?<Ellipsis size={18}/>:<>更多活動操作</>}><div className="activity-menu">{!event.estimatedOver&&!['ended','cancelled'].includes(event.phase)&&<Link to={'/activities/new?copyFrom='+encodeURIComponent(id)}>再辦一次</Link>}{moreOpen&&<><Link to={tabURL('rooms')}>分房</Link><Link to={base+'/settlement'}>結算</Link><Link to={base+'/conditions'}>安排版本與確認</Link>{relatedActions}</>}<Link to={base+'/history'}>活動歷史</Link></div></PopupMenu></div>}/>;
@@ -70,10 +70,10 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
       {event.minimumParticipants>0&&<Text>成團條件：{event.minimumParticipants} 人；開始時未達門檻會自動取消。</Text>}
     </Disclosure>
 </>;
-  const tabItems=[{value:'overview',label:uiText('總覽')},{value:'members',label:uiText('報名名單')}];
+  const tabItems=[{value:'overview',label:uiText('總覽')}];
   if(hasPlaylist)tabItems.push({value:'songs',label:uiText('歌單')});
   if(!['overview','members','songs','manage'].includes(tab))tabItems.push({value:'rooms',label:uiText('分房')},{value:'settlement',label:uiText('結算')});
-  const activityTabs=<TabNavigation label="活動內容" value={tab} onChange={value=>navigate(tabURL(value))} items={tabItems.map(item=>({...item,to:tabURL(item.value)}))}/>;
+  const activityTabs=tabItems.length>1?<TabNavigation label="活動內容" value={tab} onChange={value=>navigate(tabURL(value))} items={tabItems.map(item=>({...item,to:tabURL(item.value)}))}/>:null;
   if(tab==='songs'&&!panel)return <div className="kimi page activity-detail-page playlist-workspace">
     {activityHeader}
     {activityTabs}
@@ -90,7 +90,7 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
 
     {panel ? <section className="activity-tab-content">{panel}</section> : <>
       {task&&<InfoNotice>已開啟對應活動；此入口不會自動提交報名、確認或款項操作。</InfoNotice>}
-    {(tab==='overview'||tab==='members')&&viewer&&<ActivityParticipants key={viewer.scope} eventId={id} viewer={viewer} capabilities={event.capabilities} tools={tab==='members'}/>}
+    {tab==='overview'&&viewer&&<ActivityParticipants key={viewer.scope} eventId={id} viewer={viewer} capabilities={event.capabilities} tools/>}
     {(tab==='overview'||tab==='rooms')&&viewer&&<ActivityRoomOverviewSection key={'rooms:'+viewer.scope} eventId={id} viewer={viewer} compact={tab==='overview'}/>}
     {tab==='songs'&&viewer&&<ActivityPlaylistSection eventId={id} viewer={viewer}/>}
     {tab==='rooms'&&!viewer?.authenticated&&<div className="page-actions"><ActionLink to={'/tools/room-lab?eventId='+encodeURIComponent(id)}>自由分房試算</ActionLink></div>}

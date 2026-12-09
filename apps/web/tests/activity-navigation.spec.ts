@@ -37,7 +37,7 @@ for (const role of roles) test(`activity common actions follow the ${role.name} 
   else if (role.name === 'member') await login(context, 'bob');
   const writes: string[] = []; page.on('request', request => { if (request.url().includes('/api/') && !['GET','HEAD','OPTIONS'].includes(request.method())) writes.push(request.url()); });
   await page.goto(base); const nav = page.getByRole('navigation', { name: '活動內容', exact: true });
-  await expect(nav.getByRole('link')).toHaveCount(3);await expect(nav.getByRole('link', { name: '歌單', exact: true })).toBeVisible(); await expect(nav.getByRole('link', { name: '管理', exact: true })).toHaveCount(0);
+  await expect(nav.getByRole('link')).toHaveCount(2);await expect(nav.getByRole('link', { name: '歌單', exact: true })).toBeVisible(); await expect(nav.getByRole('link', { name: '管理', exact: true })).toHaveCount(0);
   await expect(page.locator('.detail-aside')).toHaveCount(0);
   await page.getByRole('button', { name: '更多活動操作', exact: true }).click();
   const menu = page.locator('.menu-popover .activity-menu');

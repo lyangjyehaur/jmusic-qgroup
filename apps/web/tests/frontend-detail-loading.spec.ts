@@ -50,8 +50,8 @@ test('leaving a downloading playlist keeps navigation usable and does not start 
   try {
     await expect(page.getByRole('group', { name: '頁面內容', exact: true })).toHaveAttribute('aria-busy', 'true');
     await expect(page.getByRole('button', { name: '啟用歌單', exact: true })).toHaveCount(0);
-    await tab(page, '報名名單').click(); await expect(page.locator('#participants')).toBeVisible();
-    await expect(page).toHaveURL('/activities/listen?source=keep&view=members#participants');
+    await tab(page, '總覽').click(); await expect(page.locator('#participants')).toBeVisible();
+    await expect(page).toHaveURL('/activities/listen?source=keep');
   } finally { gate.release(); }
   await page.waitForLoadState('networkidle');
   expect(requests.reads.filter(({ path }) => path.endsWith('/playlist'))).toEqual([]);
