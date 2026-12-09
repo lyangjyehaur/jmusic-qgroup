@@ -127,6 +127,7 @@ it('rejects foreign tokens, stale scope, duplicate identities, expiry and loss o
   expect((await s.app.inject(request)).statusCode).toBe(404);expect((await s.app.inject(s.decision(claim.id,'revoke'))).json().code).toBe('CLAIM_INACTIVE');
   s.db.prepare("UPDATE attendee_claims SET expires_at='2099-12-31T00:00:00Z' WHERE group_id=? AND id=?").run(s.groupB,claim.id);
   s.db.prepare("UPDATE events SET owner_id='charlie' WHERE group_id=? AND id=?").run(s.groupB,s.id);s.db.prepare("UPDATE attendees SET manager_id='charlie' WHERE group_id=? AND id='guest'").run(s.groupB);
+  s.db.prepare("UPDATE group_memberships SET role='member',revision=revision+1 WHERE group_id=? AND user_id='alice'").run(s.groupB);
   expect((await s.app.inject(request)).statusCode).toBe(404);expect((await s.app.inject(s.decision(claim.id,'revoke'))).statusCode).toBe(403);
   expect(s.db.prepare('SELECT status,requester_id FROM attendee_claims WHERE group_id=? AND id=?').get(s.groupB,claim.id)).toEqual({status:'invited',requester_id:null});
 });

@@ -11,6 +11,7 @@ import {openDraft,saveDraft,listDurableDrafts,clearDurableDrafts} from '../src/d
 import {encodePageDraft} from '../src/page-draft';
 import {GroupSwitcher} from '../src/group-switcher';
 import {AccountProfilePage} from '../src/account-profile';
+import {ParticipationSummary} from '../src/participation-summary';
 import {OperationToasts} from '../src/operation-toast';
 import {useDurableRecord} from '../src/durable-record';
 import {useReviewedDraft} from '../src/reviewed-draft';
@@ -37,6 +38,7 @@ export function Layout(){
  useEffect(()=>{state.bindings.push(pageBinding(session.data)?.client.id);},[session.data]);
  const music=useQuery({queryKey:['music'],queryFn:()=>page.http.requestContract('GET /api/v2/me/music',{})});
  if(location.pathname==='/me/profile')return <main><AccountProfilePage/></main>;
+ if(location.pathname==='/summary'&&session.data)return <main><ParticipationSummary viewer={session.data}/><Link to={'/g/'+b+'/summary'}>切群</Link></main>;
  if(location.pathname==='/legacy-probe')return <main><LegacyProbe/></main>;
  if(location.pathname==='/reviewed-legacy-probe')return <main><ReviewedLegacyProbe/></main>;
  if(location.pathname.startsWith('/me/legacy-operation-results'))return <main><GroupLegacyRecovery/></main>;

@@ -50,3 +50,13 @@ it('invalidates task and public contexts after policy changes and skips disabled
 it('schedules at source half-hour boundaries, stops cleanly and keeps legacy schema out of group sampling',async()=>{
  const s=await setup();vi.useFakeTimers();let clock=new Date(time);const stop=startGroupMusicTrendSampler(s.db,()=>clock,()=>{throw Error('unexpected group failure');});cleanups.push(async()=>stop());const count=()=>s.db.prepare("SELECT count(*) n FROM music_documents WHERE group_id=? AND kind='trend_sample'").get(s.groupB);expect(count()).toEqual({n:1});clock=new Date('2026-11-17T08:30:00Z');await vi.advanceTimersByTimeAsync(1800*1000);expect(count()).toEqual({n:2});stop();clock=new Date('2026-11-17T09:00:00Z');await vi.advanceTimersByTimeAsync(1800*1000);expect(count()).toEqual({n:2});expect(()=>startGroupMusicTrendSampler(s.old,()=>clock,()=>{})).toThrow();
 });
+it('contains privacy guard failures at timer boundaries and resumes sampling only after evidence is readable',async()=>{
+ const s=await setup();vi.useFakeTimers();let clock=new Date(time),blocked=true;
+ const errors:unknown[]=[],guard=()=>{if(blocked)throw Error('Synthetic unreadable privacy evidence');};
+ const stop=startGroupMusicTrendSampler(s.db,()=>clock,(groupId,error)=>{expect(groupId).toBeUndefined();errors.push(error);},guard);cleanups.push(async()=>stop());
+ const count=()=>s.db.prepare("SELECT count(*) n FROM music_documents WHERE group_id=? AND kind='trend_sample'").get(s.groupB);
+ expect(count()).toEqual({n:0});expect(errors).toHaveLength(1);
+ clock=new Date('2026-11-17T08:30:00Z');await vi.advanceTimersByTimeAsync(1800*1000);expect(count()).toEqual({n:0});expect(errors).toHaveLength(2);
+ blocked=false;clock=new Date('2026-11-17T09:00:00Z');await vi.advanceTimersByTimeAsync(1800*1000);expect(count()).toEqual({n:1});stop();
+ clock=new Date('2026-11-17T09:30:00Z');await vi.advanceTimersByTimeAsync(1800*1000);expect(count()).toEqual({n:1});expect(errors).toHaveLength(2);
+});

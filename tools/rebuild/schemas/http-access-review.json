@@ -42,7 +42,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
-    "apps/api/src/app.ts": "2e209208d1852410f428d5c90f3292ef34530cbea0356c42e727fbebf995d52d",
+    "apps/api/src/app.ts": "b596c44cc7d6064733b5a9a70d0905db416a8c7d037d9588e0fd0c0a56f3e7bd",
     "apps/api/src/appearance.ts": "ed3b649b7d49834447020da8bfbf55355c4076b4cc944c9e25676abca956c29b",
     "apps/api/src/auth.ts": "022abb6a5fc103d647bb7970984b3be58151c2de128196cde3952b4c6182ca75",
     "apps/api/src/bot-deliveries.ts": "9b833ad60e6ea16477bd53e01a2ac745e94c8567a3df74b0a03a28bf18cf7e76",
@@ -70,6 +70,7 @@
     "apps/api/src/group-activity-conditions.ts": "d24295a7c7228f11d02f81ed6df7f6a1628d9976240c718066809bb7490c2a11",
     "apps/api/src/group-activity-delegation.ts": "edfaeedba06d787d22442a3fe7fee31748d81d82f66e522d2205b6daddd37091",
     "apps/api/src/group-activity-drafts.ts": "04c9dfe8d3aca0d0a3d6fae6b59fad0d8ed3128122c7d85319ad62e0efc9fbfc",
+    "apps/api/src/group-activity-formation.ts": "d501d6b408e421eac72400feacd54ebafe1db71c4252a7e4b65e344fdbffbf5c",
     "apps/api/src/group-activity-history.ts": "b9cdf4140b3b2be8de4fe618df69fd62781d0a36a7954da051b9a8f516de3dd0",
     "apps/api/src/group-activity-invitations.ts": "57836c8de5e54cf52b37354f0a1cd4a72afea2b96916c84d3b9b564cd1b7d2a4",
     "apps/api/src/group-activity-lifecycle.ts": "0c8070d9c5c3dc2d2882fd41288762d0f0a10d4603d24e97598f1156d144b8a4",
@@ -88,6 +89,7 @@
     "apps/api/src/group-anime-write.ts": "a617f6b5413282c82c2932f79f7a3f3872be2af5fa7cf4b2af06125c7a36b021",
     "apps/api/src/group-anime.ts": "982f0206fa9a0553c6f9d4080d09975ff2135f160e57f6a21f565f9d052aaf21",
     "apps/api/src/group-appearance.ts": "496d3aa25e7cfdd208f53fcb07dbb8e8552d7324f41c13d36a8e470c92432a38",
+    "apps/api/src/group-application-services.ts": "6085cfc70f077afceeca073383d4012a3170c2d071d415e1c1d07521cc1c8396",
     "apps/api/src/group-backups.ts": "9501753d36fedea27eb52d4a5b304a8cd6cbac087c45984dc5ebd7af140f0efe",
     "apps/api/src/group-bot-deliveries.ts": "bb817429a97942561ff3974f627e023cf81dd6d59f1d569cfdd8cdb903f422e3",
     "apps/api/src/group-bot-delivery-plan.ts": "7619e7be3ac6088269aa58087019872711a60e9631675df86f1789977fcef054",
@@ -99,6 +101,8 @@
     "apps/api/src/group-finance-results.ts": "56065748ad2ed9f13c457e6247149837a141736333ca048faacd5df1c75c8044",
     "apps/api/src/group-finance.ts": "6f338ae52739d4dbd66b01e61a4c5aaa42a20c207ca588acf7aea1e6d470c779",
     "apps/api/src/group-inbox.ts": "7bdbacc0e2adb39bd79e7a82d59203c1848cdd056e8e298e1ef9204bc987d9b8",
+    "apps/api/src/group-legacy-activity-request.ts": "86ba568ed84056efe7f685fdffb4443c239e04f47580871fab77033434c9ef27",
+    "apps/api/src/group-legacy-recovery.ts": "81aceaad95fb9cf66e10028acac8e4750a373e4d6de970bf5da874f95b48325a",
     "apps/api/src/group-music-catalog-data.ts": "b1a0bb17dfac4fc8ab7e306a6a91c351e5cbbc315f324deeb94cd2c38db6998e",
     "apps/api/src/group-music-catalog.ts": "adbcc2c9bc783ade274cbf8a7db8cb9230c6bbdfd303a17601129683c8880886",
     "apps/api/src/group-music-circles.ts": "d7d901faab52e4544c168a07f4633d7867851fe47d03d3e11db246c27361ecaa",
@@ -118,7 +122,7 @@
     "apps/api/src/group-music-rooms.ts": "cd7a9471802f458446463d6536a9a95290976a40eb6e4ed981ca76f3821ebdbd",
     "apps/api/src/group-music-shouts-data.ts": "691c9b38f1c39534328130492bb27d25f8cbfe3d3024d86226f428953e23b0e8",
     "apps/api/src/group-music-shouts.ts": "0369bb2f84b86a7cfe6dbf7940844d635b6c9f563ea1c7879a5297bd1a247c48",
-    "apps/api/src/group-music-trend.ts": "da5bd9d086f86e46a44d0c432d9e102a6705a98ac74f23dcbe62c0f34f52383c",
+    "apps/api/src/group-music-trend.ts": "68321710827e4573f99f1cd8b475b9aa79e9163973494f9a3512159250f18b61",
     "apps/api/src/group-name-webhook.ts": "cc129e2da132d21aac796a4a4c90ce387b388d46152180a63703472b9635d490",
     "apps/api/src/group-onboarding.ts": "77d66251723efd9279c476ef21ab46e5307a8a2d0c0a417c9496041e25e02649",
     "apps/api/src/group-operation-access.ts": "2dfa713f3eb31cc403b39dc3ea6ecd06cb1655df7c4200d8c56c8e29cee12730",
@@ -132,6 +136,7 @@
     "apps/api/src/group-public-api.ts": "cea1e4232800658e5848839c20f49f8a5371deef832211d06be42138391c5252",
     "apps/api/src/group-registration.ts": "d0f32fb6262f56e17b431c72dc4ca56b9afc8429a7cbef15d2bad1efbf1c4291",
     "apps/api/src/group-room-plan-command.ts": "c3be9c0d2d9054c6a7eea6dbb4012a1fa07e43b68d359f39acd3eb47690adec1",
+    "apps/api/src/group-routes.ts": "2a75046f92acd8055496cf9a068f3f9b8a90eb6f443cc8a273402034cc714eba",
     "apps/api/src/group-search.ts": "8b6ab2ffab24b27a23c9882f57642b91121af4669bd5c0ad3b64b82f30e6fbc0",
     "apps/api/src/group-security.ts": "a253e213a7710e0bed5c447ca75713dbaa601a58e07adf1629459bf744238452",
     "apps/api/src/group-settlement-calculation.ts": "02c9e38af0b5263010f19b432e3c1e8d15d28a821f2e47e511353f7daca46112",
@@ -145,6 +150,7 @@
     "apps/api/src/group-time-poll-results.ts": "666983af1bd49f23ee3facf9c32b9feba4bfa1dd70a754af210491b4f86d14a0",
     "apps/api/src/group-time-polls.ts": "d9c70de4b9afc3cfbf2d7f3fc4df99f4ee3d8ae7732cc03da605c74e1ff737e4",
     "apps/api/src/groups.ts": "a7c79236434186d55bf3f777061c6f4f085d0d7a691d675cc38295ae7b96390d",
+    "apps/api/src/http-application.ts": "eb48ea77894f32e022de3bd0fb799c49d7f2285dc6053a8b1ade4ed2a5feeb5c",
     "apps/api/src/inbox.ts": "d66229fc5b5adad718f81140fd18befeee93aded6ac8ce3afc0564d5123b58b3",
     "apps/api/src/legacy-activity-create.ts": "6ab62748774965e51fe340aaa2fb90c28b77524850a81e91b4061c326496d33c",
     "apps/api/src/legacy-activity-patch.ts": "bff9216be4db0827a2545dce8f9ac791ce84b433c055546d83eb6f681f040e77",
@@ -224,6 +230,7 @@
     "packages/contracts/src/activity-delegation.ts": "c4e46286ef7afeee47135558bb16d27c51087085a7d6b3e4f08289ce61adc7ad",
     "packages/contracts/src/activity-invitations.ts": "66c86d18702aabaae9a3542d5f88877b3ca82723b3d2b534df6057725d98736a",
     "packages/contracts/src/activity-playlist.ts": "16d944c220d4e08a94b4c973e69c3f9a3f3be10fb1d0adb78d57636087c64d3c",
+    "packages/contracts/src/activity-registration.ts": "9388ec6393dccb85c8c62a329704471c7d9927dd603291b54dd8f4960d7d192b",
     "packages/contracts/src/activity-rooms.ts": "14e37365177bd3b88412bf75808df33e62390a2602cdf8e14a44b4a5659eaa02",
     "packages/contracts/src/activity-roster.ts": "82b43e7a494e17f5605c164eac83e47ff671cf7ea2fc0d211d9ae1463e95f07f",
     "packages/contracts/src/admin-music-catalog.ts": "10056cc471cea4822d08a80e803e175aa0982596b3685075daf7527c97acff5b",
@@ -238,6 +245,7 @@
     "packages/contracts/src/bot-policy.ts": "0250690359db3efe4294a8168ba0358294e26f28af6cd4e42d6931a2fc05563d",
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "7dd12cdf628c9e56bd8e69a38b681094a0cf0a8d3643a27d1cf339ac8e1f928b",
+    "packages/contracts/src/group-legacy-recovery.ts": "bfa5d731e776974b940d67ac8ec082abccc2f2afb4c13c4798aaddbca791871e",
     "packages/contracts/src/groups.ts": "238d45b30868255690fccba3db8a05c44eab889a18038541d7ff4cb84b803fdd",
     "packages/contracts/src/http-paths.ts": "757411c6d199e6fcf8900dc4c9f5fecef052a452c52eb16fe36e5e2793ec17f9",
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
@@ -253,6 +261,7 @@
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
     "packages/contracts/src/legacy-invitations.ts": "0abbf3dc558c7a684802f3318a6118715b7a5222de64642c5c9e42c5fb2aaf6f",
+    "packages/contracts/src/legacy-local.ts": "0811bdb273e2df4bf9d6ee6c2089d62436d607ff1f09815b30efd3d9b7986a5f",
     "packages/contracts/src/legacy-participants.ts": "c8565038ac06a7a8fbc0048c4d4c4079377e359dd40382c4146abeca284f6860",
     "packages/contracts/src/legacy-personal.ts": "02cb0a30b1a578461884844e5d925c9377722a1b466bbde338d697626129d60d",
     "packages/contracts/src/legacy-registration.ts": "ab1e2c3d97ffba172bb9c3316f15fb5fd2810f6c9850c1b7a96200d8e9e9cbdb",
@@ -283,6 +292,7 @@
     "packages/database/src/groups.ts": "7cd9f33b9dcef9f7fd9fbd9660c98029e4dd3b35d9d2ac81bdc3ce83b193ab62",
     "packages/database/src/index.ts": "710cfde0b71de8251fa169ed47bc3fdd43aed4723960fa36a4d00d1e286251bb",
     "packages/database/src/legacy-erasure.ts": "305b14b6da1488ca58c2692d79caf3535b5a621cbed2107ca1ae10e66984d8b7",
+    "packages/database/src/legacy-request-source.ts": "6134bdc2221262743f15fefb2fd61b56be58727172c6698049065f2d85c76d37",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
     "packages/database/src/music-source-order.ts": "ea0c1effc306febec1dc400b3ebb3decfd350da432950e28fc958eedbe83e1be",
     "packages/database/src/wallpapers.ts": "c95ec9bdd71679993228aa5e379a541b18aadc9a4fc44371f643975f2b71ad76",
@@ -294,14 +304,7 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
-    "apps/api/src/group-legacy-recovery.ts": "81aceaad95fb9cf66e10028acac8e4750a373e4d6de970bf5da874f95b48325a",
-    "packages/database/src/legacy-request-source.ts": "6134bdc2221262743f15fefb2fd61b56be58727172c6698049065f2d85c76d37",
-    "packages/contracts/src/group-legacy-recovery.ts": "bfa5d731e776974b940d67ac8ec082abccc2f2afb4c13c4798aaddbca791871e",
-    "packages/contracts/src/legacy-local.ts": "0811bdb273e2df4bf9d6ee6c2089d62436d607ff1f09815b30efd3d9b7986a5f",
-    "apps/api/src/group-legacy-activity-request.ts": "86ba568ed84056efe7f685fdffb4443c239e04f47580871fab77033434c9ef27",
-    "packages/contracts/src/activity-registration.ts": "9388ec6393dccb85c8c62a329704471c7d9927dd603291b54dd8f4960d7d192b",
-    "apps/api/src/group-activity-formation.ts": "d501d6b408e421eac72400feacd54ebafe1db71c4252a7e4b65e344fdbffbf5c"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
   },
   "operations": [
     {
@@ -319,7 +322,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -348,7 +352,8 @@
         "apps/api/src/activity-access.ts",
         "apps/api/src/finance-context.ts",
         "packages/contracts/src/http-queries.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -381,7 +386,8 @@
         "apps/api/src/activity-management.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/activity-capabilities.ts",
-        "apps/api/src/activity-attendance.ts"
+        "apps/api/src/activity-attendance.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -402,7 +408,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -424,7 +431,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -445,7 +453,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -466,7 +475,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -489,7 +499,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -512,7 +523,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -533,7 +545,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -556,7 +569,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -580,7 +594,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -600,7 +615,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -621,7 +637,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -645,7 +662,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -669,7 +687,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -692,7 +711,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -715,7 +735,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -736,7 +757,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -757,7 +779,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -778,7 +801,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -801,7 +825,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -822,7 +847,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -845,7 +871,8 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -871,7 +898,8 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -897,7 +925,8 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -923,7 +952,8 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -946,7 +976,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -971,7 +1002,8 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -994,7 +1026,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1017,7 +1050,8 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1042,7 +1076,8 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1067,7 +1102,8 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1090,7 +1126,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1113,7 +1150,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1136,7 +1174,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1159,7 +1198,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1182,7 +1222,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1206,7 +1247,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1227,7 +1269,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1249,7 +1292,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1271,7 +1315,8 @@
         "packages/contracts/src/http-paths.ts",
         "apps/api/src/qq-provider.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/participation-model.ts"
+        "apps/api/src/participation-model.ts",
+        "apps/api/src/http-application.ts"
       ]
     },
     {
@@ -1290,7 +1335,8 @@
         "packages/contracts/src/participation.ts",
         "packages/contracts/src/http-paths.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/participation-model.ts"
+        "apps/api/src/participation-model.ts",
+        "apps/api/src/http-application.ts"
       ]
     },
     {
@@ -1310,7 +1356,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1328,7 +1375,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1340,7 +1388,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts"
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1352,7 +1401,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts"
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1373,7 +1423,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1394,7 +1445,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1410,7 +1462,8 @@
         "apps/api/src/music-entry-names.ts",
         "packages/domain/src/music-labels.ts",
         "packages/domain/src/music-kana.ts",
-        "apps/api/src/music-entry-locks.ts"
+        "apps/api/src/music-entry-locks.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1422,7 +1475,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts"
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1442,7 +1496,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1461,7 +1516,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1481,7 +1537,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1500,7 +1557,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1520,7 +1578,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1540,7 +1599,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": [
         "x-admin-scope"
@@ -1560,7 +1620,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1578,7 +1639,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1590,7 +1652,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts"
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1608,7 +1671,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1630,7 +1694,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1652,7 +1717,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
-        "apps/api/src/qq-provider.ts"
+        "apps/api/src/qq-provider.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1670,7 +1736,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1688,7 +1755,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1706,7 +1774,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1723,7 +1792,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1740,7 +1810,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1759,7 +1830,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1786,7 +1858,8 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1807,13 +1880,14 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
     {
       "id": "GET /api/v2/health",
-      "file": "apps/api/src/app.ts",
+      "file": "apps/api/src/http-application.ts",
       "mode": "public",
       "conditions": [],
       "dependencies": [
@@ -1835,7 +1909,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1862,7 +1937,8 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1888,7 +1964,8 @@
         "apps/api/src/activity-access.ts",
         "apps/api/src/finance-context.ts",
         "packages/contracts/src/http-queries.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1910,7 +1987,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1923,7 +2001,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1939,7 +2018,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1958,7 +2038,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1984,7 +2065,8 @@
         "packages/domain/src/music-kana.ts",
         "apps/api/src/music-entry-locks.ts",
         "packages/contracts/src/music-catalog.ts",
-        "apps/api/src/music-catalog-model.ts"
+        "apps/api/src/music-catalog-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -1998,7 +2080,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/account-nickname.ts"
+        "apps/api/src/account-nickname.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2017,7 +2100,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2034,7 +2118,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2051,7 +2136,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2068,7 +2154,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2088,7 +2175,8 @@
         "packages/contracts/src/participation.ts",
         "packages/contracts/src/http-paths.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/participation-model.ts"
+        "apps/api/src/participation-model.ts",
+        "apps/api/src/http-application.ts"
       ]
     },
     {
@@ -2106,7 +2194,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2125,7 +2214,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2138,7 +2228,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/music-entry-locks.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2155,7 +2246,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2172,7 +2264,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2185,7 +2278,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/account-nickname.ts",
-        "apps/api/src/music-fields.ts"
+        "apps/api/src/music-fields.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2202,7 +2296,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2225,7 +2320,8 @@
         "packages/domain/src/music-labels.ts",
         "packages/domain/src/music-kana.ts",
         "apps/api/src/music-entry-locks.ts",
-        "apps/api/src/music-catalog-model.ts"
+        "apps/api/src/music-catalog-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2257,7 +2353,8 @@
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
         "apps/api/src/account-nickname.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2269,7 +2366,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2284,7 +2382,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2314,7 +2413,8 @@
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/music-catalog-model.ts"
+        "apps/api/src/music-catalog-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2338,7 +2438,8 @@
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2362,7 +2463,8 @@
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2386,7 +2488,8 @@
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2408,7 +2511,8 @@
         "packages/domain/src/music-rooms.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2432,7 +2536,8 @@
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2456,7 +2561,8 @@
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2480,7 +2586,8 @@
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2493,7 +2600,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "packages/database/src/music-source-order.ts",
-        "apps/api/src/music-trend-model.ts"
+        "apps/api/src/music-trend-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2513,7 +2621,8 @@
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/music-trend-model.ts"
+        "apps/api/src/music-trend-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2536,7 +2645,8 @@
         "packages/domain/src/music-labels.ts",
         "packages/domain/src/music-kana.ts",
         "apps/api/src/account-nickname.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Current device scope is required for every result group.",
@@ -2574,7 +2684,8 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2599,7 +2710,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2624,7 +2736,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2647,7 +2760,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2670,7 +2784,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2696,13 +2811,14 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
     {
       "id": "GET /api/v2/version",
-      "file": "apps/api/src/app.ts",
+      "file": "apps/api/src/http-application.ts",
       "mode": "public",
       "conditions": [],
       "dependencies": [
@@ -2731,7 +2847,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2752,7 +2869,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2774,7 +2892,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2795,7 +2914,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2818,7 +2938,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2839,7 +2960,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2860,7 +2982,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2881,7 +3004,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2902,7 +3026,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2923,7 +3048,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2944,7 +3070,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2965,7 +3092,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -2989,7 +3117,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3013,7 +3142,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3034,7 +3164,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3055,7 +3186,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3076,7 +3208,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3097,7 +3230,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3118,7 +3252,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3139,7 +3274,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3160,7 +3296,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3181,7 +3318,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3202,7 +3340,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3226,7 +3365,8 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3252,7 +3392,8 @@
         "apps/api/src/settlement-calculation.ts",
         "apps/api/src/settlement-notice.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3278,7 +3419,8 @@
         "apps/api/src/settlement-command.ts",
         "apps/api/src/settlement-notice.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3303,7 +3445,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3321,7 +3464,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3333,7 +3477,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts"
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3345,7 +3490,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts"
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3365,7 +3511,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3385,7 +3532,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3401,7 +3549,8 @@
         "apps/api/src/music-entry-names.ts",
         "packages/domain/src/music-labels.ts",
         "packages/domain/src/music-kana.ts",
-        "apps/api/src/music-entry-locks.ts"
+        "apps/api/src/music-entry-locks.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3425,7 +3574,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-entry-locks.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3445,7 +3595,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3465,7 +3616,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3484,7 +3636,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3503,7 +3656,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3523,7 +3677,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3543,7 +3698,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3562,7 +3718,8 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3580,7 +3737,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3594,7 +3752,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts"
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3612,7 +3771,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3632,7 +3792,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3652,7 +3813,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3678,7 +3840,8 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3704,7 +3867,8 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3733,7 +3897,8 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3763,7 +3928,8 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3791,7 +3957,8 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3804,7 +3971,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3817,7 +3985,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3844,7 +4013,8 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3857,7 +4027,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3870,7 +4041,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3883,7 +4055,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3896,7 +4069,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3923,7 +4097,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts"
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3950,7 +4125,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts"
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -3975,7 +4151,8 @@
         "packages/contracts/src/legacy-activity-patch.ts",
         "packages/contracts/src/activity-arrangements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4000,7 +4177,8 @@
         "packages/contracts/src/legacy-activity-patch.ts",
         "packages/contracts/src/activity-arrangements.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4013,7 +4191,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4026,7 +4205,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4039,7 +4219,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4064,7 +4245,8 @@
         "packages/contracts/src/legacy-invitations.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts"
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4089,7 +4271,8 @@
         "packages/contracts/src/legacy-invitations.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts"
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4115,7 +4298,8 @@
         "packages/contracts/src/legacy-participants.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts"
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4141,7 +4325,8 @@
         "packages/contracts/src/legacy-participants.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts"
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4173,7 +4358,8 @@
         "packages/database/src/groups.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4205,7 +4391,8 @@
         "packages/database/src/groups.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4230,7 +4417,8 @@
         "packages/contracts/src/legacy-registration.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts"
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4255,7 +4443,8 @@
         "packages/contracts/src/legacy-registration.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts"
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4276,7 +4465,8 @@
         "apps/api/src/settlement-context.ts",
         "apps/api/src/legacy-local.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4297,7 +4487,8 @@
         "apps/api/src/settlement-context.ts",
         "apps/api/src/legacy-local.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4323,7 +4514,8 @@
         "packages/contracts/src/legacy-detailed-settlement.ts",
         "packages/contracts/src/settlements.ts",
         "apps/api/src/settlement-notice.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4349,7 +4541,8 @@
         "packages/contracts/src/legacy-detailed-settlement.ts",
         "packages/contracts/src/settlements.ts",
         "apps/api/src/settlement-notice.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4375,7 +4568,8 @@
         "packages/contracts/src/legacy-time-poll-create.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4401,7 +4595,8 @@
         "packages/contracts/src/legacy-time-poll-create.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4425,7 +4620,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/legacy-time-poll.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4449,7 +4645,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/legacy-time-poll.ts",
         "packages/contracts/src/time-polls.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4476,7 +4673,8 @@
         "packages/domain/src/music-kana.ts",
         "apps/api/src/music-entry-locks.ts",
         "packages/contracts/src/music-catalog.ts",
-        "apps/api/src/music-catalog-model.ts"
+        "apps/api/src/music-catalog-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4495,7 +4693,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4512,7 +4711,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4541,7 +4741,8 @@
         "packages/database/src/groups.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4558,7 +4759,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4574,7 +4776,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/music-entry-locks.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4586,7 +4789,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4600,7 +4804,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4612,7 +4817,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4636,7 +4842,8 @@
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4660,7 +4867,8 @@
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-identity.ts",
         "apps/api/src/qq-provider.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4686,7 +4894,8 @@
         "packages/domain/src/music-rooms.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4701,7 +4910,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/music-entry-locks.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4728,7 +4938,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4751,7 +4962,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/bot-delivery-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4777,7 +4989,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4803,7 +5016,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4825,7 +5039,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4849,7 +5064,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4870,7 +5086,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-entry-locks.ts",
-        "apps/api/src/repositories.ts"
+        "apps/api/src/repositories.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4889,7 +5106,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4903,7 +5121,8 @@
       "dependencies": [
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
-        "apps/api/src/account-nickname.ts"
+        "apps/api/src/account-nickname.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4916,7 +5135,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/account-nickname.ts",
-        "apps/api/src/music-fields.ts"
+        "apps/api/src/music-fields.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -4930,7 +5150,8 @@
         "apps/api/src/activity-arrangements.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/playlist-model.ts"
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
@@ -4948,7 +5169,8 @@
         "apps/api/src/activity-arrangements.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/playlist-model.ts"
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
@@ -4966,7 +5188,8 @@
         "apps/api/src/activity-arrangements.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/playlist-model.ts"
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
@@ -4984,7 +5207,8 @@
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/anime-model.ts"
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests.",
@@ -5002,7 +5226,8 @@
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/anime-model.ts"
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
@@ -5019,7 +5244,8 @@
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/anime-model.ts"
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
@@ -5036,7 +5262,8 @@
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/anime-model.ts"
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
@@ -5053,7 +5280,8 @@
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/anime-model.ts"
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
@@ -5070,7 +5298,8 @@
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/anime-model.ts"
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "An active scoped member must be the entry creator or a current account administrator before starting any external music lookup. Entry existence, authority and bound subject identity are rechecked after successful or failed asynchronous responses; other members cannot trigger provider requests."
@@ -5087,7 +5316,8 @@
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/anime-model.ts"
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "An active scoped member must be the entry creator or a current account administrator before starting any external music lookup. Entry existence, authority and bound subject identity are rechecked after successful or failed asynchronous responses; other members cannot trigger provider requests."
@@ -5104,7 +5334,8 @@
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/anime-model.ts"
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests.",
@@ -5122,7 +5353,8 @@
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/anime-model.ts"
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests.",
@@ -5140,7 +5372,8 @@
         "apps/api/src/anime-provider.ts",
         "packages/contracts/src/anime.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/anime-model.ts"
+        "apps/api/src/anime-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Personal records are account-owned. Matching is opt-in and excludes closed accounts. Catalog edits and receipt replays require the creator or a current account administrator role; authority is rechecked after external requests and inside the write transaction. External imports revalidate identity after network requests."
@@ -5152,7 +5385,8 @@
       "file": "apps/api/src/anime-poster.ts",
       "mode": "public",
       "dependencies": [
-        "packages/contracts/src/anime.ts"
+        "packages/contracts/src/anime.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Fixed HTTPS Bangumi cover source only; no caller headers or redirects; bounded raster decoding and public thumbnail cache."
@@ -5169,7 +5403,8 @@
         "apps/api/src/activity-arrangements.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/playlist-model.ts"
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/http-application.ts"
       ],
       "conditions": [
         "Activity access and the same selected/proposed-song visibility as the playlist are checked before resolving public track IDs. No caller-supplied URL or ID list is accepted.",
@@ -5192,7 +5427,8 @@
         "apps/api/src/music-contact.ts",
         "apps/api/src/repositories.ts",
         "packages/contracts/src/index.ts",
-        "apps/api/src/account-nickname.ts"
+        "apps/api/src/account-nickname.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -5213,7 +5449,8 @@
         "apps/api/src/repositories.ts",
         "packages/contracts/src/index.ts",
         "apps/api/src/account-nickname.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -5228,7 +5465,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/activity-playlist.ts",
-        "packages/contracts/src/index.ts"
+        "packages/contracts/src/index.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -5243,7 +5481,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/activity-playlist.ts",
-        "packages/contracts/src/index.ts"
+        "packages/contracts/src/index.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -5258,7 +5497,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/activity-playlist.ts",
-        "packages/contracts/src/index.ts"
+        "packages/contracts/src/index.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -5273,7 +5513,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/activity-playlist.ts",
-        "packages/contracts/src/index.ts"
+        "packages/contracts/src/index.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -5287,7 +5528,8 @@
       "additionalHeaders": [],
       "dependencies": [
         "apps/api/src/security.ts",
-        "apps/api/src/playlist-parser.ts"
+        "apps/api/src/playlist-parser.ts",
+        "apps/api/src/http-application.ts"
       ]
     },
     {
@@ -5304,7 +5546,8 @@
         "apps/api/src/activity-access.ts",
         "apps/api/src/playlist-parser.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/playlist-model.ts"
+        "apps/api/src/playlist-model.ts",
+        "apps/api/src/http-application.ts"
       ]
     },
     {
@@ -5317,7 +5560,8 @@
       "additionalHeaders": [],
       "dependencies": [
         "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts"
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/http-application.ts"
       ]
     },
     {
@@ -5330,7 +5574,8 @@
       "additionalHeaders": [],
       "dependencies": [
         "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts"
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/http-application.ts"
       ]
     },
     {
@@ -5343,7 +5588,8 @@
       "additionalHeaders": [],
       "dependencies": [
         "apps/api/src/security.ts",
-        "apps/api/src/admin-security.ts"
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/http-application.ts"
       ]
     },
     {
@@ -5367,7 +5613,10 @@
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5400,7 +5649,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5423,7 +5675,10 @@
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5446,7 +5701,10 @@
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5472,7 +5730,10 @@
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5495,7 +5756,10 @@
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5518,7 +5782,10 @@
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5541,7 +5808,10 @@
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5564,7 +5834,8 @@
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -5587,7 +5858,8 @@
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -5621,7 +5893,8 @@
         "apps/api/src/group-activity-token-context.ts",
         "apps/api/src/group-anime-data.ts",
         "apps/api/src/group-music-match-data.ts",
-        "apps/api/src/group-music-profile-data.ts"
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -5645,7 +5918,10 @@
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5670,7 +5946,8 @@
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -5694,7 +5971,10 @@
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5721,7 +6001,10 @@
         "apps/api/src/group-music-results.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5756,7 +6039,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -5781,7 +6067,10 @@
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5825,7 +6114,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5871,7 +6163,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5917,7 +6212,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -5962,7 +6260,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6007,7 +6308,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6056,7 +6360,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6105,7 +6412,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6154,7 +6464,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6203,7 +6516,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6253,7 +6569,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6295,7 +6614,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6337,7 +6659,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6381,7 +6706,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6425,7 +6753,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6471,7 +6802,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6514,7 +6848,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6558,7 +6895,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6603,7 +6943,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6633,7 +6976,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6661,7 +7007,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6700,7 +7049,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6739,7 +7091,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6780,7 +7135,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6823,7 +7181,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6864,7 +7225,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6905,7 +7269,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6944,7 +7311,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -6983,7 +7353,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7024,7 +7397,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7053,7 +7429,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7082,7 +7461,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7114,7 +7496,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7146,7 +7531,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7178,7 +7566,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7210,7 +7601,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7244,7 +7638,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7278,7 +7675,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7312,7 +7712,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7347,7 +7750,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7380,7 +7786,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7413,7 +7822,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7448,7 +7860,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7484,7 +7899,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7518,7 +7936,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7552,7 +7973,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7586,7 +8010,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7622,7 +8049,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7658,7 +8088,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7697,7 +8130,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7734,7 +8170,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7771,7 +8210,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7810,7 +8252,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7849,7 +8294,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7895,7 +8343,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7939,7 +8390,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -7983,7 +8437,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8027,7 +8484,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8071,7 +8531,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8115,7 +8578,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8161,7 +8627,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8207,7 +8676,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8251,7 +8723,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8295,7 +8770,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8339,7 +8817,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8383,7 +8864,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8427,7 +8911,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8465,7 +8952,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8503,7 +8993,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8541,7 +9034,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8579,7 +9075,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8617,7 +9116,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8657,7 +9159,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8697,7 +9202,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8730,7 +9238,10 @@
         "packages/contracts/src/activity-playlist.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8761,7 +9272,10 @@
         "packages/contracts/src/activity-playlist.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8792,7 +9306,10 @@
         "packages/contracts/src/activity-playlist.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8823,7 +9340,10 @@
         "packages/contracts/src/activity-playlist.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8856,7 +9376,10 @@
         "packages/contracts/src/activity-playlist.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8889,7 +9412,10 @@
         "packages/contracts/src/activity-playlist.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8914,7 +9440,10 @@
         "packages/contracts/src/participation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8939,7 +9468,10 @@
         "packages/contracts/src/participation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8964,7 +9496,10 @@
         "packages/contracts/src/participation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -8995,7 +9530,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9026,7 +9564,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9057,7 +9598,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9090,7 +9634,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9124,7 +9671,10 @@
         "apps/api/src/group-activity-names.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9151,7 +9701,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9178,7 +9731,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9205,7 +9761,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9232,7 +9791,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9259,7 +9821,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9288,7 +9853,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9325,7 +9893,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9359,7 +9930,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9393,7 +9967,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9427,7 +10004,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9457,7 +10037,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9486,7 +10069,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9515,7 +10101,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9547,7 +10136,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9579,7 +10171,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9611,7 +10206,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9643,7 +10241,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9677,7 +10278,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9709,7 +10313,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9742,7 +10349,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9776,7 +10386,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9805,7 +10418,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9835,7 +10451,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9866,7 +10485,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9896,7 +10518,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9926,7 +10551,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9956,7 +10584,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -9986,7 +10617,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10016,7 +10650,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10046,7 +10683,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10076,7 +10716,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10106,7 +10749,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10136,7 +10782,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10168,7 +10817,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10200,7 +10852,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10227,7 +10882,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10251,7 +10909,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10276,7 +10937,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10301,7 +10965,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10328,7 +10995,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10355,7 +11025,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10379,7 +11052,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10403,7 +11079,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10427,7 +11106,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10454,7 +11136,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10481,7 +11166,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10508,7 +11196,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10537,7 +11228,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10566,7 +11260,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10594,7 +11291,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10620,7 +11320,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10647,7 +11350,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10675,7 +11381,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10701,7 +11410,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10727,7 +11439,10 @@
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10752,7 +11467,10 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10777,7 +11495,10 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10804,7 +11525,10 @@
         "packages/domain/src/group-navigation.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10838,7 +11562,10 @@
         "apps/api/src/group-account-erasure.ts",
         "apps/api/src/privacy-assets.ts",
         "apps/api/src/group-checkpoint.ts",
-        "apps/api/src/paired-backups.ts"
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10870,7 +11597,10 @@
         "apps/api/src/group-account-erasure.ts",
         "apps/api/src/privacy-assets.ts",
         "apps/api/src/group-checkpoint.ts",
-        "apps/api/src/paired-backups.ts"
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10905,7 +11635,10 @@
         "apps/api/src/group-account-erasure.ts",
         "apps/api/src/privacy-assets.ts",
         "apps/api/src/group-checkpoint.ts",
-        "apps/api/src/paired-backups.ts"
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10937,7 +11670,10 @@
         "apps/api/src/group-account-erasure.ts",
         "apps/api/src/privacy-assets.ts",
         "apps/api/src/group-checkpoint.ts",
-        "apps/api/src/paired-backups.ts"
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -10970,7 +11706,10 @@
         "apps/api/src/group-account-erasure.ts",
         "apps/api/src/privacy-assets.ts",
         "apps/api/src/group-checkpoint.ts",
-        "apps/api/src/paired-backups.ts"
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -11004,7 +11743,10 @@
         "apps/api/src/group-account-erasure.ts",
         "apps/api/src/privacy-assets.ts",
         "apps/api/src/group-checkpoint.ts",
-        "apps/api/src/paired-backups.ts"
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11037,7 +11779,10 @@
         "apps/api/src/group-account-erasure.ts",
         "apps/api/src/privacy-assets.ts",
         "apps/api/src/group-checkpoint.ts",
-        "apps/api/src/paired-backups.ts"
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -11073,7 +11818,10 @@
         "apps/api/src/group-account-erasure.ts",
         "apps/api/src/privacy-assets.ts",
         "apps/api/src/group-checkpoint.ts",
-        "apps/api/src/paired-backups.ts"
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -11101,7 +11849,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http/responses.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11127,7 +11878,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http/responses.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11154,7 +11908,10 @@
         "packages/database/src/group-migration.ts",
         "packages/contracts/src/privacy.ts",
         "packages/contracts/src/http/responses.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11179,7 +11936,10 @@
         "packages/database/src/groups.ts",
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11204,7 +11964,10 @@
         "packages/database/src/groups.ts",
         "packages/contracts/src/http/responses.ts",
         "apps/api/src/group-checkpoint.ts",
-        "apps/api/src/offline-legacy-image.ts"
+        "apps/api/src/offline-legacy-image.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11225,7 +11988,10 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/security.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/group-schema.ts"
+        "packages/database/src/group-schema.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ]
     },
     {
@@ -11245,7 +12011,10 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/security.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/group-schema.ts"
+        "packages/database/src/group-schema.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ]
     },
     {
@@ -11265,7 +12034,10 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/security.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/group-schema.ts"
+        "packages/database/src/group-schema.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ]
     },
     {
@@ -11288,7 +12060,10 @@
         "apps/api/src/group-activity-authority-results.ts",
         "apps/api/src/security.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/group-schema.ts"
+        "packages/database/src/group-schema.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ]
     },
     {
@@ -11313,7 +12088,10 @@
         "packages/contracts/src/index.ts",
         "apps/api/src/admin-bot.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-checkpoint.ts"
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11339,7 +12117,10 @@
         "packages/contracts/src/index.ts",
         "apps/api/src/admin-bot.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-checkpoint.ts"
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -11367,7 +12148,10 @@
         "packages/contracts/src/index.ts",
         "apps/api/src/admin-bot.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-checkpoint.ts"
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -11395,7 +12179,10 @@
         "packages/contracts/src/index.ts",
         "apps/api/src/admin-bot.ts",
         "apps/api/src/group-activity-bot.ts",
-        "apps/api/src/group-checkpoint.ts"
+        "apps/api/src/group-checkpoint.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11425,7 +12212,10 @@
         "apps/api/src/bot-delivery-rules.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-time-poll-context.ts",
-        "apps/api/src/group-activity-arrangements.ts"
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11455,7 +12245,10 @@
         "apps/api/src/bot-delivery-rules.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-time-poll-context.ts",
-        "apps/api/src/group-activity-arrangements.ts"
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11486,7 +12279,10 @@
         "apps/api/src/bot-delivery-rules.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-time-poll-context.ts",
-        "apps/api/src/group-activity-arrangements.ts"
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11517,7 +12313,10 @@
         "apps/api/src/bot-delivery-rules.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-time-poll-context.ts",
-        "apps/api/src/group-activity-arrangements.ts"
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11548,7 +12347,10 @@
         "apps/api/src/bot-delivery-rules.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-time-poll-context.ts",
-        "apps/api/src/group-activity-arrangements.ts"
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -11581,7 +12383,10 @@
         "apps/api/src/bot-delivery-rules.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-time-poll-context.ts",
-        "apps/api/src/group-activity-arrangements.ts"
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11612,7 +12417,10 @@
         "apps/api/src/bot-delivery-rules.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-time-poll-context.ts",
-        "apps/api/src/group-activity-arrangements.ts"
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11643,7 +12451,10 @@
         "apps/api/src/bot-delivery-rules.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-time-poll-context.ts",
-        "apps/api/src/group-activity-arrangements.ts"
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -11675,7 +12486,10 @@
         "apps/api/src/bot-delivery-rules.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-time-poll-context.ts",
-        "apps/api/src/group-activity-arrangements.ts"
+        "apps/api/src/group-activity-arrangements.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11690,7 +12504,10 @@
       "dependencies": [
         "apps/api/src/group-security.ts",
         "apps/api/src/group-music-repository.ts",
-        "apps/api/src/group-music-profile-data.ts"
+        "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ]
     },
     {
@@ -11707,7 +12524,10 @@
         "apps/api/src/group-security.ts",
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-music-fields.ts",
-        "apps/api/src/group-operation-access.ts"
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ]
     },
     {
@@ -11721,7 +12541,10 @@
       "dependencies": [
         "apps/api/src/group-security.ts",
         "apps/api/src/group-music-repository.ts",
-        "apps/api/src/group-operation-access.ts"
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ]
     },
     {
@@ -11736,7 +12559,10 @@
         "apps/api/src/group-security.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-music-catalog-data.ts",
-        "apps/api/src/group-operation-access.ts"
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ]
     },
     {
@@ -11749,7 +12575,10 @@
       "dependencies": [
         "apps/api/src/group-security.ts",
         "apps/api/src/group-activities-repository.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11763,7 +12592,10 @@
       "dependencies": [
         "apps/api/src/group-security.ts",
         "apps/api/src/group-activities-repository.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11777,7 +12609,10 @@
       "dependencies": [
         "apps/api/src/group-security.ts",
         "apps/api/src/group-activities-repository.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -11793,7 +12628,10 @@
       "dependencies": [
         "apps/api/src/group-security.ts",
         "apps/api/src/group-activities-repository.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11807,7 +12645,10 @@
       "dependencies": [
         "apps/api/src/group-security.ts",
         "apps/api/src/group-activities-repository.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11821,7 +12662,10 @@
       "dependencies": [
         "apps/api/src/group-security.ts",
         "apps/api/src/group-activities-repository.ts",
-        "apps/api/src/group-finance-context.ts"
+        "apps/api/src/group-finance-context.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11836,7 +12680,10 @@
         "apps/api/src/activity-history.ts",
         "apps/api/src/group-business.ts",
         "apps/api/src/group-activities-repository.ts",
-        "apps/api/src/group-operation-access.ts"
+        "apps/api/src/group-operation-access.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     },
@@ -11859,7 +12706,10 @@
         "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
-        "apps/api/src/group-erasure-journal.ts"
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -11888,7 +12738,8 @@
         "packages/contracts/src/group-legacy-recovery.ts",
         "packages/contracts/src/legacy-local.ts",
         "apps/api/src/group-music-repository.ts",
-        "packages/contracts/src/onboarding.ts"
+        "packages/contracts/src/onboarding.ts",
+        "apps/api/src/http-application.ts"
       ],
       "additionalHeaders": []
     },
@@ -11933,7 +12784,10 @@
         "packages/contracts/src/activity-delegation.ts",
         "packages/contracts/src/finance.ts",
         "packages/contracts/src/settlements.ts",
-        "packages/contracts/src/activity-playlist.ts"
+        "packages/contracts/src/activity-playlist.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-application-services.ts"
       ],
       "additionalHeaders": []
     }

@@ -106,6 +106,7 @@ it('isolates B writes, original IDs, payer/reference IDs, reports, notifications
 
 it('keeps resource reports private, preserves saved guest names and payer origins, and grants no group membership',async()=>{
  const s=await setup(),before=capture(s.db,groupA),payer='person:dddddddddddddddd';
+ s.db.prepare("UPDATE group_memberships SET role='member',revision=revision+1 WHERE group_id=? AND user_id='dave'").run(s.groupB);
  s.db.prepare("INSERT INTO attendee_payment_origins(group_id,attendee_id,payer_id,payer_name,claimant_owns,payer_user_id) VALUES(?,'dddddddddddddddd',?,'原付款人',1,NULL)").run(s.groupB,payer);
  s.db.prepare("UPDATE attendees SET user_id='bob',manager_id='bob',status='withdrawn' WHERE group_id=? AND id='dddddddddddddddd'").run(s.groupB);
  s.db.prepare("UPDATE users SET nickname='全站更名' WHERE id='bob'").run();
@@ -126,7 +127,10 @@ it('enforces current command authority, original content, CSRF and scope on repl
  expect((await s.app.inject({...req,payload:{...req.payload,operation:{command:'record',id:uid(),transaction:s.tx('expense')}}})).statusCode).toBe(409);
  expect((await s.app.inject({url,headers:s.headers('bob')})).statusCode).toBe(404);
  s.db.prepare("UPDATE events SET owner_id='bob' WHERE group_id=? AND id=?").run(s.groupB,s.id);
- expect((await s.app.inject(req)).statusCode).toBe(403);expect((await s.app.inject({url,headers:s.headers()})).statusCode).toBe(403);
+ expect((await s.app.inject(req)).statusCode).toBe(200);
+ s.db.prepare("UPDATE group_memberships SET role='member',revision=revision+1 WHERE group_id=? AND user_id='alice'").run(s.groupB);
+ expect((await s.app.inject(req)).statusCode).toBe(409);
+ expect((await s.app.inject({...req,headers:{...req.headers,...s.writeHeaders()}})).statusCode).toBe(403);expect((await s.app.inject({url,headers:s.headers()})).statusCode).toBe(403);
  const operation={command:'report',id:uid(),transaction:s.tx('expense',{payer_id:accountKey(s.id,'bob')})},report=await s.prepared(operation,'bob');expect((await s.app.inject(report)).statusCode).toBe(200);
  s.db.prepare("UPDATE events SET visibility='invite' WHERE group_id=? AND id=?").run(s.groupB,s.id);s.db.prepare("DELETE FROM event_access WHERE group_id=? AND event_id=? AND user_id='bob'").run(s.groupB,s.id);s.db.prepare("UPDATE events SET owner_id='alice' WHERE group_id=? AND id=?").run(s.groupB,s.id);s.db.prepare("DELETE FROM event_roles WHERE group_id=? AND event_id=? AND user_id='bob'").run(s.groupB,s.id);
  expect((await s.app.inject({url:'/api/v2/groups/'+s.groupB+'/activities/finance-results/'+report.headers['idempotency-key'],headers:s.headers('bob')})).statusCode).toBe(404);

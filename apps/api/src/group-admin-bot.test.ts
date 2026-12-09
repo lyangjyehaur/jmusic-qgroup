@@ -101,9 +101,11 @@ it('permits a settlement grant to review/retry only its activity notifications a
  s.db.prepare("DELETE FROM event_roles WHERE group_id=? AND event_id='b-event' AND user_id='bob'").run(s.b);expect((await s.get('bot-delivery-results/'+key,s.b,'bob')).statusCode).toBe(403);
  expect(s.db.pragma('foreign_key_check')).toEqual([]);
 });
-it('allows a group administrator to inspect this group private event history without gaining its retry authority',async()=>{
+it('allows current group administrators to inspect private event delivery and rechecks revocation',async()=>{
  const s=await setup(),id=s.enqueue();s.db.prepare("UPDATE events SET owner_id='bob',visibility='invitation' WHERE group_id=? AND id='b-event'").run(s.b);
- expect((await s.get('admin/bot/deliveries/'+id)).statusCode).toBe(200);expect((await s.get('activities/b-event/bot-deliveries/'+id)).statusCode).toBeGreaterThanOrEqual(400);
+ expect((await s.get('admin/bot/deliveries/'+id)).statusCode).toBe(200);expect((await s.get('activities/b-event/bot-deliveries/'+id)).statusCode).toBe(200);
+ s.db.prepare("UPDATE group_memberships SET role='member',revision=revision+1 WHERE group_id=? AND user_id='alice'").run(s.b);
+ expect((await s.get('admin/bot/deliveries/'+id)).statusCode).toBe(403);expect((await s.get('activities/b-event/bot-deliveries/'+id)).statusCode).toBe(404);
 });
 it('offers a disabled administrative recovery after rebinding while workers keep rejecting the stale policy',async()=>{
  const s=await setup();expect((await s.save({deadline_hours:12})).response.statusCode).toBe(200);const beforeA=snapshot(s.db,a);s.bind(s.b,1,'new-target');

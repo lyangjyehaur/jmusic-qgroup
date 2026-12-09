@@ -43,6 +43,21 @@ test('StrictMode retires captured clients permanently and switches to a separate
  expect(s.requests.filter(path=>path.includes('/me/music')).every(path=>path.startsWith('/api/v2/groups/'))).toBe(true);
  await page.getByRole('link',{name:'帳號'}).click();await expect(page.getByText('共用帳號',{exact:true})).toBeVisible();
 });
+test('personal participation summary keeps its captured viewer and separates group results',async({page})=>{
+ const s=await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ const summaries:string[]=[];
+ await page.route('https://lifetime.invalid/api/v2/**/me/participation',async route=>{
+  const path=new URL(route.request().url()).pathname;summaries.push(path);
+  await route.fulfill({json:{name:'member',count:path.includes(b)?2:1,records:[],page:1,hasMore:false,lastParticipatedAt:null,timezone:null,periods:[],categories:[]}});
+ });
+ await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/summary'),a);
+ const summary=page.getByRole('region',{name:'我的參與統計',exact:true});
+ await expect(summary.locator('dd')).toHaveText('1');
+ await expect(summary.getByRole('link',{name:'參加紀錄',exact:true})).toHaveAttribute('href','/g/'+a+'/me/participation');
+ await page.getByRole('link',{name:'切群',exact:true}).click();await expect(summary.locator('dd')).toHaveText('2');
+ expect(summaries).toEqual(['/api/v2/groups/'+a+'/me/participation','/api/v2/groups/'+b+'/me/participation']);
+ expect(s.requests).not.toContain('/api/v2/me/participation');
+});
 test('durable onboarding drafts validate envelopes and a single-group erasure leaves the other group unchanged',async({page})=>{
  await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
  const result=await page.evaluate(async()=>{const s=(window as any).groupLifetime,p=s.pages.filter((p:any)=>p.isActive()).at(-1),scope=p.viewer.scope;

@@ -41,7 +41,7 @@ describe('unified search current visibility and privacy', () => {
     const s = await setup(), before = shoutSnapshot(s.db), result = await s.search(a.id);
     expect(result.statusCode, result.body).toBe(a.id === 'anonymous' ? 401 : 200);
     if (result.statusCode === 200) {
-      const data = SearchResults.parse(result.json()), expected = ['karaoke', 'listen', 'past', ...(['alice', 'cohost'].includes(a.id) ? ['draft', 'invite'] : [])].sort();
+      const data = SearchResults.parse(result.json()), expected = ['karaoke', 'listen', 'past', ...(['alice', 'cohost', 'admin', 'admin-empty'].includes(a.id) ? ['draft', 'invite'] : [])].sort();
       expect(data.activities.items.map(item => item.id).sort()).toEqual(expected); expect(data.activities.total).toBe(expected.length);
       expect(data.music.items.map(item => item.id)).toEqual(['search-term']);
       expect(data.people.access).toBe(!a.member ? 'login_required' : !a.music ? 'music_required' : 'ready');

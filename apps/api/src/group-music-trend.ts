@@ -38,8 +38,11 @@ export function sampleGroupMusicTrend(db:DB,context:GroupContext,time:Date){
 export function sampleActiveGroupMusicTrends(db:DB,time:Date,onError:(groupId:string,error:unknown)=>void){
  assertGroupSchema(db);const groups=db.prepare("SELECT id FROM groups WHERE status='active' ORDER BY id").all() as {id:string}[];for(const {id} of groups)try{sampleGroupMusicTrend(db,requireGroupTask(db,id,'music_trend'),time);}catch(error){onError(id,error);}
 }
-export function startGroupMusicTrendSampler(db:DB,now:()=>Date,onError:(groupId:string,error:unknown)=>void){
- assertGroupSchema(db);let stopped=false,timer:ReturnType<typeof setTimeout>;const tick=()=>sampleActiveGroupMusicTrends(db,now(),onError),schedule=()=>{const time=now().getTime(),delay=Math.max(5000,(Math.floor(time/(interval*1000))+1)*interval*1000-time);timer=setTimeout(()=>{if(stopped)return;tick();schedule();},delay);timer.unref();};tick();schedule();return ()=>{stopped=true;clearTimeout(timer);};
+export function startGroupMusicTrendSampler(db:DB,now:()=>Date,onError:(groupId:string|undefined,error:unknown)=>void,beforeSample:()=>void=()=>{}){
+ assertGroupSchema(db);let stopped=false,timer:ReturnType<typeof setTimeout>;
+ const tick=()=>{try{beforeSample();sampleActiveGroupMusicTrends(db,now(),onError);}catch(error){onError(undefined,error);}};
+ const schedule=()=>{const time=now().getTime(),delay=Math.max(5000,(Math.floor(time/(interval*1000))+1)*interval*1000-time);timer=setTimeout(()=>{if(stopped)return;tick();schedule();},delay);timer.unref();};
+ tick();schedule();return ()=>{stopped=true;clearTimeout(timer);};
 }
 export function registerGroupMusicTrend(app:FastifyInstance,db:DB,security:Security,now:()=>Date,clientId?:string){
  app.get('/api/v2/groups/:groupId/music/trend',async request=>{const {groupId}=GroupPath.parse(request.params);EmptyHttpQuery.parse(request.query);requireGroupReady(db);const userId=activityViewer(security,request);let context:GroupContext|undefined;if(userId)try{context=requireGroupMember(db,groupId,userId);}catch(error){if(!(error instanceof DomainError)||error.code!=='GROUP_NOT_FOUND')throw error;}return readGroupMusicTrend(db,context??requirePublicMusicCatalogGroup(db,groupId),now());});

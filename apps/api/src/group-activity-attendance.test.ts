@@ -90,6 +90,7 @@ it('requires onsite confirmations and records/replays B without changing any A t
 
 it('rejects other group/person IDs and rechecks attendance/roster rights before replay or recovery',async()=>{
   const {db,b,app,id,base,headers,writeHeaders,revision}=await setup();
+  db.prepare("UPDATE group_memberships SET role='member',revision=revision+1 WHERE group_id=? AND user_id='bob'").run(b);
   const person=(db.prepare('SELECT id FROM attendees WHERE group_id=? AND event_id=?').get(b,id) as {id:string}).id;
   const request={method:'POST' as const,url:base+'/attendance/'+person,headers:writeHeaders(b,'bob'),payload:{revision,attendance:'present',note:'',arrivedAt:null,leftAt:null,reason:'',confirm:true}};
   expect((await app.inject(request)).statusCode).toBe(403);

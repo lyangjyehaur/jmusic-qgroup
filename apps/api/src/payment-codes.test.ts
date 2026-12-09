@@ -119,15 +119,17 @@ describe('private payment library and immutable invoice assets', () => {
     expect((await s.save({ ...source, source: { ...source.source, kind: 'alipay' } }, { 'idempotency-key': randomUUID() })).statusCode).toBe(400);
     s.db.prepare("UPDATE events SET status='deleted' WHERE id='past'").run(); expect((await s.save(source)).statusCode).toBe(403);
   });
-  it('keeps frozen images and receipts under current event access, without site-admin or stale-scope bypass', async () => {
+  it('keeps frozen images under current activity authority, rechecks admin revocation and rejects stale scopes', async () => {
     const s = await setup(true), publicAsset = '/api/v2/activities/past/settlement/history/1/assets';
     expect((await s.app.inject({ url: publicAsset })).json()).toMatchObject({ can_save: false, codes: [{ kind: 'wechat', name: '本版原碼' }] });
     expect((await s.get(publicAsset)).json().can_save).toBe(true); expect((await s.get(publicAsset, await s.headers('bob'))).json().can_save).toBe(false);
     const paths = ['/settlement/history/1/assets', '/settlement/history/1/payment-codes/wechat', '/settlement/history/1/receipts/1234567890abcdef', '/settlement/history/1/payment-code', '/settlement/asset-versions'];
     const bob = await s.headers('bob'); s.db.prepare("INSERT INTO user_admin_roles VALUES('bob',1,1,'stamp')").run();
     for (const path of paths) {
-      const url = '/api/v2/activities/invite' + path; expect((await s.app.inject({ url })).statusCode).toBe(404); expect((await s.get(url, bob)).statusCode).toBe(404); expect((await s.get(url, { 'x-account-scope': 'stale' })).statusCode).toBe(409);
+      const url = '/api/v2/activities/invite' + path; expect((await s.app.inject({ url })).statusCode).toBe(404); expect((await s.get(url, bob)).statusCode).toBe(200); expect((await s.get(url, { 'x-account-scope': 'stale' })).statusCode).toBe(409);
     }
+    s.db.prepare("UPDATE user_admin_roles SET is_admin=0,revision=revision+1 WHERE user_id='bob'").run();
+    for (const path of paths) expect((await s.get('/api/v2/activities/invite' + path, bob)).statusCode).toBe(404);
     s.db.prepare("INSERT INTO event_access VALUES('invite','bob','stamp')").run();
     for (const path of paths) expect((await s.get('/api/v2/activities/invite' + path, bob)).statusCode).toBe(200);
     s.db.prepare("DELETE FROM event_access WHERE user_id='bob'").run(); expect((await s.get('/api/v2/activities/invite' + paths[1], bob)).statusCode).toBe(404);

@@ -694,3 +694,18 @@ native recovery／page draft 的 3 檔 24 項、最後瀏覽器回歸 19 項、�
 建置產物 smoke 通過：原 bot transport／outbox／dispatch／native runtime、拒絕恢復與群資料庫完整啟動、API／配對備份及 PWA 完整資源摘要均維持。沒有正式 worker、QQ 投遞或正式資料寫入。
 
 完整 schema 20 startup guard 與 `releaseEligible:false` 保持；目前正式運行版本仍以先前唯讀核對的 `4563395fff44e62e88a6292f73377dd904b68328` 為準。繼續完整 runtime 接入、保全與新舊版本組合驗證，未安排正式切換。
+
+## P5 組裝進展：共用 HTTP、群排程與配對保全
+
+更新日期：2026-12-09（Asia/Taipei）。發布範圍 `both`：群服務、HTTP 組裝、保全與前端統計涉及共用行為及切換後的 bot 相容性。本機實作，沒有推送、整合回 main、正式部署、真 QQ 投遞或正式資料寫入。
+
+- 原 `createApp` 與群演練入口共用 HTTP host、請求驗證／錯誤、健康／版本及靜態前端註冊；保留 cookie、CSP、限流、記錄遮罩、API no-store、語言與 SPA 深連結。40 個群路由集中註冊，平台 music compute budget 沿用同一份，不拆分負載上限。HTTP source ownership／pins 逐項 review，451 operations／227 bindings 保持，未把未完成的權限／coverage flags 改為通過。
+- `createGroupApplicationServices` 共用 durable journal、privacy、paired backups 與認領服務；每次請求及背景工作先驗 schema／recovery 與刪除權威。演練入口接入 readiness／request-arrival 成團、每小時配對備份、半小時趨勢及逐群群名 notifier；close 清理 timers。趨勢的全域 guard／枚舉失敗被保留與記錄，避免未捕捉 timer exception，錯誤期間不寫抽樣。
+- `testsupport/group-app.ts` 僅為 integration／rehearsal bootstrap，群及本人帳號／私人庫走各自路由，不註冊 schema 19 無群業務 writers。它沒有接到正式 native entry；正式 `createApp`／native 與 bot 的 schema 20 startup guard 及 `releaseEligible:false` 保持。retained authority 的正式來源、平台保全與完整 runtime 尚未驗收。
+- 主線合併後首次完整 Vitest 為 **348 檔：334 通過／14 失敗；5,156 項：5,118 通過／27 失敗／11 skipped**，約 1,479 秒，沒有記成全套成功。13 個檔案的 fixture／期望尚未反映目前 admin 活動管理權；另一個 reset-member disposition beforeAll 的概括錯誤不足以證明是 timeout。保留完整來源／relation 檢查，Python verifier 期限改為有界 60 秒，僅明確 `ETIMEDOUT` 回報期限，不輸出私人 stderr。
+- 權限矩陣修正後 **14 檔／404 項全部通過**。admin fixture 不添加 event_access／event_roles，仍證明目前角色本身授權；私人庫 publisher、同群降權 stale scope 409／fresh scope 403、private read 404 及 CPU 完成後撤權檢查保留。與組裝、trend、原 runtime／formation／static／frontend 合併的同一輪 **20 檔／462 項全部通過**（68 秒，2 workers、單項 60 秒／hook 120 秒）。這些是針對性回歸，不能替代穩定提交的新完整輪次。
+- 首次共用 host 的副本 browser 掃描觸發保留的 HTTP 180/min 限流，後半頁 429，切群與降權恢復未完成；該輪不記通過。另查到「我的」頁統計只传 account scope、失去 captured group viewer，錯呼叫舊 `/api/v2/me/participation` 返回 404。改為保存 viewer 與 AbortSignal，新永久 browser 回歸驗證 A／B 統計與 canonical link 各自獨立；同一輪群頁生命週期 **11 項全部通過**。新增測試第一輪因 route fixture 註冊順序失敗，修正後才記成功，未放寬實際請求斷言。
+
+完整 API／web／bot 建置與 451 operations／227 bindings 檢查通過。最終建置產物 smoke 通過；節奏受控的最新保存副本 42 頁及舊原稿恢復驗收正在核對，結果另行追加，不能先宣稱通過。新完整 Vitest 將固定本輪提交執行；前輪失敗與局部補驗限制仍保留。
+
+未完成：正式 scoped native／bot runtime 接入及 retained authority／平台保全介面；正式群與 service grant 核准；來源／delivery handoff、sending／uncertain／retry／history／pacing；未支援舊 PIN／recovery／activity access 原稿；保持隔離的回退及 B01–B15／實際運行版本組合、最新副本升級／回退／多群負載成套驗收。尚未達成正式切換條件。

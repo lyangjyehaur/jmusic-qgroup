@@ -31,7 +31,7 @@ async function setup(){
   const source=openDatabase(':memory:'),db=openDatabase(':memory:');fixture(source);fixture(db);settlementFixture(source);settlementFixture(db);cleanup.push(async()=>{source.close();db.close();});
   migrateGroupIsolation(db,{sourceId:'unit',groupId:groupA,name:'A',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},moment);
   const b=provisionGroup(db,{name:'B',adminUserIds:['alice']},'offline:unit',moment).id;
-  changeGroupMemberships(db,requireGroupAdmin(db,b,'alice'),{members:[{userId:'bob',role:'admin',status:'active',revision:0}]},moment);
+  changeGroupMemberships(db,requireGroupAdmin(db,b,'alice'),{members:[{userId:'bob',role:'member',status:'active',revision:0}]},moment);
   const context=requireGroupMember(db,b,'alice'),activity=createGroupActivity(db,context,{values:ActivityArrangementInput.parse({title:'分房活動',category:'其他',location:'地點',capacity:12,startsAt:'2099-12-12T06:00:00Z',deadline:'2099-12-11T06:00:00Z'}),publish:true,confirm:true,acceptConditions:true},moment);
   const app=Fastify(),security=createSecurity(db,origin,()=>moment,'unit-secret');await app.register(cookie);registerHttpResponseValidation(app);
   app.setErrorHandler((error,_request,reply)=>{if(error instanceof DomainError)return reply.code(error.status).send({code:error.code,message:error.message});if(error instanceof z.ZodError)return reply.code(400).send({code:'INVALID_INPUT'});return reply.code(500).send({code:'INTERNAL_ERROR'});});
@@ -63,7 +63,7 @@ it('saves/replays B plans and returns typed recovery without changing any A tabl
   expect(capture(db,groupA)).toEqual(before);expect(db.pragma('foreign_key_check')).toEqual([]);
 });
 
-it('rejects foreign people, payer IDs and group resources; a group administrator cannot save or recover owner work',async()=>{
+it('rejects foreign people, payer IDs and group resources; revoked management cannot replay or recover owner work',async()=>{
   const {db,app,b,id,base,headers,writeHeaders,input}=await setup();
   expect((await app.inject({method:'POST',url:base+'/rooms',headers:writeHeaders(),payload:{...input,rooms:[{...input.rooms[0],person_ids:['aaaaaaaaaaaaaaaa']}]}})).statusCode).toBe(400);
   expect((await app.inject({method:'POST',url:base+'/rooms',headers:writeHeaders(),payload:{...input,rooms:[{...input.rooms[0],payer_id:accountKey('listen','alice')}]}})).statusCode).toBe(400);
@@ -71,7 +71,10 @@ it('rejects foreign people, payer IDs and group resources; a group administrator
   expect((await app.inject({method:'POST',url:base+'/rooms',headers:writeHeaders(b,'bob'),payload:input})).statusCode).toBe(403);
   const request={method:'POST' as const,url:base+'/rooms',headers:writeHeaders(),payload:input},saved=await app.inject(request);expect(saved.statusCode,saved.body).toBe(200);
   db.prepare('UPDATE events SET owner_id=? WHERE group_id=? AND id=?').run('bob',b,id);
-  expect((await app.inject(request)).statusCode).toBe(403);
+  expect((await app.inject(request)).statusCode).toBe(200);
+  db.prepare("UPDATE group_memberships SET role='member',revision=revision+1 WHERE group_id=? AND user_id='alice'").run(b);
+  expect((await app.inject(request)).statusCode).toBe(409);
+  expect((await app.inject({...request,headers:{...request.headers,...writeHeaders()}})).statusCode).toBe(403);
   expect((await app.inject({url:'/api/v2/groups/'+b+'/activities/rooms-results/'+request.headers['idempotency-key'],headers:headers()})).statusCode).toBe(403);
 });
 
