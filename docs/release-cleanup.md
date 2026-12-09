@@ -34,3 +34,5 @@ ssh server2 'journalctl -t qgroup-release-cleanup --since "7 days ago" --no-page
 ```
 
 人工 dry-run 使用 cron 中固定來源工具路徑，移除 `--apply`；停用時只移走本專案 `/etc/cron.d/qgroup-release-cleanup`，不要改其他 cron 工作或停止整個 cron 服務。正式安装结果及核对时间以[本轮纪录](releases/2026-12-08-server-release-cleanup.md)为准。
+
+人工清理部署 source／staging 前，另核對所有 systemd unit 的 WorkingDirectory、ExecStart 與 Python import 依賴，包含平時 inactive 的備份 oneshot。備份工具、preparation receipt 及刪除權威校驗來源不能按目錄日期當作過早應用刪除。2026-12-09 已[恢復誤刪的備份工具並驗證成套備份](releases/2026-12-09-activity-authoring-signup.md)。現行 cron 只處理原生／前端版本包，不能替代這項人工依賴核對。
