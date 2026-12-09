@@ -19,13 +19,16 @@ export function GroupEntry(){
  const {groupId=''}=useParams(),location=useLocation(),path=parseGroupPagePath(location.pathname)?.path??'/',shared=isSharedAccountPage(path);
  const parsed=GroupId.safeParse(groupId),account=useQuery({...accountSessionQuery,refetchInterval:30000}),outer=useQueryClient();
  const target=activityPageTarget(path);
- // A new page must check membership again. A previously denied admission may
- // have just completed while the old page's refresh is still in flight.
- const memberOptions={queryKey:['group-membership',account.data?.scope,account.data?.csrf,groupId,path],queryFn:async({signal}:{signal:AbortSignal})=>{
+ // Recheck a denied admission when its destination changes. Once membership
+ // is confirmed, ordinary navigation keeps the same page owner and cache.
+ const lookupIdentity=[account.data?.scope,account.data?.csrf,groupId].join(':'),lookup=useRef({identity:lookupIdentity,path,member:false});
+ if(lookup.current.identity!==lookupIdentity||!lookup.current.member&&lookup.current.path!==path)lookup.current={identity:lookupIdentity,path,member:false};
+ const memberOptions={queryKey:['group-membership',account.data?.scope,account.data?.csrf,groupId,lookup.current.path],queryFn:async({signal}:{signal:AbortSignal})=>{
   const viewer=account.data!,client=createGroupClient({groupId,account:viewer});
   try{return await client.http.requestContract('GET /api/v2/groups/:groupId/session',{params:{groupId},signal,cache:'no-store'});}finally{client.close();}
  },enabled:parsed.success&&!!account.data?.authenticated&&!shared,staleTime:0,structuralSharing:false,refetchOnWindowFocus:'always' as const,refetchInterval:30000,retry:false};
  const member=useQuery(memberOptions),membership=member.isError?undefined:member.data,entryPath=membership&&!target?.token?'member':path;
+ lookup.current.member=!!membership;
  const current=useRef({groupId,entryPath,scope:account.data?.scope,csrf:account.data?.csrf});current.current={groupId,entryPath,scope:account.data?.scope,csrf:account.data?.csrf};
  const read=async(viewer:Viewer,signal?:AbortSignal,known?:{session?:typeof member.data})=>{
   const client=createGroupClient({groupId,account:viewer,assertCurrent:()=>{const next=current.current;if(next.groupId!==groupId||next.entryPath!==entryPath||next.scope!==viewer.scope||next.csrf!==viewer.csrf)throw Error('帳號或群範圍已變更');}});
