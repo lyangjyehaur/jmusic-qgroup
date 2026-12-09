@@ -8,10 +8,11 @@ import { openDatabase, type DB } from '@qgroup/database';
 import { botContentProblem } from '@qgroup/domain';
 import { fixture } from '../../api/testsupport/fixture';
 import { eventRow, type EventRow } from '../../api/src/activity-arrangements';
-import {BOT_RANKING_HELP} from './music-ranking';
 import { BOT_ALIASES, BOT_COMMANDS, parseBotCommand, type PublicBotCommand } from './commands';
 import { botCandidates, botEstimatedOver, botPublicTasks, currentBotEvent } from './public-queries';
 import { answerPublicBotCommand, readPublicBotReply } from './replies';
+import { BOT_RANKING_HELP } from './music-ranking';
+import { BOT_SCRIPT_COMMAND_CASES } from '../testsupport/command-cases';
 const stamp='2026-11-17T10:00:00+00:00',now=new Date(stamp),options={now,baseURL:'https://example.test'};
 const cleanup:(()=>void)[]=[];
 afterEach(()=>{for(const close of cleanup.splice(0).reverse())close();});
@@ -21,7 +22,12 @@ function setup(){
   for(const [old,id] of Object.entries(ids))db.prepare('UPDATE events SET id=? WHERE id=?').run(id,old);
   db.exec("UPDATE events SET starts_at='2026-11-19T10:00:00+00:00',deadline='2026-11-18T10:00:00+00:00',bot_enabled=0; UPDATE events SET starts_at='2026-11-01T10:00:00+00:00' WHERE lifecycle='ended'");
   cleanup.push(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
-  const answer=(command:PublicBotCommand|null,argument='')=>answerPublicBotCommand(db,command,argument,options);
+  // Compare the retained behavior with Python, excluding only the new TS help line.
+  // The ranking command and its additional help line are covered by music-ranking.test.ts.
+  const answer=(command:PublicBotCommand|null,argument='')=>{
+    const result=answerPublicBotCommand(db,command,argument,options);
+    return {...result,keyboard:null,text:result.text.replace('\n'+BOT_RANKING_HELP,''),markdown:result.markdown?.replace('\n- '+BOT_RANKING_HELP,'')??null};
+  };
   return {db,dir,path,answer};
 }
 function python(path:string,program:string,input:unknown={}) {
@@ -39,9 +45,7 @@ class FrozenDB(sqlite3.Connection):
 db=sqlite3.connect(sys.argv[1],factory=FrozenDB);db.row_factory=sqlite3.Row
 values=json.load(sys.stdin)
 ${program}`,path],{input:JSON.stringify(input),encoding:'utf8',timeout:10000,env:{PATH:process.env.PATH,PYTHONPATH:process.cwd(),KANBAN_BOT_BASE_URL:'https://example.test'}}));
-  // The retained Python baseline predates /排行. Only its advertised line was added.
-  function rankingHelp(value:unknown):unknown{if(typeof value==='string'&&value.includes('群聚看板'))return value.includes('## 群聚看板')?value.replace('\u200b\n多场活动点对应链接', '- '+BOT_RANKING_HELP+'\n'+'\u200b'+'\n多场活动点对应链接'):value.replace('\n\n隐私政策', '\n'+BOT_RANKING_HELP+'\n\n隐私政策');if(Array.isArray(value))return value.map(rankingHelp);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,rankingHelp(item)]));return value;}
-  return rankingHelp(result) as any;
+  return result as any;
 }
 function roster(db:DB){
   for(const [i,status] of ['confirmed','waiting','tentative','withdrawn','invited','confirmed'].entries()){
@@ -59,6 +63,41 @@ function bill(db:DB,closed=false,version=1){
 }
 const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写'&&c!=='排行');
 describe('native public bot commands',()=>{
+  it.each([
+    ['注意事项与费用均未填','',''],
+    ['费用在注意事项内','每人 100 元\n自备饮料',''],
+    ['原费用与注意事项并存','18 点集合','原费用每人 100 元'],
+  ])('rules preserve %s in plain and Markdown in both bot implementations',(_case,description,feePolicy)=>{
+    const s=setup();s.db.prepare('UPDATE events SET description=?,fee_policy=? WHERE id=?').run(description,feePolicy,ids.listen);
+    const expected=python(s.path,"print(json.dumps(dict(text=replies.answer(db,'规则',values)[0],markdown=replies.answer_markdown(db,'规则',values),keyboard=None)))",ids.listen);
+    const actual=s.answer('规则',ids.listen);expect(actual).toEqual(expected);
+    for(const content of [actual.text,actual.markdown!]){
+      for(const line of description.split('\n').filter(Boolean))expect(content).toContain(line);
+      if(feePolicy)expect(content).toContain(feePolicy);
+      expect(content.includes('未填写，请向发起者确认')).toBe(!description&&!feePolicy);
+      expect(content).toContain('退出期限');expect(content).toContain('action=conditions');
+    }
+  });
+  it('keeps selection buttons bounded and uses stable activity URLs rather than list positions',()=>{
+    const s=setup(),base=eventRow(s.db,ids.listen)!;
+    for(let i=0;i<10;i++){
+      const row={...base,id:'selection-'+i,title:'候选 '+i};
+      s.db.prepare('INSERT INTO events('+Object.keys(row).join(',')+') VALUES('+Object.keys(row).map(()=>'?').join(',')+')').run(...Object.values(row));
+    }
+    const reply=answerPublicBotCommand(s.db,'报名','',options),buttons=reply.keyboard!.content.rows.flatMap(row=>row.buttons);
+    expect(buttons).toHaveLength(8);expect(reply.keyboard!.content.rows).toHaveLength(4);
+    expect(new Set(buttons.map(button=>button.id)).size).toBe(8);
+    for(const button of buttons){
+      expect(button.action.type).toBe(0);expect(button.action.permission.type).toBe(2);
+      const link=new URL(button.action.data);expect(link.host).toBe('example.test');
+      expect(link.searchParams.get('event')).toBeTruthy();expect(link.searchParams.get('action')).toBe('join');
+      expect(button.render_data.label).toBe(eventRow(s.db,link.searchParams.get('event')!)!.title);
+      expect(button.render_data.visited_label).toBe(button.render_data.label);
+      expect(reply.markdown).toContain(']('+button.action.data+')');
+    }
+    const invalid=answerPublicBotCommand(s.db,'报名','bad',options);
+    expect(invalid.markdown).toContain('## 无法选择活动');expect(invalid.markdown).not.toContain('活动名称：');
+  });
   it.each(['formed','unformed'])('matches saved %s decisions with the retained Python bot', state=>{
     const s=setup();roster(s.db);
     s.db.prepare('UPDATE events SET formation_state=?,lifecycle=? WHERE id=?').run(state,state==='formed'?'ongoing':'cancelled',ids.listen);
@@ -69,17 +108,29 @@ describe('native public bot commands',()=>{
   });
   it('matches every legacy alias, panel label, mention and Unicode parsing variant',()=>{
     const s=setup(),values=[...Object.keys(BOT_ALIASES).filter(alias=>BOT_ALIASES[alias as keyof typeof BOT_ALIASES]!=='排行').flatMap(alias=>[alias,'<@!BOT_12> ／'+alias+'  abcdef12','＠@  /'+alias.toUpperCase()+'\u0085 2']),null,'','  ','<@BOT>','<@!BOT>','随便聊天','/unknown arg','///活动 2','／ / 活动','/ 帮助','\ufeff/help','/help\ufeff x','\u001c/名额\u001f 2','/活动\n 2','@\u200b','/活动\u2028二'];
-    const expected=python(s.path,"print(json.dumps(dict(commands=replies.COMMANDS,parsed=[replies.parse(v) for v in values])))",values);
+    const expected=python(s.path,"print(json.dumps(dict(commands=replies.COMMANDS,aliases=replies.ALIASES,parsed=[replies.parse(v) for v in values])))",values);
+    expect(Object.fromEntries(Object.entries(BOT_ALIASES).filter(([,command])=>command!=='排行'))).toEqual(expected.aliases);
     expect(BOT_COMMANDS).toEqual(expected.commands);expect(values.map(parseBotCommand)).toEqual(expected.parsed);
     for(const command of BOT_COMMANDS){expect(Array.from(command.name).length).toBeLessThanOrEqual(14);expect(Array.from(command.desc).length).toBeLessThanOrEqual(30);}
+  });
+  it('returns identical plain and Markdown replies for every simplified/traditional public command',()=>{
+    const s=setup();roster(s.db);bill(s.db);
+    for(const [command,simplified,traditional] of BOT_SCRIPT_COMMAND_CASES){
+      if(command==='缩写')continue;
+      for(const argument of ['',ids.listen,'bad']){
+        const expected=s.answer(command,argument);
+        for(const spelling of new Set([simplified,traditional])){
+          const [parsed,selected]=parseBotCommand('／'+spelling+' '+argument);
+          expect(s.answer(parsed as PublicBotCommand,selected),spelling+' '+argument).toEqual(expected);
+        }
+      }
+    }
   });
   it('matches all 25 public commands in plain and Markdown, including invalid selections and public rosters',()=>{
     const s=setup();roster(s.db);bill(s.db);
     const values=commands.flatMap(command=>['','1','2',ids.listen.slice(0,8),ids.past,'bad','9','8',ids.invite,ids.draft,ids.deleted].map(argument=>({command,argument})));
     values.push({command:null as unknown as PublicBotCommand,argument:''});
-    // Legacy Markdown /发起 with an argument can contradict its own plain
-    // answer. Test no-argument command here; explicit consistency is below.
-    const requests=values.filter(v=>v.command!=='发起'||!v.argument);
+    const requests=values;
     const expected=python(s.path,`print(json.dumps([dict(text=replies.answer(db,v['command'],v['argument'])[0],markdown=replies.answer_markdown(db,v['command'],v['argument']),keyboard=None) for v in values]))`,requests);
     for(const [i,request] of requests.entries())expect(s.answer(request.command,request.argument),JSON.stringify(request)).toEqual(expected[i]);
   });
@@ -88,7 +139,8 @@ describe('native public bot commands',()=>{
     const expected=python(s.path,"print(json.dumps([dict(text=replies.answer(db,c)[0],markdown=replies.answer_markdown(db,c),keyboard=None) for c in values]))",commands);
     for(const [index,command] of commands.entries())expect(s.answer(command),command).toEqual(expected[index]);
     s.db.prepare("UPDATE events SET lifecycle='ended' WHERE id=?").run(ids.listen);
-    expect(botPublicTasks(s.db,eventRow(s.db,ids.listen)!,now)).toContain('请发起者核对出席、原约定并发布结算');
+    expect(botPublicTasks(s.db,eventRow(s.db,ids.listen)!,now)).not.toContain('请发起者核对出席、原约定并发布结算');
+    expect(s.answer('结算',ids.listen).text).toContain('结算尚未发布');
   });
   it('keeps large integer cent totals exact and applies the same zone-aware deadline rules as activity notifications',()=>{
     const s=setup();bill(s.db);s.db.prepare('UPDATE settlements SET total_cents=?').run(Number.MAX_SAFE_INTEGER);
@@ -96,7 +148,7 @@ describe('native public bot commands',()=>{
     expect(s.answer('结算',ids.listen)).toEqual(expected);expect(s.answer('结算',ids.listen).text).toContain('90071992547409.91 元');
     s.db.prepare("UPDATE events SET starts_at='2026-11-17T18:30:00',deadline='2026-11-17T17:00:00',timezone='Asia/Taipei',minimum_participants=5 WHERE id=?").run(ids.listen);
     expect(s.answer('名额',ids.listen).text).toContain('已截止，补报名请联系发起者');
-    expect(botPublicTasks(s.db,eventRow(s.db,ids.listen)!,now)).toContain('请发起者决定是否成团；达到人数不代表已确认成团');
+    expect(botPublicTasks(s.db,eventRow(s.db,ids.listen)!,now)).not.toContain('请发起者决定是否成团；达到人数不代表已确认成团');
   });
   it('matches menus with more than eight candidates and filters overdue rows before limiting or numbering',()=>{
     const s=setup(),base=eventRow(s.db,ids.listen)!;

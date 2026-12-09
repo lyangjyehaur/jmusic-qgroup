@@ -21,7 +21,7 @@ export function registerLegacyActivityPatch(app:FastifyInstance,db:DB,security:S
   const event=eventRow(db,id);if(!event)throw withApiError(new DomainError('NOT_FOUND','找不到原活動',404));
   const edit=Object.hasOwn(input.data,'title'),action=input.data.action??(!edit?({finished:'finish',cancelled:'cancel',open:'resume',closed:'pause',deleted:'remove'} as Record<string,string>)[String(input.data.status)]:undefined);
   const assisted=edit&&input.data.action==null&&event.owner_id!==user.id&&canAssistActivitySchedule(db,event,user.id),scopes=eventScopes(db,event,user.id);
-  if(event.status==='deleted'){if(event.owner_id!==user.id||action!=='remove'||edit)throw withApiError(new DomainError('NOT_FOUND','活動已移除',404));}else requireActivityAccess(db,id,user.id);
+  if(event.status==='deleted'){if(!scopes.has('owner')||action!=='remove'||edit)throw withApiError(new DomainError('NOT_FOUND','活動已移除',404));}else requireActivityAccess(db,id,user.id);
   const settlementRetry=action==='bot_retry'&&Number.isSafeInteger(input.data.outbox_id)&&!!db.prepare("SELECT 1 FROM bot_outbox WHERE id=? AND event_id=? AND kind='settlement_updated'").get(input.data.outbox_id,id);
   if(!assisted&&!scopes.has(settlementRetry?'settlement':ownerActions.has(String(action))?'owner':'schedule'))throw withApiError(new DomainError('ACTIVITY_PERMISSION','沒有這項活動管理權限',403));
   const signature=originalRequestSignature(input.method,input.path,input.data),old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,input.requestKey) as {signature:string;response_json:string}|undefined;

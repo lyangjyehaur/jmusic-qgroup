@@ -83,8 +83,8 @@ describe('native activity draft authoring',()=>{
     expect(()=>s.db.prepare("UPDATE event_audit SET reason='rewrite' WHERE event_id=?").run(id)).toThrow(/append-only/);
     expect(s.db.prepare('SELECT 1 FROM event_conditions WHERE event_id=?').get(id)).toBeUndefined();
   });
-  it('distinguishes draft visibility, event scopes and site admins; revalidates role removal even for successful receipts',async()=>{
-    const s=await setup();const {id}= (await s.create()).json();s.db.prepare("INSERT INTO user_admin_roles VALUES('bob',1,0,'before')").run();
+  it('distinguishes draft visibility, event scopes; revalidates role removal even for successful receipts',async()=>{
+    const s=await setup();const {id}= (await s.create()).json();
     expect((await s.get('activities/'+id+'/draft',s.bob)).statusCode).toBe(404);s.db.prepare("INSERT INTO event_access VALUES(?,'bob','before')").run(id);expect((await s.get('activities/'+id+'/draft',s.bob)).statusCode).toBe(404);
     s.db.prepare("INSERT INTO event_roles VALUES('role',?,'bob','[\"roster\"]','before')").run(id);const read=(await s.get('activities/'+id+'/draft',s.bob)).json();expect(read.canEdit).toBe(false);
     expect((await s.write('activities/'+id+'/draft',{revision:1,values:read.values},s.bob,randomUUID(),'PUT')).statusCode).toBe(403);

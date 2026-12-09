@@ -40,7 +40,7 @@ test('signup returns to the mounted activity with current personal status and ro
   await page.getByRole('button', { name: '本人報名', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('報名已保存。', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: '管理本人報名', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '已報名', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '本人報名', exact: true })).toHaveCount(0);
   await expect(page.locator('#participants')).toContainText('小白');
   await expect(page.locator('.activity-overview-mount')).toHaveAttribute('data-retained', 'yes');
@@ -48,6 +48,7 @@ test('signup returns to the mounted activity with current personal status and ro
 test('closing a companion operation preserves the draft and returning restores it', async ({ page, context }) => {
   const id = await setup(context);
   await page.goto('/activities/' + id);
+  if(!await page.getByRole('link', { name: '同行／代報名', exact: true }).isVisible())await page.getByRole('button',{name:'更多報名選項',exact:true}).click();
   await page.getByRole('link', { name: '同行／代報名', exact: true }).click();
   await page.locator('#signup-name-0').fill('保留的同行');
   await page.getByRole('button', { name: '返回活動', exact: true }).click();
@@ -58,6 +59,7 @@ test('closing a companion operation preserves the draft and returning restores i
   await page.getByRole('button', { name: '返回活動', exact: true }).click();
   await page.getByRole('button', { name: '保留原稿並離開', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
+  if(!await page.getByRole('link', { name: '同行／代報名', exact: true }).isVisible())await page.getByRole('button',{name:'更多報名選項',exact:true}).click();
   await page.getByRole('link', { name: '同行／代報名', exact: true }).click();
   await page.getByRole('button', { name: '恢復本機原稿', exact: true }).click();
   await expectControlValue(page.locator('#signup-name-0'), '保留的同行');
@@ -69,7 +71,7 @@ test('a roster withdrawal targets that person and refreshes the activity after c
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const info = await (await context.request.get(`/api/v2/activities/${id}/registration`, { headers: await headers(context) })).json();
   const person = info.people.find((item: { isMe: boolean }) => item.isMe);
-  await page.locator('#participants').getByRole('link', { name: '退出報名', exact: true }).click();
+  await page.getByRole('region',{name:'我的報名',exact:true}).getByRole('link', { name: '退出報名', exact: true }).click();
   await expectControlValue(page.getByLabel('報名者', { exact: true }), person.id);
   await expectControlValue(page.getByLabel('報名操作', { exact: true }), 'withdraw');
   await page.getByLabel(/^已核對此人的報名，確認/).check();
@@ -79,7 +81,7 @@ test('a roster withdrawal targets that person and refreshes the activity after c
   await expect(page.locator('#participants')).not.toContainText('小白');
   await expect(page.getByRole('button', { name: '本人報名', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '本人報名', exact: true }).click();
-  await expect(page.getByRole('link', { name: '管理本人報名', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '已報名', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 test('a self note can continue in the companion dialog without a competing navigation blocker', async ({ page, context }) => {
@@ -87,6 +89,7 @@ test('a self note can continue in the companion dialog without a competing navig
   await page.goto('/activities/' + id);
   await page.getByText('報名備註與規則', { exact: true }).click();
   await page.getByLabel('報名備註（活動內可見）', { exact: true }).fill('本人的原備註');
+  if(!await page.getByRole('link', { name: '同行／代報名', exact: true }).isVisible())await page.getByRole('button',{name:'更多報名選項',exact:true}).click();
   await page.getByRole('link', { name: '同行／代報名', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: '恢復本機原稿', exact: true }).click();
@@ -124,7 +127,8 @@ test('activity and operation stay usable on narrow and wide screens', async ({ p
   for (const width of [360, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await page.getByRole('link', { name: '同行／代報名', exact: true }).click();
+    if(!await page.getByRole('link', { name: '同行／代報名', exact: true }).isVisible())await page.getByRole('button',{name:'更多報名選項',exact:true}).click();
+  await page.getByRole('link', { name: '同行／代報名', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toHaveCSS('opacity', '1');

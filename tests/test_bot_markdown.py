@@ -150,8 +150,9 @@ class MarkdownReplyTests(unittest.TestCase):
         text = self.markdown('帮助')
         self.assertTrue(text.startswith('## '))
         self.assertIn('- **/活动**', text)
+        self.assertNotIn('- 快捷指令：', text)
         self.assertIn('[隐私政策](https://example.test/privacy)', text)
-        self.assertIn('[联络与问题反馈](https://example.test/contact)', text)
+        self.assertIn('[问题反馈](https://example.test/contact)', text)
         self.assertIn('\u200B', text)
         self.assertNotIn('```', text)
         self.assertNotIn('|', text)
@@ -167,7 +168,7 @@ class MarkdownReplyTests(unittest.TestCase):
         # syntax inside a heading, and user values are sanitised anyway.
         self.assertTrue(rich.startswith('## 活动详情'))
         self.assertIn('\n活动名称：唱K 特别 点我', rich)
-        self.assertIn('\n- **地点**', rich)     # system-authored styling survives
+        self.assertIn('\n**地点**', rich)     # system-authored styling survives
         self.assertIn('\n**', rich)             # system time stays bold
         self.assertNotIn('[点我]', rich)
         self.assertNotIn('**KTV**', rich)
@@ -181,7 +182,7 @@ class MarkdownReplyTests(unittest.TestCase):
         self.assertIn('第二行', rich)
         # The plain-text fallback keeps the original user text verbatim.
         self.assertIn('[点我](https://evil.test)', plain)
-        self.assertIn('[打开活动](https://example.test/?event=%s)' % self.event_id, rich)
+        self.assertIn('[查看活动](https://example.test/?event=%s)' % self.event_id, rich)
         self.assertIsNone(md.content_problem(rich, ('example.test',)))
 
     def test_user_titles_are_never_in_headings_or_bold_wrappers(self):
@@ -198,7 +199,7 @@ class MarkdownReplyTests(unittest.TestCase):
         selection = md.render_selection(
             [(title, '11-13 18:00', 'https://example.test/?event=abc')],
             '活动', 'https://example.test')
-        self.assertIn('1. ' + clean, selection)
+        self.assertIn('1. [' + clean + ']', selection)
         self.assertNotIn('1. **', selection)
         # A leading '#' or '-' in a title cannot inject a heading/list item.
         self.assertEqual(md.plain_line('活动名称：', '# 假标题\n第二行'),
@@ -207,11 +208,16 @@ class MarkdownReplyTests(unittest.TestCase):
                                         'https://example.test/').splitlines()[1]
                         .startswith('活动名称：假标题'))
 
-    def test_todos_markdown_is_a_list_and_never_names_a_person(self):
+    def test_todos_markdown_lists_tasks_without_bullets_on_context_or_empty_state(self):
         text = self.markdown('待办')
-        self.assertTrue(text.startswith('## 待办'))
+        self.assertTrue(text.startswith('## 活动待办'))
         self.assertIn('\n活动名称：', text)
-        self.assertIn('\n- ', text)
+        self.assertIn('暂无公开状态提醒', text)
+        self.assertNotRegex(text, r'(?m)^- ')
+        self.assertIn('\n- 核对新安排\n- 处理退出申请',
+                      md.render_tasks('活动', '周六', ['核对新安排', '处理退出申请'], 'https://example.test'))
+        self.assertNotIn('- **时间**', text)
+        self.assertNotIn('- 暂无公开状态提醒', md.render_tasks('活动', '周六', [], 'https://example.test'))
         self.assertIn('[查看待办](https://example.test/?event=', text)
         self.assertNotIn('私密昵称', text)
 
@@ -224,10 +230,10 @@ class MarkdownReplyTests(unittest.TestCase):
                      join_owner=False, bot_enabled=True))
         text = self.markdown('活动')
         self.assertTrue(text.startswith('## 选择活动'))
-        self.assertIn('\n1. 唱K 特别 点我', text)
-        self.assertIn('\n2. 第二场活动', text)
+        self.assertIn('\n1. [唱K 特别 点我]', text)
+        self.assertIn('\n2. [第二场活动]', text)
         self.assertNotIn('1. **', text)
-        self.assertIn('[打开活动](https://example.test/?event=', text)
+        self.assertIn('](https://example.test/?event=', text)
         self.assertNotIn('[点我]', text)
         self.assertNotIn('evil.test', text)
         self.assertIsNone(md.content_problem(text, ('example.test',)))
@@ -269,7 +275,7 @@ class MarkdownReplyTests(unittest.TestCase):
             asyncio.run(bot.reply(None, 'allowed', '帮助', '', msg_id='message-%d' % enabled))
             return bot.api.reply_group.call_args.kwargs
         self.assertNotIn('markdown', run(False))
-        self.assertTrue(run(True)['markdown'].startswith('## 群聚看板'))
+        self.assertTrue(run(True)['markdown'].startswith('## 使用帮助'))
 
     def test_passive_replies_and_plain_fallback_enforce_link_allowlist(self):
         for enabled in (False, True):

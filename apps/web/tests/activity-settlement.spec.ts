@@ -148,7 +148,7 @@ test('plans rooms without money and publishes actual rooms with frozen separate 
   await page.getByRole('button', { name: '保存預分包間', exact: true }).click();
   await expect(page.getByText('已保存。', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '返回活動', exact: true }).click();
-  await page.getByRole('link', { name: '收付款帳本', exact: true }).click();
+  await page.getByRole('button', { name: '更多活動操作', exact: true }).click();await page.getByRole('link', { name: '收付款帳本', exact: true }).click();
   await expect(page.getByText('尚無已確認款項，申報確認後才會列入。', { exact: true })).toBeVisible();
   await page.goto(base + '/edit');
   await expectControlValue(page.getByLabel('結算方式', { exact: true }), 'rooms');

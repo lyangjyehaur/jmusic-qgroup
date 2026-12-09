@@ -88,7 +88,7 @@ def with_roster(text, lines, *, markdown=False):
     if not lines:
         return text
     from . import bot_markdown as md
-    section = ('\n'.join('- ' + md.plain_text(line) for line in lines)
+    section = ('\n'.join(['**报名名单**'] + [md.fact(line) for line in lines])
                if markdown else '\n'.join(lines))
     gap = '\n' + md.BLANK + '\n' if markdown else '\n\n'
     parts = text.split('\n')
@@ -97,7 +97,7 @@ def with_roster(text, lines, *, markdown=False):
                        if parts[i].startswith(('https://', 'http://'))
                        or re.fullmatch(r'\[[^\]]+\]\(https?://[^\s]+\)', parts[i])), None)
     for content in (section, '报名名单较长，请到活动页查看完整名单。'):
-        decorated = ('\n'.join(parts[:link_index]) + gap + content + gap
+        decorated = (re.sub(r'(?:\n\u200b)+$', '', '\n'.join(parts[:link_index])) + gap + content + gap
                      + '\n'.join(parts[link_index:]) if link_index is not None
                      else text + gap + content)
         if len(decorated) <= md.MAX_CHARS:
@@ -109,19 +109,12 @@ def public_tasks(db, event):
     """Activity facts, not a claim to know the sender's role or private tasks."""
     c = counts(db, event['id'])
     tasks = []
-    if c['pending'] or c['declined']:
+    active = event['lifecycle'] in ('scheduled', 'ongoing') and not event['archived_at']
+    if active and not estimated_over(event) and (c['pending'] or c['declined']):
         tasks.append('%d 人待确认新安排，%d 人暂不同意，请逐人协调' % (c['pending'], c['declined']))
     if c['withdrawals']:
         tasks.append('有退出申请，请有报名管理权限的人到站内处理')
-    active = event['lifecycle'] in ('scheduled', 'ongoing') and not event['archived_at']
-    if (active and event['minimum_participants'] and event['formation_state'] not in ('confirmed', 'formed')
-            and (c['confirmed'] >= event['minimum_participants'] or event['deadline'] <= now())):
-        tasks.append('请发起者决定是否成团；达到人数不代表已确认成团')
-    if active and estimated_over(event):
-        tasks.append('已超过预计结束时间，请确认结束或延长')
     bill = db.execute('SELECT 1 FROM settlements WHERE event_id=?', (event['id'],)).fetchone()
-    if event['lifecycle'] in ('ended', 'cancelled') and not bill and not event['archived_at']:
-        tasks.append('请发起者核对出席、原约定并发布结算')
     if bill:
         from . import finance
         state = finance.summary(db, event)['state']

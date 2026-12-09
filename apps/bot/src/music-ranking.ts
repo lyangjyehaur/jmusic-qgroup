@@ -1,5 +1,5 @@
 import { musicProfileActiveSQL,assertDatabaseUsable,requirePublicMusicCatalogGroup,withGroupTransaction,type GroupContext,type DB } from '@qgroup/database';
-import { BOT_BLANK, botPlainText, botStrip, rankMusic } from '@qgroup/domain';
+import { BOT_BLANK, botPlainText, botStrip, renderBotLinkKeyboard, rankMusic } from '@qgroup/domain';
 import {groupMusicProfileActiveSQL} from '../../api/src/group-music-profile-data';
 import {createHash} from 'node:crypto';
 import type { PublicBotReply } from './replies';
@@ -85,11 +85,11 @@ function composeBotMusicRanking(ranked:ReturnType<typeof boundedRanking>,argumen
     markdown.push(...(rows.length ? ranked[kind].map((entry, index) => {
       const id = encodeURIComponent(entry.id).replaceAll('(', '%28').replaceAll(')', '%29');
       const url = site + '/music/entries/' + id + '?explorer=popular';
-      return (index + 1) + '. ' + name(entry.name) + ' · [**' + entry.count + ' 人**](' + url + ')';
+      return (index + 1) + '. ' + name(entry.name) + ' · [' + entry.count + ' 人](' + url + ')';
     }) : lines));
   }
   const url = site + '/music?explorer=popular' + (selection === 'all' ? '' : '#music-library-' + selection);
   text.push('', '查看完整排行：' + url);
   markdown.push('', BOT_BLANK, '[查看完整排行](' + url + ')');
-  return { text: text.join('\n'), markdown: markdown.join('\n'), keyboard:{content:{rows:[{buttons:[{id:'1',render_data:{label:'查看完整排行',visited_label:'查看完整排行',style:1},action:{type:0,permission:{type:2},data:url,unsupport_tips:'当前客户端不支持此按钮，请更新 QQ 后打开入口。'}}]}]}} };
+  return { text: text.join('\n'), markdown: markdown.join('\n'), keyboard:renderBotLinkKeyboard([['查看完整排行',url]]) };
 }

@@ -278,7 +278,7 @@ describe('public activity rooms and immutable plan history', () => {
       expect((await s.get(suffix, { ...s.alice, 'x-account-scope': 'stale' })).statusCode).toBe(409);
     }
     s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before')");
-    expect((await s.get('overview', s.bob, 'invite')).statusCode).toBe(404);
+    expect((await s.get('overview', s.bob, 'invite')).statusCode).toBe(200);
     s.db.exec(
       "INSERT INTO event_access VALUES('invite','bob','before'); INSERT INTO event_roles VALUES('draft-helper','draft','bob','[\"schedule\"]','before')",
     );

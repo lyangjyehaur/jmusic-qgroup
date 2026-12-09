@@ -30,7 +30,7 @@ import {
   renewOutbox,
   type OutboxRow,
 } from './outbox-store';
-import { outboxBody, outboxSkipReason, prepareOutboxPayload } from './outbox-planning';
+import { outboxBody, outboxSkipReason, prepareOutboxPayload, reminderKinds, withNotificationButtons } from './outbox-planning';
 import { checkAbort, within } from './lifecycle';
 import {groupedDispatchDatabase,groupDispatchSource} from './dispatch-source';
 import type {GroupDispatchAuthority} from './dispatch-types';
@@ -265,9 +265,13 @@ export class BotOutboxWorker {
     if (block) return this.#skip(row, block);
     const reason = this.#skipReason(row,policy);
     if (reason) return this.#skip(row, reason);
-    const payload = this.#grouped?prepareGroupOutboxPayload(this.db,this.#context(row),row as GroupOutboxRow,policy,this.#now(),this.options.composition??{}):prepareOutboxPayload(this.db, row, policy, this.#now(), this.options.composition ?? {});
-    if (!payload) return this.#skip(row, row.poll_id ? '投票已不适用' : '提醒已不适用');
-    const prepared = outboxBody(payload, this.config.markdownReplies, this.config.allowedLinkHosts);
+    const composition={baseURL:this.config.baseURL,keyboard:this.config.keyboard,...this.options.composition};
+    const planned = this.#grouped?prepareGroupOutboxPayload(this.db,this.#context(row),row as GroupOutboxRow,policy,this.#now(),composition):prepareOutboxPayload(this.db,row,policy,this.#now(),composition);
+    if (!planned) return this.#skip(row, row.poll_id ? '投票已不适用' : '提醒已不适用');
+    const payload=withNotificationButtons(planned,row.kind,!!composition.keyboard&&this.config.markdownReplies);
+    // Unknown frozen bodies may be custom-authored; only deduplicate known built-in cards.
+    const replaceLinks=(!!row.poll_id||reminderKinds.has(row.kind)||object(payload._template_context))&&!Object.hasOwn(policy.templates,row.kind+'@md');
+    const prepared = outboxBody(payload, this.config.markdownReplies, this.config.allowedLinkHosts,replaceLinks);
     if (prepared.problem !== undefined) {
       this.#mark(row, 'failed', prepared.problem);
       return 'failed';

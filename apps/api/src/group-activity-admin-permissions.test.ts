@@ -1,0 +1,102 @@
+import {randomUUID} from 'node:crypto';
+import Fastify from 'fastify';
+import cookie from '@fastify/cookie';
+import {afterEach,expect,it} from 'vitest';
+import {z} from 'zod';
+import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,requireGroupAdmin,changeGroupMemberships} from '@qgroup/database';
+import {ActivityArrangementInput} from '@qgroup/contracts';
+import {DomainError} from '@qgroup/domain';
+import {fixture} from '../testsupport/fixture';
+import {createSecurity,accountScope,hash} from './security';
+import {groupAuthorityScope} from './group-security';
+import {registerHttpResponseValidation} from './http-responses';
+import {registerGroupBusiness} from './group-business';
+import {registerGroupActivityDrafts} from './group-activity-drafts';
+import {registerGroupActivityState} from './group-activity-state';
+import {registerGroupActivityRoster} from './group-activity-roster';
+import {registerGroupActivityRooms} from './group-activity-rooms';
+import {registerGroupSettlements} from './group-settlements';
+import {registerGroupActivityDelegation} from './group-activity-delegation';
+import {readGroupEvent,groupEventScopes} from './group-activities-repository';
+import {createGroupActivity} from './group-activity-commands';
+import {storedArrangement} from './activity-arrangements';
+import {groupOwnedTables} from '../../../packages/database/src/group-tables';
+const group='g_'+'a'.repeat(32),origin='https://group-admin.invalid',time=new Date('2026-12-09T00:00:00Z'),cleanup:(()=>Promise<void>)[]=[];
+afterEach(async()=>{for(const close of cleanup.splice(0).reverse())await close();});
+async function setup(){
+ const db=openDatabase(':memory:');fixture(db);
+ db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before'); INSERT INTO attendees(id,event_id,manager_id,user_id,name,payer_kind,status,confirmation_state,accepted_conditions_version,created_at,updated_at) VALUES('owner-person','listen','alice','alice','','self','confirmed','accepted',1,'before','before')");
+ db.prepare('INSERT INTO users(id,token_hash,nickname,created_at) VALUES(?,?,?,?)').run('charlie',hash('fixture-charlie'),'第三人',time.toISOString());
+ db.prepare('INSERT INTO browser_sessions VALUES(?,?,?)').run(hash('fixture-charlie'),'charlie',time.toISOString());
+ migrateGroupIsolation(db,{sourceId:'unit:admin',groupId:group,name:'A',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},time);
+ const b=provisionGroup(db,{name:'B',adminUserIds:['charlie']},'offline:unit',time).id;
+ changeGroupMemberships(db,requireGroupAdmin(db,b,'charlie'),{members:[{userId:'bob',role:'member',status:'active',revision:0}]},time);
+ const activity=createGroupActivity(db,requireGroupMember(db,b,'charlie'),{values:ActivityArrangementInput.parse({...storedArrangement(readGroupEvent(db,requireGroupMember(db,group,'alice'),'listen')),title:'B 的活動'}),publish:true,confirm:true,acceptConditions:true},time);
+ const app=Fastify(),security=createSecurity(db,origin,()=>time,'unit-secret');await app.register(cookie);registerHttpResponseValidation(app);
+ app.setErrorHandler((error,_request,reply)=>error instanceof DomainError?reply.code(error.status).send({code:error.code}):reply.code(error instanceof z.ZodError?400:500).send({code:error instanceof z.ZodError?'INVALID_INPUT':'INTERNAL_ERROR',message:error instanceof Error?error.message:'Unknown error'}));
+ registerGroupBusiness(app,db,security,()=>time);registerGroupActivityDrafts(app,db,security,()=>time);registerGroupActivityState(app,db,security,()=>time);
+ registerGroupActivityRoster(app,db,security);registerGroupActivityRooms(app,db,security,()=>time);registerGroupSettlements(app,db,security,()=>time);registerGroupActivityDelegation(app,db,security,()=>time);await app.ready();
+ cleanup.push(async()=>{await app.close();db.close();});
+ const headers=(user='bob',groupId=group)=>{const scope=accountScope(user),context=requireGroupMember(db,groupId,user),session={kind:'member' as const,id:user,nickname:user,tokenHash:hash('fixture-'+user),scope};return {cookie:'kanban_session=fixture-'+user,origin,'x-account-scope':scope,'x-csrf-token':security.csrf(session),'x-group-scope':groupAuthorityScope(scope,context)};};
+ const read=(path:string,user='bob',groupId=group)=>app.inject({url:'/api/v2/groups/'+groupId+'/'+path,headers:headers(user,groupId)});
+ const write=(path:string,payload:object,user='bob',key=randomUUID(),method:'POST'|'PUT'='POST',groupId=group)=>app.inject({method,url:'/api/v2/groups/'+groupId+'/'+path,headers:{...headers(user,groupId),'idempotency-key':key},payload});
+ const event=(id='listen')=>readGroupEvent(db,requireGroupMember(db,group,'alice'),id);
+ const revoke=()=>db.prepare("UPDATE group_memberships SET role='member',revision=revision+1 WHERE group_id=? AND user_id='bob'").run(group);
+ const captureB=()=>groupOwnedTables.map(table=>[table,db.prepare('SELECT * FROM "'+table+'" WHERE group_id=?').all(b)]);
+ return {db,app,b,activity,headers,read,write,event,revoke,captureB};
+}
+it('preserves organizer capabilities for same-group admins and gives no authority in another group',async()=>{
+ const s=await setup(),before=s.captureB();
+ for(const id of ['listen','invite','draft','past'])for(const suffix of ['','/delegation','/roster','/lifecycle','/rooms/overview']){
+  const owner=await s.read('activities/'+id+suffix,'alice'),admin=await s.read('activities/'+id+suffix);expect(admin.statusCode,admin.body).toBe(owner.statusCode);
+  if(!suffix&&owner.statusCode===200)for(const name of ['isOwner','myScopes','canEditArrangements','canManageSettlement','lifecycle','attendance'])expect(admin.json().capabilities[name],id+name).toEqual(owner.json().capabilities[name]);
+ }
+ expect((await s.read('activities/deleted')).statusCode).toBe(404);
+ expect((await s.write('activities/'+s.activity.id+'/lifecycle',{revision:s.activity.revision,action:'cancel',reason:'不應有權',confirm:true},'bob',randomUUID(),'POST',s.b)).statusCode).toBe(403);
+ expect((await s.write('activities/listen/lifecycle',{revision:0,action:'cancel',reason:'錯群',confirm:true},'bob',randomUUID(),'POST',s.b)).statusCode).toBe(404);
+ expect(s.captureB()).toEqual(before);expect(s.event().owner_id).toBe('alice');
+});
+it('permits all organizer settings, preserves participant consent and refuses stale and revoked admin receipts',async()=>{
+ const s=await setup(),event=s.event(),key=randomUUID(),payload={revision:event.revision,values:{...storedArrangement(event),location:'新地點',feePolicy:'新費用',withdrawalDeadline:event.starts_at,visibility:'invitation',botEnabled:false},reason:'核對新版安排'},stale=s.headers();
+ const result=await s.write('activities/listen/arrangements',payload,'bob',key,'PUT');expect(result.statusCode,result.body).toBe(200);
+ expect(s.event().owner_id).toBe('alice');expect(s.db.prepare('SELECT confirmation_state,accepted_conditions_version FROM attendees WHERE group_id=? AND id=?').get(group,'owner-person')).toEqual({confirmation_state:'pending',accepted_conditions_version:1});
+ expect(s.db.prepare('SELECT * FROM attendee_consents WHERE group_id=?').all(group)).toEqual([]);
+ expect(s.db.prepare('SELECT actor_id,action FROM event_audit WHERE group_id=? ORDER BY version DESC LIMIT 1').get(group)).toEqual({actor_id:'bob',action:'event_admin_updated'});
+ expect((await s.write('activities/listen/attendees/owner-person/conditions',{revision:s.event().revision,conditionsVersion:2,decision:'accepted',reason:''})).statusCode).toBe(403);
+ s.revoke();expect((await s.read('activities/listen')).statusCode).toBe(404);
+ const old=await s.app.inject({method:'PUT',url:'/api/v2/groups/'+group+'/activities/listen/arrangements',headers:{...stale,'idempotency-key':key},payload});expect(old.statusCode).toBe(409);expect(old.json().code).toBe('GROUP_AUTHORITY_CHANGED');
+ expect((await s.write('activities/listen/arrangements',payload,'bob',key,'PUT')).statusCode).toBe(404);
+ expect((await s.read('activities/operation-results/'+key)).statusCode).toBe(404);
+});
+it('publishes another organizer draft with only the acting admin explicit personal consent',async()=>{
+ const s=await setup();expect((await s.read('me/activity-drafts')).json().drafts.map((d:{id:string})=>d.id)).toContain('draft');
+ const draft=(await s.read('activities/draft/draft')).json();expect(draft).toMatchObject({isOwner:true,canEdit:true,canRemove:true,ownerName:'小青'});
+ const result=await s.write('activities/draft/draft/publish',{revision:draft.revision,acceptConditions:true,confirm:true});expect(result.statusCode,result.body).toBe(200);
+ expect(s.event('draft').owner_id).toBe('alice');expect(s.db.prepare('SELECT user_id,manager_id FROM attendees WHERE group_id=? AND event_id=?').all(group,'draft')).toEqual([{user_id:'bob',manager_id:'bob'}]);
+ expect(s.db.prepare('SELECT actor_id FROM attendee_consents WHERE group_id=? AND event_id=?').all(group,'draft')).toEqual([{actor_id:'bob'}]);
+ s.revoke();expect((await s.read('me/activity-drafts')).json().drafts).toEqual([]);
+});
+it('allows room assignment and actual settlement changes, with receipts checked against current admin membership',async()=>{
+ const s=await setup(),rooms=(await s.read('activities/listen/rooms')).json();expect(rooms.can_manage).toBe(true);
+ const room={id:'a'.repeat(16),name:'包間',payer_id:rooms.payers.find((p:{name:string})=>p.name==='小青').id,person_ids:['owner-person']},key=randomUUID(),payload={revision:s.event().revision,rooms:[room],reason:'核對包間',confirm:true};
+ expect((await s.write('activities/listen/rooms',payload,'bob',key)).statusCode).toBe(200);expect((await s.read('activities/listen/rooms/overview')).json().can_manage).toBe(true);
+ expect((await s.write('activities/listen/lifecycle',{revision:s.event().revision,action:'finish',reason:'',confirm:true})).statusCode).toBe(200);
+ const input={revision:s.event().revision,base_version:0,reviewed_roster:true,rooms:[{...room,name:'實際包間',amount:'10.00'}],people:[{id:'owner-person'}],items:[{id:'b'.repeat(16),name:'消費',amount:'10.00'}]},preview=await s.write('activities/listen/settlement/preview',input);
+ expect(preview.statusCode,preview.body).toBe(200);const published=await s.write('activities/listen/settlement',{...input,preview_token:preview.json().preview_token,confirm:true});expect(published.statusCode,published.body).toBe(200);
+ expect(s.db.prepare('SELECT actor_id FROM settlement_history WHERE group_id=? AND event_id=?').get(group,'listen')).toEqual({actor_id:'bob'});expect(s.event().owner_id).toBe('alice');
+ s.revoke();expect((await s.write('activities/listen/rooms',payload,'bob',key)).statusCode).toBe(403);
+});
+it('supports admin delegation without self-acceptance, invalidates revoked issuers and retains removal receipts',async()=>{
+ const s=await setup(),invite={kind:'cohost',targetName:'協辦',attendeeId:null,permissions:['roster'],reason:'分工',confirm:true};
+ expect((await s.write('activities/listen/delegation/invitations',{...invite,revision:s.event().revision,kind:'transfer',attendeeId:'owner-person',permissions:[]})).statusCode).toBe(400);
+ expect((await s.write('activities/listen/delegation/invitations',{...invite,revision:s.event().revision})).statusCode).toBe(200);
+ const token=(await s.read('activities/listen/delegation')).json().invitations[0].token,accept={revision:s.event().revision,acceptResponsibility:true,confirm:true};
+ const acceptAs=async(user:string)=>{const preview=await s.read('activities/listen/delegation/preview/'+token,user);expect(preview.statusCode,preview.body).toBe(200);return s.app.inject({method:'POST',url:'/api/v2/groups/'+group+'/activities/listen/delegation/preview/'+token+'/accept',headers:{...s.headers(user),'x-group-scope':preview.json().scope,'idempotency-key':randomUUID()},payload:accept});};
+ const self=await acceptAs('bob');expect(self.statusCode,self.body).toBe(409);expect(self.json().code).toBe('MANAGEMENT_SELF');
+ s.revoke();expect((await s.read('activities/listen/delegation/preview/'+token,'alice')).statusCode).toBe(404);
+ s.db.prepare("UPDATE group_memberships SET role='admin',revision=revision+1 WHERE group_id=? AND user_id='bob'").run(group);
+ const accepted=await acceptAs('charlie');expect(accepted.statusCode,accepted.body).toBe(200);
+ expect(groupEventScopes(s.db,requireGroupMember(s.db,group,'charlie'),'listen')).toEqual(new Set(['roster']));
+ const payload={revision:s.event('invite').revision,action:'remove',reason:'',confirm:true},key=randomUUID();expect((await s.write('activities/invite/lifecycle',payload,'bob',key)).statusCode).toBe(200);expect((await s.write('activities/invite/lifecycle',payload,'bob',key)).statusCode).toBe(200);
+ s.revoke();expect((await s.write('activities/invite/lifecycle',payload,'bob',key)).statusCode).toBe(404);
+});

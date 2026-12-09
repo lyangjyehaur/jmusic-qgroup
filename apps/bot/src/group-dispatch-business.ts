@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import {reserveGroupBotSend,observeGroupBotSource,recordGroupBotIgnore,type DB} from '@qgroup/database';
-import {botContentProblem,botDryRun,botHasUnapprovedLink,botReplyAllowed,botWelcomeAllowed,groupPagePath,renderBotWelcome,renderBotWelcomeKeyboard} from '@qgroup/domain';
+import {botContentProblem,botDryRun,botHasUnapprovedLink,botReplaceButtonLinks,renderBotWelcomeText,botReplyAllowed,botWelcomeAllowed,groupPagePath,renderBotWelcome,renderBotWelcomeKeyboard} from '@qgroup/domain';
 import type {AbbreviationRequest} from './abbreviations';
 import type {BotAbbreviationService} from './dispatch-abbreviations';
 import type {BotDispatchReply,BotWelcomeRequest} from './dispatch';
@@ -86,10 +86,12 @@ export class GroupBotDispatchService {
     const storageScope=JSON.stringify([this.config.appId,prepared.authority.groupId,prepared.authority.bindingRevision,group]);
     await service.reply(request,fixedAPI,signal,beforeSend,storageScope);
    }else{
-    const reply=prepared.reply!,markdown=this.config.markdownReplies&&reply.markdown&&!botContentProblem(reply.markdown,this.config.allowedLinkHosts)?reply.markdown:undefined;
+    const reply=prepared.reply!;let markdown=this.config.markdownReplies&&reply.markdown&&!botContentProblem(reply.markdown,this.config.allowedLinkHosts)?reply.markdown:undefined;
     if(!markdown&&botHasUnapprovedLink(reply.text,this.config.allowedLinkHosts)){this.options.observer.event('reply_skipped',{reason:'unreported_link_host'});return;}
+    const keyboard=this.config.keyboard&&markdown?reply.keyboard??undefined:undefined;
+    if(markdown&&keyboard)markdown=botReplaceButtonLinks(markdown,keyboard);
     this.options.observer.event('reply_prepared',{command:command??'unknown',group_ref:reference(group),msg_type:markdown?2:0,text_hash:reference(markdown||reply.text)});
-    beforeSend();const result=await fixedAPI.replyGroup(group,reply.text,{msgId,eventId,seq:1,markdown,keyboard:this.config.keyboard&&markdown?reply.keyboard??undefined:undefined,signal});
+    beforeSend();const result=await fixedAPI.replyGroup(group,reply.text,{msgId,eventId,seq:1,markdown,keyboard,signal});
     this.options.observer.event(result.ok?'reply_sent':'reply_failed',{api_code:result.code,group_ref:reference(group)});
    }
   }catch(error){if(error instanceof AbbreviationSendBlocked)return;throw error;}
@@ -100,11 +102,11 @@ export class GroupBotDispatchService {
   const source=this.#database(false,db=>groupDispatchSource(db,this.config,group));
   if(!this.#admit(source,group,true,false))return;
   if(botDryRun(source.config,this.config.dryRun)){this.options.observer.event('welcome_simulated',{group_ref:reference(group)});return;}
-  const mention=source.config.welcome_mention?'<qqbot-at-user id="'+member+'" />':'',text=(source.config.welcome_title?source.config.welcome_title+'\n':'')+(mention?mention+'\n':'')+source.config.welcome_message;
+  const mention=source.config.welcome_mention?'<qqbot-at-user id="'+member+'" />':'',text=renderBotWelcomeText(source.config.welcome_message,mention,source.config.welcome_title);
   if(botContentProblem(text,this.config.allowedLinkHosts)){this.options.observer.event('welcome_skipped',{reason:'invalid_content'});return;}
   const site=this.config.baseURL.replace(/\/+$/,'')+groupPagePath(source.context.groupId,'/');
-  const rich=renderBotWelcome(source.config.welcome_message,site,mention,source.config.welcome_title);
-  const markdown=this.config.markdownReplies&&!botContentProblem(rich,this.config.allowedLinkHosts)?rich:undefined;
+  const rich=renderBotWelcome(source.config.welcome_message,site,mention,{title:source.config.welcome_title});
+  const markdown=this.config.markdownReplies&&!botContentProblem(rich,this.config.allowedLinkHosts)?(this.config.keyboard?renderBotWelcome(source.config.welcome_message,site,mention,{title:source.config.welcome_title,keyboard:true}):rich):undefined;
   const keyboard=this.config.keyboard&&markdown?renderBotWelcomeKeyboard(site):undefined;
   try{
    const result=await api.replyGroup(group,text,{seq:1,signal,markdown,keyboard,groupAuthority:source.authority,beforeSend:()=>this.authorize(group,source.authority,true,signal)});

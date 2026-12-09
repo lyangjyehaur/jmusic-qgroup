@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {afterEach,expect,it} from 'vitest';
 import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,configureGroupBotBinding,requirePlatformRole,enqueueGroupDelivery,type GroupDeliveryInput} from '@qgroup/database';
-import {defaultBotPolicy} from '@qgroup/domain';
+import {defaultBotPolicy,botReplaceButtonLinks} from '@qgroup/domain';
 import {fixture} from '../../api/testsupport/fixture';
 import {buildActivityBotMessage} from '../../api/src/activity-bot';
 import {createGroupActivityBot} from '../../api/src/group-activity-bot';
@@ -57,7 +57,7 @@ it('delivers real producer notifications through fixed group destinations and pr
  s.config.batch=100;const outcome=await s.worker.pollOnce();expect(outcome.sent).toBe(s.kinds.length+1);
  for(const kind of s.kinds){
   const row=s.rows(a).find(row=>row.kind===kind)!,payload=JSON.parse(String(row.delivered_payload_json));
-  expect(payload.markdown.content,kind).toBe(canonical(s.expected.get(kind)!.markdown!));
+  expect(payload.markdown.content,kind).toBe(botReplaceButtonLinks(canonical(s.expected.get(kind)!.markdown!),payload.keyboard));
  }
  const b=s.calls.find(call=>call.path==='/v2/groups/'+s.b+'/messages')!;
  expect(JSON.stringify(b.body)).toContain('B only title');expect(JSON.stringify(b.body)).toContain('/g/'+s.b+'/activities/b-event');

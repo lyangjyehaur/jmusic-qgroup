@@ -117,6 +117,42 @@ print(json.dumps({t:[dict(r) for r in db.execute('SELECT * FROM '+t)] for t in j
      const events=value.events as {id:string;invite_token:string}[],event=events.find(e=>e.id === (value.time_polls as {event_id:string|null}[]).find(p=>p.event_id)?.event_id);let raw=JSON.stringify(value);
      if(event){const attendee=(value.attendees as {id:string;party_id:string;event_id:string}[]).find(a=>a.event_id===event.id)!;for(const [from,to] of [[event.id,'EVENT'],[event.invite_token,'INVITE'],[attendee.id,'PERSON'],[attendee.party_id,'PARTY']])raw=raw.replaceAll(from!,to!);}
      const v=JSON.parse(raw);for(const rows of Object.values(v))if(Array.isArray(rows))for(const row of rows)for(const key of ['snapshot_json','details_json','before_json','after_json','payload_json','result_json'])if(typeof row[key]==='string')row[key]=JSON.parse(row[key]);
+     // Compare all facts, destinations and business records across the fixed
+     // source. Presentation now has labeled facts, compact rows and no generic footer.
+     const prose=(text:string,poll=false)=>text.replaceAll('\u200b','').split('\n')
+      .filter(line=>!line.includes('指令只提供查询或操作入口；报名、确认及款项仍须在网站核对提交。')&&line!=='**报名名单**'&&(!poll||line!=='**投票规则**'))
+      .map(line=>line.replace(/\[([^\]]*)\]\((https?:[^)]+)\)/g,'$2').replaceAll('**','').trim().replace(/^- /,'')
+       .replace(/^(时间|地点|报名截止|费用|费用约定|最低成团|退出期限|人数|当前阶段|时区|预计地点|投票截止|候选日期|候选日期范围)[：　]/,'$1 ')).filter(Boolean);
+     const labels:Record<string,string>={'我要报名':'报名入口','查看安排并报名':'报名入口','看名额':'查看名额','活动页':'活动详情','待办':'活动待办'};
+     for(const row of v.bot_outbox){const p=row.payload_json;
+      // Only the documented weekday display is normalized; raw event dates,
+      // queue metadata and every other business record retain exact comparison.
+      const weekday=(text:string)=>text.replace(/(\d{4}-\d{2}-\d{2}) 星期[一二三四五六日]/g,'$1');
+      for(const key of ['text','markdown_text'])if(typeof p[key]==='string')p[key]=weekday(p[key]);
+      const context=p._template_context;if(context){
+       for(const key of ['details','starts_at','previous_starts_at','deadline','_default_text'])if(typeof context[key]==='string')context[key]=weekday(context[key]);
+       if(Array.isArray(context._details_lines))context._details_lines=context._details_lines.map(weekday);
+      }
+      if(p.markdown_text){
+       const poll=row.kind==='time_poll_published';p.markdown_text=prose(p.markdown_text,poll);
+       // Poll cards regroup the same metadata and rules. Keep every line and
+       // its multiplicity; domain layout tests separately enforce their order.
+       if(poll)p.markdown_text.sort();
+      }
+      if(p.keyboard?.content?.rows){const buttons=p.keyboard.content.rows.flatMap((r:{buttons:Record<string,any>[]})=>r.buttons);
+       buttons.forEach((button:Record<string,any>,i:number)=>{
+        const label=(value:string)=>row.kind==='estimated_over_reminder'&&button.action.type===0&&value==='管理活动'
+         ?'活动详情':labels[value]??value;
+        button.render_data.label=label(button.render_data.label);
+        button.render_data.visited_label=label(button.render_data.visited_label);
+        button.render_data.style=i===0?1:0;
+        const tip=button.action.unsupport_tips??'请使用消息中的链接或文字指令。';
+        // Only the documented old fallback tip may normalize to the revised wording.
+        button.action.unsupport_tips=tip==='请使用消息中的链接或文字指令。'
+         ?button.action.type===0?'当前客户端不支持此按钮，请更新 QQ 后打开入口。':'请在群里 @ 机器人发送对应文字指令。':tip;});
+       p.keyboard.content.rows=[];for(let i=0;i<buttons.length;i+=2)p.keyboard.content.rows.push({buttons:buttons.slice(i,i+2)});
+      }
+     }
      if(action==='bot_retry')v.bot_outbox.at(-1).dedupe_key='RANDOM_RETRY';return v;
     }
     expect(normalize(actual),action).toEqual(normalize(expected));

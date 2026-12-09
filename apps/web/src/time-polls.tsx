@@ -52,7 +52,7 @@ export function TimePollsPage() {
   const listRef=useListPageNavigation(page,query.isSuccess);
   return (
     <div className="kimi page activities-page polls-page">
-      <PageHeader title="時間投票" actions={<ActionLink variant="primary" to="/time-polls/new" startIcon={<CalendarPlus size={17}/>}>發起時間投票</ActionLink>}/>
+      <PageHeader inlineActions title="時間投票" actions={<ActionLink variant="primary" to="/time-polls/new" startIcon={<CalendarPlus size={17}/>}>發起時間投票</ActionLink>}/>
       <div className="list-toolbar">
         <ActivityBrowseTabs value="polls"/>
         <div className="filter-row poll-period-filter"><Select aria-label="投票範圍" value={period} onChange={event => setSearch({ period: event.target.value })}>

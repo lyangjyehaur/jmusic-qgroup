@@ -48,7 +48,7 @@ systemd-run --wait --pipe --collect --unit=qgroup-native-build \
 
 建置來源 checkout 須保持乾淨，更新發布工具時用 `qgroupbuild` 身份快轉至核准 main；每次應用建置仍由工具重新抓取 origin/main 並 archive 指定提交。建置工作完成後沒有 daemon；部署及資料保全只在 server2 進行。
 
-傳輸包先核對 `archiveSha256`，只解到新的私人 staging，再用完整 `manifestSha256` 驗證。不得把工作目錄或移動中的分支當成正式產物。
+傳輸包先核對 `archiveSha256`，只解到新的私人 staging，再用完整 `manifestSha256` 驗證。不得把工作目錄或移動中的分支當成正式產物。私人 staging 父目錄維持 0700，但解包後的程式包根目錄須為 0755；封裝不包含根目錄 mode，安裝會沿用其權限。切換前以正式服務帳號核對已安裝包的可進入性、來源與執行能力，避免 CHDIR 遭拒。
 
 ## 切換與回退
 
@@ -74,7 +74,9 @@ python3 /opt/qgroup-native/tools/deploy/native_deploy.py rollback \
   --preservation-directory /opt/qgroup-releases/PREVIOUS_ACTIVATION
 ```
 
-回退核對 schema、固定產物與前端。首次遷移的 Docker 容器／映像保留為回退目標，正常運行時停用；後續使用原生包。任何回退都不覆蓋發布後資料庫、待送工作或最新刪除權威。
+回退核對 schema、固定產物與前端。2026-12-08 已依使用者授權[清理早期版本](releases/2026-12-08-old-release-cleanup.md)，首次遷移的 Docker 容器／映像已退役；目前保留線上版本及上一套已驗證的原生回退組合。任何回退都不覆蓋發布後資料庫、待送工作或最新刪除權威。
+
+版本整理先列出實際 current、完整回退組合、manifest、保全紀錄及程序／掛載引用；保留目前與上一套已驗證版本，已安裝且核對過摘要的重複解包與傳輸暫存可移除。資料、備份、刪除權威及維護證據不納入軟體版本清單，前端共用 hash 資源保留。整理不重啟服務，原始封存須另有經摘要核對的保存位置。2026-12-08 已改由 [server2 cron 每週清理](release-cleanup.md)，本機 Codex 排程停用。自動刪除限於超過 14 天、完整驗證且無引用的原生／前端軟體版本包，核准回退組合持續保留；staging 與傳輸封存仍另做人工核對。實際安裝及試跑見[紀錄](releases/2026-12-08-server-release-cleanup.md)。
 
 ## 唯讀維護
 

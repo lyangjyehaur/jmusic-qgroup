@@ -76,7 +76,8 @@ export function saveGroupActivity(db: DB, context: GroupContext, id: string, inp
     if (!draft && event.lifecycle === 'draft') throw withApiError(new DomainError('IS_DRAFT', '活動尚未發布，請從活動草稿編輯', 409));
     requireEventRevision(event, input.revision);
     const user = groupActivityActor(db, context);
-    const { v, assisted, changed, reason } = planActivityEdit(event, user, input.values, input.reason, time, {
+    const { v, assisted, changed, reason } = planActivityEdit(event, input.values, input.reason, time, {
+      owner: groupEventScopes(db,context,id).has('owner'),
       assisted: event.owner_id !== user.id && canAssistGroupActivitySchedule(context, event),
       hasSettlement: groupHasSettlement(db, context, event),
       confirmed: (db.prepare("SELECT count(*) AS n FROM attendees WHERE group_id=? AND event_id=? AND status='confirmed'").get(context.groupId, id) as { n: number }).n,

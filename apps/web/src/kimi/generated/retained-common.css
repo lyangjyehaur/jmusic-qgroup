@@ -49,7 +49,7 @@ aside > p { padding: var(--app-space-3); line-height: 1.8; }
 dl { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: var(--app-space-5); font-size: var(--app-font-meta); line-height: 1.8; }
 dt { color: var(--app-muted); } dd { margin: 0; overflow-wrap: anywhere; }
 .description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.9; }
-.notice { padding: var(--app-space-5) var(--app-space-5); margin: var(--app-space-5) 0; background: var(--app-soft); border-left: 3px solid var(--app-notice-line); font-size: var(--app-font-meta); line-height: 1.8; }
+
 .failure { padding: var(--app-space-7); }
 .back { display: inline-block; margin: var(--app-space-4) 0; font-size: var(--app-font-meta); }
 .pagination { display: flex; justify-content: center; gap: var(--app-space-5); margin-top: var(--app-space-7); }
@@ -149,7 +149,7 @@ h1, h2, h3, strong { font-weight: 600; }
 .detail { padding: var(--app-panel-padding); }.detail h2 { font-size: var(--app-font-subsection); margin-bottom: var(--app-space-5); }.detail h2:not(:first-child) { margin-top: var(--app-space-6); }.row-arrow { display: flex; justify-content: center; align-items: center; min-width: 32px; min-height: 44px; color: var(--app-muted); }
 .status-strip { display: flex; align-items: center; flex-wrap: wrap; gap: var(--app-space-2) var(--app-space-4); margin-bottom: var(--app-space-5); }.status-strip > span:last-child { display: flex; align-items: center; gap: var(--app-space-2); color: var(--app-muted); font-size: var(--app-font-compact); }.detail-tabs { margin-bottom: var(--app-space-5); }.overview-description { padding: var(--app-space-1) 0 var(--app-space-5); }.overview-description h2 { margin: 0 0 var(--app-space-3); font-size: var(--app-font-subsection); }.activity-tab-content > .intro { display: none; }
 input, textarea, select { accent-color: var(--app-accent); }.consent { margin-block: var(--app-space-4); font-size: var(--app-font-meta); }.consent input { width: 18px; height: 18px; }
-.notice { padding: var(--app-space-3) var(--app-space-4); margin: var(--app-space-4) 0; border-left-width: 3px; font-size: var(--app-font-compact); line-height: 1.6; }.failure { padding: var(--app-space-5); }.back { margin: 0 0 var(--app-space-4); }
+.failure { padding: var(--app-space-5); }.back { margin: 0 0 var(--app-space-4); }
 dl { gap: var(--app-space-3) var(--app-space-4); font-size: var(--app-font-meta); line-height: 1.6; }.description { line-height: 1.7; font-size: var(--app-font-meta); }
 .tabs, .section-links { display: flex; align-items: center; gap: var(--app-space-6); border-bottom: 1px solid var(--app-line); margin-bottom: var(--app-space-5); padding: 0; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
 .tabs > button, .tabs > a, .section-links > a { position: relative; display: inline-flex; align-items: center; flex: 0 0 auto; min-height: 42px; padding: var(--app-space-2) 0; color: var(--app-muted); font-size: var(--app-font-meta); background: transparent; border: 0; border-radius: 0; box-shadow: none; text-decoration: none; }

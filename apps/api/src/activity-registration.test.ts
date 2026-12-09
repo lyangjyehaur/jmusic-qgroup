@@ -113,7 +113,7 @@ print(json.dumps(roster.preview(DB(),event,dict(id='alice',nickname='小青'),js
   });
   it('requires reasons for roster assistance, rejects unrelated identity and permits late waiting withdrawals without review',async()=>{
     const s=await setup();s.db.exec("UPDATE events SET capacity=1 WHERE id='listen'");await s.signup(s.values([guest('同名'),guest('同名')]));const [a,b]=s.people();
-    expect((await s.change(a!.id,'edit',{},s.bob)).statusCode).toBe(403);s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before')");expect((await s.change(a!.id,'withdraw',{},s.bob)).statusCode).toBe(403);
+    expect((await s.change(a!.id,'edit',{},s.bob)).statusCode).toBe(403);s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before')");expect((await s.change(a!.id,'withdraw',{},s.bob)).statusCode).toBe(400);
     s.db.exec("INSERT INTO event_roles VALUES('helper','listen','bob','[\"roster\"]','before')");expect((await s.change(a!.id,'edit',{},s.bob)).statusCode).toBe(400);expect((await s.change(a!.id,'withdraw',{reason:'取消代報'},s.bob)).statusCode).toBe(200);
     s.db.exec("UPDATE events SET withdrawal_deadline='2026-11-16T00:00:00+00:00',registration_open=0,status='closed' WHERE id='listen'; UPDATE attendees SET status='waiting' WHERE id='"+b!.id+"'");expect((await s.change(b!.id,'withdraw')).statusCode).toBe(200);
   });

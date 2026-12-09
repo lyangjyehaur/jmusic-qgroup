@@ -224,8 +224,8 @@ class BotOutboxTests(BotOutboxFixture, unittest.TestCase):
 
     def test_naive_event_time_is_interpreted_in_the_event_zone(self):
         naive = '2026-11-10T20:00:00'
-        self.assertEqual(bot_outbox.local_time(naive, 'Asia/Taipei'), '2026-11-10 20:00')
-        self.assertEqual(bot_outbox.local_time(naive, 'UTC'), '2026-11-10 20:00')
+        self.assertEqual(bot_outbox.local_time(naive, 'Asia/Taipei'), '2026-11-10 星期二 20:00')
+        self.assertEqual(bot_outbox.local_time(naive, 'UTC'), '2026-11-10 星期二 20:00')
 
     def test_event_url_encodes_query_values(self):
         url = bot_outbox.event_url('abc123', q='a b&c')

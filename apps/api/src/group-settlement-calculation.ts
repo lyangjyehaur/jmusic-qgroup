@@ -1,7 +1,7 @@
 import {withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
 import type {SettlementInput} from '@qgroup/contracts';
 import type {z} from 'zod';
-import {requireGroupActivityAccess} from './group-activities-repository';
+import {groupEventScopes,requireGroupActivityAccess} from './group-activities-repository';
 import {groupActivityActor} from './group-activity-arrangements';
 import {hash} from './security';
 import {calculateSettlementWithSources,canonicalSettlement,type Invoice} from './settlement-calculation';
@@ -16,6 +16,7 @@ export function calculateGroupSettlement(db:DB,context:GroupContext,id:string,in
  return withGroupTransaction(db,context,()=>{
  const event=requireGroupActivityAccess(db,context,id),user=groupActivityActor(db,context);
  return calculateSettlementWithSources(event,user,input,now,{
+ canManageRooms:()=>groupEventScopes(db,context,id).has('owner'),
  authorize:()=>{requireGroupSettlement(db,context,id);},version:()=>groupSettlementVersion(db,context,id),
  roster:()=>groupSettlementRoster(db,context,id),detail:version=>groupSettlementDetail(db,context,id,version),
  roomPlan:()=>groupRoomPlan(db,context,id),currentRooms:()=>groupCurrentRooms(db,context,id),

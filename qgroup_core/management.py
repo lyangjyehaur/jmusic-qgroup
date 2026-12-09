@@ -12,15 +12,15 @@ def visible_roles(db,event):
 
 
 def pending(db,event,viewer):
-    if event['owner_id']!=viewer:return []
+    if not permissions.has(db,event,viewer,'owner'):return []
     return [dict(id=r['id'],token=r['token'],kind=r['kind'],target_name=r['target_name'],permissions=json.loads(r['permissions_json']),expires_at=r['expires_at'])
         for r in db.execute("SELECT * FROM management_invitations WHERE event_id=? AND status='pending' AND expires_at>? ORDER BY created_at",(event['id'],now()))]
 
 
 def lookup(db,event,token):
-    row=db.execute("SELECT * FROM management_invitations WHERE event_id=? AND token=? AND status='pending' AND expires_at>? AND initiator_id=?",
-        (event['id'],token,now(),event['owner_id'])).fetchone()
-    if not row:raise APIError('交接邀请不存在、已过期、已接受或已撤销',404)
+    row=db.execute("SELECT * FROM management_invitations WHERE event_id=? AND token=? AND status='pending' AND expires_at>?",
+        (event['id'],token,now())).fetchone()
+    if not row or not permissions.has(db,event,row['initiator_id'],'owner'):raise APIError('交接邀请不存在、已过期、已接受或已撤销',404)
     return row
 
 
@@ -41,7 +41,7 @@ def invite(db,event,user,data):
         row=db.execute("SELECT user_id FROM attendees WHERE event_id=? AND id=? AND user_id IS NOT NULL AND status!='withdrawn'",(event['id'],data['attendee_id'])).fetchone()
         if not row:raise APIError('对方尚未绑定本人报名，请使用专属交接链接')
         recipient=row[0]
-        if recipient==user['id']:raise APIError('不能邀请自己接受交接')
+        if recipient in (user['id'],event['owner_id']):raise APIError('不能邀请自己或现任发起者接受交接')
     if kind=='transfer':
         db.execute("UPDATE management_invitations SET status='revoked' WHERE event_id=? AND kind='transfer' AND status='pending'",(event['id'],))
     uid,token=secrets.token_hex(8),secrets.token_urlsafe(24)
@@ -53,7 +53,7 @@ def invite(db,event,user,data):
 
 def accept(db,event,user,token,data):
     invite=lookup(db,event,token)
-    if user['id']==event['owner_id']:raise APIError('发起者不能接受自己的交接邀请',409)
+    if user['id'] in (event['owner_id'],invite['initiator_id']):raise APIError('不能接受自己发出的交接邀请或现任发起者的交接',409)
     if invite['recipient_id'] and invite['recipient_id']!=user['id']:raise APIError('这份交接邀请属于另一位报名者',403)
     if data.get('accept_responsibility') is not True:raise APIError('请明确勾选接受管理责任')
     before=dict(owner_name=db.execute('SELECT nickname FROM users WHERE id=?',(event['owner_id'],)).fetchone()[0],roles=visible_roles(db,event))

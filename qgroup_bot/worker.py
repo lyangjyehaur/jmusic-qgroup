@@ -214,6 +214,8 @@ class OutboxWorker:
         payload = json.loads(row['payload_json'])
         if not isinstance(payload, dict):
             raise ValueError('invalid payload')
+        replace_links = (bool(row.get('poll_id')) or row['kind'] in bot_outbox.REMINDER_KINDS
+                         or isinstance(payload.get('_template_context'), dict)) and row['kind']+'@md' not in policy['templates']
         if row.get('poll_id'):
             with self._connect() as db:
                 poll=db.execute('SELECT * FROM time_polls WHERE id=?',(row['poll_id'],)).fetchone()
@@ -287,6 +289,8 @@ class OutboxWorker:
                 self._mark(row, 'failed', problem)
                 return 'failed'
             body['keyboard'] = payload['keyboard']
+            if replace_links and use_rich:
+                body['markdown']['content'] = md.replace_button_links(rich, payload['keyboard'])
         logged_text = body.get('content') or (body.get('markdown') or {}).get('content') or ''
         obs.event('outbox_prepared', msg_type=body['msg_type'], keyboard=bool(body.get('keyboard')),
                   **obs.text_fields(logged_text, self.config))

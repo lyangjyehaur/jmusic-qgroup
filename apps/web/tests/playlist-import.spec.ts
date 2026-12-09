@@ -2,6 +2,7 @@ import { test, expect } from './fixtures';
 import type { BrowserContext, Page } from '@playwright/test';
 import { selectControl } from './kimi-controls';
 import { durableRows, denyDraftWrites } from './draft-helpers';
+test.use({ karaokeActivity: true });
 const baseURL = `http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`;
 test.use({ rosterExamples: true });
 const playlistURL = 'https://music.163.com/playlist?id=3778678';

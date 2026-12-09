@@ -14,7 +14,7 @@ export function groupActivityDelegationSummary(db:DB,context:GroupContext,id:str
     const roles=(db.prepare(`SELECT r.id,${groupActivityNameSQL('r.group_id','r.user_id','r.event_id')} AS name,r.permissions_json FROM event_roles r JOIN users u ON u.id=r.user_id
       LEFT JOIN group_member_profiles m ON m.group_id=r.group_id AND m.user_id=r.user_id WHERE r.group_id=? AND r.event_id=? ORDER BY r.created_at,r.id`)
       .all(context.groupId,id) as {id:string;name:string;permissions_json:string}[]).map(({permissions_json,...role})=>({...role,permissions:JSON.parse(permissions_json) as string[]}));
-    return {ownerName:owner.name,isOwner:event.owner_id===context.actorId,myScopes:[...groupEventScopes(db,context,id)],roles};
+    return {ownerName:owner.name,isOwner:groupEventScopes(db,context,id).has('owner'),myScopes:[...groupEventScopes(db,context,id)],roles};
   });
 }
 export function groupActivityCapabilities(db:DB,context:GroupContext,id:string,time:Date) {

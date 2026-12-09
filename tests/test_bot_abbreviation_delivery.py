@@ -34,6 +34,21 @@ class DeliveryTests(unittest.TestCase):
     def token(self):
         return re.search(r'/缩写 继续 ([0-9a-f]{24})', self.notices[-1]).group(1)
 
+    def test_simplified_and_traditional_continuations_read_the_same_pending_result(self):
+        self.delivery.send(self.api, 'group', Page('长'*1500), msg_id='first')
+        token = self.token()
+        expected = self.delivery.continuation('group', '继续 '+token)
+        before = (self.root/(token+'.json')).read_bytes()
+        calls = self.api.reply_group.call_count
+        self.assertEqual(expected.token, token)
+        for phrase in ('继续', '繼續', '下一页', '下一頁'):
+            with self.subTest(phrase=phrase):
+                page = self.delivery.continuation('group', phrase+' '+token)
+                self.assertEqual((page.text, page.token), (expected.text, expected.token))
+                self.assertFalse(self.delivery.continuation('other', phrase+' '+token).token)
+        self.assertEqual((self.root/(token+'.json')).read_bytes(), before)
+        self.assertEqual(self.api.reply_group.call_count, calls)
+
     def test_full_result_survives_multiple_passive_windows_and_restart(self):
         text = '【缩写查询】\naa：'+('释义甲、释义乙、释义甲。'*80)+'🙂末尾'
         self.assertTrue(self.delivery.send(self.api, 'group', Page(text), msg_id='first')[0])

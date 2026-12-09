@@ -201,10 +201,10 @@ def calculate(db,event,user,data):
     if not data.get('rooms') and rooms.journal_room_ids(db,event['id']):raise APIError('已有包间款项，请保留包间结算并核对各包间费用',409)
     room_input=rooms.normalize(data['rooms'],by_id,payers,final=True) if data.get('rooms') else []
     for room in room_input:room['payer_label']=payer_labels[room['payer_id']]
-    if user['id']!=event['owner_id']:
+    if not permissions.has(db,event,user['id'],'owner'):
         arrangement=lambda rows:[{k:r[k] for k in ('id','name','payer_id','person_ids')} for r in rows]
         if arrangement(room_input)!=arrangement(rooms.current(db,event['id'])):
-            raise APIError('只有发起者可以调整实际包间人员及付款人',403)
+            raise APIError('只有发起者或管理员可以调整实际包间人员及付款人',403)
     items=data.get('items')
     if room_input:
         items=[dict(id=r['id'],name=r['name'],amount=r['amount'],scope='selected',mode='shares',kind='expense',

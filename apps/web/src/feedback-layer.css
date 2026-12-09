@@ -5,6 +5,9 @@
 }
 .feedback-layer.kimi { top: calc(var(--topbar-height, 64px) + 24px); }
 .app-status-notices { bottom: calc(var(--mobile-dock-height, 0px) + var(--music-save-dock-height, 0px) + var(--visual-viewport-inset, 0px) + 42px); max-height: 25dvh; }
+.app-status-notices .notice-content { display:flex; align-items:center; }
+.app-status-notices .notice-message { flex:1; }
+.app-status-notices .notice-actions { margin:0 0 0 var(--app-space-3); }
 .kimi-shell:has(.app-status-notices:not(:empty)) .back-to-top { bottom: calc(var(--mobile-dock-height, 0px) + var(--music-save-dock-height, 0px) + var(--app-status-notice-height, 0px) + var(--visual-viewport-inset, 0px) + 56px); }
 .feedback-layer:empty, .app-status-notices:empty { display: none; }
 .feedback-layer > *, .app-status-notices > .notice {

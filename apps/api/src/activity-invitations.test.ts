@@ -64,7 +64,7 @@ describe('supplement signup invitations',()=>{
     const s=await setup();await differential(s,"roster.invite(db,event,user,dict(people=[dict(name='受邀甲',note='同行備註',payer_kind='manager'),dict(name='受邀乙',note='同行備註',payer_kind='self')],reason='補報名核對'))",async()=>expect((await s.invite([guest('受邀甲'),guest('受邀乙','self')])).statusCode).toBe(200));
     expect(s.people().map(p=>[p.status,p.party_id,p.user_id])).toEqual([['invited',null,null],['invited',null,null]]);expect(s.db.prepare('SELECT * FROM bot_outbox').all()).toEqual([]);expect(s.db.prepare('SELECT * FROM attendee_consents').all()).toEqual([]);
     const list=await s.list();expect(list.canIssue).toBe(true);expect(list.people.map(p=>p.token)).toHaveLength(2);expect(list.people.every(p=>/^[A-Za-z0-9_-]{32}$/.test(p.token))).toBe(true);expect(list.people[0]!.token).not.toBe(list.people[1]!.token);
-    expect((await s.list(s.bob)).people).toEqual([]);s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before')");expect((await s.invite(undefined,{},s.bob)).statusCode).toBe(403);
+    expect((await s.list(s.bob)).people).toEqual([]);s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before')");expect((await s.invite(undefined,{},s.bob)).statusCode).toBe(200);s.db.exec("DELETE FROM user_admin_roles");
   });
   it('matches acceptance of a private event without a prior access grant and exposes only the finite token preview',async()=>{
     const s=await setup();s.db.exec("UPDATE events SET visibility='invitation' WHERE id='listen'");await s.invite();const person=(await s.list()).people[0]!;

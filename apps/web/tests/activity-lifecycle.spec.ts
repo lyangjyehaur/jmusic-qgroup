@@ -18,7 +18,7 @@ const submit=(page:Page)=>page.getByRole('button',{name:'提交狀態變更',exa
 test('finish and settle opens the owner editor only after confirmation without publishing a bill',async({page,context})=>{
   const id=await published(context);await change(context,id,'start');await page.goto('/activities/'+id);
   await expect(page.getByRole('region',{name:'我的報名',exact:true}).getByRole('link',{name:'結束並結算',exact:true})).toHaveCount(0);
-  await page.getByRole('link',{name:'結束並結算',exact:true}).click();
+  await openActivityTool(page,'結束並結算');
   await expect(page.getByLabel('操作',{exact:true})).toHaveCount(0);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   const before=await(await context.request.get('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context)})).json();expect(before.actualEndedAt).toBeNull();
@@ -33,7 +33,7 @@ test('finish and settle recovers a lost finish response with the same key before
     if(route.request().method()!=='POST')return route.continue();keys.push(route.request().headers()['idempotency-key']!);
     if(fail){fail=false;await route.fetch();await route.abort('failed');}else await route.continue();
   });
-  await change(context,id,'start');await page.goto('/activities/'+id);await page.getByRole('link',{name:'結束並結算',exact:true}).click();
+  await change(context,id,'start');await page.goto('/activities/'+id);await openActivityTool(page,'結束並結算');
   await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
   await expect(page.getByRole('button',{name:'確認狀態操作結果',exact:true})).toBeVisible();
   const first=await(await context.request.get('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context)})).json();
@@ -50,7 +50,7 @@ test('schedule cohost can finish but is not sent to an unauthorized settlement e
   const invitation=(await(await context.request.get('/api/v2/activities/'+id+'/delegation',{headers:await headers(context)})).json()).invitations.at(-1);
   await change(context,id,'start');await login(context,'bob');const preview=await(await context.request.get('/api/v2/activities/'+id+'/delegation/preview/'+invitation.token,{headers:await headers(context)})).json();
   expect((await context.request.post('/api/v2/activities/'+id+'/delegation/preview/'+invitation.token+'/accept',{headers:await headers(context),data:{revision:preview.revision,acceptResponsibility:true,confirm:true}})).status()).toBe(200);
-  await page.goto('/activities/'+id);await page.getByRole('link',{name:'結束並結算',exact:true}).click();
+  await page.goto('/activities/'+id);await openActivityTool(page,'結束並結算');
   await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
   await expect(page.getByText('由發起者或指定結算人核對並發布結算。',{exact:true})).toBeVisible();
   await expect(page).toHaveURL('/activities/'+id+'/lifecycle?preset=finish&next=settlement');
@@ -87,7 +87,7 @@ test('device logout clears lifecycle drafts and delayed success cannot recreate 
   const account=await context.newPage();try{await account.goto('/me/accounts');await account.getByRole('button',{name:'登出此裝置',exact:true}).click();await expect(page.getByLabel('操作',{exact:true})).toHaveCount(0);release();await expect.poll(()=>durableRows(page)).toEqual([]);await expect(page.getByText('登出前的取消原稿',{exact:true})).toHaveCount(0);}finally{release();await account.close();}
 });
 
-test('common controls pause, resume and cancel directly without dropdowns or implicit writes',async({page,context})=>{
+test('additional management controls pause, resume and cancel without implicit writes',async({page,context})=>{
   const id=await published(context),writes:string[]=[];
   page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/lifecycle'))writes.push(request.postData()!);});
   await page.setViewportSize({width:360,height:800});await page.goto('/activities/'+id);
@@ -109,7 +109,7 @@ test('common controls pause, resume and cancel directly without dropdowns or imp
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await cancel.getByRole('button',{name:'確認取消活動',exact:true}).click();await expect(page).toHaveURL('/activities/'+id);
   await expect(management.getByRole('button',{name:'取消活動',exact:true})).toHaveCount(0);
-  await expect(management.getByRole('link',{name:'發布結算',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'發布結算',exact:true})).toHaveCount(0);await openActivityTool(page,'發布結算');await expect(page.getByRole('dialog',{name:'編輯結算',exact:true})).toBeVisible();
   expect(writes.map(raw=>JSON.parse(raw).action)).toEqual(['pause','resume','cancel']);
   const current=await(await context.request.get('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context)})).json();
   expect(current.cancellationReason).toBe('場地無法使用');

@@ -60,10 +60,10 @@ it('each delegated scope and revocation are reflected on the next detail read',a
   }
 });
 
-it('schedule assistance and settled or archived restrictions retain their existing semantics',async()=>{
+it('administrators have organizer capabilities and retain settled or archived restrictions',async()=>{
   const s=await setup();s.db.prepare("INSERT INTO user_admin_roles VALUES('bob',1,1,'before')").run();
   const assisted=(await s.read('listen','bob')).json().capabilities;
-  expect(assisted.myScopes).toEqual([]);expect(assisted.canEditArrangements).toBe(true);
+  expect(assisted.myScopes).toEqual(['owner','schedule','roster','attendance','settlement']);expect(assisted.isOwner).toBe(true);expect(assisted.canEditArrangements).toBe(true);
   s.db.prepare("UPDATE events SET archived_at='before' WHERE id='listen'").run();
   expect((await s.read('listen','bob')).json().capabilities.canEditArrangements).toBe(false);
   s.db.prepare("INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES('past',1,100,1,'note','before','alice','小青','created','[]')").run();

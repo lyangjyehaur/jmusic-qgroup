@@ -77,12 +77,15 @@ it('publishes immutable B invoices, merchant journal and canonical notices while
  expect(s.db.prepare('SELECT id FROM finance_entries WHERE group_id=?').all(s.groupB)).toHaveLength(1);const notices=s.db.prepare("SELECT payload_json FROM bot_outbox WHERE group_id=? AND kind='settlement_updated'").all(s.groupB) as {payload_json:string}[];expect(notices).toHaveLength(1);expect(notices[0]!.payload_json).toContain('/g/'+s.groupB+'/activities/'+s.id);expect(capture(s.db,groupA)).toEqual(before);
  expect(()=>s.db.prepare('UPDATE settlement_details SET snapshot_json=? WHERE group_id=?').run('{}',s.groupB)).toThrow();
 });
-it('rejects foreign roster/payers/rooms and unauthorized administrators, and rechecks replay authority',async()=>{
- const s=await setup();expect((await s.preview(s.input(),'dave')).statusCode).toBe(403);
+it('rejects foreign roster/payers/rooms and platform administrators without a group role, and rechecks replay authority',async()=>{
+ const s=await setup();s.db.prepare("UPDATE group_memberships SET role='member',revision=revision+1 WHERE group_id=? AND user_id='dave'").run(s.groupB);expect((await s.preview(s.input(),'dave')).statusCode).toBe(403);
  expect((await s.preview(s.input({people:[{id:'aaaaaaaaaaaaaaaa'}]}))).statusCode).toBe(400);
  const people=s.input().people;expect((await s.preview(s.input({people:people.map(p=>({...p,payments:[{payer_id:accountKey('listen','alice'),share:'1'}],reason:'核對'}))}))).statusCode).toBe(400);
  const foreign=s.writeHeaders('alice',groupA,'listen');const request=await s.prepared();expect((await s.app.inject({...request,headers:{...request.headers,'x-group-scope':foreign['x-group-scope']}})).statusCode).toBe(409);expect((await s.app.inject(request)).statusCode).toBe(200);
- s.db.prepare("UPDATE events SET owner_id='bob' WHERE group_id=? AND id=?").run(s.groupB,s.id);expect((await s.app.inject(request)).statusCode).toBe(403);
+ s.db.prepare("UPDATE events SET owner_id='bob' WHERE group_id=? AND id=?").run(s.groupB,s.id);expect((await s.app.inject(request)).statusCode).toBe(200);
+ s.db.prepare("UPDATE group_memberships SET role='member',revision=revision+1 WHERE group_id=? AND user_id='alice'").run(s.groupB);
+ expect((await s.app.inject(request)).statusCode).toBe(409);
+ expect((await s.app.inject({...request,headers:{...request.headers,...s.writeHeaders()}})).statusCode).toBe(403);
  const r=await s.app.inject({url:'/api/v2/groups/'+s.groupB+'/activities/settlement-results/'+request.headers['idempotency-key'],headers:s.headers()});expect(r.statusCode).toBe(403);
  expect((await s.app.inject({url:s.base()+'/settlement/context',headers:s.headers('bob')})).statusCode).toBe(200);expect(s.db.prepare('SELECT 1 FROM group_memberships WHERE group_id=? AND user_id=?').get(s.groupB,'bob')).toBeUndefined();
 });

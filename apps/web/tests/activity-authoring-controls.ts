@@ -8,5 +8,7 @@ export async function advancedActivity(page:Page){
   if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
 }
 export async function fillAdvancedActivity(page:Page,label:string,value:string){
-  await advancedActivity(page);await page.getByLabel(label,{exact:true}).fill(value);
+  const control=page.getByLabel(label,{exact:true});
+  if(!await control.isVisible())await advancedActivity(page);
+  await control.fill(value);
 }

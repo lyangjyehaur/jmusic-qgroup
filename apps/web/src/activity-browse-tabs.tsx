@@ -32,7 +32,7 @@ export function ActivityBrowseTabs({ value, onChange }: { value: string; onChang
   }
   return <div className="activity-browse-tabs" ref={root}><TabNavigation label="活動篩選" value={value} onChange={onChange} items={[
     { value: 'all', to: destination('all'), label: uiText('近期活動') }, { value: 'mine', to: destination('mine'), label: uiText('我的活動') },
-    { value: 'past', to: destination('past'), label: uiText('往期與歸檔') }, { value: 'polls', to: destination('polls'), label: uiText('時間投票') },
+    { value: 'past', to: destination('past'), label: uiText('往期') }, { value: 'polls', to: destination('polls'), label: uiText('時間投票') },
     { value: 'stats', to: destination('stats'), label: uiText('參與統計') },
   ]}/></div>;
 }

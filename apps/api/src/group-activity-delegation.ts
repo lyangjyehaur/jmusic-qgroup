@@ -32,11 +32,11 @@ function snapshot(db:DB,context:GroupContext,id:string) {
 }
 export function groupActivityDelegation(db:DB,context:GroupContext,id:string,now:Date) {
   return withGroupTransaction(db,context,()=>{
-    const event=requireGroupActivityAccess(db,context,id),isOwner=event.owner_id===context.actorId,current=snapshot(db,context,id);
+    const event=requireGroupActivityAccess(db,context,id),isOwner=groupEventScopes(db,context,id).has('owner'),current=snapshot(db,context,id);
     const invitations=isOwner?(db.prepare(`SELECT * FROM management_invitations WHERE group_id=? AND event_id=? AND status='pending'
       AND julianday(expires_at)>julianday(?) ORDER BY created_at`).all(context.groupId,id,now.toISOString()) as Invitation[]).map(i=>({id:i.id,token:i.token,kind:i.kind,targetName:i.target_name,permissions:JSON.parse(i.permissions_json),expiresAt:i.expires_at})):[];
     return {id,title:event.title,revision:event.revision,ownerName:current.owner_name,isOwner,myScopes:[...groupEventScopes(db,context,id)],roles:current.roles,
-      blocker:event.archived_at?'請先取消歸檔再邀請管理者':'',targets:isOwner?groupActivityPeople(db,context,id).filter(p=>p.user_id&&p.user_id!==context.actorId&&p.status!=='withdrawn').map(p=>({id:p.id,name:p.nickname})):[],invitations};
+      blocker:event.archived_at?'請先取消歸檔再邀請管理者':'',targets:isOwner?groupActivityPeople(db,context,id).filter(p=>p.user_id&&p.user_id!==context.actorId&&p.user_id!==event.owner_id&&p.status!=='withdrawn').map(p=>({id:p.id,name:p.nickname})):[],invitations};
   });
 }
 function effects(db:DB,context:GroupContext,id:string,time:Date,defaults:ActivityBotDefaults,hookError:(id:string)=>void) {
@@ -56,7 +56,7 @@ export function inviteGroupActivityManager(db:DB,context:GroupContext,id:string,
     let recipientId:string|null=null;
     if(input.attendeeId){const person=groupActivityPeople(db,context,id).find(p=>p.id===input.attendeeId&&p.user_id&&p.status!=='withdrawn');
       if(!person)throw withApiError(new DomainError('MANAGEMENT_RECIPIENT','對方尚未綁定本人報名，請使用專屬交接連結',400));recipientId=person.user_id as string;
-      if(recipientId===user.id)throw withApiError(new DomainError('MANAGEMENT_SELF','不能邀請自己接受交接',400));}
+      if(recipientId===user.id||recipientId===event.owner_id)throw withApiError(new DomainError('MANAGEMENT_SELF','不能邀請自己或現任發起者接受交接',400));}
     const permissions=input.kind==='cohost'?[...new Set(input.permissions)].sort():[],invitationId=randomBytes(8).toString('hex'),stamp=legacyStamp(time),expiresAt=legacyStamp(new Date(time.getTime()+7*86400000));
     return transitionActivityAuthority(db,context,()=>{
       if(input.kind==='transfer')db.prepare("UPDATE management_invitations SET status='revoked' WHERE group_id=? AND event_id=? AND kind='transfer' AND status='pending'").run(context.groupId,id);
@@ -72,7 +72,7 @@ export function acceptGroupActivityManager(db:DB,context:GroupContext,token:stri
   return withGroupTransaction(db,context,()=>{
     const event=groupTokenEvent(db,context,'delegation_accept'),user=groupTokenActor(db,context),id=event.id;requireEventRevision(event,input.revision);
     const invitation=db.prepare("SELECT * FROM management_invitations WHERE group_id=? AND event_id=? AND token=? AND status='pending'").get(context.groupId,id,token) as Invitation;
-    if(event.owner_id===user.id)throw withApiError(new DomainError('MANAGEMENT_SELF','發起者不能接受自己的交接邀請',409));
+    if(event.owner_id===user.id||invitation.initiator_id===user.id)throw withApiError(new DomainError('MANAGEMENT_SELF','不能接受自己發出的交接邀請或現任發起者的交接',409));
     const stamp=legacyStamp(time),before=snapshot(db,context,id),removed:string[]=[];
     return transitionActivityAuthority(db,context,()=>{
       if(invitation.kind==='transfer'){
@@ -126,7 +126,7 @@ export function registerGroupActivityDelegation(app:FastifyInstance,db:DB,securi
   app.get('/api/v2/groups/:groupId/activities/:id/delegation/preview/:token',options,async request=>{
     const {groupId,id,token}=GroupActivityTokenPath.parse(request.params),{context,user}=groupTokenRead(db,security,request,groupId,id,token,'delegation_accept',now);
     return withGroupTransaction(db,context,()=>{const event=groupTokenEvent(db,context,'delegation_accept'),invitation=db.prepare('SELECT * FROM management_invitations WHERE group_id=? AND event_id=? AND token=?').get(groupId,id,token) as Invitation;
-      return {id,title:event.title,ownerName:snapshot(db,context,id).owner_name,kind:invitation.kind,targetName:invitation.target_name,permissions:JSON.parse(invitation.permissions_json),expiresAt:invitation.expires_at,revision:event.revision,isOwner:event.owner_id===user?.id,scope:user?groupAuthorityScope(user.scope,context):null};});
+      return {id,title:event.title,ownerName:snapshot(db,context,id).owner_name,kind:invitation.kind,targetName:invitation.target_name,permissions:JSON.parse(invitation.permissions_json),expiresAt:invitation.expires_at,revision:event.revision,isOwner:event.owner_id===user?.id||invitation.initiator_id===user?.id,scope:user?groupAuthorityScope(user.scope,context):null};});
   });
   function write(request:FastifyRequest,reply:FastifyReply,groupId:string,id:string,action:string,input:unknown,work:(context:GroupContext,time:Date)=>z.infer<typeof ActivityDelegationResult>,token?:string) {
     return db.transaction(()=>{

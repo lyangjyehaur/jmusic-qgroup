@@ -9,6 +9,7 @@ import { activityLifecycleTitle } from './activity-lifecycle-entry';
 import { useSession } from './shared';
 import { ActivityOperationReturnContext, activityOperationReturn } from './activity-operation-link';
 import { InactivePageContext } from './inactive-page';
+import { arrangementShortcut, arrangementShortcuts } from './activity-arrangement-shortcuts';
 
 const titles: Record<string, string> = {
   signup: uiText('新增報名'), registration: uiText('管理報名'),
@@ -31,6 +32,7 @@ export function ActivityWorkspace() {
   const action = location.pathname.slice(base.length + 1);
   const inline = action === 'settlement' || action === 'finance';
   const open = !inline && Object.hasOwn(titles, action);
+  const editField=action==='arrangements'?arrangementShortcut(new URLSearchParams(location.search).get('edit')):null;
   const musicEpoch = viewer?.authenticated ? viewer.musicEpoch : null;
   const savedReturn = activityOperationReturn(location.state?.activityOperationReturn, base, viewer?.scope, musicEpoch);
   const overview = useRef({ base, scope: viewer?.scope, musicEpoch, path: savedReturn ?? base });
@@ -44,7 +46,7 @@ export function ActivityWorkspace() {
   return <ActivityOperationReturnContext.Provider value={viewer ? { base, path: savedReturn ?? overview.current.path, scope: viewer.scope, musicEpoch } : null}>
     {(!open || visitedOverview.current === id) && <InactivePageContext.Provider value={inactive || open}><div className="activity-workspace-base" aria-hidden={open || undefined} inert={open || undefined}><ActivityDetail activeTab={inline?'settlement':undefined} panel={inline?<ActivityActionContext.Provider value={true}><Heading level={2}>{titles[action]}</Heading><Outlet/></ActivityActionContext.Provider>:undefined}/></div></InactivePageContext.Provider>}
     <ActivityActionContext.Provider value={true}>
-      <Dialog open={open} title={action==='lifecycle'?activityLifecycleTitle(new URLSearchParams(location.search).get('preset'),new URLSearchParams(location.search).get('next')):titles[action] ?? uiText('活動操作')} closeLabel="返回活動"
+      <Dialog open={open} title={editField?arrangementShortcuts[editField].title:action==='lifecycle'?activityLifecycleTitle(new URLSearchParams(location.search).get('preset'),new URLSearchParams(location.search).get('next')):titles[action] ?? uiText('活動操作')} closeLabel="返回活動"
         className="activity-action-dialog kimi yj-dialog yj-dialog-wide" disablePointerDismissal
         onOpenChange={next => { if (!next) void navigate(savedReturn ?? overview.current.path, { replace: true }); }}>
         {open && <Outlet />}

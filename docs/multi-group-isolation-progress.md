@@ -680,3 +680,17 @@ native recovery／page draft 的 3 檔 24 項、最後瀏覽器回歸 19 項、�
 完整 schema 20 startup guard 與 `releaseEligible:false` 保持。還需整合最新主線及核對現行活動管理員／bot 注意事項、星期、按鈕和排行；完整 API／bot runtime、privacy／paired backup／formation／trend 排程、服務開啟與來源／delivery handoff、sending／uncertain／retry／history／pacing、平台保全、正式群與 grant 核准、未支援舊原稿、安全回退，以及 B01–B15／最新副本升級與多群負載成套驗收。局部測試與建置不是正式切換許可。
 
 整合主線前另以 60 秒單項 timeout 跑 native recovery、page draft、群／原自動成團、群 activity bot 與 trend 的同一輪驗證：**7 檔 54 項全部通過**（146 秒）。這個結果有界且含修正 ownership fixture 後的成團測試，不取代完整回歸。
+
+## 主線整合：現行活動權限與 bot 行為
+
+更新日期：2026-12-09（Asia/Taipei）。發布範圍 `both`；功能分支整合本機 `main` 的 `a20ca9f`，保留完整歷史，尚未整合回 main、推送或部署。
+
+- 保留現行 Python bot、星期與通知按鈕、歡迎／help、排行普通文字連結及重複連結處理；群 bot 使用同一純模板，來源與所有網址仍限定本群。保留 maintenance worker 的明確 app ID 及 keyboard 配置，不改正式設定。
+- 同群 active admin 取得與現行網站一致的活動管理權限，涵蓋草稿、私密活動、安排、名冊、出席、分房、結算、委派與操作回執。平台角色、全站帳號 admin 及其他群 admin 不授予本群權限。保留實際 owner，管理員代改不替 owner 同意重要安排；同群降權／撤權在重播與 token 使用時重新核對。
+- 網站保留群上下文、captured transport 與切群生命週期，帶入主線活動安排捷徑、待確認／拒絕 UI 及現行管理頁面。HTTP source pins 逐項 review 更新，沒有關閉契約檢查或解除發布限制。
+
+最後同一輪群／原活動權限、草稿、狀態、委派、結算、bot 模板、回覆、排行、dispatch、outbox 及舊回執恢復 **18 檔 141 項全部通過**（60 秒有界單項與 hook timeout、2 workers）。兩個舊 fixture 修正為現行歡迎 keyboard 精確比對，以及 owner 轉交後仍為 admin 的合法重播；新增明確降權後 stale scope 409、fresh scope 與回執 403，未放寬權限斷言。API／web／bot 完整建置通過，451 HTTP operations／227 browser bindings。完整 Vitest 與整合後最新副本瀏覽器驗證另行記錄，局部結果不冒稱完整驗收。
+
+建置產物 smoke 通過：原 bot transport／outbox／dispatch／native runtime、拒絕恢復與群資料庫完整啟動、API／配對備份及 PWA 完整資源摘要均維持。沒有正式 worker、QQ 投遞或正式資料寫入。
+
+完整 schema 20 startup guard 與 `releaseEligible:false` 保持；目前正式運行版本仍以先前唯讀核對的 `4563395fff44e62e88a6292f73377dd904b68328` 為準。繼續完整 runtime 接入、保全與新舊版本組合驗證，未安排正式切換。

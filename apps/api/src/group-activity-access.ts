@@ -1,3 +1,4 @@
+import {groupEventScopes} from './group-activities-repository';
 import type {FastifyInstance} from 'fastify';
 import {withGroupTransaction,transitionActivityAuthority,type DB} from '@qgroup/database';
 import {AcceptActivityAccess,ActivityAccessResult,EmptyHttpQuery} from '@qgroup/contracts';
@@ -35,7 +36,7 @@ export function registerGroupActivityAccess(app:FastifyInstance,db:DB,security:S
  app.get('/api/v2/groups/:groupId/activities/:id/share',groupActivityReadOptions,async(request,reply)=>{
   const {groupId,id}=GroupActivityPath.parse(request.params);EmptyHttpQuery.parse(request.query);reply.header('Cache-Control','no-store');const {context}=groupActivityRead(db,security,request,groupId,id);
   return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);const event=requireGroupActivityAccess(db,context,id);if(event.lifecycle==='draft')throw withApiError(new DomainError('NOT_FOUND','草稿尚未公開',404));let path='/activities/'+encodeURIComponent(id);
-   if(event.visibility==='invitation'){if(event.owner_id!==context.actorId)throw withApiError(new DomainError('SHARE_PERMISSION','只有發起者可以取得邀請可見連結',403));const {invite_token:token}=db.prepare('SELECT invite_token FROM events WHERE group_id=? AND id=?').get(groupId,id) as {invite_token:string|null};if(!token||!/^[A-Za-z0-9_-]{32}$/.test(token))throw withApiError(new DomainError('INVITATION_NOT_FOUND','活動尚無有效邀請連結',409));path+='/access/'+token;}
+   if(event.visibility==='invitation'){if(!groupEventScopes(db,context,id).has('owner'))throw withApiError(new DomainError('SHARE_PERMISSION','只有發起者或管理員可以取得邀請可見連結',403));const {invite_token:token}=db.prepare('SELECT invite_token FROM events WHERE group_id=? AND id=?').get(groupId,id) as {invite_token:string|null};if(!token||!/^[A-Za-z0-9_-]{32}$/.test(token))throw withApiError(new DomainError('INVITATION_NOT_FOUND','活動尚無有效邀請連結',409));path+='/access/'+token;}
    return {id,path:groupPagePath(groupId,path),invitation:event.visibility==='invitation'};
   });
  });

@@ -121,7 +121,7 @@ it('accepts a cohost without group membership, retains exact scopes, commits rec
   expect(capture(db,groupA)).toEqual(before);expect(db.pragma('foreign_key_check')).toEqual([]);
 });
 
-it('allows a retained cohost to save arrangements repeatedly and preserves the existing limited group administrator assistance',async()=>{
+it('allows a retained cohost to save arrangements repeatedly and preserves current same-group administrator management',async()=>{
   const {db,app,groupB,id,base,headers,writeHeaders,invite}=await setup(),{token}=invite('cohost',['schedule']);
   const invitation=requireActivityInvitationGroup(db,groupB,id,token,'delegation_accept','bob',()=>moment);
   const event=db.prepare('SELECT revision FROM events WHERE group_id=? AND id=?').get(groupB,id) as {revision:number};
@@ -135,8 +135,8 @@ it('allows a retained cohost to save arrangements repeatedly and preserves the e
   changeGroupMemberships(db,requireGroupAdmin(db,groupB,'alice'),{members:[{userId:'bob',role:'admin',status:'active',revision:0}]},moment);
   const adminRequest=await app.inject({...request,headers:writeHeaders(requireGroupMember(db,groupB,'bob')),url:request.url.replace(id,other.id),payload:{...request.payload,revision:other.revision}});
   expect(adminRequest.statusCode,adminRequest.body).toBe(200);
-  const adminAttendance=await app.inject({url:request.url.replace(id,other.id).replace('/arrangements','/attendance'),headers:headers('bob')});expect(adminAttendance.statusCode).toBe(403);
-  const adminDelegation=await app.inject({url:request.url.replace(id,other.id).replace('/arrangements','/delegation'),headers:headers('bob')});expect(adminDelegation.json().myScopes).toEqual([]);
+  const adminAttendance=await app.inject({url:request.url.replace(id,other.id).replace('/arrangements','/attendance'),headers:headers('bob')});expect(adminAttendance.statusCode).toBe(200);
+  const adminDelegation=await app.inject({url:request.url.replace(id,other.id).replace('/arrangements','/delegation'),headers:headers('bob')});expect(adminDelegation.json().myScopes).toEqual(['owner','schedule','roster','attendance','settlement']);
 });
 
 it('records same-name ownership transfer, revokes other pending invitations and denies the prior owner fresh writes and replays',async()=>{
@@ -150,8 +150,10 @@ it('records same-name ownership transfer, revokes other pending invitations and 
   expect(db.prepare('SELECT owner_id FROM events WHERE group_id=? AND id=?').get(groupB,id)).toEqual({owner_id:'bob'});
   expect(db.prepare('SELECT status FROM management_invitations WHERE group_id=? AND id=?').get(groupB,first.result.operationId)).toEqual({status:'revoked'});
   expect(db.prepare("SELECT 1 FROM event_audit WHERE group_id=? AND event_id=? AND action='ownership_transferred'").get(groupB,id)).toBeTruthy();
+  db.prepare("UPDATE group_memberships SET role='member',revision=revision+1 WHERE group_id=? AND user_id='alice'").run(groupB);
   const request=await app.inject({method:'POST',url:base+'/delegation/invitations',headers:writeHeaders(),payload:{revision:saved.revision,kind:'cohost',permissions:['schedule'],targetName:'協辦',reason:'邀請',confirm:true}});expect(request.statusCode).toBe(403);
-  expect((await app.inject(priorRequest)).statusCode).toBe(403);
+  expect((await app.inject(priorRequest)).statusCode).toBe(409);
+  expect((await app.inject({...priorRequest,headers:writeHeaders()})).statusCode).toBe(403);
   const audit=db.prepare("SELECT before_json,after_json FROM event_audit WHERE group_id=? AND event_id=? AND action='ownership_transferred'").get(groupB,id) as {before_json:string;after_json:string};
   expect(JSON.parse(audit.before_json).owner_id).toBe('alice');expect(JSON.parse(audit.after_json).owner_id).toBe('bob');
   const details=await app.inject({url:base+'/delegation',headers:headers('bob')});expect(details.json().isOwner).toBe(true);

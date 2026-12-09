@@ -21,7 +21,7 @@ export function activeConditionPerson(db:DB,eventId:string,personId:string,userI
 export function activityArrangements(db:DB,id:string,userId:string){
   requireActivityAccess(db,id,userId);const event=eventRow(db,id)!;
   if(event.lifecycle==='draft')throw withApiError(new DomainError('IS_DRAFT','活動尚未發布，請從活動草稿編輯',409));
-  const owner=event.owner_id===userId,assisted=!owner&&canAssistActivitySchedule(db,event,userId);
+  const owner=eventScopes(db,event,userId).has('owner'),assisted=event.owner_id!==userId&&canAssistActivitySchedule(db,event,userId);
   const settled=!!db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(id);
   const canEdit=(eventScopes(db,event,userId).has('schedule')||assisted)&&!['ended','cancelled'].includes(event.lifecycle)&&!event.archived_at&&!settled;
   return {id,revision:event.revision,ownerName:(db.prepare('SELECT nickname FROM users WHERE id=?').get(event.owner_id) as {nickname:string}).nickname,isOwner:owner,assisted,canEdit,canRemove:false,removalBlocker:'',values:storedArrangement(event)};

@@ -75,13 +75,14 @@ describe('public bot music rankings', () => {
     expect(s.answer('全部')).toEqual(s.answer()); expect(s.answer('ALL')).toEqual(s.answer());
   });
 
-  it('links each count to its own term details, including equal names, zero counts and encoded IDs', () => {
+  it('uses plain count link labels for QQ clients, retaining equal names, zero counts and encoded IDs', () => {
     const s = setup(), ids = ['term /()?#詞條', 'another-term'];
     s.entry(ids[0]!, '相同名稱', 'main'); s.entry(ids[1]!, '相同名稱', 'sub');
     s.profile('one'); s.select('one', ids[0]!, 0);
     const reply = s.answer();
-    const links = [...reply.markdown!.matchAll(/\[\*\*(\d+) 人\*\*\]\(([^)]+)\)/g)];
+    const links = [...reply.markdown!.matchAll(/\[(\d+) 人\]\(([^)]+)\)/g)];
     expect(links).toHaveLength(2);
+    expect(reply.markdown).not.toMatch(/\[\*\*|\*\*\[/);
     for (const [index, match] of links.entries()) {
       const url = new URL(match[2]!);
       expect(url.origin).toBe('https://example.test');
@@ -90,7 +91,7 @@ describe('public bot music rankings', () => {
       expect(Number(match[1])).toBe(index === 0 ? 1 : 0);
     }
     expect(reply.text).toContain('1. 相同名稱 · 1 人'); expect(reply.text).toContain('1. 相同名稱 · 0 人');
-    expect(reply.keyboard).toMatchObject({content:{rows:[{buttons:[{action:{data:'https://example.test/music?explorer=popular'}}]}]}});
+    expect(reply.keyboard!.content.rows.flatMap(row => row.buttons)).toHaveLength(1);
     expect(botContentProblem(reply.markdown, ['example.test'])).toBeNull();
   });
 

@@ -73,8 +73,8 @@ describe('explicit activity lifecycle with legacy bot compatibility',()=>{
     expect(s.db.prepare("SELECT status FROM attendees WHERE id='managed-listen'").get()).toEqual({status:'confirmed'});
     expect(s.db.prepare("SELECT count(*) AS n FROM bot_outbox WHERE kind='registration_changed'").get()).toEqual({n:1});
   });
-  it('does not let site administrators, roster helpers, unscoped cookies or invite outsiders operate',async()=>{
-    const s=await setup();s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before'); INSERT INTO event_roles VALUES('helper','listen','bob','[\"roster\"]','before')");
+  it('does not let roster helpers, unscoped cookies or invite outsiders operate',async()=>{
+    const s=await setup();s.db.exec("INSERT INTO event_roles VALUES('helper','listen','bob','[\"roster\"]','before')");
     expect((await s.change('start','',s.bob)).statusCode).toBe(403);s.db.exec("UPDATE event_roles SET permissions_json='[\"schedule\"]' WHERE id='helper'");
     for(const action of ['formation','cancel','archive','unarchive','remove'])expect((await s.change(action,'原因',s.bob)).statusCode).toBe(403);
     expect((await s.change('start','',s.bob)).statusCode).toBe(200);

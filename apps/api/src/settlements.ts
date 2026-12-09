@@ -81,7 +81,7 @@ export function registerSettlements(
         title: event.title,
         revision: event.revision,
         lifecycle: event.lifecycle,
-        is_owner: event.owner_id === user.id,
+        is_owner: eventScopes(db, event, user.id).has('owner'),
         can_manage: true,
         has_merchant_records: !!(state.expenses.size || state.deposits.size),
         rooms: roomPlan(db, event.id).rooms,
@@ -180,8 +180,8 @@ export function registerSettlements(
         title: event.title,
         revision: event.revision,
         version: plan.version,
-        can_manage: event.owner_id === user.id && !planBlocker(event),
-        blocked_reason: event.owner_id !== user.id ? '只有發起者可以分配包間及指定付款人' : planBlocker(event),
+        can_manage: eventScopes(db, event, user.id).has('owner') && !planBlocker(event),
+        blocked_reason: !eventScopes(db, event, user.id).has('owner') ? '只有發起者或管理員可以分配包間及指定付款人' : planBlocker(event),
         rooms: plan.rooms,
       });
     })(),
@@ -194,7 +194,7 @@ export function registerSettlements(
           input = SaveRoomPlan.parse(request.body),
           key = z.string().uuid().parse(request.headers['idempotency-key']),
           signature = 'rooms:' + encodeURIComponent(event.id) + ':' + hash(JSON.stringify(input));
-        requireRoomOwner(event, user.id);
+        requireRoomOwner(db, event, user.id);
         const old = db
           .prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?')
           .get(user.id, key) as { signature: string; response_json: string } | undefined;

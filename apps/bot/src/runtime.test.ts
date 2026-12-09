@@ -13,6 +13,8 @@ import { BotOwnership } from './ownership';
 import { loadBotConfig } from './config';
 import { BotMaintenance } from './maintenance';
 import { createBotObserver, type LogFields } from './observability';
+import { createActivityBot } from '../../api/src/activity-bot';
+import { eventRow } from '../../api/src/activity-arrangements';
 let root:string,dispatchWorkerURL:URL,maintenanceWorkerURL:URL;
 const cleanup:(()=>void|Promise<void>)[]=[];
 beforeAll(async()=>{
@@ -61,6 +63,19 @@ async function setup(options:{dryRun?:boolean;panels?:boolean;holdToken?:boolean
   return {path,folder,db,config,policy,setPolicy,rows,posts,timeline,queue,health,platform,start,stop,ready,held,get tokenRequested(){return tokenRequested;},get panels(){return panels;},get requests(){return requests;}};
 }
 describe('native bot runtime lifecycle',()=>{
+  it('passes the configured keyboard switch to maintenance without a composition override',async()=>{
+    const s=await setup();s.config.keyboard=true;s.config.markdownReplies=true;s.setPolicy({schedule_enabled:false});
+    const producer=createActivityBot(s.db,()=>new Date('2026-11-17T00:00:00Z'),{baseURL:s.platform.base});
+    producer.broadcast(eventRow(s.db,'listen')!,'activity_published');
+    const intent=(s.db.prepare('SELECT payload_json FROM bot_outbox').get() as {payload_json:string}).payload_json;
+    expect(JSON.parse(intent).keyboard).toBeUndefined();
+    const work=s.start();await until(()=>s.posts.length===1,5000);
+    expect(s.posts[0]!.keyboard).toMatchObject({content:{rows:[{buttons:[{action:{type:0,data:s.platform.base+'/?event=listen&action=join'}}]}]}});
+    expect((s.posts[0]!.markdown as {content:string}).content).not.toContain(']('+s.platform.base+'/?event=listen&action=join)');
+    await until(()=>(s.db.prepare('SELECT status FROM bot_outbox').get() as {status:string}).status==='sent');
+    expect((s.db.prepare('SELECT payload_json FROM bot_outbox').get() as {payload_json:string}).payload_json).toBe(intent);
+    s.stop.abort();await work;
+  },10000);
   it('refreshes and records the latest policy after an existing WAL writer commits, without a stale upgrade',async()=>{
     const s=await setup(),rows:LogFields[]=[],signal=new AbortController().signal;
     const maintenance=new BotMaintenance(s.config,{workerURL:maintenanceWorkerURL,observer:createBotObserver(row=>rows.push(row)),api:{post:async()=>{throw Error('No network expected');}}});cleanup.push(async()=>{await maintenance.close();});

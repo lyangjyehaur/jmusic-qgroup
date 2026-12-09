@@ -38,8 +38,12 @@ function matchesListFilters(event: ActivityView, filters: ListFilters) {
     (!filters.status || filters.status === 'all' || (filters.status === 'archived' ? event.archived : activityListStatus(event) === filters.status));
 }
 function ownRegistration(db: DB, eventId: string, userId: string | null) {
-  if (!userId) return null;
-  return (db.prepare("SELECT status FROM attendees WHERE event_id=? AND user_id=? AND status IN ('confirmed','waiting','tentative') ORDER BY created_at,id LIMIT 1").get(eventId,userId) as {status:'confirmed'|'waiting'|'tentative'}|undefined)?.status ?? null;
+  const empty={myRegistration:null,myWaitingPosition:null,myConfirmationState:null};
+  if (!userId) return empty;
+  const own=db.prepare("SELECT id,status,confirmation_state FROM attendees WHERE event_id=? AND user_id=? AND status IN ('confirmed','waiting','tentative') ORDER BY created_at,id LIMIT 1").get(eventId,userId) as {id:string;status:'confirmed'|'waiting'|'tentative';confirmation_state:string}|undefined;
+  if (!own) return empty;
+  const waiting=own.status==='waiting'?db.prepare("SELECT a.id FROM attendees a LEFT JOIN roster_parties party ON party.id=a.party_id WHERE a.event_id=? AND a.status='waiting' ORDER BY party.seq,a.seq").all(eventId) as {id:string}[]:[];
+  return {myRegistration:own.status,myWaitingPosition:own.status==='waiting'?waiting.findIndex(person=>person.id===own.id)+1:null,myConfirmationState:own.confirmation_state};
 }
 /** Same participation rule as the existing personal list; an access grant alone is not participation. */
 function myActivityRows(db: DB, userId: string) {
@@ -58,11 +62,11 @@ export function listActivities(db: DB, page: number, period: 'upcoming' | 'histo
   // Browse by planned end without changing actual lifecycle or settlement records.
   const rows = db.prepare(publicEvents + ` ORDER BY e.starts_at ${period === 'history' ? 'DESC' : 'ASC'},e.id`).all() as EventRow[];
   const events=rows.map(row=>serializeEvent(row,now)).filter(event=>isHistoricalActivity(event)===(period==='history')&&matchesListFilters(event,filters)),start=(page-1)*20;
-  return { events:events.slice(start,start+20).map(event=>({...event,myRegistration:ownRegistration(db,event.id,userId)})), page, hasMore:events.length>start+20,total:events.length,summary:listSummary(db,userId,now) };
+  return { events:events.slice(start,start+20).map(event=>({...event,...ownRegistration(db,event.id,userId)})), page, hasMore:events.length>start+20,total:events.length,summary:listSummary(db,userId,now) };
 }
 export function listMyActivities(db:DB,userId:string,page:number,now:Date,filters:ListFilters={}){
   const events=myActivityRows(db,userId).map(row=>serializeEvent(row,now)).filter(event=>matchesListFilters(event,filters)),start=(page-1)*20;
-  return {events:events.slice(start,start+20).map(event=>({...event,myRegistration:ownRegistration(db,event.id,userId)})),page,hasMore:events.length>start+20,total:events.length,summary:listSummary(db,userId,now)};
+  return {events:events.slice(start,start+20).map(event=>({...event,...ownRegistration(db,event.id,userId)})),page,hasMore:events.length>start+20,total:events.length,summary:listSummary(db,userId,now)};
 }
 export function getActivity(db: DB, id: string, now: Date, viewerId: string | null = null) {
   requireActivityAccess(db,id,viewerId);

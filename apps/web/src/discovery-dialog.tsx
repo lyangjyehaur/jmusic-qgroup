@@ -32,7 +32,7 @@ export function RetainedPage({ location, children, inactive = false }: { locatio
   const context = useContext(UNSAFE_LocationContext);
   const parentInactive = useContext(InactivePageContext);
   inactive ||= parentInactive;
-  const ownsPage=['/activities','/time-polls','/music','/me','/me/music','/me/music/share','/me/activities','/people','/admin','/inbox'].includes(location.pathname)||/^\/time-polls\/[^/]+(?:\/manage)?$/.test(location.pathname)||location.pathname.startsWith('/activities/')||location.pathname.startsWith('/me/music/')||location.pathname==='/music/trends'||/^\/people\/(?:circles|shouts)(?:\/|$)/.test(location.pathname)||/^\/me\/(?:accounts|devices|profile|payment-codes|appearance|privacy|app)(?:\/|$)/.test(location.pathname);
+  const ownsPage=['/','/activities','/time-polls','/music','/me','/me/music','/me/music/share','/me/activities','/people','/admin','/inbox'].includes(location.pathname)||/^\/time-polls\/[^/]+(?:\/manage)?$/.test(location.pathname)||location.pathname.startsWith('/activities/')||location.pathname.startsWith('/me/music/')||location.pathname==='/music/trends'||/^\/people\/(?:circles|shouts)(?:\/|$)/.test(location.pathname)||/^\/me\/(?:accounts|devices|profile|payment-codes|appearance|privacy|app)(?:\/|$)/.test(location.pathname);
   return <UNSAFE_LocationContext.Provider value={{ ...context, location }}><InactivePageContext.Provider value={inactive}><div className="retained-page" inert={inactive || undefined} aria-hidden={inactive || undefined}><MusicAccessBoundary retain>{ownsPage?children:<div className="kimi page retained-business">{children}</div>}</MusicAccessBoundary></div></InactivePageContext.Provider></UNSAFE_LocationContext.Provider>;
 }
 

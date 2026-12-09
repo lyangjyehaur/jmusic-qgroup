@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from qgroup_core import bot_groups, bot_settings, bot_outbox, storage
+from qgroup_core import bot_groups, bot_settings, bot_outbox, bot_markdown, storage
 from qgroup_core.common import APIError
 from qgroup_bot.main import Bot
 from qgroup_bot.config import Config
@@ -144,7 +144,7 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
         event=dict(t='GROUP_MEMBER_ADD',d={'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600000})
         asyncio.run(instance.handle_dispatch(None,event));asyncio.run(instance.handle_dispatch(None,event))
         instance.api.reply_group.assert_called_once_with(
-            'TEST','<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。', markdown=None, keyboard=None)
+            'TEST','欢迎加入本群\n<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。', markdown=None, keyboard=None)
         with storage.connect(self.path) as db:
             self.assertEqual(db.execute("SELECT last_event FROM bot_groups WHERE group_id='TEST'").fetchone()[0],
                              'GROUP_MEMBER_ADD')
@@ -167,7 +167,7 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
             'group_openid':'TEST','member_openid':'NEW_MEMBER','timestamp':1785600002})
         asyncio.run(instance.handle_dispatch(None,event))
         event['d']['timestamp']+=1;asyncio.run(instance.handle_dispatch(None,event))
-        instance.api.reply_group.assert_called_once_with('TEST','歡迎加入。', markdown=None, keyboard=None)
+        instance.api.reply_group.assert_called_once_with('TEST','欢迎加入本群\n歡迎加入。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。', markdown=None, keyboard=None)
 
     def test_member_welcome_uses_official_markdown_card_when_enabled(self):
         instance=self.bot();instance.config.markdown_replies=True;instance.config.keyboard=True
@@ -179,18 +179,42 @@ class GroupRoutingTests(BotOutboxFixture, unittest.TestCase):
         with mock.patch.dict(os.environ,{'KANBAN_BOT_BASE_URL':'https://kanban.danndann.cn'}):
             asyncio.run(instance.handle_dispatch(None,event))
         call=instance.api.reply_group.call_args
-        self.assertEqual(call.args,('TEST','<qqbot-at-user id="NEW_MEMBER" />\n欢迎加入本群。'))
+        self.assertEqual(call.args,('TEST','欢迎加入本群\n<qqbot-at-user id="NEW_MEMBER" />\n欢迎加入本群。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。'))
         self.assertEqual(call.kwargs['markdown'], '\n'.join([
-            '## 👋 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','\u200b',
-            '在活动看板，你可以：','\u200b',
-            '- [查看活动并报名](https://kanban.danndann.cn/activities)',
-            '- [发起活动](https://kanban.danndann.cn/activities/new)',
-            '- [填写成分后查看群友](https://kanban.danndann.cn/welcome)']))
-        self.assertEqual(call.kwargs['keyboard'], {'content': {'rows': [
-            {'buttons': [{'id': '1', 'render_data': {'label': '查看活动', 'visited_label': '查看活动', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/activities'}}]},
-            {'buttons': [{'id': '2', 'render_data': {'label': '发起活动', 'visited_label': '发起活动', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/activities/new'}}]},
-            {'buttons': [{'id': '3', 'render_data': {'label': '填写成分', 'visited_label': '填写成分', 'style': 1}, 'action': {'type': 0, 'permission': {'type': 2}, 'data': 'https://kanban.danndann.cn/welcome'}}]},
-        ]}})
+            '## 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','\u200b','欢迎加入本群。']))
+        self.assertEqual(call.kwargs['keyboard'], bot_markdown.render_welcome_keyboard('https://kanban.danndann.cn'))
+        help_button=call.kwargs['keyboard']['content']['rows'][1]['buttons'][1]
+        self.assertEqual(help_button['render_data']['label'],'使用帮助')
+        self.assertEqual(help_button['action']['data'],'/帮助')
+        self.assertEqual(help_button['action']['type'],1)
+
+    def test_welcome_uses_editable_title_body_and_link_fallback_with_destination_checks(self):
+        instance=self.bot();instance.config.markdown_replies=True
+        instance.config.allowed_link_hosts=('kanban.danndann.cn',)
+        self.save(enabled=True,dry_run=False,groups=[group('TEST',welcome=True)],
+                  welcome_title='歡迎新群友',welcome_message='第一行。\n第二行。\n\n另一段。',welcome_mention=False)
+        for keyboard, site in ((True,'https://kanban.danndann.cn'),(False,'https://kanban.danndann.cn'),(True,'https://unapproved.test')):
+            with self.subTest(keyboard=keyboard,site=site):
+                instance.config.keyboard=keyboard
+                with mock.patch.dict(os.environ,{'KANBAN_BOT_BASE_URL':site}):
+                    instance.welcome_member('TEST','NEW_MEMBER')
+                call=instance.api.reply_group.call_args
+                self.assertEqual(call.args,('TEST','歡迎新群友\n第一行。\n第二行。\n\n另一段。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。'))
+                markdown=call.kwargs['markdown']
+                if site.endswith('unapproved.test'):
+                    self.assertIsNone(markdown);self.assertIsNone(call.kwargs['keyboard'])
+                else:
+                    self.assertTrue(markdown.startswith('## 歡迎新群友\n\u200b\n第一行。\n第二行。\n\u200b\n另一段。'))
+                    self.assertNotIn('这里可以聊喜欢的日音',markdown)
+                    if keyboard:
+                        self.assertNotIn('[查看活动并报名]',markdown)
+                        self.assertIsNotNone(call.kwargs['keyboard'])
+                    else:
+                        self.assertIn('[查看活动并报名](https://kanban.danndann.cn/activities)',markdown)
+                        self.assertIn('[发起活动](https://kanban.danndann.cn/activities/new)',markdown)
+                        self.assertIn('[填写成分后查看群友](https://kanban.danndann.cn/welcome)',markdown)
+                        self.assertIn('使用帮助：在群里 @ 机器人发送 /帮助',markdown)
+                        self.assertIsNone(call.kwargs['keyboard'])
 
     def test_switching_broadcast_target_invalidates_old_claims_without_replaying_announcements(self):
         self.save(groups=[group('A', broadcast=True)])

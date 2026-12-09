@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+test.use({ karaokeActivity: true });
 
 const origin = `http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`;
 const playlistBundle = /\/assets\/activity-playlist-[A-Za-z0-9_-]{8}\.js$/;
@@ -49,8 +50,8 @@ test('leaving a downloading playlist keeps navigation usable and does not start 
   try {
     await expect(page.getByRole('group', { name: '頁面內容', exact: true })).toHaveAttribute('aria-busy', 'true');
     await expect(page.getByRole('button', { name: '啟用歌單', exact: true })).toHaveCount(0);
-    await tab(page, '成員').click(); await expect(page.locator('#participants')).toBeVisible();
-    await expect(page).toHaveURL('/activities/listen?source=keep&view=members#participants');
+    await tab(page, '總覽').click(); await expect(page.locator('#participants')).toBeVisible();
+    await expect(page).toHaveURL('/activities/listen?source=keep');
   } finally { gate.release(); }
   await page.waitForLoadState('networkidle');
   expect(requests.reads.filter(({ path }) => path.endsWith('/playlist'))).toEqual([]);

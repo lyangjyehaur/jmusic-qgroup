@@ -56,6 +56,15 @@ class InputTests(unittest.TestCase):
                               ('/缩写',('缩写','yyds')),('/unknown', (None,''))):
             self.assertEqual(group_command(dict(payload,content=text)),expected)
 
+    def test_simplified_and_traditional_continuations_preserve_the_token(self):
+        payload = {'message_type':103, 'msg_elements':[{'content':'unrelated awsl'}]}
+        for command in ('缩写', '縮寫'):
+            for phrase in ('继续', '繼續', '下一页', '下一頁'):
+                with self.subTest(command=command, phrase=phrase):
+                    argument = phrase+' abcdef0123456789abcdef01'
+                    self.assertEqual(group_command(dict(payload, content='<@BOT> ／'+command+' '+argument)),
+                                     ('缩写', argument))
+
 
 class DispatchTests(unittest.TestCase):
     def setUp(self):

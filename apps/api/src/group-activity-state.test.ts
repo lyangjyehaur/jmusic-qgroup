@@ -28,7 +28,7 @@ async function setup() {
   const db = openDatabase(':memory:'); fixture(db); db.prepare('INSERT INTO user_admin_roles VALUES(?,1,1,?)').run('alice', moment.toISOString());
   migrateGroupIsolation(db, { sourceId:'unit', groupId:groupA, name:'A', membershipBasis:'existing_site_accounts', actorRef:'offline:unit' }, moment);
   const groupB = provisionGroup(db, { name:'B', adminUserIds:['alice'] }, 'offline:unit', moment).id;
-  changeGroupMemberships(db, requireGroupAdmin(db, groupB, 'alice'), { members:[{ userId:'bob', role:'admin', status:'active', revision:0 }] }, moment);
+  changeGroupMemberships(db, requireGroupAdmin(db, groupB, 'alice'), { members:[{ userId:'bob', role:'member', status:'active', revision:0 }] }, moment);
   const alice = requireGroupMember(db, groupB, 'alice'), activity = createGroupActivity(db, alice, { values, publish:true, confirm:true, acceptConditions:true }, moment), bob = requireGroupMember(db, groupB, 'bob');
   const input = PreviewRegistration.parse({ revision:activity.revision, people:[{ isSelf:true, payerKind:'self' }], queueMode:'individual', intent:'registered' });
   const preview = previewGroupRegistration(db, bob, activity.id, input, moment);

@@ -1,6 +1,6 @@
 import type { BotPolicy } from '@qgroup/contracts';
 import type { DB } from '@qgroup/database';
-import { botContentProblem, botLocalTime, botStrip, renderBotBroadcast, renderBotTemplate } from '@qgroup/domain';
+import { botContentProblem, botExcerpt, botLocalDate, botLocalTime, botStrip, renderBotBroadcast, renderBotLinkKeyboard, renderBotTemplate } from '@qgroup/domain';
 import { activityBotPolicy, type ActivityBotDefaults } from './activity-bot';
 import { legacyStamp } from './activity-arrangements';
 import { hash } from './security';
@@ -54,7 +54,7 @@ export function composeTimePollBotMessage(
   previewURL?: string,
 ) {
   const kind = 'time_poll_published';
-  const title = Array.from(poll.title).slice(0, 40).join(''),
+  const title = botExcerpt(poll.title,40),
     label = '活动时间投票',
     heading = '【' + label + '】' + title;
   const days = [...new Set(candidates.map((o) => pollDate(o, poll.timezone)))].sort(),
@@ -63,8 +63,8 @@ export function composeTimePollBotMessage(
     '请一起选择方便参加的时段：',
     '共 ' + candidates.length + ' 个候选' + (dateOnly ? '日期（具体时间待定）' : '时段'),
     days.length <= 5
-      ? '候选日期：' + days.join('、')
-      : '候选日期范围：' + days[0] + ' 至 ' + days.at(-1) + '（日期可不连续）',
+      ? '候选日期：' + days.map(botLocalDate).join('、')
+      : '候选日期范围：' + botLocalDate(days[0]!) + ' 至 ' + botLocalDate(days.at(-1)!) + '（日期可不连续）',
   ];
   if (!dateOnly) lines.push('每场预计 ' + poll.duration_hours + ' 小时');
   lines.push('过期候选停止收票，其余候选可继续投票。', '完整候选日期与安排请打开投票页查看。');
@@ -104,8 +104,8 @@ export function composeTimePollBotMessage(
     starts_at: '待投票确定',
     deadline: botLocalTime(poll.deadline, poll.timezone),
     location: poll.location,
-    description: Array.from(poll.description).slice(0, 120).join(''),
-    fee_policy: Array.from(poll.fee_policy).slice(0, 120).join(''),
+    description: botExcerpt(poll.description,120),
+    fee_policy: botExcerpt(poll.fee_policy,120),
     _label: label,
     _details_lines: lines,
     _default_text: heading + '\n' + lines.join('\n') + '\n\n' + url,
@@ -115,7 +115,7 @@ export function composeTimePollBotMessage(
     : context._default_text;
   let rich: string | null = null;
   try {
-    rich = renderBotTemplate(policy.templates, kind, context, true) || renderBotBroadcast(label, title, lines, url);
+    rich = renderBotTemplate(policy.templates, kind, context, true) || renderBotBroadcast(label, title, lines, url,{linkLabel:'选择活动时间',kind});
     if (botContentProblem(rich)) rich = null;
   } catch {
     /* plain fallback */
@@ -127,21 +127,7 @@ export function composeTimePollBotMessage(
     ...(rich && botStrip(rich) ? { markdown_text: rich } : {}),
     ...(defaults.keyboard
       ? {
-          keyboard: {
-            content: {
-              rows: [
-                {
-                  buttons: [
-                    {
-                      id: '1',
-                      render_data: { label: '选择活动时间', visited_label: '选择活动时间', style: 1 },
-                      action: { type: 0, permission: { type: 2 }, data: url },
-                    },
-                  ],
-                },
-              ],
-            },
-          },
+          keyboard: renderBotLinkKeyboard([['选择活动时间',url]]),
         }
       : {}),
   };

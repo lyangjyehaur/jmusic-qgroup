@@ -16,6 +16,7 @@ export function answerGroupPublicBotCommand(db:DB,context:GroupContext,command:P
   if(context.authority!=='bot')throw Error('Public bot replies require a sealed QQ group binding');
   return composePublicBotReply({
    rankingScope:'group',
+   navigation:(site,kind)=>site+groupPagePath(context.groupId,kind==='activities'?'/activities':'/music')+(kind==='ranking'?'?explorer=popular':''),
    ranking:(argument,site)=>{try{return answerGroupBotMusicRanking(db,context,argument,site);}catch(error){if(error instanceof DomainError&&error.code==='GROUP_NOT_FOUND')return {text:'本群尚未開放詞條目錄。',markdown:null,keyboard:null};throw error;}},
    current:(argument,command,now)=>{const event=currentGroupBotEvent(db,context,argument,command,now);if(event)onActivity?.(event.id);return event;},
    candidates:(command,now)=>{const events=groupBotCandidates(db,context,command,now);for(const event of events)onActivity?.(event.id);return events;},

@@ -67,7 +67,7 @@ it('keeps B capability/nickname/room history independent of A and rejects cross-
   updateGroupNickname(db,context,{nickname:'B 稱呼',revision:1},moment);
   const other='/api/v2/groups/'+b+'/activities/'+activity.id;
   const detail=await app.inject({url:other,headers:headers('bob')});expect(detail.statusCode,detail.body).toBe(200);
-  expect(detail.json().capabilities).toMatchObject({ownerName:'B 稱呼',myScopes:[],collaborators:[],canManageSettlement:false,isOwner:false});
+  expect(detail.json().capabilities).toMatchObject({ownerName:'B 稱呼',myScopes:['owner','schedule','roster','attendance','settlement'],collaborators:[],canManageSettlement:true,isOwner:true});
   for(const url of [base+activity.id,base+activity.id+'/rooms/overview',other.replace(activity.id,'past')+'/rooms/history',other.replace(activity.id,'past')+'/rooms/history/1'])
     expect((await app.inject({url,headers:headers()})).statusCode).toBe(404);
   expect((await app.inject({url:other+'/rooms/overview',headers:headers()})).json()).toMatchObject({kind:'none',rooms:[],can_manage:true});

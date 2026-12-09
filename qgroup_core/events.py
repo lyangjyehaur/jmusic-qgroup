@@ -122,11 +122,11 @@ def removal_blocker(db,event):
 
 
 def patch(db,event,user,data):
-    owner=event['owner_id']==user['id']
+    owner=permissions.has(db,event,user['id'],'owner')
     action=data.get('action')
     if action is None and 'title' not in data:
         action={'finished':'finish','cancelled':'cancel','open':'resume','closed':'pause','deleted':'remove'}.get(data.get('status'))
-    assisted=not owner and action is None and 'title' in data and permissions.can_assist_schedule(db,event,user['id'])
+    assisted=event['owner_id']!=user['id'] and action is None and 'title' in data and permissions.can_assist_schedule(db,event,user['id'])
     if assisted:audit.require_revision(event,data)
     settlement_retry=action=='bot_retry' and type(data.get('outbox_id')) is int and bool(db.execute("SELECT 1 FROM bot_outbox WHERE id=? AND event_id=? AND kind='settlement_updated'",(data.get('outbox_id'),event['id'])).fetchone())
     if settlement_retry:
@@ -144,8 +144,6 @@ def patch(db,event,user,data):
     if 'title' in data:
         if terminal or settled:
             raise APIError('活动已实际结束或取消，不能重写安排',409)
-        if assisted and not reason:
-            raise APIError('管理员协助修改活动请填写原因')
         values=event_values(data,event,draft=event['lifecycle']=='draft')
         withdrawal,visibility,zone,minimum,fee=settings(data,event)
         bot_enabled=bot_setting(data,visibility,event)

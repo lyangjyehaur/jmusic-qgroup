@@ -40,6 +40,12 @@ export const BotGroups = z
   )
   .nullable();
 const clock = z.string().regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/);
+export const BOT_DEFAULT_WELCOME_TITLE = '欢迎加入本群';
+export const BOT_DEFAULT_WELCOME_MESSAGE = [
+  '请先查看群规和群公告。',
+  '下方入口可以查看和发起活动；填写音乐成分后，也能看看群友的喜好。',
+  '在群里 @ 机器人发送 /帮助，可以查看可用指令。活动报名请到网站确认。',
+].join('\n\n');
 export const BotPolicy = z
   .object({
     enabled: z.boolean(),
@@ -59,7 +65,9 @@ export const BotPolicy = z
       .max(80)
       .refine((zone) => allowedTimezones.has(zone)),
     min_interval_seconds: z.number().int().min(0).max(3600),
-    welcome_title: z.string().refine(value=>!!value.trim()&&Array.from(value).length<=80&&!/[\x00-\x1f\x7f]/.test(value)).optional(),
+    welcome_title: z.string()
+      .refine((value) => !!value.trim() && Array.from(value).length <= 80 && !/[\x00-\x1f\x7f]/.test(value))
+      .optional(),
     welcome_message: z
       .string()
       .min(1)

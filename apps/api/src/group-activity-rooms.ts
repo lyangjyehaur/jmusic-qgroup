@@ -7,7 +7,7 @@ import { DomainError } from '@qgroup/domain';
 import { withApiError } from './error-display';
 import { activityViewer } from './activity-roster';
 import { groupActivityRoster } from './group-activity-roster';
-import { requireGroupActivityAccess } from './group-activities-repository';
+import { groupEventScopes,requireGroupActivityAccess } from './group-activities-repository';
 import { activityGroupContext } from './group-business';
 import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import type { Security } from './security';
@@ -39,7 +39,7 @@ export function groupActivityRoomOverview(db:DB,context:GroupContext,id:string,h
     const member=(personId:string)=>{const person=people.find(p=>p.id===personId),current=live.find(p=>p.id===personId);return {id:personId,name:person?.name??'名單已變更',status:person?.status??'',is_me:!!current?.isMe,managed_guest:!!current?.isGuest&&current.managedByMe,missing:!person};};
     const mine=live.find(p=>p.isMe),assigned=new Set(rooms.flatMap(r=>r.person_ids));
     return ActivityRoomOverview.parse({id,title:event.title,revision:event.revision,kind,version,created_at:created,historical:historical!==undefined,
-      can_manage:historical===undefined&&['member','resource'].includes(context.authority)&&context.actorId===event.owner_id&&!event.archived_at&&!['draft','cancelled'].includes(event.lifecycle)&&!current,
+      can_manage:historical===undefined&&groupEventScopes(db,context,id).has('owner')&&!event.archived_at&&!['draft','cancelled'].includes(event.lifecycle)&&!current,
       my_room_id:mine?(rooms.find(r=>r.person_ids.includes(mine.id))?.id??null):null,has_self:!!mine,self_waiting:mine?.status==='waiting',
       rooms:rooms.map(r=>({id:r.id,name:r.name,payer_name:r.payer_label||r.payer_name,people:r.person_ids.map(member)})),
       unassigned:people.filter(p=>!assigned.has(p.id)&&['confirmed','waiting','tentative'].includes(p.status)).map(p=>member(p.id))});
@@ -58,9 +58,9 @@ export function registerGroupActivityRooms(app:FastifyInstance,db:DB,security:Se
     const {groupId,id}=GroupActivityPath.parse(request.params),{context}=groupActivityRead(db,security,request,groupId,id);
     return withGroupTransaction(db,context,()=>{
       requireGroupOperationAccess(db,context,request);const event=requireGroupEventScope(db,context,id,'settlement'),plan=groupRoomPlan(db,context,id),roster=groupSettlementRoster(db,context,id);
-      const owner=event.owner_id===context.actorId,blocker=groupRoomPlanBlocker(db,context,id);
+      const owner=groupEventScopes(db,context,id).has('owner'),blocker=groupRoomPlanBlocker(db,context,id);
       return RoomPlanView.parse({...roster,people:roster.people.filter(p=>p.status!=='withdrawn'),id,title:event.title,revision:event.revision,version:plan.version,can_manage:owner&&!blocker,
-        blocked_reason:owner?blocker:'只有發起者可以分配包間及指定付款人',rooms:plan.rooms});
+        blocked_reason:owner?blocker:'只有發起者或管理員可以分配包間及指定付款人',rooms:plan.rooms});
     });
   });
   app.post('/api/v2/groups/:groupId/activities/:id/rooms',{bodyLimit:10*1024*1024,config:{groupMusicAccess:'required' as const,rateLimit:{max:30,timeWindow:'1 minute'}}},async(request,reply)=>{

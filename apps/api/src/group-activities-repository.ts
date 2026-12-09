@@ -27,6 +27,9 @@ export function readGroupEvent(db: DB, context: GroupContext, id: string): Event
   });
 }
 
+/** Only a current membership administrator manages this group's activities. */
+export const isGroupActivityAdministrator=(context:GroupContext)=>context.authority==='member'&&context.role==='admin';
+
 export function groupEventScopes(db: DB, context: GroupContext, eventId: string) {
   return withGroupTransaction(db, context, () => {
     if(!['member','public','resource','bot'].includes(context.authority))throw unavailable();
@@ -35,7 +38,7 @@ export function groupEventScopes(db: DB, context: GroupContext, eventId: string)
     if (!userId) return new Set<string>();
     const owner = db.prepare('SELECT owner_id FROM events WHERE group_id=? AND id=?').get(context.groupId, eventId) as { owner_id: string } | undefined;
     if (!owner) throw unavailable();
-    if (owner.owner_id === userId) return new Set(['owner', 'schedule', 'roster', 'attendance', 'settlement']);
+    if (owner.owner_id === userId || isGroupActivityAdministrator(context)) return new Set(['owner', 'schedule', 'roster', 'attendance', 'settlement']);
     const row = db.prepare('SELECT permissions_json FROM event_roles WHERE group_id=? AND event_id=? AND user_id=?')
       .get(context.groupId, eventId, userId) as { permissions_json: string } | undefined;
     const scopes: unknown = row ? JSON.parse(row.permissions_json) : [];
@@ -52,11 +55,11 @@ export function requireGroupActivityAccess(db: DB, context: GroupContext, id: st
     if (!event) throw unavailable();
     const userId = participant(context), scopes = groupEventScopes(db, context, id);
     if (event.status === 'deleted') {
-      if (allowRemovedOwner && userId === event.owner_id) return event;
+      if (allowRemovedOwner && scopes.has('owner')) return event;
       throw unavailable();
     }
     if (event.lifecycle === 'draft') { if (!scopes.size) throw unavailable(); }
-    else if (event.visibility !== 'public' && userId !== event.owner_id &&
+    else if (event.visibility !== 'public' && !scopes.has('owner') &&
       (!userId || !db.prepare('SELECT 1 FROM event_access WHERE group_id=? AND event_id=? AND user_id=?')
         .get(context.groupId, id, userId))) throw unavailable();
     return event;

@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { withApiError } from './error-display';
 import type { Security } from './security';
 import { groupMemberRead, groupMemberWrite, groupActivityRead, groupActivityWrite, groupActivityResultRead, groupMutation } from './group-security';
-import { groupEventScopes, requireGroupActivityAccess } from './group-activities-repository';
+import { isGroupActivityAdministrator, groupEventScopes, requireGroupActivityAccess } from './group-activities-repository';
 import { groupRemovalBlocker, requireGroupEventScope } from './group-activity-arrangements';
 import { createGroupActivity, saveGroupActivity, publishGroupActivityDraft, removeGroupActivityDraft, requireGroupActivitySchedule, canAssistGroupActivitySchedule } from './group-activity-commands';
 import { storedArrangement, legacyStamp } from './activity-arrangements';
@@ -34,7 +34,7 @@ export function groupActivityArrangements(db: DB, context: GroupContext, id: str
   return withGroupTransaction(db, context, () => {
     const event = requireGroupActivityAccess(db, context, id);
     if (event.lifecycle === 'draft') throw withApiError(new DomainError('IS_DRAFT', '活動尚未發布，請從活動草稿編輯', 409));
-    const owner = event.owner_id === context.actorId, assisted = !owner && canAssistGroupActivitySchedule(context, event);
+    const owner = groupEventScopes(db,context,id).has('owner'), assisted = event.owner_id!==context.actorId && canAssistGroupActivitySchedule(context, event);
     const canEdit = (groupEventScopes(db, context, id).has('schedule') || assisted) && !['ended', 'cancelled'].includes(event.lifecycle) && !event.archived_at && !groupHasSettlement(db, context, event);
     const name={nickname:readGroupActivityName(db,context,id,event.owner_id)};
     return { id, revision: event.revision, ownerName: name.nickname, isOwner: owner, assisted, canEdit, canRemove: false, removalBlocker: '', values: storedArrangement(event) };
@@ -50,11 +50,11 @@ export function registerGroupActivityDrafts(app: FastifyInstance, db: DB, securi
       const rows = db.prepare(`SELECT e.id,e.title,e.starts_at,e.owner_id,e.revision,${groupActivityNameSQL('e.group_id','e.owner_id','e.id')} AS owner_name
         FROM events e JOIN users u ON u.id=e.owner_id LEFT JOIN group_member_profiles p ON p.group_id=e.group_id AND p.user_id=e.owner_id
         LEFT JOIN event_roles r ON r.group_id=e.group_id AND r.event_id=e.id AND r.user_id=?
-        WHERE e.group_id=? AND e.lifecycle='draft' AND e.status!='deleted' AND (e.owner_id=? OR json_array_length(r.permissions_json)>0)
-        ORDER BY e.created_at DESC,e.id DESC LIMIT 21 OFFSET ?`).all(context.actorId, groupId, context.actorId, (page - 1) * 20) as
+        WHERE e.group_id=? AND e.lifecycle='draft' AND e.status!='deleted' AND (e.owner_id=? OR json_array_length(r.permissions_json)>0 OR ?)
+        ORDER BY e.created_at DESC,e.id DESC LIMIT 21 OFFSET ?`).all(context.actorId, groupId, context.actorId, Number(isGroupActivityAdministrator(context)), (page - 1) * 20) as
         { id:string; title:string; starts_at:string; owner_id:string; revision:number; owner_name:string }[];
       return { page, hasMore: rows.length > 20, drafts: rows.slice(0, 20).map(row => ({ id: row.id, title: row.title, startsAt: row.starts_at,
-        ownerName: row.owner_name, isOwner: row.owner_id === context.actorId, canEdit: groupEventScopes(db, context, row.id).has('schedule'), revision: row.revision })) };
+        ownerName: row.owner_name, isOwner: groupEventScopes(db,context,row.id).has('owner'), canEdit: groupEventScopes(db, context, row.id).has('schedule'), revision: row.revision })) };
     });
   });
   app.get('/api/v2/groups/:groupId/activities/:id/draft', groupActivityReadOptions, async request => {

@@ -19,13 +19,24 @@ export function botMoment(value:string,zone:string|null):number{
   // For a nonexistent wall time fold=0 uses the offset before the transition.
   return (matched[0]??candidates.at(-1)??NaN)+Number(('0.'+fraction))*1000;
 }
-export function botLocalTime(value:string|null,zone:string|null=''){
+/** A calendar date is already local: never parse it in the host timezone. */
+export function botLocalDate(value:string):string{
+  const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value);if(!match)return value;
+  const [,year,month,day]=match;
+  if(Number(year)===0)return value;
+  const date=new Date(0);date.setUTCFullYear(Number(year),Number(month)-1,Number(day));date.setUTCHours(0,0,0,0);
+  if(date.getUTCFullYear()!==Number(year)||date.getUTCMonth()+1!==Number(month)||date.getUTCDate()!==Number(day))return value;
+  return value+' 星期'+'日一二三四五六'[date.getUTCDay()];
+}
+// weekday=false is only for comparing legacy frozen contexts, not new cards.
+export function botLocalTime(value:string|null,zone:string|null='',weekday=true){
   if(!value)return '未设定';
   const at=botMoment(value,zone);if(!Number.isFinite(at))return Array.from(value).slice(0,16).join('');
   // datetime.astimezone(the same ZoneInfo) preserves a naive gap's original wall time.
-  if(!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value))return value.slice(0,10)+' '+value.slice(11,16);
+  if(!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value))return (weekday?botLocalDate(value.slice(0,10)):value.slice(0,10))+' '+value.slice(11,16);
   const p=parts(at,zoneName(zone));const pad=(v:number)=>String(v).padStart(2,'0');
-  return String(p.year).padStart(4,'0')+'-'+pad(p.month)+'-'+pad(p.day)+' '+pad(p.hour)+':'+pad(p.minute);
+  const date=String(p.year).padStart(4,'0')+'-'+pad(p.month)+'-'+pad(p.day);
+  return (weekday?botLocalDate(date):date)+' '+pad(p.hour)+':'+pad(p.minute);
 }
 export function botStartCountdown(event:{lifecycle:string;starts_at:string;timezone:string|null}|null|undefined,at:Date):string{
   if(!event||event.lifecycle!=='scheduled')return '';

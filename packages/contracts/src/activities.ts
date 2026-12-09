@@ -24,5 +24,9 @@ export function activityListStatus(event: Pick<ActivityView, 'phase' | 'estimate
   if (!event.registrationOpen) return 'paused';
   return event.capacity > 0 && event.confirmed >= event.capacity ? 'full' : 'open';
 }
-export const ListedActivity = Activity.extend({ myRegistration: z.enum(['confirmed','waiting','tentative']).nullable().optional() });
+export const ListedActivity = Activity.extend({
+  myRegistration: z.enum(['confirmed','waiting','tentative']).nullable().optional(),
+  myWaitingPosition: z.number().int().positive().nullable().optional(),
+  myConfirmationState: z.string().nullable().optional(),
+});
 export const ActivityList = z.object({ events: z.array(ListedActivity), page: z.number().int(), hasMore: z.boolean(), total: z.number().int().nonnegative().optional(), summary: z.object({ upcoming: z.number().int().nonnegative(), mine: z.number().int().nonnegative().nullable() }).optional() });

@@ -2,7 +2,7 @@ import type { DB } from '@qgroup/database';
 import { FinanceTransaction, SettlementInput, SettlementSnapshot } from '@qgroup/contracts';
 import { parseAmount, parseWeight, splitCents } from '@qgroup/domain';
 import { z } from 'zod';
-import { legacyStamp, type EventRow } from './activity-arrangements';
+import { eventScopes, legacyStamp, type EventRow } from './activity-arrangements';
 import { financeEntries, financeParties, roomReconciliation, validateRoomJournal } from './finance-context';
 import { projectJournal } from './finance-projection';
 import { financeTransaction } from './finance';
@@ -113,6 +113,7 @@ export function settlementChanges(before: ReturnType<typeof settlementDetail>, a
   return result;
 }
 export interface SettlementCalculationSources {
+  canManageRooms(): boolean;
   authorize(): void;
   version(): number;
   roster(): ReturnType<typeof settlementRoster>;
@@ -135,6 +136,7 @@ export function calculateSettlement(
   now: Date,
 ) {
   return calculateSettlementWithSources(event,user,raw,now,{
+    canManageRooms:()=>eventScopes(db,event,user.id).has('owner'),
     authorize:()=>requireSettlement(db,event,user.id),version:()=>settlementVersion(db,event.id),
     roster:()=>settlementRoster(db,event,user),detail:version=>settlementDetail(db,event.id,version),
     roomPlan:()=>roomPlan(db,event.id),currentRooms:()=>currentRooms(db,event.id),
@@ -228,8 +230,8 @@ export function calculateSettlementWithSources(event: EventRow,user: SettlementU
     : [];
   const arrangement = (rows: { id: string; name: string; payer_id: string; person_ids: string[] }[]) =>
     rows.map(({ id, name, payer_id, person_ids }) => ({ id, name, payer_id, person_ids }));
-  if (event.owner_id !== user.id && !equal(arrangement(rooms), arrangement(sources.currentRooms())))
-    fail('只有發起者可以調整實際包間人員及付款人', 403);
+  if (!sources.canManageRooms() && !equal(arrangement(rooms), arrangement(sources.currentRooms())))
+    fail('只有發起者或管理員可以調整實際包間人員及付款人', 403);
   const items: z.infer<typeof SettlementInput>['items'] = rooms.length
     ? rooms.map((r) => ({
         id: r.id,

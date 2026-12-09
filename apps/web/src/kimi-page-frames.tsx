@@ -33,7 +33,7 @@ export function KimiPeopleFrame({tab,children}:{tab:string;children:ReactNode}){
   }else navigate(value==='search'?'/people?tab=search':'/people');
  }
  return <div className="kimi page people-page">
-  <PageHeader title="同好" actions={<ActionLink to="/me/music" startIcon={<Music2 size={16}/>}>編輯我的成分</ActionLink>}/>
+  <PageHeader inlineActions title="同好" actions={<ActionLink to="/me/music" startIcon={<Music2 size={16}/>}>編輯我的成分</ActionLink>}/>
   <TabNavigation label="同好功能" value={tab} onChange={change} items={[{value:'recommend',label:uiText('同好推薦')},{value:'anime',label:uiText('番劇同好')},{value:'search',label:uiText('查詢／比較')},{value:'circles',label:uiText('同好圈子')},{value:'partners',label:uiText('找搭子')}].map(item=>({...item,to:destination(item.value)}))}/>
   <EmbeddedPageContext.Provider value><section className="people-settings-panel">{children}</section></EmbeddedPageContext.Provider>
   <div className="people-tools"><ActionLink variant="ghost" to="/tools/room-lab" startIcon={<UsersRound size={16}/>}>自由分房</ActionLink></div>

@@ -6,16 +6,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase, readBotPolicy } from '@qgroup/database';
-import { defaultBotPolicy } from '@qgroup/domain';
+import { defaultBotPolicy, renderBotKeyboard } from '@qgroup/domain';
 import { fixture } from '../../api/testsupport/fixture';
-import { buildActivityBotMessage, createActivityBot } from '../../api/src/activity-bot';
+import { buildActivityBotMessage, createActivityBot, renderActivityBot } from '../../api/src/activity-bot';
 import { eventRow } from '../../api/src/activity-arrangements';
 import { attachPaymentCodes } from '../../api/src/payment-codes';
 import { imageDigest } from '../../api/src/payment-media';
 import { testPNG } from '../../api/testsupport/payment-fixture';
 import { BotOutboxWorker } from './outbox';
 import { markOutbox, type OutboxRow } from './outbox-store';
-import { outboxBody, deliveryContext } from './outbox-planning';
+import { outboxBody, deliveryContext, withNotificationButtons } from './outbox-planning';
 import { botGroupStatePath, readBotAuthorizationBlock, recordBotAuthorizationRejection } from './group-state';
 import { loadBotConfig } from './config';
 import { createBotObserver } from './observability';
@@ -272,6 +272,17 @@ print(json.dumps(dict(summary=summary,rows=rows,calls=calls,runtime=dict(db.exec
     );
     expect(deliveryContext(message.context, undefined)._countdown_event).toBeNull();
   });
+  it('keeps countdowns for old formatted starts and preserves their frozen dates', () => {
+    const s = setup(), event = eventRow(s.db, 'listen')!;
+    const message = buildActivityBotMessage(s.db, event, 'activity_published', s.policy, moment, s.options.composition)!;
+    for (const starts_at of [String(message.context.starts_at), String(message.context.starts_at).replace(/ 星期[一二三四五六日]/, '')]) {
+      const legacy = { ...message.context, starts_at, _countdown_event: null };
+      const before = JSON.stringify(legacy);
+      expect(deliveryContext(legacy, event)._countdown_event).toMatchObject({ starts_at: event.starts_at });
+      expect(deliveryContext(legacy, { ...event, starts_at: '2100-01-01T00:00:00Z' })._countdown_event).toBeNull();
+      expect(JSON.stringify(legacy)).toBe(before);
+    }
+  });
   it('rebuilds due reminders with current rosters, validates the schedule key and never rewrites intent', async () => {
     const s = setup();
     s.db.exec("UPDATE events SET deadline='2026-11-18T10:00:00+00:00' WHERE id='listen'");
@@ -428,6 +439,75 @@ print(json.dumps(dict(summary=summary,rows=rows,calls=calls,runtime=dict(db.exec
     );
     expect(await worker.pollOnce()).toMatchObject({ skipped: 1 });
     expect((await worker.pollOnce()).claimed).toBe(0);
+  });
+  it.each(['builtin','custom','opaque'] as const)('deduplicates known built-in entrances while preserving %s content and queued intent',async mode=>{
+    const s=setup();s.config.markdownReplies=true;
+    const event=eventRow(s.db,'listen')!,message=buildActivityBotMessage(s.db,event,'activity_published',s.policy,moment,{baseURL:'https://example.test'})!;
+    const url=String(message.context.url),custom='## 管理员说明\n[报名]({url})\n> 请先核对安排。';
+    if(mode==='custom')s.db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify({...s.policy,templates:{'activity_published@md':custom}}));
+    const rich='## 原有卡片\n[报名]('+url+')';
+    const payload={text:message.text,msg_type:0,markdown_text:mode==='opaque'?rich:message.markdown,
+      keyboard:renderBotKeyboard(message.buttons),...(mode==='opaque'?{}:{_template_context:message.context})};
+    s.queue(payload);const intent=s.rows()[0]!.payload_json;
+    expect((await s.worker.pollOnce()).sent).toBe(1);
+    const body=s.post.mock.calls[0]![1],content=(body.markdown as APIObject).content as string;
+    if(mode==='builtin')expect(content).not.toContain(']('+url+')');
+    if(mode==='custom')expect(content).toBe(renderActivityBot({...s.policy,templates:{'activity_published@md':custom}},'activity_published',deliveryContext(message.context,event),moment,true));
+    if(mode==='opaque')expect(content).toBe(rich);
+    expect(body.keyboard).toEqual(payload.keyboard);expect(s.rows()[0]!.payload_json).toBe(intent);
+  });
+  it.each(['activity_published','registration_added','registration_changed','registration_paused','registration_resumed'] as const)(
+    'adds a button for an older API %s notification using its frozen URL',async kind=>{
+      const s=setup();s.config.markdownReplies=true;s.config.keyboard=true;
+      const message=buildActivityBotMessage(s.db,eventRow(s.db,'listen')!,kind,s.policy,moment,{baseURL:'https://example.test'})!;
+      const url=String(message.context.url),payload={text:message.text,msg_type:0,markdown_text:message.markdown,_template_context:message.context};
+      s.queue(payload,{kind});const intent=s.rows()[0]!.payload_json;
+      // Neither a changed activity nor the consumer's new base URL changes the entrance.
+      s.db.exec("UPDATE events SET title='后来变更的名称' WHERE id='listen'");
+      const worker=new BotOutboxWorker(s.db,s.config,{post:s.post},{now:()=>moment,composition:{baseURL:'https://changed.test'}});
+      expect((await worker.pollOnce()).sent).toBe(1);
+      const body=s.post.mock.calls[0]![1],keyboard=body.keyboard as ReturnType<typeof renderBotKeyboard>;
+      expect(keyboard.content.rows[0]!.buttons[0]!.action).toMatchObject({type:0,data:url,permission:{type:2}});
+      expect((body.markdown as APIObject).content).not.toContain(']('+url+')');
+      expect((body.markdown as APIObject).content).not.toContain('后来变更的名称');
+      expect(s.rows()[0]!.payload_json).toBe(intent);
+    });
+  it.each(['disabled','plain','custom'] as const)('preserves %s notification text when supplementing older API cards',async mode=>{
+    const s=setup();s.config.markdownReplies=mode!=='plain';s.config.keyboard=mode!=='disabled';
+    const message=buildActivityBotMessage(s.db,eventRow(s.db,'listen')!,'activity_published',s.policy,moment,{baseURL:'https://example.test'})!;
+    const custom='## 自订说明\n[报名]({url})';
+    if(mode==='custom')s.db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify({...s.policy,templates:{'activity_published@md':custom}}));
+    s.queue({text:message.text,msg_type:0,markdown_text:message.markdown,_template_context:message.context});
+    const worker=new BotOutboxWorker(s.db,s.config,{post:s.post},{now:()=>moment});
+    expect((await worker.pollOnce()).sent).toBe(1);const body=s.post.mock.calls[0]![1];
+    if(mode==='custom'){
+      expect(body.keyboard).toBeDefined();expect((body.markdown as APIObject).content).toContain('[报名]('+message.context.url+')');
+    }else{
+      expect(body.keyboard).toBeUndefined();
+      expect(mode==='plain'?body.content:(body.markdown as APIObject).content).toContain(String(message.context.url));
+    }
+  });
+  it('leaves opaque, image, unknown and explicitly configured keyboards alone',()=>{
+    const context={url:'https://example.test/activity'},existing=renderBotKeyboard([['自订操作','',context.url]]);
+    for(const payload of [{text:'opaque'},{msg_type:7,_template_context:context},{_template_context:context,keyboard:existing},{_template_context:context,keyboard:null}])
+      expect(withNotificationButtons(payload,'activity_published',true)).toBe(payload);
+    const unknown={_template_context:context};expect(withNotificationButtons(unknown,'unknown',true)).toBe(unknown);
+  });
+  it('adds missing entrances for pause/start cards without changing existing buttons or full keyboards',()=>{
+    const url='https://example.test/?event=listen&action=join',keyboard=renderBotKeyboard([['查看名额','/名额 listen','']]);
+    const payload={msg_type:0,_template_context:{url},keyboard},before=JSON.stringify(payload);
+    const supplemented=withNotificationButtons(payload,'registration_paused',true).keyboard as typeof keyboard;
+    expect(supplemented.content.rows[0]!.buttons[0]).toEqual(keyboard.content.rows[0]!.buttons[0]);
+    expect(supplemented.content.rows[0]!.buttons[1]!.action).toMatchObject({type:0,data:url});
+    expect(JSON.stringify(payload)).toBe(before);
+    const full={...payload,keyboard:renderBotKeyboard(Array.from({length:10},(_,i)=>['按钮'+i,'/名额 listen',''] as const))};
+    expect(withNotificationButtons(full,'registration_paused',true)).toBe(full);
+  });
+  it('keeps fallback links and rejects button URLs before deduplicating entrances',()=>{
+    const url='https://example.test/join',payload={text:'请到网站报名：'+url,markdown_text:'## 报名\n[报名]('+url+')',keyboard:renderBotKeyboard([['报名','',url]])};
+    expect(outboxBody({...payload,keyboard:undefined},true,['example.test'],true).body?.markdown).toEqual({content:payload.markdown_text});
+    expect(outboxBody(payload,false,['example.test'],true).body?.content).toBe(payload.text);
+    expect(outboxBody({...payload,keyboard:renderBotKeyboard([['报名','','https://unknown.test']])},true,['example.test'],true).problem).toContain('按钮含未报备域名');
   });
   it('checks jump-button hosts, preserves Unicode limits and never falls back after a platform Markdown refusal', async () => {
     expect(outboxBody({ text: '😀'.repeat(4000) }, false, []).body?.content).toHaveLength(8000);

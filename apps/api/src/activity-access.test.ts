@@ -47,11 +47,11 @@ describe('activity access invitations, copy and personal entries',()=>{
     for(const id of ['draft','deleted','missing'])expect((await s.get('activities/'+id+'/access/'+token)).statusCode).toBe(404);
     expect((await s.get('activities/invite/access/not-a-token')).statusCode).toBe(400);
   });
-  it('exposes private share tokens only to the owner, and never creates a token by reading',async()=>{
+  it('exposes private share tokens only to the organizer or administrator, and never creates a token by reading',async()=>{
     const s=await setup(),before=state(s.db);expect(ActivityShare.parse((await s.get('activities/invite/share',s.alice)).json())).toEqual({id:'invite',path:'/activities/invite/access/'+token,invitation:true});
     expect((await s.get('activities/invite/share')).statusCode).toBe(404);expect((await s.get('activities/listen/share')).json()).toEqual({id:'listen',path:'/activities/listen',invitation:false});expect((await s.get('activities/draft/share',s.alice)).statusCode).toBe(404);
     expect((await s.app.inject({url:'/api/v2/activities/listen/share'})).json()).toEqual({id:'listen',path:'/activities/listen',invitation:false});expect((await s.app.inject({url:'/api/v2/activities/invite/share',headers:{cookie:s.alice.cookie}})).statusCode).toBe(404);expect(state(s.db)).toEqual(before);await s.accept();expect((await s.get('activities/invite/share')).statusCode).toBe(403);
-    s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before'); INSERT INTO event_roles VALUES('role','invite','bob','[\"roster\"]','before')");expect((await s.get('activities/invite/share')).statusCode).toBe(403);
+    s.db.exec("INSERT INTO user_admin_roles VALUES('bob',1,1,'before'); INSERT INTO event_roles VALUES('role','invite','bob','[\"roster\"]','before')");expect((await s.get('activities/invite/share')).statusCode).toBe(200);
   });
   it('copies only arrangements from an accessible source, with no dates, token, owner, notification consent or associated records',async()=>{
     const s=await setup();s.db.exec("UPDATE events SET bot_enabled=1,fee_policy='原費用',minimum_participants=2 WHERE id='listen'");const before=state(s.db),r=await s.get('activities/listen/copy-source');expect(r.statusCode,r.body).toBe(200);const copy=ActivityCopy.parse(r.json());

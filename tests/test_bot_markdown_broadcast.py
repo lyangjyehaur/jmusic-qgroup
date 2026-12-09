@@ -127,7 +127,7 @@ class ListNumberTests(Fixture, unittest.TestCase):
         self.assertNotIn('[' + self.first[:8] + ']', plain)
         self.assertIn('序号以最近一次', plain)
         self.assertTrue(rich.startswith('## 选择活动'))
-        self.assertIn('1. 第一场', rich)
+        self.assertIn('1. [第一场', rich)
         self.assertNotIn('1. **', rich)
         self.assertIn('/活动 1', rich)
         self.assertNotIn('短码 **', rich)
@@ -157,7 +157,7 @@ class ListNumberTests(Fixture, unittest.TestCase):
                     self.assertTrue(rich.startswith('## '))
                     self.assertIsNone(bot_markdown.content_problem(rich, ('example.test',)))
             numbered = answer_markdown(db, '名额', '2')
-            self.assertTrue(numbered.startswith('## /名额'))
+            self.assertTrue(numbered.startswith('## 报名名额'))
             self.assertIn('第二场活动', numbered)
         finally:
             db.close()
@@ -177,7 +177,7 @@ class BroadcastMarkdownTests(Fixture, unittest.TestCase):
         self.assertNotIn('evil.test', rich)
         self.assertNotIn('\\', rich)
         self.assertNotIn('<qqbot-at-everyone />', rich)
-        self.assertIn('[打开活动](https://example.test/?event=', rich)
+        self.assertIn('[查看安排并报名](https://example.test/?event=', rich)
         # User-authored Markdown can no longer produce a clickable off-site
         # link, so the allowlist does not need to downgrade this card.
         self.assertIsNone(bot_markdown.content_problem(rich, ('example.test',)))
@@ -197,7 +197,7 @@ class BroadcastMarkdownTests(Fixture, unittest.TestCase):
         self.assertNotIn('*特别*', rich)         # substituted value is sanitised
         self.assertNotIn('\\', rich)
         self.assertNotIn('<qqbot-at-everyone />', rich)
-        self.assertIn('- 时间：周六', rich)
+        self.assertIn('\n时间：周六', rich)
         self.assertIn('[打开活动](https://example.test/?event=abc)', rich)
         # Plain rendering keeps the admin's original text verbatim.
         config['templates']['activity_published'] = '{title}\n{details}\n{url}'
@@ -224,7 +224,7 @@ class BroadcastMarkdownTests(Fixture, unittest.TestCase):
 
     def test_system_time_change_is_the_only_styled_user_adjacent_fact(self):
         line = bot_markdown.system_time_change('11-13 18:00', '11-14 19:00')
-        self.assertEqual(line, '- **时间** ~~11-13 18:00~~ → **11-14 19:00**')
+        self.assertEqual(line, '**时间** ~~11-13 18:00~~ → **11-14 19:00**')
         self.assertIsNone(bot_markdown.system_time_change('', '11-14 19:00'))
         self.assertIsNone(bot_markdown.system_time_change('11-13 18:00', '11-13 18:00'))
         # User-looking syntax in a system value can never escape the line.
@@ -245,7 +245,7 @@ class BroadcastMarkdownTests(Fixture, unittest.TestCase):
         context = planned[2]
         self.assertTrue(context['previous_starts_at'])
         self.assertNotEqual(context['previous_starts_at'], context['starts_at'])
-        self.assertIn('- **时间** ~~%s~~ → **%s**' % (
+        self.assertIn('**时间** ~~%s~~ → **%s**' % (
             context['previous_starts_at'], context['starts_at']), context['_markdown'])
         self.assertIsNone(bot_markdown.content_problem(context['_markdown'], ('example.test',)))
 
@@ -465,6 +465,33 @@ class BroadcastMarkdownTests(Fixture, unittest.TestCase):
         self.assertEqual(rich['msg_type'], 2)
         self.assertNotIn('content', rich)
         self.assertTrue(rich['markdown']['content'].startswith('## 活动发起'))
+
+    def test_worker_replaces_builtin_entrances_but_preserves_custom_templates_and_intent(self):
+        for custom in (False, True):
+            with self.subTest(custom=custom), mock.patch.dict(os.environ, {'KANBAN_BOT_KEYBOARD': '1'}):
+                with storage.connect(self.path) as db:
+                    db.execute('DELETE FROM bot_outbox')
+                    policy = bot_settings.read(db)['config']
+                    policy['templates'] = {'activity_published@md': '## 自订\n[报名]({url})'} if custom else {}
+                    db.execute('UPDATE bot_settings SET config_json=?', (json.dumps(policy),))
+                self.event_id = self.event()
+                with storage.connect(self.path) as db:
+                    db.execute("DELETE FROM bot_outbox WHERE kind!='activity_published'")
+                intent = self.rows()[0]['payload_json']
+                queued = json.loads(intent)
+                url = queued['_template_context']['url']
+                api = mock.Mock()
+                api.post.return_value = (True, 0, {'id': 'sent'})
+                OutboxWorker(self.config(KANBAN_BOT_DRY_RUN='0', KANBAN_BOT_MARKDOWN='1',
+                                         KANBAN_BOT_KEYBOARD='1'), api).poll_once()
+                body = api.post.call_args_list[0].args[1]
+                self.assertEqual(body['msg_type'], 2)
+                self.assertEqual(body['keyboard'], queued['keyboard'])
+                if custom:
+                    self.assertEqual(body['markdown']['content'], queued['markdown_text'])
+                else:
+                    self.assertNotIn(']('+url+')', body['markdown']['content'])
+                self.assertEqual(self.rows()[0]['payload_json'], intent)
 
     def test_unsafe_markdown_or_bad_button_url_never_breaks_delivery(self):
         self.event_id = self.event()

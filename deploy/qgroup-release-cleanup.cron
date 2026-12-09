@@ -1,0 +1,5 @@
+# Install with SOURCE_COMMIT replaced by the full approved maintenance commit.
+# server2 cron runs in UTC+8 (Asia/Shanghai), matching Asia/Taipei.
+SHELL=/bin/sh
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+0 4 * * 0 root /usr/bin/timeout 900 /usr/bin/nice -n 10 /usr/bin/ionice -c 3 /usr/bin/python3 /opt/qgroup-maintenance/releases/SOURCE_COMMIT/deploy/release_cleanup.py --apply > /dev/null

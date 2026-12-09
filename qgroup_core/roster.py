@@ -11,7 +11,7 @@ from .lifecycle import is_open
 def can_access(db, event, viewer):
     if event['lifecycle']=='draft':
         return bool(permissions.scopes(db,event,viewer))
-    if event['visibility'] == 'public' or event['owner_id'] == viewer:
+    if event['visibility'] == 'public' or permissions.has(db,event,viewer,'owner'):
         return True
     if not viewer:
         return False

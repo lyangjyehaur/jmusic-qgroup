@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '@qgroup/database';
-import { defaultBotPolicy } from '@qgroup/domain';
+import { defaultBotPolicy, renderBotWelcomeKeyboard } from '@qgroup/domain';
 import { fixture } from '../../api/testsupport/fixture';
 import { BotDispatcher, BotDispatchDedup, mentionsEveryone, mentionsThisBot, type BotDispatchBusiness, type BotDispatchReply } from './dispatch';
 import { BotDispatchService } from './dispatch-business';
@@ -14,6 +14,7 @@ import { createBotObserver, type LogFields } from './observability';
 import { until } from '../testsupport/platform';
 import type { BotAPIResult, QQBotAPI } from './api';
 import type { GatewayDispatch } from './gateway';
+import { BOT_SCRIPT_COMMAND_CASES, BOT_CONTINUATION_CASES } from '../testsupport/command-cases';
 const ok:BotAPIResult={ok:true,code:0,data:{},status:200,kind:'ok',platformTrace:null};
 const cleanup:(()=>void|Promise<void>)[]=[];
 afterEach(async()=>{for(const close of cleanup.splice(0).reverse())await close();});
@@ -65,6 +66,47 @@ print(json.dumps([[bool(mentions_bot(v.get('mentions') or [],'BOT',v.get('conten
     await s.dispatch.drain();expect(s.calls).toEqual([['ack','interaction'],['observe','group','INTERACTION_CREATE',undefined],['reply',{group:'group',command:'名额',argument:'2',eventId:'event-id'}]]);
     await s.dispatch.onDispatch(event('INTERACTION_CREATE',{...payload,id:'second',type:12},''),lifetime());await s.dispatch.drain();expect(s.calls.filter(c=>c[0]==='reply')).toHaveLength(1);
   });
+  it('routes the welcome help button through the existing acknowledged help command',async()=>{
+    const s=await setupRouting(),button=renderBotWelcomeKeyboard('https://example.test').content.rows[1]!.buttons[1]!;
+    const payload={id:'welcome-help',type:11,data:{resolved:{button_data:button.action.data}}};
+    await s.dispatch.onDispatch(event('INTERACTION_CREATE',payload,'welcome-help-event'),lifetime());
+    await s.dispatch.onDispatch(event('INTERACTION_CREATE',payload,'welcome-help-event'),lifetime());
+    await s.dispatch.drain();
+    expect(s.calls.filter(call=>['ack','reply'].includes(String(call[0])))).toEqual([
+      ['ack','welcome-help'],['reply',{group:'group',command:'帮助',argument:'',eventId:'welcome-help-event'}],
+    ]);
+  });
+  it('ACKs empty or malformed button callbacks without sending an unsolicited activity card',async()=>{
+    const s=await setupRouting();
+    for(const [index,button_data] of [undefined,null,42,'',' \n\u200b\u3000'].entries()){
+      await s.dispatch.onDispatch(event('INTERACTION_CREATE',{id:'empty-button-'+index,type:11,data:{resolved:{button_data}}},'empty-event-'+index),lifetime());
+      await s.dispatch.drain();
+    }
+    expect(s.calls.filter(call=>call[0]==='ack')).toHaveLength(5);
+    expect(s.calls.filter(call=>call[0]==='reply')).toEqual([]);
+    expect(s.rows.filter(row=>row.event==='interaction_ignored').map(row=>row.reason)).toEqual(Array(5).fill('empty_button_data'));
+    // A direct empty mention still opens the activity list.
+    await s.dispatch.onDispatch(event('GROUP_AT_MESSAGE_CREATE',{id:'empty-mention',content:'<@BOT>'}),lifetime());await s.dispatch.drain();
+    expect(s.calls.filter(call=>call[0]==='reply')).toEqual([['reply',{group:'group',command:'活动',argument:'',msgId:'empty-mention'}]]);
+  });
+  it('routes both scripts to the same command from messages and acknowledged button callbacks',async()=>{
+    const s=await setupRouting();let index=0;
+    const cases=BOT_SCRIPT_COMMAND_CASES.flatMap(([command,simplified,traditional])=>
+      [...new Set([simplified,traditional])].map(spelling=>({command,spelling,argument:command==='缩写'?'yyds':'2'})));
+    cases.push(...(['缩写','縮寫'] as const).flatMap(spelling=>BOT_CONTINUATION_CASES.map(phrase=>
+      ({command:'缩写' as const,spelling,argument:phrase+' abcdef0123456789abcdef01'}))));
+    for(const {command,spelling,argument} of cases){
+      const msgId='script-message-'+index,interactionId='script-button-'+index,eventId='script-event-'+index++;
+      await s.dispatch.onDispatch(event('GROUP_AT_MESSAGE_CREATE',{id:msgId,content:'<@BOT> ／'+spelling+' '+argument}),lifetime());
+      await s.dispatch.drain();
+      expect(s.calls.filter(c=>c[0]==='reply').at(-1)).toEqual(['reply',{group:'group',command,argument,msgId}]);
+      const before=s.calls.length;
+      await s.dispatch.onDispatch(event('INTERACTION_CREATE',{id:interactionId,type:11,data:{resolved:{button_data:'／'+spelling+' '+argument}}},eventId),lifetime());
+      await s.dispatch.drain();
+      expect(s.calls.slice(before)).toEqual([['ack',interactionId],['observe','group','INTERACTION_CREATE',undefined],['reply',{group:'group',command,argument,eventId}]]);
+    }
+    expect(s.calls.filter(c=>c[0]==='reply')).toHaveLength(cases.length*2);
+  });
   it('preserves opaque reply tokens and deduplicates long punctuated message IDs across event types',async()=>{
     const s=await setupRouting(),msgId='ROBOT1.0_'+ 'synthetic/+=:'.repeat(20),eventId='event.reply:'+ 'synthetic/+=.'.repeat(20);
     for(const type of ['GROUP_AT_MESSAGE_CREATE','GROUP_MESSAGE_CREATE'])await s.dispatch.onDispatch(event(type,{id:msgId}),lifetime());
@@ -88,7 +130,7 @@ print(json.dumps([[bool(mentions_bot(v.get('mentions') or [],'BOT',v.get('conten
     let release!:()=>void;const ack=new Promise<void>(resolve=>{release=resolve;});
     const s=await setupRouting({api:{ackInteraction:async()=>{await ack;throw Error('private error');}}}),stop=new AbortController();
     await s.dispatch.onDispatch(event('INTERACTION_CREATE',{type:11,id:'one'}),stop.signal);stop.abort();release();await s.dispatch.drain();expect(s.calls).toEqual([]);
-    await s.dispatch.onDispatch(event('INTERACTION_CREATE',{type:12,id:'two'}),lifetime());await s.dispatch.drain();expect(s.calls.map(c=>c[0])).toEqual(['observe','reply']);
+    await s.dispatch.onDispatch(event('INTERACTION_CREATE',{type:12,id:'two',data:{resolved:{button_data:'/活动'}}}),lifetime());await s.dispatch.drain();expect(s.calls.map(c=>c[0])).toEqual(['observe','reply']);
     expect(JSON.stringify(s.rows)).not.toContain('private error');
   });
   it('throttles ordinary observation, always records membership changes and sends no unsolicited replies',async()=>{
@@ -128,30 +170,55 @@ print(json.dumps([[bool(mentions_bot(v.get('mentions') or [],'BOT',v.get('conten
 });
 describe('native dispatched replies and current policy',()=>{
   it('sends an active official welcome only for an enabled group and supports an optional mention',async()=>{
-    const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'請先查看群規。',welcome_mention:true});
+    const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_title:'歡迎新群友',welcome_message:'請先查看群規。\n可以介紹喜歡的歌手。\n\n在群里发送 /帮助。',welcome_mention:true});
     await s.service.welcome({group:'group',member:'NEW_MEMBER',timestamp:1785600000},s.api,lifetime());
     expect(s.calls.map(call=>[call.group,call.text,call.options?.msgId,call.options?.eventId])).toEqual([
-      ['group','<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。',undefined,undefined],
+      ['group','歡迎新群友\n<qqbot-at-user id="NEW_MEMBER" />\n請先查看群規。\n可以介紹喜歡的歌手。\n\n在群里发送 /帮助。',undefined,undefined],
     ]);
     expect(s.calls[0]!.options?.markdown).toBe([
-      '## 👋 欢迎加入本群','<qqbot-at-user id="NEW_MEMBER" />','請先查看群規。','\u200b',
-      '在活动看板，你可以：','\u200b','- [查看活动并报名](https://example.test/activities)',
-      '- [发起活动](https://example.test/activities/new)','- [填写成分后查看群友](https://example.test/welcome)',
+      '## 歡迎新群友','<qqbot-at-user id="NEW_MEMBER" />','\u200b','請先查看群規。','可以介紹喜歡的歌手。',
+      '\u200b','在群里发送 /帮助。',
     ].join('\n'));
-    expect(s.calls[0]!.options?.keyboard).toEqual({content:{rows:[
-      {buttons:[{id:'1',render_data:{label:'查看活动',visited_label:'查看活动',style:1},action:{type:0,permission:{type:2},data:'https://example.test/activities'}}]},
-      {buttons:[{id:'2',render_data:{label:'发起活动',visited_label:'发起活动',style:1},action:{type:0,permission:{type:2},data:'https://example.test/activities/new'}}]},
-      {buttons:[{id:'3',render_data:{label:'填写成分',visited_label:'填写成分',style:1},action:{type:0,permission:{type:2},data:'https://example.test/welcome'}}]},
-    ]}});
+    expect(s.calls[0]!.options?.keyboard).toEqual(renderBotWelcomeKeyboard('https://example.test'));
     s.setPolicy({enabled:true,dry_run:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}]});await s.service.welcome({group:'group',member:'OTHER',timestamp:1785600001},s.api,lifetime());
     s.setPolicy({dry_run:false,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:false}]});
     await s.service.welcome({group:'group',member:'THIRD',timestamp:1785600002},s.api,lifetime());
     expect(s.calls).toHaveLength(1);expect(s.rows.some(row=>row.event==='welcome_simulated')).toBe(true);
   });
+  it.each([
+    {markdownReplies:true,keyboard:false,baseURL:'https://example.test',links:true},
+    {markdownReplies:false,keyboard:true,baseURL:'https://example.test',links:false},
+    {markdownReplies:true,keyboard:true,baseURL:'https://unapproved.test',links:false},
+  ])('keeps welcome entrances available without buttons and validates hidden button destinations (%j)',async switches=>{
+    const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'後台設定的正文。'});
+    const service=new BotDispatchService({...s.config,...switches},{},{});cleanup.push(()=>service.close());
+    await service.welcome({group:'group',member:'NEW_MEMBER',timestamp:1785600000},s.api,lifetime());
+    expect(s.calls).toHaveLength(1);expect(s.calls[0]!.options?.keyboard).toBeUndefined();
+    if(switches.links){
+      expect(s.calls[0]!.options?.markdown).toContain('[查看活动并报名](https://example.test/activities)');
+      expect(s.calls[0]!.options?.markdown).toContain('[发起活动](https://example.test/activities/new)');
+      expect(s.calls[0]!.options?.markdown).toContain('[填写成分后查看群友](https://example.test/welcome)');
+      expect(s.calls[0]!.options?.markdown).toContain('使用帮助：在群里 @ 机器人发送 /帮助');
+    }else expect(s.calls[0]!.options?.markdown).toBeUndefined();
+    expect(s.calls[0]!.text).toContain('使用帮助：在群里 @ 机器人发送 /帮助');
+  });
+  it('delivers useful read-only query buttons and respects the Markdown/keyboard switches',async()=>{
+    const s=setupService();
+    await s.service.reply({...s.request,command:'发起'},s.api,lifetime());
+    const options=s.calls[0]!.options!;
+    expect(options.markdown).toContain('尚未创建活动');
+    expect(options.keyboard).toMatchObject({content:{rows:[{buttons:[{render_data:{label:'填写活动'},action:{type:0,data:'https://example.test/?action=create',permission:{type:2}}}]}]}});
+    for(const switches of [{keyboard:false},{markdownReplies:false}]){
+      const service=new BotDispatchService({...s.config,...switches},{},{});cleanup.push(()=>service.close());
+      await service.reply({...s.request,command:'发起'},s.api,lifetime());
+      expect(s.calls.at(-1)!.options?.keyboard).toBeUndefined();
+    }
+    expect(s.db.prepare('SELECT count(*) AS n FROM bot_outbox').get()).toEqual({n:0});
+  });
   it('can welcome without a mention and persists an official active-send authorization rejection',async()=>{
     const s=setupService();s.setPolicy({enabled:true,groups:[{id:'group',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'歡迎加入。',welcome_mention:false});
     const rejected:BotAPIResult={...ok,ok:false,code:40034105,kind:'authorization'};
-    let requests=0;await s.service.welcome({group:'group',member:'FIRST',timestamp:1785600000},{replyGroup:async(_group,text)=>{requests++;expect(text).toBe('歡迎加入。');return rejected;}},lifetime());
+    let requests=0;await s.service.welcome({group:'group',member:'FIRST',timestamp:1785600000},{replyGroup:async(_group,text)=>{requests++;expect(text).toBe('欢迎加入本群\n歡迎加入。\n\n使用帮助：在群里 @ 机器人发送 /帮助（简繁均可）。');return rejected;}},lifetime());
     await s.service.welcome({group:'group',member:'SECOND',timestamp:1785600001},{replyGroup:async()=>{requests++;return ok;}},lifetime());
     expect(requests).toBe(1);expect(s.rows.some(row=>row.event==='welcome_skipped'&&row.reason==='push_not_authorized')).toBe(true);
   });
@@ -169,6 +236,30 @@ describe('native dispatched replies and current policy',()=>{
     for(const patch of [{dry_run:true},{replies_enabled:false},{groups:[]}] as const){s.setPolicy(patch as Parameters<typeof s.setPolicy>[0]);await s.service.reply({...s.request,msgId:'another'},s.api,lifetime());}
     expect(s.calls).toHaveLength(1);expect(s.db.prepare('SELECT reason FROM bot_group_ignores ORDER BY id').all()).toEqual([{reason:'dry_run'},{reason:'replies_disabled'},{reason:'group_not_allowed'}]);
     expect(s.db.prepare('SELECT COUNT(*) AS n FROM bot_outbox').get()).toEqual({n:0});
+  });
+  it('delivers ranking through the existing policy and plain/Markdown reply paths',async()=>{
+    const s=setupService();
+    s.db.prepare('INSERT INTO music_entries VALUES(?,?,?)').run('ios-count','詞條','sub');
+    await s.service.reply({...s.request,command:'排行',argument:'細分'},s.api,lifetime());
+    expect(s.calls).toHaveLength(1);expect(s.calls[0]!.text).toContain('全站成分排行');
+    expect(s.calls[0]!.options?.markdown).not.toContain('[查看完整排行]');
+    expect(s.calls[0]!.options?.markdown).toContain('[0 人](https://example.test/music/entries/ios-count?explorer=popular)');
+    expect(s.calls[0]!.options?.markdown).not.toContain('[**');
+    const keyboard=s.calls[0]!.options?.keyboard as ReturnType<typeof renderBotWelcomeKeyboard>;
+    expect(keyboard.content.rows[0]!.buttons[0]!.action.data).toContain('/music?explorer=popular');
+    const links=new BotDispatchService({...s.config,keyboard:false});cleanup.push(()=>links.close());
+    await links.reply({...s.request,command:'排行',argument:'細分',msgId:'no-ranking-buttons'},s.api,lifetime());
+    expect(s.calls.at(-1)!.options?.markdown).toContain('[查看完整排行]');
+    expect(s.calls.at(-1)!.options?.markdown).toContain('[0 人](https://example.test/music/entries/ios-count?explorer=popular)');
+    expect(s.calls.at(-1)!.options?.keyboard).toBeUndefined();
+    s.setPolicy({groups:[]});
+    await s.service.reply({...s.request,command:'排行',msgId:'blocked-ranking'},s.api,lifetime());
+    expect(s.calls).toHaveLength(2);expect(s.db.prepare('SELECT count(*) AS n FROM bot_outbox').get()).toEqual({n:0});
+    const plain=new BotDispatchService({...s.config,markdownReplies:false});cleanup.push(()=>plain.close());
+    s.setPolicy({groups:[{id:'group',name:'',replies:true,broadcast:false}]});
+    await plain.reply({...s.request,command:'排行',msgId:'plain-ranking'},s.api,lifetime());
+    expect(s.calls).toHaveLength(3);expect(s.calls[2]!.options?.markdown).toBeUndefined();
+    expect(s.calls[2]!.text).toContain('https://example.test/music?explorer=popular');
   });
   it('does not send after policy changes while external lookup is pending',async()=>{
     let release!:(raw:Uint8Array)=>void,started=false;

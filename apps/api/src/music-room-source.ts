@@ -7,7 +7,7 @@ import { RoomLabSource } from '@qgroup/contracts';
 import { DomainError, musicCodepointOrder, musicMatches, type MatchEntry, type RoomMember } from '@qgroup/domain';
 import { musicNameJoins, musicNameSQL } from './music-fields';
 import { activityRoster } from './activity-roster';
-import { eventRow } from './activity-arrangements';
+import { eventRow, eventScopes } from './activity-arrangements';
 import { roomPlan, settlementRoomDetail, settlementVersion } from './settlement-context';
 /** Minimal projection: private notes/contact/credentials never enter room work. */
 export function musicRoomSource(db: DB, userId: string, eventId: string | null, admit?: () => void) {
@@ -121,7 +121,7 @@ export function musicRoomSource(db: DB, userId: string, eventId: string | null, 
       };
     });
     canAdopt =
-      event.owner_id === userId &&
+      eventScopes(db, event, userId).has('owner') &&
       !event.archived_at &&
       !['draft', 'cancelled'].includes(event.lifecycle) &&
       !settlementVersion(db, eventId);

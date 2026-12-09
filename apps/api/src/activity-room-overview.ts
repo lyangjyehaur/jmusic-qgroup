@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { DomainError } from '@qgroup/domain';
 import { activityRoster, activityViewer } from './activity-roster';
 import { requireActivityAccess } from './activity-access';
-import { eventRow } from './activity-arrangements';
+import { eventRow, eventScopes } from './activity-arrangements';
 import { roomPlan, settlementRoomDetail, settlementVersion } from './settlement-context';
 import type { Security } from './security';
 type Room = z.infer<typeof SettlementRoom>;
@@ -81,7 +81,7 @@ export function activityRoomOverview(db: DB, id: string, viewer: string | null, 
     historical: historical !== undefined,
     can_manage:
       historical === undefined &&
-      viewer === event.owner_id &&
+      !!viewer && eventScopes(db,event,viewer).has('owner') &&
       !event.archived_at &&
       !['draft', 'cancelled'].includes(event.lifecycle) &&
       !settlementVersion(db, id),

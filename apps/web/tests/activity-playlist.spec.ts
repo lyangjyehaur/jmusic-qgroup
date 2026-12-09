@@ -1,4 +1,5 @@
 import { test,expect } from './fixtures';
+test.use({ karaokeActivity: true });
 const origin=`http://127.0.0.1:${process.env.REBUILD_TEST_PORT??5082}`;
 test.use({rosterExamples:true});
 

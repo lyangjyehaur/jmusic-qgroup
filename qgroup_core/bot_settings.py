@@ -42,6 +42,12 @@ VARIABLE_LIMITS = dict(heading=120, details=2500, url=512, title=40,
                        starts_at=32, previous_starts_at=32, deadline=32, location=120, confirmed=20, waiting=20,
                        fee_policy=120, description=120, version=20,
                        change_summary=120, cancellation_reason=120)
+DEFAULT_WELCOME_TITLE = '欢迎加入本群'
+DEFAULT_WELCOME_MESSAGE = '\n\n'.join([
+    '请先查看群规和群公告。',
+    '下方入口可以查看和发起活动；填写音乐成分后，也能看看群友的喜好。',
+    '在群里 @ 机器人发送 /帮助，可以查看可用指令。活动报名请到网站确认。',
+])
 
 
 def migrate(db):
@@ -83,7 +89,7 @@ def defaults(*, worker=False):
         deadline_hours=24, estimated_over_delay_minutes=0,
         quiet_enabled=False, quiet_start='23:00', quiet_end='08:00',
         timezone='Asia/Taipei', min_interval_seconds=0,
-        welcome_message='歡迎加入本群。', welcome_mention=True,
+        welcome_title=DEFAULT_WELCOME_TITLE, welcome_message=DEFAULT_WELCOME_MESSAGE, welcome_mention=True,
         templates={}, groups=None)
 
 
@@ -95,7 +101,10 @@ def read(db, *, worker=False):
 
 
 def validate(config):
-    if not isinstance(config, dict) or set(config) != set(defaults()):
+    # Accept older commands without rewriting their versioned input.
+    keys = set(defaults())
+    if (not isinstance(config, dict) or not keys-{'welcome_title'} <= set(config)
+            or not set(config) <= keys):
         raise APIError('机器人设置字段不完整或含未知字段')
     for key in ('enabled', 'replies_enabled', 'schedule_enabled', 'quiet_enabled', 'welcome_mention'):
         if type(config[key]) is not bool:
@@ -117,6 +126,10 @@ def validate(config):
             raise APIError('勿扰时间须为 HH:MM')
     if config['quiet_enabled'] and config['quiet_start'] == config['quiet_end']:
         raise APIError('勿扰开始与结束时间不能相同')
+    title = config.get('welcome_title', DEFAULT_WELCOME_TITLE)
+    if (not isinstance(title, str) or not title.strip() or len(title) > 80
+            or any(ord(char) < 32 or ord(char) == 127 for char in title)):
+        raise APIError('欢迎标题须为 1–80 字，不能包含控制字符')
     message = config['welcome_message']
     if (not isinstance(message, str) or not message.strip() or len(message) > 500
             or any(ord(char) < 32 and char not in '\n\t' for char in message)):
@@ -167,8 +180,8 @@ def render(config, kind, context, *, markdown=False):
     sanitised by ``bot_markdown.plain_text``: QQ Markdown syntax is removed,
     newlines are folded and platform mention tags are dropped. ``{url}`` stays
     a bare, already-system-generated URL so ``[文字]({url})`` works;
-    ``{details}`` becomes a bullet list, because QQ Markdown has no code fences
-    or tables. The template body itself is trusted and may carry Markdown, so
+    ``{details}`` keeps its line breaks without adding list markers.
+    The template body itself is trusted and may carry Markdown, so
     ``~~{previous_starts_at}~~ → **{starts_at}**`` renders a reschedule while
     both substituted timestamps remain plain words.
     """
@@ -188,7 +201,7 @@ def render(config, kind, context, *, markdown=False):
             if name == 'url' or not isinstance(raw, str):
                 continue
             if name == 'details':
-                fields[name] = '\n'.join('- ' + bot_markdown.plain_text(line)
+                fields[name] = '\n'.join(bot_markdown.plain_text(line)
                                          for line in raw.split('\n') if line.strip())
             else:
                 fields[name] = bot_markdown.plain_text(raw)
@@ -228,6 +241,8 @@ def view(db):
     result['default_template'] = DEFAULT_TEMPLATE
     result['default_markdown_template'] = DEFAULT_MARKDOWN_TEMPLATE
     result['markdown_suffix'] = MARKDOWN_SUFFIX
+    result['default_welcome_title'] = DEFAULT_WELCOME_TITLE
+    result['default_welcome_message'] = DEFAULT_WELCOME_MESSAGE
     history = db.execute('SELECT * FROM bot_settings_history ORDER BY revision DESC LIMIT 21').fetchall()
     result['history'] = []
     for index, row in enumerate(history[:20]):
