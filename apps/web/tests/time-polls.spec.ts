@@ -416,7 +416,7 @@ test('restores a pre-token local draft without losing choices and blocks sending
   expect((await readPoll(context, 'poll-date')).my_choices).toEqual({ 'poll-date-1': 'maybe', 'poll-date-2': 'no' });
 });
 
-for (const width of [789, 390]) test(`poll list keeps one browse navigation and full-width rows at ${width}px`, async ({page, context}) => {
+for (const width of [789, 622, 390, 320]) test(`poll list keeps one browse navigation and full-width rows at ${width}px`, async ({page, context}) => {
   await login(context); await page.setViewportSize({width, height:925});
   let writes=0; page.on('request', request=>{if(['POST','PUT','PATCH','DELETE'].includes(request.method()))writes++;});
   await page.goto('/time-polls');
@@ -430,20 +430,22 @@ for (const width of [789, 390]) test(`poll list keeps one browse navigation and 
     const header=document.querySelector('.polls-page > .page-header')!.getBoundingClientRect();
     const title=document.querySelector('.polls-page > .page-header .page-header-title')!.getBoundingClientRect();
     const actions=document.querySelector('.polls-page > .page-header .page-header-actions')!.getBoundingClientRect();
-    const headerStyle=getComputedStyle(document.querySelector('.polls-page > .page-header')!);
     const toolbar=document.querySelector('.polls-page > .list-toolbar')!.getBoundingClientRect();
     const list=document.querySelector('.time-poll-list')!.getBoundingClientRect();
     const row=document.querySelector('.time-poll-row')!.getBoundingClientRect();
     const tabs=document.querySelector<HTMLElement>('.activity-browse-tabs .yj-tabs-list')!;
     const frame=tabs.getBoundingClientRect(),selected=tabs.querySelector('[aria-current="page"]')!.getBoundingClientRect();
     const tabTops=Array.from(tabs.querySelectorAll('a.tab'),tab=>tab.getBoundingClientRect().top);
-    return {tabsOverflow:tabs.scrollWidth>tabs.clientWidth,tabsScroll:getComputedStyle(tabs).overflowX,selectedVisible:selected.left>=frame.left-1&&selected.right<=frame.right+1,tabRows:Math.max(...tabTops)-Math.min(...tabTops),headerHeight:header.height,headerContentHeight:Math.max(title.bottom,actions.bottom)-Math.min(title.top,actions.top),headerGap:parseFloat(headerStyle.rowGap),title:title.toJSON(),actions:actions.toJSON(),left:Math.abs(header.left-list.left),width:Math.abs(header.width-list.width),row:Math.abs(row.width-list.width),gap:list.top-toolbar.bottom,overflow:document.documentElement.scrollWidth>innerWidth};
+    return {tabsOverflow:tabs.scrollWidth>tabs.clientWidth,tabsScroll:getComputedStyle(tabs).overflowX,selectedVisible:selected.left>=frame.left-1&&selected.right<=frame.right+1,tabRows:Math.max(...tabTops)-Math.min(...tabTops),header:header.toJSON(),headerHeight:header.height,headerContentHeight:Math.max(title.bottom,actions.bottom)-Math.min(title.top,actions.top),title:title.toJSON(),actions:actions.toJSON(),left:Math.abs(header.left-list.left),width:Math.abs(header.width-list.width),row:Math.abs(row.width-list.width),gap:list.top-toolbar.bottom,overflow:document.documentElement.scrollWidth>innerWidth};
   });
   // The fifth participation tab intentionally uses one horizontally scrollable row.
   if(geometry.tabsOverflow)expect(geometry.tabsScroll).toBe('auto');expect(geometry.selectedVisible).toBe(true);expect(geometry.tabRows).toBeLessThanOrEqual(1);
-  // The shared mobile header stacks its 44px actions below the title.
+  // Keep the title and create action on one row, aligned to the page edges.
   expect(geometry.actions.height).toBeGreaterThanOrEqual(width<=768?44:36);expect(Math.abs(geometry.headerHeight-geometry.headerContentHeight)).toBeLessThanOrEqual(1);
-  if(width<=768)expect(geometry.actions.top-geometry.title.bottom).toBeGreaterThanOrEqual(geometry.headerGap-1);else expect(geometry.actions.left).toBeGreaterThanOrEqual(geometry.title.right);
+  expect(geometry.actions.left).toBeGreaterThanOrEqual(geometry.title.right);
+  expect(Math.min(geometry.title.bottom,geometry.actions.bottom)).toBeGreaterThan(Math.max(geometry.title.top,geometry.actions.top));
+  expect(Math.abs(geometry.title.left-geometry.header.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(geometry.actions.right-geometry.header.right)).toBeLessThanOrEqual(1);
   expect(geometry.left).toBeLessThanOrEqual(1);expect(geometry.width).toBeLessThanOrEqual(1);expect(geometry.row).toBeLessThanOrEqual(2);expect(geometry.gap).toBeGreaterThanOrEqual(16);expect(geometry.overflow).toBe(false);
   await page.screenshot({path:`artifacts/private/poll-layout-20261125/polls-${width}.png`,fullPage:true});
   await chooseOption(page,'投票範圍',{label:'往期投票'});await expect(page).toHaveURL('/time-polls?period=history');
