@@ -79,7 +79,7 @@ export function GroupLegacyRecovery(){
  }
  return <><PageIntro title="舊操作結果"/>
   {query.isPending?<LoadingNotice>正在讀取原稿…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>
-   {query.data.originalSourceUnavailable&&<ErrorNotice>無法核對未分群原稿來源；原稿保留。<Button variant="secondary" disabled={!!busy||query.isFetching} onClick={()=>void query.refetch()}>重新核對原稿來源</Button></ErrorNotice>}
+   {query.data.originalSourceUnavailable&&<ErrorNotice actions={<Button variant="secondary" disabled={!!busy||query.isFetching} onClick={()=>void query.refetch()}>重新核對原稿來源</Button>}>無法核對未分群原稿來源；原稿保留。</ErrorNotice>}
    {query.data.originals.length>0&&<><h2>尚未分群的舊操作原稿</h2><InfoNotice>依原來源保全至本群，再唯讀核對原結果。</InfoNotice><ul>{query.data.originals.map(row=><li key={row.id}>
     <p>{row.label} · {row.versionId?'保全版本':'結果待確認'}</p>
     {row.problem&&<ErrorNotice>{row.problem}</ErrorNotice>}
