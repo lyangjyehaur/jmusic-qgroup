@@ -22,6 +22,7 @@ test('guest completes explicit login, edits music, returns to the activity and r
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await identity(page, 'task-context');
   await page.goto('/activities/listen');
+  await page.getByRole('button', { name: '更多活動操作', exact: true }).click();
   await page.getByRole('link', { name: '編輯我的成分' }).click();
   await page.getByRole('link', { name: '登入', exact: true }).click();
   await expect(page.getByRole('button', { name: '前往 QQ 登入' })).toBeDisabled();

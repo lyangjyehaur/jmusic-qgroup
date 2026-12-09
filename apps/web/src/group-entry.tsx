@@ -19,7 +19,9 @@ export function GroupEntry(){
  const {groupId=''}=useParams(),location=useLocation(),path=parseGroupPagePath(location.pathname)?.path??'/',shared=isSharedAccountPage(path);
  const parsed=GroupId.safeParse(groupId),account=useQuery({...accountSessionQuery,refetchInterval:30000}),outer=useQueryClient();
  const target=activityPageTarget(path);
- const memberOptions={queryKey:['group-membership',account.data?.scope,account.data?.csrf,groupId],queryFn:async({signal}:{signal:AbortSignal})=>{
+ // A new page must check membership again. A previously denied admission may
+ // have just completed while the old page's refresh is still in flight.
+ const memberOptions={queryKey:['group-membership',account.data?.scope,account.data?.csrf,groupId,path],queryFn:async({signal}:{signal:AbortSignal})=>{
   const viewer=account.data!,client=createGroupClient({groupId,account:viewer});
   try{return await client.http.requestContract('GET /api/v2/groups/:groupId/session',{params:{groupId},signal,cache:'no-store'});}finally{client.close();}
  },enabled:parsed.success&&!!account.data?.authenticated&&!shared,staleTime:0,structuralSharing:false,refetchOnWindowFocus:'always' as const,refetchInterval:30000,retry:false};

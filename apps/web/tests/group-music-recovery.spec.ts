@@ -8,7 +8,7 @@ const styles=readFileSync(root+'node_modules/yahha-ui/dist/style.css','utf8');le
 test.beforeAll(async()=>{const result=await build({absWorkingDir:root,entryPoints:['apps/web/testsupport/group-page-lifetime.tsx'],bundle:true,write:false,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'layout-probe',setup(build){build.onResolve({filter:/^\.\/layout$/},args=>args.importer.endsWith('/group-entry.tsx')?{path:fileURLToPath(new URL('../testsupport/group-page-lifetime.tsx',import.meta.url))}:undefined);build.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));build.onLoad({filter:/\/analytics\.ts$/},()=>({contents:'export const analyticsRequest=()=>{};',loader:'ts'}));}}]});code=result.outputFiles[0]!.text;});
 const result=(status='authorized')=>({status,claimId:id,expiresAt:'2027-01-01T00:00:00Z',profileId:status==='unavailable'?'':'m_'+'1'.repeat(24),name:status==='unavailable'?'':'原成分',legacyQQ:status==='unavailable'?'':'10001',targetNickname:status==='unavailable'?'':'本群帳號'});
 async function setup(page:Page,authenticated=true){
- const requests:{path:string;method:string;query:string;body:any}[]=[],state={status:{status:'none'} as any,authority,fail:false,authenticated};
+ const requests:{path:string;method:string;query:string;body:any}[]=[],state={status:{status:'none'} as any,authority,fail:false,authenticated,member:authenticated};
  await page.route('https://lifetime.invalid/**',async route=>{
   const url=new URL(route.request().url()),path=url.pathname,method=route.request().method();
   if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+styles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
@@ -16,7 +16,7 @@ async function setup(page:Page,authenticated=true){
   if(path==='/__oauth'){await route.fulfill({body:'QQ 授權測試入口'});return;}
   if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:state.authenticated,scope,csrf:'csrf',...(state.authenticated?{nickname:'global',administrator:false,musicEpoch:0,qq:{bound:false,nickname:'',avatarUrl:'',unionidBound:false,needsReauth:false}}:{}),qqEnabled:true,privacyVersion:'v1',privacyAccepted:false,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
   if(path==='/api/v2/groups/'+a+'/session'){
-   if(!state.authenticated){await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有會員資格'}});return;}
+   if(!state.authenticated||!state.member){await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有會員資格'}});return;}
    await route.fulfill({json:{group:{id:a,name:'A',revision:1,status:'active',role:'member',membershipRevision:1},profile:{nickname:'本群帳號',revision:1},policy:{revision:1,policy:{}},musicEpoch:0,musicAccess:{enabled:false,ready:false,revision:1},scope:state.authority}});return;
   }
   if(path==='/api/v2/groups/'+a+'/music/claim/session'){await route.fulfill({json:{groupId:a,scope:state.authority}});return;}
@@ -53,6 +53,25 @@ for(const member of [true,false])test(`${member?'member':'admitted visitor'} sta
 test('completed claim after authority change preserves exact original bytes and resolves by GET without replay',async({page})=>{
  const s=await setup(page),old=await original(page);s.state.status=result('completed');await page.reload();await expect(page.getByRole('link',{name:'編輯原成分',exact:true})).toBeVisible();expect((await saved(page)).find((r:any)=>r.key===old.key).raw).toBe(old.raw);
  await refresh(page).click();await expect.poll(async()=>(await saved(page)).find((r:any)=>r.key===old.key)?.raw).toBe(JSON.stringify({version:'group_page_draft_v1',groupId:a,accountScope:scope,authorityScope:authority,raw:'null'}));expect((await versions(page)).some((r:any)=>r.raw===old.raw)).toBe(true);expect((await saved(page)).find((r:any)=>r.key===old.other).raw).toBe(old.bRaw);expect(s.requests.filter(r=>r.method==='POST')).toHaveLength(0);await noSecrets(page);
+});
+test('successful visitor linking opens the member editor while the previous admission refresh is still pending',async({page})=>{
+ const s=await setup(page),sessionURL='https://lifetime.invalid/api/v2/groups/'+a+'/session';s.state.member=false;s.state.status=result('authorized');
+ await page.reload();await expect(page.getByRole('button',{name:'確認關聯原成分',exact:true})).toBeVisible();
+ let seen!:()=>void,release!:()=>void,memberReads=0;
+ const started=new Promise<void>(r=>seen=r),gate=new Promise<void>(r=>release=r);
+ await page.route(sessionURL,async route=>{
+  if(++memberReads===1){seen();await gate;}
+  await route.fulfill({json:{group:{id:a,name:'A',revision:1,status:'active',role:'member',membershipRevision:1},profile:{nickname:'本群帳號',revision:1},policy:{revision:1,policy:{}},musicEpoch:1,musicAccess:{enabled:false,ready:false,revision:1},scope:authority}}).catch(()=>{});
+ });
+ await page.route('https://lifetime.invalid/api/v2/groups/'+a+'/me/music',route=>route.fulfill({json:null}));
+ let finishes=0;
+ await page.route('https://lifetime.invalid/api/v2/groups/'+a+'/music/claim/finish',async route=>{finishes++;s.state.member=true;s.state.status=result('completed');await route.fulfill({json:s.state.status});});
+ try{
+  await page.getByRole('checkbox',{name:/確認這是我的原成分/}).check();await page.getByRole('button',{name:'確認關聯原成分',exact:true}).click();
+  await started;await page.getByRole('link',{name:'編輯原成分',exact:true}).click();
+  await expect(page.getByTestId('local')).toHaveText('/me/music');await expect(page.getByTestId('music')).toHaveText('loaded');
+  expect(memberReads).toBeGreaterThanOrEqual(2);expect(finishes).toBe(1);await noSecrets(page);
+ }finally{release();}
 });
 test('revoked original finish can be retired locally only after an explicit read, with no authorization or finish POST',async({page})=>{
  const s=await setup(page),old=await original(page);s.state.status=result('unavailable');await page.reload();const retire=page.getByRole('button',{name:'結束失效的原操作',exact:true});await expect(retire).toBeDisabled();await expect(page.getByRole('button',{name:'確認原關聯操作結果',exact:true})).toHaveCount(0);await refresh(page).click();await expect(retire).toBeEnabled();await retire.click();expect((await versions(page)).some((r:any)=>r.raw===old.raw)).toBe(true);expect((await saved(page)).find((r:any)=>r.key===old.other).raw).toBe(old.bRaw);expect(s.requests.filter(r=>r.method==='POST')).toHaveLength(0);
