@@ -1,6 +1,6 @@
 import { withDomainError } from '@qgroup/domain';
 import type { DB, GroupContext } from './index';
-import { assertGroupSchema, provisionGroup, withGroupTransaction } from './groups';
+import { assertGroupSchema, provisionGroup, withGroupTransaction,readGroupPolicy } from './groups';
 import {
   CreateGroup, GroupAccountProfile, GroupMembers, GroupMembersQuery, GroupPolicyView,
   PlatformAccess, UpdateGroupPolicy, UpdateGroupState, GroupStateResult,
@@ -41,12 +41,22 @@ export function updateGroupPolicy(db: DB, context: GroupContext, raw: z.input<ty
   const input = UpdateGroupPolicy.parse(raw);
   return withGroupTransaction(db, context, () => {
     admin(context);
+    const previous=readGroupPolicy(db,context).policy;
     const revision = input.revision + 1, stamp = now.toISOString();
     const result = db.prepare('UPDATE group_settings SET policy_json=?,revision=?,updated_at=? WHERE group_id=? AND revision=?')
       .run(JSON.stringify(input.policy), revision, stamp, context.groupId, input.revision);
     if (result.changes !== 1) throw changed();
     db.prepare('INSERT INTO group_settings_history VALUES(?,?,?,?,?)')
       .run(context.groupId, revision, JSON.stringify(input.policy), 'account:' + context.actorId, stamp);
+    // Original clients use their retained setting versions, not the group policy revision.
+    if(db.prepare("SELECT 1 FROM group_legacy_browser_sources b JOIN group_migration_sources s ON s.source_id=b.source_id AND s.group_id=b.group_id WHERE b.namespace='rebuild_v2' AND b.group_id=?").get(context.groupId)){
+      if(previous.nameRegistrationAllowed!==input.policy.nameRegistrationAllowed){
+        db.prepare('UPDATE site_settings SET allow_name_registration=?,revision=revision+1 WHERE group_id=? AND id=1').run(Number(input.policy.nameRegistrationAllowed),context.groupId);
+        db.prepare('INSERT INTO admin_audit(group_id,action,before_value,after_value,created_at) VALUES(?,?,?,?,?)').run(context.groupId,'name_registration',Number(previous.nameRegistrationAllowed),Number(input.policy.nameRegistrationAllowed),stamp);
+      }
+      if(previous.musicAccessRequired!==input.policy.musicAccessRequired)
+        db.prepare('INSERT INTO admin_audit(group_id,action,before_value,after_value,created_at) VALUES(?,?,?,?,?)').run(context.groupId,'music_access_required',Number(previous.musicAccessRequired),Number(input.policy.musicAccessRequired),stamp);
+    }
     return GroupPolicyView.parse({ policy: input.policy, revision });
   }, true);
 }

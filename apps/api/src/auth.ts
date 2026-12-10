@@ -14,6 +14,7 @@ import { clearMusicClaimAuthorization, clearMusicClaims } from './music-claim-st
 import type { MusicClaimHooks } from './music-claim';
 import { consentState, recordConsent } from './privacy-consent';
 import { readMusicAccess } from './music-access';
+import {createOriginalGroupAuth} from './group-original-auth';
 
 interface Attempt { id: string; token_hash: string; user_id: string | null; app_id: string; mode: 'bind' | 'login'; status: string; expires_at: string; openid: string; nickname: string; return_path: string; privacy_version: string; avatar_url: string; union_id: string }
 interface External { user_id: string; subject: string; nickname: string }
@@ -31,6 +32,7 @@ export function safeReturnTo(value: string): string {
 export function registerAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: QQProvider | undefined, musicClaims: MusicClaimHooks) {
   const groupStorage=!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").get();
   const groupRegistration=createGroupRegistration(db,security,now);
+  const originalAuth=createOriginalGroupAuth(db,now);
   const stamp = () => now().toISOString();
   const uid = (device: Device) => device.kind === 'member' ? device.id : null;
   function requiredProvider() { if (!provider) throw withApiError(new DomainError('QQ_NOT_CONFIGURED', 'QQ 登入尚未配置', 503)); return provider; }
@@ -60,19 +62,20 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
   app.get('/api/v2/session', async (request, reply): Promise<Viewer> => {
     const device = security.ensure(request, reply);
     return db.transaction((): Viewer => {
-      const base = { scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), navigationMode:groupStorage?'group_isolated' as const:'single_group' as const,nameRegistrationEnabled: groupStorage?false:nameRegistration(db).enabled, musicAccess: groupStorage?{enabled:false,revision:0,ready:false}:readMusicAccess(db, uid(device)) };
+      const original=originalAuth.metadata(device);
+      const base = { scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), navigationMode:original?.navigationMode??(groupStorage?'group_isolated' as const:'single_group' as const),nameRegistrationEnabled: original?.nameRegistrationEnabled??(groupStorage?false:nameRegistration(db).enabled), musicAccess: original?.musicAccess??(groupStorage?{enabled:false,revision:0,ready:false}:readMusicAccess(db, uid(device))) };
       if (device.kind === 'visitor') return { authenticated: false, ...base };
       const bound = provider ? db.prepare(`SELECT e.display_name,p.avatar_url,EXISTS(SELECT 1 FROM external_unionids x WHERE x.provider=e.provider AND x.client_id=e.client_id AND x.subject=e.subject) AS unionid_bound
         FROM external_identities e LEFT JOIN external_profiles p ON p.provider=e.provider AND p.client_id=e.client_id AND p.user_id=e.user_id
         WHERE e.provider='qq' AND e.client_id=? AND e.user_id=?`).get(provider.clientId, device.id) as { display_name: string; avatar_url: string | null; unionid_bound: number } | undefined : undefined;
-      return { authenticated: true, musicEpoch: groupStorage?0:(db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(device.id) as { epoch: number } | undefined)?.epoch ?? 0, nickname: device.nickname, administrator: !groupStorage&&administratorRevision(db, device.id) !== undefined, ...base, qq: { bound: !!bound, nickname: bound?.display_name ?? '', avatarUrl: safeAvatar(bound?.avatar_url ?? ''), unionidBound: !!bound?.unionid_bound, needsReauth: !!bound && !bound.unionid_bound } };
+      return { authenticated: true, musicEpoch: original?.musicEpoch??(groupStorage?0:(db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(device.id) as { epoch: number } | undefined)?.epoch ?? 0), nickname: original?.nickname??device.nickname, administrator: original?.administrator??(!groupStorage&&administratorRevision(db, device.id) !== undefined), ...base, qq: { bound: !!bound, nickname: bound?.display_name ?? '', avatarUrl: safeAvatar(bound?.avatar_url ?? ''), unionidBound: !!bound?.unionid_bound, needsReauth: !!bound && !bound.unionid_bound } };
     })();
   });
   async function registerName(request:FastifyRequest,reply:FastifyReply,data:z.infer<typeof RegisterName>,groupId?:string){
     const result = db.transaction(() => {
       const device = security.write(request);
       if (device.kind !== 'visitor') throw withApiError(new DomainError('ALREADY_LOGGED_IN', '目前已登入；名稱註冊不會建立另一份帳號或合併資料', 409));
-      const c=groupId?groupRegistration.write(request,groupId).context:undefined;
+      const c=groupId?groupRegistration.write(request,groupId).context:originalAuth.context(device);
       if (!c&&(groupStorage||!nameRegistration(db).enabled)) throw withApiError(new DomainError('REGISTRATION_CLOSED', '名稱註冊尚未開放，請使用 QQ 登入', 403));
       const returnTo = groupId?groupRegistration.returnPath(groupId,data.returnTo):safeReturnTo(data.returnTo);
       const userId = randomBytes(16).toString('hex');
@@ -104,6 +107,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
     db.prepare(`INSERT INTO login_attempts(id,token_hash,user_id,provider,app_id,mode,status,expires_at,created_at,return_path,privacy_version)
       VALUES(?,?,?,'qq',?,?,'pending',?,?,?,?)`).run(hash(state), device.tokenHash, uid(device), qq.clientId, data.mode, new Date(now().getTime() + 600000).toISOString(), stamp(), returnTo, PRIVACY_VERSION);
     if(c)groupRegistration.begin(hash(state),device,c);
+    else if(!data.musicClaimGroupId)originalAuth.begin(hash(state),device);
     return { authorizeUrl: qq.authorize(state) };
   }).immediate();}
   app.post('/api/v2/auth/qq/start', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async request=>startQQ(request,QQStart.parse(request.body)));
@@ -126,7 +130,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
       db.transaction(() => {
         const current = security.read(request);
         if (!current || current.scope !== device.scope || current.tokenHash !== device.tokenHash) { invalidate(device.tokenHash); return; }
-        if(groupStorage){const target=db.prepare("SELECT user_id FROM external_identities WHERE provider='qq' AND client_id=? AND subject=?").get(attempt.app_id,profile.subject) as {user_id:string}|undefined;groupRegistration.verify(attempt.id,current,attempt.mode==='bind'&&current.kind==='member'?current.id:target?.user_id??null);}
+        if(groupStorage){originalAuth.attempt(attempt.id,current);const target=db.prepare("SELECT user_id FROM external_identities WHERE provider='qq' AND client_id=? AND subject=?").get(attempt.app_id,profile.subject) as {user_id:string}|undefined;groupRegistration.verify(attempt.id,current,attempt.mode==='bind'&&current.kind==='member'?current.id:target?.user_id??null);}
         db.prepare("UPDATE login_attempts SET status='verified',openid=?,nickname=?,avatar_url=?,union_id=? WHERE id=? AND status='exchanging' AND expires_at>?")
           .run(profile.subject, profile.nickname, safeAvatar(profile.avatarUrl), safeUnionId(profile.unionId), attempt.id, stamp());
       }).immediate();
@@ -142,7 +146,8 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
     const linked = target(row);
     const currentBinding = device.kind === 'member' ? db.prepare("SELECT subject FROM external_identities WHERE provider='qq' AND client_id=? AND user_id=?").get(row.app_id, device.id) as { subject: string } | undefined : undefined;
     const conflict = row.mode === 'bind' && ((!!linked && linked.user_id !== uid(device)) || (!!currentBinding && currentBinding.subject !== row.openid));
-    return { status: 'verified', attemptId: row.id, mode: row.mode, qqNickname: row.nickname, currentNickname: device.kind === 'member' ? device.nickname : '', targetNickname: linked?.nickname ?? '', existingAccount: !!linked, conflict, returnTo: row.return_path };
+    const original=originalAuth.attempt(row.id,device);
+    return { status: 'verified', attemptId: row.id, mode: row.mode, qqNickname: row.nickname, currentNickname: device.kind === 'member' ? (original?originalAuth.nickname(device.id):undefined)??device.nickname : '', targetNickname: linked?(original?originalAuth.nickname(linked.user_id):undefined)??linked.nickname:'', existingAccount: !!linked, conflict, returnTo: row.return_path };
   });
   app.post('/api/v2/auth/qq/finish', async (request, reply) => {
     const result = db.transaction(() => {
@@ -164,6 +169,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
       if (!userId) throw new Error('Missing authenticated user');
       const claim = musicClaims.forAttempt(device, row.id, userId);
       if(groupStorage)groupRegistration.complete(row.id,device,userId,row.mode==='bind'?userId:linked?.user_id??null);
+      originalAuth.complete(row.id,device,userId);
       if (!linked) db.prepare("INSERT INTO external_identities VALUES('qq',?,?,?,?,?)").run(row.app_id, row.openid, userId, row.nickname, stamp());
       else db.prepare("UPDATE external_identities SET display_name=? WHERE provider='qq' AND client_id=? AND subject=?").run(row.nickname, row.app_id, row.openid);
       db.prepare("INSERT OR REPLACE INTO external_profiles VALUES('qq',?,?,?)").run(row.app_id, userId, safeAvatar(row.avatar_url));
@@ -190,7 +196,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
     const device = security.scopedMember(request);
     const rows = db.prepare(`SELECT u.id,u.nickname FROM users u WHERE (u.id=? OR u.id IN(SELECT user_id FROM browser_accounts WHERE token_hash=?))
       AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id) ORDER BY u.id`).all(device.id, device.tokenHash) as { id: string; nickname: string }[];
-    return AccountList.parse({ accounts: rows.map(row => ({ scope: accountScope(row.id), nickname: row.nickname, current: row.id === device.id })) });
+    return AccountList.parse({ accounts: rows.map(row => ({ scope: accountScope(row.id), nickname: originalAuth.nickname(row.id)??row.nickname, current: row.id === device.id })) });
   });
   app.post('/api/v2/me/accounts/switch', async request => db.transaction(() => {
     const device = security.memberWrite(request); const data = SwitchAccount.parse(request.body);

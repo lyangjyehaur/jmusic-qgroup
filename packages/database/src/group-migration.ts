@@ -6,6 +6,7 @@ import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAp
 import { globalTables, groupOwnedTables } from './group-tables';
 import {legacyReceiptDigest} from './legacy-request-source';
 import {retainOriginalMusicClaimAuthorities} from './group-original-claims';
+import {retainOriginalLogins} from './group-original-login';
 
 export const GroupMigrationInput = z.object({
   sourceId: z.string().min(1).max(128), groupId: GroupId,
@@ -435,6 +436,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       for(const namespace of ['rebuild_v2','python_board_v1'])db.prepare('INSERT INTO group_legacy_browser_sources VALUES(?,?,?)').run(namespace,input.sourceId,input.groupId);
+      retainOriginalLogins(db,input.groupId,now);
       retainOriginalMusicClaimAuthorities(db,input.groupId,now);
       for(const row of db.prepare('SELECT user_id,request_key,signature,response_json,response_status,created_at FROM request_results').all() as Parameters<typeof legacyReceiptDigest>[0][])
         db.prepare('INSERT INTO group_legacy_request_sources VALUES(?,?,?,?,?)').run(row.user_id,row.request_key,input.sourceId,input.groupId,legacyReceiptDigest(row));

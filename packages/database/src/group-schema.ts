@@ -273,6 +273,19 @@ CREATE TABLE group_legacy_browser_sources(
  source_id TEXT NOT NULL,group_id TEXT NOT NULL,
  FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
 );
+CREATE TABLE group_original_login_sources(
+ attempt_id TEXT PRIMARY KEY REFERENCES login_attempts(id) ON DELETE CASCADE,
+ source_id TEXT NOT NULL,group_id TEXT NOT NULL,identity_digest TEXT NOT NULL CHECK(length(identity_digest)=64),
+ FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
+);
+CREATE TRIGGER group_original_login_no_replace BEFORE INSERT ON group_original_login_sources
+ WHEN EXISTS(SELECT 1 FROM group_original_login_sources WHERE attempt_id=NEW.attempt_id)
+ BEGIN SELECT RAISE(ABORT,'Original login source is immutable'); END;
+CREATE TRIGGER group_original_login_no_update BEFORE UPDATE ON group_original_login_sources
+ BEGIN SELECT RAISE(ABORT,'Original login source is immutable'); END;
+CREATE TRIGGER group_original_login_no_delete BEFORE DELETE ON group_original_login_sources
+ WHEN EXISTS(SELECT 1 FROM login_attempts WHERE id=OLD.attempt_id)
+ BEGIN SELECT RAISE(ABORT,'Original login source requires its OAuth attempt'); END;
 CREATE TABLE group_legacy_request_sources(
  user_id TEXT NOT NULL REFERENCES users(id),request_key TEXT NOT NULL,source_id TEXT NOT NULL,group_id TEXT NOT NULL,
  receipt_digest TEXT NOT NULL CHECK(length(receipt_digest)=64),

@@ -139,6 +139,7 @@ export * from './music-retirements';
 export {musicSourceOrderSQL} from './music-source-order';
 export * from './groups';
 export * from './group-management';
+export * from './group-original-login';
 export * from './group-bot';
 export { migrateGroupIsolation, GroupMigrationInput } from './group-migration';
 export { GROUP_SCHEMA_VERSION } from './group-schema';
