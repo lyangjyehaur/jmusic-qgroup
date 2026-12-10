@@ -16,6 +16,7 @@ import { readGroupAuthorityResult } from './group-activity-authority-results';
 import { readGroupFinanceResult } from './group-finance-results';
 import {readGroupSettlementResult} from './group-settlement-results';
 import {readGroupPlaylistResult} from './group-playlist-results';
+import {requireGroupRoomOwner} from './group-room-plan-command';
 
 export type GroupActivityOperation = 'create' | 'draft' | 'arrangement' | 'publish' | 'remove' | 'legacy_draft' | 'registration' | 'consent' | 'lifecycle' | 'attendance' | 'onsite' | 'rooms';
 export type GroupActivityOperationDetail = { personId?: string; action?: string };
@@ -24,7 +25,7 @@ const conflict = () => withApiError(new DomainError('CREATE_INTENT_CONFLICT', 'å
 export const groupActivityIntentKey = (groupId: string, intent: string) => 'intent:activity:' + hash(groupId + ':' + createIntentKey('activity', intent));
 
 export function authorizeGroupActivityResult(db: DB, context: GroupContext, result: Result, operation: GroupActivityOperation, detail: GroupActivityOperationDetail = {}) {
-  if(operation==='rooms')return requireGroupEventScope(db,context,result.id,'owner');
+  if(operation==='rooms')return requireGroupRoomOwner(db,context,result.id);
   if (operation === 'attendance') {
     if (!detail.personId || detail.action !== 'change') throw conflict();
     return authorizeGroupAttendance(db,context,result.id,detail.personId);

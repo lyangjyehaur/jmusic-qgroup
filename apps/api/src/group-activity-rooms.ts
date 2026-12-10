@@ -12,9 +12,8 @@ import { activityGroupContext } from './group-business';
 import { groupActivityReadOptions, groupQueryReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import type { Security } from './security';
 import { groupActivityRead,groupActivityWrite,groupActivityResultRead,groupMutation } from './group-security';
-import { requireGroupEventScope } from './group-activity-arrangements';
-import { groupRoomPlan,groupSettlementRoster } from './group-settlement-context';
-import { groupRoomPlanBlocker,saveGroupRoomPlan } from './group-room-plan-command';
+import { groupRoomPlan,groupSettlementRoster,requireGroupSettlement } from './group-settlement-context';
+import { groupRoomPlanBlocker,saveGroupRoomPlan,requireGroupRoomOwner } from './group-room-plan-command';
 import { readGroupActivityResult,recordGroupActivityOperation } from './group-activity-results';
 
 export function groupActivityRoomOverview(db:DB,context:GroupContext,id:string,historical?:number) {
@@ -57,7 +56,7 @@ export function registerGroupActivityRooms(app:FastifyInstance,db:DB,security:Se
   app.get('/api/v2/groups/:groupId/activities/:id/rooms',groupActivityReadOptions,async request=>{
     const {groupId,id}=GroupActivityPath.parse(request.params),{context}=groupActivityRead(db,security,request,groupId,id);
     return withGroupTransaction(db,context,()=>{
-      requireGroupOperationAccess(db,context,request);const event=requireGroupEventScope(db,context,id,'settlement'),plan=groupRoomPlan(db,context,id),roster=groupSettlementRoster(db,context,id);
+      requireGroupOperationAccess(db,context,request);const event=requireGroupSettlement(db,context,id),plan=groupRoomPlan(db,context,id),roster=groupSettlementRoster(db,context,id);
       const owner=groupEventScopes(db,context,id).has('owner'),blocker=groupRoomPlanBlocker(db,context,id);
       return RoomPlanView.parse({...roster,people:roster.people.filter(p=>p.status!=='withdrawn'),id,title:event.title,revision:event.revision,version:plan.version,can_manage:owner&&!blocker,
         blocked_reason:owner?blocker:'只有發起者或管理員可以分配包間及指定付款人',rooms:plan.rooms});
@@ -67,7 +66,7 @@ export function registerGroupActivityRooms(app:FastifyInstance,db:DB,security:Se
     const {groupId,id}=GroupActivityPath.parse(request.params),input=SaveRoomPlan.parse(request.body),key=z.string().uuid().parse(request.headers['idempotency-key']);
     return db.transaction(()=>{
       const time=now(),result=groupMutation(db,security,request,reply,groupId,'rooms:'+id,input,context=>saveGroupRoomPlan(db,context,id,input,time),time,
-        context=>{requireGroupOperationAccess(db,context,request);requireGroupEventScope(db,context,id,'owner');},
+        context=>{requireGroupOperationAccess(db,context,request);requireGroupRoomOwner(db,context,id);},
         (context,prior)=>{const linked=readGroupActivityResult(db,context,key);if(!linked||linked.id!==prior.id)throw Error('Invalid room result linkage');},()=>groupActivityWrite(db,security,request,groupId,id));
       recordGroupActivityOperation(db,groupActivityRead(db,security,request,groupId,id).context,key,{...result,removed:false},'rooms');return result;
     }).immediate();

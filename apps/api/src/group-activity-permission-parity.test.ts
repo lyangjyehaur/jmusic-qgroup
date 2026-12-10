@@ -1,4 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
+import Fastify, { type FastifyInstance } from 'fastify';
+import cookie from '@fastify/cookie';
+import { randomUUID } from 'node:crypto';
 import { openDatabase, migrateGroupIsolation, provisionGroup, requireGroupMember, requireActivityGrantGroup, type DB } from '@qgroup/database';
 import { DomainError } from '@qgroup/domain';
 import { fixture } from '../testsupport/fixture';
@@ -10,10 +13,19 @@ import { groupActivityAttendance, authorizeGroupAttendance } from './group-activ
 import { requireGroupSettlement } from './group-settlement-context';
 import { recordGroupActivityOperation, readGroupActivityResult } from './group-activity-results';
 import { recordGroupSettlementOperation, readGroupSettlementResult } from './group-settlement-results';
+import { requireRoomOwner } from './room-plan-command';
+import { requireGroupRoomOwner } from './group-room-plan-command';
+import { registerSettlements } from './settlements';
+import { registerGroupActivityRooms } from './group-activity-rooms';
+import { createSecurity, accountScope, hash } from './security';
+import { groupAuthorityScope } from './group-security';
+import { apiFailure } from './error-response';
+import { registerHttpResponseValidation } from './http-responses';
 
 const groupId = 'g_' + 'a'.repeat(32), time = new Date('2026-12-10T00:22:37Z');
 const databases: DB[] = [];
-afterEach(() => { for (const db of databases.splice(0)) db.close(); });
+const apps: FastifyInstance[] = [];
+afterEach(async () => { for (const app of apps.splice(0)) await app.close(); for (const db of databases.splice(0)) db.close(); });
 function permissionResult(work: () => unknown) {
   try { work(); return { allowed: true }; }
   catch (error) {
@@ -52,8 +64,35 @@ it.each(scopeCases.map(scopes => ({ scopes })))('preserves original attendance, 
       .toEqual(permissionResult(() => attendancePermission(source, id, user, true)));
     expect(permissionResult(() => requireGroupSettlement(db, context, id)), id + ':settlement')
       .toEqual(permissionResult(() => { requireActivityAccess(source, id, user.id); requireSettlement(source, eventRow(source, id)!, user.id); }));
+    expect(permissionResult(() => requireGroupRoomOwner(db, context, id)), id + ':room-owner')
+      .toEqual(permissionResult(() => { requireActivityAccess(source, id, user.id); requireRoomOwner(source, eventRow(source, id)!, user.id); }));
   }
   expect(db.serialize()).toEqual(before);
+});
+
+it.each(scopeCases.map(scopes => ({ scopes })))('preserves complete room editor and denied save responses for $scopes', async ({ scopes }) => {
+  const { source, db } = setup(scopes), origin = 'https://permission-parity.invalid';
+  async function appFor(copy: DB, grouped: boolean) {
+    const app = Fastify(), security = createSecurity(copy, origin, () => time, 'unit-secret');
+    apps.push(app); await app.register(cookie); registerHttpResponseValidation(app);
+    app.setErrorHandler((error, _request, reply) => error instanceof DomainError ? reply.code(error.status).send(apiFailure(error)) : reply.code(500).send({ code: 'UNEXPECTED' }));
+    if (grouped) registerGroupActivityRooms(app, copy, security, () => time);
+    else registerSettlements(app, copy, security, () => time);
+    await app.ready(); return { app, security };
+  }
+  const old = await appFor(source, false), grouped = await appFor(db, true), before = db.serialize(), originalBefore = source.serialize();
+  const headers = (actor: string) => ({ cookie: 'kanban_session=fixture-' + actor, 'x-account-scope': accountScope(actor) });
+  for (const actor of ['alice', 'bob']) for (const id of ['listen', 'invite', 'draft', 'deleted', 'missing']) {
+    const expected = await old.app.inject({ url: '/api/v2/activities/' + id + '/rooms', headers: headers(actor) });
+    const actual = await grouped.app.inject({ url: '/api/v2/groups/' + groupId + '/activities/' + id + '/rooms', headers: headers(actor) });
+    expect({ status: actual.statusCode, body: actual.json() }, actor + ':' + id).toEqual({ status: expected.statusCode, body: expected.json() });
+  }
+  const user = { kind: 'member' as const, id: 'bob', nickname: '小白', tokenHash: hash('fixture-bob'), scope: accountScope('bob') }, key = randomUUID();
+  const payload = { revision: 0, rooms: [], reason: '', confirm: true };
+  const expected = await old.app.inject({ method: 'POST', url: '/api/v2/activities/listen/rooms', payload, headers: { ...headers('bob'), origin, 'x-csrf-token': old.security.csrf(user), 'idempotency-key': key } });
+  const actual = await grouped.app.inject({ method: 'POST', url: '/api/v2/groups/' + groupId + '/activities/listen/rooms', payload, headers: { ...headers('bob'), origin, 'x-csrf-token': grouped.security.csrf(user), 'x-group-scope': groupAuthorityScope(user.scope, requireGroupMember(db, groupId, 'bob')), 'idempotency-key': key } });
+  expect({ status: actual.statusCode, body: actual.json() }).toEqual({ status: expected.statusCode, body: expected.json() });
+  expect(expected.statusCode).toBe(403); expect(db.serialize()).toEqual(before); expect(source.serialize()).toEqual(originalBefore);
 });
 
 it.each(['alice', 'bob'])('preserves owner and original admin permissions for %s', actor => {
@@ -64,6 +103,22 @@ it.each(['alice', 'bob'])('preserves owner and original admin permissions for %s
     expect(permissionResult(() => requireGroupSettlement(db, context, id)))
       .toEqual(permissionResult(() => { requireActivityAccess(source, id, actor); requireSettlement(source, eventRow(source, id)!, actor); }));
   }
+});
+
+it('preserves the original room-owner rejection when recovering a receipt after ownership changes', () => {
+  const { source, db } = setup(), context = requireGroupMember(db, groupId, 'alice'), key = 'room-owner-receipt';
+  const result = { id: 'listen', revision: 0, version: 0, changed: false };
+  db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,200,?)').run(groupId, 'alice', key, 'unit', JSON.stringify(result), time.toISOString());
+  recordGroupActivityOperation(db, context, key, { id: 'listen', revision: 0, removed: false }, 'rooms');
+  expect(readGroupActivityResult(db, context, key)).toEqual({ id: 'listen', revision: 0, removed: false });
+  db.prepare("UPDATE events SET owner_id='bob' WHERE group_id=? AND id='listen'").run(groupId);
+  source.prepare("UPDATE events SET owner_id='bob' WHERE id='listen'").run();
+  const before = db.serialize();
+  expect(permissionResult(() => readGroupActivityResult(db, context, key)))
+    .toEqual(permissionResult(() => requireRoomOwner(source, eventRow(source, 'listen')!, 'alice')));
+  expect(permissionResult(() => readGroupActivityResult(db, context, key)))
+    .toEqual({ allowed: false, status: 403, code: 'SETTLEMENT', message: '只有發起者或管理員可以分配包間及指定付款人' });
+  expect(db.serialize()).toEqual(before);
 });
 
 it('keeps exact resource grants and another group independent from the original permission results', () => {
