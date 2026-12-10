@@ -44,6 +44,16 @@
 
 同一實際副本、原擷取時間與原有可投票資料，使用本機合成身份進行未提交表單的 HTTP 延續：其他人填答、本人保存、相同 requestId 重送、同秒改答再改回、舊表單衝突拒絕，以及完整回應／回執／原 72 張群表投影共 **95／95 一致**。來源副本不改寫，只有原群，FK 有效，外部 fetch 為 0。`capturedPendingOperation:false`，不是捕捉正式 pending；也不等於完整瀏覽器表單、原未知結果採用或全部寫入已驗收。
 
+## 主工作樹整合驗證
+
+四個獨立修正已保留完整歷史整合至本機功能分支，固定 `a758c3b77a478d37ec9bea08349ab2067b9c0181`；沒有合入 main、推送或部署。相對 `0d567a6` 的 apps／packages／HTTP 審核來源無差異。主工作樹使用原 `vitest.rebuild.config.ts`，**21 檔／205 項通過**，包括原權限組合與簡繁提示；TypeScript 及 API／bot 建置退出 0。2,640 個 Git blobs 與乾淨來源逐檔核對。
+
+主工作樹來源另做原版直接對照（`single-group-read-report-after-v9.json`、`public-read-report-v7.json`、`ballot-write-report-v2.json`）：一般 100／100、活動 1,260／1,260、公開 query 240／240、投票 HTTP／回執／原 72 張表投影 95／95 均一致。仍只有原群、來源副本不改寫、FK 有效、fetch 0；全部原始回應直接比較，沒有正規化。
+
+本機建置目錄有 124 個歷史或無關 mjs 檔案，最初 glob 封存不計為已驗證產物，私人診斷保留。後續依建置器全部入口及實際引用選定 17 個當前檔案，逐項核對 SHA／size，封存於新的私人目錄；來源與完整清單見 `integrated-code-source-checkpoint-v1.json`。仍不是正式發布包。
+
+下一輪完整回歸記錄為 `full-regression-v5.log`，以提交文件後固定的整合來源執行；完整 SHA、啟動時間與來源摘要以私人 run-source 記錄為準。此前的 21 檔驗證、實際副本對照及單檔逾時重驗均不能代替該輪完整結果。
+
 ## 原始回應對照
 
 以下是重複觀測數，包含成功與拒絕分支，不是功能數。直接比較 HTTP status／完整 JSON，以及 bot 文本、markdown、按鈕與 URL，沒有正規化錯誤、排序或連結。
