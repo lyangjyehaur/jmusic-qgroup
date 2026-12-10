@@ -14,7 +14,7 @@ import {requireGroupActivityMusicAccess} from './group-operation-access';
 type Row={group_id:string;id:string;profile_id:string|null;legacy_key:string;name:string;body:string;created_at:number;archived_at:number|null;ordinal:number};
 const missing=()=>withApiError(new DomainError('SHOUT_NOT_FOUND','這則找搭子內容不存在或已移除',404));
 const current=`NOT EXISTS(SELECT 1 FROM music_profiles p WHERE p.group_id=s.group_id AND p.id=s.profile_id AND NOT (${groupMusicProfileActiveSQL()}))`;
-function own(db:DB,context:GroupContext){
+export function requireGroupShoutProfile(db:DB,context:GroupContext){
  if(context.authority!=='member')throw missing();const profile=getGroupProfile(db,context);
  if(!profile)throw withApiError(new DomainError('MUSIC_PROFILE_REQUIRED','請先保存成分，再使用找搭子',403));return profile;
 }
@@ -49,14 +49,14 @@ function listing(db:DB,context:GroupContext,viewer:string,history:boolean,offset
  const result=MusicShouts.parse({items:rows.map(row=>view(db,context,row,viewer,avatars)),total:(db.prepare('SELECT count(*) AS n FROM music_shouts s WHERE s.group_id=? AND '+where).get(context.groupId) as {n:number}).n,offset,limit,now:Math.trunc(time),mine:myRow?view(db,context,myRow,viewer,avatars):null,nextAllowedAt:myRow?Math.trunc(myRow.created_at+shoutCooldown):0});return {result,rows};
 }
 export function groupMusicShouts(db:DB,context:GroupContext,history:boolean,offset:number,limit:number,time:Date,clientId?:string){
- return withGroupTransaction(db,context,()=>{const profile=own(db,context);requireGroupActivityMusicAccess(db,context);const stamp=time.getTime()/1000;archive(db,context,stamp);return listing(db,context,profile.id,history,offset,limit,stamp,clientId).result;},true);
+ return withGroupTransaction(db,context,()=>{const profile=requireGroupShoutProfile(db,context);requireGroupActivityMusicAccess(db,context);const stamp=time.getTime()/1000;archive(db,context,stamp);return listing(db,context,profile.id,history,offset,limit,stamp,clientId).result;},true);
 }
 export function groupMusicShout(db:DB,context:GroupContext,id:string,time:Date,clientId?:string){
- return withGroupTransaction(db,context,()=>{const profile=own(db,context);requireGroupActivityMusicAccess(db,context);archive(db,context,time.getTime()/1000);
+ return withGroupTransaction(db,context,()=>{const profile=requireGroupShoutProfile(db,context);requireGroupActivityMusicAccess(db,context);archive(db,context,time.getTime()/1000);
   const row=db.prepare(`SELECT s.* FROM music_shouts s WHERE s.group_id=? AND s.id=? AND (s.archived_at IS NOT NULL OR ${current})`).get(context.groupId,id) as Row|undefined;if(!row)throw missing();return view(db,context,row,profile.id,groupMusicAvatars(db,context,clientId));},true);
 }
 export function publishGroupMusicShout(db:DB,context:GroupContext,input:{profileId:string;musicEpoch:number;text:string},time:Date){
- return withGroupTransaction(db,context,()=>{const profile=own(db,context);if(profile.id!==input.profileId||groupMusicEpoch(db,context)!==input.musicEpoch)throw withApiError(new DomainError('PROFILE_ERASED','成分已刪除、重建或移交，請核對目前成分',409));
+ return withGroupTransaction(db,context,()=>{const profile=requireGroupShoutProfile(db,context);if(profile.id!==input.profileId||groupMusicEpoch(db,context)!==input.musicEpoch)throw withApiError(new DomainError('PROFILE_ERASED','成分已刪除、重建或移交，請核對目前成分',409));
   const text=shoutText(input.text),stamp=time.getTime()/1000,myRow=db.prepare('SELECT created_at FROM music_shouts WHERE group_id=? AND profile_id=? AND archived_at IS NULL ORDER BY ordinal LIMIT 1').get(context.groupId,profile.id) as {created_at:number}|undefined;
   if(myRow&&stamp<myRow.created_at+shoutCooldown)throw withApiError(new DomainError('SHOUT_COOLDOWN','24 小時內只能發布一則；請核對下次可發布時間',429));
   archive(db,context,stamp,profile.id);const id='s_'+randomUUID().replaceAll('-',''),name=(db.prepare(`SELECT ${groupMusicNameSQL} AS name FROM music_profiles p ${groupMusicNameJoins} WHERE p.group_id=? AND p.id=?`).get(context.groupId,profile.id) as {name:string}).name;

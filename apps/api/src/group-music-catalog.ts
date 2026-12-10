@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import type {FastifyInstance} from 'fastify';
-import {withGroupTransaction,requireGroupMember,requirePublicMusicCatalogGroup,type DB,type GroupContext} from '@qgroup/database';
+import {withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
 import {MusicEntryCommand,MusicEntryResult} from '@qgroup/contracts';
 import {GroupPath,GroupActivityPath} from '@qgroup/contracts/http-paths';
 import {DomainError,musicEntryKey,musicText} from '@qgroup/domain';
@@ -10,10 +10,10 @@ import {groupMusicCatalog,myGroupMusicEntries,groupMusicEntryMembers,groupMusicC
 import {removeGroupMusicEntryDocuments,lockedGroupMusicEntries} from './group-music-entry-documents';
 import {getGroupProfile,createGroupBlankProfile} from './group-music-repository';
 import {entryCategories,musicCatalogRevision} from './music-catalog-model';
-import {groupMemberRead,groupMutation,requireGroupReady} from './group-security';
+import {groupMemberRead,groupMutation} from './group-security';
 import {authorizeGroupMusicResult,recordGroupMusicOperation} from './group-music-results';
 import {groupActivityReadOptions,requireGroupOperationAccess} from './group-operation-access';
-import {activityViewer} from './activity-roster';
+import {musicCatalogGroupContext} from './group-music-context';
 import type {Security} from './security';
 
 export function saveGroupMusicEntry(db:DB,context:GroupContext,input:z.infer<typeof MusicEntryCommand>,time:Date){
@@ -46,7 +46,7 @@ export function saveGroupMusicEntry(db:DB,context:GroupContext,input:z.infer<typ
  },true);
 }
 export function registerGroupMusicCatalog(app:FastifyInstance,db:DB,security:Security,now:()=>Date,clientId?:string){
- app.get('/api/v2/groups/:groupId/music/catalog',async request=>{const {groupId}=GroupPath.parse(request.params);requireGroupReady(db);const userId=activityViewer(security,request);let context:GroupContext|undefined;if(userId)try{context=requireGroupMember(db,groupId,userId);}catch(error){if(!(error instanceof DomainError)||error.code!=='GROUP_NOT_FOUND')throw error;}return groupMusicCatalog(db,context??requirePublicMusicCatalogGroup(db,groupId),now());});
+ app.get('/api/v2/groups/:groupId/music/catalog',async request=>{const {groupId}=GroupPath.parse(request.params);return groupMusicCatalog(db,musicCatalogGroupContext(db,security,request,groupId),now());});
  app.get('/api/v2/groups/:groupId/music/entries/:id/members',groupActivityReadOptions,async request=>{const {groupId,id}=GroupActivityPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicEntryMembers(db,context,id,clientId);});
  app.get('/api/v2/groups/:groupId/me/music/entries',async request=>{const {groupId}=GroupPath.parse(request.params);return myGroupMusicEntries(db,groupMemberRead(db,security,request,groupId).context);});
  app.post('/api/v2/groups/:groupId/me/music/entries',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(request,reply)=>{const {groupId}=GroupPath.parse(request.params),input=MusicEntryCommand.parse(request.body),key=z.string().uuid().parse(request.headers['idempotency-key']),time=now();return db.transaction(()=>{

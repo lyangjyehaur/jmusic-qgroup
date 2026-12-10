@@ -69,7 +69,7 @@ describe('group activity queries and legacy locator', () => {
     updateGroupPolicy(db, requireGroupAdmin(db, groupB, 'alice'), { revision: 1,
       policy: { publicActivities: true, admission: 'listed', musicAccessRequired: false, nameRegistrationAllowed: false } }, now());
     expect((await app.inject('/api/v2/groups/' + groupB + '/activities/event-b')).statusCode).toBe(200);
-    expect((await app.inject('/api/v2/groups/' + groupB + '/music/entries')).statusCode).toBe(401);
+    expect((await app.inject('/api/v2/groups/' + groupB + '/music/entries')).statusCode).toBe(404);
     updateGroupPolicy(db, requireGroupAdmin(db, groupA, 'alice'), { revision: 1,
       policy: { publicActivities: false, admission: 'listed', musicAccessRequired: false, nameRegistrationAllowed: false } }, now());
     db.prepare('INSERT INTO event_access(group_id,event_id,user_id,created_at) VALUES(?,?,?,?)').run(groupA, 'invite', 'bob', now().toISOString());
@@ -99,7 +99,7 @@ describe('scoped profile saves', () => {
     expect((await list(groupB)).statusCode).toBe(403);
     expect((await app.inject({ url: '/api/v2/navigation/resource?kind=activity&id=event-b', headers: headers() })).json())
       .toEqual((await app.inject({ url: '/api/v2/navigation/resource?kind=activity&id=missing', headers: headers() })).json());
-    expect((await app.inject('/api/v2/groups/' + groupA + '/activities')).statusCode).toBe(403);
+    expect((await app.inject('/api/v2/groups/' + groupA + '/activities')).statusCode).toBe(401);
     expect((await app.inject({ url: '/api/v2/groups/' + groupB + '/music/entries', headers: headers() })).statusCode).toBe(200);
   });
   it('keeps same-account profiles, revisions, entries, audit and receipts independent', async () => {

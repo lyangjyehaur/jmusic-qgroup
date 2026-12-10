@@ -6,15 +6,21 @@ import {GroupPath} from '@qgroup/contracts/http-paths';
 import {DomainError,type MatchEntry} from '@qgroup/domain';
 import {withApiError} from './error-display';
 import {groupMemberRead,groupAuthorityScope} from './group-security';
-import {groupActivityReadOptions,requireGroupOperationAccess} from './group-operation-access';
+import {groupQueryReadOptions,requireGroupOperationAccess} from './group-operation-access';
 import {groupMusicProfileActiveSQL,groupMusicNameSQL,groupMusicNameJoins} from './group-music-profile-data';
 import {groupMusicSourceOrderSQL,requireGroupMusicProfile,groupMusicAvatars} from './group-music-match-data';
-import {groupMusicEpoch} from './group-music-repository';
+import {getGroupProfile,groupMusicEpoch} from './group-music-repository';
 import {withMusicAvatar} from './music-identity';
 import {createCircleJobs} from './music-circle-jobs';
 import type {CircleTask} from './music-circle-task';
 import type {GroupMusicComputeBudget} from './music-compute-budget';
 import type {Security} from './security';
+
+function requireCircleProfile(db:DB,context:GroupContext){
+ const profile=getGroupProfile(db,context);
+ if(!profile)throw withApiError(new DomainError('MUSIC_PROFILE_REQUIRED','請先保存成分，再查看同好圈子',403));
+ return profile;
+}
 
 /** This projection never reads contact, note, gender or external identity fields. */
 export function groupCircleSource(db:DB,context:GroupContext,minLink:number){
@@ -26,8 +32,10 @@ export function groupCircleSource(db:DB,context:GroupContext,minLink:number){
 }
 export function registerGroupMusicCircles(app:FastifyInstance,db:DB,security:Security,budgets:GroupMusicComputeBudget,clientId?:string){
  const jobs=createCircleJobs();app.addHook('onClose',async()=>jobs.close());
- app.get('/api/v2/groups/:groupId/music/circles',groupActivityReadOptions,async(request,reply)=>{
-  const {groupId}=GroupPath.parse(request.params),{minLink}=MusicCirclesQuery.parse(request.query),budget=budgets.forGroup(groupId);
+ app.get('/api/v2/groups/:groupId/music/circles',groupQueryReadOptions(db,security,'member'),async(request,reply)=>{
+  const {groupId}=GroupPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);
+  requireGroupOperationAccess(db,context,request);requireCircleProfile(db,context);
+  const {minLink}=MusicCirclesQuery.parse(request.query),budget=budgets.forGroup(groupId);
   const snapshot=(admit=false)=>{const {user,context}=groupMemberRead(db,security,request,groupId);return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);requireGroupMusicProfile(db,context);if(admit)jobs.available(budget);return {context,userId:user.id,scope:groupAuthorityScope(user.scope,context),...groupCircleSource(db,context,minLink)};});};
   const before=snapshot(true),controller=new AbortController(),abort=()=>controller.abort(),disconnected=()=>{if(!reply.raw.writableEnded)abort();};request.raw.once('aborted',abort);reply.raw.once('close',disconnected);
   try{const result=await jobs.run(before.task,controller.signal,budget),current=snapshot();return withGroupTransaction(db,before.context,()=>{

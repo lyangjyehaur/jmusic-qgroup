@@ -8,13 +8,14 @@ import type {ActivityBotDefaults} from './activity-bot';
 import {activityViewer} from './activity-roster';
 import {activityGroupContext} from './group-business';
 import {groupMemberRead,groupMutation} from './group-security';
-import {groupActivityReadOptions,requireGroupOperationAccess} from './group-operation-access';
+import {groupActivityReadOptions,groupQueryReadOptions,requireGroupOperationAccess} from './group-operation-access';
 import {groupPollView,requireGroupPoll} from './group-time-poll-context';
 import {createGroupTimePoll,voteGroupTimePoll,manageGroupTimePoll} from './group-time-poll-command';
 import {authorizeGroupPollResult,recordGroupPollOperation,readGroupPollResult,priorGroupPollIntent,recordGroupPollIntent,type GroupPollOperation} from './group-time-poll-results';
 export function registerGroupTimePolls(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
- app.get('/api/v2/groups/:groupId/time-polls',groupActivityReadOptions,async request=>{
-  const {groupId}=GroupPath.parse(request.params),{page,period}=TimePollsQuery.parse(request.query),context=activityGroupContext(db,groupId,activityViewer(security,request));
+ app.get('/api/v2/groups/:groupId/time-polls',groupQueryReadOptions(db,security,'activity'),async request=>{
+  const {groupId}=GroupPath.parse(request.params),device=security.read(request),context=activityGroupContext(db,groupId,device?.kind==='member'?device.id:null);
+  security.scoped(request);const {page,period}=TimePollsQuery.parse(request.query);
   return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);const clause=period==='active'?"status IN ('open','closed')":"status IN ('finalized','cancelled')";
    const rows=db.prepare('SELECT id FROM time_polls WHERE group_id=? AND '+clause+' ORDER BY created_at DESC,id DESC LIMIT 21 OFFSET ?').all(groupId,(page-1)*20) as {id:string}[];
    return TimePollList.parse({polls:rows.slice(0,20).map(p=>groupPollView(db,context,p.id,now(),defaults)),page,hasMore:rows.length>20});

@@ -9,7 +9,7 @@ import {withMusicAvatar} from './music-identity';
 import {getGroupProfile,groupMusicEpoch} from './group-music-repository';
 import {groupMusicMatchData,requireGroupMusicProfile,resolveGroupMusicProfileId,groupMusicAvatars} from './group-music-match-data';
 import {groupMemberRead,groupMemberWrite} from './group-security';
-import {groupActivityReadOptions,requireGroupOperationAccess} from './group-operation-access';
+import {groupActivityReadOptions,groupQueryReadOptions,requireGroupOperationAccess} from './group-operation-access';
 import type {Security} from './security';
 
 export function groupMusicProfileCard(db:DB,context:GroupContext,target:string,clientId?:string){
@@ -43,7 +43,7 @@ export function groupMusicShare(db:DB,context:GroupContext,sort:'rare'|'familiar
 }
 export function registerGroupMusicMatches(app:FastifyInstance,db:DB,security:Security,clientId?:string){
  app.get('/api/v2/groups/:groupId/me/music/share',async request=>{const {groupId}=GroupPath.parse(request.params),{sort}=MusicSortQuery.parse(request.query);return groupMusicShare(db,groupMemberRead(db,security,request,groupId).context,sort);});
- app.get('/api/v2/groups/:groupId/music/matches',groupActivityReadOptions,async request=>{const {groupId}=GroupPath.parse(request.params),{sort}=MusicSortQuery.parse(request.query),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicMatches(db,context,sort,clientId);});
+ app.get('/api/v2/groups/:groupId/music/matches',groupQueryReadOptions(db,security,'member'),async request=>{const {groupId}=GroupPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);requireGroupMusicProfile(db,context);const {sort}=MusicSortQuery.parse(request.query);return groupMusicMatches(db,context,sort,clientId);});
  app.get('/api/v2/groups/:groupId/music/profiles/:id',groupActivityReadOptions,async request=>{const {groupId,id}=GroupMusicProfilePath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicProfileCard(db,context,id,clientId);});
  app.get('/api/v2/groups/:groupId/music/profiles/:id/comparison',groupActivityReadOptions,async request=>{const {groupId,id}=GroupMusicProfilePath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicComparison(db,context,id,clientId);});
  const options={config:{groupMusicAccess:'required' as const,rateLimit:{max:30,timeWindow:'1 minute'}}};

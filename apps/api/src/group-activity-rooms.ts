@@ -9,7 +9,7 @@ import { activityViewer } from './activity-roster';
 import { groupActivityRoster } from './group-activity-roster';
 import { groupEventScopes,requireGroupActivityAccess } from './group-activities-repository';
 import { activityGroupContext } from './group-business';
-import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
+import { groupActivityReadOptions, groupQueryReadOptions, requireGroupOperationAccess } from './group-operation-access';
 import type { Security } from './security';
 import { groupActivityRead,groupActivityWrite,groupActivityResultRead,groupMutation } from './group-security';
 import { requireGroupEventScope } from './group-activity-arrangements';
@@ -89,7 +89,7 @@ export function registerGroupActivityRooms(app:FastifyInstance,db:DB,security:Se
     const {groupId,id,version}=GroupActivityVersionPath.parse(request.params),context=activityGroupContext(db,groupId,activityViewer(security,request),id);
     requireGroupOperationAccess(db,context,request);return groupActivityRoomOverview(db,context,id,version);
   });
-  app.get('/api/v2/groups/:groupId/activities/:id/rooms/history',groupActivityReadOptions,async request=>{
+  app.get('/api/v2/groups/:groupId/activities/:id/rooms/history',groupQueryReadOptions(db,security,'activity',true),async request=>{
     const {groupId,id}=GroupActivityPath.parse(request.params),{before}=PositiveVersionQuery.parse(request.query),context=activityGroupContext(db,groupId,activityViewer(security,request),id);
     requireGroupOperationAccess(db,context,request);return groupRoomPlanHistory(db,context,id,before);
   });

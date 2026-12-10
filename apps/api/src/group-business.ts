@@ -1,7 +1,7 @@
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
 import {
-  requireGroupMember, requirePublicActivityGroup, requireActivityGrantGroup, requirePublicAnimeCatalogGroup, requirePublicMusicCatalogGroup,
+  requireGroupMember, requirePublicAnimeCatalogGroup, requirePublicMusicCatalogGroup,
   withGroupTransaction, type DB, type GroupContext,
 } from '@qgroup/database';
 import { ActivitiesQuery, MyActivitiesQuery, SaveProfile, LegacyResourceQuery, GroupResourceNavigation } from '@qgroup/contracts';
@@ -13,7 +13,9 @@ import { activityViewer } from './activity-roster';
 import { groupMemberRead, groupActivityRead, groupAuthorityScope, groupMutation, requireGroupReady } from './group-security';
 import { getGroupActivity, listGroupActivities, listMyGroupActivities, requireGroupActivityAccess } from './group-activities-repository';
 import { groupCatalog, getGroupProfile, saveGroupProfile, groupMusicEpoch } from './group-music-repository';
-import { groupActivityReadOptions, requireGroupOperationAccess } from './group-operation-access';
+import { groupActivityReadOptions, groupQueryReadOptions, requireGroupOperationAccess } from './group-operation-access';
+import { activityGroupContext } from './group-activity-context';
+import { musicCatalogGroupContext } from './group-music-context';
 import { groupActivityCapabilities } from './group-activity-capabilities';
 import {requireGroupPoll} from './group-time-poll-context';
 import {recordGroupMusicOperation} from './group-music-results';
@@ -22,18 +24,7 @@ import {requireGroupMusicProfile,resolveGroupMusicProfileId} from './group-music
 import {groupMusicProfileActiveSQL} from './group-music-profile-data';
 import {groupTokenRead} from './group-activity-token-context';
 
-export function activityGroupContext(db: DB, groupId: string, userId: string | null, eventId?: string): GroupContext {
-  requireGroupReady(db);
-  if (userId) {
-    try { return requireGroupMember(db, groupId, userId); }
-    catch (error) { if (!(error instanceof DomainError) || error.code !== 'GROUP_NOT_FOUND') throw error; }
-    if (eventId) {
-      try { return requireActivityGrantGroup(db, groupId, eventId, userId); }
-      catch (error) { if (!(error instanceof DomainError) || error.code !== 'GROUP_NOT_FOUND') throw error; }
-    }
-  }
-  return requirePublicActivityGroup(db, groupId);
-}
+export { activityGroupContext } from './group-activity-context';
 
 export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
   app.get('/api/v2/groups/:groupId/activities/:id/session',groupActivityReadOptions,async request=>{
@@ -41,13 +32,13 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
     return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);requireGroupActivityAccess(db,context,id);
       return {groupId,id,authority:context.authority,authorityRevision:context.authorityRevision,scope:groupAuthorityScope(user.scope,context)};});
   });
-  app.get('/api/v2/groups/:groupId/activities', groupActivityReadOptions, async request => {
+  app.get('/api/v2/groups/:groupId/activities', groupQueryReadOptions(db, security, 'activity'), async request => {
     const { groupId } = GroupPath.parse(request.params), query = ActivitiesQuery.parse(request.query);
     const context = activityGroupContext(db, groupId, activityViewer(security, request));
     requireGroupOperationAccess(db, context, request);
     return listGroupActivities(db, context, query.page, query.period, now(), query);
   });
-  app.get('/api/v2/groups/:groupId/me/activities', groupActivityReadOptions, async request => {
+  app.get('/api/v2/groups/:groupId/me/activities', groupQueryReadOptions(db, security, 'member'), async request => {
     const { groupId } = GroupPath.parse(request.params), query = MyActivitiesQuery.parse(request.query);
     const { context } = groupMemberRead(db, security, request, groupId);
     requireGroupOperationAccess(db, context, request);
@@ -64,7 +55,7 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
   });
   app.get('/api/v2/groups/:groupId/music/entries', async request => {
     const { groupId } = GroupPath.parse(request.params);
-    return groupCatalog(db, groupMemberRead(db, security, request, groupId).context);
+    return groupCatalog(db, musicCatalogGroupContext(db, security, request, groupId));
   });
   app.get('/api/v2/groups/:groupId/me/music', async request => {
     const { groupId } = GroupPath.parse(request.params);

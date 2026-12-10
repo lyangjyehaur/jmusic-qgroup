@@ -6,16 +6,16 @@ import {DomainError} from '@qgroup/domain';
 import {z} from 'zod';
 import {withApiError} from './error-display';
 import {groupMemberRead,groupMutation,requireContextAdmin} from './group-security';
-import {groupActivityReadOptions,requireGroupOperationAccess} from './group-operation-access';
+import {groupQueryReadOptions,requireGroupOperationAccess} from './group-operation-access';
 import {readGroupMusicResult,recordGroupMusicOperation} from './group-music-results';
-import {groupMusicShouts,groupMusicShout,publishGroupMusicShout,adminGroupMusicShouts,adminGroupMusicShout,deleteGroupMusicShout,readGroupShoutModerationResult} from './group-music-shouts-data';
+import {requireGroupShoutProfile,groupMusicShouts,groupMusicShout,publishGroupMusicShout,adminGroupMusicShouts,adminGroupMusicShout,deleteGroupMusicShout,readGroupShoutModerationResult} from './group-music-shouts-data';
 import type {Security} from './security';
 
 export function registerGroupMusicShouts(app:FastifyInstance,db:DB,security:Security,now:()=>Date,clientId?:string){
- for(const history of [false,true])app.get('/api/v2/groups/:groupId/music/shouts'+(history?'/history':''),{...groupActivityReadOptions,exposeHeadRoute:false},async(request,reply)=>{
-  const {groupId}=GroupPath.parse(request.params),page=MusicShoutsQuery.parse(request.query),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);reply.header('Cache-Control','no-store');return groupMusicShouts(db,context,history,page.offset,page.limit,now(),clientId);
+ for(const history of [false,true])app.get('/api/v2/groups/:groupId/music/shouts'+(history?'/history':''),{...groupQueryReadOptions(db,security,'member'),exposeHeadRoute:false},async(request,reply)=>{
+  const {groupId}=GroupPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);requireGroupShoutProfile(db,context);const page=MusicShoutsQuery.parse(request.query);reply.header('Cache-Control','no-store');return groupMusicShouts(db,context,history,page.offset,page.limit,now(),clientId);
  });
- app.get('/api/v2/groups/:groupId/music/shouts/:id',{...groupActivityReadOptions,exposeHeadRoute:false},async(request,reply)=>{
+ app.get('/api/v2/groups/:groupId/music/shouts/:id',{...groupQueryReadOptions(db,security,'member'),exposeHeadRoute:false},async(request,reply)=>{
   const {groupId,id}=GroupIdentifier128Path.parse(request.params);EmptyHttpQuery.parse(request.query);const {context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);reply.header('Cache-Control','no-store');return groupMusicShout(db,context,id,now(),clientId);
  });
  app.post('/api/v2/groups/:groupId/me/music/shouts',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(request,reply)=>{

@@ -42,16 +42,23 @@ it('preserves source catalog projections, creator labels, quotas and selected-me
  for(const id of ['sub-0','main-0']){const before=await s.oldApp.inject({url:'/api/v2/music/entries/'+id+'/members',headers:s.headers()});expect(groupMusicEntryMembers(s.db,context,id)).toEqual(before.json());}
  const before=snapshot(s.db,groupA);expect((await s.get('music/catalog',s.groupB)).json().stats.members).toBe(0);expect(snapshot(s.db,groupA)).toEqual(before);
 });
-it('publishes catalog counts without loading or exposing group creator identities',async()=>{
+it('preserves the original public creator labels while exposing only catalog fields from the named group',async()=>{
  const s=await setup(),memberCatalog=groupMusicCatalog(s.db,requireGroupMember(s.db,groupA,'alice'),time),before=snapshot(s.db,groupA);
  expect(memberCatalog.entries.some(entry=>entry.creatorName!=='')).toBe(true);
  const reads=vi.spyOn(s.db,'prepare');
  try{
   const publicCatalog=groupMusicCatalog(s.db,requirePublicMusicCatalogGroup(s.db,groupA),time);
-  expect(publicCatalog).toEqual({...memberCatalog,entries:memberCatalog.entries.map(entry=>({...entry,creatorName:''}))});
-  expect(reads.mock.calls.some(([sql])=>/AS name FROM music_profiles|SELECT l\.fields_json\s*(?:,|FROM)/.test(sql))).toBe(false);
+  expect(publicCatalog).toEqual(musicCatalog(s.old,time));
+  expect(reads.mock.calls.some(([sql])=>/SELECT l\.fields_json\s*(?:,|FROM)/.test(sql))).toBe(false);
  }finally{reads.mockRestore();}
- const response=await s.app.inject({url:'/api/v2/groups/'+groupA+'/music/catalog'});expect(response.statusCode).toBe(200);expect(response.json().entries.every((entry:{creatorName:string})=>entry.creatorName==='')).toBe(true);
+ const response=await s.app.inject({url:'/api/v2/groups/'+groupA+'/music/catalog'});expect(response.statusCode).toBe(200);expect(response.json()).toEqual(musicCatalog(s.old,time));
+ for(const entry of response.json().entries){
+  expect(Object.keys(entry).every(key=>['aliases','category','count','createdAt','creatorName','id','kind','name','names','translations'].includes(key))).toBe(true);
+  expect(entry).toHaveProperty('creatorName');
+ }
+ const created=await s.create('B 私有詞條');expect(created.statusCode).toBe(200);
+ expect((await s.app.inject({url:'/api/v2/groups/'+groupA+'/music/catalog'})).json()).toEqual(response.json());
+ expect((await s.app.inject({url:'/api/v2/groups/'+s.groupB+'/music/catalog'})).statusCode).toBe(404);
  expect(snapshot(s.db,groupA)).toEqual(before);
 });
 it.each([true,null,'١_٨٠٠_٠٠٠_٠٠٠',{value:1800000000}])('preserves legacy timestamp aggregation with scalar projection: %j',async value=>{

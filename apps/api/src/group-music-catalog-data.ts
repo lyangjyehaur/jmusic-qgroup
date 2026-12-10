@@ -13,13 +13,13 @@ function member(context:GroupContext){if(context.authority!=='member')throw with
 export function groupMusicCatalogRows(db:DB,context:GroupContext){
  return withGroupTransaction(db,context,()=>{if(!['member','catalog_public'].includes(context.authority))member(context);const names=groupMusicEntryNames(db,context);
   return (db.prepare(`SELECT e.*,COALESCE(d.category,CASE WHEN e.kind='main' THEN '领域' ELSE '其他' END) AS category,COALESCE(d.aliases_json,'[]') AS aliases_json,
-  ${context.authority==='catalog_public'?"''":"COALESCE(d.created_by,'')"} AS created_by,COALESCE(d.created_at_json,'0') AS created_at_json,COALESCE(d.updated_at_json,'null') AS updated_at_json,
+  COALESCE(d.created_by,'') AS created_by,COALESCE(d.created_at_json,'0') AS created_at_json,COALESCE(d.updated_at_json,'null') AS updated_at_json,
   (SELECT count(*) FROM music_selections s JOIN music_profiles p ON p.group_id=s.group_id AND p.id=s.profile_id WHERE s.group_id=e.group_id AND s.entry_id=e.id AND ${groupMusicProfileActiveSQL()}) AS count
   FROM music_entries e LEFT JOIN music_entry_details d ON d.group_id=e.group_id AND d.entry_id=e.id WHERE e.group_id=? ORDER BY ${groupMusicSourceOrderSQL('entry','e')}`).all(context.groupId) as MusicCatalogRow[]).map(row=>({...row,...names.has(row.id)?{names:names.get(row.id)}:{}}));
  });
 }
 export function groupMusicCreatorLabels(db:DB,context:GroupContext){
- return withGroupTransaction(db,context,()=>{if(context.authority==='catalog_public')return new Map<string,string>();member(context);const names=new Map<string,string>([['admin','管理員']]);for(const row of db.prepare(`SELECT p.id,l.legacy_key,${groupMusicNameSQL} AS name FROM music_profiles p ${groupMusicNameJoins} WHERE p.group_id=? AND ${groupMusicProfileActiveSQL()}`).all(context.groupId) as {id:string;legacy_key:string|null;name:string}[]){names.set(row.id,row.name);if(row.legacy_key)names.set(row.legacy_key,row.name);}return names;});
+ return withGroupTransaction(db,context,()=>{if(context.authority!=='catalog_public')member(context);const names=new Map<string,string>([['admin','管理員']]);for(const row of db.prepare(`SELECT p.id,l.legacy_key,${groupMusicNameSQL} AS name FROM music_profiles p ${groupMusicNameJoins} WHERE p.group_id=? AND ${groupMusicProfileActiveSQL()}`).all(context.groupId) as {id:string;legacy_key:string|null;name:string}[]){names.set(row.id,row.name);if(row.legacy_key)names.set(row.legacy_key,row.name);}return names;});
 }
 export function groupMusicCatalog(db:DB,context:GroupContext,time:Date){
  return withGroupTransaction(db,context,()=>{const rows=groupMusicCatalogRows(db,context),labels=groupMusicCreatorLabels(db,context),entries=rows.map(row=>serializeMusicCatalogEntry(row,labels)).sort((a,b)=>b.count-a.count||musicTextOrder(a.name,b.name));

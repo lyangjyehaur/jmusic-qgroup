@@ -8,7 +8,7 @@ import {hash,type Security} from './security';
 import {activityViewer} from './activity-roster';
 import {activityGroupContext} from './group-business';
 import {groupMemberRead} from './group-security';
-import {groupActivityReadOptions,requireGroupOperationAccess} from './group-operation-access';
+import {groupQueryReadOptions,requireGroupOperationAccess} from './group-operation-access';
 import {projectParticipationCollection,projectParticipationMembers,filterParticipation,participationRecords,participationOverview,type ParticipationEvent,type ParticipationPerson} from './participation-model';
 export const groupParticipationMemberKey=(groupId:string,id:string)=>hash(JSON.stringify(['qgroup-group-participation-member-v1',groupId,id]));
 const unavailable=()=>withApiError(new DomainError('NOT_FOUND','找不到公開的參加紀錄',404));
@@ -33,15 +33,15 @@ export function groupParticipationPeople(db:DB,context:GroupContext,qqClientId?:
  });
 }
 export function registerGroupParticipation(app:FastifyInstance,db:DB,security:Security,now:()=>Date,qqClientId?:string){
- app.get('/api/v2/groups/:groupId/activities/participation',groupActivityReadOptions,async request=>{
+ app.get('/api/v2/groups/:groupId/activities/participation',groupQueryReadOptions(db,security,'activity'),async request=>{
   const {groupId}=GroupPath.parse(request.params),query=ParticipationQuery.parse(request.query),context=activityGroupContext(db,groupId,activityViewer(security,request));
   return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);return participationOverview(groupParticipationCollection(db,context,now()),query,groupParticipationPeople(db,context,qqClientId),id=>groupParticipationMemberKey(groupId,id));});
  });
- app.get('/api/v2/groups/:groupId/activities/participation/members/:id',groupActivityReadOptions,async request=>{
+ app.get('/api/v2/groups/:groupId/activities/participation/members/:id',groupQueryReadOptions(db,security,'activity'),async request=>{
   const {groupId,id}=GroupActivityPath.parse(request.params),query=ParticipationQuery.parse(request.query),context=activityGroupContext(db,groupId,activityViewer(security,request));
   return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);const data=groupParticipationCollection(db,context,now()),member=projectParticipationMembers(groupParticipationPeople(db,context),data.events,user=>groupParticipationMemberKey(groupId,user)).byId.get(id);if(!member)throw unavailable();return participationRecords(member.name,filterParticipation(data.events.filter(e=>member.events.has(e.id)),query),query);});
  });
- app.get('/api/v2/groups/:groupId/me/participation',groupActivityReadOptions,async request=>{
+ app.get('/api/v2/groups/:groupId/me/participation',groupQueryReadOptions(db,security,'member'),async request=>{
   const {groupId}=GroupPath.parse(request.params),query=ParticipationQuery.parse(request.query),{context}=groupMemberRead(db,security,request,groupId);
   return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);const data=groupParticipationCollection(db,context,now(),true),name=(db.prepare('SELECT nickname FROM group_member_profiles WHERE group_id=? AND user_id=?').get(groupId,context.actorId) as {nickname:string}).nickname;return {...participationRecords(name,filterParticipation(data.events,query),query),periods:data.periods,categories:data.categories};});
  });

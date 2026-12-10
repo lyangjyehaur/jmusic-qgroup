@@ -10,7 +10,7 @@ import {groupMusicProfileActiveSQL,groupMusicNameSQL,groupMusicNameJoins} from '
 import {musicTrendIntegerTime as integerTime,musicTrendInterval as interval,musicTrendKeep as keep,musicTrendNativeKind as nativeKind} from './music-trend-model';
 import {withMusicAvatar} from './music-identity';
 import {groupMemberRead,requireGroupReady} from './group-security';
-import {groupActivityReadOptions,requireGroupOperationAccess} from './group-operation-access';
+import {groupQueryReadOptions,requireGroupOperationAccess} from './group-operation-access';
 import {activityViewer} from './activity-roster';
 import type {Security} from './security';
 const denied=()=>withApiError(new DomainError('NOT_FOUND','找不到趨勢或沒有存取權限',404));
@@ -46,5 +46,5 @@ export function startGroupMusicTrendSampler(db:DB,now:()=>Date,onError:(groupId:
 }
 export function registerGroupMusicTrend(app:FastifyInstance,db:DB,security:Security,now:()=>Date,clientId?:string){
  app.get('/api/v2/groups/:groupId/music/trend',async request=>{const {groupId}=GroupPath.parse(request.params);EmptyHttpQuery.parse(request.query);requireGroupReady(db);const userId=activityViewer(security,request);let context:GroupContext|undefined;if(userId)try{context=requireGroupMember(db,groupId,userId);}catch(error){if(!(error instanceof DomainError)||error.code!=='GROUP_NOT_FOUND')throw error;}return readGroupMusicTrend(db,context??requirePublicMusicCatalogGroup(db,groupId),now());});
- app.get('/api/v2/groups/:groupId/music/trend/members',groupActivityReadOptions,async request=>{const {groupId}=GroupPath.parse(request.params);EmptyHttpQuery.parse(request.query);const {context}=groupMemberRead(db,security,request,groupId);return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);requireGroupMusicProfile(db,context);const avatars=groupMusicAvatars(db,context,clientId);return MusicTrendMembers.parse({members:groupMusicTrendProfiles(db,context).sort((a,b)=>(b.createdAt??0)-(a.createdAt??0)).slice(0,8).map(p=>withMusicAvatar(p,avatars))});});});
+ app.get('/api/v2/groups/:groupId/music/trend/members',groupQueryReadOptions(db,security,'member'),async request=>{const {groupId}=GroupPath.parse(request.params);EmptyHttpQuery.parse(request.query);const {context}=groupMemberRead(db,security,request,groupId);return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);requireGroupMusicProfile(db,context);const avatars=groupMusicAvatars(db,context,clientId);return MusicTrendMembers.parse({members:groupMusicTrendProfiles(db,context).sort((a,b)=>(b.createdAt??0)-(a.createdAt??0)).slice(0,8).map(p=>withMusicAvatar(p,avatars))});});});
 }

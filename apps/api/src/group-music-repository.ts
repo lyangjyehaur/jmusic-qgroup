@@ -13,7 +13,7 @@ const active = `p.erased_at IS NULL AND NOT EXISTS(SELECT 1 FROM music_documents
 
 export function groupCatalog(db: DB, context: GroupContext) {
   return withGroupTransaction(db, context, () => {
-    requireMember(context);
+    if (context.authority !== 'catalog_public') requireMember(context);
     return Catalog.parse({ entries: db.prepare('SELECT id,name,kind FROM music_entries WHERE group_id=? ORDER BY kind,name,id').all(context.groupId) });
   });
 }
