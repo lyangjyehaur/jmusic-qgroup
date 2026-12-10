@@ -32,7 +32,7 @@ export function groupCircleSource(db:DB,context:GroupContext,minLink:number){
 }
 export function registerGroupMusicCircles(app:FastifyInstance,db:DB,security:Security,budgets:GroupMusicComputeBudget,clientId?:string){
  const jobs=createCircleJobs();app.addHook('onClose',async()=>jobs.close());
- app.get('/api/v2/groups/:groupId/music/circles',groupQueryReadOptions(db,security,'member'),async(request,reply)=>{
+ app.get('/api/v2/groups/:groupId/music/circles',groupQueryReadOptions(db,security,'member',request=>GroupPath.parse(request.params)),async(request,reply)=>{
   const {groupId}=GroupPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);
   requireGroupOperationAccess(db,context,request);requireCircleProfile(db,context);
   const {minLink}=MusicCirclesQuery.parse(request.query),budget=budgets.forGroup(groupId);

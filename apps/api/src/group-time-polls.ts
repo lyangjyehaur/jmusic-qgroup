@@ -13,7 +13,7 @@ import {groupPollView,requireGroupPoll} from './group-time-poll-context';
 import {createGroupTimePoll,voteGroupTimePoll,manageGroupTimePoll} from './group-time-poll-command';
 import {authorizeGroupPollResult,recordGroupPollOperation,readGroupPollResult,priorGroupPollIntent,recordGroupPollIntent,type GroupPollOperation} from './group-time-poll-results';
 export function registerGroupTimePolls(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
- app.get('/api/v2/groups/:groupId/time-polls',groupQueryReadOptions(db,security,'activity'),async request=>{
+ app.get('/api/v2/groups/:groupId/time-polls',groupQueryReadOptions(db,security,'activity',request=>GroupPath.parse(request.params)),async request=>{
   const {groupId}=GroupPath.parse(request.params),device=security.read(request),context=activityGroupContext(db,groupId,device?.kind==='member'?device.id:null);
   security.scoped(request);const {page,period}=TimePollsQuery.parse(request.query);
   return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);const clause=period==='active'?"status IN ('open','closed')":"status IN ('finalized','cancelled')";

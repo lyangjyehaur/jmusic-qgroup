@@ -2,7 +2,6 @@ import { withApiError } from './error-display';
 import type { FastifyRequest } from 'fastify';
 import { readGroupPolicy, withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
 import { DomainError } from '@qgroup/domain';
-import { GroupPath, GroupActivityPath } from '@qgroup/contracts/http-paths';
 import { activityGroupContext } from './group-activity-context';
 import { groupMemberRead } from './group-security';
 import type { Security } from './security';
@@ -16,13 +15,14 @@ export const groupActivityReadOptions = { config: { groupMusicAccess: 'required'
 
 /** The old music gate ran before handler query parsing. Apply that order to
  * these reads without replacing token, receipt or mutation authorization. */
-export function groupQueryReadOptions(db: DB, security: Security, source: 'activity' | 'member', activityResource = false) {
+export function groupQueryReadOptions(db: DB, security: Security, source: 'activity' | 'member',
+  parsePath: (request: FastifyRequest) => { groupId: string; id?: string }, activityResource = false) {
   return { ...groupActivityReadOptions, preHandler: async (request: FastifyRequest) => {
-    const { groupId } = GroupPath.parse(request.params), device = security.read(request);
+    const { groupId, id } = parsePath(request), device = security.read(request);
     const context = source === 'member'
       ? groupMemberRead(db, security, request, groupId).context
       : activityGroupContext(db, groupId, device?.kind === 'member' ? device.id : null,
-        activityResource ? GroupActivityPath.parse(request.params).id : undefined);
+        activityResource ? id : undefined);
     withGroupTransaction(db, context, () => {
       const policy = readGroupPolicy(db, context).policy;
       if (!(context.authority === 'resource' ? policy.resourceActivityMusicRequired : policy.musicAccessRequired)) return;

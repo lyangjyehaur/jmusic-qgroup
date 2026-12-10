@@ -9,7 +9,7 @@ import {groupQueryReadOptions,requireGroupOperationAccess} from './group-operati
 import {activityViewer} from './activity-roster';
 import type {Security} from './security';
 export function registerGroupActivityHistory(app:FastifyInstance,db:DB,security:Security){
- app.get('/api/v2/groups/:groupId/activities/:id/history',groupQueryReadOptions(db,security,'activity',true),async(request,reply)=>{
+ app.get('/api/v2/groups/:groupId/activities/:id/history',groupQueryReadOptions(db,security,'activity',request=>GroupActivityPath.parse(request.params),true),async(request,reply)=>{
   const {groupId,id}=GroupActivityPath.parse(request.params),{before}=ActivityHistoryQuery.parse(request.query),context=activityGroupContext(db,groupId,activityViewer(security,request),id);reply.header('Cache-Control','no-store');
   return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);const event=requireGroupActivityAccess(db,context,id);
    const rows=db.prepare('SELECT CAST(id AS TEXT) AS id,version,actor_name,action,before_json,after_json,reason,created_at FROM event_audit WHERE group_id=? AND event_id=? AND id<? ORDER BY event_audit.id DESC LIMIT 51').all(groupId,id,before?BigInt(before):9223372036854775807n) as {id:string;version:number;actor_name:string;action:string;before_json:string;after_json:string;reason:string;created_at:string}[];

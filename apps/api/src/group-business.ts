@@ -32,13 +32,13 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
     return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);requireGroupActivityAccess(db,context,id);
       return {groupId,id,authority:context.authority,authorityRevision:context.authorityRevision,scope:groupAuthorityScope(user.scope,context)};});
   });
-  app.get('/api/v2/groups/:groupId/activities', groupQueryReadOptions(db, security, 'activity'), async request => {
+  app.get('/api/v2/groups/:groupId/activities', groupQueryReadOptions(db, security, 'activity', request => GroupPath.parse(request.params)), async request => {
     const { groupId } = GroupPath.parse(request.params), query = ActivitiesQuery.parse(request.query);
     const context = activityGroupContext(db, groupId, activityViewer(security, request));
     requireGroupOperationAccess(db, context, request);
     return listGroupActivities(db, context, query.page, query.period, now(), query);
   });
-  app.get('/api/v2/groups/:groupId/me/activities', groupQueryReadOptions(db, security, 'member'), async request => {
+  app.get('/api/v2/groups/:groupId/me/activities', groupQueryReadOptions(db, security, 'member', request => GroupPath.parse(request.params)), async request => {
     const { groupId } = GroupPath.parse(request.params), query = MyActivitiesQuery.parse(request.query);
     const { context } = groupMemberRead(db, security, request, groupId);
     requireGroupOperationAccess(db, context, request);

@@ -6,7 +6,7 @@ import type { HttpOperations, HttpResponses } from '@qgroup/contracts/http';
 
 export const operations = Object.freeze({
  "GET /api/v2/groups/:groupId/music/shouts":Object.freeze({method:"GET",path:"/api/v2/groups/:groupId/music/shouts",query:MusicShoutsQuery,params:Object.freeze([GroupPath] as const)}),
- "GET /api/v2/groups/:groupId/music/shouts/:id":Object.freeze({method:"GET",path:"/api/v2/groups/:groupId/music/shouts/:id",query:EmptyHttpQuery,params:Object.freeze([GroupIdentifier128Path] as const)}),
+ "GET /api/v2/groups/:groupId/music/shouts/:id":Object.freeze({method:"GET",path:"/api/v2/groups/:groupId/music/shouts/:id",query:EmptyHttpQuery,params:Object.freeze([GroupIdentifier128Path,GroupPath] as const)}),
  "GET /api/v2/groups/:groupId/music/shouts/history":Object.freeze({method:"GET",path:"/api/v2/groups/:groupId/music/shouts/history",query:MusicShoutsQuery,params:Object.freeze([GroupPath] as const)}),
 } as const satisfies Partial<typeof HttpOperations>);
 export const responses = Object.freeze({

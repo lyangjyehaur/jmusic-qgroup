@@ -56,7 +56,7 @@
     "apps/api/src/finance.ts": "752858484b8104b1ed2d768ca9f5c2284a12be16ea5221e1a5b3bce2698248aa",
     "apps/api/src/group-account-erasure.ts": "e674c0204e7f52e525f628b49b003a1b172b69ea6e3e8203c47ae9a4b729a804",
     "apps/api/src/group-account-nickname.ts": "95fda6ef010abe4313fcce7c29eed0a4d249bbfda6a676ea7a99e01cb835ddc2",
-    "apps/api/src/group-activities-repository.ts": "3849e11bdf3c937b686775f8d88ecf7eb3d3ebad72e533fff68408a67f349f41",
+    "apps/api/src/group-activities-repository.ts": "7978742bd81b644ba7563248643ceaafaf4e7f209b6dbbf6826cd078c0741270",
     "apps/api/src/group-activity-access.ts": "aa1ebf9a87f8da70e5936a84f51dc01bef456dba1f0b631bfdd9b5a55d280097",
     "apps/api/src/group-activity-arrangements.ts": "2ae699c438ffd6443a847b303fc9b0725a6a28ab73c069cd54233b03f7ad2f09",
     "apps/api/src/group-activity-attendance-routes.ts": "1f0fd5ecbfb273cb5767c49d48efb43a444bf861df1f80359335d54002e99153",
@@ -68,17 +68,18 @@
     "apps/api/src/group-activity-claims.ts": "35b88c618d3e66884407e48975c42153ccdd97e4f875e3d2107858fddf433c54",
     "apps/api/src/group-activity-commands.ts": "10964f96400939f705cfff626dfdcc403a121d2163864e7aa5e49b43fa3f81f2",
     "apps/api/src/group-activity-conditions.ts": "d24295a7c7228f11d02f81ed6df7f6a1628d9976240c718066809bb7490c2a11",
+    "apps/api/src/group-activity-context.ts": "9c9c56b787f7b8a8e15387cd128c651642e1b9439ffec1149a8cacb38b33cdde",
     "apps/api/src/group-activity-delegation.ts": "edfaeedba06d787d22442a3fe7fee31748d81d82f66e522d2205b6daddd37091",
-    "apps/api/src/group-activity-drafts.ts": "04c9dfe8d3aca0d0a3d6fae6b59fad0d8ed3128122c7d85319ad62e0efc9fbfc",
+    "apps/api/src/group-activity-drafts.ts": "22bb68add6c3662c31c6a960fc597c023a74cc45995abcb0ae56b470e07cc169",
     "apps/api/src/group-activity-formation.ts": "d501d6b408e421eac72400feacd54ebafe1db71c4252a7e4b65e344fdbffbf5c",
-    "apps/api/src/group-activity-history.ts": "b9cdf4140b3b2be8de4fe618df69fd62781d0a36a7954da051b9a8f516de3dd0",
+    "apps/api/src/group-activity-history.ts": "f3bd318e5dafc3fddbf9ba026447d1ba393901c0a9e2619fbfa7da01cf8a02d3",
     "apps/api/src/group-activity-invitations.ts": "57836c8de5e54cf52b37354f0a1cd4a72afea2b96916c84d3b9b564cd1b7d2a4",
     "apps/api/src/group-activity-lifecycle.ts": "0c8070d9c5c3dc2d2882fd41288762d0f0a10d4603d24e97598f1156d144b8a4",
     "apps/api/src/group-activity-names.ts": "e0ab70f32339f915c55fc1cac27c0bb2f6e5239758704084b7c32b9c2181e6c1",
     "apps/api/src/group-activity-registration-routes.ts": "48014f9623f4c191b50acf2957445e7c39b534b49efa94535972f640a628fb79",
     "apps/api/src/group-activity-registration.ts": "98243cef0f5afafe51f952082a6517671760fc45305d34e9c9d316192664ac13",
     "apps/api/src/group-activity-results.ts": "691bce5d7600200985b586ed00de5a5473a31f758fb899a5f3a99a25517b4460",
-    "apps/api/src/group-activity-rooms.ts": "e773d92c427f6f760395397155cf9bfe934421638718bc9599eda20ffbb29682",
+    "apps/api/src/group-activity-rooms.ts": "5f771f8e6963ecf7729f42d1429b5d1225bf533c6e16d2d0f5f3789cfc69c345",
     "apps/api/src/group-activity-roster.ts": "f83002ca9de3a52e1905060f5d2b1ba015d6df4c03ecc449dde65b05c9cf706d",
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
     "apps/api/src/group-activity-token-context.ts": "f9111a89c5b39405895ee50c1cd2ad76c908d31a3aa707d7b3bee1c8cbc3b6fe",
@@ -93,7 +94,7 @@
     "apps/api/src/group-backups.ts": "9501753d36fedea27eb52d4a5b304a8cd6cbac087c45984dc5ebd7af140f0efe",
     "apps/api/src/group-bot-deliveries.ts": "bb817429a97942561ff3974f627e023cf81dd6d59f1d569cfdd8cdb903f422e3",
     "apps/api/src/group-bot-delivery-plan.ts": "7619e7be3ac6088269aa58087019872711a60e9631675df86f1789977fcef054",
-    "apps/api/src/group-business.ts": "0ad0bc427ff96f927bc9d00b7d643c884187fb33a5e7a600b1c4fc5ba8042cfb",
+    "apps/api/src/group-business.ts": "e7cc54fe779723d33e2008a8157bc3bc96b34f29d0333bc972a953e7065eaf75",
     "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2",
     "apps/api/src/group-erasure-journal.ts": "458d7604cc12f833f72946ba34853982dbd4713ad4e48700e133953510b44564",
     "apps/api/src/group-finance-command.ts": "178a4aaa4b9f63320513480e22a0ced12ecf87c972653d937a5abf7980a30d0d",
@@ -103,30 +104,31 @@
     "apps/api/src/group-inbox.ts": "7bdbacc0e2adb39bd79e7a82d59203c1848cdd056e8e298e1ef9204bc987d9b8",
     "apps/api/src/group-legacy-activity-request.ts": "aa4e8e217f08e1859bfeb97d513f070fde6cdc26f7d549c57af5a11efcb3a570",
     "apps/api/src/group-legacy-recovery.ts": "5e82eef4bca9e93c8600e017db49966c1711021f58fe3f5ec0d1ffae083530c3",
-    "apps/api/src/group-music-catalog-data.ts": "b1a0bb17dfac4fc8ab7e306a6a91c351e5cbbc315f324deeb94cd2c38db6998e",
-    "apps/api/src/group-music-catalog.ts": "adbcc2c9bc783ade274cbf8a7db8cb9230c6bbdfd303a17601129683c8880886",
-    "apps/api/src/group-music-circles.ts": "d7d901faab52e4544c168a07f4633d7867851fe47d03d3e11db246c27361ecaa",
+    "apps/api/src/group-music-catalog-data.ts": "beb26278f092678a50b47c13fb6f7c96365a192ae856d549d851373aeb570399",
+    "apps/api/src/group-music-catalog.ts": "abe63e137c69657e8b371f0a349622594692c21e22b138c168b225486e82a14f",
+    "apps/api/src/group-music-circles.ts": "264b2e69b72970c182159c74a7437904ae5181031753bc6e24f38957977feb20",
     "apps/api/src/group-music-claim.ts": "0e6b86f27a3219f8f26a61cc638e9a7ff8902feaef14c21239788eede0c1543c",
+    "apps/api/src/group-music-context.ts": "c48fa3d382d8c1e635877fbcb905f4545d452f756eec043c1f1769c8d0c47e49",
     "apps/api/src/group-music-entry-documents.ts": "a84385d245c97ab3413a248e64f323421dd338a9712d2d36f7b21846e4b093dc",
     "apps/api/src/group-music-erasure-routes.ts": "e26dfcecdd161c47c3ed4a0386f69c926ddb8bc9e16270b6130cd42001043326",
     "apps/api/src/group-music-erasure.ts": "b28c518cc57667394594c44b7d15ba08d07e05f297cd2c66e2cc8ba7bc22aaea",
     "apps/api/src/group-music-export.ts": "f1822a32e1577d81a52a102c767a6dcc23ac57c6f8ae039f886ed62cfaa277b4",
     "apps/api/src/group-music-fields.ts": "6d6d6cce512ebb372b9255282085ff3ef6e922ff77b56b687a705ea4a183dc9c",
     "apps/api/src/group-music-match-data.ts": "d7a4dc93aded64dcb6b6fdc6a7733cb5e5b1bb4aca3ac4ff516f9adf3878e54f",
-    "apps/api/src/group-music-matches.ts": "e59ecbe0a4e4c8ec05453434efe44313b2f318d9f0cb69a72e29e0ccffd50993",
+    "apps/api/src/group-music-matches.ts": "7fb574cb8a6294116ce4f28b878c3ea3ea991b797bb99867b6069acd3f0605ca",
     "apps/api/src/group-music-ownership.ts": "cc75b3f2787c66a381553266e5cea405e82fe455c3e68db60fd5ce45447b6d87",
     "apps/api/src/group-music-profile-data.ts": "a08883863cd1bd09faae66ca1ec90fd5eeea5b01b8303260ce8d44fdd0d848cd",
-    "apps/api/src/group-music-repository.ts": "f0714916785f2d9361ca3ef92443efc87ab7feaf72f912bba1e49c27ed0d1533",
+    "apps/api/src/group-music-repository.ts": "b0fd5e093a57a73286157d9deac57d2f2f2280ac0e925cbd1f2a55afe765180c",
     "apps/api/src/group-music-results.ts": "09aa1adc9893c95d5b2c06eb770397551fcba1a4481383c446fbb041f5af1b40",
     "apps/api/src/group-music-room-source.ts": "e4e181800ad72cae016d72458bb34270688ad11d35e80f6f8d9d416c54f51770",
     "apps/api/src/group-music-rooms.ts": "cd7a9471802f458446463d6536a9a95290976a40eb6e4ed981ca76f3821ebdbd",
-    "apps/api/src/group-music-shouts-data.ts": "691c9b38f1c39534328130492bb27d25f8cbfe3d3024d86226f428953e23b0e8",
-    "apps/api/src/group-music-shouts.ts": "0369bb2f84b86a7cfe6dbf7940844d635b6c9f563ea1c7879a5297bd1a247c48",
-    "apps/api/src/group-music-trend.ts": "68321710827e4573f99f1cd8b475b9aa79e9163973494f9a3512159250f18b61",
+    "apps/api/src/group-music-shouts-data.ts": "251068121c8231e679d94fd0ebba8c2b8e59485bbe5242cf6aed5356469608aa",
+    "apps/api/src/group-music-shouts.ts": "92355b9e82d55a6807e366d5d35d9f00bdab9703d3c77deb0fd3f60c7ebbfe4f",
+    "apps/api/src/group-music-trend.ts": "5fe891af568ee5bd21bee99dfb0bfa23b4074be3630ffbdae060065f270ebb9c",
     "apps/api/src/group-name-webhook.ts": "cc129e2da132d21aac796a4a4c90ce387b388d46152180a63703472b9635d490",
     "apps/api/src/group-onboarding.ts": "77d66251723efd9279c476ef21ab46e5307a8a2d0c0a417c9496041e25e02649",
-    "apps/api/src/group-operation-access.ts": "2dfa713f3eb31cc403b39dc3ea6ecd06cb1655df7c4200d8c56c8e29cee12730",
-    "apps/api/src/group-participation.ts": "a11bfa0408865cf4e4bbef74ac5a88e302f314464bae57b7c7f0f36f15a50716",
+    "apps/api/src/group-operation-access.ts": "9a992c55ecf438728f31188891714c1adc83c0b980b234a172449ddf408eb86b",
+    "apps/api/src/group-participation.ts": "dac59bfaa63a04e36f36e2d4d6f6017177c597f247e37f3cc0a62c437c5a8bca",
     "apps/api/src/group-payment-assets-routes.ts": "03b5243285114604aa654a3d000576cd99cee1cb9efa081e32523fa69773c066",
     "apps/api/src/group-payment-assets.ts": "4dc5f1acafc7fee6f5cbb804c6cb96514d14be155d6756d248ef00e38eb825a8",
     "apps/api/src/group-payment-library.ts": "7cd99ab5e45b04610898fb82cbc75da4f31bf20959e9978a2cf999874456cad8",
@@ -143,12 +145,12 @@
     "apps/api/src/group-settlement-command.ts": "9ffcc69b271b260a56ad585c27d64797cc375cde0a8cff716ad1e1f842e7964c",
     "apps/api/src/group-settlement-context.ts": "9d364034d3aa60889228172d4b21eb5566abfb6adbf27df3e79a527f43dfeb21",
     "apps/api/src/group-settlement-results.ts": "c45cb9385da03d72e65ce3aa23bab727305c4548a5ea993d315e613f8457222d",
-    "apps/api/src/group-settlements.ts": "9aad636e24e034f95f7f7409bb73f66e9c23556635f76a85e186faa54a850eab",
+    "apps/api/src/group-settlements.ts": "e2dd848a7d26ce6a84a26a0ac4e1c3d3afbedb0e9848a15272d41d0b308f70f4",
     "apps/api/src/group-time-poll-bot.ts": "a7c14335d31ef25e6d28fa6398410392142da42511556b2e23f27789d2589536",
     "apps/api/src/group-time-poll-command.ts": "cf15ac640eda052112205c147db02859a4d4b7d4fc4081a0a9d6d3db5c303fff",
     "apps/api/src/group-time-poll-context.ts": "6698a9bdc12a4e85a233179c3cb825f74478952d58eb1a114a3e008efe7b632d",
     "apps/api/src/group-time-poll-results.ts": "666983af1bd49f23ee3facf9c32b9feba4bfa1dd70a754af210491b4f86d14a0",
-    "apps/api/src/group-time-polls.ts": "d9c70de4b9afc3cfbf2d7f3fc4df99f4ee3d8ae7732cc03da605c74e1ff737e4",
+    "apps/api/src/group-time-polls.ts": "dbcc7fc539ee5923e1ceb10df41e6f767e4705ddffa6ce20a6b2bd60df262b5b",
     "apps/api/src/groups.ts": "a7c79236434186d55bf3f777061c6f4f085d0d7a691d675cc38295ae7b96390d",
     "apps/api/src/http-application.ts": "eb48ea77894f32e022de3bd0fb799c49d7f2285dc6053a8b1ade4ed2a5feeb5c",
     "apps/api/src/inbox.ts": "d66229fc5b5adad718f81140fd18befeee93aded6ac8ce3afc0564d5123b58b3",
@@ -252,7 +254,7 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "3231c1bb58ada0f813c9f8a44aa2864dfeead8a69f7ad1079474be9630ca9652",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "12cee38b7573f216fc26cb6cfb34876f7c17ff60c8d95c4f3c1c1cace3f0caa1",
+    "packages/contracts/src/http/operations.generated.ts": "c01c583f1123fcae8fb15225d175cf259b4adf4da62b9360270d667ba69bf195",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
     "packages/contracts/src/http/responses.ts": "066b20aa83fbd9f1a65b2d72c461f974dfc4d40c51f660aea173e2d16db8f321",
     "packages/contracts/src/http/transport.ts": "24ab9f9551ffcecb6125c85f2ac20a685a1af27a085271284b4e0fee567c178f",
@@ -4360,7 +4362,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
         "apps/api/src/group-erasure-journal.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -4393,7 +4396,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
         "apps/api/src/group-erasure-journal.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -4743,7 +4747,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/paired-backups.ts",
         "apps/api/src/group-erasure-journal.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5600,7 +5605,8 @@
       "conditions": [
         "Requires active membership or explicitly enabled public audience of the named active group; list, counts, filters and pagination read only that group in SQL.",
         "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
-        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation."
+        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5617,7 +5623,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5630,7 +5637,8 @@
         "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
         "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation.",
         "Authenticated activity authority receives the original capabilities bundle from same-group ownership, delegated scopes, settlement and attendance facts. Group administration alone does not grant activity ownership or financial scopes.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5653,7 +5661,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5716,7 +5725,8 @@
       "conditions": [
         "Requires active membership of the named group; preserves event ownership, delegated roles, registration and invoice participation within that group.",
         "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
-        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation."
+        "Operation metadata declares the music gate; when enabled only saved selections of this account in this group satisfy it. No URL-regex interception is used for this scoped operation.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5734,7 +5744,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5760,16 +5771,17 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
     {
       "id": "GET /api/v2/groups/:groupId/music/entries",
       "file": "apps/api/src/group-business.ts",
-      "mode": "scoped-member",
+      "mode": "optional-scoped-member",
       "conditions": [
-        "Requires active group membership; catalog SQL includes the specified group and does not expose other groups.",
+        "Requires sealed catalog_public authority under the named active group explicit publicMusicCatalog policy, or current scoped membership for a private catalog. Returns only id/name/kind from that group; public reads retain the original anonymous behavior despite an expired cookie or stale scope and grant no profile, identity or mutation authority.",
         "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback."
       ],
       "dependencies": [
@@ -5786,7 +5798,9 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-music-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -5875,7 +5889,8 @@
         "Activity and poll locators read only group ownership before current group/resource authorization. Polls never receive an activity-only grant. Missing, removed and unauthorized resources share a not-found result; only authorized callers receive a canonical group path.",
         "Token locators require current group status, exact resource, purpose, recipient and expiry; return only a no-store canonical token page. Missing and invalid token resources share the same not-found result.",
         "Profile, term, shout and anime locators require a unique immutable resource ID before authorizing its group. Profile/shout reads require current membership and the same music gate/profile qualification; public term/anime reads use only their explicit catalog policy. No business writes, preference-based lookup or implicit group is permitted.",
-        "Legacy profile/QQ aliases resolve only to a unique currently authorized group/profile candidate. Ambiguous aliases require explicit group selection and never use a preferred group."
+        "Legacy profile/QQ aliases resolve only to a unique currently authorized group/profile candidate. Ambiguous aliases require explicit group selection and never use a preferred group.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -5895,7 +5910,8 @@
         "apps/api/src/group-anime-data.ts",
         "apps/api/src/group-music-match-data.ts",
         "apps/api/src/group-music-profile-data.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6005,7 +6021,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6084,7 +6101,8 @@
         "Activity reads, roster facts, settlement checks, conditions, audit and notification producers use the sealed group context and SQL group filters.",
         "The group operation music gate uses only this group profile.",
         "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Own draft listing preserves the original access without a saved-music gate. Current scoped membership and own/admin draft filtering still apply; other activity operations keep their declared music gate."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -6118,7 +6136,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6167,7 +6186,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6216,7 +6236,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6264,7 +6285,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6312,7 +6334,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6364,7 +6387,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6416,7 +6440,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6468,7 +6493,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6520,7 +6546,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6573,7 +6600,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6618,7 +6646,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6663,7 +6692,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6710,7 +6740,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6757,7 +6788,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6806,7 +6838,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6852,7 +6885,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -6899,7 +6933,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6947,7 +6982,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6980,7 +7016,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7011,7 +7048,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7053,7 +7091,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7095,7 +7134,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7139,7 +7179,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7154,7 +7195,8 @@
         "Anonymous and resource readers use explicit audience policy; room plans, versions, actual room projections and live attendee identities never fall back to another group.",
         "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -7185,7 +7227,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7198,7 +7241,8 @@
         "Anonymous and resource readers use explicit audience policy; room plans, versions, actual room projections and live attendee identities never fall back to another group.",
         "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -7229,7 +7273,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7242,7 +7287,8 @@
         "Anonymous and resource readers use explicit audience policy; room plans, versions, actual room projections and live attendee identities never fall back to another group.",
         "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -7273,7 +7319,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7287,7 +7334,8 @@
         "Roster, payer identity, original payment origins, journal rooms, history and calculation source are restricted to the named group and activity. Foreign people and payer IDs are rejected before save.",
         "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -7315,7 +7363,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7357,7 +7406,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7373,7 +7423,8 @@
         "Roster, payer identity, original payment origins, journal rooms, history and calculation source are restricted to the named group and activity. Foreign people and payer IDs are rejected before save.",
         "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -7401,7 +7452,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7478,7 +7530,8 @@
       "conditions": [
         "Requires current named-group membership or an exact retained activity grant, same-group activity access and the explicit group operation music gate.",
         "The scope binds account, group, authority kind, resource, purpose and revisions; it never grants membership or authorizes another activity.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/group-security.ts",
@@ -7500,7 +7553,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7535,7 +7589,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7570,7 +7625,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7605,7 +7661,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7642,7 +7699,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7679,7 +7737,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7716,7 +7775,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7754,7 +7814,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7790,7 +7851,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7826,7 +7888,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7864,7 +7927,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7903,7 +7967,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7940,7 +8005,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -7977,7 +8043,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8014,7 +8081,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8053,7 +8121,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8092,7 +8161,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8134,7 +8204,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8174,7 +8245,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8214,7 +8286,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8256,7 +8329,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8298,7 +8372,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8347,7 +8422,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8394,7 +8470,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8441,7 +8518,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8488,7 +8566,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8535,7 +8614,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8582,7 +8662,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8631,7 +8712,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8680,7 +8762,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8727,7 +8810,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8774,7 +8858,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8821,7 +8906,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8868,7 +8954,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8915,7 +9002,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8956,7 +9044,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -8997,7 +9086,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9038,7 +9128,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9079,7 +9170,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9120,7 +9212,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9163,7 +9256,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9206,7 +9300,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9242,7 +9337,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9276,7 +9372,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9310,7 +9407,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9344,7 +9442,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9380,7 +9479,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9416,7 +9516,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9425,7 +9526,8 @@
       "file": "apps/api/src/group-participation.ts",
       "mode": "optional-scoped-member",
       "conditions": [
-        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur."
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9444,7 +9546,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9453,7 +9556,8 @@
       "file": "apps/api/src/group-participation.ts",
       "mode": "optional-scoped-member",
       "conditions": [
-        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur."
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9472,7 +9576,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9481,7 +9586,8 @@
       "file": "apps/api/src/group-participation.ts",
       "mode": "scoped-member",
       "conditions": [
-        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur."
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9500,7 +9606,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9684,7 +9791,8 @@
       "file": "apps/api/src/group-music-matches.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work."
+        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9705,7 +9813,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9714,7 +9823,8 @@
       "file": "apps/api/src/group-music-matches.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work."
+        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9735,7 +9845,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9744,7 +9855,8 @@
       "file": "apps/api/src/group-music-matches.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work."
+        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9765,7 +9877,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9774,7 +9887,8 @@
       "file": "apps/api/src/group-music-matches.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work."
+        "Requires current account scope and sealed membership in the explicit route group. Comparison/lookup POST also checks same-site Origin, CSRF and group authority scope. Cards and matching require the caller own active profile, with the existing operation music gate; share context allows no profile and uses only the group nickname. Profile IDs, legacy aliases, contact numbers, prevalence weights, source order and avatar links resolve only inside this group. Own notes/private gender are visible to the owner; other notes are limited to that group main first match, and only public gender is shown. Default rare note authorization is retained for lookup and comparisons; share context never emits notes or gender. Name/contact equality grants no identity, membership, ownership or other group access. These read and comparison operations create no profiles, receipts or delivery work.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9795,7 +9909,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9825,7 +9940,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9857,7 +9973,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9868,8 +9985,8 @@
       "file": "apps/api/src/group-music-catalog.ts",
       "mode": "optional-scoped-member",
       "conditions": [
-        "Catalog reads require current group membership or the named group explicit publicMusicCatalog policy; imported source policy preserves its previously public catalog, while new groups default private. Public catalog authority is limited to the entry/aggregate projection and grants no member identities, contacts, activities or writes. Entry members require own active group profile and operation music gate. Names, aliases, translations, statistics, creation timestamps, source quota lists, ownership, selections and anonymous historical creator locks are selected in this group in SQL. Created quotas stay 2 main/8 sub; type edits retain source semantics. The first explicit create can create a blank group profile without changing selection drafts or global nickname. Writes and exact replay require current account/group scopes, Origin, CSRF, ownership and epoch; replay and recovery return original results without rewriting newer edits. Entries, blank profile, locks and receipts commit atomically; revoked/reassigned/retired profiles cannot recover old results. Deletion updates only same-group created lists and documents. No bot delivery is generated; unresolved opaque source receipts are never guessed.",
-        "Public catalog reads leave creatorName empty, do not load creator IDs or profile name projections, and read only creation timestamp scalars for recent-profile statistics. Authenticated group-member catalog labels and aggregate ordering remain unchanged."
+        "Catalog reads require current group membership or the named group explicit publicMusicCatalog policy; imported source policy preserves its previously public catalog, while new groups default private. Public catalog authority is limited to the entry/aggregate projection and original creator display labels; it grants no member identity endpoints, contacts, activities or writes. Entry members require own active group profile and operation music gate. Names, aliases, translations, statistics, creation timestamps, source quota lists, ownership, selections and anonymous historical creator locks are selected in this group in SQL. Created quotas stay 2 main/8 sub; type edits retain source semantics. The first explicit create can create a blank group profile without changing selection drafts or global nickname. Writes and exact replay require current account/group scopes, Origin, CSRF, ownership and epoch; replay and recovery return original results without rewriting newer edits. Entries, blank profile, locks and receipts commit atomically; revoked/reassigned/retired profiles cannot recover old results. Deletion updates only same-group created lists and documents. No bot delivery is generated; unresolved opaque source receipts are never guessed.",
+        "Public catalog preserves the fixed original creatorName display projection and ordering. Only catalog fields are serialized; raw creator IDs, QQ contacts, notes and gender are not returned. Explicit publicMusicCatalog policy is independent of publicActivities and musicAccessRequired. Public reads ignore expired cookies or stale account scopes as the original public endpoint did; a private catalog still requires current scoped membership. Revoked or stale sealed catalog contexts cannot read or write."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9897,7 +10014,9 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-music-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9906,7 +10025,7 @@
       "file": "apps/api/src/group-music-catalog.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Catalog reads require current group membership or the named group explicit publicMusicCatalog policy; imported source policy preserves its previously public catalog, while new groups default private. Public catalog authority is limited to the entry/aggregate projection and grants no member identities, contacts, activities or writes. Entry members require own active group profile and operation music gate. Names, aliases, translations, statistics, creation timestamps, source quota lists, ownership, selections and anonymous historical creator locks are selected in this group in SQL. Created quotas stay 2 main/8 sub; type edits retain source semantics. The first explicit create can create a blank group profile without changing selection drafts or global nickname. Writes and exact replay require current account/group scopes, Origin, CSRF, ownership and epoch; replay and recovery return original results without rewriting newer edits. Entries, blank profile, locks and receipts commit atomically; revoked/reassigned/retired profiles cannot recover old results. Deletion updates only same-group created lists and documents. No bot delivery is generated; unresolved opaque source receipts are never guessed."
+        "Catalog reads require current group membership or the named group explicit publicMusicCatalog policy; imported source policy preserves its previously public catalog, while new groups default private. Public catalog authority is limited to the entry/aggregate projection and original creator display labels; it grants no member identity endpoints, contacts, activities or writes. Entry members require own active group profile and operation music gate. Names, aliases, translations, statistics, creation timestamps, source quota lists, ownership, selections and anonymous historical creator locks are selected in this group in SQL. Created quotas stay 2 main/8 sub; type edits retain source semantics. The first explicit create can create a blank group profile without changing selection drafts or global nickname. Writes and exact replay require current account/group scopes, Origin, CSRF, ownership and epoch; replay and recovery return original results without rewriting newer edits. Entries, blank profile, locks and receipts commit atomically; revoked/reassigned/retired profiles cannot recover old results. Deletion updates only same-group created lists and documents. No bot delivery is generated; unresolved opaque source receipts are never guessed."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9934,7 +10053,9 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-music-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9943,7 +10064,7 @@
       "file": "apps/api/src/group-music-catalog.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Catalog reads require current group membership or the named group explicit publicMusicCatalog policy; imported source policy preserves its previously public catalog, while new groups default private. Public catalog authority is limited to the entry/aggregate projection and grants no member identities, contacts, activities or writes. Entry members require own active group profile and operation music gate. Names, aliases, translations, statistics, creation timestamps, source quota lists, ownership, selections and anonymous historical creator locks are selected in this group in SQL. Created quotas stay 2 main/8 sub; type edits retain source semantics. The first explicit create can create a blank group profile without changing selection drafts or global nickname. Writes and exact replay require current account/group scopes, Origin, CSRF, ownership and epoch; replay and recovery return original results without rewriting newer edits. Entries, blank profile, locks and receipts commit atomically; revoked/reassigned/retired profiles cannot recover old results. Deletion updates only same-group created lists and documents. No bot delivery is generated; unresolved opaque source receipts are never guessed."
+        "Catalog reads require current group membership or the named group explicit publicMusicCatalog policy; imported source policy preserves its previously public catalog, while new groups default private. Public catalog authority is limited to the entry/aggregate projection and original creator display labels; it grants no member identity endpoints, contacts, activities or writes. Entry members require own active group profile and operation music gate. Names, aliases, translations, statistics, creation timestamps, source quota lists, ownership, selections and anonymous historical creator locks are selected in this group in SQL. Created quotas stay 2 main/8 sub; type edits retain source semantics. The first explicit create can create a blank group profile without changing selection drafts or global nickname. Writes and exact replay require current account/group scopes, Origin, CSRF, ownership and epoch; replay and recovery return original results without rewriting newer edits. Entries, blank profile, locks and receipts commit atomically; revoked/reassigned/retired profiles cannot recover old results. Deletion updates only same-group created lists and documents. No bot delivery is generated; unresolved opaque source receipts are never guessed."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9971,7 +10092,9 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-music-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -9980,7 +10103,7 @@
       "file": "apps/api/src/group-music-catalog.ts",
       "mode": "member-write",
       "conditions": [
-        "Catalog reads require current group membership or the named group explicit publicMusicCatalog policy; imported source policy preserves its previously public catalog, while new groups default private. Public catalog authority is limited to the entry/aggregate projection and grants no member identities, contacts, activities or writes. Entry members require own active group profile and operation music gate. Names, aliases, translations, statistics, creation timestamps, source quota lists, ownership, selections and anonymous historical creator locks are selected in this group in SQL. Created quotas stay 2 main/8 sub; type edits retain source semantics. The first explicit create can create a blank group profile without changing selection drafts or global nickname. Writes and exact replay require current account/group scopes, Origin, CSRF, ownership and epoch; replay and recovery return original results without rewriting newer edits. Entries, blank profile, locks and receipts commit atomically; revoked/reassigned/retired profiles cannot recover old results. Deletion updates only same-group created lists and documents. No bot delivery is generated; unresolved opaque source receipts are never guessed."
+        "Catalog reads require current group membership or the named group explicit publicMusicCatalog policy; imported source policy preserves its previously public catalog, while new groups default private. Public catalog authority is limited to the entry/aggregate projection and original creator display labels; it grants no member identity endpoints, contacts, activities or writes. Entry members require own active group profile and operation music gate. Names, aliases, translations, statistics, creation timestamps, source quota lists, ownership, selections and anonymous historical creator locks are selected in this group in SQL. Created quotas stay 2 main/8 sub; type edits retain source semantics. The first explicit create can create a blank group profile without changing selection drafts or global nickname. Writes and exact replay require current account/group scopes, Origin, CSRF, ownership and epoch; replay and recovery return original results without rewriting newer edits. Entries, blank profile, locks and receipts commit atomically; revoked/reassigned/retired profiles cannot recover old results. Deletion updates only same-group created lists and documents. No bot delivery is generated; unresolved opaque source receipts are never guessed."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10008,7 +10131,9 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-music-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10019,7 +10144,8 @@
       "file": "apps/api/src/group-music-circles.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires current account scope, sealed membership, own active group profile and the group operation music gate. Circle source SQL selects only this group names, selections and entry facts; notes, contacts, gender and identity credentials never enter the worker task. The worker shares the existing one-task-per-group music allowance and platform two-task total with room computation. After computation the original sealed authority and current account, group scope, own profile, epoch and complete group source fingerprint are rechecked, including revoke/regrant and policy changes. Other-group edits do not invalidate this group source. Disconnect cancels the worker, capacity remains reserved until termination, and responses are no-store. No profiles, receipts or delivery work are created."
+        "Requires current account scope, sealed membership, own active group profile and the group operation music gate. Circle source SQL selects only this group names, selections and entry facts; notes, contacts, gender and identity credentials never enter the worker task. The worker shares the existing one-task-per-group music allowance and platform two-task total with room computation. After computation the original sealed authority and current account, group scope, own profile, epoch and complete group source fingerprint are rechecked, including revoke/regrant and policy changes. Other-group edits do not invalidate this group source. Disconnect cancels the worker, capacity remains reserved until termination, and responses are no-store. No profiles, receipts or delivery work are created.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10041,7 +10167,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -10050,7 +10177,8 @@
       "file": "apps/api/src/group-music-trend.ts",
       "mode": "optional-scoped-member",
       "conditions": [
-        "The aggregate trend projection requires current named-group membership or that group explicit publicMusicCatalog policy, covering catalog statistics and history; new-member names/IDs require current membership, own active profile and the operation music gate. Counts, source ordering, entry/profile creation times, history, names and avatar links are selected in SQL only in this group. Public responses contain no member identities, contacts or private fields. Reads never persist samples. Sampling uses a sealed internal music_trend scheduler authority, not HTTP, member, public or partner grants; samples contain only aggregate term counts. Active groups are sampled independently, malformed history records an error only for that group, disabled groups are skipped, and clock rollback/gaps/concurrent starts retain source dedupe and 48-sample rules. Original historical aggregates are preserved through member erasure. The schema 20 runtime guard remains enabled; the new group sampler is not started by the retained schema 19 runtime."
+        "The aggregate trend projection requires current named-group membership or that group explicit publicMusicCatalog policy, covering catalog statistics and history; new-member names/IDs require current membership, own active profile and the operation music gate. Counts, source ordering, entry/profile creation times, history, names and avatar links are selected in SQL only in this group. Public responses contain no member identities, contacts or private fields. Reads never persist samples. Sampling uses a sealed internal music_trend scheduler authority, not HTTP, member, public or partner grants; samples contain only aggregate term counts. Active groups are sampled independently, malformed history records an error only for that group, disabled groups are skipped, and clock rollback/gaps/concurrent starts retain source dedupe and 48-sample rules. Original historical aggregates are preserved through member erasure. The schema 20 runtime guard remains enabled; the new group sampler is not started by the retained schema 19 runtime.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10073,7 +10201,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -10082,7 +10211,8 @@
       "file": "apps/api/src/group-music-trend.ts",
       "mode": "scoped-member",
       "conditions": [
-        "The aggregate trend projection requires current named-group membership or that group explicit publicMusicCatalog policy, covering catalog statistics and history; new-member names/IDs require current membership, own active profile and the operation music gate. Counts, source ordering, entry/profile creation times, history, names and avatar links are selected in SQL only in this group. Public responses contain no member identities, contacts or private fields. Reads never persist samples. Sampling uses a sealed internal music_trend scheduler authority, not HTTP, member, public or partner grants; samples contain only aggregate term counts. Active groups are sampled independently, malformed history records an error only for that group, disabled groups are skipped, and clock rollback/gaps/concurrent starts retain source dedupe and 48-sample rules. Original historical aggregates are preserved through member erasure. The schema 20 runtime guard remains enabled; the new group sampler is not started by the retained schema 19 runtime."
+        "The aggregate trend projection requires current named-group membership or that group explicit publicMusicCatalog policy, covering catalog statistics and history; new-member names/IDs require current membership, own active profile and the operation music gate. Counts, source ordering, entry/profile creation times, history, names and avatar links are selected in SQL only in this group. Public responses contain no member identities, contacts or private fields. Reads never persist samples. Sampling uses a sealed internal music_trend scheduler authority, not HTTP, member, public or partner grants; samples contain only aggregate term counts. Active groups are sampled independently, malformed history records an error only for that group, disabled groups are skipped, and clock rollback/gaps/concurrent starts retain source dedupe and 48-sample rules. Original historical aggregates are preserved through member erasure. The schema 20 runtime guard remains enabled; the new group sampler is not started by the retained schema 19 runtime.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10105,7 +10235,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -10114,7 +10245,8 @@
       "file": "apps/api/src/group-music-shouts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10140,7 +10272,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -10149,7 +10282,8 @@
       "file": "apps/api/src/group-music-shouts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10175,7 +10309,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -10184,7 +10319,8 @@
       "file": "apps/api/src/group-music-shouts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10210,7 +10346,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -10245,7 +10382,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10256,7 +10394,8 @@
       "file": "apps/api/src/group-music-shouts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10282,7 +10421,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -10291,7 +10431,8 @@
       "file": "apps/api/src/group-music-shouts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10317,7 +10458,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -10353,7 +10495,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -10364,7 +10507,8 @@
       "file": "apps/api/src/group-music-shouts.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store."
+        "Requires the current account scope and sealed membership in the explicit route group. Member lists/history/detail require an own active group profile and operation music gate; publication requires that profile and current group epoch, retaining the original ungated own-write behavior. Group administrator moderation requires the current role in this group; global roles and rescue credentials do not grant it, and an own profile is not required for moderation. Archive/prune on reads, TTL, float cutoff, per-profile 24-hour cooldown, ordering, author names, contacts and avatar links are selected or changed only in this group. Untouched imported history is preserved. Immutable source-document provenance and resource ID must prove group ownership before updating platform migration-map status; positional collisions or reused document positions cannot affect another source. Publish/body-free moderation acknowledgements and same-group result metadata commit atomically. Exact replay and recovery recheck membership, original profile ownership/epoch or group admin role; moderation after deletion is recoverable without retaining deleted text/contact. Source opaque receipts are not inferred, and no bot delivery is generated. All responses are no-store.",
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -10390,7 +10534,8 @@
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -11992,7 +12137,8 @@
         "packages/database/src/group-schema.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ]
     },
     {
@@ -12015,7 +12161,8 @@
         "packages/database/src/group-schema.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ]
     },
     {
@@ -12038,7 +12185,8 @@
         "packages/database/src/group-schema.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ]
     },
     {
@@ -12064,7 +12212,8 @@
         "packages/database/src/group-schema.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ]
     },
     {
@@ -12092,7 +12241,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12121,7 +12271,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12152,7 +12303,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12183,7 +12335,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12216,7 +12369,8 @@
         "apps/api/src/group-activity-arrangements.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12249,7 +12403,8 @@
         "apps/api/src/group-activity-arrangements.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12283,7 +12438,8 @@
         "apps/api/src/group-activity-arrangements.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12317,7 +12473,8 @@
         "apps/api/src/group-activity-arrangements.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12351,7 +12508,8 @@
         "apps/api/src/group-activity-arrangements.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12387,7 +12545,8 @@
         "apps/api/src/group-activity-arrangements.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12421,7 +12580,8 @@
         "apps/api/src/group-activity-arrangements.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12455,7 +12615,8 @@
         "apps/api/src/group-activity-arrangements.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12490,7 +12651,8 @@
         "apps/api/src/group-activity-arrangements.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12528,7 +12690,8 @@
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ]
     },
     {
@@ -12545,7 +12708,8 @@
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ]
     },
     {
@@ -12563,7 +12727,8 @@
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ]
     },
     {
@@ -12684,7 +12849,8 @@
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
-        "apps/api/src/group-application-services.ts"
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12740,7 +12906,8 @@
         "packages/contracts/src/legacy-local.ts",
         "apps/api/src/group-music-repository.ts",
         "packages/contracts/src/onboarding.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/http-application.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     },
@@ -12792,7 +12959,8 @@
         "apps/api/src/group-application-services.ts",
         "packages/contracts/src/activity-access.ts",
         "packages/contracts/src/http-paths.ts",
-        "apps/api/src/group-activities-repository.ts"
+        "apps/api/src/group-activities-repository.ts",
+        "apps/api/src/group-activity-context.ts"
       ],
       "additionalHeaders": []
     }

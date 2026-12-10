@@ -89,7 +89,7 @@ export function registerGroupActivityRooms(app:FastifyInstance,db:DB,security:Se
     const {groupId,id,version}=GroupActivityVersionPath.parse(request.params),context=activityGroupContext(db,groupId,activityViewer(security,request),id);
     requireGroupOperationAccess(db,context,request);return groupActivityRoomOverview(db,context,id,version);
   });
-  app.get('/api/v2/groups/:groupId/activities/:id/rooms/history',groupQueryReadOptions(db,security,'activity',true),async request=>{
+  app.get('/api/v2/groups/:groupId/activities/:id/rooms/history',groupQueryReadOptions(db,security,'activity',request=>GroupActivityPath.parse(request.params),true),async request=>{
     const {groupId,id}=GroupActivityPath.parse(request.params),{before}=PositiveVersionQuery.parse(request.query),context=activityGroupContext(db,groupId,activityViewer(security,request),id);
     requireGroupOperationAccess(db,context,request);return groupRoomPlanHistory(db,context,id,before);
   });

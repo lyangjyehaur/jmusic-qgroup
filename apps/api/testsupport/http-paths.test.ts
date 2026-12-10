@@ -65,6 +65,16 @@ it('validates Number coercion while preserving accepted version strings and deli
  await client.requestRaw('GET /api/v2/admin/bot/deliveries/:deliveryId',{params:{deliveryId:'9223372036854775807'}});
  expect(urls).toEqual(['%201e0%20','0x1','%2B01','9007199254740991'].map(v=>'/api/v2/activities/%E5%90%88%E6%88%90%2Fa%3Fb/settlement/history/'+v).concat('/api/v2/admin/bot/deliveries/9223372036854775807'));
 });
+it('retains resource IDs and their constraints when a query gate and handler bind overlapping path validators',async()=>{
+ const groupId='g_'+'a'.repeat(32),memberId='b'.repeat(64),shoutId='c'.repeat(32),urls:string[]=[];
+ const client=createHttpClient({fetch:async url=>{urls.push(String(url));return new Response('{}');}});
+ await client.requestRaw('GET /api/v2/groups/:groupId/activities/participation/members/:id',{params:{groupId,id:memberId}});
+ await client.requestRaw('GET /api/v2/groups/:groupId/music/shouts/:id',{params:{groupId,id:shoutId}});
+ expect(urls).toEqual(['/api/v2/groups/'+groupId+'/activities/participation/members/'+memberId,'/api/v2/groups/'+groupId+'/music/shouts/'+shoutId]);
+ await expect(client.requestRaw('GET /api/v2/groups/:groupId/music/shouts/:id',{params:{groupId,id:'z'.repeat(129)}})).rejects.toBeInstanceOf(z.ZodError);
+ await expect(client.requestRaw('GET /api/v2/groups/:groupId/activities/participation/members/:id',{params:{groupId,id:'x'.repeat(81)}})).rejects.toBeInstanceOf(z.ZodError);
+ expect(urls).toHaveLength(2);
+});
 it.each(['zero version','fractional version','overflow version','overflow delivery','malformed token','malformed profile','overlong identifier'])('rejects %s before transport',async mode=>{
  let calls=0;const client=createHttpClient({fetch:async()=>{calls++;return new Response('{}');}});
  let key:keyof typeof HttpOperations='GET /api/v2/activities/:id/settlement/history/:version',params:Record<string,string>={id:'listen',version:'0'};
