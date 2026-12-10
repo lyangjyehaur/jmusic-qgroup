@@ -18,6 +18,7 @@ import {requireEventRevision} from './activity-arrangements';
 import {financeKinds} from './finance-context';
 import {createGroupActivityBot} from './group-activity-bot';
 import type {ActivityBotDefaults} from './activity-bot';
+import {originalGroupFormReceipt} from './group-original-form-protocol';
 export function registerGroupFinance(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
  const options={config:{groupMusicAccess:'required' as const,rateLimit:{max:30,timeWindow:'1 minute'}}};
  app.get('/api/v2/groups/:groupId/activities/:id/finance',groupActivityReadOptions,async request=>{
@@ -53,7 +54,7 @@ export function registerGroupFinance(app:FastifyInstance,db:DB,security:Security
   return db.transaction(()=>{
    const time=now(),key=z.string().uuid().parse(request.headers['idempotency-key']);
    const result=groupMutation(db,security,request,reply,groupId,'finance:'+id,input,context=>groupExecuteFinance(db,context,id,input,time,createGroupActivityBot(db,context,()=>time,defaults),()=>app.log.error({eventId:id},'Group finance bot hook failed; business write preserved')),time,
-    context=>{requireGroupOperationAccess(db,context,request);groupRequireFinanceAuthority(db,context,id,input.operation);},(context,prior)=>{const linked=readGroupFinanceResult(db,context,key);if(!linked||linked.id!==prior.id)throw Error('Invalid finance result linkage');},()=>groupActivityWrite(db,security,request,groupId,id));
+    context=>{requireGroupOperationAccess(db,context,request);groupRequireFinanceAuthority(db,context,id,input.operation);},(context,prior)=>{const linked=readGroupFinanceResult(db,context,key);if(!linked||linked.id!==prior.id)throw Error('Invalid finance result linkage');},()=>groupActivityWrite(db,security,request,groupId,id),context=>originalGroupFormReceipt(db,context,'finance',id,input,key,time));
    recordGroupFinanceOperation(db,groupActivityRead(db,security,request,groupId,id).context,key,FinanceResult.parse(result),input.operation);return result;
   }).immediate();
  });

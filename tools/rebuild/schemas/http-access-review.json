@@ -97,10 +97,10 @@
     "apps/api/src/group-business.ts": "e7cc54fe779723d33e2008a8157bc3bc96b34f29d0333bc972a953e7065eaf75",
     "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2",
     "apps/api/src/group-erasure-journal.ts": "458d7604cc12f833f72946ba34853982dbd4713ad4e48700e133953510b44564",
-    "apps/api/src/group-finance-command.ts": "178a4aaa4b9f63320513480e22a0ced12ecf87c972653d937a5abf7980a30d0d",
+    "apps/api/src/group-finance-command.ts": "2d8088a6d7720eb1f31bac2672f6874581bc5f0835820944ea761ba80326f5ed",
     "apps/api/src/group-finance-context.ts": "4317fe57d4c19dc2b28728d1f75a2a4ca45ae36804268f5cbd5a8cffadd2b2d2",
     "apps/api/src/group-finance-results.ts": "56065748ad2ed9f13c457e6247149837a141736333ca048faacd5df1c75c8044",
-    "apps/api/src/group-finance.ts": "6f338ae52739d4dbd66b01e61a4c5aaa42a20c207ca588acf7aea1e6d470c779",
+    "apps/api/src/group-finance.ts": "10766d35351548f31b99d3e113f1ac9762c45d01435f980a86d19050aa00fd28",
     "apps/api/src/group-inbox.ts": "7bdbacc0e2adb39bd79e7a82d59203c1848cdd056e8e298e1ef9204bc987d9b8",
     "apps/api/src/group-legacy-activity-request.ts": "aa4e8e217f08e1859bfeb97d513f070fde6cdc26f7d549c57af5a11efcb3a570",
     "apps/api/src/group-legacy-recovery.ts": "5e82eef4bca9e93c8600e017db49966c1711021f58fe3f5ec0d1ffae083530c3",
@@ -141,11 +141,11 @@
     "apps/api/src/group-routes.ts": "2a75046f92acd8055496cf9a068f3f9b8a90eb6f443cc8a273402034cc714eba",
     "apps/api/src/group-search.ts": "8b6ab2ffab24b27a23c9882f57642b91121af4669bd5c0ad3b64b82f30e6fbc0",
     "apps/api/src/group-security.ts": "f72872f4993f38409bceae860c0961cc9e0f21767245b38285793de1dda349f4",
-    "apps/api/src/group-settlement-calculation.ts": "02c9e38af0b5263010f19b432e3c1e8d15d28a821f2e47e511353f7daca46112",
+    "apps/api/src/group-settlement-calculation.ts": "6da747ba69913c1fc4997fe03a7aeb0b39c1288076c3fb764637baee235c8533",
     "apps/api/src/group-settlement-command.ts": "9ffcc69b271b260a56ad585c27d64797cc375cde0a8cff716ad1e1f842e7964c",
     "apps/api/src/group-settlement-context.ts": "632a250d90caa36c7b01a23ba91436e7f98760177a7fa87b90988f3779a12a96",
     "apps/api/src/group-settlement-results.ts": "c45cb9385da03d72e65ce3aa23bab727305c4548a5ea993d315e613f8457222d",
-    "apps/api/src/group-settlements.ts": "e2dd848a7d26ce6a84a26a0ac4e1c3d3afbedb0e9848a15272d41d0b308f70f4",
+    "apps/api/src/group-settlements.ts": "29e6dfff5f33e1c1b1b7c3debb270e3d59c1d1e3d0245e33897dd59a39c0ec8b",
     "apps/api/src/group-time-poll-bot.ts": "08e665c12ebd3f5703c599a0960c643a2044e69ceaed0eacb2561b127b53124d",
     "apps/api/src/group-time-poll-command.ts": "cf15ac640eda052112205c147db02859a4d4b7d4fc4081a0a9d6d3db5c303fff",
     "apps/api/src/group-time-poll-context.ts": "612655e2e51d3f6db4abdf74fcb06f25d1102613a9bf2d8a73c7abfafdb265a1",
@@ -308,7 +308,8 @@
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
-    "apps/api/src/group-legacy-identity.ts": "6ceeea026e9c4896c56261eb88302cd1df1020174889cf491d85b13fc85c113a"
+    "apps/api/src/group-legacy-identity.ts": "6ceeea026e9c4896c56261eb88302cd1df1020174889cf491d85b13fc85c113a",
+    "apps/api/src/group-original-form-protocol.ts": "db176291e52e8fa26757e096e39415da46578bc4e51f723383f2e6ad4e3fdcd3"
   },
   "operations": [
     {
@@ -6141,7 +6142,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -6192,7 +6194,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -6243,7 +6246,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -6293,7 +6297,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -6343,7 +6348,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6397,7 +6403,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6451,7 +6458,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6505,7 +6513,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6559,7 +6568,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6615,7 +6625,8 @@
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
         "apps/api/src/group-legacy-identity.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -6662,7 +6673,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -6709,7 +6721,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6758,7 +6771,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6807,7 +6821,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6858,7 +6873,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -6906,7 +6922,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -6955,7 +6972,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7005,7 +7023,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7115,7 +7134,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -7159,7 +7179,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7205,7 +7226,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7253,7 +7275,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -7299,7 +7323,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -7345,7 +7371,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -7389,7 +7417,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -7432,7 +7462,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7478,7 +7510,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8218,8 +8252,9 @@
         "Requires schema 20 and current named-group membership, exact retained activity grant, or explicit public audience allowed by that group policy. Invitation and claim-receipt proofs cannot read or write finance.",
         "SQL reads, roles, invoice versions, rooms, payment identities, journal, private reports, audit and notifications bind group plus activity. Shared account identity grants no other group access. Group admin alone does not grant settlement authority.",
         "Reports require owned payment identity; only their reporter may withdraw. Record, decision, reversal, close and reopen require current settlement scope. Origin lookup exposes minimal status and rejects IDs belonging to another group, activity or protocol instead of rebuilding them.",
-        "Writes require current account/group scope, origin, CSRF, revision, normalized group-bound preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Writes require current account/group scope, origin, CSRF, revision, source-compatible preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts.",
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8248,7 +8283,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": []
     },
@@ -8260,8 +8297,9 @@
         "Requires schema 20 and current named-group membership, exact retained activity grant, or explicit public audience allowed by that group policy. Invitation and claim-receipt proofs cannot read or write finance.",
         "SQL reads, roles, invoice versions, rooms, payment identities, journal, private reports, audit and notifications bind group plus activity. Shared account identity grants no other group access. Group admin alone does not grant settlement authority.",
         "Reports require owned payment identity; only their reporter may withdraw. Record, decision, reversal, close and reopen require current settlement scope. Origin lookup exposes minimal status and rejects IDs belonging to another group, activity or protocol instead of rebuilding them.",
-        "Writes require current account/group scope, origin, CSRF, revision, normalized group-bound preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Writes require current account/group scope, origin, CSRF, revision, source-compatible preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts.",
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8290,7 +8328,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": []
     },
@@ -8302,8 +8342,9 @@
         "Requires schema 20 and current named-group membership, exact retained activity grant, or explicit public audience allowed by that group policy. Invitation and claim-receipt proofs cannot read or write finance.",
         "SQL reads, roles, invoice versions, rooms, payment identities, journal, private reports, audit and notifications bind group plus activity. Shared account identity grants no other group access. Group admin alone does not grant settlement authority.",
         "Reports require owned payment identity; only their reporter may withdraw. Record, decision, reversal, close and reopen require current settlement scope. Origin lookup exposes minimal status and rejects IDs belonging to another group, activity or protocol instead of rebuilding them.",
-        "Writes require current account/group scope, origin, CSRF, revision, normalized group-bound preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Writes require current account/group scope, origin, CSRF, revision, source-compatible preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts.",
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8332,7 +8373,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8346,8 +8389,9 @@
         "Requires schema 20 and current named-group membership, exact retained activity grant, or explicit public audience allowed by that group policy. Invitation and claim-receipt proofs cannot read or write finance.",
         "SQL reads, roles, invoice versions, rooms, payment identities, journal, private reports, audit and notifications bind group plus activity. Shared account identity grants no other group access. Group admin alone does not grant settlement authority.",
         "Reports require owned payment identity; only their reporter may withdraw. Record, decision, reversal, close and reopen require current settlement scope. Origin lookup exposes minimal status and rejects IDs belonging to another group, activity or protocol instead of rebuilding them.",
-        "Writes require current account/group scope, origin, CSRF, revision, normalized group-bound preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Writes require current account/group scope, origin, CSRF, revision, source-compatible preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts.",
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8376,7 +8420,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8390,8 +8436,9 @@
         "Requires schema 20 and current named-group membership, exact retained activity grant, or explicit public audience allowed by that group policy. Invitation and claim-receipt proofs cannot read or write finance.",
         "SQL reads, roles, invoice versions, rooms, payment identities, journal, private reports, audit and notifications bind group plus activity. Shared account identity grants no other group access. Group admin alone does not grant settlement authority.",
         "Reports require owned payment identity; only their reporter may withdraw. Record, decision, reversal, close and reopen require current settlement scope. Origin lookup exposes minimal status and rejects IDs belonging to another group, activity or protocol instead of rebuilding them.",
-        "Writes require current account/group scope, origin, CSRF, revision, normalized group-bound preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Writes require current account/group scope, origin, CSRF, revision, source-compatible preview and exact request signature. Business, audit, receipt and linkage commit together; optional bot hooks use a savepoint. Result recovery rechecks current resource and command authority and returns only caller receipts.",
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8420,7 +8467,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8435,7 +8484,8 @@
         "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8471,7 +8521,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": []
     },
@@ -8484,7 +8536,8 @@
         "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8520,7 +8573,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": []
     },
@@ -8533,7 +8588,8 @@
         "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8569,7 +8625,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": []
     },
@@ -8582,7 +8640,8 @@
         "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8618,7 +8677,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": []
     },
@@ -8631,7 +8692,8 @@
         "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8667,7 +8729,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": []
     },
@@ -8680,7 +8744,8 @@
         "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8716,7 +8781,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8731,7 +8798,8 @@
         "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Frozen rebuild_v2 source identity preserves the original preview token, request signature and receipt timestamp for the original group. New groups retain group-bound tokens and signatures. This selects a wire protocol after current command authorization; it grants no authority and does not read unscoped business data. Receipt recovery still requires the exact caller/group/resource linkage and current permissions."
       ],
       "dependencies": [
         "apps/api/src/security.ts",
@@ -8767,7 +8835,9 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts",
+        "apps/api/src/group-original-form-protocol.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8818,7 +8888,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -8867,7 +8938,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -8916,7 +8988,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -8965,7 +9038,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -9014,7 +9088,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -9063,7 +9138,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     },
@@ -13064,7 +13140,8 @@
         "packages/contracts/src/http-paths.ts",
         "apps/api/src/group-activities-repository.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/finance.ts"
       ],
       "additionalHeaders": []
     }

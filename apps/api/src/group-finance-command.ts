@@ -12,6 +12,8 @@ import {createGroupActivityBot} from './group-activity-bot';
 import {projectJournal} from './finance-projection';
 import {financeKinds,financeBlockers,relabelParties,validateRoomJournal} from './finance-context';
 import {groupFinanceEntries,groupFinanceReports,groupFinanceBill,groupFinanceRooms,groupFinanceParties,groupFinanceSummary} from './group-finance-context';
+import {financeToken} from './finance';
+import {isOriginalSiteGroup} from './group-legacy-identity';
 function groupUserScopes(db:DB,context:GroupContext,id:string,userId:string){
  const event=readGroupEvent(db,context,id);if(event.owner_id===userId)return new Set(['settlement']);
  const row=db.prepare('SELECT permissions_json FROM event_roles WHERE group_id=? AND event_id=? AND user_id=?').get(context.groupId,id,userId) as {permissions_json:string}|undefined;
@@ -20,7 +22,9 @@ function groupUserScopes(db:DB,context:GroupContext,id:string,userId:string){
 function fail(message:string,status=400):never{throw new DomainError('FINANCE_OPERATION',message,status);}
 
 function canonical(value:unknown):string{if(typeof value==='bigint')return value.toString();if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';if(value&&typeof value==='object')return '{'+Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,v])=>JSON.stringify(key)+':'+canonical(v)).join(',')+'}';return JSON.stringify(value);}
-export const groupFinanceToken=(groupId:string,event:EventRow,operation:z.infer<typeof FinancePrepared>)=>hash(canonical([groupId,event.id,event.revision,{...operation,...(operation.last_seq!==undefined?{last_seq:BigInt(operation.last_seq)}:{})}]));
+export function groupFinanceToken(db:DB,context:GroupContext,event:EventRow,operation:z.infer<typeof FinancePrepared>){
+ return withGroupTransaction(db,context,()=>isOriginalSiteGroup(db,context)?financeToken(event,operation):hash(canonical([context.groupId,event.id,event.revision,{...operation,...(operation.last_seq!==undefined?{last_seq:BigInt(operation.last_seq)}:{})}])));
+}
 export function groupFinanceTransaction(db:DB,context:GroupContext,id:string,input:z.infer<typeof FinanceTransaction>,reporting:boolean,now:Date,roomDefinitions?:{id:string;name:string}[]):z.infer<typeof FinancePayload>{
  return withGroupTransaction(db,context,()=>{requireGroupActivityAccess(db,context,id);groupActivityActor(db,context);
 
@@ -83,7 +87,7 @@ export function groupPrepareFinance(db:DB,context:GroupContext,id:string,input:z
 
 export function groupPreviewFinance(db:DB,context:GroupContext,id:string,input:z.infer<typeof FinanceCommand>,now:Date){
  return withGroupTransaction(db,context,()=>{const event=requireGroupActivityAccess(db,context,id),user=groupActivityActor(db,context);
-const command=groupPrepareFinance(db,context,id,input,now),entries=groupFinanceEntries(db,context,id);if(['record','accept','reverse'].includes(command.command))entries.push({id:command.id??'preview',kind:command.command==='reverse'?'reversal':command.transaction!.kind!,seq:BigInt(entries.at(-1)?.seq??0)+1n,payload:command.transaction??{},reversal_of:command.entry_id??null,actor_name:user.nickname,occurred_at:legacyStamp(now),created_at:legacyStamp(now),source_report_id:null});const state=projectJournal(entries);return FinancePreview.parse({command,preview_token:groupFinanceToken(context.groupId,event,command),projection:{cost_cents:state.cost,held_cents:state.held,deposit_cents:state.deposit,credit:Object.fromEntries(state.credit)}});});
+const command=groupPrepareFinance(db,context,id,input,now),entries=groupFinanceEntries(db,context,id);if(['record','accept','reverse'].includes(command.command))entries.push({id:command.id??'preview',kind:command.command==='reverse'?'reversal':command.transaction!.kind!,seq:BigInt(entries.at(-1)?.seq??0)+1n,payload:command.transaction??{},reversal_of:command.entry_id??null,actor_name:user.nickname,occurred_at:legacyStamp(now),created_at:legacyStamp(now),source_report_id:null});const state=projectJournal(entries);return FinancePreview.parse({command,preview_token:groupFinanceToken(db,context,event,command),projection:{cost_cents:state.cost,held_cents:state.held,deposit_cents:state.deposit,credit:Object.fromEntries(state.credit)}});});
 }
 
 export function groupRequireFinanceAuthority(db:DB,context:GroupContext,id:string,operation:z.infer<typeof FinanceCommand>){
@@ -98,7 +102,7 @@ export function groupExecuteFinance(db:DB,context:GroupContext,id:string,input:{
  return withGroupTransaction(db,context,()=>{const event=requireGroupActivityAccess(db,context,id),user=groupActivityActor(db,context);
 
  
-    requireEventRevision(event,input.revision);const command=groupPrepareFinance(db,context,id,input.operation,at);if(input.preview_token!==groupFinanceToken(context.groupId,event,command))throw withApiError(new DomainError('FINANCE_OPERATION','款項內容已有變動，請重新核對預覽',409));
+    requireEventRevision(event,input.revision);const command=groupPrepareFinance(db,context,id,input.operation,at);if(input.preview_token!==groupFinanceToken(db,context,event,command))throw withApiError(new DomainError('FINANCE_OPERATION','款項內容已有變動，請重新核對預覽',409));
     const stamp=legacyStamp(at),before=groupFinanceSummary(db,context,id),action=command.command;
     const append=(uid:string,kind:string,payload:z.infer<typeof FinancePayload>|z.infer<typeof FinancePrepared>,source:string|null=null,reversal:string|null=null)=>db.prepare('INSERT INTO finance_entries(group_id,id,event_id,kind,payload_json,occurred_at,actor_id,actor_name,created_at,source_report_id,reversal_of) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(context.groupId,uid,id,kind,canonical({...payload,...('last_seq' in payload&&payload.last_seq!==undefined?{last_seq:BigInt(payload.last_seq)}:{})}),'occurred_at' in payload?payload.occurred_at??stamp:stamp,user.id,user.nickname,stamp,source,reversal);
     if(action==='report')db.prepare('INSERT INTO finance_reports(group_id,id,event_id,reporter_id,reporter_name,payload_json,created_at) VALUES(?,?,?,?,?,?,?)').run(context.groupId,command.id!,id,user.id,user.nickname,JSON.stringify(command.transaction),stamp);

@@ -67,7 +67,24 @@ it('uses the source allocation rules for shares, weights, fixed, duration, refun
  {items:[{id:item,name:'時長',amount:'10',mode:'duration',allocations:p.map((v,i)=>({person_id:v.id,minutes:i+1})),reason:'核對'}]},
  {items:[{id:item,name:'消費',amount:'12'},{id:'2222222222222222',name:'折扣',amount:'2',kind:'discount',reason:'核對'}]},
  ];
- for(const patch of examples){const data=SettlementInput.parse({...base,...patch}),expected=calculateSettlement(s.source,eventRow(s.source,'listen')!,{id:'alice',nickname:'小青'},data,moment).snapshot,actual=calculateGroupSettlement(s.db,requireGroupMember(s.db,groupA,'alice'),'listen',data,moment).snapshot;expect(actual).toEqual(expected);const preview=await s.preview(data,'alice',groupA,'listen');expect(preview.statusCode,preview.body).toBe(200);expect(preview.json().preview_token).not.toBe(settlementToken(eventRow(s.source,'listen')!,expected,data.base_version));}
+ for(const patch of examples){const data=SettlementInput.parse({...base,...patch}),expected=calculateSettlement(s.source,eventRow(s.source,'listen')!,{id:'alice',nickname:'小青'},data,moment).snapshot,actual=calculateGroupSettlement(s.db,requireGroupMember(s.db,groupA,'alice'),'listen',data,moment).snapshot;expect(actual).toEqual(expected);const preview=await s.preview(data,'alice',groupA,'listen');expect(preview.statusCode,preview.body).toBe(200);expect(preview.json()).toEqual({snapshot:expected,group_preview:'',preview_token:settlementToken(eventRow(s.source,'listen')!,expected,data.base_version),base_revision:data.revision,base_version:data.base_version});}
+});
+
+it('publishes the original unsubmitted settlement and preserves its receipt, replay and conflict protocol',async()=>{
+ const s=await setup(),data=s.input({},groupA,'listen'),event=eventRow(s.source,'listen')!,user={id:'alice',nickname:'小青'},prepared=calculateSettlement(s.source,event,user,data,moment),payload={...data,preview_token:settlementToken(event,prepared.snapshot,data.base_version),confirm:true},headers=s.writeHeaders('alice',groupA,'listen');
+ const expected=publishSettlement(s.source,event,user,data.base_version,prepared,()=>moment,createActivityBot(s.source,()=>moment,{enabled:false}),()=>{});
+ const request={method:'POST' as const,url:s.base(groupA,'listen')+'/settlement',headers,payload},saved=await s.app.inject(request);expect(saved.statusCode,saved.body).toBe(200);expect(saved.json()).toEqual(expected);
+ expect((await s.app.inject(request)).json()).toEqual(expected);
+ const receipt=s.db.prepare('SELECT signature,created_at,response_json FROM group_request_results WHERE group_id=? AND user_id=? AND request_key=?').get(groupA,'alice',headers['idempotency-key']) as {signature:string;created_at:string;response_json:string};
+ expect(receipt).toEqual({signature:'settlement:listen:'+hash(JSON.stringify(payload)),created_at:'2026-12-06T08:00:00+00:00',response_json:JSON.stringify(expected)});
+ const conflict=await s.app.inject({...request,payload:{...payload,note:'changed'}});expect(conflict.statusCode).toBe(409);expect(conflict.json().code).toBe('SETTLEMENT');expect(conflict.json().message).toBe('這個操作編號已用於另一份內容');
+});
+
+it('rejects an unscoped settlement token for a new group without publishing or creating a receipt',async()=>{
+ const s=await setup(),data=s.input(),request=await s.prepared(data),snapshot=calculateGroupSettlement(s.db,s.context(),s.id,data,moment).snapshot;
+ const oldToken=settlementToken(s.db.prepare('SELECT * FROM events WHERE group_id=? AND id=?').get(s.groupB,s.id) as ReturnType<typeof eventRow> & {},snapshot,data.base_version);expect(request.payload.preview_token).not.toBe(oldToken);
+ const before=capture(s.db,s.groupB),denied=await s.app.inject({...request,payload:{...request.payload,preview_token:oldToken}});expect(denied.statusCode,denied.body).toBe(409);expect(denied.json().code).toBe('SETTLEMENT');expect(capture(s.db,s.groupB)).toEqual(before);
+ expect(s.db.prepare('SELECT 1 FROM group_request_results WHERE group_id=? AND request_key=?').get(s.groupB,request.headers['idempotency-key'])).toBeUndefined();
 });
 it('publishes immutable B invoices, merchant journal and canonical notices while A remains unchanged',async()=>{
  const s=await setup(),before=capture(s.db,groupA),data=s.input({merchant_payment:{mode:'paid',amount:'10',payer_id:accountKey(s.id,'alice'),occurred_at:'2026-12-06T07:00:00Z',merchant:'店家'},group_notice:true}),request=await s.prepared(data),saved=await s.app.inject(request);expect(saved.statusCode,saved.body).toBe(200);expect(saved.json()).toMatchObject({version:1,changed:true});

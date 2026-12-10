@@ -21,6 +21,7 @@ import {settlementNotice} from './settlement-notice';
 import {requireEventRevision} from './activity-arrangements';
 import {createGroupActivityBot} from './group-activity-bot';
 import type {ActivityBotDefaults} from './activity-bot';
+import {originalGroupFormReceipt} from './group-original-form-protocol';
 export function registerGroupSettlements(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
  const limits={config:{groupMusicAccess:'required' as const,rateLimit:{max:30,timeWindow:'1 minute'}},bodyLimit:10*1024*1024};
  app.get('/api/v2/groups/:groupId/activities/:id/settlement',groupActivityReadOptions,async request=>{
@@ -48,7 +49,7 @@ export function registerGroupSettlements(app:FastifyInstance,db:DB,security:Secu
     requireEventRevision(requireGroupActivityAccess(db,context,id),input.revision);const {preview_token,confirm,...calculation}=input;void confirm;
     const prepared=calculateGroupSettlement(db,context,id,calculation,time);if(preview_token!==groupSettlementToken(db,context,id,prepared.snapshot,input.base_version))throw withApiError(new DomainError('SETTLEMENT','費用、圖片、款項或名單已改變，請重新預覽再發布',409));
     return publishGroupSettlement(db,context,id,input.base_version,prepared,()=>time,createGroupActivityBot(db,context,()=>time,defaults),eventId=>app.log.error({eventId},'Group settlement bot hook failed; business write preserved'));
-   },time,context=>{requireGroupOperationAccess(db,context,request);requireGroupSettlement(db,context,id);},(context,previous)=>{const linked=readGroupSettlementResult(db,context,key);if(!linked||linked.id!==previous.id||linked.version!==previous.version)throw Error('Invalid settlement result linkage');},()=>groupActivityWrite(db,security,request,groupId,id));
+   },time,context=>{requireGroupOperationAccess(db,context,request);requireGroupSettlement(db,context,id);},(context,previous)=>{const linked=readGroupSettlementResult(db,context,key);if(!linked||linked.id!==previous.id||linked.version!==previous.version)throw Error('Invalid settlement result linkage');},()=>groupActivityWrite(db,security,request,groupId,id),context=>originalGroupFormReceipt(db,context,'settlement',id,input,key,time));
    recordGroupSettlementOperation(db,groupActivityRead(db,security,request,groupId,id).context,key,SettlementResult.parse(result));return result;
   }).immediate();
  });

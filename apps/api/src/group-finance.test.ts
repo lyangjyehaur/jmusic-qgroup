@@ -17,7 +17,7 @@ import {createGroupActivity} from './group-activity-commands';
 import {groupOwnedTables} from '../../../packages/database/src/group-tables';
 import {eventRow} from './activity-arrangements';
 import {financeView,accountKey} from './finance-context';
-import {previewFinance,executeFinance} from './finance';
+import {previewFinance,executeFinance,financeToken} from './finance';
 import {createActivityBot} from './activity-bot';
 import {groupFinanceView,groupFinanceEntries} from './group-finance-context';
 import {readGroupFinanceResult} from './group-finance-results';
@@ -66,7 +66,7 @@ function bill(s:Setup,rooms=false){
  s.db.prepare("INSERT INTO settlement_history(group_id,event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES(?,?,1,1000,2,'','before','alice','小青','published','[]')").run(s.groupB,s.id);
  s.db.prepare('INSERT INTO settlement_details(group_id,event_id,version,snapshot_json) VALUES(?,?,1,?)').run(s.groupB,s.id,JSON.stringify(invoice));return invoice;
 }
-it('matches source preview content and every ledger prefix while binding tokens to the group',async()=>{
+it('preserves exact original previews and unsubmitted forms through every ledger prefix',async()=>{
  const s=await setup(),expense=uid(),deposit=uid(),apply=uid(),a=accountKey('listen','alice'),b=accountKey('listen','bob');
  expect(groupFinanceView(s.db,requireGroupMember(s.db,groupA,'alice'),'listen')).toEqual(financeView(s.source,eventRow(s.source,'listen')!,'alice'));
  const operations=[
@@ -84,10 +84,22 @@ it('matches source preview content and every ledger prefix while binding tokens 
  {command:'record',id:uid(),transaction:s.tx('refund',{amount:'1',payer_id:b,funder_id:a,funding:'payer'},'listen')}
  ];
  const user={id:'alice',nickname:'小青'},bot=createActivityBot(s.source,()=>moment,{enabled:false});
- for(const op of operations){const operation=FinanceCommand.parse(op),expected=previewFinance(s.source,eventRow(s.source,'listen')!,user,operation,moment),actual=await s.preview(op,'alice',groupA,'listen');expect(actual.statusCode,actual.body).toBe(200);expect(actual.json()).toEqual({...expected,preview_token:actual.json().preview_token});expect(actual.json().preview_token).not.toBe(expected.preview_token);
-  const event=eventRow(s.source,'listen')!;s.source.transaction(()=>executeFinance(s.source,event,user,{revision:event.revision,operation,preview_token:expected.preview_token},moment,bot,()=>{})).immediate();expect((await s.write(op,'alice',groupA,'listen')).statusCode).toBe(200);
+ for(const op of operations){const operation=FinanceCommand.parse(op),expected=previewFinance(s.source,eventRow(s.source,'listen')!,user,operation,moment),actual=await s.preview(op,'alice',groupA,'listen');expect(actual.statusCode,actual.body).toBe(200);expect(actual.json()).toEqual(expected);
+  const event=eventRow(s.source,'listen')!;s.source.transaction(()=>executeFinance(s.source,event,user,{revision:event.revision,operation,preview_token:expected.preview_token},moment,bot,()=>{})).immediate();
+  const headers=s.writeHeaders(groupA,'listen'),payload={revision:event.revision,operation,preview_token:expected.preview_token,confirm:true},request={method:'POST' as const,url:s.base(groupA,'listen')+'/finance',headers,payload};
+  const saved=await s.app.inject(request);expect(saved.statusCode,saved.body).toBe(200);expect((await s.app.inject(request)).json()).toEqual(saved.json());
+  expect(s.db.prepare('SELECT signature,created_at,response_json FROM group_request_results WHERE group_id=? AND user_id=? AND request_key=?').get(groupA,'alice',headers['idempotency-key'])).toEqual({signature:'finance:listen:'+hash(JSON.stringify(payload)),created_at:'2026-12-06T08:00:00+00:00',response_json:saved.body});
+  const conflict=await s.app.inject({...request,payload:{...payload,operation:{...operation,transaction:{...('transaction' in operation?operation.transaction:{}),note:'changed'}}}});expect(conflict.statusCode).toBe(409);expect(conflict.json().code).toBe('FINANCE_OPERATION');expect(conflict.json().message).toBe('這個操作編號已用於另一份內容');
   expect(await s.view('alice',groupA,'listen')).toEqual(financeView(s.source,eventRow(s.source,'listen')!,'alice'));
  }
+});
+
+it('rejects an unscoped finance token for a new group without writing or creating a receipt',async()=>{
+ const s=await setup(),operation={command:'record',id:uid(),transaction:s.tx('expense')},request=await s.prepared(operation),preview=await s.preview(operation);
+ const oldToken=financeToken(s.db.prepare('SELECT * FROM events WHERE group_id=? AND id=?').get(s.groupB,s.id) as ReturnType<typeof eventRow> & {},FinancePreview.parse(preview.json()).command);
+ expect(request.payload.preview_token).not.toBe(oldToken);const before=capture(s.db,s.groupB);
+ const denied=await s.app.inject({...request,payload:{...request.payload,preview_token:oldToken}});expect(denied.statusCode,denied.body).toBe(409);expect(denied.json().code).toBe('FINANCE_OPERATION');expect(capture(s.db,s.groupB)).toEqual(before);
+ expect(s.db.prepare('SELECT 1 FROM group_request_results WHERE group_id=? AND request_key=?').get(s.groupB,request.headers['idempotency-key'])).toBeUndefined();
 });
 
 it('isolates B writes, original IDs, payer/reference IDs, reports, notifications and complete recovery from A',async()=>{

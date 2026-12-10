@@ -4,13 +4,14 @@ import type {z} from 'zod';
 import {groupEventScopes,requireGroupActivityAccess} from './group-activities-repository';
 import {groupActivityActor} from './group-activity-arrangements';
 import {hash} from './security';
-import {calculateSettlementWithSources,canonicalSettlement,type Invoice} from './settlement-calculation';
+import {calculateSettlementWithSources,canonicalSettlement,settlementToken,type Invoice} from './settlement-calculation';
+import {isOriginalSiteGroup} from './group-legacy-identity';
 import {requireGroupSettlement,groupSettlementVersion,groupSettlementRoster,groupSettlementDetail,groupRoomPlan,groupCurrentRooms,groupJournalRoomIds} from './group-settlement-context';
 import {resolveGroupPaymentCodes,resolveGroupSettlementReceipt} from './group-payment-assets';
 import {groupFinanceEntries,groupFinanceParties} from './group-finance-context';
 import {groupFinanceTransaction} from './group-finance-command';
 export function groupSettlementToken(db:DB,context:GroupContext,id:string,snapshot:Invoice,version:number){
- return withGroupTransaction(db,context,()=>{const event=requireGroupActivityAccess(db,context,id);return hash(canonicalSettlement({group_id:context.groupId,event_id:id,revision:event.revision,version,snapshot:{...snapshot,journal_seq:BigInt(snapshot.journal_seq)}}));});
+ return withGroupTransaction(db,context,()=>{const event=requireGroupActivityAccess(db,context,id);return isOriginalSiteGroup(db,context)?settlementToken(event,snapshot,version):hash(canonicalSettlement({group_id:context.groupId,event_id:id,revision:event.revision,version,snapshot:{...snapshot,journal_seq:BigInt(snapshot.journal_seq)}}));});
 }
 export function calculateGroupSettlement(db:DB,context:GroupContext,id:string,input:z.infer<typeof SettlementInput>,now:Date){
  return withGroupTransaction(db,context,()=>{
