@@ -1,4 +1,5 @@
 import { withDomainError } from '@qgroup/domain';
+import {synchronizeOriginalAdministratorRole} from './group-original-admin-role';
 import { randomUUID, createHash } from 'node:crypto';
 import type { DB } from './index';
 import { CreateGroup, GroupId, GroupPolicy, ChangeGroupMemberships, MyGroups, UpdateGroupNickname, GroupAccountProfile, type GroupRoleValue } from '@qgroup/contracts';
@@ -266,6 +267,7 @@ export function changeGroupMemberships(db: DB, context: GroupContext, raw: z.inp
       db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)')
         .run(context.groupId, member.userId, revision, 'account:' + context.actorId, before ? JSON.stringify(before) : null,
           JSON.stringify({ role: member.role, status: member.status, revision }), stamp);
+      synchronizeOriginalAdministratorRole(db,context.groupId,member.userId,member.role==='admin'&&member.status==='active','account:'+context.actorId,stamp);
       result.push({ userId: member.userId, revision });
     }
     return { members: result };

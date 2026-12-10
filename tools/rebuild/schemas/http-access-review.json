@@ -34,10 +34,10 @@
     "apps/api/src/admin-music-erasure.ts": "82e93581258c4dec3e6cbebef3c2fea46fb01a5125df03931f210aa1ee0840cc",
     "apps/api/src/admin-music-pins.ts": "0ea7871b2752a014822b1afb089df65ca80cb4cce6aa9304e6506e066acb568a",
     "apps/api/src/admin-music.ts": "13a8f652259fbf92187c4ec6b841b47b780de373e0a0723f362cdec96c4dc200",
-    "apps/api/src/admin-operations.ts": "dbf3517c6a403b460a3dfaa5eda01a13c123312f5f87fd222fff55ec3edd1eb2",
+    "apps/api/src/admin-operations.ts": "b623235e4d51b2b4525f9400afd1e6c8d1119068d9e07ce0c3a96980ffaf9dcf",
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "4ac27f361c5f8636b3471b68844a5fa334b850255cd4b685379a40fc3cab2534",
-    "apps/api/src/admin-users.ts": "3dc88b14ae1023314006e0384e57874fbee0369ea0d89d7ade1678d5314a1d22",
+    "apps/api/src/admin-users.ts": "57feb16faebc14d89411be8db363b152e36893cf0a30d94acef3808782db21d9",
     "apps/api/src/anime-model.ts": "f27bad3a70c3c9660e9728f37150c21ae8353b09e2cb855ee9d412fddfacbf7f",
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
@@ -301,7 +301,7 @@
     "packages/database/src/group-original-claims.ts": "c5aa4c5c972fd13c6f55d80eadd632b006a9e97ff58c111f8cca6306f3740aa5",
     "packages/database/src/group-original-login.ts": "3560ed05e035fd7c8ba6a8e107aa34fed69cf88a7fd16afaa4a43fe9dcd6007b",
     "packages/database/src/group-schema.ts": "fe71fe60d9841bdb5ac3cafe851922b1d8a310db3668c00b62f99710138483b7",
-    "packages/database/src/groups.ts": "7cd9f33b9dcef9f7fd9fbd9660c98029e4dd3b35d9d2ac81bdc3ce83b193ab62",
+    "packages/database/src/groups.ts": "05e392dcf5372970bbb4914b2ff019f573438667b47e5cef87d7cd5c7d597b39",
     "packages/database/src/index.ts": "c949eab2964fda441cd226933bdd6e6d663c3402a475ada38889d566e123a42a",
     "packages/database/src/legacy-erasure.ts": "305b14b6da1488ca58c2692d79caf3535b5a621cbed2107ca1ae10e66984d8b7",
     "packages/database/src/legacy-request-source.ts": "6134bdc2221262743f15fefb2fd61b56be58727172c6698049065f2d85c76d37",
@@ -318,8 +318,9 @@
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
-    "apps/api/src/group-original-administration.ts": "0d03367b6f07d8f653b3a340cfeb5978532cb56c04a371d437792407ffa1413e",
-    "apps/api/src/group-original-admin-binding.ts": "3b0b8bdd15d499d23d115cb309b68cacd91a3a09a5920620724cb815120091f6"
+    "apps/api/src/group-original-administration.ts": "50061e2604b96562d65ea5ec752c23f90896e42316c2cd907f71b124e6f2f949",
+    "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
+    "packages/database/src/group-original-admin-role.ts": "4eca067ce98ee6976ca7a5213eadcc3dd8e8b7a73a88dd1e28d0e77b1a40325f"
   },
   "operations": [
     {
@@ -2819,19 +2820,29 @@
       "file": "apps/api/src/admin-operations.ts",
       "mode": "administrator-read",
       "conditions": [
-        "x-admin-scope must equal current authority scope; derive receipt authority on the server."
+        "x-admin-scope must equal current authority scope; derive receipt authority on the server.",
+        "Schema 20 supplies the shared retained registrar with a WeakMap-verified private binding to the exact DB and immutable original source. Current original administrator or effective rescue authority is rechecked; other groups and platform roles confer no original authority. Directory, nickname/search, metadata, QQ uniqueness and role history are limited to active original members and this group. Original role updates preserve legacy role versions and synchronize original membership/history in the same immediate transaction with the original minimal acknowledgement. No-op role changes preserve membership and role versions. Receipt lookup derives the original current authority scope and returns only commitment; original signature, validation order and schema 19 behavior remain unchanged. Full cutover acceptance remains incomplete."
       ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
+        "apps/api/src/admin-users.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/paired-backups.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": [
         "x-admin-scope"
@@ -2884,6 +2895,7 @@
         "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
       ],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/admin-users.ts",
         "apps/api/src/app.ts",
@@ -2900,6 +2912,7 @@
         "apps/api/src/paired-backups.ts",
         "apps/api/src/security.ts",
         "packages/contracts/src/groups.ts",
+        "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
@@ -2913,6 +2926,7 @@
         "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
       ],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
         "apps/api/src/group-application-services.ts",
@@ -2935,6 +2949,7 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
@@ -3039,18 +3054,29 @@
       "id": "GET /api/v2/admin/users",
       "file": "apps/api/src/admin-users.ts",
       "mode": "administrator-read",
-      "conditions": [],
+      "conditions": [
+        "Schema 20 supplies the shared retained registrar with a WeakMap-verified private binding to the exact DB and immutable original source. Current original administrator or effective rescue authority is rechecked; other groups and platform roles confer no original authority. Directory, nickname/search, metadata, QQ uniqueness and role history are limited to active original members and this group. Original role updates preserve legacy role versions and synchronize original membership/history in the same immediate transaction with the original minimal acknowledgement. No-op role changes preserve membership and role versions. Receipt lookup derives the original current authority scope and returns only commitment; original signature, validation order and schema 19 behavior remain unchanged. Full cutover acceptance remains incomplete."
+      ],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/paired-backups.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -3058,18 +3084,29 @@
       "id": "GET /api/v2/admin/users/:id",
       "file": "apps/api/src/admin-users.ts",
       "mode": "administrator-read",
-      "conditions": [],
+      "conditions": [
+        "Schema 20 supplies the shared retained registrar with a WeakMap-verified private binding to the exact DB and immutable original source. Current original administrator or effective rescue authority is rechecked; other groups and platform roles confer no original authority. Directory, nickname/search, metadata, QQ uniqueness and role history are limited to active original members and this group. Original role updates preserve legacy role versions and synchronize original membership/history in the same immediate transaction with the original minimal acknowledgement. No-op role changes preserve membership and role versions. Receipt lookup derives the original current authority scope and returns only commitment; original signature, validation order and schema 19 behavior remain unchanged. Full cutover acceptance remains incomplete."
+      ],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/paired-backups.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -3077,18 +3114,29 @@
       "id": "GET /api/v2/admin/users/:id/role-history",
       "file": "apps/api/src/admin-users.ts",
       "mode": "administrator-read",
-      "conditions": [],
+      "conditions": [
+        "Schema 20 supplies the shared retained registrar with a WeakMap-verified private binding to the exact DB and immutable original source. Current original administrator or effective rescue authority is rechecked; other groups and platform roles confer no original authority. Directory, nickname/search, metadata, QQ uniqueness and role history are limited to active original members and this group. Original role updates preserve legacy role versions and synchronize original membership/history in the same immediate transaction with the original minimal acknowledgement. No-op role changes preserve membership and role versions. Receipt lookup derives the original current authority scope and returns only commitment; original signature, validation order and schema 19 behavior remain unchanged. Full cutover acceptance remains incomplete."
+      ],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/paired-backups.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -6492,6 +6540,7 @@
         "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
       ],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
         "apps/api/src/group-application-services.ts",
@@ -6514,6 +6563,7 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
@@ -6528,6 +6578,7 @@
         "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
       ],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
         "apps/api/src/group-application-services.ts",
@@ -6550,6 +6601,7 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
@@ -6893,6 +6945,7 @@
         "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
       ],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/admin-users.ts",
         "apps/api/src/app.ts",
@@ -6909,6 +6962,7 @@
         "apps/api/src/paired-backups.ts",
         "apps/api/src/security.ts",
         "packages/contracts/src/groups.ts",
+        "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
@@ -6965,19 +7019,29 @@
       "file": "apps/api/src/admin-users.ts",
       "mode": "administrator-write",
       "conditions": [
-        "Revalidate metadata revision and QQ uniqueness; scope operation receipts to current administrator authority."
+        "Revalidate metadata revision and QQ uniqueness; scope operation receipts to current administrator authority.",
+        "Schema 20 supplies the shared retained registrar with a WeakMap-verified private binding to the exact DB and immutable original source. Current original administrator or effective rescue authority is rechecked; other groups and platform roles confer no original authority. Directory, nickname/search, metadata, QQ uniqueness and role history are limited to active original members and this group. Original role updates preserve legacy role versions and synchronize original membership/history in the same immediate transaction with the original minimal acknowledgement. No-op role changes preserve membership and role versions. Receipt lookup derives the original current authority scope and returns only commitment; original signature, validation order and schema 19 behavior remain unchanged. Full cutover acceptance remains incomplete."
       ],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/paired-backups.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -6986,19 +7050,29 @@
       "file": "apps/api/src/admin-users.ts",
       "mode": "administrator-write",
       "conditions": [
-        "Revalidate current revision; prohibit self-revocation; scope operation receipts to current administrator authority."
+        "Revalidate current revision; prohibit self-revocation; scope operation receipts to current administrator authority.",
+        "Schema 20 supplies the shared retained registrar with a WeakMap-verified private binding to the exact DB and immutable original source. Current original administrator or effective rescue authority is rechecked; other groups and platform roles confer no original authority. Directory, nickname/search, metadata, QQ uniqueness and role history are limited to active original members and this group. Original role updates preserve legacy role versions and synchronize original membership/history in the same immediate transaction with the original minimal acknowledgement. No-op role changes preserve membership and role versions. Receipt lookup derives the original current authority scope and returns only commitment; original signature, validation order and schema 19 behavior remain unchanged. Full cutover acceptance remains incomplete."
       ],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/paired-backups.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -9646,6 +9720,7 @@
       ],
       "additionalHeaders": [],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/admin-users.ts",
         "apps/api/src/group-application-services.ts",
@@ -9661,6 +9736,7 @@
         "apps/api/src/registration-settings.ts",
         "apps/api/src/security.ts",
         "packages/contracts/src/groups.ts",
+        "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/groups.ts"
       ]
     },
@@ -9675,6 +9751,7 @@
       ],
       "additionalHeaders": [],
       "dependencies": [
+        "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/admin-users.ts",
         "apps/api/src/group-application-services.ts",
@@ -9690,6 +9767,7 @@
         "apps/api/src/registration-settings.ts",
         "apps/api/src/security.ts",
         "packages/contracts/src/groups.ts",
+        "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/groups.ts"
       ]
     },
@@ -10052,7 +10130,8 @@
       "conditions": [
         "Requires this group administrator role before mutation and replay; validates all member revisions atomically and refuses closed accounts.",
         "Requires explicitly migrated schema 20; legacy schema 19 has no implicit group fallback.",
-        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state."
+        "New administrative business mutations require a verified paired checkpoint inside the original writer transaction after authorization and receipt lookup. Receipt replays do not capture again; backup failure rejects the new write without changing group business state.",
+        "Within this already authorized membership transaction, changes to active original administrator qualification also advance the retained legacy role revision and scoped role history. Unchanged qualification preserves that revision; other groups never update this original compatibility projection. Suspension/regrant cannot reuse earlier original administrator CSRF or operation scopes."
       ],
       "dependencies": [
         "apps/api/src/group-application-services.ts",
@@ -10071,6 +10150,7 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
+        "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],

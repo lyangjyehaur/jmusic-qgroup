@@ -8,7 +8,9 @@ import {withApiError} from './error-display';
 import {originalGroupSource} from './group-original-source';
 import {isOriginalGroupRequest} from './group-original-request';
 import {createOriginalAdministrationBinding,originalAdministrationGroup} from './group-original-admin-binding';
-import {registerAdminAuthentication} from './admin-users';
+import {registerAdminAuthentication,registerAdminDirectory} from './admin-users';
+import {registerAdminOperations} from './admin-operations';
+import {synchronizeOriginalAdministratorRole} from '../../../packages/database/src/group-original-admin-role';
 import {registerRegistrationSettings} from './registration-settings';
 import {registerAdminMusicAccess} from './music-access';
 import type {GroupPairedBackups} from './paired-backups';
@@ -49,6 +51,14 @@ export function createOriginalGroupAdministration(db:DB,security:Security,origin
   const value=GroupPolicy.parse({...JSON.parse(row.policy_json),[field]:enabled}),stamp=now().toISOString();
   db.prepare('UPDATE group_settings SET policy_json=?,revision=revision+1,updated_at=? WHERE group_id=? AND revision=?').run(JSON.stringify(value),stamp,id,row.revision);
   db.prepare('INSERT INTO group_settings_history VALUES(?,?,?,?,?)').run(id,row.revision+1,JSON.stringify(value),actorRef,stamp);
+ },(request,userId,isAdmin,actorRef)=>{
+  admin.authority(request,true);
+  const id=originalAdministrationGroup(db,binding,request),before=db.prepare("SELECT role,status,revision FROM group_memberships WHERE group_id=? AND user_id=? AND status='active'").get(id,userId) as {role:string;status:string;revision:number}|undefined;
+  if(!before)throw withApiError(new DomainError('USER_NOT_FOUND','帳號不存在或已關閉',404));
+  const stamp=now().toISOString(),role=isAdmin?'admin':'member',revision=before.revision+1;
+  db.prepare('UPDATE group_memberships SET role=?,revision=?,updated_at=? WHERE group_id=? AND user_id=? AND revision=?').run(role,revision,stamp,id,userId,before.revision);
+  db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)').run(id,userId,revision,actorRef,JSON.stringify(before),JSON.stringify({role,status:before.status,revision}),stamp);
+  synchronizeOriginalAdministratorRole(db,id,userId,isAdmin,actorRef,stamp);
  });
  return {admin,source,binding};
 }
@@ -56,6 +66,8 @@ export function createOriginalGroupAdministration(db:DB,security:Security,origin
 export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined){
  const original=createOriginalGroupAdministration(db,security,origin,now,configured,backups);if(!original)return;
  registerAdminAuthentication(app,db,original.admin,original.binding);
+ registerAdminDirectory(app,db,original.admin,now,original.binding);
+ registerAdminOperations(app,db,original.admin,original.binding);
  registerRegistrationSettings(app,db,original.admin,now,original.binding);
  registerAdminMusicAccess(app,db,original.admin,now,original.binding);
 }

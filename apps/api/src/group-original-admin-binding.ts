@@ -7,12 +7,13 @@ declare const originalAdminBrand:unique symbol;
 export type OriginalAdministrationBinding=Readonly<{
  onRequest:(request:FastifyRequest)=>Promise<void>;
  policy:(request:FastifyRequest,field:'nameRegistrationAllowed'|'musicAccessRequired',enabled:boolean,actorRef:string)=>void;
+ role:(request:FastifyRequest,userId:string,isAdmin:boolean,actorRef:string)=>void;
  [originalAdminBrand]:true;
 }>;
 const bindings=new WeakMap<object,{db:DB;source:NonNullable<ReturnType<typeof originalGroupSource>>}>();
-export function createOriginalAdministrationBinding(db:DB,policy:OriginalAdministrationBinding['policy']){
+export function createOriginalAdministrationBinding(db:DB,policy:OriginalAdministrationBinding['policy'],role:OriginalAdministrationBinding['role']=()=>{throw Error('Original role mutation is not configured');}){
  const source=originalGroupSource(db);if(!source)throw Error('Original administration source required');
- const binding=Object.freeze({policy,onRequest:async(request:FastifyRequest)=>{bindOriginalGroupRequest(request,db,source.groupId);}}) as OriginalAdministrationBinding;
+ const binding=Object.freeze({policy,role,onRequest:async(request:FastifyRequest)=>{bindOriginalGroupRequest(request,db,source.groupId);}}) as OriginalAdministrationBinding;
  bindings.set(binding,{db,source});return binding;
 }
 /** The original route can never substitute a public header, another DB or a group ID. */
