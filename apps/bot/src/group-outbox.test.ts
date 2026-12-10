@@ -6,6 +6,8 @@ import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,con
 import {defaultBotPolicy,botReplaceButtonLinks} from '@qgroup/domain';
 import {fixture} from '../../api/testsupport/fixture';
 import {buildActivityBotMessage} from '../../api/src/activity-bot';
+import {activityBotPayload} from '../../api/src/activity-bot-message';
+import {withNotificationButtons,outboxBody} from './outbox-planning';
 import {createGroupActivityBot} from '../../api/src/group-activity-bot';
 import {eventRow} from '../../api/src/activity-arrangements';
 import {attachPaymentCodes} from '../../api/src/payment-codes';
@@ -49,15 +51,16 @@ function setup(){
  const setPolicy=(id:string,patch:Partial<typeof policy>)=>db.prepare('UPDATE bot_settings SET revision=revision+1,config_json=? WHERE group_id=?').run(JSON.stringify({...policy,...patch}),id);
  return {db,b,config,api,options,worker,calls,enqueue,bot,rows,setPolicy,bind,expected,kinds,raw,image,clock:(value:Date)=>{now=value;}};
 }
-const canonical=(value:string)=>value.replace(/https:\/\/example\.test\/(?:(?:\?event=([^&\s)]+))([^\s)]*)|activities)/g,(_all,id,query)=>site+'/g/'+a+'/activities'+(id?'/'+id+(query?.replace(/^&/,'?')??''):''));
-
 it('delivers real producer notifications through fixed group destinations and preserves original templates',async()=>{
  const s=setup();for(const kind of s.kinds)expect(s.bot(a).broadcast('listen',kind)).toBe(true);
  expect(s.bot(s.b).broadcast('b-event','activity_published')).toBe(true);
  s.config.batch=100;const outcome=await s.worker.pollOnce();expect(outcome.sent).toBe(s.kinds.length+1);
- for(const kind of s.kinds){
+ for(const [index,kind] of s.kinds.entries()){
   const row=s.rows(a).find(row=>row.kind===kind)!,payload=JSON.parse(String(row.delivered_payload_json));
-  expect(payload.markdown.content,kind).toBe(botReplaceButtonLinks(canonical(s.expected.get(kind)!.markdown!),payload.keyboard));
+  const expected=activityBotPayload(eventRow(s.db,'listen')!,s.expected.get(kind)!,{factKey:'unit'},true);
+  expect(payload.markdown.content,kind).toBe(botReplaceButtonLinks(s.expected.get(kind)!.markdown!,payload.keyboard));
+  const delivered=s.calls.filter(call=>call.path==='/v2/groups/'+a+'/messages');
+  expect(delivered[index]!.body,kind).toEqual(outboxBody(withNotificationButtons(expected,kind,true),true,['example.test'],true).body);
  }
  const b=s.calls.find(call=>call.path==='/v2/groups/'+s.b+'/messages')!;
  expect(JSON.stringify(b.body)).toContain('B only title');expect(JSON.stringify(b.body)).toContain('/g/'+s.b+'/activities/b-event');
@@ -81,14 +84,14 @@ it('rebuilds poll announcements only from their group and rejects a cancelled po
  s.db.prepare("UPDATE time_polls SET status='cancelled',revision=revision+1 WHERE group_id=? AND id=?").run(s.b,bPoll);
  expect(await s.worker.deliver(rows.find(row=>row.poll_id===bPoll)!)).toBe('skipped');
  expect(await s.worker.deliver(rows.find(row=>row.poll_id===aPoll)!)).toBe('sent');
- expect(s.calls).toHaveLength(1);expect(JSON.stringify(s.calls[0]!.body)).toContain('/g/'+a+'/time-polls/'+aPoll);expect(JSON.stringify(s.calls[0]!.body)).not.toContain('B poll');
+ expect(s.calls).toHaveLength(1);expect(JSON.stringify(s.calls[0]!.body)).toContain(site+'/?poll='+aPoll);expect(JSON.stringify(s.calls[0]!.body)).not.toContain('B poll');
 });
 
 it('uses the group schedule key and current arrangements for due reminders',async()=>{
  const s=setup();s.db.prepare("UPDATE events SET starts_at=?,deadline=? WHERE group_id=? AND id='listen'").run(new Date(initial.getTime()+48*3600000).toISOString(),new Date(initial.getTime()+24*3600000+30000).toISOString(),a);
  s.bot(a).schedule('listen');expect(s.rows(a).filter(row=>row.kind==='deadline_reminder')).toHaveLength(1);
  expect((await s.worker.pollOnce()).claimed).toBe(0);s.clock(new Date(initial.getTime()+30000));
- expect((await s.worker.pollOnce()).sent).toBe(1);expect(JSON.stringify(s.calls[0]!.body)).toContain('/g/'+a+'/activities/listen');
+ expect((await s.worker.pollOnce()).sent).toBe(1);expect(JSON.stringify(s.calls[0]!.body)).toContain(site+'/?event=listen');
 });
 
 it('rechecks the group, binding, policy and public visibility after delayed QQ token acquisition',async()=>{

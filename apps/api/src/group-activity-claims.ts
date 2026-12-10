@@ -15,7 +15,7 @@ import {groupActivityReadOptions,requireGroupOperationAccess} from './group-oper
 import {legacyStamp,requireEventRevision} from './activity-arrangements';
 import {groupClaimPerson,mayManageGroupClaim,requireGroupClaimManagement,readGroupClaim,groupClaimEligible,groupClaimActive,groupClaimTokenFacts,groupClaimDuplicate,type GroupClaim} from './group-activity-claim-context';
 import {claimBlocker} from './activity-claims';
-import {createGroupActivityBot,groupBotActivityURL} from './group-activity-bot';
+import {createGroupActivityBot,groupBotActivityLink} from './group-activity-bot';
 import {activityPersonalText} from './activity-bot-message';
 import type {ActivityBotDefaults} from './activity-bot';
 import {recordGroupAuthorityOperation,readGroupAuthorityResult,replayGroupAuthorityMutation} from './group-activity-authority-results';
@@ -81,7 +81,7 @@ export function requestGroupAttendeeClaim(db:DB,context:GroupContext,token:strin
         db.prepare("INSERT INTO notifications(group_id,user_id,event_id,kind,message,created_at) VALUES(?,?,?,'claim_requested',?,?)")
           .run(current.groupId,recipient,id,person.nickname+' 的报名认领申请待核对',stamp);
         if(defaults.personalQueue)try{db.transaction(()=>{
-          const text=activityPersonalText('claim_requested',groupBotActivityURL(current.groupId,id,undefined,defaults));
+          const text=activityPersonalText('claim_requested',groupBotActivityLink(db,current,id,undefined,defaults));
           enqueueClaimRequestDelivery(db,current,recipient,{text,msg_type:0,...(defaults.keyboard?{keyboard:{content:{rows:[]}}}:{})},text,time,{enabled:defaults.enabled??false});
         })();}catch{hookError(id);}
       }

@@ -14,16 +14,6 @@ const a='g_'+'a'.repeat(32),time=new Date('2026-12-06T08:00:00Z'),site='https://
 const ids={listen:'aaaaaaaa11111111',karaoke:'bbbbbbbb22222222',past:'cccccccc33333333',invite:'dddddddd44444444',draft:'eeeeeeee55555555',deleted:'ffffffff66666666'};
 const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写');
 const cleanup:(()=>void)[]=[];afterEach(()=>{for(const close of cleanup.splice(0).reverse())close();});
-function canonical(expected:unknown,groupId=a):unknown {
- if(typeof expected==='string')return expected.replaceAll('全站成分','本群成分').replace(/https:\/\/bot\.invalid\/[^\s)]*/g,raw=>{
-  const url=new URL(raw);if(['/privacy','/contact'].includes(url.pathname))return raw;
-  const event=url.pathname==='/'?url.searchParams.get('event'):null;
-  if(event)url.searchParams.delete('event');
-  return site+'/g/'+groupId+(event?'/activities/'+encodeURIComponent(event):url.pathname==='/'?'/activities':url.pathname)+url.search+url.hash;
- });
- if(Array.isArray(expected))return expected.map(v=>canonical(v,groupId));
- if(expected&&typeof expected==='object')return Object.fromEntries(Object.entries(expected).map(([key,value])=>[key,canonical(value,groupId)]));return expected;
-}
 function setup(){
  const root=mkdtempSync(join(tmpdir(),'group-bot-replies-')),path=join(root,'candidate.sqlite3'),db=openDatabase(path);fixture(db);
  cleanup.push(()=>{db.close();rmSync(root,{recursive:true,force:true});});
@@ -34,7 +24,7 @@ function setup(){
  db.prepare("INSERT INTO settlements(event_id,total_cents,headcount,updated_at,note) VALUES(?,12345,3,'unit','private settlement note')").run(ids.listen);
  db.prepare("INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES(?,1,12345,3,'private bill note','unit','alice','private actor','published','[]')").run(ids.listen);
  const requests=commands.flatMap(command=>['','1','2',ids.listen.slice(0,8),ids.invite,ids.draft,ids.deleted,'bad'].map(argument=>({command,argument})));
- const expected=requests.map(r=>canonical(answerPublicBotCommand(db,r.command,r.argument,options)));
+ const expected=requests.map(r=>answerPublicBotCommand(db,r.command,r.argument,options));
  migrateGroupIsolation(db,{sourceId:'unit',groupId:a,name:'A',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},time);
  const b=provisionGroup(db,{name:'B',adminUserIds:['alice']},'offline:unit',time).id;
  for(const [id,platform] of [[a,'qq-a'],[b,'qq-b']])db.prepare("INSERT INTO group_bot_bindings VALUES(?,'qq','app',?,NULL,'active',1,'unit')").run(id,platform);
@@ -46,7 +36,7 @@ function setup(){
  return {db,path,b,context,contextB,requests,expected,snapshot};
 }
 
-it('preserves every public command, alias target, roster, attendance and settlement format with canonical source-group links',()=>{
+it('preserves every original public command, alias target, roster, attendance, settlement and exact original text, markdown and links',()=>{
  const s=setup(),before=s.snapshot();
  for(const [i,r] of s.requests.entries())expect(answerGroupPublicBotCommand(s.db,s.context,r.command,r.argument,options),JSON.stringify(r)).toEqual(s.expected[i]);
  expect(s.snapshot()).toEqual(before);
@@ -61,7 +51,8 @@ it('keeps menus and colliding short codes inside the bound source QQ group',()=>
  expect(groupBotCandidates(s.db,s.contextB,'活动',time).map(e=>e.id)).toEqual(['aaaaaaaa22222222']);
  expect(answerGroupPublicBotCommand(s.db,s.context,'活动','aaaaaaaa22222222',options).text).toContain('找不到');
  const reply=answerGroupPublicBotCommand(s.db,s.contextB,'活动','1',options);
- expect(reply.text).toContain('B only title');expect(reply.text).not.toContain('同行 0');
+ expect(reply.text).toContain('B only title');expect(reply.text).not.toContain('同行 0');expect(JSON.stringify(reply)).toContain(site+'/g/'+s.b+'/activities/aaaaaaaa22222222');
+ const help=answerGroupPublicBotCommand(s.db,s.contextB,'帮助','',options);expect(help.text).toContain('/排行 查看本群');expect(JSON.stringify(help)).toContain(site+'/g/'+s.b+'/music?explorer=popular');
  expect(groupBotPublicCounts(s.db,s.contextB,'aaaaaaaa22222222')).toEqual({confirmed:0,waiting:0,tentative:0,pending:0,declined:0,withdrawals:0});
  expect(()=>groupBotPublicCounts(s.db,s.contextB,ids.listen)).toThrow();expect(s.snapshot()).toEqual(before);
 });

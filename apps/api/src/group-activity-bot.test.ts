@@ -28,7 +28,7 @@ function migrate(db: DB) {
   return { context: requireGroupMember(db, groupA, 'alice'), bind };
 }
 
-it('retains every original activity message/template/button branch, with only canonical group URLs changed', () => {
+it('retains every original activity message/template/button branch and exact original URLs', () => {
   for (const templates of [{}, { activity_published:'{heading}\n{details}\n{url}', 'activity_published@md':'## 自訂\n{title}\n{details}\n[活動]({url})',
     conditions_changed:'{previous_starts_at} → {starts_at}\n{url}', 'conditions_changed@md':'~~{previous_starts_at}~~ → **{starts_at}**\n[確認]({url})' }]) {
     const db = setup(); db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify({ enabled:true, templates }));
@@ -36,8 +36,7 @@ it('retains every original activity message/template/button branch, with only ca
     const prior = kinds.map(kind => buildActivityBotMessage(db, eventRow(db, 'listen')!, kind, activityBotPolicy(db, defaults).config, moment, defaults, ['self-listen','managed-listen']));
     const { context } = migrate(db), policy = groupActivityBotPolicy(db, context, defaults).config;
     for (let i = 0; i < kinds.length; i++) {
-      const expected = JSON.parse(JSON.stringify(prior[i]).replaceAll('https://cards.invalid/?event=listen', 'https://cards.invalid/g/' + groupA + '/activities/listen').replaceAll('&action=', '?action='));
-      expect(buildGroupActivityBotMessage(db, context, 'listen', kinds[i]!, policy, moment, defaults, ['self-listen','managed-listen']), kinds[i]).toEqual(expected);
+      expect(buildGroupActivityBotMessage(db, context, 'listen', kinds[i]!, policy, moment, defaults, ['self-listen','managed-listen']), kinds[i]).toEqual(prior[i]);
     }
     const b = provisionGroup(db, { name:'B', adminUserIds:['alice'] }, 'offline:unit', moment), wrong = requireGroupMember(db, b.id, 'alice');
     expect(() => buildGroupActivityBotMessage(db, wrong, 'listen', 'activity_published', policy, moment, defaults)).toThrow();

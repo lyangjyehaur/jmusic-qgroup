@@ -4,7 +4,7 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {afterAll,afterEach,beforeAll,expect,it} from 'vitest';
 import {openDatabase,migrateGroupIsolation,provisionGroup,configureGroupBotBinding,requirePlatformRole,requireBotGroup,recordGroupBotIgnore,requireGroupMember} from '@qgroup/database';
-import {defaultBotPolicy,renderBotWelcomeKeyboard} from '@qgroup/domain';
+import {defaultBotPolicy,renderBotWelcomeKeyboard,renderBotWelcome,renderBotWelcomeText} from '@qgroup/domain';
 import {fixture} from '../../api/testsupport/fixture';
 import {localPlatform,until} from '../testsupport/platform';
 import {BotDispatchService} from './dispatch-business';
@@ -54,7 +54,7 @@ it('routes the actual worker public lane and button callbacks to the bound sourc
  const s=setup(),workers=new BotDispatchWorkers(s.config,{workerURL,api:s.api,observer:s.observer});cleanup.push(()=>workers.close());
  await workers.reply(s.request('qq-a'),signal());await workers.reply(s.request('qq-b'),signal());
  expect(s.calls.map(c=>c.group)).toEqual(['qq-a','qq-b']);
- expect(JSON.stringify(s.calls[0]!.options?.keyboard)).toContain('/g/'+a+'/activities/'+activity);
+ expect(JSON.stringify(s.calls[0]!.options?.keyboard)).toContain('https://example.test/?event='+activity);
  expect(s.calls[1]!.options?.markdown).toContain('B only activity');expect(JSON.stringify(s.calls[1]!.options?.keyboard)).toContain('/g/'+s.b+'/');
  expect(s.calls[0]!.options?.markdown).not.toContain('B only activity');
  let ack=0;const dispatcher=new BotDispatcher({api:{ackInteraction:async()=>{ack++;return ok;}},business:workers});cleanup.push(()=>dispatcher.close());
@@ -122,7 +122,7 @@ it('carries source-group ranking keyboards and blocks stale aggregates after del
   s.db.prepare('INSERT INTO music_selections VALUES(?,?,?,?,?)').run(a,profile,'sub-0',4,0);
   await s.service.reply(s.request('qq-a','排行',''),s.api,signal());
   expect(s.calls[0]!.options?.groupAuthority?.catalogDigest).toMatch(/^[a-f0-9]{64}$/);
-  expect(s.calls[0]!.options?.keyboard).toMatchObject({content:{rows:[{buttons:[{action:{data:'https://example.test/g/'+a+'/music?explorer=popular'}}]}]}});
+  expect(s.calls[0]!.options?.keyboard).toMatchObject({content:{rows:[{buttons:[{action:{data:'https://example.test/music?explorer=popular'}}]}]}});
   let tokenRequested=false,posts=0,release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});
   const platform=await localPlatform((request,response)=>{
    if(request.url==='/app/getAppAccessToken'){tokenRequested=true;void held.then(()=>response.end('{"access_token":"synthetic","expires_in":7200}'));return;}
@@ -138,7 +138,18 @@ it('carries source-group ranking keyboards and blocks stale aggregates after del
  }
 },20000);
 
-it('renders source-group welcome links and reserves platform and per-group pacing before the POST',async()=>{
+it('retains the exact original welcome reply and keeps new-group welcome links scoped',async()=>{
+ const s=setup();s.setPolicy(a,{enabled:true,groups:[{id:'qq-a',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'A welcome'});
+ const workers=new BotDispatchWorkers(s.config,{workerURL,api:s.api,observer:s.observer});cleanup.push(()=>workers.close());
+ await workers.welcome({group:'qq-a',member:'member',timestamp:1785600000},signal());
+ expect(s.calls).toHaveLength(1);
+ const mention=s.policy.welcome_mention?'<qqbot-at-user id="member" />':'';
+ expect(s.calls[0]!.text).toBe(renderBotWelcomeText('A welcome',mention,s.policy.welcome_title));
+ expect(s.calls[0]!.options?.markdown).toBe(renderBotWelcome('A welcome','https://example.test',mention,{title:s.policy.welcome_title,keyboard:true}));
+ expect(s.calls[0]!.options?.keyboard).toEqual(renderBotWelcomeKeyboard('https://example.test'));
+});
+
+it('renders new-group welcome links and reserves platform and per-group pacing before the POST',async()=>{
  const s=setup();s.setPolicy(a,{enabled:true,groups:[{id:'qq-a',name:'',replies:true,broadcast:false,welcome:true}],welcome_message:'A welcome'});
  s.setPolicy(s.b,{enabled:true,groups:[{id:'qq-b',name:'',replies:true,broadcast:false,welcome:true}],welcome_title:'B title',welcome_message:'B welcome'});
  s.db.prepare('UPDATE bot_platform_pacing SET min_interval_seconds=3600 WHERE id=1').run();

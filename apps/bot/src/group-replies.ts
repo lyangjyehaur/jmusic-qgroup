@@ -4,7 +4,8 @@ import Database from 'better-sqlite3';
 import {resolve} from 'node:path';
 import {requireBotGroup,withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
 import {groupPagePath} from '@qgroup/domain';
-import {groupBotActivityURL,groupBotRosterLines} from '../../api/src/group-activity-bot';
+import {groupBotActivityLink,groupBotRosterLines} from '../../api/src/group-activity-bot';
+import {isOriginalSiteGroup} from '../../api/src/group-legacy-identity';
 import type {PublicBotCommand} from './commands';
 import {composePublicBotReply,type BotReplyOptions} from './replies';
 import {currentGroupBotEvent,groupBotCandidates,groupBotPublicCounts,groupBotPublicTasks,groupBotTogetherWaiting,groupBotAttendanceCounts,groupBotSettlement} from './group-public-queries';
@@ -14,9 +15,10 @@ import {currentGroupBotEvent,groupBotCandidates,groupBotPublicCounts,groupBotPub
 export function answerGroupPublicBotCommand(db:DB,context:GroupContext,command:PublicBotCommand|null,argument='',options:BotReplyOptions={},onActivity?:(id:string)=>void) {
  return withGroupTransaction(db,context,()=>{
   if(context.authority!=='bot')throw Error('Public bot replies require a sealed QQ group binding');
+  const originalSite=isOriginalSiteGroup(db,context);
   return composePublicBotReply({
-   rankingScope:'group',
-   navigation:(site,kind)=>site+groupPagePath(context.groupId,kind==='activities'?'/activities':'/music')+(kind==='ranking'?'?explorer=popular':''),
+   rankingScope:originalSite?undefined:'group',
+   navigation:(site,kind)=>originalSite?site+(kind==='activities'?'/activities':'/music?explorer=popular'):site+groupPagePath(context.groupId,kind==='activities'?'/activities':'/music')+(kind==='ranking'?'?explorer=popular':''),
    ranking:(argument,site)=>{try{return answerGroupBotMusicRanking(db,context,argument,site);}catch(error){if(error instanceof DomainError&&error.code==='GROUP_NOT_FOUND')return {text:'本群尚未開放詞條目錄。',markdown:null,keyboard:null};throw error;}},
    current:(argument,command,now)=>{const event=currentGroupBotEvent(db,context,argument,command,now);if(event)onActivity?.(event.id);return event;},
    candidates:(command,now)=>{const events=groupBotCandidates(db,context,command,now);for(const event of events)onActivity?.(event.id);return events;},
@@ -26,8 +28,8 @@ export function answerGroupPublicBotCommand(db:DB,context:GroupContext,command:P
    togetherWaiting:id=>groupBotTogetherWaiting(db,context,id),
    attendance:id=>groupBotAttendanceCounts(db,context,id),
    settlement:event=>groupBotSettlement(db,context,event.id),
-   activityURL:(site,event,action)=>groupBotActivityURL(context.groupId,event.id,action,{baseURL:site}),
-   homeURL:(site,action)=>site+groupPagePath(context.groupId,'/activities')+(action?'?action='+encodeURIComponent(action):''),
+   activityURL:(site,event,action)=>groupBotActivityLink(db,context,event.id,action,{baseURL:site}),
+   homeURL:(site,action)=>originalSite?site+'/'+(action?'?action='+action:''):site+groupPagePath(context.groupId,'/activities')+(action?'?action='+encodeURIComponent(action):''),
   },command,argument,options);
  });
 }

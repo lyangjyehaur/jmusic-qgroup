@@ -1,7 +1,8 @@
 import { readGroupBotPolicy, enqueueGroupDelivery, enqueueFormationCancellationDelivery, withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
 import { BOT_KINDS, type BotPolicy } from '@qgroup/contracts';
 import { botLocalTime, groupPagePath } from '@qgroup/domain';
-import type { ActivityBotDefaults } from './activity-bot';
+import { botActivityURL, type ActivityBotDefaults } from './activity-bot';
+import { isOriginalSiteGroup } from './group-legacy-identity';
 import {
   botShareable, composeActivityBotMessage, rosterKinds, formatActivityBotRoster,
   activityBotPayload, activityReminderPlan, activityReminderKinds, activityPersonalText,
@@ -15,6 +16,12 @@ import type { EventRow } from './activity-arrangements';
 export function groupBotActivityURL(groupId: string, id: string, action?: string, defaults: ActivityBotDefaults = {}) {
   const path = groupPagePath(groupId, '/activities/' + encodeURIComponent(id));
   return (defaults.baseURL ?? 'https://kanban.danndann.cn').replace(/\/+$/, '') + path + (action ? '?action=' + encodeURIComponent(action) : '');
+}
+
+/** Frozen source identity selects a link format; resource access remains with the caller. */
+export function groupBotActivityLink(db: DB, context: GroupContext, id: string, action?: string, defaults: ActivityBotDefaults = {}) {
+  return withGroupTransaction(db, context, () => isOriginalSiteGroup(db, context)
+    ? botActivityURL(id, action, defaults) : groupBotActivityURL(context.groupId, id, action, defaults));
 }
 
 export function groupActivityBotPolicy(db: DB, context: GroupContext, defaults: ActivityBotDefaults = {}) {
@@ -61,7 +68,7 @@ export function buildGroupActivityBotMessage(db: DB, context: GroupContext, id: 
       ...(attendeeIds?.length ? { changedRoster: groupBotRosterLines(db, context, id, kind === 'registration_changed'
         ? { ids: new Set(attendeeIds), groups: [['withdrawn', '本次退出'], ['confirmed', '递补为正式']] }
         : { ids: new Set(attendeeIds), prefix: '本次' }) } : {}),
-    }, action => groupBotActivityURL(context.groupId, id, action, defaults));
+    }, action => groupBotActivityLink(db, context, id, action, defaults));
   });
 }
 
@@ -127,7 +134,7 @@ export function createGroupActivityBot(db: DB, context: GroupContext, now: () =>
   function personal(id: string, userId: string, kind: ActivityPrivateKind) {
     return write(() => {
       event(id); if (!defaults.personalQueue || !policy().config.enabled) return;
-      const text = activityPersonalText(kind, groupBotActivityURL(context.groupId, id, undefined, defaults));
+      const text = activityPersonalText(kind, groupBotActivityLink(db, context, id, undefined, defaults));
       return enqueueGroupDelivery(db, context, { entity: { kind: 'activity', id }, kind, channel: 'private', recipientUserId: userId,
         payload: { text, msg_type: 0, ...(defaults.keyboard ? { keyboard: { content: { rows: [] } } } : {}) }, factKey: text }, now(), { enabled: defaults.enabled ?? false });
     });

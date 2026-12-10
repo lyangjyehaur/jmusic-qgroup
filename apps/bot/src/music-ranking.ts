@@ -1,5 +1,6 @@
 import { musicProfileActiveSQL,assertDatabaseUsable,requirePublicMusicCatalogGroup,withGroupTransaction,type GroupContext,type DB } from '@qgroup/database';
 import { BOT_BLANK, botPlainText, botStrip, renderBotLinkKeyboard, rankMusic } from '@qgroup/domain';
+import {isOriginalSiteGroup} from '../../api/src/group-legacy-identity';
 import {groupMusicProfileActiveSQL} from '../../api/src/group-music-profile-data';
 import {createHash} from 'node:crypto';
 import type { PublicBotReply } from './replies';
@@ -51,8 +52,10 @@ export function groupBotMusicRankingDigest(db:DB,context:GroupContext){
  return createHash('sha256').update(JSON.stringify(readGroupBotMusicRanking(db,context))).digest('hex');
 }
 export function answerGroupBotMusicRanking(db:DB,context:GroupContext,argument:string,site:string){
- const ranked=readGroupBotMusicRanking(db,context);
- return composeBotMusicRanking(ranked,argument,site+'/g/'+context.groupId,'本群成分排行');
+ return withGroupTransaction(db,context,()=>{
+  const ranked=readGroupBotMusicRanking(db,context),originalSite=isOriginalSiteGroup(db,context);
+  return composeBotMusicRanking(ranked,argument,originalSite?site:site+'/g/'+context.groupId,originalSite?'全站成分排行':'本群成分排行');
+ });
 }
 
 function name(raw: string) {

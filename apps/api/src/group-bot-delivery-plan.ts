@@ -8,7 +8,7 @@ import {groupEventScopes,readGroupEvent} from './group-activities-repository';
 import {groupPollOptions,requireGroupPoll} from './group-time-poll-context';
 import {pollShareable,composeTimePollBotMessage} from './time-poll-bot';
 import {pollAvailable} from './time-poll-context';
-import {groupPagePath} from '@qgroup/domain';
+import {groupBotPollURL} from './group-time-poll-bot';
 import {deliveryContext} from './bot-delivery-plan';
 import {outboxPayload,reminderKinds,type DeliveryIntent} from './bot-delivery-rules';
 import {readGroupBotBinding} from '@qgroup/database';
@@ -75,7 +75,7 @@ export function prepareGroupDeliveryPayload(db:DB,context:GroupContext,row:Group
   if(row.poll_id){
    const poll=requireGroupPoll(db,context,row.poll_id),candidates=groupPollOptions(db,context,poll.id).filter(option=>pollAvailable(option,poll,now));
    if(!candidates.length)return null;
-   const url=(defaults.baseURL??'https://kanban.danndann.cn').replace(/\/+$/,'')+groupPagePath(context.groupId,'/time-polls/'+encodeURIComponent(poll.id));
+   const url=groupBotPollURL(db,context,poll.id,defaults);
    return composeTimePollBotMessage(poll,candidates,policy,defaults,url).payload;
   }
   const event=row.event_id?readGroupEvent(db,context,row.event_id):undefined;

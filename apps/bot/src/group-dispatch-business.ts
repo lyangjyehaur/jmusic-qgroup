@@ -12,6 +12,7 @@ import {readBotAuthorizationBlock,recordBotAuthorizationRejection} from './group
 import {answerGroupPublicBotCommand} from './group-replies';
 import {assertDispatchAuthority,captureDispatchResources,groupDispatchSource,groupedDispatchDatabase} from './dispatch-source';
 import {AbbreviationSendBlocked} from './send-policy';
+import {isOriginalSiteGroup} from '../../api/src/group-legacy-identity';
 
 /** Used by the production dispatch workers for schema 20. No gateway, source
  * group provisioning, credential lookup or outbox consumer starts here. */
@@ -99,12 +100,15 @@ export class GroupBotDispatchService {
  async welcome(request:BotWelcomeRequest,api:DispatchReplyAPI,signal:AbortSignal) {
   const {group,member,timestamp}=request;checkAbort(signal);
   if(!validPlatformId(group)||!validPlatformId(member)||!Number.isSafeInteger(timestamp)||timestamp<1)return;
-  const source=this.#database(false,db=>groupDispatchSource(db,this.config,group));
+  const source=this.#database(false,db=>{
+   const source=groupDispatchSource(db,this.config,group);
+   return {...source,site:isOriginalSiteGroup(db,source.context)?this.config.baseURL:this.config.baseURL.replace(/\/+$/,'')+groupPagePath(source.context.groupId,'/')};
+  });
   if(!this.#admit(source,group,true,false))return;
   if(botDryRun(source.config,this.config.dryRun)){this.options.observer.event('welcome_simulated',{group_ref:reference(group)});return;}
   const mention=source.config.welcome_mention?'<qqbot-at-user id="'+member+'" />':'',text=renderBotWelcomeText(source.config.welcome_message,mention,source.config.welcome_title);
   if(botContentProblem(text,this.config.allowedLinkHosts)){this.options.observer.event('welcome_skipped',{reason:'invalid_content'});return;}
-  const site=this.config.baseURL.replace(/\/+$/,'')+groupPagePath(source.context.groupId,'/');
+  const site=source.site;
   const rich=renderBotWelcome(source.config.welcome_message,site,mention,{title:source.config.welcome_title});
   const markdown=this.config.markdownReplies&&!botContentProblem(rich,this.config.allowedLinkHosts)?(this.config.keyboard?renderBotWelcome(source.config.welcome_message,site,mention,{title:source.config.welcome_title,keyboard:true}):rich):undefined;
   const keyboard=this.config.keyboard&&markdown?renderBotWelcomeKeyboard(site):undefined;

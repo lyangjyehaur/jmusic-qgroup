@@ -62,10 +62,10 @@
     "apps/api/src/group-activity-attendance-routes.ts": "1f0fd5ecbfb273cb5767c49d48efb43a444bf861df1f80359335d54002e99153",
     "apps/api/src/group-activity-attendance.ts": "cae831858c8d888c860b9d31151830073026f54d5948623445954e22c2e9870c",
     "apps/api/src/group-activity-authority-results.ts": "2862d8309cc963d24a118b13e192ff681a61b2cf9d3144181dfcde0a72c4aaf0",
-    "apps/api/src/group-activity-bot.ts": "d27dad3f498bc2e0e9cd734bdf67502a0b4a8387fde23213386415cc82165388",
+    "apps/api/src/group-activity-bot.ts": "eb6b0d9165907bf2219699b7c90035d020a7646b1e82ee95608491964bcd3cfb",
     "apps/api/src/group-activity-capabilities.ts": "7714430178835769e3fb194ca8a1bcfe1c5d10aba5d89ed06dc155627cd5a0bf",
     "apps/api/src/group-activity-claim-context.ts": "39ee4563b27b278511bf88815843268887376153fa1cae0d4a973feb8fa3fe54",
-    "apps/api/src/group-activity-claims.ts": "35b88c618d3e66884407e48975c42153ccdd97e4f875e3d2107858fddf433c54",
+    "apps/api/src/group-activity-claims.ts": "3d7165ef04e4c7e7bd0ecfa8eabb5e165a69f9e61d8997387953a2ceb7cae7af",
     "apps/api/src/group-activity-commands.ts": "10964f96400939f705cfff626dfdcc403a121d2163864e7aa5e49b43fa3f81f2",
     "apps/api/src/group-activity-conditions.ts": "d24295a7c7228f11d02f81ed6df7f6a1628d9976240c718066809bb7490c2a11",
     "apps/api/src/group-activity-context.ts": "9c9c56b787f7b8a8e15387cd128c651642e1b9439ffec1149a8cacb38b33cdde",
@@ -83,7 +83,7 @@
     "apps/api/src/group-activity-roster.ts": "f83002ca9de3a52e1905060f5d2b1ba015d6df4c03ecc449dde65b05c9cf706d",
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
     "apps/api/src/group-activity-token-context.ts": "f9111a89c5b39405895ee50c1cd2ad76c908d31a3aa707d7b3bee1c8cbc3b6fe",
-    "apps/api/src/group-admin-bot.ts": "26d3299093bc0450432e3e5826021c60b61672b86b4c13c5f4a7bb6baa7764ce",
+    "apps/api/src/group-admin-bot.ts": "5508e4de15c381fed8acdc19042b42d0272a099499281c43bf3956239c7beca0",
     "apps/api/src/group-admin-music-catalog.ts": "63f774fa6942e77e4064e2b814bae63632c1f43e763acb19a150e3fe28d818d7",
     "apps/api/src/group-admin-music.ts": "d8f3de06a31cd322dd870a19d49aa3661bb976b31b61589cef84ad8a0eab1d26",
     "apps/api/src/group-anime-data.ts": "df1509b983fe6c0345fac4ec266cd5a97dc4379353d9e2c9e72ca3f363085f6c",
@@ -93,7 +93,7 @@
     "apps/api/src/group-application-services.ts": "6085cfc70f077afceeca073383d4012a3170c2d071d415e1c1d07521cc1c8396",
     "apps/api/src/group-backups.ts": "9501753d36fedea27eb52d4a5b304a8cd6cbac087c45984dc5ebd7af140f0efe",
     "apps/api/src/group-bot-deliveries.ts": "bb817429a97942561ff3974f627e023cf81dd6d59f1d569cfdd8cdb903f422e3",
-    "apps/api/src/group-bot-delivery-plan.ts": "7619e7be3ac6088269aa58087019872711a60e9631675df86f1789977fcef054",
+    "apps/api/src/group-bot-delivery-plan.ts": "a20652428aa232cee680552a148e1301c1df1fb28aba75dee8d90e9bf91dab68",
     "apps/api/src/group-business.ts": "e7cc54fe779723d33e2008a8157bc3bc96b34f29d0333bc972a953e7065eaf75",
     "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2",
     "apps/api/src/group-erasure-journal.ts": "458d7604cc12f833f72946ba34853982dbd4713ad4e48700e133953510b44564",
@@ -146,7 +146,7 @@
     "apps/api/src/group-settlement-context.ts": "632a250d90caa36c7b01a23ba91436e7f98760177a7fa87b90988f3779a12a96",
     "apps/api/src/group-settlement-results.ts": "c45cb9385da03d72e65ce3aa23bab727305c4548a5ea993d315e613f8457222d",
     "apps/api/src/group-settlements.ts": "e2dd848a7d26ce6a84a26a0ac4e1c3d3afbedb0e9848a15272d41d0b308f70f4",
-    "apps/api/src/group-time-poll-bot.ts": "a7c14335d31ef25e6d28fa6398410392142da42511556b2e23f27789d2589536",
+    "apps/api/src/group-time-poll-bot.ts": "08e665c12ebd3f5703c599a0960c643a2044e69ceaed0eacb2561b127b53124d",
     "apps/api/src/group-time-poll-command.ts": "cf15ac640eda052112205c147db02859a4d4b7d4fc4081a0a9d6d3db5c303fff",
     "apps/api/src/group-time-poll-context.ts": "612655e2e51d3f6db4abdf74fcb06f25d1102613a9bf2d8a73c7abfafdb265a1",
     "apps/api/src/group-time-poll-results.ts": "43b30f49873849ba9479e1e6566df7cf0a2672fcba565e018475c30c006954bd",
@@ -6140,7 +6140,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -6190,7 +6191,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -6240,7 +6242,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -6289,7 +6292,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -6338,7 +6342,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6391,7 +6396,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6444,7 +6450,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6497,7 +6504,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6550,7 +6558,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6652,7 +6661,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -6698,7 +6708,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6746,7 +6757,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6794,7 +6806,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6844,7 +6857,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -6891,7 +6905,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -6939,7 +6954,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -6988,7 +7004,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7097,7 +7114,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -7140,7 +7158,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7185,7 +7204,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7559,7 +7579,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -7595,7 +7616,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -7631,7 +7653,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -7667,7 +7690,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7705,7 +7729,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7743,7 +7768,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7781,7 +7807,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7820,7 +7847,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -7857,7 +7885,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -7894,7 +7923,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7933,7 +7963,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -7973,7 +8004,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8011,7 +8043,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8049,7 +8082,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8087,7 +8121,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8127,7 +8162,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8167,7 +8203,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8210,7 +8247,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8251,7 +8289,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8292,7 +8331,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8335,7 +8375,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8378,7 +8419,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8428,7 +8470,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8476,7 +8519,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8524,7 +8568,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8572,7 +8617,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8620,7 +8666,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8668,7 +8715,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8718,7 +8766,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -8768,7 +8817,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8816,7 +8866,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8864,7 +8915,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8912,7 +8964,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -8960,7 +9013,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -9008,7 +9062,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -12267,7 +12322,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -12297,7 +12353,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12329,7 +12386,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12361,7 +12419,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },

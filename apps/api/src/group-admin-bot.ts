@@ -12,6 +12,7 @@ import {createGroupActivityBot,groupActivityBotPolicy} from './group-activity-bo
 import {previewBotPolicy} from './admin-bot';
 import {legacyStamp} from './activity-arrangements';
 import type {ActivityBotDefaults} from './activity-bot';
+import {isOriginalSiteGroup} from './group-legacy-identity';
 const canonical=(value:unknown):string=>JSON.stringify(value&&typeof value==='object'&&!Array.isArray(value)
  ?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,v])=>[key,JSON.parse(canonical(v))]))
  :Array.isArray(value)?value.map(v=>JSON.parse(canonical(v))):value??null);
@@ -54,7 +55,8 @@ export function registerGroupAdminBot(app:FastifyInstance,db:DB,security:Securit
  app.get('/api/v2/groups/:groupId/admin/bot',async(request,reply)=>{reply.header('Cache-Control','no-store');const {groupId}=GroupPath.parse(request.params);EmptyHttpQuery.parse(request.query);return groupAdminBotView(db,groupMemberRead(db,security,request,groupId).context,defaults);});
  app.post('/api/v2/groups/:groupId/admin/bot/preview',options,async(request,reply)=>{reply.header('Cache-Control','no-store');const {groupId}=GroupPath.parse(request.params),{context}=groupMemberWrite(db,security,request,groupId),input=PreviewBotPolicy.parse(request.body);
   return withGroupTransaction(db,context,()=>{requireContextAdmin(context);const config=validPolicy(db,context,input.config),kind=z.enum(Object.keys(BOT_KINDS) as [keyof typeof BOT_KINDS,...(keyof typeof BOT_KINDS)[]]).parse(input.kind),view=previewBotPolicy(config,kind,now(),defaults),base=(defaults.baseURL??'https://kanban.danndann.cn').replace(/\/+$/,'');
-   const url=(value:string|null)=>value?.replaceAll(base+'/?event=preview',base+groupPagePath(groupId,'/activities/preview')).replaceAll(base+'/time-polls/preview',base+groupPagePath(groupId,'/time-polls/preview')).replaceAll('/activities/preview&action=','/activities/preview?action=')??null;
+   if(isOriginalSiteGroup(db,context))return view;
+   const url=(value:string|null)=>value?.replaceAll(base+'/?event=preview',base+groupPagePath(groupId,'/activities/preview')).replaceAll(base+'/?poll=preview',base+groupPagePath(groupId,'/time-polls/preview')).replaceAll(base+'/time-polls/preview',base+groupPagePath(groupId,'/time-polls/preview')).replaceAll('/activities/preview&action=','/activities/preview?action=')??null;
    return {text:url(view.text)!,markdown:url(view.markdown)};
   });
  });

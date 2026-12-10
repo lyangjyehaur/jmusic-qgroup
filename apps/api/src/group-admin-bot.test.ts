@@ -5,7 +5,7 @@ import {afterEach,expect,it} from 'vitest';
 import {z} from 'zod';
 import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,configureGroupBotBinding,requirePlatformRole,changeGroupMemberships,enqueueGroupDelivery,requireActivityGrantGroup,type DB} from '@qgroup/database';
 import {defaultBotPolicy,DomainError} from '@qgroup/domain';
-import {BotPolicyView} from '@qgroup/contracts';
+import {BotPolicyView,BOT_KINDS} from '@qgroup/contracts';
 import {fixture} from '../testsupport/fixture';
 import {createSecurity,accountScope,hash} from './security';
 import {groupAuthorityScope} from './group-security';
@@ -42,11 +42,17 @@ async function setup(){
  const retry=(id:string,token:string,g=b,key=randomUUID(),user='alice',patch:object={})=>post('activities/'+event(g)+'/bot-deliveries/'+id+'/retry',{reviewToken:token,confirm:true},g,key,user,patch);
  return {db,old,app,security,b,bind,headers,writeHeaders,get,post,read,save,enqueue,review,retry,event,defaults};
 }
-it('preserves original bot policy and preview content with only this group binding and canonical URLs',async()=>{
+it('preserves the original bot policy projection and exact original previews',async()=>{
  const s=await setup(),legacy=adminBotView(s.old,s.defaults),view=BotPolicyView.parse((await s.get('admin/bot',a)).json());
  expect({...view,config:{...view.config,groups:null},group_status:legacy.group_status}).toEqual(legacy);
- const original=previewBotPolicy(view.config,'activity_published',time,s.defaults),response=await s.post('admin/bot/preview',{config:view.config,kind:'activity_published'},a);expect(response.statusCode,response.body).toBe(200);
- expect(response.json()).toEqual({text:original.text.replaceAll(origin+'/?event=preview',origin+'/g/'+a+'/activities/preview').replaceAll('/activities/preview&action=','/activities/preview?action='),markdown:original.markdown?.replaceAll(origin+'/?event=preview',origin+'/g/'+a+'/activities/preview').replaceAll('/activities/preview&action=','/activities/preview?action=')??null});
+ for(const kind of Object.keys(BOT_KINDS) as (keyof typeof BOT_KINDS)[]){
+  const original=previewBotPolicy(view.config,kind,time,s.defaults),response=await s.post('admin/bot/preview',{config:view.config,kind},a);
+  expect(response.statusCode,response.body).toBe(200);expect(response.json(),kind).toEqual(original);
+ }
+ for(const [kind,path] of [['activity_published','/activities/preview'],['time_poll_published','/time-polls/preview']] as const){
+  const response=await s.post('admin/bot/preview',{config:s.read().config,kind});expect(response.statusCode,response.body).toBe(200);
+  expect(JSON.stringify(response.json())).toContain(origin+'/g/'+s.b+path);expect(JSON.stringify(response.json())).not.toMatch(/\/\?poll=|\/\?event=/);
+ }
  expect((await s.get()).headers['cache-control']).toBe('no-store');
 });
 it('saves/reverts with CAS, exact replay and per-group unknown-operation recovery',async()=>{
