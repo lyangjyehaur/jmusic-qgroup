@@ -7,7 +7,7 @@
     "apps/api/src/account-nickname.ts": "b0cfebdd3b250d801c65a7d231066f5e2628fd4d8e772bac249f73865eddb1ba",
     "apps/api/src/account-privacy-routes.ts": "148269ad0bcfe5626d8c83edd08e8c2c18dc59bdd9fd58adb79c2b4db2097a0c",
     "apps/api/src/account-profile.ts": "ee370eb98bf486fa31316a5a73b4dfce15e90c1c70c268f5748678bf08439fe4",
-    "apps/api/src/activity-access.ts": "82f9f8a3ff48d5c143a947270539458b512863c9aee7a55257a33d16c68bbcba",
+    "apps/api/src/activity-access.ts": "b5cab2f43bae8cc2422db37394871b4b07c21bdc6b44f62ef0ca50d231ad0a5f",
     "apps/api/src/activity-arrangements.ts": "26653cea5b35ec86531390e42512181385bc81790aa91a7c462a78d6a264beac",
     "apps/api/src/activity-attendance.ts": "d8da4c5ab2607fce1c85ed5a51d95b8a964bb9d24d8fed06001330459e8f0f06",
     "apps/api/src/activity-bot-message.ts": "4533afdf120858e4240a93ccf329ee9324a80719a9bae0413cbe69bb4140e8de",
@@ -131,7 +131,7 @@
     "apps/api/src/group-operation-access.ts": "9a992c55ecf438728f31188891714c1adc83c0b980b234a172449ddf408eb86b",
     "apps/api/src/group-original-account-nickname.ts": "3de5a288cde4bd62e36edd07959db35165d6b184391580707c137a8486f48432",
     "apps/api/src/group-original-account-profile.ts": "9c7901325f852d29a931be53e50e9d626047a5d039c326693179043a18513eae",
-    "apps/api/src/group-original-activity-access.ts": "503e8fbbc23be89ea72b99c0767415326a534b8574eb0666673dfde7040891d8",
+    "apps/api/src/group-original-activity-access.ts": "b962e1c491ededf77a0a06cb6e2c7ff51ca62421834e00d6863636b4b1502f09",
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "031c132d7dc62a40abe5763ca0bb593f25809cd4ee17f4fce2f56d53769c5897",
@@ -490,7 +490,7 @@
       "conditions": [
         "The token must identify a currently valid invitation; preview does not grant access or consume it.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. Token preview ignores identity without granting access; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
+        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. With the original music switch disabled, token preview ignores identity without granting access; with it enabled, the scoped member and original-group saved selections gate runs before path/body parsing; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -931,7 +931,7 @@
       "mode": "scoped-member",
       "conditions": [
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. Token preview ignores identity without granting access; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
+        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. With the original music switch disabled, token preview ignores identity without granting access; with it enabled, the scoped member and original-group saved selections gate runs before path/body parsing; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -2371,7 +2371,7 @@
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. Token preview ignores identity without granting access; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
+        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. With the original music switch disabled, token preview ignores identity without granting access; with it enabled, the scoped member and original-group saved selections gate runs before path/body parsing; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -5629,7 +5629,7 @@
       "conditions": [
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
-        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. Token preview ignores identity without granting access; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
+        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. With the original music switch disabled, token preview ignores identity without granting access; with it enabled, the scoped member and original-group saved selections gate runs before path/body parsing; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
       ],
       "dependencies": [
         "apps/api/src/app.ts",

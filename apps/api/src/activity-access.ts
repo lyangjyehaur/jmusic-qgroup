@@ -8,7 +8,7 @@ import { AcceptActivityAccess, ActivityAccessResult } from '@qgroup/contracts';
 import { hash, type Security } from './security';
 import { eventRow, eventScopes, legacyStamp, requireEventRevision, storedArrangement } from './activity-arrangements';
 import type {OriginalAdministrationBinding} from './group-original-admin-binding';
-import {originalActivityAccessEvent,originalActivityAccessScopes,requireOriginalActivityAccess,readOriginalActivityAccessReceipt,adoptOriginalActivityAccessReceipt,grantOriginalActivityAccess,recordOriginalActivityAccessReceipt} from './group-original-activity-access';
+import {originalActivityAccessMusicGate,originalActivityAccessEvent,originalActivityAccessScopes,requireOriginalActivityAccess,readOriginalActivityAccessReceipt,adoptOriginalActivityAccessReceipt,grantOriginalActivityAccess,recordOriginalActivityAccessReceipt} from './group-original-activity-access';
 /** Named administrators share organizer access; deleted activities stay hidden. */
 export function requireActivityAccess(db: DB, id: string, viewerId: string | null) {
   const event = db.prepare('SELECT id,owner_id,visibility,lifecycle,status,revision FROM events WHERE id=?').get(id) as {id:string;owner_id:string;visibility:string;lifecycle:string;status:string;revision:number} | undefined;
@@ -23,7 +23,7 @@ export function requireActivityAccess(db: DB, id: string, viewerId: string | nul
 
 export function registerActivityAccess(app:FastifyInstance,db:DB,security:Security,now:()=>Date,original?:OriginalAdministrationBinding){
 
-  const bound=original?{onRequest:original.onRequest}:{},limited={...bound,config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
+  const bound=original?{onRequest:original.onRequest,preHandler:async(request:import('fastify').FastifyRequest)=>{originalActivityAccessMusicGate(db,original,security,request);}}:{},limited={...bound,config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
   const row=(request:import('fastify').FastifyRequest,id:string)=>original?originalActivityAccessEvent(db,original,request,id):eventRow(db,id);
   const access=(request:import('fastify').FastifyRequest,id:string,userId:string|null)=>original?requireOriginalActivityAccess(db,original,request,id,userId):requireActivityAccess(db,id,userId);
   const scopes=(request:import('fastify').FastifyRequest,event:Parameters<typeof eventScopes>[1],userId:string)=>original?originalActivityAccessScopes(db,original,request,event,userId):eventScopes(db,event,userId);

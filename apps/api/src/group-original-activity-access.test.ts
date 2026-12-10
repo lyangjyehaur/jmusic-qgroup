@@ -117,3 +117,12 @@ it('permits an original token holder without group membership to grant only that
 it('keeps the 30 per minute preview limit and original error bytes',async()=>{
  const s=await setup();for(let i=0;i<31;i++){const a=await s.get('invite/access/'+token,{},s.reference,'127.0.0.31'),b=await s.get('invite/access/'+token,{},s.app,'127.0.0.31');expect(b.statusCode).toBe(i<30?200:429);expect(b.rawPayload).toEqual(a.rawPayload);}s.tables();
 });
+
+it('preserves the original enabled music gate before parsing; foreign saved selections cannot satisfy it',async()=>{
+ const s=await setup(db=>{db.prepare("INSERT INTO admin_audit(action,before_value,after_value,created_at) VALUES('music_access_required',0,1,?)").run(stamp);db.prepare('INSERT INTO music_profiles(id,user_id,revision,updated_at) VALUES(?,?,1,?)').run('m_'+'a'.repeat(32),'alice',stamp);db.prepare('INSERT INTO music_selections VALUES(?,?,3,0)').run('m_'+'a'.repeat(32),'main-0');});
+ s.db.prepare("INSERT INTO music_entries(group_id,id,name,kind) SELECT ?,'foreign-main',name,kind FROM music_entries WHERE group_id=? AND id='main-0'").run(s.other,groupId);
+ s.db.prepare('INSERT INTO music_profiles(group_id,id,user_id,revision,updated_at) VALUES(?,?,?,1,?)').run(s.other,'m_'+'b'.repeat(32),'bob',stamp);s.db.prepare('INSERT INTO music_selections VALUES(?,?,?,3,0)').run(s.other,'m_'+'b'.repeat(32),'foreign-main');
+ for(const path of ['listen/share','listen/copy-source','invite/access/'+token,'invite/access/not-valid'])for(const actor of ['alice','bob',null])await s.compare(path+'?ignored=1',s.browser(actor));
+ for(const actor of ['alice','bob',null]){const h=s.browser(actor),a=await s.accept(undefined,h,s.reference),b=await s.accept(undefined,h);expect(b.statusCode).toBe(a.statusCode);expect(b.rawPayload).toEqual(a.rawPayload);}
+ const invalid={revision:1,confirm:false},a=await s.accept(invalid,s.browser('bob'),s.reference),b=await s.accept(invalid);expect(b.statusCode).toBe(403);expect(b.rawPayload).toEqual(a.rawPayload);s.tables();
+});

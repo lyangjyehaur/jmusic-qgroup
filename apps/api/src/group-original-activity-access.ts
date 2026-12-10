@@ -7,6 +7,7 @@ import {originalAdministrationGroup,type OriginalAdministrationBinding} from './
 import {originalGroupSource} from './group-original-source';
 import {legacyReceiptDigest} from '../../../packages/database/src/legacy-request-source';
 import type {EventRow} from './activity-arrangements';
+import type {Security} from './security';
 
 type Receipt={user_id:string;request_key:string;signature:string;response_json:string;response_status:number;created_at:string};
 const unavailable=()=>withApiError(new DomainError('REQUEST_CONFLICT','原操作結果無法辨識，請保留操作編號',409));
@@ -15,6 +16,14 @@ function group(db:DB,binding:OriginalAdministrationBinding,request:FastifyReques
  const id=originalAdministrationGroup(db,binding,request);
  if(!db.prepare("SELECT 1 FROM groups WHERE id=? AND status='active'").get(id))throw withApiError(new DomainError('GROUP_NOT_FOUND','找不到群空間或沒有存取權限',404));
  return id;
+}
+/** The retained music gate ran before path/body parsing, including token previews. */
+export function originalActivityAccessMusicGate(db:DB,binding:OriginalAdministrationBinding,security:Security,request:FastifyRequest){
+ const groupId=group(db,binding,request),setting=db.prepare("SELECT after_value FROM admin_audit WHERE group_id=? AND action='music_access_required' ORDER BY id DESC LIMIT 1").get(groupId) as {after_value:number}|undefined;
+ if(setting?.after_value!==1)return;
+ const user=security.scopedMember(request);
+ const saved=db.prepare('SELECT 1 FROM music_profiles p WHERE p.group_id=? AND p.user_id=? AND p.erased_at IS NULL AND EXISTS(SELECT 1 FROM music_selections s WHERE s.group_id=p.group_id AND s.profile_id=p.id)').get(groupId,user.id);
+ if(!saved)throw withApiError(new DomainError('MUSIC_ACCESS_REQUIRED','請先填寫並保存至少一個成分詞條，再查看活動或報名。',403));
 }
 /** A retained URL has one immutable namespace, including anonymous tokens. */
 export function originalActivityAccessEvent(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,id:string){
