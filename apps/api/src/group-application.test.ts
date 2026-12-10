@@ -10,6 +10,7 @@ import {createApp} from './app';
 import {accountScope} from './security';
 import {erasureJournalPath} from './erasure-journal';
 import {groupOwnedTables} from '../../../packages/database/src/group-tables';
+import Database from 'better-sqlite3';
 
 const a='g_'+'a'.repeat(32),pa='m_'+'a'.repeat(24),pb='m_'+'b'.repeat(24),origin='https://group-runtime.invalid',initial=new Date('2026-12-09T17:00:00Z'),start='2026-12-09T18:00:00Z';
 const cleanup:(()=>Promise<void>)[]=[];
@@ -22,6 +23,7 @@ function storage(file=false){
  db.prepare("INSERT INTO music_selections VALUES(?,'sub-0',3,0)").run(pa);
  db.prepare("UPDATE events SET starts_at=?,deadline=?,minimum_participants=2,formation_state='undecided' WHERE id='listen'").run(start,start);
  db.prepare("INSERT INTO attendees(id,event_id,manager_id,user_id,name,payer_kind,status,created_at,updated_at) VALUES('a-person','listen','bob','bob','','self','confirmed','before','before')").run();
+ const referenceBytes=db.serialize();
  migrateGroupIsolation(db,{sourceId:'application-unit',groupId:a,name:'A',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},initial);
  const b=provisionGroup(db,{name:'B',adminUserIds:['alice','bob']},'offline:unit',initial).id;
  db.prepare("INSERT INTO music_entries(group_id,id,name,kind) VALUES(?,'b-entry','B entry','sub')").run(b);
@@ -32,7 +34,7 @@ function storage(file=false){
  db.prepare('UPDATE events SET minimum_participants=1 WHERE group_id=?').run(b);
  db.prepare("INSERT INTO attendees(group_id,id,event_id,manager_id,user_id,name,payer_kind,status,created_at,updated_at) VALUES(?,'b-person','b-event','bob','bob','','self','confirmed','before','before')").run(b);
  let clock=new Date(initial);
- return {root,db,b,now:()=>new Date(clock),clock:(value:string)=>{clock=new Date(value);}};
+ return {root,db,b,referenceBytes,now:()=>new Date(clock),clock:(value:string)=>{clock=new Date(value);}};
 }
 async function application(file=false,options:Partial<GroupAppOptions>={}){
  const s=storage(file),deny=async()=>{throw Error('External network forbidden');};vi.stubGlobal('fetch',deny);
@@ -48,13 +50,19 @@ async function application(file=false,options:Partial<GroupAppOptions>={}){
 }
 it('uses shared HTTP protections and binds original URLs only to their migration source',async()=>{
  const s=await application(),before=snapshot(s.db,a),h=await s.writeHeaders(),base='/api/v2/groups/'+s.b;
+ const referenceDB=new Database(s.referenceBytes);referenceDB.pragma('foreign_keys=ON');
+ const reference=createApp({db:referenceDB,origin,now:s.now,botEnabledDefault:false,pairedBackupScheduling:false,activityBot:{enabled:false,scheduleEnabled:false}});
+ cleanup.push(async()=>{await reference.close();referenceDB.close();});await reference.ready();
  for(const url of [base+'/activities',base+'/music/trend','/api/v2/me/songs','/api/v2/account/privacy'])expect((await s.app.inject({url,headers:s.headers()})).statusCode).toBe(200);
  for(const suffix of ['/activities','/me/music']){
   const original=await s.app.inject({url:'/api/v2'+suffix,headers:h});
+  const expected=await reference.inject({url:'/api/v2'+suffix,headers:h});
   const scoped=await s.app.inject({url:'/api/v2/groups/'+a+suffix,headers:s.headers()});
-  expect(original.statusCode,original.body).toBe(200);expect(original.body).toBe(scoped.body);
+  expect(original.statusCode,original.body).toBe(200);expect(original.rawPayload).toEqual(expected.rawPayload);expect(scoped.statusCode,scoped.body).toBe(200);
  }
- for(const url of ['/api/v2/admin/registration','/api/public/events'])expect((await s.app.inject({url,headers:s.headers()})).statusCode).toBe(404);
+ const admin=await s.app.inject({url:'/api/v2/admin/registration',headers:s.headers()}),expectedAdmin=await reference.inject({url:'/api/v2/admin/registration',headers:s.headers()});
+ expect(admin.statusCode).toBe(expectedAdmin.statusCode);expect(admin.rawPayload).toEqual(expectedAdmin.rawPayload);
+ expect((await s.app.inject({url:'/api/public/events',headers:s.headers()})).statusCode).toBe(404);
  const state=(await s.app.inject({url:base+'/session',headers:s.headers()})).json();
  const request={method:'PUT' as const,url:base+'/me/profile',headers:h,payload:{nickname:'B 名稱',revision:state.profile.revision}};
  expect((await s.app.inject({...request,headers:{...h,origin:'https://foreign.invalid'}})).statusCode).toBe(403);

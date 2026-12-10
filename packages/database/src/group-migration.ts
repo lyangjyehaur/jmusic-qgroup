@@ -442,6 +442,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         db.prepare("INSERT INTO group_poll_operations VALUES(?,?,?,?,'create',NULL)").run(input.groupId,receipt.user_id,alias,result.data.id);
       }
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
+      db.prepare('INSERT INTO group_original_import_sources SELECT ?,?,source_digest,manifest_json FROM migration_runs').run(input.groupId,input.sourceId);
       for(const namespace of ['rebuild_v2','python_board_v1'])db.prepare('INSERT INTO group_legacy_browser_sources VALUES(?,?,?)').run(namespace,input.sourceId,input.groupId);
       retainOriginalLogins(db,input.groupId,now);
       retainOriginalMusicClaimAuthorities(db,input.groupId,now);

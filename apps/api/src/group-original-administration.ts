@@ -16,6 +16,11 @@ import {synchronizeOriginalAdministratorRole} from '../../../packages/database/s
 import {registerRegistrationSettings} from './registration-settings';
 import {registerAdminMusicAccess} from './music-access';
 import type {GroupPairedBackups} from './paired-backups';
+import {registerAdminBackups} from './admin-backups';
+import {originalBackupStorage} from './group-original-backups';
+import {groupErasureJournal,type GroupErasureJournal} from './group-erasure-journal';
+import type {LegacyHistoryConfig} from './legacy-music-history';
+import type {z} from 'zod';
 
 /** The retained credential grants only the immutable original namespace.
  * It is never a platform role or a credential for an explicit group route. */
@@ -65,7 +70,7 @@ export function createOriginalGroupAdministration(db:DB,security:Security,origin
  return {admin,source,binding};
 }
 
-export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={}){
+export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={},journal:GroupErasureJournal=groupErasureJournal(db),legacy?:z.infer<typeof LegacyHistoryConfig>){
  const original=createOriginalGroupAdministration(db,security,origin,now,configured,backups);if(!original)return;
  registerAdminAuthentication(app,db,original.admin,original.binding);
  registerAdminDirectory(app,db,original.admin,now,original.binding);
@@ -73,4 +78,5 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerAdminBot(app,db,original.admin,now,botDefaults,original.binding);
  registerRegistrationSettings(app,db,original.admin,now,original.binding);
  registerAdminMusicAccess(app,db,original.admin,now,original.binding);
+ registerAdminBackups(app,db,original.admin,undefined,undefined,now,undefined,{binding:original.binding,storage:request=>originalBackupStorage(db,original.binding,request,journal,now,legacy)});
 }

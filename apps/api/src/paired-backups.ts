@@ -9,6 +9,8 @@ import { z } from 'zod';
 import { posterRoot,readStoredPoster,posterExtension } from './anime-poster-storage';
 import { readPaymentImage } from './payment-media';
 import { decodeErasureJournal, erasureRequestId, readVerifiedErasureJournal, type ErasureJournal, type StoredIntent } from './erasure-journal';
+import type {FastifyRequest} from 'fastify';
+import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
 
 const idPattern = /^[0-9]{8}-[0-9]{6}-[a-f0-9]{32}$/;
 const filePattern = /^(?:state\.sqlite3|state\.erasures\.jsonl|(?:images\/[a-f0-9]{2}\/[a-f0-9]{64}\.png|anime-posters\/[a-f0-9]{2}\/[a-f0-9]{64}\.(?:jpg|png|webp)))$/;
@@ -50,14 +52,26 @@ export function createGroupPairedBackups(db:DB,journal:GroupErasureJournal,now:(
   assertGroupSchema(db);
   return pairedBackupFactory(db,now,20,()=>readVerifiedGroupErasureJournal(db,journal),(path,latest)=>openGroupPairedBackup(path,latest).db,()=>({version:3,schema:20,lineageId:(db.prepare('SELECT lineage_id FROM rebuild_storage WHERE id=1').get() as {lineage_id:string}).lineage_id,isolationSourceDigest:(db.prepare('SELECT source_digest FROM group_isolation_migration WHERE id=1').get() as {source_digest:string}).source_digest}));
 }
-function pairedBackupFactory<Intent extends GroupStoredIntent>(db:DB,now:()=>Date,mode:19|20,verify:()=>Intent[],openStored:(path:string,latest?:Intent[])=>DB,manifestFields:()=>Record<string,unknown>){
+/** Original downloads retain native pre-isolation archives. This reader never
+ * captures/prunes a second store or grants an explicit-group caller access. */
+export function createOriginalPairedBackupReader(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,journal:GroupErasureJournal,now:()=>Date){
+ const verify=()=>{originalAdministrationGroup(db,binding,request);return readVerifiedGroupErasureJournal(db,journal);},
+  fields=()=>({version:3,schema:20,lineageId:(db.prepare('SELECT lineage_id FROM rebuild_storage WHERE id=1').get() as {lineage_id:string}).lineage_id,isolationSourceDigest:(db.prepare('SELECT source_digest FROM group_isolation_migration WHERE id=1').get() as {source_digest:string}).source_digest});
+ originalAdministrationGroup(db,binding,request);
+ const storage=pairedBackupFactory(db,now,'original',verify,(path,latest)=>{
+  const manifest=Manifest.parse(JSON.parse(read(join(path,'manifest.json'),4*1024*1024).toString('utf8')));
+  return manifest.version===3?openGroupPairedBackup(path,latest).db:openPairedBackup(path,latest?.filter((entry):entry is StoredIntent=>!('version'in entry)||entry.version<=3)).db;
+ },fields);
+ return storage?{list(){originalAdministrationGroup(db,binding,request);return storage.list();},open(id:string,latest:GroupStoredIntent[]){originalAdministrationGroup(db,binding,request);return storage.open(id,latest);}}:undefined;
+}
+function pairedBackupFactory<Intent extends GroupStoredIntent>(db:DB,now:()=>Date,mode:19|20|'original',verify:()=>Intent[],openStored:(path:string,latest?:Intent[])=>DB,manifestFields:()=>Record<string,unknown>){
   if (db.name === ':memory:') return undefined;
   const root = join(dirname(db.name), 'paired-backups');
   const folder = (id: string) => { if (!idPattern.test(id)) throw new Error('Invalid backup name'); directory(root); const path = join(root, id); directory(path); return path; };
   function manifest(id: string) {
     const result = Manifest.parse(JSON.parse(read(join(folder(id), 'manifest.json'), 4 * 1024 * 1024).toString('utf8')));
     if (result.id !== id) throw new Error('Backup name mismatch');
-    if(mode===20&&result.version===3){const expected=manifestFields();if(result.lineageId!==expected.lineageId||result.isolationSourceDigest!==expected.isolationSourceDigest)throw Error('Backup belongs to different group storage');}
+    if((mode===20||mode==='original')&&result.version===3){const expected=manifestFields();if(result.lineageId!==expected.lineageId||result.isolationSourceDigest!==expected.isolationSourceDigest)throw Error('Backup belongs to different group storage');}
     return result;
   }
   function records() {
@@ -66,7 +80,7 @@ function pairedBackupFactory<Intent extends GroupStoredIntent>(db:DB,now:()=>Dat
     return readdirSync(root, { withFileTypes: true }).filter(item => idPattern.test(item.name)).flatMap(item => {
       if (!item.isDirectory() || item.isSymbolicLink()) throw new Error('Unsafe backup entry');
       const m = manifest(item.name);
-      if((m.version===3)!==(mode===20))return [];
+      if(mode!=='original'&&(m.version===3)!==(mode===20))return [];
       return [{ id: m.id, createdAt: m.createdAt, sequence: m.sequence, size: m.files.reduce((sum, f) => sum + f.size, 0), schema: m.schema }];
     }).sort((a, b) => b.sequence - a.sequence || b.id.localeCompare(a.id));
   }
@@ -133,7 +147,7 @@ function pairedBackupFactory<Intent extends GroupStoredIntent>(db:DB,now:()=>Dat
       } finally { if (existsSync(stage)) rmSync(stage, { recursive: true }); }
     }).immediate();
   }
-  const open = (id: string, latest?: Intent[]) => {const m=manifest(id);if((m.version===3)!==(mode===20))throw Error('Backup requires the matching scoped storage reader');return openStored(folder(id), latest);};
+  const open = (id: string, latest?: Intent[]) => {const m=manifest(id);if(mode!=='original'&&(m.version===3)!==(mode===20))throw Error('Backup requires the matching scoped storage reader');return openStored(folder(id), latest);};
   return { capture, list, open, prune };
 }
 export type PairedBackups = NonNullable<ReturnType<typeof createPairedBackups>>;

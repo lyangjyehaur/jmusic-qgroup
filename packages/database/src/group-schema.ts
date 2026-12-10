@@ -289,6 +289,14 @@ CREATE TABLE group_legacy_browser_sources(
  source_id TEXT NOT NULL,group_id TEXT NOT NULL,
  FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
 );
+CREATE TABLE group_original_import_sources(
+ group_id TEXT NOT NULL,source_id TEXT NOT NULL,source_digest TEXT NOT NULL,manifest_json TEXT NOT NULL,
+ PRIMARY KEY(group_id,source_digest),
+ FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
+);
+CREATE TRIGGER group_original_import_no_replace BEFORE INSERT ON group_original_import_sources
+ WHEN EXISTS(SELECT 1 FROM group_original_import_sources WHERE group_id=NEW.group_id AND source_digest=NEW.source_digest)
+ BEGIN SELECT RAISE(ABORT,'Original import source is immutable'); END;
 CREATE TABLE group_original_login_sources(
  attempt_id TEXT PRIMARY KEY REFERENCES login_attempts(id) ON DELETE CASCADE,
  source_id TEXT NOT NULL,group_id TEXT NOT NULL,identity_digest TEXT NOT NULL CHECK(length(identity_digest)=64),
@@ -669,7 +677,7 @@ END;
 `;
 
 export const groupAppendOnlyTables = [
-  'group_legacy_browser_sources', 'group_legacy_request_sources',
+  'group_legacy_browser_sources', 'group_legacy_request_sources', 'group_original_import_sources',
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
   'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_music_profile_sources', 'group_operation_security', 'group_wallpaper_legacy_sources', 'account_erasure_authorities', 'group_erasure_authorities', 'group_erasure_resources', 'group_erasure_results', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
 ] as const;
