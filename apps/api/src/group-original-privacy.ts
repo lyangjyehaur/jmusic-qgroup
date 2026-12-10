@@ -58,7 +58,7 @@ export function originalPrivacyReviewStatus(db:DB,binding:OriginalAdministration
  * metadata has its own append-only history, committed with the original receipt. */
 export function storeOriginalPrivacyReview(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,id:string,note:string,status:string,updatedAt:string,receiptScope:string,key:string,signature:string){
  const current=originalPrivacyEntry(db,binding,request,id);
- const authority=db.prepare("SELECT 1 FROM account_erasure_authorities WHERE user_id=? AND 'account:'||request_id=?").get(current.userId,id);
+ const authority=db.prepare("SELECT 1 FROM account_erasure_authorities WHERE user_id=? AND ('account:'||request_id=? OR request_id=?)").get(current.userId,id,id);
  if(!authority)return false;
  db.prepare('INSERT INTO group_original_privacy_reviews VALUES(?,?,?,?,?,?,?)').run(id,receiptScope,key,signature,note,status,updatedAt);
  const saved=db.prepare('SELECT note,status,updated_at,receipt_signature FROM group_original_privacy_reviews WHERE request_id=? AND receipt_scope=? AND request_key=?').get(id,receiptScope,key) as {note:string;status:string;updated_at:string;receipt_signature:string}|undefined;

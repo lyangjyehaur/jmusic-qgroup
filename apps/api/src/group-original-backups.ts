@@ -38,6 +38,10 @@ function originalHistoryIntents(entries:GroupStoredIntent[],groupId:string):Stor
    if(entry.groupId!==groupId)throw Error('Original history erasure namespace differs');
    result.push({version:2,kind:'admin_music',command:entry.command,actorRef:entry.actorRef,profiles:entry.profiles,entries:entry.entries,requestId:entry.requestId,createdAt:entry.createdAt,secretHash:entry.secretHash,signature:entry.signature});continue;
   }
+  if(entry.version===7){
+   if(entry.groupId!==groupId)throw Error('Original personal history namespace differs');
+   result.push({version:1,kind:entry.target,userId:entry.userId,profileId:entry.profileId,requestId:entry.requestId,createdAt:entry.createdAt,secretHash:entry.secretHash,signature:entry.signature});continue;
+  }
   if(entry.version===5){
    for(const child of entry.music)music(child);
    result.push({version:1,kind:'account',userId:entry.userId,profileId:null,requestId:projectionId(groupId,entry.requestId,'account'),createdAt:entry.createdAt,secretHash:entry.secretHash,signature:entry.signature});

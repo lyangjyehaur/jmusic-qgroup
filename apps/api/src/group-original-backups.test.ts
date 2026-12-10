@@ -23,6 +23,7 @@ import {originalBackupStorage} from './group-original-backups';
 import {createOriginalAdministrationBinding} from './group-original-admin-binding';
 import {putPaymentImage} from './payment-media';
 import {captureOriginalAdminMusicErasure} from './group-original-admin-erasure-intent';
+import {captureOriginalPersonalErasure} from './group-original-personal-erasure-intent';
 
 const origin='https://original-backups.invalid',groupId='g_'+'a'.repeat(32),time=new Date('2026-12-10T03:37:10.000Z'),key='offline-rescue-'+'x'.repeat(40);
 const closes:(()=>void|Promise<void>)[]=[];
@@ -72,6 +73,18 @@ async function setup(legacy=false,before?:(db:DB)=>void){
  }
  return {root,old,db,record,reference,app,oldJournal,oldBackups,services:candidate.services,headers,get,read,paired,erase,imported};
 }
+
+it.each(['music','account','both'] as const)('preserves original V1 %s history projection and UUID without modifying archives',async target=>{
+ const s=await setup(),archives=inventory(join(dirname(s.db.name),'paired-backups')),requestId=randomUUID();
+ const entry={version:1 as const,kind:target,userId:'bob',profileId:catalogProfiles.bob,requestId,createdAt:time.toISOString(),secretHash:hash('personal-receipt'),signature:hash('original-personal')};
+ const privacy=createPrivacy(s.old,s.oldJournal);s.old.transaction(()=>privacy.submit(entry)).immediate();privacy.guard();
+ s.db.transaction(()=>s.services.privacy.submit(captureOriginalPersonalErasure(s.db,createOriginalAdministrationBinding(s.db,()=>{}),entry))).immediate();s.services.privacy.guard();
+ readVerifiedGroupErasureJournal(s.db,s.services.journal);
+ const before=s.db.serialize();
+ for(const backup of [undefined,s.record.id])expect((await s.paired('/admin/music-export'+(backup?'?backup='+backup:''))).statusCode).toBe(200);
+ expect(s.db.serialize()).toEqual(before);expect(inventory(join(dirname(s.db.name),'paired-backups'))).toEqual(archives);
+ expect(s.db.prepare('SELECT request_id FROM privacy_receipts WHERE request_id=?').get(requestId)).toEqual({request_id:requestId});
+});
 
 it('preserves original URLs, live bytes, retained rescue authority, denial order and HEAD behavior',async()=>{
  const s=await setup(),before=s.db.serialize(),archives=inventory(join(dirname(s.db.name),'paired-backups'));

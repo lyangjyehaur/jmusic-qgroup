@@ -220,7 +220,10 @@ export function registerPrivacy(app: FastifyInstance, db: DB, security: Security
   assertDatabaseUsable(db);
   registerPrivacySummary(app,db,security);
   registerPrivacyReceipt(app,(_request,id,secret)=>privacy.receipt(id,secret));
-  app.post('/api/v2/me/privacy/erase', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async request => {
+  registerPrivacyErasureSubmissions(app,db,security,now,{guard:privacy.guard,submit:privacy.submit,receipt:(_request,id,secret)=>privacy.receipt(id,secret)});
+}
+export function registerPrivacyErasureSubmissions(app:FastifyInstance,db:DB,security:Security,now:()=>Date,privacy:{guard:()=>void;submit:(entry:Extract<ErasureIntent,{version:1}>)=>void;receipt:ErasureReceiptReader},original?:OriginalAdministrationBinding){
+  app.post('/api/v2/me/privacy/erase', { ...(original?{onRequest:original.onRequest}:{}),config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async request => {
     const input = EraseData.parse(request.body);
     db.transaction(() => {
       const device = security.memberWrite(request);
@@ -230,10 +233,13 @@ export function registerPrivacy(app: FastifyInstance, db: DB, security: Security
         if (previous.signature !== signature) throw withApiError(new DomainError('REQUEST_CONFLICT', '這個操作編號已用於另一份內容', 409));
         return;
       }
-      const profile = getProfile(db, device.id);
+      const summary=original?originalPrivacySummary(db,original,request,device.id):undefined;
+      const profile = summary?summary.profile:getProfile(db, device.id);
       if ((profile?.id ?? null) !== input.profileId || (profile?.revision ?? 0) !== input.profileRevision) throw withApiError(new DomainError('PROFILE_CHANGED', '成分已變更，請重新讀取並核對刪除範圍', 409));
       if (input.target !== 'account' && !profile) throw withApiError(new DomainError('NO_PROFILE', '目前沒有可刪除的成分', 409));
       if (input.target !== 'music') {
+        // Account closure retires the global identity, including work in other
+        // groups. The original group profile/revision check stays above it.
         const active = activeWork(db, device.id);
         if (active.activePolls) throw withApiError(new DomainError('ACTIVE_POLLS', '請先定案或取消仍由你管理的時間投票，再關閉帳號', 409));
         if (active.activeEvents) throw withApiError(new DomainError('ACTIVE_EVENTS', '請先轉交、結束或取消仍由你管理的活動，再關閉帳號', 409));
@@ -241,7 +247,7 @@ export function registerPrivacy(app: FastifyInstance, db: DB, security: Security
       privacy.submit({ version: 1, kind: input.target, userId: device.id, profileId: input.profileId, requestId: input.requestId, secretHash: hash(input.secret), signature, createdAt: now().toISOString() });
     }).immediate();
     privacy.guard(); // Finish committed image pruning before acknowledging completion.
-    return privacy.receipt(input.requestId, input.secret);
+    return privacy.receipt(request,input.requestId, input.secret);
   });
 }
 export type ErasureReceiptReader=(request:import('fastify').FastifyRequest,requestId:string,secret:string)=>ReturnType<PrivacyService['receipt']>;

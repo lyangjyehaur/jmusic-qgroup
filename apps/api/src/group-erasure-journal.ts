@@ -8,6 +8,8 @@ import {decodeErasureJournal,erasureRequestId,openErasureJournal,type StoredInte
 import {assertVerifiedGroupBackupImage} from './paired-backups';
 import {OriginalAdminMusicErasureIntent,assertOriginalAdminErasureSource,type OriginalAdminMusicIntent} from './group-original-admin-erasure-intent';
 import {AdminMusicErasureResult} from '@qgroup/contracts';
+import {OriginalPersonalErasureIntent,assertOriginalPersonalErasureSource,type OriginalPersonalIntent} from './group-original-personal-erasure-intent';
+import {verifyOriginalPersonalErasureApplied} from './group-original-personal-erasure-apply';
 import {originalErasureReceiptDigest} from '../../../packages/database/src/group-original-erasure-receipt-source';
 const id=z.string().min(1).max(128),digest=z.string().regex(/^[a-f0-9]{64}$/);
 export const GroupMusicErasureIntent=z.object({
@@ -27,7 +29,7 @@ export const AccountErasureIntent=z.object({version:z.literal(5),kind:z.literal(
  if(entry.target==='account'&&entry.music.length||new Set(entry.music.map(m=>m.groupId)).size!==entry.music.length||entry.music.some(m=>m.lineageId!==entry.lineageId||m.requestId!==accountMusicRequestId(entry.requestId,m.groupId)||m.actorRef!=='account:'+entry.userId||m.audience!=='owner'||m.command!=='delete_profile'||m.secretHash!==entry.secretHash||m.createdAt!==entry.createdAt))ctx.addIssue({code:'custom',message:'Invalid account erasure scope'});
 });
 export type AccountIntent=z.infer<typeof AccountErasureIntent>;
-export type GroupCurrentIntent=GroupMusicIntent|AccountIntent|OriginalAdminMusicIntent;
+export type GroupCurrentIntent=GroupMusicIntent|AccountIntent|OriginalAdminMusicIntent|OriginalPersonalIntent;
 export type GroupStoredIntent=StoredIntent|GroupCurrentIntent;
 export interface GroupErasureJournal{read():GroupStoredIntent[];append(entry:GroupCurrentIntent):void;assertReadable?():void}
 function journalSignature(db:DB,entry:GroupCurrentIntent){
@@ -36,7 +38,7 @@ function journalSignature(db:DB,entry:GroupCurrentIntent){
 }
 /** Callers authorize the command; the journal seals its complete captured scope. */
 export function sealGroupErasureIntent(db:DB,raw:GroupCurrentIntent):GroupCurrentIntent{
- const parsed=raw.version===5?AccountErasureIntent.parse(raw):raw.version===6?OriginalAdminMusicErasureIntent.parse(raw):GroupMusicErasureIntent.parse(raw);
+ const parsed=raw.version===5?AccountErasureIntent.parse(raw):raw.version===7?OriginalPersonalErasureIntent.parse(raw):raw.version===6?OriginalAdminMusicErasureIntent.parse(raw):GroupMusicErasureIntent.parse(raw);
  const entry=parsed.version===5?{...parsed,music:parsed.music.map(m=>sealGroupErasureIntent(db,m) as GroupMusicIntent)}:parsed;
  return {...entry,journalSignature:journalSignature(db,entry)};
 }
@@ -44,15 +46,15 @@ export function verifyGroupErasureSignature(db:DB,entry:GroupCurrentIntent){
  if(!entry.journalSignature||!timingSafeEqual(Buffer.from(entry.journalSignature,'hex'),Buffer.from(journalSignature(db,entry),'hex')))throw Error('Erasure journal signature differs');
  if(entry.version===5)for(const music of entry.music)verifyGroupErasureSignature(db,music);
 }
-function storedGroupIntent(raw:GroupCurrentIntent){const entry=raw.version===5?AccountErasureIntent.parse(raw):raw.version===6?OriginalAdminMusicErasureIntent.parse(raw):GroupMusicErasureIntent.parse(raw);if(!entry.journalSignature||entry.version===5&&entry.music.some(m=>!m.journalSignature))throw Error('Unsigned erasure journal intent');return entry;}
+function storedGroupIntent(raw:GroupCurrentIntent){const entry=raw.version===5?AccountErasureIntent.parse(raw):raw.version===7?OriginalPersonalErasureIntent.parse(raw):raw.version===6?OriginalAdminMusicErasureIntent.parse(raw):GroupMusicErasureIntent.parse(raw);if(!entry.journalSignature||entry.version===5&&entry.music.some(m=>!m.journalSignature))throw Error('Unsigned erasure journal intent');return entry;}
 export function decodeGroupErasureJournal(source:string):GroupStoredIntent[]{
  if(source&&!source.endsWith('\n'))throw Error('Incomplete erasure journal line');
- return source.split('\n').filter(line=>line.trim()).map(line=>{const value:unknown=JSON.parse(line);return value&&typeof value==='object'&&'version'in value&&(value.version===5||value.version===4||value.version===6)?storedGroupIntent(value as GroupCurrentIntent):decodeErasureJournal(line+'\n')[0]!;});
+ return source.split('\n').filter(line=>line.trim()).map(line=>{const value:unknown=JSON.parse(line);return value&&typeof value==='object'&&'version'in value&&(value.version===5||value.version===4||value.version===6||value.version===7)?storedGroupIntent(value as GroupCurrentIntent):decodeErasureJournal(line+'\n')[0]!;});
 }
 export function groupErasureJournal(db:DB):GroupErasureJournal{return openErasureJournal(db,decodeGroupErasureJournal,storedGroupIntent);}
 export const groupErasureMarker=(entry:GroupMusicIntent)=>'group:'+entry.groupId+':'+entry.requestId;
 export const accountErasureMarker=(entry:Pick<AccountIntent,'requestId'>)=>'account:'+entry.requestId;
-export const groupStoredErasureMarker=(entry:GroupStoredIntent)=>'version'in entry&&entry.version===5?accountErasureMarker(entry):'version'in entry&&entry.version===4?groupErasureMarker(entry):'version'in entry&&entry.version===6?entry.requestId:erasureRequestId(entry);
+export const groupStoredErasureMarker=(entry:GroupStoredIntent)=>'version'in entry&&entry.version===5?accountErasureMarker(entry):'version'in entry&&entry.version===4?groupErasureMarker(entry):'version'in entry&&(entry.version===6||entry.version===7)?entry.requestId:erasureRequestId(entry);
 /** Exports/checkpoints may verify fully applied intents; they never replay pending erasure. */
 export function readVerifiedGroupErasureJournal(db:DB,journal:Pick<GroupErasureJournal,'read'|'assertReadable'>){
  assertGroupSchema(db);return verifiedGroupErasureJournal(db,journal);
@@ -105,6 +107,9 @@ function verifiedGroupErasureJournal(db:DB,journal:Pick<GroupErasureJournal,'rea
   for(const document of entry.documents){const row=db.prepare('SELECT payload_json FROM music_documents WHERE group_id=? AND kind=? AND position=?').get(entry.groupId,document.kind,document.position) as {payload_json:string}|undefined;if(row&&digest(row.payload_json)===document.digest)throw Error('Erased group document was restored');}
  };
  for(const entry of entries){
+  if('version'in entry&&entry.version===7){
+   record(entry.requestId,entry);assertOriginalPersonalErasureSource(db,entry);if(entry.lineageId!==lineage)throw Error('Original personal erasure lineage differs');verifyGroupErasureSignature(db,entry);verifyOriginalPersonalErasureApplied(db,entry);continue;
+  }
   if('version'in entry&&(entry.version===4||entry.version===6)){music(entry);continue;}
   record(groupStoredErasureMarker(entry),entry);
   if('version'in entry&&entry.version===5){
@@ -123,7 +128,7 @@ function verifiedGroupErasureJournal(db:DB,journal:Pick<GroupErasureJournal,'rea
  }
  const applied=(db.prepare('SELECT request_id FROM erasure_applied').all() as {request_id:string}[]).map(r=>r.request_id);
  if(applied.length!==expected.size||applied.some(marker=>!expected.has(marker)))throw Error('Erasure journal and applied markers differ');
- for(const row of db.prepare('SELECT group_id,request_id FROM group_erasure_authorities').all() as {group_id:string;request_id:string}[])if(!expected.has('group:'+row.group_id+':'+row.request_id)&&!entries.some(entry=>'version'in entry&&entry.version===6&&entry.groupId===row.group_id&&entry.requestId===row.request_id&&expected.has(entry.requestId)))throw Error('Erasure authority has no journal intent');
- for(const row of db.prepare('SELECT request_id FROM account_erasure_authorities').all() as {request_id:string}[])if(!expected.has(accountErasureMarker({requestId:row.request_id})))throw Error('Account authority has no journal intent');
+ for(const row of db.prepare('SELECT group_id,request_id FROM group_erasure_authorities').all() as {group_id:string;request_id:string}[])if(!expected.has('group:'+row.group_id+':'+row.request_id)&&!entries.some(entry=>'version'in entry&&(entry.version===6||entry.version===7)&&entry.groupId===row.group_id&&entry.requestId===row.request_id&&expected.has(entry.requestId)))throw Error('Erasure authority has no journal intent');
+ for(const row of db.prepare('SELECT request_id FROM account_erasure_authorities').all() as {request_id:string}[])if(!expected.has(accountErasureMarker({requestId:row.request_id}))&&!entries.some(entry=>'version'in entry&&entry.version===7&&entry.target!=='music'&&entry.requestId===row.request_id&&expected.has(entry.requestId)))throw Error('Account authority has no journal intent');
  return entries;
 }

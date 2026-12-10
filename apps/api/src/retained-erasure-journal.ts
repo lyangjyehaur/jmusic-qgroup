@@ -1,3 +1,4 @@
+import {assertOriginalPersonalErasureSource} from './group-original-personal-erasure-intent';
 import {constants,closeSync,fstatSync,fsyncSync,openSync,renameSync,writeSync} from 'node:fs';
 import {basename,dirname,join,resolve} from 'node:path';
 import {randomBytes} from 'node:crypto';
@@ -62,7 +63,7 @@ async function retainedJournalFactory<Stored extends object,Intent extends Store
     const after=source();if(!after.bytes?.equals(Buffer.concat([original.bytes??Buffer.alloc(0),suffix])))throw Error('Service ledger append differs');after.assertUnchanged();
   }
   function currentLineage(){const rows=db.prepare('SELECT lineage_id,recovery_required FROM rebuild_storage WHERE id=1').all() as {lineage_id:string;recovery_required:number}[];if(rows.length!==1||!rows[0]||!/^[a-f0-9]{32}$/.test(rows[0].lineage_id)||rows[0].recovery_required!==0)throw Error('Native storage lineage requires review');return rows[0].lineage_id;}
-  function validate(entries:Stored[]){for(const row of entries)if('version'in row&&(row.version===4||row.version===5||row.version===6)){if(!grouped)throw Error('Scoped erasure requires isolated storage');const entry=row as unknown as GroupCurrentIntent;if(entry.lineageId!==currentLineage())throw Error('Scoped erasure lineage differs');verifyGroupErasureSignature(db,entry);if(entry.version===6)assertOriginalAdminErasureSource(db,entry);}
+  function validate(entries:Stored[]){for(const row of entries)if('version'in row&&(row.version===4||row.version===5||row.version===6||row.version===7)){if(!grouped)throw Error('Scoped erasure requires isolated storage');const entry=row as unknown as GroupCurrentIntent;if(entry.lineageId!==currentLineage())throw Error('Scoped erasure lineage differs');verifyGroupErasureSignature(db,entry);if(entry.version===6)assertOriginalAdminErasureSource(db,entry);if(entry.version===7)assertOriginalPersonalErasureSource(db,entry);}
     else if(grouped){const entry=row as unknown as GroupStoredIntent;if(!db.prepare('SELECT 1 FROM erasure_applied WHERE request_id=?').get(groupStoredErasureMarker(entry)))throw Error('Unscoped retained intent requires reviewed source migration');if('version'in entry&&entry.version!==3){const receipt=db.prepare('SELECT signature,secret_hash FROM privacy_receipts WHERE request_id=?').get(entry.requestId) as {signature:string;secret_hash:string}|undefined;if(receipt?.signature!==entry.signature||receipt.secret_hash!==entry.secretHash)throw Error('Unscoped retained intent source receipt differs');}}
   }
   function verify(){if(failed)throw Error('Retained journal write failed; restart and verify authority');heldCheckpoint?.assertUnchanged();activation?.assertUnchanged();if(currentLineage()!==lineage)throw Error('Native storage differs from retained checkpoint lineage');const saved=snapshot(),local=source();if(!local.bytes?.equals(saved.ledgers.unified))throw Error('Latest retained intent absent from service ledger');validate(decodeJournal(saved.ledgers.unified.toString('utf8')));saved.assertUnchanged();local.assertUnchanged();observe(saved);return {saved,local};}
@@ -85,7 +86,7 @@ async function retainedJournalFactory<Stored extends object,Intent extends Store
       read(){const {saved}=verify();return decodeJournal(saved.ledgers.unified.toString('utf8'));},
       assertReadable(){verify();},
       append(entry:Intent){try{
-        const suffix=encode(entry),parsed=decodeJournal(suffix.toString('utf8'));if(parsed.length!==1||!('version' in parsed[0]!)||!(grouped?[4,5,6]:[1,2]).includes(Number(parsed[0]!.version)))throw Error('Native erasure intent required');validate(parsed);
+        const suffix=encode(entry),parsed=decodeJournal(suffix.toString('utf8'));if(parsed.length!==1||!('version' in parsed[0]!)||!(grouped?[4,5,6,7]:[1,2]).includes(Number(parsed[0]!.version)))throw Error('Native erasure intent required');validate(parsed);
         const {saved,local}=verify(),combined=Buffer.concat([saved.ledgers.unified,suffix]);validateAuthorityLedger('unified',combined);
         const sequence=saved.head.sequence+1;if(sequence>100000)throw Error('Authority record limit reached');const record=ErasureAuthorityRecord.parse({version:1,authoritySha256:pin,sequence,previousRecordSha256:saved.head.recordSha256??pin,domain:'unified',suffixBase64:suffix.toString('base64'),ledgerSize:combined.length,ledgerSha256:digest(combined)}),bytes=encode(record);
         saved.assertUnchanged();local.assertUnchanged();writeNew(join(root,'records',String(sequence).padStart(12,'0')+'.json'),bytes);sync(join(root,'records'));fault('record_fsynced');

@@ -209,7 +209,7 @@ function openPairedArchive<Intent extends GroupStoredIntent>(base:string,latest:
     if (m.version !== 1 && (copy.prepare('SELECT lineage_id FROM rebuild_storage WHERE id=1').get() as {lineage_id:string}|undefined)?.lineage_id !== m.lineageId) throw new Error('Backup storage lineage mismatch');
     if(m.version===3){
       if((copy.prepare('SELECT source_digest FROM group_isolation_migration WHERE id=1').get() as {source_digest:string}|undefined)?.source_digest!==m.isolationSourceDigest)throw Error('Backup group isolation source differs');
-      for(const entry of latest??[])if('version'in entry&&(entry.version===4||entry.version===5||entry.version===6)){if(entry.lineageId!==m.lineageId)throw Error('Latest erasure lineage differs');verifyGroupErasureSignature(copy,entry);}
+      for(const entry of latest??[])if('version'in entry&&(entry.version===4||entry.version===5||entry.version===6||entry.version===7)){if(entry.lineageId!==m.lineageId)throw Error('Latest erasure lineage differs');verifyGroupErasureSignature(copy,entry);}
       assertGroupSchema(copy);
     }else migrateDatabase(copy);
     // Manifest may not omit a referenced private image even if all listed hashes match.

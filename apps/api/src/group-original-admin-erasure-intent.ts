@@ -19,7 +19,7 @@ export const OriginalAdminMusicErasureIntent=z.object({
  if(new Set(entry.profiles.map(p=>p.id)).size!==entry.profiles.length||new Set(entry.entries).size!==entry.entries.length||new Set(entry.shouts).size!==entry.shouts.length||new Set(entry.authors).size!==entry.authors.length||new Set(entry.documents.map(d=>d.kind+':'+d.position)).size!==entry.documents.length||entry.command==='delete_profile'&&(entry.profiles.length!==1||entry.entries.length!==0||entry.shouts.length!==0||entry.authors.length!==0||entry.documents.length!==0))ctx.addIssue({code:'custom',message:'Invalid original administrative erasure scope'});
 });
 export type OriginalAdminMusicIntent=z.infer<typeof OriginalAdminMusicErasureIntent>;
-export function assertOriginalAdminErasureSource(db:DB,entry:OriginalAdminMusicIntent){
+export function assertOriginalAdminErasureSource(db:DB,entry:Pick<OriginalAdminMusicIntent,'groupId'|'sourceId'|'sourceDigest'>){
  // Data-only provenance verification is also used on explicitly blocked
  // recovery images. It never creates a context or changes the activation fence.
  const schema=db.prepare('SELECT version,baseline FROM rebuild_schema').all() as {version:number;baseline:string}[];

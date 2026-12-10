@@ -4,7 +4,8 @@ import {originalErasureReceiptDigest} from '../../../packages/database/src/group
 import {assertOriginalAdminErasureSource,type OriginalAdminMusicIntent} from './group-original-admin-erasure-intent';
 
 /** Global source-map mutations require the frozen original mapping identity. */
-function markDocuments(db:DB,entry:OriginalAdminMusicIntent,status:string,predicate:string,values:string[]){
+type OriginalMusicScope=Pick<OriginalAdminMusicIntent,'groupId'|'sourceId'|'createdAt'>;
+function markDocuments(db:DB,entry:OriginalMusicScope,status:string,predicate:string,values:string[]){
  db.prepare(`UPDATE migration_map SET status=? WHERE source='music' AND EXISTS(
   SELECT 1 FROM music_documents d JOIN group_original_music_map_sources x ON x.group_id=d.group_id AND x.entity_type=d.kind AND x.source_row_id=CAST(d.position AS TEXT)
   WHERE d.group_id=? AND x.source_id=? AND d.kind IN ('shouts','shoutHistory','trend') AND (${predicate})
@@ -23,7 +24,7 @@ function invalidateClaims(db:DB,groupId:string,predicate:string,value:string){
  for(const claim of claims)if(claim.attempt_id)db.prepare("UPDATE login_attempts SET status='failed',union_id='' WHERE id=? AND status IN ('pending','exchanging','verified')").run(claim.attempt_id);
  db.prepare('DELETE FROM music_claim_intents WHERE group_id=? AND '+predicate+'=?').run(groupId,value);
 }
-function eraseProfile(db:DB,entry:OriginalAdminMusicIntent,profile:{id:string;userId:string|null}){
+export function replayOriginalMusicErasure(db:DB,entry:OriginalMusicScope,profile:{id:string;userId:string|null}){
  const groupId=entry.groupId,current=db.prepare('SELECT user_id FROM music_profiles WHERE group_id=? AND id=?').get(groupId,profile.id) as {user_id:string|null}|undefined;
  const owners=[...new Set([profile.userId,current?.user_id].filter((id):id is string=>!!id&&!!db.prepare('SELECT 1 FROM users WHERE id=?').get(id)))];
  // Original V2 materializes only this profile's current selections, in their
@@ -70,7 +71,7 @@ function eraseProfile(db:DB,entry:OriginalAdminMusicIntent,profile:{id:string;us
 export function applyOriginalAdminMusicErasure(db:DB,context:GroupContext,entry:OriginalAdminMusicIntent){
  return withGroupTransaction(db,context,()=>{
   const source=assertOriginalAdminErasureSource(db,entry);if(context.authority!=='erasure'||context.groupId!==entry.groupId||context.receiptId!==entry.requestId)throw Error('Original erasure authority differs');
-  for(const profile of entry.profiles)eraseProfile(db,entry,profile);
+  for(const profile of entry.profiles)replayOriginalMusicErasure(db,entry,profile);
   if(entry.command==='reset_music'){
    for(const id of entry.shouts){markDocuments(db,entry,'deleted',"json_extract(d.payload_json,'$.id')=?",[id]);db.prepare("DELETE FROM music_documents WHERE group_id=? AND kind IN ('shouts','shoutHistory') AND json_extract(payload_json,'$.id')=?").run(entry.groupId,id);db.prepare('DELETE FROM music_shouts WHERE group_id=? AND id=?').run(entry.groupId,id);}
    db.prepare("UPDATE migration_map SET status='deleted' WHERE source='music' AND entity_type IN ('shouts','shoutHistory','trend') AND EXISTS(SELECT 1 FROM group_original_music_map_sources x WHERE x.group_id=? AND x.source_id=? AND x.entity_type=migration_map.entity_type AND x.source_row_id=migration_map.source_id AND x.map_target_id=migration_map.target_id AND x.map_payload_digest=migration_map.payload_digest)").run(entry.groupId,entry.sourceId);
