@@ -34,6 +34,10 @@ function originalHistoryIntents(entries:GroupStoredIntent[],groupId:string):Stor
  for(const entry of entries){
   if(!('version'in entry)||entry.version<=3){result.push(entry as StoredIntent);continue;}
   if(entry.version===4){music(entry);continue;}
+  if(entry.version===6){
+   if(entry.groupId!==groupId)throw Error('Original history erasure namespace differs');
+   result.push({version:2,kind:'admin_music',command:entry.command,actorRef:entry.actorRef,profiles:entry.profiles,entries:entry.entries,requestId:entry.requestId,createdAt:entry.createdAt,secretHash:entry.secretHash,signature:entry.signature});continue;
+  }
   if(entry.version===5){
    for(const child of entry.music)music(child);
    result.push({version:1,kind:'account',userId:entry.userId,profileId:null,requestId:projectionId(groupId,entry.requestId,'account'),createdAt:entry.createdAt,secretHash:entry.secretHash,signature:entry.signature});

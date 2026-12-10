@@ -22,6 +22,7 @@ import {groupMusicErasureScope} from './group-music-erasure-routes';
 import {originalBackupStorage} from './group-original-backups';
 import {createOriginalAdministrationBinding} from './group-original-admin-binding';
 import {putPaymentImage} from './payment-media';
+import {captureOriginalAdminMusicErasure} from './group-original-admin-erasure-intent';
 
 const origin='https://original-backups.invalid',groupId='g_'+'a'.repeat(32),time=new Date('2026-12-10T03:37:10.000Z'),key='offline-rescue-'+'x'.repeat(40);
 const closes:(()=>void|Promise<void>)[]=[];
@@ -61,13 +62,13 @@ async function setup(legacy=false,before?:(db:DB)=>void){
   for(const name of ['content-type','content-disposition','cache-control','allow'])expect(actual.headers[name]).toEqual(expected.headers[name]);
   return actual;
  };
- function erase(reset=false){
+ function erase(reset=false,original=false){
   const requestId=randomUUID(),bob=(old.prepare("SELECT profile_id FROM music_legacy_profiles WHERE legacy_key='10002'").get() as {profile_id:string}).profile_id;
   const profiles=(old.prepare('SELECT id,user_id AS userId FROM music_profiles WHERE erased_at IS NULL'+(reset?'':' AND id=?')+' ORDER BY id').all(...reset?[]:[bob]) as {id:string;userId:string|null}[]);
   const privacy=createPrivacy(old,oldJournal);
   old.transaction(()=>privacy.submit({version:2,kind:'admin_music',command:reset?'reset_music':'delete_profile',actorRef:'account:alice',profiles,entries:reset?(old.prepare('SELECT id FROM music_entries').all() as {id:string}[]).map(r=>r.id):[],requestId,createdAt:time.toISOString(),secretHash:hash('receipt'),signature:hash('erase')})).immediate();privacy.guard();
   const scope=groupMusicErasureScope(db,requireGroupMember(db,groupId,'alice'),reset?undefined:bob);
-  db.transaction(()=>candidate.services.privacy.submit({version:4,kind:'group_music',lineageId:groupErasureLineage(db),groupId,actorRef:'account:alice',audience:'admin',command:reset?'reset_music':'delete_profile',profiles:scope.profiles,entries:scope.entries,shouts:scope.shouts,authors:scope.authors,documents:scope.documents,requestId,createdAt:time.toISOString(),secretHash:hash('receipt'),signature:hash('erase')})).immediate();candidate.services.privacy.guard();
+  db.transaction(()=>candidate.services.privacy.submit(original?captureOriginalAdminMusicErasure(db,createOriginalAdministrationBinding(db,()=>{}),{version:2,kind:'admin_music',command:reset?'reset_music':'delete_profile',actorRef:'account:alice',profiles:scope.profiles,entries:scope.entries,requestId,createdAt:time.toISOString(),secretHash:hash('receipt'),signature:hash('erase')}):{version:4,kind:'group_music',lineageId:groupErasureLineage(db),groupId,actorRef:'account:alice',audience:'admin',command:reset?'reset_music':'delete_profile',profiles:scope.profiles,entries:scope.entries,shouts:scope.shouts,authors:scope.authors,documents:scope.documents,requestId,createdAt:time.toISOString(),secretHash:hash('receipt'),signature:hash('erase')})).immediate();candidate.services.privacy.guard();
  }
  return {root,old,db,record,reference,app,oldJournal,oldBackups,services:candidate.services,headers,get,read,paired,erase,imported};
 }
@@ -108,6 +109,12 @@ it.each([false,true])('replays newer scoped deletion/RESET on native 19 history 
  expect(response.json().members['10002']).toBeUndefined();expect(response.body).not.toContain('PRIVATE-ERASED');
  if(reset)expect(response.json()).toEqual({entries:{},members:{},settings:{},shouts:[],shoutHistory:[],trend:[]});
  expect(s.db.serialize()).toEqual(before);expect(s.db.prepare('SELECT * FROM bot_outbox').all()).toEqual(bot);expect(inventory(join(dirname(s.db.name),'paired-backups'))).toEqual(archives);
+});
+it.each([false,true])('retains original V2 deletion in native 19 and native 20 history (RESET=%s)',async reset=>{
+ const s=await setup(),archives=inventory(join(dirname(s.db.name),'paired-backups'));s.erase(reset,true);
+ readVerifiedGroupErasureJournal(s.db,s.services.journal);await s.paired('/admin/music-export?backup='+s.record.id);expect(inventory(join(dirname(s.db.name),'paired-backups'))).toEqual(archives);
+ const old=s.oldBackups.capture(),current=s.services.backups!.capture();
+ const expected=await s.read(old.id,s.headers(),s.reference),actual=await s.read(current.id);expect(actual.statusCode,actual.body).toBe(200);expect(actual.rawPayload).toEqual(expected.rawPayload);
 });
 
 it('exports newly captured native 20 history and preserves post-RESET data with actual metadata',async()=>{

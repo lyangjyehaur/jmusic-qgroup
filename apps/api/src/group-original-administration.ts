@@ -15,7 +15,9 @@ import {registerAppearance} from './appearance';
 import {registerAdminPrivacy} from './admin-privacy';
 import {registerPrivacySummary,registerPrivacyReceipt} from './privacy';
 import {registerAdminMusicProfile} from './admin-music';
-import {registerAdminMusicErasurePreviews,registerAdminMusicErasureReceipt} from './admin-music-erasure';
+import {registerAdminMusicErasurePreviews,registerAdminMusicErasureReceipt,registerAdminMusicErasureSubmissions} from './admin-music-erasure';
+import {captureOriginalAdminMusicErasure} from './group-original-admin-erasure-intent';
+import {createGroupMusicPrivacy,type GroupMusicPrivacy} from './group-music-erasure';
 import {originalErasureReceipt} from './group-original-erasure-receipt';
 import type {ActivityBotDefaults} from './activity-bot';
 import {synchronizeOriginalAdministratorRole} from '../../../packages/database/src/group-original-admin-role';
@@ -76,8 +78,9 @@ export function createOriginalGroupAdministration(db:DB,security:Security,origin
  return {admin,source,binding};
 }
 
-export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={},journal:GroupErasureJournal=groupErasureJournal(db),legacy?:z.infer<typeof LegacyHistoryConfig>){
+export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={},journal:GroupErasureJournal=groupErasureJournal(db),legacy?:z.infer<typeof LegacyHistoryConfig>,privacy?:GroupMusicPrivacy){
  const original=createOriginalGroupAdministration(db,security,origin,now,configured,backups);if(!original)return;
+ const erasure=privacy??createGroupMusicPrivacy(db,journal);
  registerAdminAuthentication(app,db,original.admin,original.binding);
  registerAdminDirectory(app,db,original.admin,now,original.binding);
  registerAdminOperations(app,db,original.admin,original.binding);
@@ -92,5 +95,6 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerAdminPrivacy(app,db,original.admin,now,original.binding);
  registerAdminMusicProfile(app,db,original.admin,original.binding);
  registerAdminMusicErasurePreviews(app,db,original.admin,original.binding);
+ registerAdminMusicErasureSubmissions(app,db,original.admin,now,{guard:erasure.guard,receipt,submit:entry=>erasure.submit(captureOriginalAdminMusicErasure(db,original.binding,entry))},original.binding);
  registerAdminBackups(app,db,original.admin,undefined,undefined,now,undefined,{binding:original.binding,storage:request=>originalBackupStorage(db,original.binding,request,journal,now,legacy)});
 }

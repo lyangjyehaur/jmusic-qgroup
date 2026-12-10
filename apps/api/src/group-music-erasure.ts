@@ -11,6 +11,10 @@ import {hash} from './security';
 import {withApiError} from './error-display';
 import {invalidateGroupMusicOwnership,removeGroupMusicIdentity} from './group-music-ownership';
 import {retainGroupMusicEntryLocks} from './group-music-entry-documents';
+import {OriginalAdminMusicErasureIntent,assertOriginalAdminErasureSource,type OriginalAdminMusicIntent} from './group-original-admin-erasure-intent';
+import {applyOriginalAdminMusicErasure} from './group-original-admin-erasure-apply';
+import {originalErasureReceiptDigest} from '../../../packages/database/src/group-original-erasure-receipt-source';
+import {AdminMusicErasureResult} from '@qgroup/contracts';
 
 const unavailable=()=>withApiError(new DomainError('RECEIPT_NOT_FOUND','尚未找到此操作的結果；請回原帳號確認後重試',404));
 const blocked=()=>withApiError(new DomainError('ERASURE_RECOVERY_REQUIRED','資料刪除仍待恢復，暫停操作；請稍後重試',503));
@@ -83,10 +87,11 @@ function groupMusicPrivacyState(db:DB,journal:GroupErasureJournal,history=false)
   verifyGroupErasureSignature(db,entry);
   return !!db.prepare('SELECT 1 FROM groups WHERE id=?').get(entry.groupId);
  }
- function scope(entry:GroupMusicIntent){
+ function scope(entry:GroupMusicIntent|OriginalAdminMusicIntent){
+  if(entry.version===6)assertOriginalAdminErasureSource(db,entry);
   if(entry.lineageId!==groupErasureLineage(db)||!db.prepare('SELECT 1 FROM groups WHERE id=?').get(entry.groupId))throw Error('Group erasure lineage or group differs');
   verifyGroupErasureSignature(db,entry);
-  const marker=groupErasureMarker(entry),intentDigest=hash(JSON.stringify(entry)),old=db.prepare('SELECT intent_digest FROM group_erasure_authorities WHERE group_id=? AND request_id=?').get(entry.groupId,entry.requestId) as {intent_digest:string}|undefined;
+  const marker=entry.version===6?entry.requestId:groupErasureMarker(entry),intentDigest=hash(JSON.stringify(entry)),old=db.prepare('SELECT intent_digest FROM group_erasure_authorities WHERE group_id=? AND request_id=?').get(entry.groupId,entry.requestId) as {intent_digest:string}|undefined;
   if(old){if(old.intent_digest!==intentDigest)throw conflict();}
   else db.prepare('INSERT INTO group_erasure_authorities VALUES(?,?,?,?,?,?)').run(entry.groupId,entry.requestId,entry.signature,intentDigest,entry.actorRef,entry.audience);
   for(const [table,ids] of [['music_profiles',[...new Set([...entry.profiles.map(p=>p.id),...entry.authors])]],['music_entries',entry.entries],['music_shouts',entry.shouts]] as const)for(const id of ids){
@@ -107,6 +112,18 @@ function groupMusicPrivacyState(db:DB,journal:GroupErasureJournal,history=false)
   const result=GroupMusicErasureResult.parse({groupId:entry.groupId,requestId:entry.requestId,target:entry.audience==='owner'?'music':'admin_music',command:entry.command,status:'completed',profiles:entry.profiles.length,entries:entry.entries.length});
   db.prepare('INSERT INTO group_erasure_results VALUES(?,?,?,?,?)').run(entry.groupId,entry.requestId,entry.secretHash,entry.signature,JSON.stringify(result));db.prepare('INSERT INTO erasure_applied VALUES(?)').run(marker);
  },true);}).immediate();}
+ function applyOriginal(raw:OriginalAdminMusicIntent){return db.transaction(()=>{
+  const entry=OriginalAdminMusicErasureIntent.parse(raw),{marker,context}=scope(entry);
+  const receipt=db.prepare('SELECT signature,secret_hash,result_json FROM privacy_receipts WHERE request_id=?').get(marker) as {signature:string;secret_hash:string;result_json:string}|undefined;
+  if(db.prepare('SELECT 1 FROM erasure_applied WHERE request_id=?').get(marker)){
+   if(!receipt||receipt.signature!==entry.signature||receipt.secret_hash!==entry.secretHash)throw conflict();
+   const wanted=AdminMusicErasureResult.parse({requestId:entry.requestId,target:'admin_music',command:entry.command,status:'completed',profiles:entry.profiles.length,entries:entry.entries.length});
+   if(JSON.stringify(AdminMusicErasureResult.strict().parse(JSON.parse(receipt.result_json)))!==JSON.stringify(wanted))throw conflict();
+   const proof=db.prepare('SELECT identity_digest FROM group_original_erasure_receipt_sources WHERE request_id=? AND group_id=? AND source_id=?').get(entry.requestId,entry.groupId,entry.sourceId) as {identity_digest:string}|undefined;
+   if(proof?.identity_digest!==originalErasureReceiptDigest(assertOriginalAdminErasureSource(db,entry),{request_id:entry.requestId,...receipt}))throw conflict();return;
+  }
+  if(receipt)throw conflict();applyOriginalAdminMusicErasure(db,context,entry);
+ }).immediate();}
  function applyAccount(raw:AccountIntent){return db.transaction(()=>{
   const entry=AccountErasureIntent.parse(raw),marker=accountErasureMarker(entry),intentDigest=hash(JSON.stringify(entry));
   if(entry.lineageId!==groupErasureLineage(db))throw Error('Account erasure lineage differs');
@@ -123,6 +140,7 @@ function groupMusicPrivacyState(db:DB,journal:GroupErasureJournal,history=false)
   if(!applied){const result=ErasureResult.parse({requestId:entry.requestId,target:entry.target,status});db.prepare('INSERT INTO privacy_receipts VALUES(?,?,?,?)').run(marker,entry.secretHash,entry.signature,JSON.stringify(result));db.prepare('INSERT INTO erasure_applied VALUES(?)').run(marker);}
  }).immediate();}
  function validateAcceptance(entry:GroupCurrentIntent){
+  if(entry.version===6)assertOriginalAdminErasureSource(db,entry);
   if(entry.version===5&&!db.prepare('SELECT 1 FROM users WHERE id=? AND NOT EXISTS(SELECT 1 FROM privacy_requests WHERE user_id=?)').get(entry.userId,entry.userId))throw conflict();
   for(const music of entry.version===5?entry.music:[entry]){
    const prior=db.prepare('SELECT intent_digest FROM group_erasure_authorities WHERE group_id=? AND request_id=?').get(music.groupId,music.requestId) as {intent_digest:string}|undefined;
@@ -140,6 +158,7 @@ function groupMusicPrivacyState(db:DB,journal:GroupErasureJournal,history=false)
   const entries=journal.read(),unique=new Map<string,string>();
   const record=(marker:string,entry:unknown)=>{const encoded=JSON.stringify(entry);if(unique.has(marker)&&unique.get(marker)!==encoded)throw Error('Conflicting erasure intents');unique.set(marker,encoded);};
   db.transaction(()=>{for(const entry of entries){
+   if('version'in entry&&entry.version===6){record(entry.requestId,entry);applyOriginal(entry);continue;}
    if('version'in entry&&entry.version===5){record(accountErasureMarker(entry),entry);for(const music of entry.music)if(represented(music))record(groupErasureMarker(music),music);applyAccount(entry);continue;}
    if('version'in entry&&entry.version===4&&!represented(entry))continue;
    const marker='version'in entry&&entry.version===4?groupErasureMarker(entry):erasureRequestId(entry);record(marker,entry);
@@ -166,7 +185,7 @@ function groupMusicPrivacyState(db:DB,journal:GroupErasureJournal,history=false)
    if(!row||row.audience!==audience||!timingSafeEqual(Buffer.from(hash(secret),'hex'),Buffer.from(row.secret_hash,'hex')))throw unavailable();const result=GroupMusicErasureResult.parse(JSON.parse(row.result_json));if(result.groupId!==groupId||result.requestId!==requestId)throw unavailable();return result;
   },
   submit(raw:GroupCurrentIntent){const entry=sealGroupErasureIntent(db,raw);const prior=(entry.version===5?db.prepare('SELECT intent_digest FROM account_erasure_authorities WHERE request_id=?').get(entry.requestId):db.prepare('SELECT intent_digest FROM group_erasure_authorities WHERE group_id=? AND request_id=?').get(entry.groupId,entry.requestId)) as {intent_digest:string}|undefined;if(prior){if(prior.intent_digest!==hash(JSON.stringify(entry)))throw conflict();return;}
-   if(entry.lineageId!==groupErasureLineage(db))throw conflict();validateAcceptance(entry);recoveryRequired=true;try{journal.append(entry);}catch(error){journalFailed=true;throw error;}if(entry.version===5)applyAccount(entry);else apply(entry);
+   if(entry.lineageId!==groupErasureLineage(db))throw conflict();validateAcceptance(entry);recoveryRequired=true;try{journal.append(entry);}catch(error){journalFailed=true;throw error;}if(entry.version===5)applyAccount(entry);else if(entry.version===6)applyOriginal(entry);else apply(entry);
   },
  };
 }

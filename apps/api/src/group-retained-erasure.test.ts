@@ -15,6 +15,9 @@ import {createGroupRetainedErasureJournal,createRetainedErasureJournal} from './
 import {acquireInheritedAuthorityLock} from './erasure-authority-lock';
 import {encode,ErasureAuthorityManifest,ErasureAuthorityHead,ErasureAuthorityRecord,readRollbackErasureAuthority,validateAuthorityLedger} from './erasure-authority-protocol';
 import {hash} from './security';
+import {originalGroupSource} from './group-original-source';
+import {readVerifiedGroupErasureJournal} from './group-erasure-journal';
+import type {OriginalAdminMusicIntent} from './group-original-admin-erasure-intent';
 const a='g_'+'a'.repeat(32),pb='m_'+'d'.repeat(32),stamp='2026-12-06T08:00:00.000Z',cleanup:(()=>void|Promise<unknown>)[]=[];
 afterEach(async()=>{for(const close of cleanup.splice(0).reverse())await close();});
 const acquireLock=(path:string)=>acquireInheritedAuthorityLock(path,'python3',['-c',"import fcntl,sys\nfcntl.flock(3,fcntl.LOCK_EX|fcntl.LOCK_NB)\nprint('locked',flush=True)\nsys.stdin.read()"]);
@@ -39,6 +42,22 @@ it('continues the exact schema19 baseline with signed group intents on the same 
 });
 it('retains one global both intent with two independently scoped child markers',async()=>{
  const s=await setup(),journal=await s.open(),privacy=createGroupMusicPrivacy(s.db,journal),requestId=randomUUID(),entry:GroupCurrentIntent={version:5,kind:'account',lineageId:groupErasureLineage(s.db),userId:'bob',target:'both',music:[s.intent(a,catalogProfiles.bob),s.intent()].map(m=>({...m,requestId:accountMusicRequestId(requestId,m.groupId)})),requestId,createdAt:stamp,secretHash:hash('secret'),signature:hash('account')};s.db.transaction(()=>privacy.submit(entry)).immediate();privacy.guard();expect(readRollbackErasureAuthority(s.authority,s.config.manifestSha256).head.sequence).toBe(1);expect(privacy.accountReceipt(requestId,'secret')).toMatchObject({target:'both'});expect(s.db.prepare('SELECT count(*) n FROM erasure_applied').get()).toEqual({n:4});
+});
+function originalIntent(s:Awaited<ReturnType<typeof setup>>):OriginalAdminMusicIntent{
+ const source=originalGroupSource(s.db)!;
+ return {...s.intent(a,catalogProfiles.bob),version:6,kind:'original_admin_music',sourceId:source.sourceId,sourceDigest:source.sourceDigest,actorRef:'account:alice',audience:'admin'};
+}
+it('retains original V2 UUID receipts on the independent signed chain',async()=>{
+ const s=await setup(),journal=await s.open(),privacy=createGroupMusicPrivacy(s.db,journal),entry=originalIntent(s);
+ s.db.transaction(()=>privacy.submit(entry)).immediate();privacy.guard();readVerifiedGroupErasureJournal(s.db,journal);
+ const saved=readRollbackErasureAuthority(s.authority,s.config.manifestSha256);expect(saved.head.sequence).toBe(1);expect(saved.ledgers.unified).toEqual(readFileSync(s.path));expect(journal.read().at(-1)).toMatchObject({version:6,requestId:entry.requestId});
+ expect(s.db.prepare('SELECT result_json FROM privacy_receipts WHERE request_id=?').get(entry.requestId)).toEqual({result_json:JSON.stringify({requestId:entry.requestId,target:'admin_music',command:'delete_profile',status:'completed',profiles:1,entries:0})});
+});
+it.each(['record_fsynced','head_published','before_source','source_fsynced'])('recovers original V2 retained publication after %s',async stage=>{
+ const s=await setup(),journal=await s.open(reached=>{if(reached===stage)throw Error('unit original interruption');}),privacy=createGroupMusicPrivacy(s.db,journal),entry=originalIntent(s),before=s.db.serialize();
+ expect(()=>s.db.transaction(()=>privacy.submit(entry)).immediate()).toThrow('unit original interruption');expect(s.db.serialize()).toEqual(before);await journal.close();
+ const next=await s.open(),recovered=createGroupMusicPrivacy(s.db,next);recovered.guard();readVerifiedGroupErasureJournal(s.db,next);expect(readRollbackErasureAuthority(s.authority,s.config.manifestSha256).head.sequence).toBe(1);
+ expect(s.db.prepare('SELECT erased_at FROM music_profiles WHERE group_id=? AND id=?').get(s.b,pb)).toEqual({erased_at:null});
 });
 it.each(['record_fsynced','head_published','before_source','source_fsynced'])('recovers an interrupted group publication after %s before applying accepted scope',async stage=>{
  const s=await setup(),journal=await s.open(reached=>{if(reached===stage)throw Error('unit interruption');}),privacy=createGroupMusicPrivacy(s.db,journal),entry=s.intent(),before=s.db.serialize();expect(()=>s.db.transaction(()=>privacy.submit(entry)).immediate()).toThrow('unit interruption');expect(s.db.serialize()).toEqual(before);await journal.close();const next=await s.open(),recovered=createGroupMusicPrivacy(s.db,next);recovered.guard();expect(recovered.receipt(s.b,entry.requestId,'secret','owner')).toMatchObject({status:'completed'});expect(readRollbackErasureAuthority(s.authority,s.config.manifestSha256).head.sequence).toBe(1);expect(s.db.prepare('SELECT erased_at FROM music_profiles WHERE group_id=? AND id=?').get(a,catalogProfiles.bob)).toEqual({erased_at:null});
