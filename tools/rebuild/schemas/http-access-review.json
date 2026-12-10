@@ -7,7 +7,7 @@
     "apps/api/src/account-nickname.ts": "b0cfebdd3b250d801c65a7d231066f5e2628fd4d8e772bac249f73865eddb1ba",
     "apps/api/src/account-privacy-routes.ts": "148269ad0bcfe5626d8c83edd08e8c2c18dc59bdd9fd58adb79c2b4db2097a0c",
     "apps/api/src/account-profile.ts": "ee370eb98bf486fa31316a5a73b4dfce15e90c1c70c268f5748678bf08439fe4",
-    "apps/api/src/activity-access.ts": "7dd3c764511b498d1582979e2dd96d0be2608966b6a07679a8cd85dd22799094",
+    "apps/api/src/activity-access.ts": "82f9f8a3ff48d5c143a947270539458b512863c9aee7a55257a33d16c68bbcba",
     "apps/api/src/activity-arrangements.ts": "26653cea5b35ec86531390e42512181385bc81790aa91a7c462a78d6a264beac",
     "apps/api/src/activity-attendance.ts": "d8da4c5ab2607fce1c85ed5a51d95b8a964bb9d24d8fed06001330459e8f0f06",
     "apps/api/src/activity-bot-message.ts": "4533afdf120858e4240a93ccf329ee9324a80719a9bae0413cbe69bb4140e8de",
@@ -131,10 +131,11 @@
     "apps/api/src/group-operation-access.ts": "9a992c55ecf438728f31188891714c1adc83c0b980b234a172449ddf408eb86b",
     "apps/api/src/group-original-account-nickname.ts": "3de5a288cde4bd62e36edd07959db35165d6b184391580707c137a8486f48432",
     "apps/api/src/group-original-account-profile.ts": "9c7901325f852d29a931be53e50e9d626047a5d039c326693179043a18513eae",
+    "apps/api/src/group-original-activity-access.ts": "503e8fbbc23be89ea72b99c0767415326a534b8574eb0666673dfde7040891d8",
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "031c132d7dc62a40abe5763ca0bb593f25809cd4ee17f4fce2f56d53769c5897",
-    "apps/api/src/group-original-administration.ts": "c1c6769c3577e0c4f646db76e2204dc80c598337a3f024e8d60a815841786239",
+    "apps/api/src/group-original-administration.ts": "cd058953b9c63d71d7cd03dea8a6f69780d8a5d86ac948ad85c5125ecf12a3b9",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
@@ -385,6 +386,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -409,7 +412,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -446,6 +450,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -472,7 +478,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -482,19 +489,26 @@
       "mode": "public",
       "conditions": [
         "The token must identify a currently valid invitation; preview does not grant access or consume it.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. Token preview ignores identity without granting access; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -916,19 +930,26 @@
       "file": "apps/api/src/activity-access.ts",
       "mode": "scoped-member",
       "conditions": [
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. Token preview ignores identity without granting access; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -2349,20 +2370,27 @@
       "conditions": [
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. Token preview ignores identity without granting access; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -2562,6 +2590,7 @@
       "dependencies": [
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-appearance.ts",
@@ -2576,6 +2605,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts",
         "packages/database/src/wallpapers.ts"
       ],
       "additionalHeaders": []
@@ -2601,6 +2631,7 @@
         "apps/api/src/group-music-export.ts",
         "apps/api/src/group-music-match-data.ts",
         "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -2627,7 +2658,8 @@
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -2644,6 +2676,7 @@
         "apps/api/src/activity-bot.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-bot.ts",
@@ -2656,7 +2689,9 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-migration.ts",
-        "packages/database/src/group-schema.ts"
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -2819,6 +2854,7 @@
         "apps/api/src/group-music-export.ts",
         "apps/api/src/group-music-match-data.ts",
         "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -2845,7 +2881,8 @@
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -2877,6 +2914,7 @@
         "apps/api/src/group-music-ownership.ts",
         "apps/api/src/group-music-profile-data.ts",
         "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -2909,7 +2947,8 @@
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -2929,6 +2968,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/group-music-profile-data.ts",
         "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-privacy.ts",
@@ -2948,7 +2988,8 @@
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -2980,6 +3021,7 @@
         "apps/api/src/group-music-ownership.ts",
         "apps/api/src/group-music-profile-data.ts",
         "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -3012,7 +3054,8 @@
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -3120,6 +3163,7 @@
         "apps/api/src/admin-security.ts",
         "apps/api/src/admin-users.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-bot.ts",
@@ -3138,7 +3182,8 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-admin-scope"
@@ -3161,6 +3206,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/group-music-profile-data.ts",
         "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-privacy.ts",
@@ -3179,7 +3225,8 @@
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -3200,6 +3247,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/group-music-profile-data.ts",
         "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-privacy.ts",
@@ -3218,7 +3266,8 @@
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -3238,6 +3287,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -3258,7 +3308,8 @@
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -3277,6 +3328,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -3304,7 +3356,8 @@
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -3426,6 +3479,7 @@
         "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-bot.ts",
@@ -3444,7 +3498,8 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -3460,6 +3515,7 @@
         "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-bot.ts",
@@ -3478,7 +3534,8 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -3494,6 +3551,7 @@
         "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-bot.ts",
@@ -3512,7 +3570,8 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -3526,6 +3585,7 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-appearance.ts",
@@ -3540,6 +3600,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts",
         "packages/database/src/wallpapers.ts"
       ],
       "additionalHeaders": []
@@ -3554,6 +3615,7 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-appearance.ts",
@@ -3568,6 +3630,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts",
         "packages/database/src/wallpapers.ts"
       ],
       "additionalHeaders": []
@@ -3583,6 +3646,7 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-appearance.ts",
@@ -3597,6 +3661,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts",
         "packages/database/src/wallpapers.ts"
       ],
       "additionalHeaders": []
@@ -3726,7 +3791,7 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the current account and this device’s previously authorized active accounts are returned.",
+        "Only the current account and this device\u2019s previously authorized active accounts are returned.",
         "Original account URLs select only the immutable rebuild_v2 migration source. Original session metadata requires current original-group authority; name/QQ enrollment creates only that membership. Effective OAuth continuation requires immutable device-bound attempt provenance, never inferred return paths or group headers. Explicit group login/claim proofs retain their current scope and policy checks. Original setting versions remain independent from unrelated group policy revisions."
       ],
       "dependencies": [
@@ -3782,6 +3847,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -3806,7 +3873,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -4324,6 +4392,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/group-music-profile-data.ts",
         "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-privacy.ts",
@@ -4338,7 +4407,8 @@
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -5175,6 +5245,8 @@
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-music-catalog-data.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-http-options.generated.ts",
         "apps/api/src/group-original-http.ts",
         "apps/api/src/group-original-request.ts",
@@ -5189,6 +5261,8 @@
         "apps/api/src/music-fields.ts",
         "apps/api/src/repositories.ts",
         "apps/api/src/security.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts",
         "packages/database/src/music-retirements.ts",
         "packages/database/src/music-source-order.ts",
         "packages/domain/src/music-kana.ts",
@@ -5554,7 +5628,8 @@
       "mode": "member-write",
       "conditions": [
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "In schema 20 rehearsal the retained URL uses the immutable original group binding, preserves the original query and response contract and never accepts another group selector. Token preview ignores identity without granting access; acceptance preserves original token/signature/receipt/current-access/revision ordering and pairs original receipts with group receipts atomically. Frozen receipt adoption never reinstates a revoked activity grant. This boundary review does not establish full operation parity."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -5565,6 +5640,8 @@
         "apps/api/src/group-activity-token-context.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-http-options.generated.ts",
         "apps/api/src/group-original-http.ts",
         "apps/api/src/group-original-request.ts",
@@ -5581,7 +5658,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7133,6 +7211,7 @@
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -7162,6 +7241,7 @@
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts",
         "packages/database/src/wallpapers.ts"
       ],
       "additionalHeaders": []
@@ -7187,6 +7267,7 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-bot.ts",
@@ -7207,7 +7288,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7232,6 +7314,7 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-bot.ts",
@@ -7252,7 +7335,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7272,6 +7356,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -7299,7 +7384,8 @@
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7319,6 +7405,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -7346,7 +7433,8 @@
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7722,6 +7810,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/group-music-profile-data.ts",
         "apps/api/src/group-music-repository.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-privacy.ts",
@@ -7740,7 +7829,8 @@
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7761,6 +7851,7 @@
         "apps/api/src/app.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -7781,7 +7872,8 @@
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7850,6 +7942,7 @@
         "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-bot.ts",
@@ -7868,7 +7961,8 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7885,6 +7979,7 @@
         "apps/api/src/admin-operations.ts",
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-bot.ts",
@@ -7903,7 +7998,8 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7987,7 +8083,7 @@
       "mode": "device-write",
       "conditions": [
         "Use a verified unexpired attempt belonging to the current device and provider.",
-        "Binding requires a member and rejects another account’s identity; login does not merge accounts.",
+        "Binding requires a member and rejects another account\u2019s identity; login does not merge accounts.",
         "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires an explicit claim group for new groups, with only the exact frozen original-source exception described below. Schema 19 behavior stays unchanged.",
         "Original account URLs select only the immutable rebuild_v2 migration source. Original session metadata requires current original-group authority; name/QQ enrollment creates only that membership. Effective OAuth continuation requires immutable device-bound attempt provenance, never inferred return paths or group headers. Explicit group login/claim proofs retain their current scope and policy checks. Original setting versions remain independent from unrelated group policy revisions.",
         "Missing musicClaimGroupId may locate only the exact claim ID/current-token/target-account intent joined to the frozen original rebuild_v2 source, with current source-group admission and retained proof. It returns the original /me/music/recover path. Explicit group hints retain scoped URLs and never fall back. Matching fresh QQ attempt/identity, rotation and completion checks stay enforced; source mapping alone grants no group business access.",
@@ -8297,20 +8393,26 @@
       "dependencies": [
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
+        "apps/api/src/activity-bot-message.ts",
         "apps/api/src/activity-bot.ts",
         "apps/api/src/activity-create-command.ts",
         "apps/api/src/activity-publish.ts",
         "apps/api/src/app.ts",
         "apps/api/src/create-intents.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
         "apps/api/src/legacy-local.ts",
+        "apps/api/src/music-access.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts",
-        "apps/api/src/http-application.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8325,20 +8427,26 @@
       "dependencies": [
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
+        "apps/api/src/activity-bot-message.ts",
         "apps/api/src/activity-bot.ts",
         "apps/api/src/activity-create-command.ts",
         "apps/api/src/activity-publish.ts",
         "apps/api/src/app.ts",
         "apps/api/src/create-intents.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
         "apps/api/src/legacy-local.ts",
+        "apps/api/src/music-access.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts",
-        "apps/api/src/http-application.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8351,20 +8459,26 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/legacy-local.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
         "apps/api/src/activity-edit-command.ts",
         "apps/api/src/activity-lifecycle.ts",
         "apps/api/src/activity-publish.ts",
+        "apps/api/src/app.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-activity-patch.ts",
-        "packages/contracts/src/activity-arrangements.ts",
-        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/legacy-local.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/security.ts",
+        "packages/contracts/src/activity-arrangements.ts",
+        "packages/contracts/src/legacy-activity-patch.ts",
+        "packages/contracts/src/legacy-values.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8377,20 +8491,26 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/legacy-local.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
         "apps/api/src/activity-edit-command.ts",
         "apps/api/src/activity-lifecycle.ts",
         "apps/api/src/activity-publish.ts",
+        "apps/api/src/app.ts",
         "apps/api/src/bot-delivery-command.ts",
-        "packages/contracts/src/legacy-activity-patch.ts",
-        "packages/contracts/src/activity-arrangements.ts",
-        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/legacy-local.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/security.ts",
+        "packages/contracts/src/activity-arrangements.ts",
+        "packages/contracts/src/legacy-activity-patch.ts",
+        "packages/contracts/src/legacy-values.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8445,20 +8565,26 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/legacy-local.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/activity-publish.ts",
+        "apps/api/src/activity-bot-message.ts",
         "apps/api/src/activity-bot.ts",
-        "apps/api/src/activity-invitations.ts",
         "apps/api/src/activity-delegation.ts",
+        "apps/api/src/activity-invitations.ts",
+        "apps/api/src/activity-publish.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/legacy-local.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/security.ts",
         "packages/contracts/src/legacy-invitations.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts",
-        "apps/api/src/http-application.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8471,20 +8597,26 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/legacy-local.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/activity-publish.ts",
+        "apps/api/src/activity-bot-message.ts",
         "apps/api/src/activity-bot.ts",
-        "apps/api/src/activity-invitations.ts",
         "apps/api/src/activity-delegation.ts",
+        "apps/api/src/activity-invitations.ts",
+        "apps/api/src/activity-publish.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/legacy-local.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/security.ts",
         "packages/contracts/src/legacy-invitations.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts",
-        "apps/api/src/http-application.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8497,21 +8629,27 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/legacy-local.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/activity-publish.ts",
-        "apps/api/src/activity-bot.ts",
-        "apps/api/src/activity-invitations.ts",
-        "apps/api/src/activity-claims.ts",
         "apps/api/src/activity-attendance.ts",
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/activity-bot.ts",
+        "apps/api/src/activity-claims.ts",
+        "apps/api/src/activity-invitations.ts",
+        "apps/api/src/activity-publish.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/legacy-local.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/security.ts",
         "packages/contracts/src/legacy-participants.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts",
-        "apps/api/src/http-application.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8524,21 +8662,27 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/legacy-local.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/activity-publish.ts",
-        "apps/api/src/activity-bot.ts",
-        "apps/api/src/activity-invitations.ts",
-        "apps/api/src/activity-claims.ts",
         "apps/api/src/activity-attendance.ts",
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/activity-bot.ts",
+        "apps/api/src/activity-claims.ts",
+        "apps/api/src/activity-invitations.ts",
+        "apps/api/src/activity-publish.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/legacy-local.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/security.ts",
         "packages/contracts/src/legacy-participants.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts",
-        "apps/api/src/http-application.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8629,20 +8773,26 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/legacy-local.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/activity-registration.ts",
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/activity-bot.ts",
         "apps/api/src/activity-management.ts",
         "apps/api/src/activity-publish.ts",
-        "apps/api/src/activity-bot.ts",
+        "apps/api/src/activity-registration.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/legacy-local.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/security.ts",
         "packages/contracts/src/legacy-registration.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts",
-        "apps/api/src/http-application.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8655,20 +8805,26 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/legacy-local.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/activity-registration.ts",
+        "apps/api/src/activity-bot-message.ts",
+        "apps/api/src/activity-bot.ts",
         "apps/api/src/activity-management.ts",
         "apps/api/src/activity-publish.ts",
-        "apps/api/src/activity-bot.ts",
+        "apps/api/src/activity-registration.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/legacy-local.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/security.ts",
         "packages/contracts/src/legacy-registration.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/activity-bot-message.ts",
-        "apps/api/src/http-application.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8681,16 +8837,22 @@
         "An uncommitted retry preserves the original key, body and base revision; explicit confirmation and unchanged current recovery review are required."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/room-plan-command.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/settlement-context.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
         "apps/api/src/legacy-local.ts",
-        "packages/contracts/src/settlements.ts",
+        "apps/api/src/room-plan-command.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/settlement-context.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/settlements.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8703,16 +8865,22 @@
         "An uncommitted retry preserves the original key, body and base revision; explicit confirmation and unchanged current recovery review are required."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/room-plan-command.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/settlement-context.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
         "apps/api/src/legacy-local.ts",
-        "packages/contracts/src/settlements.ts",
+        "apps/api/src/room-plan-command.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/settlement-context.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/settlements.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8725,21 +8893,27 @@
         "Uncommitted retries preserve the original method, path, key, body and revision/version; the original Python preview proof and current recovery review must match. Explicit confirmation precedes the shared atomic publication and original receipt write."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/settlement-context.ts",
-        "apps/api/src/settlement-calculation.ts",
-        "apps/api/src/settlement-command.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/legacy-local.ts",
         "apps/api/src/legacy-settlement-token.ts",
         "apps/api/src/payment-codes.ts",
-        "apps/api/src/legacy-local.ts",
-        "packages/contracts/src/legacy-detailed-settlement.ts",
-        "packages/contracts/src/settlements.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-command.ts",
+        "apps/api/src/settlement-context.ts",
         "apps/api/src/settlement-notice.ts",
+        "packages/contracts/src/legacy-detailed-settlement.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/settlements.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -8752,21 +8926,27 @@
         "Uncommitted retries preserve the original method, path, key, body and revision/version; the original Python preview proof and current recovery review must match. Explicit confirmation precedes the shared atomic publication and original receipt write."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
         "apps/api/src/activity-access.ts",
         "apps/api/src/activity-arrangements.ts",
-        "apps/api/src/settlement-context.ts",
-        "apps/api/src/settlement-calculation.ts",
-        "apps/api/src/settlement-command.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/legacy-local.ts",
         "apps/api/src/legacy-settlement-token.ts",
         "apps/api/src/payment-codes.ts",
-        "apps/api/src/legacy-local.ts",
-        "packages/contracts/src/legacy-detailed-settlement.ts",
-        "packages/contracts/src/settlements.ts",
+        "apps/api/src/security.ts",
+        "apps/api/src/settlement-calculation.ts",
+        "apps/api/src/settlement-command.ts",
+        "apps/api/src/settlement-context.ts",
         "apps/api/src/settlement-notice.ts",
+        "packages/contracts/src/legacy-detailed-settlement.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/settlements.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9085,6 +9265,7 @@
         "apps/api/src/erasure-journal.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-music-erasure.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -9106,7 +9287,8 @@
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9609,7 +9791,7 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
+        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person\u2019s vote does not invalidate the token.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
       ],
@@ -9987,6 +10169,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -10011,7 +10195,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
@@ -10037,6 +10222,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -10061,7 +10248,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
@@ -10087,6 +10275,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -10111,7 +10301,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "conditions": [
         "Current activity access is checked; management and per-attendee ownership are revalidated for every write and receipt replay.",
@@ -10513,6 +10704,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -10537,7 +10730,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "conditions": [
         "Activity access and the same selected/proposed-song visibility as the playlist are checked before resolving public track IDs. No caller-supplied URL or ID list is accepted.",
@@ -10711,6 +10905,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -10735,7 +10931,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ]
     },
     {
@@ -10781,6 +10978,7 @@
         "apps/api/src/admin-users.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -10801,7 +10999,8 @@
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ]
     },
     {
@@ -10821,6 +11020,7 @@
         "apps/api/src/admin-users.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
@@ -10841,7 +11041,8 @@
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ]
     },
     {
@@ -12579,7 +12780,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -12620,7 +12821,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -15524,6 +15725,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -15546,7 +15749,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -15568,6 +15772,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -15590,7 +15796,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -15612,6 +15819,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -15634,7 +15843,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -15656,6 +15866,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -15678,7 +15890,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -15702,6 +15915,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -15724,7 +15939,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -15748,6 +15964,8 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
         "apps/api/src/group-original-http-options.generated.ts",
@@ -15770,7 +15988,8 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },

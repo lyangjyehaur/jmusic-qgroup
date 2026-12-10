@@ -30,6 +30,7 @@ import {originalBackupStorage} from './group-original-backups';
 import {groupErasureJournal,type GroupErasureJournal} from './group-erasure-journal';
 import type {LegacyHistoryConfig} from './legacy-music-history';
 import type {z} from 'zod';
+import {registerActivityAccess} from './activity-access';
 
 /** The retained credential grants only the immutable original namespace.
  * It is never a platform role or a credential for an explicit group route. */
@@ -82,6 +83,7 @@ export function createOriginalGroupAdministration(db:DB,security:Security,origin
 export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={},journal:GroupErasureJournal=groupErasureJournal(db),legacy?:z.infer<typeof LegacyHistoryConfig>,privacy?:GroupMusicPrivacy){
  const original=createOriginalGroupAdministration(db,security,origin,now,configured,backups);if(!original)return;
  const erasure=privacy??createGroupMusicPrivacy(db,journal);
+ registerActivityAccess(app,db,security,now,original.binding);
  registerAdminAuthentication(app,db,original.admin,original.binding);
  registerAdminDirectory(app,db,original.admin,now,original.binding);
  registerAdminOperations(app,db,original.admin,original.binding);
