@@ -1,3 +1,5 @@
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityResultOptions,readOriginalActivityResult} from './group-original-activity-results';
 import { prepareActivityEdit,executeActivityEdit } from './activity-edit-command';
 import { prepareActivityCreation, executeActivityCreation } from './activity-create-command';
 import { ActivityPath, RequestIdPath } from '@qgroup/contracts/http-paths';
@@ -41,16 +43,7 @@ export function registerActivityDrafts(app:FastifyInstance,db:DB,security:Securi
     return {page,hasMore:rows.length>20,drafts:rows.slice(0,20).map(row=>{const scopes=eventScopes(db,eventRow(db,row.id)!,user.id);return {id:row.id,title:row.title,startsAt:row.starts_at,ownerName:row.owner_name,isOwner:scopes.has('owner'),canEdit:scopes.has('schedule'),revision:row.revision};})};
   })());
   app.get('/api/v2/activities/:id/draft',async request=>db.transaction(()=>activityDraft(db,ActivityPath.parse(request.params).id,security.scopedMember(request).id))());
-  app.get('/api/v2/activities/draft-results/:requestId',async request=>db.transaction(()=>{
-    const user=security.scopedMember(request);const {requestId}=RequestIdPath.parse(request.params);
-    const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,requestId) as {signature:string;response_json:string}|undefined;
-    if(!row||!row.signature.startsWith('activity-draft:'))return {state:'not_found' as const};
-    // A global receipt can also belong to another domain. Only expose the minimal draft result.
-    const parsed=z.object({id:z.string(),revision:z.number().int(),removed:z.boolean()}).strict().safeParse(JSON.parse(row.response_json));
-    if(!parsed.success)return {state:'not_found' as const};
-    const event=eventRow(db,parsed.data.id);if(!event||!eventScopes(db,event,user.id).size)throw withApiError(new DomainError('NOT_FOUND','找不到這個操作結果',404));
-    return {state:'completed' as const,result:parsed.data};
-  })());
+  registerActivityDraftResults(app,db,security);
 
   const routeOptions={config:{rateLimit:{max:20,timeWindow:'1 minute'}}};
   function write<T>(request:FastifyRequest,path:string,input:unknown,run:(user:ReturnType<Security['memberWrite']>,stamp:string)=>T,existing?:{id:string;scope:'schedule'|'owner'}){
@@ -110,4 +103,18 @@ export function registerActivityDrafts(app:FastifyInstance,db:DB,security:Securi
       return publishActivityDraft(db,event,user,now,arrangement,botDefaults,eventId=>request.log.error({eventId},'Publication bot hook failed; business write preserved'));
     },{id,scope:'owner'});
   });
+}
+
+export function registerActivityDraftResults(app:FastifyInstance,db:DB,security:Security,original?:OriginalAdministrationBinding){
+  app.get('/api/v2/activities/draft-results/:requestId',original?originalActivityResultOptions(db,security,original):{},async request=>db.transaction(()=>{
+    const user=security.scopedMember(request);const {requestId}=RequestIdPath.parse(request.params);
+    if(original)return readOriginalActivityResult(db,original,request,'draft',user.id,requestId);
+    const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,requestId) as {signature:string;response_json:string}|undefined;
+    if(!row||!row.signature.startsWith('activity-draft:'))return {state:'not_found' as const};
+    // A global receipt can also belong to another domain. Only expose the minimal draft result.
+    const parsed=z.object({id:z.string(),revision:z.number().int(),removed:z.boolean()}).strict().safeParse(JSON.parse(row.response_json));
+    if(!parsed.success)return {state:'not_found' as const};
+    const event=eventRow(db,parsed.data.id);if(!event||!eventScopes(db,event,user.id).size)throw withApiError(new DomainError('NOT_FOUND','找不到這個操作結果',404));
+    return {state:'completed' as const,result:parsed.data};
+  })());
 }

@@ -1,3 +1,5 @@
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityResultOptions,readOriginalActivityResult} from './group-original-activity-results';
 import { ActivityPath, ActivityPersonPath, RequestIdPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
@@ -169,14 +171,7 @@ export function registerActivityRegistration(app:FastifyInstance,db:DB,security:
     }).immediate();
   }
   app.get('/api/v2/activities/:id/registration',async request=>db.transaction(()=>registrationContext(db,ActivityPath.parse(request.params).id,security.scopedMember(request),now()))());
-  app.get('/api/v2/activities/registration-results/:requestId',async request=>db.transaction(()=>{
-    const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId,row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
-    if(!row||!row.signature.startsWith('activity-registration:'))return {state:'not_found' as const};
-    const [,id,personId,action]=row.signature.split(':'),result=ActivityDraftResult.parse(JSON.parse(row.response_json));if(decodeURIComponent(id!)!==result.id)throw Error('Invalid registration receipt');
-    const event=authorizeRegistration(db,result.id,user.id,personId?decodeURIComponent(personId):undefined);
-    if((action==='approve'||action==='reject')&&!eventScopes(db,event,user.id).has('roster'))throw withApiError(new DomainError('ROSTER_PERMISSION','沒有退出審核權限',403));
-    return {state:'completed' as const,result};
-  })());
+  registerActivityRegistrationResults(app,db,security);
   const routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
   app.post('/api/v2/activities/:id/registration/preview',routeOptions,async request=>db.transaction(()=>{
     const user=security.memberWrite(request),id=ActivityPath.parse(request.params).id,event=authorizeRegistration(db,id,user.id),input=PreviewRegistration.parse(request.body);requireEventRevision(event,input.revision);return prepareRegistration(db,event,user,input,now()).preview;
@@ -196,4 +191,17 @@ export function registerActivityRegistration(app:FastifyInstance,db:DB,security:
       const time=now();executeRegistrationChange(db,prepareRegistrationChange(db,event,user,personId,input,time),user,time,defaults,hookError);
     },personId);
   });
+}
+
+export function registerActivityRegistrationResults(app:FastifyInstance,db:DB,security:Security,original?:OriginalAdministrationBinding){
+  app.get('/api/v2/activities/registration-results/:requestId',original?originalActivityResultOptions(db,security,original):{},async request=>db.transaction(()=>{
+    const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId;
+    if(original)return readOriginalActivityResult(db,original,request,'registration',user.id,key);
+    const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
+    if(!row||!row.signature.startsWith('activity-registration:'))return {state:'not_found' as const};
+    const [,id,personId,action]=row.signature.split(':'),result=ActivityDraftResult.parse(JSON.parse(row.response_json));if(decodeURIComponent(id!)!==result.id)throw Error('Invalid registration receipt');
+    const event=authorizeRegistration(db,result.id,user.id,personId?decodeURIComponent(personId):undefined);
+    if((action==='approve'||action==='reject')&&!eventScopes(db,event,user.id).has('roster'))throw withApiError(new DomainError('ROSTER_PERMISSION','沒有退出審核權限',403));
+    return {state:'completed' as const,result};
+  })());
 }

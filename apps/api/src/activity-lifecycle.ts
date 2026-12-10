@@ -1,3 +1,5 @@
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityResultOptions,readOriginalActivityResult} from './group-original-activity-results';
 import { ActivityPath, RequestIdPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
@@ -99,14 +101,7 @@ export function executeActivityLifecycle(db:DB,plan:ReturnType<typeof prepareAct
 export function registerActivityLifecycle(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
   const hookError=(id:string)=>app.log.error({eventId:id},'Activity lifecycle bot hook failed; business write preserved');
   app.get('/api/v2/activities/:id/lifecycle',async request=>db.transaction(()=>activityLifecycle(db,ActivityPath.parse(request.params).id,security.scopedMember(request).id,now()))());
-  app.get('/api/v2/activities/lifecycle-results/:requestId',async request=>db.transaction(()=>{
-    const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId;
-    const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
-    if(!row||!row.signature.startsWith('activity-lifecycle:'))return {state:'not_found' as const};
-    const [,id,action]=row.signature.split(':'),result=ActivityDraftResult.parse(JSON.parse(row.response_json));
-    if(decodeURIComponent(id!)!==result.id)throw Error('Invalid lifecycle receipt');
-    authorize(db,result.id,user.id,ActivityLifecycleAction.parse(action));return {state:'completed' as const,result};
-  })());
+  registerActivityLifecycleResults(app,db,security);
   app.post('/api/v2/activities/:id/lifecycle',{config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async request=>{
     const id=ActivityPath.parse(request.params).id,input=ChangeActivityLifecycle.parse(request.body);
     return db.transaction(()=>{
@@ -121,4 +116,16 @@ export function registerActivityLifecycle(app:FastifyInstance,db:DB,security:Sec
       db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(user.id,key,signature,JSON.stringify(result),200,stamp);return result;
     }).immediate();
   });
+}
+
+export function registerActivityLifecycleResults(app:FastifyInstance,db:DB,security:Security,original?:OriginalAdministrationBinding){
+  app.get('/api/v2/activities/lifecycle-results/:requestId',original?originalActivityResultOptions(db,security,original):{},async request=>db.transaction(()=>{
+    const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId;
+    if(original)return readOriginalActivityResult(db,original,request,'lifecycle',user.id,key);
+    const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
+    if(!row||!row.signature.startsWith('activity-lifecycle:'))return {state:'not_found' as const};
+    const [,id,action]=row.signature.split(':'),result=ActivityDraftResult.parse(JSON.parse(row.response_json));
+    if(decodeURIComponent(id!)!==result.id)throw Error('Invalid lifecycle receipt');
+    authorize(db,result.id,user.id,ActivityLifecycleAction.parse(action));return {state:'completed' as const,result};
+  })());
 }

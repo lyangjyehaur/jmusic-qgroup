@@ -1,3 +1,5 @@
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityResultOptions,readOriginalActivityResult} from './group-original-activity-results';
 import { canAssistActivitySchedule,requireActivitySchedule,prepareActivityEdit,executeActivityEdit } from './activity-edit-command';
 import { ActivityPath, ActivityPersonPath, RequestIdPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
@@ -56,16 +58,16 @@ export function executeActivityConsent(db:DB,plan:ReturnType<typeof prepareActiv
       }
  return {id,revision:eventRow(db,id)!.revision,removed:false};
 }
-export function registerActivityManagement(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
-  const hookError=(id:string)=>app.log.error({eventId:id},'Activity promotion bot hook failed; business write preserved');
-  function authorize(id:string,userId:string,kind:'arrangement'|'consent',personId?:string){
+  function authorize(db:DB,id:string,userId:string,kind:'arrangement'|'consent',personId?:string){
     requireActivityAccess(db,id,userId);const event=eventRow(db,id)!;
     if(kind==='arrangement')requireActivitySchedule(db,event,userId);else activeConditionPerson(db,id,personId!,userId);
     return event;
   }
+export function registerActivityManagement(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
+  const hookError=(id:string)=>app.log.error({eventId:id},'Activity promotion bot hook failed; business write preserved');
   function write(request:FastifyRequest,id:string,kind:'arrangement'|'consent',input:unknown,run:(event:EventRow,user:ReturnType<Security['memberWrite']>,stamp:string)=>z.infer<typeof ActivityDraftResult>,personId?:string){
     return db.transaction(()=>{
-      const user=security.memberWrite(request),event=authorize(id,user.id,kind,personId),key=z.string().uuid().parse(request.headers['idempotency-key']);
+      const user=security.memberWrite(request),event=authorize(db,id,user.id,kind,personId),key=z.string().uuid().parse(request.headers['idempotency-key']);
       const signature='activity-management:'+kind+':'+encodeURIComponent(id)+':'+(personId?encodeURIComponent(personId)+':':'')+hash(JSON.stringify(input));
       const old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
       if(old){if(old.signature!==signature)throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));return ActivityDraftResult.parse(JSON.parse(old.response_json));}
@@ -77,14 +79,7 @@ export function registerActivityManagement(app:FastifyInstance,db:DB,security:Se
     const {page}=PageQuery.parse(request.query);
     return activityConditions(db,ActivityPath.parse(request.params).id,activityViewer(security,request),page);
   })());
-  app.get('/api/v2/activities/management-results/:requestId',async request=>db.transaction(()=>{
-    const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId;
-    const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
-    if(!row||!row.signature.startsWith('activity-management:'))return {state:'not_found' as const};
-    const [,kind,id,personId]=row.signature.split(':');if(kind!=='arrangement'&&kind!=='consent')return {state:'not_found' as const};
-    const result=ActivityDraftResult.parse(JSON.parse(row.response_json));if(decodeURIComponent(id!)!==result.id)throw Error('Invalid activity receipt');
-    authorize(result.id,user.id,kind,kind==='consent'?decodeURIComponent(personId!):undefined);return {state:'completed' as const,result};
-  })());
+  registerActivityManagementResults(app,db,security);
   const routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
   app.put('/api/v2/activities/:id/arrangements',routeOptions,async request=>{
     const id=ActivityPath.parse(request.params).id,input=SaveActivityDraft.parse(request.body);
@@ -101,4 +96,16 @@ export function registerActivityManagement(app:FastifyInstance,db:DB,security:Se
       return executeActivityConsent(db,prepareActivityConsent(db,event,user,personId,input),user,new Date(stamp),defaults,hookError);
     },personId);
   });
+}
+
+export function registerActivityManagementResults(app:FastifyInstance,db:DB,security:Security,original?:OriginalAdministrationBinding){
+  app.get('/api/v2/activities/management-results/:requestId',original?originalActivityResultOptions(db,security,original):{},async request=>db.transaction(()=>{
+    const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId;
+    if(original)return readOriginalActivityResult(db,original,request,'management',user.id,key);
+    const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
+    if(!row||!row.signature.startsWith('activity-management:'))return {state:'not_found' as const};
+    const [,kind,id,personId]=row.signature.split(':');if(kind!=='arrangement'&&kind!=='consent')return {state:'not_found' as const};
+    const result=ActivityDraftResult.parse(JSON.parse(row.response_json));if(decodeURIComponent(id!)!==result.id)throw Error('Invalid activity receipt');
+    authorize(db,result.id,user.id,kind,kind==='consent'?decodeURIComponent(personId!):undefined);return {state:'completed' as const,result};
+  })());
 }
