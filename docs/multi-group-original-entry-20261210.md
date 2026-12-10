@@ -244,3 +244,21 @@
 - 同一固定來源一般讀取／活動／管理入口／bot回覆及別名 **2,662／2,662觀測一致**。options **198／245、47缺失、既有選項偏差0**；原PUT metadata一致，但options程序仍退出1，只屬metadata盤點，不代表其餘操作完成。
 
 私人結果為`original-nickname-parity-report-v2.json`、`original-nickname-general-read-report-v1.json`、`original-nickname-http-options-v1.json`與`original-nickname-raw-v2-execution.json`。來源／副本前後摘要保持、外部呼叫0、全部DB寫入只在本機記憶體副本。原sender／binding、真pending／retry／sending／uncertain／sent／simulated交接、cached UI／草稿／真正OAuth、其餘47缺失入口、原checkpoint真metadata、完整B01–B15、此新來源完整回歸及運行組合／升級切換／回退仍未驗收。發布範圍實作 **both**、文件 **none**；未推送、合入main、部署、正式寫入或QQ投遞，schema20 startup guard、`permissionBindingsComplete:false`、`releaseEligible:false`保持。
+
+## 原外觀、桌布與切換前回執對照
+
+2026-12-11 固定原外觀修復來源 `700cce8f0c8f12cc8c18369c7ee10e5ca4705098`，對照正式來源 `4563395fff44e62e88a6292f73377dd904b68328`。此前固定 `418c475` 的缺口對照為 **172 次完整 HTTP／3 一致／169 偏差**：四個原外觀 GET 未註冊，既有 POST 自動轉到明確群 handler，原 hash、網址、管理權限與圖片行為不一致。該失敗及私人原文保留。
+
+修復共用原 appearance registrar，以私有 binding 核對同一 DB、不可變原 namespace 與已綁定 request；原 revision 只序列化原 wallpaper 欄位，不包含新 group_id。保全原管理者與救援憑證、global auth receipt／簽章、重試先於圖片解碼、解碼後重新檢查權限／修訂、備份與 immediate audit／receipt 交易順序。原公開 manifest 過濾停用圖片，原圖片與 `/walls/`、`/music/walls/` 既有連結仍可讀取停用的原群 reference；目前 digest／bytes、HEAD、cache 與錯誤保持，caller selector 無法讀寫他群。明確群入口仍使用自身 scope／權限。
+
+- 最終相關 **5 檔／70 項全部通過，0 失敗／0 pending**，含最小隔離的他群圖片、必要 audit／receipt 失敗完整回滾、救援 cookie 旋轉／到期、切換前 receipt 不重新解碼、3 種解碼中背景變更與限流。第一輪 **36／37** 中測試誤預期過期 revision 為 400，實際原版／候選均 409；失敗保留後修正預期與原錯誤碼斷言。含測試型別檢查第一輪的未使用參數／UUID 型別問題亦保留，修正後兩套型別、固定 error-display compiler、**451 HTTP／227 瀏覽器契約**通過，不提高 timeout 或放寬權限。
+- 乾淨完整 SHA archive 核對 **2,675 Git blobs／17 全新 API-Bot dist**及固定 Node `v22.22.3`／exe 摘要。前端未重建，非正式部署包，已執行來源／產物／副本前後摘要不變。
+- 沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 清理副本，未重新擷取。真副本有 **78 帳號／2 管理者／0 桌布 reference／0 桌布 asset／4 外觀 audit**；先驗原空資料與所有身份，再使用副本內核對過的兩張 PNG／JPEG 作合法上傳輸入。另在 disposable DB 增加缺圖 reference 作邊界，不冒稱正式桌布。
+- 完整 raw v3 為 **13,340／13,340 觀測一致，0 偏差**：**566 次完整 HTTP、12,644 次 109 張原表投影、4 次 receipt 比較**及完整性／authority／回滾觀測。全部 headers／原 bytes 比較，不正規化；六種外觀命令、no-op move、同內容 asset、停用與缺圖／壞圖、legacy URL、HEAD／ETag、輸入／權限錯誤、required rollback、第 21 次 429 均核對。
+- **66 次成功回應（包含冪等重試）**，本機原版切換前產生的 **2 個帳號／救援回執**切換後原文與資料保持；不是正式 pending receipt。兩種來源狀態各驗證設定更新、管理 revision 改變、撤權，共 **6 次**原版與候選解碼後拒絕一致。
+- raw v1 與 v2 各完成 **3,884 觀測／4 偏差、無最終 JSON**後中止。v1 只攔截原版 Sharp；v2 經 createRequire 誤選候選 CommonJS entry，API 實際使用獨立 ESM entry。兩輪均未建立相同背景輸入，原文與中止紀錄保留，不當作成功或刪去偏差。新 v3 同時攔截兩邊實際 ESM 實作、每情境明確斷言 2 次呼叫後重新完整驗證；產品來源未因此修改。
+- 同一 `700cce8` 重新驗證原稱呼 **47,388／47,388**（含 78 舊回執、原 2 次 `MUSIC_NAME_IN_USE` 409 與拒絕後 DB 不变）、一般原讀取／bot 回覆與別名 **2,662／2,662**，均 0 偏差。options **202／245、43 缺失、既有選項偏差 0**，程序仍退出 1，只屬 metadata，不能推定其餘操作或完整 bot／瀏覽器已完成。
+
+私人結果為 `original-appearance-parity-report-v3.json`、`original-appearance-nickname-parity-report-v1.json`、`original-appearance-general-read-report-v1.json`、`original-appearance-http-options-v1.json`及 `original-appearance-raw-v3-execution.json`。所有寫入僅在隔離本機記憶體副本，外部呼叫 0；未推送、合入 main、部署、正式寫入或 QQ 投遞。發布範圍實作 **both**、文件 **none**，`permissionBindingsComplete:false`、正式 schema20 startup guard、`releaseEligible:false`保持。
+
+仍阻擋：43 個缺失入口與其餘原操作；真原生 checkpoint schema19／大小與保留規則（最後固定 `f9949b4` 為 86／87，未將其冒用為新來源結果）；cached UI／草稿／真正 OAuth、sender／binding、pending／retry／sending／uncertain／sent／simulated、B01–B15 交接、實際運行版本組合、升級切換／後續寫入回退及最終最新清理副本。**367 檔／5,373 項全套只驗證 `f9949b4`，`700cce8` 完整回歸尚未執行**；原群全部操作一致仍為正式切換硬性條件。
