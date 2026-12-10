@@ -262,3 +262,17 @@
 私人結果為 `original-appearance-parity-report-v3.json`、`original-appearance-nickname-parity-report-v1.json`、`original-appearance-general-read-report-v1.json`、`original-appearance-http-options-v1.json`及 `original-appearance-raw-v3-execution.json`。所有寫入僅在隔離本機記憶體副本，外部呼叫 0；未推送、合入 main、部署、正式寫入或 QQ 投遞。發布範圍實作 **both**、文件 **none**，`permissionBindingsComplete:false`、正式 schema20 startup guard、`releaseEligible:false`保持。
 
 仍阻擋：43 個缺失入口與其餘原操作；真原生 checkpoint schema19／大小與保留規則（最後固定 `f9949b4` 為 86／87，未將其冒用為新來源結果）；cached UI／草稿／真正 OAuth、sender／binding、pending／retry／sending／uncertain／sent／simulated、B01–B15 交接、實際運行版本組合、升級切換／後續寫入回退及最終最新清理副本。**367 檔／5,373 項全套只驗證 `f9949b4`，`700cce8` 完整回歸尚未執行**；原群全部操作一致仍為正式切換硬性條件。
+
+
+## 原隱私讀取、審核與成分清除預覽
+
+2026-12-11，最終運行來源 `ad5c247e8ce5a7cdb4214ba70097f8dd8198d9da` 恢復原 `/me/privacy`、管理申請列表／詳情／審核及成分明細，並保全原刪除／重置預覽。原群由不可變來源與私有 binding 決定，忽略或拒絕 query、HEAD、管理／救援權限、receipt replay、revision 與原 13 張成分表的 hash 順序保持。隱私來源證明包含切換前已閉帳而無 membership 的原申請；新閉帳只有原群 membership 才能取得此證明。他群專屬申請、成分及審核資料不由原入口讀出，保留他群共享資料時不能假報完成。
+
+- 固定正式來源 `4563395fff44e62e88a6292f73377dd904b68328` 與 **2026-12-10 11:37:10.315049（Asia/Taipei）** 清理副本，117 份來源保持，沒有重新擷取。全 78 帳號、2 管理員、救援身份與 97 份未刪除成分的 **3,212／3,212 觀測一致**：1,141 完整 HTTP bytes／全部 headers，2,071 次 109 張原表投影比較。真副本原申請為 0；在本機原版先成功產生 2 次帳號關閉與 2 個帳號／救援審核回執，再 clone／migrate。驗證含空資料、已閉帳、12 次審核成功／重送、2 個切換前回執、分頁／HEAD／拒絕、required receipt rollback 及原 GET 180 次限流，不是正式憑證／待送交接。
+- 額外最低隔離案例發現中間來源 `7a3110dc598a1d979c026191ba33d24ab25c0c2d` 的新 v5 閉帳審核返回500，明確原因為 `Account erasure request is immutable`。最終來源將原審核 metadata 保存到獨立 append-only history；原閉帳 tombstone、收據與完整簽署 ledger 不修改。新審核／原 revision／重送讀回、history／receipt 失敗回滾、直接篡改拒絕及完整 ledger verifier 通過。另以無新增群的最小隔離資料驗證恢復共享歷史後審核200、原不可變完成收據／tombstone保持、共享審核投影正確及 ledger verifier 通過；此項不冒稱實際副本 checkpoint／回退驗收。
+- 最終相關 **7 檔／106 項**與邊界 **6 檔／82 項**、兩套型別、error compiler、**451 HTTP／227 瀏覽器綁定檔案**通過。完整 commit 的乾淨 archive核對 **2,678 Git blobs／17 個全新 API-Bot dist**、固定 Node `v22.22.3`與 exe 摘要；前端來源未變、未建置，封存來源不是正式發布包。
+- 同一最終来源重新對照外觀 **13,340／13,340**、稱呼 **47,388／47,388**及一般讀取／bot公開回覆／別名 **2,662／2,662**全部一致。options為 **207／245、38 缺失、0 選項偏差**，仍只是 metadata 盤點、退出1。
+
+原缺口对照 **556 HTTP／556 偏差**、3 次初始測試的15／4／1個失敗及其來源保留：退休 marker須符合真 manifest／digest與合法ID，摘要欄位順序偏差已修復，測試非法ID／缺欄位已改正，未放寬保護。第一輪完整 raw 在 **2,952 觀測／0已觀測偏差**後中止：驗證器誤把隱私 GET 的原180次限流預期設30；修正腳本後 v2及最終v3完整通過，原限流與中止原文不變。第一次HTTP生成CLI缺必要旗標的錯誤也保留。中間來源与最終來源的兩套 archive／測試／raw均各自固定，不相互冒用。
+
+**原實際 music／account／both erase、管理 delete／reset及 receipt五個入口尚未驗收。** 原V1/V2與新群ledger的合法簽章、待刪除／恢復語意不能由預覽或新v5單元案例替代。另有活動token／分享／copy-source／查回及legacy inspect／retry共38個缺失入口；原checkpoint真schema／大小／保留規則、快取前端／草稿／OAuth、完整B01–B15及投遞交接、最新來源全套、實際版本組合、migration／cutover／rollback及最終最新副本仍阻擋切換。完整367檔／5,373項仍僅屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。未推送、合入main、部署、正式寫入或真QQ投遞；實作 `both`、文件 `none`，`releaseEligible:false`與正式startup guard保持。

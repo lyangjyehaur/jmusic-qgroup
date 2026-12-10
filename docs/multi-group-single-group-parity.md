@@ -100,3 +100,8 @@ schema 20 startup guard 與 `releaseEligible:false` 保持。文件是人工驗�
 同日原外觀來源 `700cce8f0c8f12cc8c18369c7ee10e5ca4705098` 保全四個原 GET、原 POST、停用圖片公開連結與兩個 legacy file URL，以私有原群 binding 保留原 hash／權限／receipt／解碼後檢查／cache／audit 交易。固定正式 `4563395` 與同一 **2026-12-10 11:37:10.315049（Asia/Taipei）** 清理副本完整對照 **13,340／13,340 一致、0 偏差**（566 HTTP／12,644 原表投影／4 receipt 及完整性等），含 78 帳號／2 管理者、2 個本機原版切換前帳號／救援回執、6 次解碼中背景變更。真副本 0 桌布／0 asset，合法上傳使用副本內兩張已核對 PNG／JPEG；缺圖 reference 僅作本機邊界。相關 **5 檔／70 項**、兩套型別／451 HTTP／227 瀏覽器契約、乾淨 **2,675 blobs／17 dist**通過。原缺口 172 HTTP／169 偏差、raw v1／v2 不同背景輸入導致各 3,884 觀測／4 偏差的中止與初次測試／型別失敗均保留。
 
 同一 `700cce8` 稱呼 **47,388／47,388**、一般讀取／bot 回覆／別名 **2,662／2,662**全一致，metadata options **202／245、43 缺失、選項偏差 0**仍退出 1。此新來源全套、原 checkpoint 真 schema／大小與保留規則、其餘原操作／真正瀏覽器草稿／OAuth／投遞交接／B01–B15／版本組合／升級回退與最終最新副本仍未驗收，不能切換。未推送、合入 main、部署、正式寫入或真 QQ 投遞；實作 `both`、文件 `none`、`releaseEligible:false`。見[本階段證據與中止限制](multi-group-original-entry-20261210.md#原外觀桌布與切換前回執對照)。
+
+
+2026-12-11 原隱私讀取／審核與成分預覽最終來源 `ad5c247e8ce5a7cdb4214ba70097f8dd8198d9da`：沿用12/10 11:37清理副本，78帳號／2管理員／救援／97成分的 **3,212／3,212**完整HTTP／原表觀測一致。切換前已閉帳申請以不可變來源證明保留；新v5閉帳審核500缺口以獨立append-only review metadata修復，原tombstone／收據／ledger不改，原寫入保護保持。最小隔離案例驗證新審核、重送、required rollback、恢復共享歷史與完整ledger verifier，不冒稱實際checkpoint／回退驗收。最終 **7檔／106項**與 **6檔／82項**、型別／error／451HTTP／227瀏覽器契約及乾淨 **2,678 blobs／17dist**通過。
+
+同一最終來源重驗外觀 **13,340**、稱呼 **47,388**及一般讀取／bot回覆／別名 **2,662**觀測全一致；options **207／245、38缺失、選項偏差0**仍退出1。原5個erase／delete／reset／receipt入口、活動與legacy缺口、真checkpoint metadata／保留規則、最新完整回歸、瀏覽器／草稿／OAuth／B01–B15交接／運行組合／升級回退與最終最新副本仍阻擋無感切換。初始556缺口、測試失敗與2,952觀測後限流預期錯誤中止，以及中間來源v5審核500的原文均保留。未推送、合入main、部署或真投遞；實作 `both`、文件 `none`、`releaseEligible:false`。見[範圍、修復與證據限制](multi-group-original-entry-20261210.md#原隱私讀取審核與成分清除預覽)。
