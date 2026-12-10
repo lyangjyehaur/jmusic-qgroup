@@ -193,3 +193,14 @@
 私人證據中一次 verifier 版本重用影響 v18 的索引路徑：已恢復先前封存檔的逐 byte 版本，將 v18 對應的更新版本另外保存；v18不能作為目前路徑不變的有效 seal。原副本、原始碼、HTTP原文與測試結果未改，保留更正紀錄並以後續新索引重新核對，不刪除或修改舊索引。
 
 發布範圍實作 **both**、文件 **none**；未推送、合入main或部署。原metadata、48個入口、其餘原操作、實際歷史、瀏覽器／草稿、完整Bot／交接與升級回退仍阻擋，`releaseEligible:false` 保持。
+
+## 固定來源建置修復與完整回歸重驗
+
+2026-12-11 運行來源 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41` 修復前述兩個真來源缺口：Docker COPY 與 allowlist 納入原 path injection 工具；備份錯誤改用三個固定 literal constructor。原 error code、message、503 狀態與生成 error-display pairs bytes 保持，不放寬編譯規則。
+
+- 相關 **5 檔／54 項**通過，涵蓋映像來源、錯誤編譯、原與明確群備份及 profile。兩套型別、error-display compiler、**451 HTTP／227 瀏覽器契約**通過。
+- 乾淨固定 SHA archive 重新核對 **2,671 Git blobs／17 個全新 API-Bot dist**與固定 Node `v22.22.3`／exe 摘要。前端未重建，未建立或發布正式 Docker image。
+- 沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 清理副本，沒有重新擷取。固定來源 raw 重驗個人資料 **783／783**、一般原網址 **2,662／2,662**完整 bytes／全部 headers 一致；備份仍 **86／87**，新 checkpoint 真實 schema／大小偏差保持。options **197／245、48 缺失、既有選項偏差0**只是 metadata；四個程序 source 前後核對，外部呼叫0。options 與備份程序仍退出1，不改記成功。
+- 新 archive 使用獨立 Git metadata，根目錄 prefix 為空，HEAD／index 乾淨；兩個固定 Python baseline 的真 tar／tree SHA 已核對，不借移動中分支或設定全域 GIT_DIR。準備以標準設定、單 worker、原 timeout 執行此來源的完整回歸；最終結果另記，不能借用 `4b89` 或 `8159c62` 的測試結果。
+
+發布範圍實作 **both**、此紀錄 **none**。未推送、合入 main、部署、正式寫入或 QQ 投遞；`permissionBindingsComplete:false`、schema20 startup guard、`releaseEligible:false` 保持。原 metadata、48 個缺失入口、其餘原操作、實際歷史、瀏覽器／草稿、完整 Bot／投遞交接與升級回退仍阻擋切換。
