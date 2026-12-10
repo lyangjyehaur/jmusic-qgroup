@@ -300,6 +300,12 @@ CREATE TABLE group_original_music_map_sources(
  PRIMARY KEY(group_id,source_id,entity_type,source_row_id),
  FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
 );
+CREATE TABLE group_original_privacy_reviews(
+ request_id TEXT NOT NULL REFERENCES group_original_privacy_sources(request_id),
+ receipt_scope TEXT NOT NULL,request_key TEXT NOT NULL,receipt_signature TEXT NOT NULL,
+ note TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('completed','shared_review')),updated_at TEXT NOT NULL,
+ PRIMARY KEY(request_id,receipt_scope,request_key)
+);
 CREATE TABLE group_original_import_sources(
  group_id TEXT NOT NULL,source_id TEXT NOT NULL,source_digest TEXT NOT NULL,manifest_json TEXT NOT NULL,
  PRIMARY KEY(group_id,source_digest),
@@ -688,7 +694,7 @@ END;
 `;
 
 export const groupAppendOnlyTables = [
-  'group_legacy_browser_sources', 'group_legacy_request_sources', 'group_original_import_sources', 'group_original_privacy_sources', 'group_original_music_map_sources',
+  'group_legacy_browser_sources', 'group_legacy_request_sources', 'group_original_import_sources', 'group_original_privacy_sources', 'group_original_music_map_sources', 'group_original_privacy_reviews',
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
   'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_music_profile_sources', 'group_operation_security', 'group_wallpaper_legacy_sources', 'account_erasure_authorities', 'group_erasure_authorities', 'group_erasure_resources', 'group_erasure_results', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
 ] as const;

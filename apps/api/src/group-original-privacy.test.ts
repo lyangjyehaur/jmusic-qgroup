@@ -8,6 +8,7 @@ import {fixture} from '../testsupport/fixture';
 import {hash,accountScope,createSecurity} from './security';
 import {originalPrivacyRequests} from './group-original-privacy';
 import {accountPrivacyScope} from './group-account-erasure';
+import {readVerifiedGroupErasureJournal} from './group-erasure-journal';
 import type {OriginalAdministrationBinding} from './group-original-admin-binding';
 import type {FastifyRequest} from 'fastify';
 import {retainOriginalPrivacyRequest} from '../../../packages/database/src/group-original-privacy-source';
@@ -37,7 +38,7 @@ async function setup(before?:(old:DB,app:ReturnType<typeof createApp>,headers:Re
  async function pair(url:string,h:Record<string,string>=browser(),input?:object,key:string=randomUUID(),method:'GET'|'HEAD'|'POST'='GET'){
   const options={url,headers:{...h,...(input?{'idempotency-key':key}:{})},method,remoteAddress:'127.0.0.22',...(input?{payload:input}:{})},a=await reference.inject(options),b=await app.inject(options);expect(b.statusCode,b.body).toBe(a.statusCode);expect(b.rawPayload).toEqual(a.rawPayload);for(const field of ['content-type','content-length','cache-control','x-ratelimit-limit','x-ratelimit-remaining'])expect(b.headers[field],field).toEqual(a.headers[field]);expect(project(db)).toEqual(project(old));return b;
  }
- return {db,old,app,reference,browser,headers,ids,pair,project};
+ return {db,old,app,reference,browser,headers,ids,pair,project,journal:{read:()=>structuredClone(newEntries),append:(entry:any)=>newEntries.push(structuredClone(entry))}};
 }
 it('retains original member summary, ignored selectors, HEAD and member refusal order',async()=>{
  const s=await setup();expect((await s.pair('/api/v2/me/privacy')).json()).toMatchObject({profile:{id:'m_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'},activeEvents:4,activePolls:0});
@@ -114,4 +115,14 @@ it('rolls a closure request back when an ignored required provenance insert was 
 it('rejects corrupt immutable source proof before returning any original privacy records',async()=>{
  const s=await setup();s.db.exec('DROP TRIGGER group_original_privacy_sources_no_update');s.db.prepare('UPDATE group_original_privacy_sources SET identity_digest=? WHERE request_id=?').run('f'.repeat(64),s.ids[0]!);const before=s.db.serialize();
  for(const url of ['/api/v2/admin/privacy','/api/v2/admin/privacy/'+s.ids[1]]){const r=await s.app.inject({url,headers:s.browser()});expect(r.statusCode,r.body).toBe(500);expect(r.body).not.toContain('第三位');}expect(s.db.serialize()).toEqual(before);
+});
+
+it('reviews a current signed closure without rewriting its tombstone, receipt or ledger',async()=>{
+ const s=await setup();s.db.prepare("UPDATE events SET lifecycle='ended' WHERE owner_id='alice'").run();const requestId=randomUUID(),r=await s.app.inject({method:'POST',url:'/api/v2/account/privacy/erase',headers:s.browser(),payload:{target:'account',revision:accountPrivacyScope(s.db,'alice').revision,requestId,secret:'cd'.repeat(32),confirm:true}});expect(r.statusCode,r.body).toBe(200);
+ const id='account:'+requestId,h=s.browser(null,true),access=(await s.app.inject({url:'/api/v2/admin/session',headers:h})).json(),row=(await s.app.inject({url:'/api/v2/admin/privacy/'+id,headers:h})).json(),before=s.db.prepare('SELECT * FROM privacy_requests WHERE id=?').get(id),receipt=s.db.prepare('SELECT * FROM privacy_receipts WHERE request_id=?').get(id),ledger=s.journal.read(),key=randomUUID(),input={note:'  原審核新閉帳  ',revision:row.revision,confirm:true},options={method:'POST' as const,url:'/api/v2/admin/privacy/'+id+'/review',headers:{...h,'x-admin-csrf':access.adminCsrf,'idempotency-key':key},payload:input};
+ for(const replay of [false,true]){const result=await s.app.inject(options);expect(result.statusCode,result.body).toBe(200);if(replay)expect(s.db.prepare('SELECT count(*) n FROM group_original_privacy_reviews WHERE request_id=?').get(id)).toEqual({n:1});}
+ const after=(await s.app.inject({url:'/api/v2/admin/privacy/'+id,headers:h})).json();expect(after.note).toBe('原審核新閉帳');expect(after.revision).not.toBe(row.revision);expect(s.db.prepare('SELECT * FROM privacy_requests WHERE id=?').get(id)).toEqual(before);expect(s.db.prepare('SELECT * FROM privacy_receipts WHERE request_id=?').get(id)).toEqual(receipt);expect(s.journal.read()).toEqual(ledger);readVerifiedGroupErasureJournal(s.db,s.journal);
+ const saved=s.db.prepare('SELECT * FROM group_original_privacy_reviews WHERE request_id=?').all(id);for(const sql of ['DELETE FROM group_original_privacy_reviews','UPDATE group_original_privacy_reviews SET note=note'])expect(()=>s.db.exec(sql)).toThrow('append-only');
+ for(const table of ['group_original_privacy_reviews','auth_requests']){s.db.exec('CREATE TRIGGER fail_current_review BEFORE INSERT ON '+table+" BEGIN SELECT RAISE(ABORT,'offline required review failure'); END");const failed=await s.app.inject({...options,headers:{...options.headers,'idempotency-key':randomUUID()},payload:{...input,revision:after.revision,note:'另一份'}});expect(failed.statusCode,failed.body).toBe(500);expect(s.db.prepare('SELECT * FROM group_original_privacy_reviews WHERE request_id=?').all(id)).toEqual(saved);expect(s.db.prepare('SELECT * FROM privacy_requests WHERE id=?').get(id)).toEqual(before);s.db.exec('DROP TRIGGER fail_current_review');readVerifiedGroupErasureJournal(s.db,s.journal);}
+ expect(()=>s.db.prepare("UPDATE privacy_requests SET note='forged' WHERE id=?").run(id)).toThrow('immutable');
 });

@@ -35,7 +35,7 @@
     "apps/api/src/admin-music-pins.ts": "0ea7871b2752a014822b1afb089df65ca80cb4cce6aa9304e6506e066acb568a",
     "apps/api/src/admin-music.ts": "2b097ec8443fc3a7176adc32f0e1f3ee2bea00095d6f7b18937a80c96fd43b26",
     "apps/api/src/admin-operations.ts": "b623235e4d51b2b4525f9400afd1e6c8d1119068d9e07ce0c3a96980ffaf9dcf",
-    "apps/api/src/admin-privacy.ts": "e2fe1d2bbb10d0560de7ae2aa3d6546b1e771c98b5e1048d4cbadc93a95028d4",
+    "apps/api/src/admin-privacy.ts": "53ef7a9d26ff81c14fc6273eaeea62497c1537ec26568286973d4df73f3bc59d",
     "apps/api/src/admin-security.ts": "4ac27f361c5f8636b3471b68844a5fa334b850255cd4b685379a40fc3cab2534",
     "apps/api/src/admin-users.ts": "57feb16faebc14d89411be8db363b152e36893cf0a30d94acef3808782db21d9",
     "apps/api/src/anime-model.ts": "f27bad3a70c3c9660e9728f37150c21ae8353b09e2cb855ee9d412fddfacbf7f",
@@ -141,7 +141,7 @@
     "apps/api/src/group-original-form-protocol.ts": "a8703f95338e0f0d93a260006a2d74c7f6c93c29b2aa0f989f7cfe34dd732fe6",
     "apps/api/src/group-original-http-options.generated.ts": "5a1259e0c136041059f8a72513f8d70d325b0b5d76faecec913de65c4f9e636a",
     "apps/api/src/group-original-http.ts": "204083a8c15e1b1cc488c0e0cacabc24bf9d3cfc5406aff0d1cce3ef0c64e59c",
-    "apps/api/src/group-original-privacy.ts": "2e5d2f8c969bdf739e37e0544ae412b3cf039d9735dc80a877499dbf97ccb911",
+    "apps/api/src/group-original-privacy.ts": "96be7f08cc07cc8a86b9d34e1d3c671e07223e658d528725d043cf413594ab52",
     "apps/api/src/group-original-request.ts": "9c5c5609eeceec0ebca32e5a445370942399d3c156e1b54374bac663620f3dee",
     "apps/api/src/group-original-source.ts": "e22f61b79ce1c92764a091219d0077dae97ace99d083c0605210a2214ce97cdc",
     "apps/api/src/group-participation.ts": "e6ee0c41db73f960f65698ead83af446c8d65aa59bee5f9fc5746ab303110af3",
@@ -314,7 +314,7 @@
     "packages/database/src/group-original-claims.ts": "c5aa4c5c972fd13c6f55d80eadd632b006a9e97ff58c111f8cca6306f3740aa5",
     "packages/database/src/group-original-login.ts": "3560ed05e035fd7c8ba6a8e107aa34fed69cf88a7fd16afaa4a43fe9dcd6007b",
     "packages/database/src/group-original-privacy-source.ts": "ad279aaf563fe703403d9347b7066b1779f6e75c10c80245897031e932ae2bb9",
-    "packages/database/src/group-schema.ts": "5992e1f23cf1fa2d32e114ee12cfcbe00026b6a98881131452751097a9b814f7",
+    "packages/database/src/group-schema.ts": "06b13bb88b2fd09f6d4c9c91f487fb41227064d4c93178442527b3a4e7d24b5c",
     "packages/database/src/group-tables.ts": "0419fa6bf7ad84b2dc1511dd8d5c879436212573b2a6e5e79f5018a1d5198ee5",
     "packages/database/src/groups.ts": "05e392dcf5372970bbb4914b2ff019f573438667b47e5cef87d7cd5c7d597b39",
     "packages/database/src/index.ts": "c949eab2964fda441cd226933bdd6e6d663c3402a475ada38889d566e123a42a",
@@ -2956,7 +2956,8 @@
       "mode": "administrator-read",
       "conditions": [
         "The retained schema20 rebuild_v2 namespace is privately bound to immutable original migration provenance and the same DB. Caller group headers cannot select another group. The original member/account and administrator/rescue authority formulas remain in force; boundary review does not establish parity or authorize runtime startup.",
-        "Only requests retained by immutable original privacy identity proofs are visible, including accounts closed before migration without membership. Validate request/user/creation identity and digest before reads. Shared records and revisions include original group-owned rows and retained global account audit; foreign-only requests stay inaccessible. Review receipts preserve original signature and replay order; a global closure remains shared_review while shared records in any group remain."
+        "Only requests retained by immutable original privacy identity proofs are visible, including accounts closed before migration without membership. Validate request/user/creation identity and digest before reads. Shared records and revisions include original group-owned rows and retained global account audit; foreign-only requests stay inaccessible. Review receipts preserve original signature and replay order; a global closure remains shared_review while shared records in any group remain.",
+        "For current v5 closures the immutable closure request/result and signed ledger remain unchanged. Original review note/status/time are appended to separate original-source review history and projected for the original UI. Review history and original administrator receipt commit atomically; required insert failures roll back both, and receipt replay never appends a second review. Global shared-record checks still determine the review status. Original V1/V2 rows retain their original mutation protocol."
       ],
       "dependencies": [
         "apps/api/src/admin-music-erasure.ts",
@@ -2994,7 +2995,8 @@
       "mode": "administrator-read",
       "conditions": [
         "The retained schema20 rebuild_v2 namespace is privately bound to immutable original migration provenance and the same DB. Caller group headers cannot select another group. The original member/account and administrator/rescue authority formulas remain in force; boundary review does not establish parity or authorize runtime startup.",
-        "Only requests retained by immutable original privacy identity proofs are visible, including accounts closed before migration without membership. Validate request/user/creation identity and digest before reads. Shared records and revisions include original group-owned rows and retained global account audit; foreign-only requests stay inaccessible. Review receipts preserve original signature and replay order; a global closure remains shared_review while shared records in any group remain."
+        "Only requests retained by immutable original privacy identity proofs are visible, including accounts closed before migration without membership. Validate request/user/creation identity and digest before reads. Shared records and revisions include original group-owned rows and retained global account audit; foreign-only requests stay inaccessible. Review receipts preserve original signature and replay order; a global closure remains shared_review while shared records in any group remain.",
+        "For current v5 closures the immutable closure request/result and signed ledger remain unchanged. Original review note/status/time are appended to separate original-source review history and projected for the original UI. Review history and original administrator receipt commit atomically; required insert failures roll back both, and receipt replay never appends a second review. Global shared-record checks still determine the review status. Original V1/V2 rows retain their original mutation protocol."
       ],
       "dependencies": [
         "apps/api/src/admin-music-erasure.ts",
@@ -7170,7 +7172,8 @@
       "mode": "administrator-write",
       "conditions": [
         "The retained schema20 rebuild_v2 namespace is privately bound to immutable original migration provenance and the same DB. Caller group headers cannot select another group. The original member/account and administrator/rescue authority formulas remain in force; boundary review does not establish parity or authorize runtime startup.",
-        "Only requests retained by immutable original privacy identity proofs are visible, including accounts closed before migration without membership. Validate request/user/creation identity and digest before reads. Shared records and revisions include original group-owned rows and retained global account audit; foreign-only requests stay inaccessible. Review receipts preserve original signature and replay order; a global closure remains shared_review while shared records in any group remain."
+        "Only requests retained by immutable original privacy identity proofs are visible, including accounts closed before migration without membership. Validate request/user/creation identity and digest before reads. Shared records and revisions include original group-owned rows and retained global account audit; foreign-only requests stay inaccessible. Review receipts preserve original signature and replay order; a global closure remains shared_review while shared records in any group remain.",
+        "For current v5 closures the immutable closure request/result and signed ledger remain unchanged. Original review note/status/time are appended to separate original-source review history and projected for the original UI. Review history and original administrator receipt commit atomically; required insert failures roll back both, and receipt replay never appends a second review. Global shared-record checks still determine the review status. Original V1/V2 rows retain their original mutation protocol."
       ],
       "dependencies": [
         "apps/api/src/admin-music-erasure.ts",

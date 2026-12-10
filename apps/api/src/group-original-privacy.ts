@@ -34,6 +34,8 @@ export function originalSharedRecords(db:DB,binding:OriginalAdministrationBindin
  return retained;
 }
 function project(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,row:PrivacyRequestRow){
+ const review=db.prepare('SELECT note,status,updated_at FROM group_original_privacy_reviews WHERE request_id=? ORDER BY rowid DESC LIMIT 1').get(row.id) as Pick<PrivacyRequestRow,'note'|'status'|'updated_at'>|undefined;
+ if(review)row={...row,...review};
  const shared=originalSharedRecords(db,binding,request,row.user_id);
  return {id:row.id,userId:row.user_id,status:Object.keys(shared).length?'shared_review':row.status,createdAt:row.created_at,updatedAt:row.updated_at,note:row.note,sharedRecords:shared,revision:hash('v2:privacy-review:'+JSON.stringify([row,shared]))};
 }
@@ -51,6 +53,17 @@ export function originalPrivacyEntry(db:DB,binding:OriginalAdministrationBinding
  * records remain. It exposes only original-group record counts. */
 export function originalPrivacyReviewStatus(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,id:string){
  const current=originalPrivacyEntry(db,binding,request,id);return Object.keys(sharedRecords(db,current.userId)).length?'shared_review':'completed';
+}
+/** Signed account closure rows and their result remain immutable. Review
+ * metadata has its own append-only history, committed with the original receipt. */
+export function storeOriginalPrivacyReview(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,id:string,note:string,status:string,updatedAt:string,receiptScope:string,key:string,signature:string){
+ const current=originalPrivacyEntry(db,binding,request,id);
+ const authority=db.prepare("SELECT 1 FROM account_erasure_authorities WHERE user_id=? AND 'account:'||request_id=?").get(current.userId,id);
+ if(!authority)return false;
+ db.prepare('INSERT INTO group_original_privacy_reviews VALUES(?,?,?,?,?,?,?)').run(id,receiptScope,key,signature,note,status,updatedAt);
+ const saved=db.prepare('SELECT note,status,updated_at,receipt_signature FROM group_original_privacy_reviews WHERE request_id=? AND receipt_scope=? AND request_key=?').get(id,receiptScope,key) as {note:string;status:string;updated_at:string;receipt_signature:string}|undefined;
+ if(!saved||saved.note!==note||saved.status!==status||saved.updated_at!==updatedAt||saved.receipt_signature!==signature)throw Error('Original privacy review was not preserved');
+ return true;
 }
 export function originalPrivacySummary(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,userId:string){
  const groupId=originalAdministrationGroup(db,binding,request),context=requireGroupMember(db,groupId,userId);

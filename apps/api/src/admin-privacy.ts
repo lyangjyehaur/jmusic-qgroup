@@ -9,7 +9,7 @@ import type { AdminSecurity } from './admin-security';
 import { sharedRecords } from './privacy';
 import { hash } from './security';
 import type {OriginalAdministrationBinding} from './group-original-admin-binding';
-import {originalPrivacyEntry,originalPrivacyRequests,originalPrivacyReviewStatus} from './group-original-privacy';
+import {originalPrivacyEntry,originalPrivacyRequests,originalPrivacyReviewStatus,storeOriginalPrivacyReview} from './group-original-privacy';
 
 export type PrivacyRequestRow = { id: string; user_id: string; status: string; created_at: string; updated_at: string; note: string };
 type Row=PrivacyRequestRow;
@@ -54,7 +54,9 @@ export function registerAdminPrivacy(app: FastifyInstance, db: DB, admin: AdminS
       admin.preserve(request);
       // No client-supplied status or completion checkbox can override real retained data.
       const status = original?originalPrivacyReviewStatus(db,original,request,id):Object.keys(current.sharedRecords).length ? 'shared_review' : 'completed';
-      db.prepare('UPDATE privacy_requests SET note=?,status=?,updated_at=? WHERE id=?').run(input.note, status, now().toISOString(), id);
+      const stamp=now().toISOString();
+      if(!original||!storeOriginalPrivacyReview(db,original,request,id,input.note,status,stamp,access.receiptScope,key,signature))
+        db.prepare('UPDATE privacy_requests SET note=?,status=?,updated_at=? WHERE id=?').run(input.note, status, stamp, id);
       db.prepare('INSERT INTO auth_requests VALUES(?,?,?,?,?)').run(access.receiptScope, key, signature, '{"ok":true}', now().toISOString());
       return { ok: true };
     }).immediate();
