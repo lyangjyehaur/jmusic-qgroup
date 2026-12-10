@@ -129,7 +129,7 @@
     "apps/api/src/group-name-webhook.ts": "cc129e2da132d21aac796a4a4c90ce387b388d46152180a63703472b9635d490",
     "apps/api/src/group-onboarding.ts": "77d66251723efd9279c476ef21ab46e5307a8a2d0c0a417c9496041e25e02649",
     "apps/api/src/group-operation-access.ts": "9a992c55ecf438728f31188891714c1adc83c0b980b234a172449ddf408eb86b",
-    "apps/api/src/group-original-form-protocol.ts": "db176291e52e8fa26757e096e39415da46578bc4e51f723383f2e6ad4e3fdcd3",
+    "apps/api/src/group-original-form-protocol.ts": "559875ec36357081f7379ec83f50d914c6fc9a7e7506e5d206eb92f8269fbca8",
     "apps/api/src/group-participation.ts": "e6ee0c41db73f960f65698ead83af446c8d65aa59bee5f9fc5746ab303110af3",
     "apps/api/src/group-payment-assets-routes.ts": "03b5243285114604aa654a3d000576cd99cee1cb9efa081e32523fa69773c066",
     "apps/api/src/group-payment-assets.ts": "4dc5f1acafc7fee6f5cbb804c6cb96514d14be155d6756d248ef00e38eb825a8",
