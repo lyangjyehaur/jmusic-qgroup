@@ -7,7 +7,7 @@ import { afterVisiblePageIdle } from './wallpaper-idle';
 import {accountSessionQuery} from './page-session';
 import {useGroupPage,usePageHttp} from './group-page-context';
 export const appearanceQuery={queryKey:['appearance'],queryFn:({signal}:{signal:AbortSignal})=>createWebHttpClient().requestContract('GET /api/v2/appearance',{signal}),refetchOnWindowFocus:'always' as const};
-export function useAppearanceQuery(){const page=useGroupPage(),mode=useQuery({...accountSessionQuery,select:viewer=>viewer.navigationMode}).data;return {...appearanceQuery,enabled:!!page||mode==='single_group',queryFn:({signal}:{signal:AbortSignal})=>page?page.client.http.requestContract('GET /api/v2/groups/:groupId/appearance',{params:{groupId:page.client.id},signal}):appearanceQuery.queryFn({signal})};}
+export function useAppearanceQuery(){const page=useGroupPage(),mode=useQuery({...accountSessionQuery,select:viewer=>viewer.navigationMode??'single_group'}).data;return {...appearanceQuery,enabled:!!page||mode==='single_group',queryFn:({signal}:{signal:AbortSignal})=>page?page.client.http.requestContract('GET /api/v2/groups/:groupId/appearance',{params:{groupId:page.client.id},signal}):appearanceQuery.queryFn({signal})};}
 type Frame={id:string;objectURL:string;portrait:boolean};
 export function WallpaperLayer(){
   const appearanceQuery=useAppearanceQuery(),http=usePageHttp();

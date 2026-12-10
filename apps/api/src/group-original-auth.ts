@@ -20,7 +20,7 @@ export function createOriginalGroupAuth(db:DB,now:()=>Date){
    const policy=readGroupPolicy(db,c).policy;
    const history=db.prepare("SELECT id FROM admin_audit WHERE group_id=? AND action='music_access_required' ORDER BY id DESC LIMIT 1").get(source.groupId) as {id:number}|undefined;
    const member=device.kind==='member'&&c.authority==='member';
-   return {navigationMode:'single_group' as const,nameRegistrationEnabled:policy.nameRegistrationAllowed,
+   return {nameRegistrationEnabled:policy.nameRegistrationAllowed,
     musicAccess:MusicAccess.parse({enabled:policy.musicAccessRequired,revision:history?.id??0,ready:member&&!!getGroupProfile(db,c)?.selections.length}),
     ...member?{nickname:readGroupAccountProfile(db,c).nickname,administrator:c.role==='admin',musicEpoch:groupMusicEpoch(db,c)}:{}};
   });

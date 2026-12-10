@@ -63,7 +63,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
     const device = security.ensure(request, reply);
     return db.transaction((): Viewer => {
       const original=originalAuth.metadata(device);
-      const base = { scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), navigationMode:original?.navigationMode??(groupStorage?'group_isolated' as const:'single_group' as const),nameRegistrationEnabled: original?.nameRegistrationEnabled??(groupStorage?false:nameRegistration(db).enabled), musicAccess: original?.musicAccess??(groupStorage?{enabled:false,revision:0,ready:false}:readMusicAccess(db, uid(device))) };
+      const base = { scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), ...groupStorage&&!original?{navigationMode:'group_isolated' as const}:{},nameRegistrationEnabled: original?.nameRegistrationEnabled??(groupStorage?false:nameRegistration(db).enabled), musicAccess: original?.musicAccess??(groupStorage?{enabled:false,revision:0,ready:false}:readMusicAccess(db, uid(device))) };
       if (device.kind === 'visitor') return { authenticated: false, ...base };
       const bound = provider ? db.prepare(`SELECT e.display_name,p.avatar_url,EXISTS(SELECT 1 FROM external_unionids x WHERE x.provider=e.provider AND x.client_id=e.client_id AND x.subject=e.subject) AS unionid_bound
         FROM external_identities e LEFT JOIN external_profiles p ON p.provider=e.provider AND p.client_id=e.client_id AND p.user_id=e.user_id
