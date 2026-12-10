@@ -180,3 +180,16 @@
 本階段未推送、合入 main、部署、正式寫入或 QQ 投遞。實作 **both**，本紀錄 **none**；schema20 startup guard、`permissionBindingsComplete:false`、`releaseEligible:false` 保持。新 metadata、原 profile／nickname／privacy／appearance／其餘寫入、實際 legacy captures、瀏覽器／草稿／真正 OAuth、原 sender／binding／pending 交接、完整 B01–B15 與版本組合／升級回退仍阻擋切換。
 
 `4b89` 完整回歸最終為 **366 檔：355 通過／11 失敗，5,348 項通過／11 項失敗／0 pending**，保留失敗結果。9 個 Python 對照在執行業務比較前，由 Git 的非空 cwd prefix 導致 `git archive <固定原 SHA> qgroup_core` 找不到來源；同命令在倉庫根目錄成功，另以獨立 Git metadata 將 `8159c62` 封存根設為 prefix 空字串，未修改原始碼，相關 **9 檔／244 項**通過。此重驗不是 `4b89` 全套成功。其餘2項為實際來源缺口：Docker COPY／allowlist 遺漏 `http-original-path-injection.ts`，以及 `group-original-backups.ts` 的動態錯誤 message 不符合固定 literal 編譯規則，尚待修復；完整原群驗收與發布保持阻擋。
+
+## 原個人資料讀取階段
+
+固定運行來源 `8159c62edb34f4fd24456f2a3321c2d518c60079` 共用原 GET registrar，私有 binding 核對同一 DB、不可變原 namespace、已綁定 request 與目前原群 membership。原 `/me/profile` 返回原群 nickname 及原 `nickname_changed` audit 最大 ID；不以群 profile revision 取代，不由 caller query／group headers 選群。原 ignored query、HEAD、cookie／scope 與拒絕順序保留，其他群專屬會員不能經此入口讀取其他群 profile。
+
+- 同一清理副本全部 **78 帳號／783 個完整 bytes 與全部 headers 觀測全部一致**，78個初次成功200，其中6個有實際 retained audit revision；含 HEAD、忽略 query／group selector、缺少／錯誤 scope、切換 cookie、其他 origin、失效 cookie 與訪客。沒有新增群、資料正規化、額外群標頭或外部呼叫，两份 DB 前後不變。
+- 一般原網址 **2,662／2,662 全部一致**，消除最後 profile200／404差異。options **197／245、48 缺失、既有選項偏差0**，仍只是 metadata，不能推定其餘寫入／舊 API已完成。備份重驗 **86／87**，真 schema／大小偏差仍阻擋。
+- 最終相關 **2檔／19項**、兩套型別、451 HTTP／227瀏覽器契約通過。初次4項測試有1個原5秒timeout，失敗保留；將獨立 query／拒絕情境分開後在相同期限驗證，不提高 timeout。跨群 nickname 與不正確原會員資格另有最小隔離回歸。
+- 乾淨 SHA archive 核對 **2,671 blobs／17 全新 API-Bot dist**及固定Node，前端未重建。此來源完整回歸尚未執行；原稱呼 PUT、no-op／receipt／unknown-result、歷史與 bot 語意尚未驗收，GET通過不代表寫入完成。
+
+私人證據中一次 verifier 版本重用影響 v18 的索引路徑：已恢復先前封存檔的逐 byte 版本，將 v18 對應的更新版本另外保存；v18不能作為目前路徑不變的有效 seal。原副本、原始碼、HTTP原文與測試結果未改，保留更正紀錄並以後續新索引重新核對，不刪除或修改舊索引。
+
+發布範圍實作 **both**、文件 **none**；未推送、合入main或部署。原metadata、48個入口、其餘原操作、實際歷史、瀏覽器／草稿、完整Bot／交接與升級回退仍阻擋，`releaseEligible:false` 保持。
