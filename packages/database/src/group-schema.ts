@@ -294,6 +294,14 @@ CREATE TABLE group_original_privacy_sources(
  source_id TEXT NOT NULL,group_id TEXT NOT NULL,identity_digest TEXT NOT NULL CHECK(length(identity_digest)=64),
  FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
 );
+CREATE TABLE group_original_erasure_receipt_sources(
+ request_id TEXT PRIMARY KEY,source_id TEXT NOT NULL,group_id TEXT NOT NULL,
+ identity_digest TEXT NOT NULL CHECK(length(identity_digest)=64),
+ FOREIGN KEY(group_id,source_id) REFERENCES group_migration_sources(group_id,source_id)
+);
+CREATE TRIGGER group_original_erasure_receipt_source_no_replace BEFORE INSERT ON group_original_erasure_receipt_sources
+ WHEN EXISTS(SELECT 1 FROM group_original_erasure_receipt_sources WHERE request_id=NEW.request_id)
+ BEGIN SELECT RAISE(ABORT,'Original erasure receipt source replacement is forbidden'); END;
 CREATE TABLE group_original_music_map_sources(
  group_id TEXT NOT NULL,source_id TEXT NOT NULL,entity_type TEXT NOT NULL CHECK(entity_type IN ('shouts','shoutHistory','trend')),
  source_row_id TEXT NOT NULL,map_target_id TEXT NOT NULL,map_payload_digest TEXT NOT NULL,
@@ -694,7 +702,7 @@ END;
 `;
 
 export const groupAppendOnlyTables = [
-  'group_legacy_browser_sources', 'group_legacy_request_sources', 'group_original_import_sources', 'group_original_privacy_sources', 'group_original_music_map_sources', 'group_original_privacy_reviews',
+  'group_legacy_browser_sources', 'group_legacy_request_sources', 'group_original_import_sources', 'group_original_privacy_sources', 'group_original_erasure_receipt_sources', 'group_original_music_map_sources', 'group_original_privacy_reviews',
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
   'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_music_profile_sources', 'group_operation_security', 'group_wallpaper_legacy_sources', 'account_erasure_authorities', 'group_erasure_authorities', 'group_erasure_resources', 'group_erasure_results', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',
 ] as const;

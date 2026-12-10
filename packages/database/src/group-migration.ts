@@ -8,6 +8,7 @@ import {legacyReceiptDigest} from './legacy-request-source';
 import {retainOriginalMusicClaimAuthorities} from './group-original-claims';
 import {retainOriginalLogins} from './group-original-login';
 import {originalPrivacyIdentityDigest,type OriginalPrivacyIdentity} from './group-original-privacy-source';
+import {retainMigratedOriginalErasureReceipts} from './group-original-erasure-receipt-source';
 
 export const GroupMigrationInput = z.object({
   sourceId: z.string().min(1).max(128), groupId: GroupId,
@@ -475,6 +476,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         unresolvedReceipts: (db.prepare("SELECT count(*) AS n FROM group_request_result_scopes WHERE scope_kind='unresolved'").get() as { n: number }).n,
         releaseEligible: false, remaining: ['scoped_business_api', 'frontend_and_drafts', 'bot_and_external_services', 'acceptance_and_safe_rollback'] };
       db.prepare('INSERT INTO group_isolation_migration VALUES(1,?,?,?)').run(sourceDigest, JSON.stringify(report), stamp);
+      retainMigratedOriginalErasureReceipts(db,{sourceId:input.sourceId,groupId:input.groupId,sourceDigest});
       db.prepare('UPDATE rebuild_schema SET version=?').run(GROUP_SCHEMA_VERSION);
       for(const row of db.prepare('SELECT id,user_id,created_at FROM privacy_requests ORDER BY rowid').all() as OriginalPrivacyIdentity[]){
         const identity=originalPrivacyIdentityDigest({sourceId:input.sourceId,groupId:input.groupId,sourceDigest},row);

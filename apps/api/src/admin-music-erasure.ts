@@ -6,7 +6,7 @@ import {assertDatabaseUsable,type DB} from '@qgroup/database';
 import { EmptyHttpQuery, AdminMusicErasureInput,AdminMusicErasurePreview,AdminMusicErasureResult,ErasureProof } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import type { AdminSecurity } from './admin-security';
-import type { PrivacyService } from './privacy';
+import type { PrivacyService,ErasureReceiptReader } from './privacy';
 import { adminMusicProfile,inspectOfflineAdminMusicProfile } from "./admin-music";
 import { hash } from './security';
 import type {OriginalAdministrationBinding} from './group-original-admin-binding';
@@ -63,9 +63,12 @@ export function registerAdminMusicErasure(app:FastifyInstance,db:DB,admin:AdminS
       privacy.guard();return AdminMusicErasureResult.parse(privacy.receipt(input.requestId,input.secret));
     });
   }
-  app.post('/api/v2/admin/music-erasure/receipt',async request=>{
+  registerAdminMusicErasureReceipt(app,admin,(_request,id,secret)=>privacy.receipt(id,secret));
+}
+export function registerAdminMusicErasureReceipt(app:FastifyInstance,admin:AdminSecurity,receipt:ErasureReceiptReader,original?:OriginalAdministrationBinding){
+  app.post('/api/v2/admin/music-erasure/receipt',original?{onRequest:original.onRequest}:{},async request=>{
     admin.authority(request,true);const input=ErasureProof.parse(request.body);
-    const result=privacy.receipt(input.requestId,input.secret);
+    const result=receipt(request,input.requestId,input.secret);
     if(result.target!=='admin_music')throw withApiError(new DomainError('RECEIPT_NOT_FOUND','尚未找到此管理操作的結果',404));
     return AdminMusicErasureResult.parse(result);
   });

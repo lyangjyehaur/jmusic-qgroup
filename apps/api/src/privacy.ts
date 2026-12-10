@@ -219,14 +219,7 @@ export function registerPrivacySummary(app:FastifyInstance,db:DB,security:Securi
 export function registerPrivacy(app: FastifyInstance, db: DB, security: Security, now: () => Date, privacy: PrivacyService) {
   assertDatabaseUsable(db);
   registerPrivacySummary(app,db,security);
-  app.post('/api/v2/privacy/receipt', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async request => {
-    // Possession of a random 256-bit receipt secret proves access even after login revocation.
-    // The secret is sent only in a JSON body, never a URL or log.
-    const proof = ErasureProof.parse(request.body);
-    const result=privacy.receipt(proof.requestId, proof.secret);
-    if(result.target==='admin_music')throw withApiError(new DomainError('RECEIPT_NOT_FOUND','尚未找到此操作的結果',404));
-    return result;
-  });
+  registerPrivacyReceipt(app,(_request,id,secret)=>privacy.receipt(id,secret));
   app.post('/api/v2/me/privacy/erase', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async request => {
     const input = EraseData.parse(request.body);
     db.transaction(() => {
@@ -250,4 +243,13 @@ export function registerPrivacy(app: FastifyInstance, db: DB, security: Security
     privacy.guard(); // Finish committed image pruning before acknowledging completion.
     return privacy.receipt(input.requestId, input.secret);
   });
+}
+export type ErasureReceiptReader=(request:import('fastify').FastifyRequest,requestId:string,secret:string)=>ReturnType<PrivacyService['receipt']>;
+export function registerPrivacyReceipt(app:FastifyInstance,receipt:ErasureReceiptReader,original?:OriginalAdministrationBinding){
+ app.post('/api/v2/privacy/receipt',{...(original?{onRequest:original.onRequest}:{}),config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async request=>{
+  // The body-only secret proves access even after login revocation.
+  const proof=ErasureProof.parse(request.body),result=receipt(request,proof.requestId,proof.secret);
+  if(result.target==='admin_music')throw withApiError(new DomainError('RECEIPT_NOT_FOUND','尚未找到此操作的結果',404));
+  return result;
+ });
 }
