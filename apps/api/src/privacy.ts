@@ -14,9 +14,11 @@ import { prunePrivateImages } from './privacy-assets';
 import { clearMusicClaims } from './music-claim-state';
 import { retainMusicSelectionLocks } from './music-entry-locks';
 import { invalidateMusicOwnership } from './music-ownership';
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalPrivacySummary} from './group-original-privacy';
 
 type Result = z.infer<typeof ErasureResult>;
-const sharedChecks: Record<string, string[]> = {
+export const sharedChecks: Readonly<Record<string, readonly string[]>> = {
   appearance_actions: ['actor_id'],
   music_catalog_actions: ['actor_id'],
   events: ['owner_id'], registrations: ['user_id'], roster_parties: ['manager_id'], attendees: ['user_id', 'manager_id'],
@@ -210,12 +212,13 @@ function createPrivacyState(db:DB,journal:ErasureJournal){
   };
 }
 export type PrivacyService = ReturnType<typeof createPrivacy>;
+export function registerPrivacySummary(app:FastifyInstance,db:DB,security:Security,original?:OriginalAdministrationBinding){
+ const bound=original?{onRequest:original.onRequest}:{};
+ app.get('/api/v2/me/privacy',bound,async request=>{const device=security.scopedMember(request);return original?originalPrivacySummary(db,original,request,device.id):{profile:getProfile(db,device.id),...activeWork(db,device.id)};});
+}
 export function registerPrivacy(app: FastifyInstance, db: DB, security: Security, now: () => Date, privacy: PrivacyService) {
   assertDatabaseUsable(db);
-  app.get('/api/v2/me/privacy', async request => {
-    const device = security.scopedMember(request);
-    return { profile: getProfile(db, device.id), ...activeWork(db, device.id) };
-  });
+  registerPrivacySummary(app,db,security);
   app.post('/api/v2/privacy/receipt', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async request => {
     // Possession of a random 256-bit receipt secret proves access even after login revocation.
     // The secret is sent only in a JSON body, never a URL or log.

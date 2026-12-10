@@ -13,6 +13,8 @@ import { invalidateMusicOwnership } from './music-ownership';
 import { getProfile } from './repositories';
 import { musicOwnershipHistory } from './music-admin-history';
 import { musicNameJoins, musicNameSQL } from './music-fields';
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalAdminMusicProfile} from './group-original-privacy';
 
 type Profile = z.infer<typeof AdminMusicProfile>;
 export const musicAdminProfileId = (params: unknown) => MusicProfilePath.parse(params).id;
@@ -48,6 +50,10 @@ function preview(db: DB, id: string, targetUserId: string | null) {
   const epochs = [music.owner?.id, target?.id].map(userId => userId ? (db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(userId) ?? null) : null);
   return { profile: music, target: target ?? null, revision: hash(JSON.stringify({ music, target, epochs })) };
 }
+export function registerAdminMusicProfile(app:FastifyInstance,db:DB,admin:AdminSecurity,original?:OriginalAdministrationBinding){
+ const bound=original?{onRequest:original.onRequest}:{};
+ app.get('/api/v2/admin/music/:id',bound,async request=>{admin.authority(request);const id=MusicProfilePath.parse(request.params).id;return original?originalAdminMusicProfile(db,original,request,id):adminMusicProfile(db,id);});
+}
 export function registerAdminMusic(app: FastifyInstance, db: DB, admin: AdminSecurity, now: () => Date) {
   assertDatabaseUsable(db);
   // Search keys may contain contact QQs; never put them into URLs or browser history.
@@ -62,7 +68,7 @@ export function registerAdminMusic(app: FastifyInstance, db: DB, admin: AdminSec
     const rows = db.prepare(sql + ' ORDER BY id LIMIT 20 OFFSET ?').all(...bindings, input.offset) as Parameters<typeof serialize>[1][];
     return { profiles: rows.map(row => serialize(db, row)), total, offset: input.offset, limit: 20 };
   });
-  app.get('/api/v2/admin/music/:id', async request => { admin.authority(request); return adminMusicProfile(db, MusicProfilePath.parse(request.params).id); });
+  registerAdminMusicProfile(app,db,admin);
   app.post('/api/v2/admin/music/:id/link-preview', async request => db.transaction(() => {
     admin.authority(request, true); return preview(db, MusicProfilePath.parse(request.params).id, PreviewMusicLink.parse(request.body).targetUserId);
   }).deferred());

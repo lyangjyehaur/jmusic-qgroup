@@ -7,6 +7,7 @@ import { globalTables, groupOwnedTables } from './group-tables';
 import {legacyReceiptDigest} from './legacy-request-source';
 import {retainOriginalMusicClaimAuthorities} from './group-original-claims';
 import {retainOriginalLogins} from './group-original-login';
+import {originalPrivacyIdentityDigest,type OriginalPrivacyIdentity} from './group-original-privacy-source';
 
 export const GroupMigrationInput = z.object({
   sourceId: z.string().min(1).max(128), groupId: GroupId,
@@ -444,6 +445,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       db.prepare('INSERT INTO group_original_import_sources SELECT ?,?,source_digest,manifest_json FROM migration_runs').run(input.groupId,input.sourceId);
       for(const namespace of ['rebuild_v2','python_board_v1'])db.prepare('INSERT INTO group_legacy_browser_sources VALUES(?,?,?)').run(namespace,input.sourceId,input.groupId);
+      db.prepare("INSERT INTO group_original_music_map_sources SELECT ?,?,entity_type,source_id,target_id,payload_digest FROM migration_map WHERE source='music' AND entity_type IN ('shouts','shoutHistory','trend')").run(input.groupId,input.sourceId);
       retainOriginalLogins(db,input.groupId,now);
       retainOriginalMusicClaimAuthorities(db,input.groupId,now);
       for(const row of db.prepare('SELECT user_id,request_key,signature,response_json,response_status,created_at FROM request_results').all() as Parameters<typeof legacyReceiptDigest>[0][])
@@ -474,6 +476,12 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         releaseEligible: false, remaining: ['scoped_business_api', 'frontend_and_drafts', 'bot_and_external_services', 'acceptance_and_safe_rollback'] };
       db.prepare('INSERT INTO group_isolation_migration VALUES(1,?,?,?)').run(sourceDigest, JSON.stringify(report), stamp);
       db.prepare('UPDATE rebuild_schema SET version=?').run(GROUP_SCHEMA_VERSION);
+      for(const row of db.prepare('SELECT id,user_id,created_at FROM privacy_requests ORDER BY rowid').all() as OriginalPrivacyIdentity[]){
+        const identity=originalPrivacyIdentityDigest({sourceId:input.sourceId,groupId:input.groupId,sourceDigest},row);
+        db.prepare('INSERT INTO group_original_privacy_sources VALUES(?,?,?,?,?,?)').run(row.id,row.user_id,row.created_at,input.sourceId,input.groupId,identity);
+        if(!db.prepare('SELECT 1 FROM group_original_privacy_sources WHERE request_id=? AND identity_digest=?').get(row.id,identity))throw Error('Original privacy source was not preserved');
+      }
+      if((db.pragma('foreign_key_check') as unknown[]).length)throw Error('Original privacy source foreign key check failed');
       return report;
     }).immediate();
   } finally {

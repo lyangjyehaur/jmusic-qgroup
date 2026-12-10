@@ -7,6 +7,7 @@ import {withApiError} from './error-display';
 import {invalidateGroupMusicOwnership} from './group-music-ownership';
 import {sharedRecords} from './privacy';
 import {accountErasureMarker,type AccountIntent} from './group-erasure-journal';
+import {retainOriginalPrivacyRequest} from '../../../packages/database/src/group-original-privacy-source';
 
 /** Own-account summaries expose only ownership identifiers and aggregate active work. */
 export function accountPrivacyScope(db:DB,userId:string){
@@ -74,6 +75,7 @@ export function closeGroupAccount(db:DB,entry:AccountIntent){
  if(!existing||user?.nickname!=='已注销用户')db.prepare("UPDATE users SET nickname='已注销用户',token_hash=? WHERE id=?").run(randomBytes(32).toString('hex'),entry.userId);
  const status=existing?.status??(Object.keys(sharedRecords(db,entry.userId)).length?'shared_review':'completed');
  if(!existing)db.prepare('INSERT INTO privacy_requests(id,user_id,status,created_at,updated_at) VALUES(?,?,?,?,?)').run(accountErasureMarker(entry),entry.userId,status,entry.createdAt,entry.createdAt);
+ const request=db.prepare('SELECT id FROM privacy_requests WHERE user_id=?').get(entry.userId) as {id:string};retainOriginalPrivacyRequest(db,request.id);
  // Reconciliation can restore private records into an already closed account.
  db.prepare(`INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at)
   SELECT group_id,user_id,revision+1,?,json_object('role',role,'status',status,'revision',revision),json_object('role',role,'status','left','revision',revision+1),?

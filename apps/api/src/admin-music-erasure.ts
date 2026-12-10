@@ -9,6 +9,8 @@ import type { AdminSecurity } from './admin-security';
 import type { PrivacyService } from './privacy';
 import { adminMusicProfile,inspectOfflineAdminMusicProfile } from "./admin-music";
 import { hash } from './security';
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalMusicErasureScope} from './group-original-privacy';
 
 export function musicErasureScope(db:DB,id?:string){
   assertDatabaseUsable(db);return readMusicErasureScope(db,id,adminMusicProfile);
@@ -30,14 +32,20 @@ function readMusicErasureScope(db:DB,id:string|undefined,profileReader:typeof ad
   const preview=AdminMusicErasurePreview.parse({command:id?'delete_profile':'reset_music',revision,profile:profile?{id:profile.id,name:profile.name,contactQQ:profile.contactQQ,ownerName:profile.owner?.nickname,ownerId:profile.owner?.id??null}:null,profiles:profiles.length,entries:id?(db.prepare("SELECT count(*) n FROM music_entry_details WHERE created_by=? OR created_by=?").get(id,profile!.legacyKey||id) as {n:number}).n:entries.length,selections:count('music_selections'),shouts,historyRecords});
   return{preview,profiles,entries};
 }
-export function registerAdminMusicErasure(app:FastifyInstance,db:DB,admin:AdminSecurity,now:()=>Date,privacy:PrivacyService){
-  assertDatabaseUsable(db);
+export function registerAdminMusicErasurePreviews(app:FastifyInstance,db:DB,admin:AdminSecurity,original?:OriginalAdministrationBinding){
+  if(!original)assertDatabaseUsable(db);
   for(const reset of [false,true]){
     const path=reset?'/api/v2/admin/music-reset':'/api/v2/admin/music/:id/erase';
-    app.get(path,{exposeHeadRoute:false},async request=>db.transaction(()=>{
+    app.get(path,{exposeHeadRoute:false,...(original?{onRequest:original.onRequest}:{})},async request=>db.transaction(()=>{
       admin.authority(request);EmptyHttpQuery.parse(request.query);
-      return musicErasureScope(db,reset?undefined:MusicProfilePath.parse(request.params).id).preview;
+      const id=reset?undefined:MusicProfilePath.parse(request.params).id;return (original?originalMusicErasureScope(db,original,request,id):musicErasureScope(db,id)).preview;
     })());
+  }
+}
+export function registerAdminMusicErasure(app:FastifyInstance,db:DB,admin:AdminSecurity,now:()=>Date,privacy:PrivacyService){
+  assertDatabaseUsable(db);registerAdminMusicErasurePreviews(app,db,admin);
+  for(const reset of [false,true]){
+    const path=reset?'/api/v2/admin/music-reset':'/api/v2/admin/music/:id/erase';
     app.post(path,{config:{rateLimit:{max:6,timeWindow:'1 minute'}}},async request=>{
       const input=AdminMusicErasureInput.parse(request.body);
       db.transaction(()=>{
