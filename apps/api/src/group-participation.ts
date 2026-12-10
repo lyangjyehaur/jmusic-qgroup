@@ -10,12 +10,13 @@ import {activityGroupContext} from './group-business';
 import {groupMemberRead} from './group-security';
 import {groupQueryReadOptions,requireGroupOperationAccess} from './group-operation-access';
 import {legacyParticipationMemberKey} from './participation';
+import {isOriginalSiteGroup} from './group-legacy-identity';
 import {projectParticipationCollection,projectParticipationMembers,filterParticipation,participationRecords,participationOverview,type ParticipationEvent,type ParticipationPerson} from './participation-model';
 export const groupParticipationMemberKey=(groupId:string,id:string)=>hash(JSON.stringify(['qgroup-group-participation-member-v1',groupId,id]));
 // Frozen migration provenance selects the original public identifiers even after
 // other groups are added. It does not grant access or widen the group SQL.
 function memberKeyForGroup(db:DB,context:GroupContext){
- const original=db.prepare("SELECT 1 FROM group_legacy_browser_sources b JOIN group_migration_sources s ON s.source_id=b.source_id AND s.group_id=b.group_id WHERE b.namespace='rebuild_v2' AND b.group_id=?").get(context.groupId);
+ const original=isOriginalSiteGroup(db,context);
  return original?legacyParticipationMemberKey:(id:string)=>groupParticipationMemberKey(context.groupId,id);
 }
 const unavailable=()=>withApiError(new DomainError('NOT_FOUND','找不到公開的參加紀錄',404));

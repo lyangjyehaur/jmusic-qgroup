@@ -3,7 +3,9 @@ import {withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
 import {TimePollsQuery,TimePollList,TimePollResult,CreateTimePoll,VoteTimePoll,ManageTimePoll} from '@qgroup/contracts';
 import {GroupPath,GroupPollPath,GroupRequestIdPath} from '@qgroup/contracts/http-paths';
 import {z} from 'zod';
-import type {Security} from './security';
+import {hash,type Security} from './security';
+import {isOriginalSiteGroup} from './group-legacy-identity';
+import {legacyStamp} from './activity-arrangements';
 import type {ActivityBotDefaults} from './activity-bot';
 import {activityViewer} from './activity-roster';
 import {activityGroupContext} from './group-business';
@@ -36,8 +38,12 @@ export function registerGroupTimePolls(app:FastifyInstance,db:DB,security:Securi
    const result=groupMutation(db,security,request,reply,groupId,'time-poll:'+operation+':'+(id??''),input,context=>{
     const intent=operation==='create'?CreateTimePoll.parse(input).client_intent:undefined,prior=priorGroupPollIntent(db,context,intent,input);if(prior)return prior;
     const target=work(context,time),poll=requireGroupPoll(db,context,target,operation!=='vote',true),result=TimePollResult.parse({id:target,revision:poll.revision,vote_revision:poll.vote_revision,event_id:poll.event_id,removed:poll.status==='deleted'});
-    recordGroupPollIntent(db,context,intent,input,result,time.toISOString());return result;
-   },time,context=>{requireGroupOperationAccess(db,context,request);if(id)requireGroupPoll(db,context,id,operation==='manage',true);},(context,result)=>authorizeGroupPollResult(db,context,result,operation));
+    recordGroupPollIntent(db,context,intent,input,result,isOriginalSiteGroup(db,context)?legacyStamp(time):time.toISOString());return result;
+   },time,context=>{requireGroupOperationAccess(db,context,request);if(id)requireGroupPoll(db,context,id,operation==='manage',true);},(context,result)=>authorizeGroupPollResult(db,context,result,operation),undefined,context=>{
+    if(!isOriginalSiteGroup(db,context))return undefined;
+    const path=request.url.split('?')[0]!.replace('/api/v2/groups/'+groupId,'/api/v2');
+    return {signature:'time-poll:'+hash(request.method+':'+path+':'+JSON.stringify(input)),createdAt:legacyStamp(time)};
+   });
    const {context}=groupMemberRead(db,security,request,groupId);recordGroupPollOperation(db,context,key,result,operation,action);return result;
   }).immediate();
  }

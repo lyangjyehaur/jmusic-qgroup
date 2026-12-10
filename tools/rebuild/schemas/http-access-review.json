@@ -128,7 +128,7 @@
     "apps/api/src/group-name-webhook.ts": "cc129e2da132d21aac796a4a4c90ce387b388d46152180a63703472b9635d490",
     "apps/api/src/group-onboarding.ts": "77d66251723efd9279c476ef21ab46e5307a8a2d0c0a417c9496041e25e02649",
     "apps/api/src/group-operation-access.ts": "9a992c55ecf438728f31188891714c1adc83c0b980b234a172449ddf408eb86b",
-    "apps/api/src/group-participation.ts": "089d56092b00cfa90076cb25084c234cedc121e90b51f066a91eb3b5e22cddcd",
+    "apps/api/src/group-participation.ts": "e6ee0c41db73f960f65698ead83af446c8d65aa59bee5f9fc5746ab303110af3",
     "apps/api/src/group-payment-assets-routes.ts": "03b5243285114604aa654a3d000576cd99cee1cb9efa081e32523fa69773c066",
     "apps/api/src/group-payment-assets.ts": "4dc5f1acafc7fee6f5cbb804c6cb96514d14be155d6756d248ef00e38eb825a8",
     "apps/api/src/group-payment-library.ts": "7cd99ab5e45b04610898fb82cbc75da4f31bf20959e9978a2cf999874456cad8",
@@ -140,7 +140,7 @@
     "apps/api/src/group-room-plan-command.ts": "6fc12b15ef32d2d5c3080ea2e18f94e05812e01be165d10d467629ba0742d69c",
     "apps/api/src/group-routes.ts": "2a75046f92acd8055496cf9a068f3f9b8a90eb6f443cc8a273402034cc714eba",
     "apps/api/src/group-search.ts": "8b6ab2ffab24b27a23c9882f57642b91121af4669bd5c0ad3b64b82f30e6fbc0",
-    "apps/api/src/group-security.ts": "a253e213a7710e0bed5c447ca75713dbaa601a58e07adf1629459bf744238452",
+    "apps/api/src/group-security.ts": "f72872f4993f38409bceae860c0961cc9e0f21767245b38285793de1dda349f4",
     "apps/api/src/group-settlement-calculation.ts": "02c9e38af0b5263010f19b432e3c1e8d15d28a821f2e47e511353f7daca46112",
     "apps/api/src/group-settlement-command.ts": "9ffcc69b271b260a56ad585c27d64797cc375cde0a8cff716ad1e1f842e7964c",
     "apps/api/src/group-settlement-context.ts": "632a250d90caa36c7b01a23ba91436e7f98760177a7fa87b90988f3779a12a96",
@@ -148,9 +148,9 @@
     "apps/api/src/group-settlements.ts": "e2dd848a7d26ce6a84a26a0ac4e1c3d3afbedb0e9848a15272d41d0b308f70f4",
     "apps/api/src/group-time-poll-bot.ts": "a7c14335d31ef25e6d28fa6398410392142da42511556b2e23f27789d2589536",
     "apps/api/src/group-time-poll-command.ts": "cf15ac640eda052112205c147db02859a4d4b7d4fc4081a0a9d6d3db5c303fff",
-    "apps/api/src/group-time-poll-context.ts": "6698a9bdc12a4e85a233179c3cb825f74478952d58eb1a114a3e008efe7b632d",
-    "apps/api/src/group-time-poll-results.ts": "666983af1bd49f23ee3facf9c32b9feba4bfa1dd70a754af210491b4f86d14a0",
-    "apps/api/src/group-time-polls.ts": "dbcc7fc539ee5923e1ceb10df41e6f767e4705ddffa6ce20a6b2bd60df262b5b",
+    "apps/api/src/group-time-poll-context.ts": "612655e2e51d3f6db4abdf74fcb06f25d1102613a9bf2d8a73c7abfafdb265a1",
+    "apps/api/src/group-time-poll-results.ts": "43b30f49873849ba9479e1e6566df7cf0a2672fcba565e018475c30c006954bd",
+    "apps/api/src/group-time-polls.ts": "3cb2764025ed362e2d11e25cc9a4bae9cb12f5b8fefbf9eeb3d374ba1d99d5b4",
     "apps/api/src/groups.ts": "a7c79236434186d55bf3f777061c6f4f085d0d7a691d675cc38295ae7b96390d",
     "apps/api/src/http-application.ts": "eb48ea77894f32e022de3bd0fb799c49d7f2285dc6053a8b1ade4ed2a5feeb5c",
     "apps/api/src/inbox.ts": "d66229fc5b5adad718f81140fd18befeee93aded6ac8ce3afc0564d5123b58b3",
@@ -307,7 +307,8 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "apps/api/src/group-legacy-identity.ts": "6ceeea026e9c4896c56261eb88302cd1df1020174889cf491d85b13fc85c113a"
   },
   "operations": [
     {
@@ -5911,7 +5912,9 @@
         "apps/api/src/group-music-match-data.ts",
         "apps/api/src/group-music-profile-data.ts",
         "apps/api/src/http-application.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -6601,7 +6604,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9012,7 +9017,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "optional-scoped-device",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9045,7 +9050,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9054,7 +9061,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "optional-scoped-device",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9087,7 +9094,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9096,7 +9105,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9129,7 +9138,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9138,7 +9149,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9171,7 +9182,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9180,7 +9193,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9213,7 +9226,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9224,7 +9239,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9257,7 +9272,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9268,7 +9285,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9301,7 +9318,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9548,7 +9567,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/participation.ts"
+        "apps/api/src/participation.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -9579,7 +9599,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/participation.ts"
+        "apps/api/src/participation.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -9610,7 +9631,8 @@
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-activity-context.ts",
-        "apps/api/src/participation.ts"
+        "apps/api/src/participation.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -12373,7 +12395,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12407,7 +12431,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12442,7 +12468,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12477,7 +12505,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12512,7 +12542,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12549,7 +12581,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12584,7 +12618,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12619,7 +12655,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12655,7 +12693,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12910,7 +12950,8 @@
         "apps/api/src/group-music-repository.ts",
         "packages/contracts/src/onboarding.ts",
         "apps/api/src/http-application.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -12963,7 +13004,8 @@
         "packages/contracts/src/activity-access.ts",
         "packages/contracts/src/http-paths.ts",
         "apps/api/src/group-activities-repository.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     }

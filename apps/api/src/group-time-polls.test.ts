@@ -16,8 +16,9 @@ import {registerGroupBusiness} from './group-business';
 import {registerHttpResponseValidation} from './http-responses';
 import {groupPollView,groupPollBallotToken} from './group-time-poll-context';
 import {prepareGroupPollManagement} from './group-time-poll-command';
-import {readGroupPollResult,groupPollIntentKey} from './group-time-poll-results';
-import {pollView,pollRow} from './time-poll-context';
+import {readGroupPollResult,groupPollIntentKey,recordGroupPollIntent,priorGroupPollIntent,viewGroupPollIntent} from './group-time-poll-results';
+import {pollView,pollRow,pollBallotToken} from './time-poll-context';
+import {registerTimePolls} from './time-polls';
 import {preparePollCreation,executePollCreation,preparePollManagement,executePollVote,preparePollVote} from './time-poll-command';
 import {recordCreateIntent,createIntentKey} from './create-intents';
 import {groupOwnedTables} from '../../../packages/database/src/group-tables';
@@ -25,11 +26,11 @@ const groupA='g_'+'a'.repeat(32),origin='https://poll.invalid',moment=new Date('
 const definition=CreateTimePoll.parse({title:'本群投票',category:'约K',location:'B',description:'候選',timezone:'Asia/Taipei',capacity:8,minimum_participants:1,fee_policy:'實際費用',deadline:'2026-12-08T08:00:00Z',time_mode:'exact',duration_hours:3,options:[{starts_at:'2026-12-10T10:00:00Z'},{starts_at:'2026-12-11T10:00:00Z'}],bot_enabled:true});
 const cleanup:(()=>Promise<void>)[]=[];afterEach(async()=>{for(const work of cleanup.splice(0).reverse())await work();});
 const snapshot=(db:DB,g=groupA)=>groupOwnedTables.map(t=>[t,db.prepare('SELECT * FROM "'+t+'" WHERE group_id=?').all(g)]);
-async function setup(){
+async function setup(beforeMigration?:(db:DB,id:string)=>void){
  const db=openDatabase(':memory:');fixture(db);db.prepare('INSERT INTO users VALUES(?,?,?,?)').run('dave',hash('fixture-dave'),'管理員',moment.toISOString());db.prepare('INSERT INTO browser_sessions VALUES(?,?,?)').run(hash('fixture-dave'),'dave',moment.toISOString());
  const sourcePoll=db.transaction(()=>executePollCreation(db,preparePollCreation(definition,moment),{id:'alice',nickname:'小青'},moment,{enabled:false},work=>{work();})).immediate();
  const input={revision:1,choices:(db.prepare('SELECT id FROM time_poll_options WHERE poll_id=?').all(sourcePoll) as {id:string}[]).map(o=>({option_id:o.id,choice:'yes' as const}))};db.transaction(()=>executePollVote(db,preparePollVote(db,pollRow(db,sourcePoll),input,moment),{id:'bob',nickname:'小白'},moment)).immediate();
- const source=new Database(db.serialize());migrateGroupIsolation(db,{sourceId:'unit',groupId:groupA,name:'A',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},moment);
+ beforeMigration?.(db,sourcePoll);const source=new Database(db.serialize());migrateGroupIsolation(db,{sourceId:'unit',groupId:groupA,name:'A',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},moment);
  const {id:groupB}=provisionGroup(db,{name:'B',adminUserIds:['alice','dave']},'offline:unit',moment);changeGroupMemberships(db,requireGroupMember(db,groupB,'alice'),{members:[{userId:'bob',role:'member',status:'active',revision:0}]},moment);
  db.prepare("INSERT INTO group_bot_bindings VALUES(?,'qq','synthetic-app','synthetic-group',NULL,'active',1,?)").run(groupB,moment.toISOString());db.prepare("INSERT INTO group_bot_binding_history VALUES(?,'qq',1,'offline:unit',NULL,?,?)").run(groupB,JSON.stringify({appId:'synthetic-app',platformGroupId:'synthetic-group',status:'active',revision:1}),moment.toISOString());db.prepare('UPDATE bot_settings SET config_json=? WHERE group_id=?').run(JSON.stringify({enabled:true,groups:[{id:'synthetic-group',name:'測試',replies:true,broadcast:true}]}),groupB);
  let time=moment;const app=Fastify(),security=createSecurity(db,origin,()=>time,'unit-secret');await app.register(cookie);registerHttpResponseValidation(app);registerGroupBusiness(app,db,security,()=>time);app.setErrorHandler((e,_req,reply)=>{if(e instanceof DomainError)return reply.code(e.status).send({code:e.code,message:e.message});if(e instanceof z.ZodError)return reply.code(400).send({code:'INVALID_INPUT'});return reply.code(500).send({code:'INTERNAL_ERROR',reason:e instanceof Error?e.message:'unknown'});});registerGroupTimePolls(app,db,security,()=>time,{enabled:true,baseURL:origin,keyboard:true});registerGroupActivityDrafts(app,db,security,()=>time);await app.ready();cleanup.push(async()=>{await app.close();db.close();source.close();});
@@ -43,8 +44,8 @@ async function setup(){
  const manage=async(id:string,patch:object,actor='alice',g=groupB)=>{const p=await read(id,actor,g);return write('/'+id+'/manage',{revision:p.revision,confirm:true,...patch},actor,g);};
  return {db,source,sourcePoll,app,groupB,headers,base,write,create,read,vote,manage,context,clock:(v:string)=>{time=new Date(v);}};
 }
-it('projects migrated polls with the original source rules and a distinct group ballot token',async()=>{
- const s=await setup(),actual=groupPollView(s.db,s.context('alice',groupA),s.sourcePoll,moment),expected=pollView(s.source,pollRow(s.source,s.sourcePoll),'alice',moment,{enabled:false});const {ballot_token:a,...av}=actual,{ballot_token:b,...bv}=expected;expect(av).toEqual(bv);expect(a).not.toBe(b);
+it('projects migrated polls with the exact original source rules and ballot token',async()=>{
+ const s=await setup(),actual=groupPollView(s.db,s.context('alice',groupA),s.sourcePoll,moment),expected=pollView(s.source,pollRow(s.source,s.sourcePoll),'alice',moment,{enabled:false});expect(actual).toEqual(expected);
  const input=ManageTimePoll.parse({action:'finalize',revision:1,base_vote_revision:1,option_id:actual.options[0]!.id,registration_deadline:'2026-12-09T08:00:00Z',accept_terms:true,confirm:true});
  const legacy=preparePollManagement(s.source,pollRow(s.source,s.sourcePoll),{id:'alice',nickname:'小青'},input,moment),group=prepareGroupPollManagement(s.db,s.context('alice',groupA),s.sourcePoll,input,moment);expect(group.finalization).toEqual(legacy.finalization);
 });
@@ -114,4 +115,45 @@ it('locates old poll links by ownership before returning the canonical group, hi
  changeGroupMemberships(s.db,s.context('alice'),{members:[{userId:'bob',role:'member',status:'suspended',revision:1}]},moment);
  const denied=await s.app.inject({url:'/api/v2/navigation/resource?kind=poll&id='+id,headers:auth}),missing=await s.app.inject({url:'/api/v2/navigation/resource?kind=poll&id=missing',headers:auth});expect(denied.statusCode).toBe(404);expect(denied.json()).toEqual(missing.json());
  await s.manage(id,{action:'remove'});expect((await s.app.inject({url:'/api/v2/navigation/resource?kind=poll&id='+id,headers:s.headers()})).statusCode).toBe(404);
+});
+
+it('retains frozen opaque ballot receipts without adopting them and rejects altered source bytes',async()=>{
+ const key=randomUUID(),s=await setup((db,id)=>{db.prepare('INSERT INTO request_results VALUES(?,?,?,?,200,?)').run('bob',key,'time-poll:'+hash('original opaque vote'),JSON.stringify({id,revision:1,vote_revision:1,event_id:null,removed:false}),moment.toISOString());});
+ expect(groupPollBallotToken(s.db,s.context('bob',groupA),s.sourcePoll)).toBe(pollBallotToken(s.source,s.sourcePoll,'bob'));
+ expect(readGroupPollResult(s.db,s.context('bob',groupA),key)).toBeUndefined();
+ expect((s.db.prepare('SELECT scope_kind FROM group_request_result_scopes WHERE user_id=? AND request_key=?').get('bob',key) as {scope_kind:string}).scope_kind).toBe('unresolved');
+ s.db.prepare("UPDATE request_results SET signature='changed' WHERE user_id='bob' AND request_key=?").run(key);
+ const response=await s.app.inject({url:s.base(groupA)+'/'+s.sourcePoll,headers:s.headers('bob',groupA)});expect(response.statusCode).toBe(409);expect(response.json().code).toBe('LEGACY_SOURCE_UNAVAILABLE');
+});
+it('continues an original unsubmitted ballot with exact HTTP replies, replay and same-second conflict detection',async()=>{
+ const s=await setup(),old=Fastify(),security=createSecurity(s.source,origin,()=>moment,'unit-secret');
+ await old.register(cookie);old.setErrorHandler((e,_req,reply)=>{if(e instanceof DomainError)return reply.code(e.status).send({code:e.code,message:e.message});throw e;});registerTimePolls(old,s.source,security,()=>moment,{enabled:false});await old.ready();cleanup.push(()=>old.close());
+ const readOld=async(actor='bob')=>(await old.inject({url:'/api/v2/time-polls/'+s.sourcePoll,headers:s.headers(actor,groupA)})).json();
+ const initial=await readOld(),input={revision:initial.revision,ballot_token:initial.ballot_token,choices:initial.options.map((o:{id:string})=>({option_id:o.id,choice:'maybe'}))},auth=s.headers('bob',groupA);
+ async function save(actor:string,payload:object,headers=s.headers(actor,groupA)){
+  const before=await old.inject({method:'POST',url:'/api/v2/time-polls/'+s.sourcePoll+'/votes',headers,payload}),after=await s.write('/'+s.sourcePoll+'/votes',payload,actor,groupA,headers);
+  expect(after.statusCode).toBe(before.statusCode);expect(after.json()).toEqual(before.json());
+  const key=headers['idempotency-key'];
+  expect(s.db.prepare('SELECT user_id,request_key,signature,response_json,response_status,created_at FROM group_request_results WHERE group_id=? AND user_id=? AND request_key=?').get(groupA,actor,key)).toEqual(s.source.prepare('SELECT * FROM request_results WHERE user_id=? AND request_key=?').get(actor,key));
+  expect(await s.read(s.sourcePoll,actor,groupA)).toEqual(await readOld(actor));return after;
+ }
+ const other=await readOld('alice');await save('alice',{revision:other.revision,ballot_token:other.ballot_token,choices:other.options.map((o:{id:string})=>({option_id:o.id,choice:'yes'}))});
+ expect((await readOld()).ballot_token).toBe(initial.ballot_token);
+ expect((await save('bob',input,auth)).statusCode).toBe(200);expect((await save('bob',input,auth)).statusCode).toBe(200);
+ for(const choice of ['no','maybe']){const p=await readOld();await save('bob',{revision:p.revision,ballot_token:p.ballot_token,choices:p.options.map((o:{id:string})=>({option_id:o.id,choice}))});}
+ expect((await save('bob',input)).statusCode).toBe(409);
+});
+it('keeps original create-intent keys in new original-group ballot projections and recovers them without duplication',async()=>{
+ const s=await setup(),intent=randomUUID(),input=CreateTimePoll.parse({...definition,client_intent:intent}),poll=pollRow(s.source,s.sourcePoll),result={id:poll.id,revision:poll.revision,vote_revision:poll.vote_revision,event_id:poll.event_id,removed:false},context=s.context('alice',groupA);
+ s.source.transaction(()=>recordCreateIntent(s.source,'alice','poll',intent,input,result,moment.toISOString())).immediate();recordGroupPollIntent(s.db,context,intent,input,result,moment.toISOString());
+ expect(groupPollBallotToken(s.db,context,poll.id)).toBe(pollBallotToken(s.source,poll.id,'alice'));
+ expect(priorGroupPollIntent(s.db,context,intent,input)).toEqual(result);expect(viewGroupPollIntent(s.db,context,intent)).toMatchObject({state:'existing',id:poll.id});
+ expect(priorGroupPollIntent(s.db,s.context('alice'),intent,input)).toBeUndefined();
+ expect(()=>priorGroupPollIntent(s.db,context,intent,{...input,title:'改稿'})).toThrow();
+});
+
+it('does not double-count migrated canonical and group create-intent aliases in the original ballot token',async()=>{
+ const intent=randomUUID(),input=CreateTimePoll.parse({...definition,client_intent:intent}),s=await setup((db,id)=>{const poll=pollRow(db,id),result={id,revision:poll.revision,vote_revision:poll.vote_revision,event_id:null,removed:false};db.transaction(()=>recordCreateIntent(db,'alice','poll',intent,input,result,moment.toISOString())).immediate();});
+ const context=s.context('alice',groupA);expect(groupPollBallotToken(s.db,context,s.sourcePoll)).toBe(pollBallotToken(s.source,s.sourcePoll,'alice'));
+ expect(priorGroupPollIntent(s.db,context,intent,input)).toMatchObject({id:s.sourcePoll});expect(readGroupPollResult(s.db,context,groupPollIntentKey(groupA,intent))).toMatchObject({id:s.sourcePoll});
 });
