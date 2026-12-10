@@ -276,3 +276,16 @@
 原缺口对照 **556 HTTP／556 偏差**、3 次初始測試的15／4／1個失敗及其來源保留：退休 marker須符合真 manifest／digest與合法ID，摘要欄位順序偏差已修復，測試非法ID／缺欄位已改正，未放寬保護。第一輪完整 raw 在 **2,952 觀測／0已觀測偏差**後中止：驗證器誤把隱私 GET 的原180次限流預期設30；修正腳本後 v2及最終v3完整通過，原限流與中止原文不變。第一次HTTP生成CLI缺必要旗標的錯誤也保留。中間來源与最終來源的兩套 archive／測試／raw均各自固定，不相互冒用。
 
 **原實際 music／account／both erase、管理 delete／reset及 receipt五個入口尚未驗收。** 原V1/V2與新群ledger的合法簽章、待刪除／恢復語意不能由預覽或新v5單元案例替代。另有活動token／分享／copy-source／查回及legacy inspect／retry共38個缺失入口；原checkpoint真schema／大小／保留規則、快取前端／草稿／OAuth、完整B01–B15及投遞交接、最新來源全套、實際版本組合、migration／cutover／rollback及最終最新副本仍阻擋切換。完整367檔／5,373項仍僅屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。未推送、合入main、部署、正式寫入或真QQ投遞；實作 `both`、文件 `none`，`releaseEligible:false`與正式startup guard保持。
+
+
+## 原刪除收據的切換承接
+
+2026-12-11 固定來源 `1eca41b96391f0308b49a3e3eb3b0b4f7bcf6f34` 補齊 `POST /api/v2/privacy/receipt` 與 `POST /api/v2/admin/music-erasure/receipt`。離線遷移固定原收據與來源摘要，證據只能新增、不能替換或刪改；原入口透過私有原群 binding 核對 UUID、簽章、secret、結果原文與 applied marker。個人收據保持只有 body secret 的權限，登入撤銷後仍可查詢；管理收據保持原帳號管理員／救援權限、CSRF 與拒絕順序。後來新增的群或收據不能藉公開群 header 或 UUID 被原入口採用。原 V1/V2 未經離線 reconciliation 禁止重播的 guard 及群刪除 journal 未修改。
+
+對照固定正式 `4563395fff44e62e88a6292f73377dd904b68328`，沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 的117檔清理副本。原副本收據0；先在隔離的原版副本成功執行 music／account／both、管理 delete_profile／reset_music，建立5份原收據，再複製並遷移。沒有新增群、正式寫入或外部投遞，不把本機產生的收據記成正式待辦。修復前1750觀測中1205個HTTP全部偏差；固定新來源 **1750／1750一致、0偏差**，含1205完整HTTP與545次原109表投影、457次成功查詢、個人20次與管理全域180次限流、錯誤secret、格式拒絕、目標分離與journal不可用時503。全部headers與原始body bytes逐項比較，未正規化。
+
+相關 **9檔／152項**與遷移／備份／HTTP邊界 **6檔／88項**、兩套型別／451 HTTP／227瀏覽器契約／錯誤編譯通過；乾淨Git archive核對 **2681 blobs／17個新API-Bot dist**，不是正式發布包，未建置前端。同一來源重驗原隱私讀取／審核／預覽 **3212／3212**、一般讀取／bot公開回覆／別名 **2662／2662** 一致。metadata options **209／245、36缺失、選項偏差0**仍退出1，不冒稱功能驗收。
+
+第一輪測試將fixture的target誤送入嚴格ErasureProof，原版與候選都拒絕；修正測試資料，沒有放寬契約。擴大測試v1的152項中140通過、12因本機ENOSPC失敗；型別fixture與來源pin檢查失敗也保留。空間恢復後在相同原期限依序重跑v2，152與88項全數通過。raw baseline v1未產生報告的中止保留，v2完成。透明壓縮91份既有證據釋出208490496 bytes，19846份既有證據及17份來源封存摘要全數重核對一致，副本／來源封存未修改；暫時移出已提交舊privacy工作樹騰出壓縮空間後，已恢復相同分支、完整HEAD與7個workspace package binding。
+
+仍未實作／驗收原 `POST /api/v2/me/privacy/erase`、`POST /api/v2/admin/music/:id/erase`、`POST /api/v2/admin/music-reset` 的切換後寫入。原V1/V2全域UUID與結果、選擇／所有權失效、帳號清理、durable append／rollback／恢復不能直接改接V4/V5。其餘活動與legacy入口、真checkpoint schema／大小／保留規則、最新全套、真瀏覽器／草稿／OAuth／B01–B15與投遞交接／版本組合／升級回退及最終最新副本仍阻擋。完整367檔／5373項只屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`，不是本來源全套。實作 `both`、文件 `none`；未推送、合入main、部署或真QQ投遞，`releaseEligible:false`。
