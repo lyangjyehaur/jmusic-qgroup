@@ -11,6 +11,7 @@ import {createOriginalAdministrationBinding,originalAdministrationGroup} from '.
 import {registerAdminAuthentication,registerAdminDirectory} from './admin-users';
 import {registerAdminOperations} from './admin-operations';
 import {registerAdminBot} from './admin-bot';
+import {registerAppearance} from './appearance';
 import type {ActivityBotDefaults} from './activity-bot';
 import {synchronizeOriginalAdministratorRole} from '../../../packages/database/src/group-original-admin-role';
 import {registerRegistrationSettings} from './registration-settings';
@@ -78,5 +79,6 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerAdminBot(app,db,original.admin,now,botDefaults,original.binding);
  registerRegistrationSettings(app,db,original.admin,now,original.binding);
  registerAdminMusicAccess(app,db,original.admin,now,original.binding);
+ registerAppearance(app,db,original.admin,now,original.binding);
  registerAdminBackups(app,db,original.admin,undefined,undefined,now,undefined,{binding:original.binding,storage:request=>originalBackupStorage(db,original.binding,request,journal,now,legacy)});
 }

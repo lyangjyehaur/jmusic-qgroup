@@ -43,7 +43,7 @@
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "3a0d246bf2dd11a3d3f04f6ead677b5f6ed02c5ee5fffb61dbb5370c1a9f3974",
     "apps/api/src/app.ts": "b596c44cc7d6064733b5a9a70d0905db416a8c7d037d9588e0fd0c0a56f3e7bd",
-    "apps/api/src/appearance.ts": "ed3b649b7d49834447020da8bfbf55355c4076b4cc944c9e25676abca956c29b",
+    "apps/api/src/appearance.ts": "a38a78ca4474b90355f22e8c24128be8c05cb464bd9fa8a193c710fcf1c62d7a",
     "apps/api/src/auth.ts": "482e4d8a2840a07954c0dfaba5e841407e49b1fc3ad79612cd3755d49a8245cd",
     "apps/api/src/bot-deliveries.ts": "9b833ad60e6ea16477bd53e01a2ac745e94c8567a3df74b0a03a28bf18cf7e76",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
@@ -132,7 +132,7 @@
     "apps/api/src/group-original-account-nickname.ts": "3de5a288cde4bd62e36edd07959db35165d6b184391580707c137a8486f48432",
     "apps/api/src/group-original-account-profile.ts": "9c7901325f852d29a931be53e50e9d626047a5d039c326693179043a18513eae",
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
-    "apps/api/src/group-original-administration.ts": "a932c2b4b6488d9debbab2fe147a2b34f1dbf9a0eca6efdd2f7ff5cb2da8f83a",
+    "apps/api/src/group-original-administration.ts": "8c5db45d6bdc4eeb246ce87d95629c55142ba69d75a730d6d62d4effcd4e5939",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
     "apps/api/src/group-original-backups.ts": "1e9b7877dab5fdba1257991a21868a5dc20f2042f334278a1a0e146e289e856f",
@@ -327,7 +327,8 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa"
   },
   "operations": [
     {
@@ -2394,18 +2395,28 @@
       "id": "GET /api/v2/admin/appearance",
       "file": "apps/api/src/appearance.ts",
       "mode": "administrator-read",
-      "conditions": [],
+      "conditions": [
+        "In migrated rebuild_v2 rehearsal the original namespace is privately bound to immutable original migration provenance and the same DB. Caller group headers and query selectors cannot choose another group. Explicit group routes retain their separate authority and scope checks. Boundary review does not prove operation parity.",
+        "Original account administrators and unexpired configured rescue credentials retain their authority, account priority, scope and CSRF formulas. Writes preserve original confirmation, request UUID signature, global administrator receipt scope, replay before decode, fresh authority and revision checks, and immediate audit/receipt rollback ordering; no new group selector or group scope is required."
+      ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-appearance.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/wallpapers.ts"
       ],
       "additionalHeaders": []
     },
@@ -3211,17 +3222,27 @@
       "id": "GET /api/v2/appearance",
       "file": "apps/api/src/appearance.ts",
       "mode": "public",
-      "conditions": [],
+      "conditions": [
+        "In migrated rebuild_v2 rehearsal the original namespace is privately bound to immutable original migration provenance and the same DB. Caller group headers and query selectors cannot choose another group. Explicit group routes retain their separate authority and scope checks. Boundary review does not prove operation parity.",
+        "Only the current original group public appearance capability supplies manifests and assets. Manifest discovery filters disabled references; original image and retained file URLs preserve public reads of disabled original references, validate current digest and bytes, and cannot read another group reference."
+      ],
       "dependencies": [
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-appearance.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/wallpapers.ts"
       ],
       "additionalHeaders": []
     },
@@ -3229,17 +3250,27 @@
       "id": "GET /api/v2/appearance/walls/:id/image",
       "file": "apps/api/src/appearance.ts",
       "mode": "public",
-      "conditions": [],
+      "conditions": [
+        "In migrated rebuild_v2 rehearsal the original namespace is privately bound to immutable original migration provenance and the same DB. Caller group headers and query selectors cannot choose another group. Explicit group routes retain their separate authority and scope checks. Boundary review does not prove operation parity.",
+        "Only the current original group public appearance capability supplies manifests and assets. Manifest discovery filters disabled references; original image and retained file URLs preserve public reads of disabled original references, validate current digest and bytes, and cannot read another group reference."
+      ],
       "dependencies": [
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-appearance.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/wallpapers.ts"
       ],
       "additionalHeaders": []
     },
@@ -3248,18 +3279,27 @@
       "file": "apps/api/src/appearance.ts",
       "mode": "public",
       "conditions": [
-        "The digest must match the existing item and verified raster bytes."
+        "The digest must match the existing item and verified raster bytes.",
+        "In migrated rebuild_v2 rehearsal the original namespace is privately bound to immutable original migration provenance and the same DB. Caller group headers and query selectors cannot choose another group. Explicit group routes retain their separate authority and scope checks. Boundary review does not prove operation parity.",
+        "Only the current original group public appearance capability supplies manifests and assets. Manifest discovery filters disabled references; original image and retained file URLs preserve public reads of disabled original references, validate current digest and bytes, and cannot read another group reference."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-appearance.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/wallpapers.ts"
       ],
       "additionalHeaders": []
     },
@@ -6500,7 +6540,8 @@
       "file": "apps/api/src/appearance.ts",
       "mode": "administrator-write",
       "conditions": [
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In migrated rebuild_v2 rehearsal the original namespace is privately bound to immutable original migration provenance and the same DB. Caller group headers and query selectors cannot choose another group. Explicit group routes retain their separate authority and scope checks. Boundary review does not prove operation parity.",
+        "Original account administrators and unexpired configured rescue credentials retain their authority, account priority, scope and CSRF formulas. Writes preserve original confirmation, request UUID signature, global administrator receipt scope, replay before decode, fresh authority and revision checks, and immediate audit/receipt rollback ordering; no new group selector or group scope is required."
       ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
@@ -6510,6 +6551,9 @@
         "apps/api/src/group-application-services.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-appearance.ts",
         "apps/api/src/group-original-http-options.generated.ts",
         "apps/api/src/group-original-http.ts",
         "apps/api/src/group-original-request.ts",
