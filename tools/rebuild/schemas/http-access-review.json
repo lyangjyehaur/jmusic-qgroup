@@ -21,7 +21,7 @@
     "apps/api/src/activity-formation.ts": "9617e334142a446f42771bf1f886289f113ed73bdb5146936a82ec4058e7eb41",
     "apps/api/src/activity-history.ts": "1d06999cb594fa4f073f69f54416c19629f99fc325d4dbc3d86a4903eb013003",
     "apps/api/src/activity-invitations.ts": "ff8ba015825ac30d0b5396341a876c44d0f09e2c80149cd3e4f8e44d8b422337",
-    "apps/api/src/activity-lifecycle.ts": "aa7b33ebc77a608a4129f6945b1349ad2896ceeff07c830f4ff1625d68c18dc1",
+    "apps/api/src/activity-lifecycle.ts": "1bc1efa7b2fedf3d50a7cbe3ab80b15341b03e2348d2d6d8ee3b5c11a6a61536",
     "apps/api/src/activity-management.ts": "00e57b0473aae893f12091c39d5312c7b7e1cd1b1773ed9bbf610a3aea990d03",
     "apps/api/src/activity-playlist.ts": "3de48d0cb03512110c4dca56f0ed22a45b32c429f7d5ab19c8c98986a8d1bd69",
     "apps/api/src/activity-publish.ts": "5f34518b170e64bc5b0a2762f4c4c744905f3b1b3c9c5b1de257baf80a6817a5",
@@ -74,7 +74,7 @@
     "apps/api/src/group-activity-formation.ts": "d501d6b408e421eac72400feacd54ebafe1db71c4252a7e4b65e344fdbffbf5c",
     "apps/api/src/group-activity-history.ts": "f3bd318e5dafc3fddbf9ba026447d1ba393901c0a9e2619fbfa7da01cf8a02d3",
     "apps/api/src/group-activity-invitations.ts": "e0f0fb3e8db38f9efc3cce364a7f59d30ebc3b27eeb5eb288fbd21c15b8a639b",
-    "apps/api/src/group-activity-lifecycle.ts": "0c8070d9c5c3dc2d2882fd41288762d0f0a10d4603d24e97598f1156d144b8a4",
+    "apps/api/src/group-activity-lifecycle.ts": "a7e713692ff4c4664e2afc40ea52a6d7b68b2c52680b50294da4c3b2e2afc410",
     "apps/api/src/group-activity-names.ts": "e0ab70f32339f915c55fc1cac27c0bb2f6e5239758704084b7c32b9c2181e6c1",
     "apps/api/src/group-activity-registration-routes.ts": "48014f9623f4c191b50acf2957445e7c39b534b49efa94535972f640a628fb79",
     "apps/api/src/group-activity-registration.ts": "98243cef0f5afafe51f952082a6517671760fc45305d34e9c9d316192664ac13",
@@ -135,7 +135,7 @@
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "031c132d7dc62a40abe5763ca0bb593f25809cd4ee17f4fce2f56d53769c5897",
-    "apps/api/src/group-original-administration.ts": "b9097dd8d18b8bd6cb915423fabf9cf71006ecbfe50b0a857e3205cb458bdaa3",
+    "apps/api/src/group-original-administration.ts": "95e09db9395c3abfa0661a5819e5dc025fa10072a91d2f33dce2869054df7c18",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
@@ -340,7 +340,8 @@
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
-    "apps/api/src/group-original-activity-results.ts": "d4c04acd5cf4d3a4e569132c4bbff253a6fdbea1087afd2c6eb4528b0e869d64"
+    "apps/api/src/group-original-activity-results.ts": "d4c04acd5cf4d3a4e569132c4bbff253a6fdbea1087afd2c6eb4528b0e869d64",
+    "apps/api/src/group-original-activity-command-receipts.ts": "6a49a8854d3481d41fd5146130f3a54778989d3fee3d55570608475fdda34690"
   },
   "operations": [
     {
@@ -6729,7 +6730,8 @@
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "The retained lifecycle command uses a privately bound original source, current original activity authorization, and exact original global receipt signatures. Frozen receipt provenance never grants authority. Adoption, typed group linkage and new business writes must complete atomically; this boundary review does not establish full operation parity."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -6756,8 +6758,13 @@
         "apps/api/src/group-finance-results.ts",
         "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-results.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
+        "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-http-options.generated.ts",
         "apps/api/src/group-original-http.ts",
         "apps/api/src/group-original-personal-erasure-apply.ts",
@@ -6781,7 +6788,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },

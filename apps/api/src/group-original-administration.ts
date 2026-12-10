@@ -33,7 +33,7 @@ import type {z} from 'zod';
 import {registerActivityAccess} from './activity-access';
 import {registerActivityDraftResults} from './activity-drafts';
 import {registerActivityManagementResults} from './activity-management';
-import {registerActivityLifecycleResults} from './activity-lifecycle';
+import {registerActivityLifecycleResults,registerActivityLifecycleCommands} from './activity-lifecycle';
 import {registerActivityRegistrationResults} from './activity-registration';
 
 /** The retained credential grants only the immutable original namespace.
@@ -91,6 +91,7 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerActivityDraftResults(app,db,security,original.binding);
  registerActivityManagementResults(app,db,security,original.binding);
  registerActivityLifecycleResults(app,db,security,original.binding);
+ registerActivityLifecycleCommands(app,db,security,now,botDefaults,original.binding);
  registerActivityRegistrationResults(app,db,security,original.binding);
  registerAdminAuthentication(app,db,original.admin,original.binding);
  registerAdminDirectory(app,db,original.admin,now,original.binding);

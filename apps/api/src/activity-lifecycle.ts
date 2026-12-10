@@ -1,5 +1,10 @@
 import type {OriginalAdministrationBinding} from './group-original-admin-binding';
 import {originalActivityResultOptions,readOriginalActivityResult} from './group-original-activity-results';
+import {originalAdministrationGroup} from './group-original-admin-binding';
+import {originalActivityAccessEvent,originalActivityAccessScopes,requireOriginalActivityAccess} from './group-original-activity-access';
+import {readOriginalActivityCommandReceipt,adoptOriginalActivityCommandReceipt,recordOriginalActivityCommandReceipt} from './group-original-activity-command-receipts';
+import {groupActivityRead} from './group-security';
+import {changeGroupActivityLifecycle} from './group-activity-lifecycle';
 import { ActivityPath, RequestIdPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
@@ -99,14 +104,37 @@ export function executeActivityLifecycle(db:DB,plan:ReturnType<typeof prepareAct
 }
 
 export function registerActivityLifecycle(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
-  const hookError=(id:string)=>app.log.error({eventId:id},'Activity lifecycle bot hook failed; business write preserved');
   app.get('/api/v2/activities/:id/lifecycle',async request=>db.transaction(()=>activityLifecycle(db,ActivityPath.parse(request.params).id,security.scopedMember(request).id,now()))());
   registerActivityLifecycleResults(app,db,security);
-  app.post('/api/v2/activities/:id/lifecycle',{config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async request=>{
+  registerActivityLifecycleCommands(app,db,security,now,defaults);
+}
+
+export function registerActivityLifecycleCommands(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={},original?:OriginalAdministrationBinding){
+  const hookError=(id:string)=>app.log.error({eventId:id},'Activity lifecycle bot hook failed; business write preserved');
+  app.post('/api/v2/activities/:id/lifecycle',{...(original?originalActivityResultOptions(db,security,original):{}),config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async request=>{
     const id=ActivityPath.parse(request.params).id,input=ChangeActivityLifecycle.parse(request.body);
     return db.transaction(()=>{
-      const user=security.memberWrite(request),event=authorize(db,id,user.id,input.action),key=z.string().uuid().parse(request.headers['idempotency-key']);
+      const user=security.memberWrite(request);
+      const event=original?(()=>{
+        const event=originalActivityAccessEvent(db,original,request,id),scopes=event?originalActivityAccessScopes(db,original,request,event,user.id):new Set<string>();
+        if(event?.status==='deleted'&&scopes.has('owner')&&input.action==='remove')return event;
+        const accessible=requireOriginalActivityAccess(db,original,request,id,user.id);
+        if(!scopes.has(lifecycleOwnerActions.has(input.action)?'owner':'schedule'))throw withApiError(new DomainError('ACTIVITY_PERMISSION','沒有這項活動管理權限',403));
+        return accessible;
+      })():authorize(db,id,user.id,input.action);
+      const key=z.string().uuid().parse(request.headers['idempotency-key']);
       const signature='activity-lifecycle:'+encodeURIComponent(id)+':'+input.action+':'+hash(JSON.stringify(input));
+      if(original){
+        const old=readOriginalActivityCommandReceipt(db,original,request,user.id,key,signature);
+        if(old){
+          const result=ActivityDraftResult.parse(JSON.parse(old.response_json));
+          adoptOriginalActivityCommandReceipt(db,original,request,old,id,'lifecycle',{action:input.action});return result;
+        }
+        requireEventRevision(event,input.revision);
+        const groupId=originalAdministrationGroup(db,original,request),context=groupActivityRead(db,security,request,groupId,id,input.action==='remove').context;
+        const result=changeGroupActivityLifecycle(db,context,id,input,now(),defaults,hookError,{skipSendingOnRemove:true,executionClock:now});
+        recordOriginalActivityCommandReceipt(db,original,request,user.id,key,signature,result,legacyStamp(now()),id,'lifecycle',{action:input.action});return result;
+      }
       const old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
       if(old){if(old.signature!==signature)throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));return ActivityDraftResult.parse(JSON.parse(old.response_json));}
       requireEventRevision(event,input.revision);
