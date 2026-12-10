@@ -40,6 +40,27 @@ it('retains the original policy/history/runtime and scoped physical source obser
  expect((await s.pairGet('/admin/bot',{'x-account-scope':'wrong'})).statusCode).toBe(409);
 });
 
+it('preserves the original missing-runtime error and fallback target without synthesizing a runtime row',async()=>{
+ const s=await setup(db=>db.prepare('DELETE FROM bot_runtime WHERE id=1').run());
+ expect((await s.pairGet()).statusCode).toBe(400);
+ expect((await s.pairGet('/admin/bot?extra=1')).statusCode).toBe(400);
+ const input={command:'save',revision:0,config:defaultBotPolicy({enabled:true,groups:[{id:'qq-a',name:'',replies:true,broadcast:true}]}),confirm:true};
+ expect((await s.pairPost(input)).statusCode).toBe(200);
+ expect((await s.pairGet()).statusCode).toBe(400);
+ expect(s.db.prepare('SELECT * FROM group_bot_runtime WHERE group_id=?').get(groupId)).toBeUndefined();
+ expect(s.db.prepare("SELECT count(*) n FROM bot_outbox WHERE group_id=? AND kind IN ('deadline_reminder','estimated_over_reminder')").get(groupId)).toEqual({n:2});
+});
+
+it('preserves original reminder names for closed accounts retained in historical rosters',async()=>{
+ const s=await setup(db=>{
+  db.prepare("UPDATE users SET nickname='已關閉帳號' WHERE id='bob'").run();
+  db.prepare("INSERT INTO privacy_requests(id,user_id,status,created_at,updated_at) VALUES('closed-bob','bob','completed',?,?)").run(stamp,stamp);
+  db.prepare("INSERT INTO attendees(id,event_id,manager_id,user_id,name,payer_kind,status,created_at,updated_at) VALUES('closed-attendee','listen','alice','bob','歷史報名名稱','manager','confirmed',?,?)").run(stamp,stamp);
+ });
+ expect((await s.save({enabled:true,groups:[{id:'qq-a',name:'',replies:true,broadcast:true}]})).response.statusCode).toBe(200);
+ expect(s.db.prepare("SELECT payload_json FROM bot_outbox WHERE group_id=? AND kind='deadline_reminder'").get(groupId)).toMatchObject({payload_json:expect.stringContaining('已關閉帳號')});
+});
+
 it('matches all original previews, preserves template/welcome text and rejects malformed authority/body/kind',async()=>{
  const s=await setup(),config={...(await s.pairGet()).json().config,welcome_title:'本機原文',welcome_message:'第一行\n\n第二行',templates:{'activity_published@md':'## {title}\n{url}'}};
  for(const kind of Object.keys(BOT_KINDS))expect((await s.pairPost({config,kind},randomUUID(),{},'/admin/bot/preview')).statusCode).toBe(200);

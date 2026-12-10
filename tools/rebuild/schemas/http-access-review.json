@@ -133,7 +133,7 @@
     "apps/api/src/group-original-administration.ts": "48850cd61f66bd1289f624727974c8348ecce1f282bd2900697be6d59dfb7ccc",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
-    "apps/api/src/group-original-bot.ts": "3016e7c45b77e5b2a0507cd9fda4bca4a65ffa68ac0e5eb5f2409fbb0f2bee38",
+    "apps/api/src/group-original-bot.ts": "3401b5175890656257cc9f79daa3b95b6f8b25b187a6cd9677b95b1c28b353c2",
     "apps/api/src/group-original-form-protocol.ts": "a8703f95338e0f0d93a260006a2d74c7f6c93c29b2aa0f989f7cfe34dd732fe6",
     "apps/api/src/group-original-http-options.generated.ts": "5a1259e0c136041059f8a72513f8d70d325b0b5d76faecec913de65c4f9e636a",
     "apps/api/src/group-original-http.ts": "204083a8c15e1b1cc488c0e0cacabc24bf9d3cfc5406aff0d1cce3ef0c64e59c",

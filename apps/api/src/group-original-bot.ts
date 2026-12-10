@@ -19,7 +19,7 @@ export function originalBotStorage(db:DB,binding:OriginalAdministrationBinding,r
    ...(defaults.broadcastKinds?{broadcast_kinds:defaults.broadcastKinds.filter((kind):kind is keyof typeof BOT_KINDS=>Object.hasOwn(BOT_KINDS,kind))}:{})}),...raw});
   return {revision:row.revision,config,updated_at:row.updated_at};
  }
- function deployment(){return (db.prepare('SELECT deployment_group FROM group_bot_runtime WHERE group_id=?').get(group()) as {deployment_group:string}).deployment_group;}
+ function deployment(){return (db.prepare('SELECT deployment_group FROM group_bot_runtime WHERE group_id=?').get(group()) as {deployment_group:string}|undefined)?.deployment_group||'';}
  function status(config:BotPolicy){
   const id=group(),observations=db.prepare('SELECT platform_group_id AS group_id,first_seen,last_seen,last_event,membership FROM group_bot_observations WHERE group_id=? ORDER BY last_seen DESC LIMIT 200').all(id) as BotGroupObservation[],
    ignores=db.prepare('SELECT platform_group_id AS group_id,reason,created_at FROM group_bot_ignore_history WHERE group_id=? ORDER BY id DESC LIMIT 20').all(id);
@@ -41,8 +41,11 @@ export function originalBotStorage(db:DB,binding:OriginalAdministrationBinding,r
    const target=state.config.groups===null?'':state.config.groups.find(g=>g.broadcast)?.id;if(target===undefined)continue;
    const counts=db.prepare("SELECT COALESCE(SUM(status='confirmed'),0) AS confirmed,COALESCE(SUM(status='waiting'),0) AS waiting,COALESCE(SUM(confirmation_state='pending' AND status IN ('confirmed','waiting','tentative')),0) AS pending FROM attendees WHERE group_id=? AND event_id=?").get(id,eventId) as {confirmed:number;waiting:number;pending:number};
    let previousStartsAt='';try{const row=db.prepare('SELECT snapshot_json FROM event_conditions WHERE group_id=? AND event_id=? AND version<? ORDER BY version DESC LIMIT 1').get(id,eventId,event.conditions_version) as {snapshot_json:string}|undefined;const previous=row?JSON.parse(row.snapshot_json):null;previousStartsAt=previous?.starts_at?botLocalTime(previous.starts_at,event.timezone):'';}catch{/* Optional old history never breaks composition. */}
-   const people=rosterKinds.has(kind)?db.prepare(`SELECT a.id,COALESCE(u.nickname,a.name) AS nickname,a.status FROM attendees a
+   // Closed accounts have no group profile. Retain only their existing tombstone
+   // name for this original roster; unrelated active accounts never supply a name.
+   const people=rosterKinds.has(kind)?db.prepare(`SELECT a.id,COALESCE(u.nickname,closed.nickname,a.name) AS nickname,a.status FROM attendees a
     LEFT JOIN group_member_profiles u ON u.group_id=a.group_id AND u.user_id=a.user_id
+    LEFT JOIN users closed ON closed.id=a.user_id AND EXISTS(SELECT 1 FROM privacy_requests r WHERE r.user_id=closed.id)
     LEFT JOIN roster_parties p ON p.group_id=a.group_id AND p.id=a.party_id
     WHERE a.group_id=? AND a.event_id=? AND a.status IN ('confirmed','waiting') ORDER BY p.seq,a.seq`).all(id,eventId) as {id:string;nickname:string;status:string}[]:[];
    const planned=composeActivityBotMessage(event,kind,state.config,now(),{counts,settlement:null,settlementVersion:0,previousStartsAt,roster:rosterKinds.has(kind)?formatActivityBotRoster(people):[]},action=>botActivityURL(eventId,action,defaults));
