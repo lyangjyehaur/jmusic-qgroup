@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync,readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -110,4 +110,30 @@ it('binds generated reset routes only to their own group path while preserving t
  app.get(path,request=>{GroupPath.parse(request.params);return reset?null:GroupMusicProfilePath.parse(request.params);});}`);
  expect(rows.find(row=>row.path.endsWith('music-reset'))!.params).toEqual(['GroupPath']);
  expect(rows.find(row=>row.path.endsWith('/erase'))!.params).toEqual(['GroupMusicProfilePath','GroupPath']);
+});
+
+function originalInjectionInventory(transform:(source:string)=>string){
+ const directory=mkdtempSync(join(tmpdir(),'qgroup-original-path-source-'));cleanups.push(()=>rmSync(directory,{recursive:true,force:true}));
+ mkdirSync(join(directory,'apps/api/src'),{recursive:true});
+ writeFileSync(join(directory,'apps/api/src/group-original-http.ts'),transform(readFileSync(join(root,'apps/api/src/group-original-http.ts'),'utf8')));
+ writeFileSync(join(directory,'apps/api/src/routes.ts'),"app.get('/api/v2/health',()=>({ok:true,project:'qgroup-unified-rebuild',schema:20}));");
+ return readHttpOperationSources(directory);
+}
+it('audits original path injection while retaining normal handler path bindings',()=>{
+ expect(originalInjectionInventory(source=>source).map(row=>row.id)).toEqual(['GET /api/v2/health']);
+});
+it.each([
+ ['caller source',"originalGroupSource(db)","originalGroupSource(request.headers)"],
+ ['missing guard',"if(!source)return;",""],
+ ['untrusted binder',"'./group-original-request'","'./other-request'"],
+ ['wrong database',"bindOriginalGroupRequest(request,db,source.groupId)","bindOriginalGroupRequest(request,otherDB,source.groupId)"],
+ ['missing binding',"bindOriginalGroupRequest(request,db,source.groupId);",""],
+ ['caller group',"groupId:source.groupId","groupId:request.headers['x-group-id']"],
+ ['changed resource',"groupId:source.groupId","groupId:source.groupId,id:'other'"],
+ ['dropped path',"...(request.params as Record<string,unknown>),", ""],
+ ['extra path use',"bindOriginalGroupRequest(request,db,source.groupId);","bindOriginalGroupRequest(request,db,source.groupId);request.params.id='other';"],
+ ['unbound query',"bindOriginalGroupRequest(request,db,source.groupId);","bindOriginalGroupRequest(request,db,source.groupId);request.query;"],
+ ['shadowed source',"bindOriginalGroupRequest(request,db,source.groupId);","const source=other;bindOriginalGroupRequest(request,db,source.groupId);"],
+])('rejects original path injection with %s',(_mode,original,replacement)=>{
+ expect(()=>originalInjectionInventory(source=>{expect(source).toContain(original);return source.replace(original,replacement);})).toThrow(Error);
 });

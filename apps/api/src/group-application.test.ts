@@ -46,10 +46,15 @@ async function application(file=false,options:Partial<GroupAppOptions>={}){
  };
  return {...s,app,services,headers,writeHeaders};
 }
-it('uses the shared HTTP protections and complete group routes without registering unscoped business writers',async()=>{
+it('uses shared HTTP protections and binds original URLs only to their migration source',async()=>{
  const s=await application(),before=snapshot(s.db,a),h=await s.writeHeaders(),base='/api/v2/groups/'+s.b;
  for(const url of [base+'/activities',base+'/music/trend','/api/v2/me/songs','/api/v2/account/privacy'])expect((await s.app.inject({url,headers:s.headers()})).statusCode).toBe(200);
- for(const url of ['/api/v2/activities','/api/v2/me/music','/api/v2/admin/registration','/api/public/events'])expect((await s.app.inject({url,headers:s.headers()})).statusCode).toBe(404);
+ for(const suffix of ['/activities','/me/music']){
+  const original=await s.app.inject({url:'/api/v2'+suffix,headers:h});
+  const scoped=await s.app.inject({url:'/api/v2/groups/'+a+suffix,headers:s.headers()});
+  expect(original.statusCode,original.body).toBe(200);expect(original.body).toBe(scoped.body);
+ }
+ for(const url of ['/api/v2/admin/registration','/api/public/events'])expect((await s.app.inject({url,headers:s.headers()})).statusCode).toBe(404);
  const state=(await s.app.inject({url:base+'/session',headers:s.headers()})).json();
  const request={method:'PUT' as const,url:base+'/me/profile',headers:h,payload:{nickname:'B 名稱',revision:state.profile.revision}};
  expect((await s.app.inject({...request,headers:{...h,origin:'https://foreign.invalid'}})).statusCode).toBe(403);
