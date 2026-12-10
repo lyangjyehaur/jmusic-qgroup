@@ -334,3 +334,20 @@ raw v1在1,137觀測／369偏差後中止，原因是驗證器錯把帳號scope�
 初版draft因account_closure history缺少group_id而出現3項失敗，修正後重驗全數通過。stage v1的HTTP／browser檢查因retained來源pin過期失敗；檢視並更新來源pin後重新生成，stage v2全數通過。建置器v1誤將既有checkout路徑一起改名、未建立archive；v2使用既有固定checkout完成乾淨建置。獨立驗證器v1誤讀收據／隱私report的欄位名稱；v2按原report schema重新完整核對。這些失敗／中止與修復前1,248觀測／371偏差全部保留，沒有放寬產品契約、限流、timeout或256 MiB磁碟保留門檻。
 
 剩餘活動token／share／copy-source／invitation／claim／delegation／results與legacy inspect／retry、原checkpoint真schema／大小／保留規則、快取前端／草稿／真正OAuth、完整B01–B15與sender／binding／pending／retry／sending／uncertain／sent／simulated交接、最新來源全套、實際版本組合、migration／cutover／rollback含後續寫入，以及最終刷新最新清理副本仍阻擋無感上線。既有367檔／5,373項全套仍只屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。實作 **both**、本紀錄 **none**；未推送、合入main、部署或正式寫入，schema20正式startup guard、`permissionBindingsComplete:false`、`releaseEligible:false`保持。
+
+## 原活動 access、分享與複製的完整對照
+
+2026-12-11 固定運行來源 `1450999b2d94b1f4c1289b2c834cd016ef2dbc83` 補齊原 `GET /api/v2/activities/:id/access/:token`、`POST /api/v2/activities/:id/access/:token/accept`、`GET /api/v2/activities/:id/share` 與 `GET /api/v2/activities/:id/copy-source`。共用原 registrar，以不可偽造的原群binding限定活動、角色、成分、token與結果；公開header／query不能改選群。他群管理者或已保存成分不授予原群資格。保留原分享 `/activities/...` URL與10個複製欄位，不附加新群scope或改變原忽略query行為。
+
+原成分門檻開啟時，在handler解析path／body前先驗證scoped member與原群已保存成分，token preview也保持這個原順序；關閉時才保持不讀身份的preview。接受保留原parse／memberWrite／byToken／UUID／signature／舊receipt／目前access／revision／grant／receipt順序。新結果成對寫入原global receipt、group receipt及scope，全部同一IMMEDIATE交易；舊結果核對frozen digest與scope後承接，不重做grant或補回已撤銷資格。原owner撤銷event_access後仍可重放，普通取得授權者撤銷後404；token輪替、draft與deleted先於receipt拒絕。原每分鐘30次限流保持，必要寫入ABORT或silent IGNORE均完整回滾。
+
+- 與固定正式 `4563395fff44e62e88a6292f73377dd904b68328`、相同 **2026-12-10 11:37:10.315049（Asia/Taipei）** 117檔清理一致性副本對照，完整 **25,789／25,789觀測一致，0偏差**，含 **6,605次完整HTTP與19,184次原109表投影**。36個實際活動、78帳號與訪客的分享／複製及bad token逐項核對，所有headers與原始body bytes保留，不正規化；沒有新增群，外部呼叫0。
+- 清理副本的實際有效活動token為0。另在兩邊相同的disposable實際資料clone種入相同token／可見性／revision，明確標示為受控輸入，不能當作真pending token驗收。全部78帳號接受結果為 **71次200／7次原成分門檻403**；成功後stale重放、signature conflict、錯token、撤銷與重啟後重放一致。另核對切換前owner／一般取得授權者、有／無grant的frozen receipts、輪替／draft／deleted、原必要寫入失敗、GET／POST各31次限流，以及8個candidate ABORT／IGNORE反例的完整DB bytes不變。
+- 同一固定來源重新驗證個人清除 **53,489／53,489**、管理個別刪除／RESET **23,885／23,885**、收據 **1,750／1,750**、隱私 **3,212／3,212**、一般讀取／bot公開回覆／別名 **2,662／2,662**，均0偏差；六批合計 **110,787觀測一致**。七輪script／log／report摘要核對，metadata options為 **215／245、30缺失、既有選項偏差0**，退出1仍是未完成盤點，不能當作所有入口通過。
+- 相關 **26檔／450項有分輪通過證據**，非單輪完整回歸。門檻修正後v3整輪是449／450通過；新反例fixture用了跨群重複ID，觸發既有immutable ownership保護。修正本機fixture後原群活動檔20項全部通過，與來源未變的其餘25檔／430項合併逐項核對；沒有將整輪退出1改記成功。兩套型別、451 HTTP／227瀏覽器契約與error compiler通過。完整SHA乾淨archive核對 **2,689 Git blobs／17全新API-Bot dist**與固定Node `v22.22.3`摘要；獨立APFS copy-on-write檔案保留全部Git bytes，非hard link，前端未重建，非正式發布包。
+
+修復前48ffe91的baseline為 **6,087觀測／5,760偏差**，5,760次HTTP全部不一致；首個286687e候選raw在 **8,978觀測／716偏差**後中止，原成分门檻403被候選放行，是實際功能偏差。驗證器也錯把所有帳號預期為200。補回原門檻並保留原拒絕結果後，以新固定來源完整重驗通過，沒有停用門檻或刪除偏差證據。初次型別錯誤、HTTP CLI參數錯誤、449項擴大回歸的原生恢復5秒timeout、fixture欄位與immutable ownership錯誤亦各自保留；降低並行數重驗，原期限與斷言不變。
+
+私人結果為 `original-activity-access-fixed-v2-report.json`、`original-activity-access-stage-checks-v2.json`、`original-activity-access-raw-v2-execution.json` 及 `original-activity-access-independent-verification-v1.json`。獨立核對全部活動25,789項與個人53,489項比較摘要、6,605／1,714份HTTP wire原文、摘要及長度、七轮結果、來源／dist與117檔副本。透明壓縮既有已完成證據保留原bytes／SHA／mode，256 MiB保留門檻不變；副本與全部來源archive保留。
+
+仍缺4個活動結果查回入口、3個邀請／claim／delegation preview及23個legacy check／inspect／retry入口。原checkpoint真schema／大小／保留規則、最新完整回歸、快取前端／草稿／真正OAuth、完整B01–B15與投遞交接、實際版本組合、migration／cutover／rollback含後續寫入，以及最終刷新最新清理副本均仍阻擋無感切換。既有367檔／5,373項全套只屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。實作 **both**、本紀錄 **none**；未推送、合入main、部署、正式寫入或真QQ投遞，schema20 startup guard、`permissionBindingsComplete:false`、`releaseEligible:false`與active goal保持。
