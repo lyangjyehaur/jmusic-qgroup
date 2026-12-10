@@ -13,6 +13,7 @@ import { assertRevision, checkThemeSource, themeSelectionKey, type ThemeData } f
 import { createAnimeProvider, type AnimeProvider } from './anime-provider';
 import { groupAnimeCatalog, groupAnimeDetail, groupAnimeMatches, requireGroupAnimeEditor, myGroupAnime } from './group-anime-data';
 import { isOriginalGroupRequest } from './group-original-request';
+import { createOriginalAnime, editOriginalAnime, saveOriginalAnime, searchOriginalAnime, searchOriginalAnimeThemes, previewOriginalAnimeThemes } from './group-original-anime';
 import { authorizeGroupAnimeOperation, createGroupAnime, editGroupAnime, saveMyGroupAnime, readGroupAnimeResult, recordGroupAnimeResult, type AnimeOperation } from './group-anime-write';
 
 function catalogContext(db: DB, security: Security, request: FastifyRequest, groupId: string) {
@@ -69,7 +70,12 @@ export function registerGroupAnime(app: FastifyInstance, db: DB, security: Secur
     return groupAnimeMatches(db, groupMemberRead(db, security, request, groupId).context);
   });
   app.get('/api/v2/groups/:groupId/anime/search', { exposeHeadRoute: false, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request, reply) => {
-    const { groupId } = GroupPath.parse(request.params), input = AnimeSearchQuery.parse(request.query), initial = groupMemberRead(db, security, request, groupId);
+    const { groupId } = GroupPath.parse(request.params);
+    const original = isOriginalGroupRequest(db, request, groupId);
+    if (original) groupMemberRead(db, security, request, groupId);
+    const input = AnimeSearchQuery.parse(request.query);
+    if (original) return searchOriginalAnime(db, security, request, groupId, input, provider);
+    const initial = groupMemberRead(db, security, request, groupId);
     reply.header('Cache-Control', 'no-store');
     const check = () => withGroupTransaction(db, initial.context, () => { if (groupMemberRead(db, security, request, groupId).user.id !== initial.user.id) throw requestConflict(); });
     check();
@@ -77,7 +83,9 @@ export function registerGroupAnime(app: FastifyInstance, db: DB, security: Secur
     catch { check(); return AnimeSearch.parse({ available: false, entries: [], message: '番劇搜尋暫時無法使用，可以手動新增，稍後再搜尋。' }); }
   });
   app.get('/api/v2/groups/:groupId/anime/:id/theme-search', { exposeHeadRoute: false, config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async (request, reply) => {
-    const { groupId, id } = GroupAnimePath.parse(request.params), input = AnimeSearchQuery.parse(request.query), initial = groupMemberRead(db, security, request, groupId);
+    const { groupId, id } = GroupAnimePath.parse(request.params), input = AnimeSearchQuery.parse(request.query);
+    if (isOriginalGroupRequest(db, request, groupId)) return searchOriginalAnimeThemes(db, security, request, groupId, id, input, provider);
+    const initial = groupMemberRead(db, security, request, groupId);
     reply.header('Cache-Control', 'no-store');
     const revision = hash(JSON.stringify(requireGroupAnimeEditor(db, initial.context, id)));
     const check = () => withGroupTransaction(db, initial.context, () => {
@@ -89,7 +97,9 @@ export function registerGroupAnime(app: FastifyInstance, db: DB, security: Secur
     catch { check(); return AnimeThemeSearch.parse({ available: false, candidates: [], message: '主題曲搜尋暫時無法使用，可以手動補充歌曲。' }); }
   });
   app.get('/api/v2/groups/:groupId/anime/:id/theme-preview', { exposeHeadRoute: false, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request, reply) => {
-    const { groupId, id } = GroupAnimePath.parse(request.params), input = AnimeThemeQuery.parse(request.query), initial = groupMemberRead(db, security, request, groupId);
+    const { groupId, id } = GroupAnimePath.parse(request.params), input = AnimeThemeQuery.parse(request.query);
+    if (isOriginalGroupRequest(db, request, groupId)) return previewOriginalAnimeThemes(db, security, request, groupId, id, input, provider);
+    const initial = groupMemberRead(db, security, request, groupId);
     reply.header('Cache-Control', 'no-store');
     const value = requireGroupAnimeEditor(db, initial.context, id), revision = hash(JSON.stringify(value)); checkThemeSource(value, input.sourceId);
     const check = () => withGroupTransaction(db, initial.context, () => {
@@ -103,7 +113,9 @@ export function registerGroupAnime(app: FastifyInstance, db: DB, security: Secur
     catch { check(); return AnimeThemePreview.parse({ available: false, candidate: null, songs: [], message: '無法取得這部作品的歌曲資料，可以重試或手動補充。' }); }
   });
   app.post('/api/v2/groups/:groupId/anime', async (request, reply) => {
-    const { groupId } = GroupPath.parse(request.params), input = AnimeCreate.parse(request.body), initial = groupMemberWrite(db, security, request, groupId), time = now();
+    const { groupId } = GroupPath.parse(request.params), input = AnimeCreate.parse(request.body);
+    if (isOriginalGroupRequest(db, request, groupId)) return createOriginalAnime(db, security, request, groupId, input, now, provider);
+    const initial = groupMemberWrite(db, security, request, groupId), time = now();
     reply.header('Cache-Control', 'no-store');
     const check = () => withGroupTransaction(db, initial.context, () => { if (groupMemberWrite(db, security, request, groupId).user.id !== initial.user.id) throw requestConflict(); });
     const previous = priorResult(db, initial.context, request, 'create', input);
@@ -116,7 +128,9 @@ export function registerGroupAnime(app: FastifyInstance, db: DB, security: Secur
     return withGroupTransaction(db, initial.context, () => { check(); return complete(db, security, request, reply, groupId, 'create', input, time, context => createGroupAnime(db, context, input, time, imported)); }, true);
   });
   app.post('/api/v2/groups/:groupId/anime/:id', async (request, reply) => {
-    const { groupId, id } = GroupAnimePath.parse(request.params), input = AnimeEdit.parse(request.body), initial = groupMemberWrite(db, security, request, groupId), time = now();
+    const { groupId, id } = GroupAnimePath.parse(request.params), input = AnimeEdit.parse(request.body);
+    if (isOriginalGroupRequest(db, request, groupId)) return editOriginalAnime(db, security, request, groupId, id, input, provider);
+    const initial = groupMemberWrite(db, security, request, groupId), time = now();
     reply.header('Cache-Control', 'no-store');
     const previous = priorResult(db, initial.context, request, 'edit', input, id);
     if (previous) return complete(db, security, request, reply, groupId, 'edit', input, time, () => { throw requestConflict(); }, id);
@@ -142,6 +156,7 @@ export function registerGroupAnime(app: FastifyInstance, db: DB, security: Secur
   });
   app.post('/api/v2/groups/:groupId/me/anime', async (request, reply) => {
     const { groupId } = GroupPath.parse(request.params), input = SaveMyAnime.parse(request.body); reply.header('Cache-Control', 'no-store');
+    if (isOriginalGroupRequest(db, request, groupId)) return saveOriginalAnime(db, security, request, groupId, input);
     return complete(db, security, request, reply, groupId, 'personal', input, now(), context => saveMyGroupAnime(db, context, input));
   });
   app.get('/api/v2/groups/:groupId/anime/operation-results/:requestId', { exposeHeadRoute: false }, async (request, reply) => {
