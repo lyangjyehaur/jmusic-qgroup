@@ -1,15 +1,23 @@
 import type {FastifyInstance,FastifyRequest,HTTPMethods} from 'fastify';
 import {HttpOperations,HttpResponses} from '@qgroup/contracts/http';
 import type {DB} from '@qgroup/database';
+import {EmptyHttpQuery} from '@qgroup/contracts';
 import {OriginalHttpOptions} from './group-original-http-options.generated';
 import {originalGroupSource} from './group-original-source';
 import {bindOriginalGroupRequest} from './group-original-request';
 
 type Key=keyof typeof HttpOperations;
+// These handlers explicitly retain the original ignored-query behavior. Other
+// null/Empty pairs still need their own response and operation preservation.
+const originalIgnoredQuery=new Set<Key>([
+ 'GET /api/v2/anime','GET /api/v2/anime/:id',
+ 'GET /api/v2/me/anime','GET /api/v2/anime/matches',
+]);
 function sameProtocol(original:Key,scoped:Key){
  const a=HttpOperations[original],b=HttpOperations[scoped];
  const body=(value:typeof a)=>'body' in value?value.body:undefined;
- if(body(a)!==body(b)||a.query!==b.query)return false;
+ const query=a.query===b.query||originalIgnoredQuery.has(original)&&a.query===null&&b.query===EmptyHttpQuery;
+ if(body(a)!==body(b)||!query)return false;
  const x=HttpResponses[original],y=HttpResponses[scoped];
  if(x.kind!==y.kind||x.status!==y.status)return false;
  if(x.kind==='json')return y.kind==='json'&&x.schemaName===y.schemaName;

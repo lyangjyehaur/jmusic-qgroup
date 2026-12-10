@@ -12,6 +12,7 @@ import { groupMemberRead, groupMemberWrite, groupMutation, groupMutationSignatur
 import { assertRevision, checkThemeSource, themeSelectionKey, type ThemeData } from './anime-model';
 import { createAnimeProvider, type AnimeProvider } from './anime-provider';
 import { groupAnimeCatalog, groupAnimeDetail, groupAnimeMatches, requireGroupAnimeEditor, myGroupAnime } from './group-anime-data';
+import { isOriginalGroupRequest } from './group-original-request';
 import { authorizeGroupAnimeOperation, createGroupAnime, editGroupAnime, saveMyGroupAnime, readGroupAnimeResult, recordGroupAnimeResult, type AnimeOperation } from './group-anime-write';
 
 function catalogContext(db: DB, security: Security, request: FastifyRequest, groupId: string) {
@@ -49,19 +50,19 @@ function complete(db: DB, security: Security, request: FastifyRequest, reply: Fa
 }
 export function registerGroupAnime(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: AnimeProvider = createAnimeProvider()) {
   app.get('/api/v2/groups/:groupId/anime', { exposeHeadRoute: false }, async (request, reply) => {
-    const { groupId } = GroupPath.parse(request.params); EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
+    const { groupId } = GroupPath.parse(request.params); if (!isOriginalGroupRequest(db, request, groupId)) EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
     return groupAnimeCatalog(db, catalogContext(db, security, request, groupId));
   });
   app.get('/api/v2/groups/:groupId/anime/:id', { exposeHeadRoute: false }, async (request, reply) => {
-    const { groupId, id } = GroupAnimePath.parse(request.params); EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
+    const { groupId, id } = GroupAnimePath.parse(request.params); if (!isOriginalGroupRequest(db, request, groupId)) EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
     return groupAnimeDetail(db, catalogContext(db, security, request, groupId), id);
   });
   app.get('/api/v2/groups/:groupId/me/anime', { exposeHeadRoute: false }, async (request, reply) => {
-    const { groupId } = GroupPath.parse(request.params); EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
+    const { groupId } = GroupPath.parse(request.params); if (!isOriginalGroupRequest(db, request, groupId)) EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
     return myGroupAnime(db, groupMemberRead(db, security, request, groupId).context);
   });
   app.get('/api/v2/groups/:groupId/anime/matches', { exposeHeadRoute: false }, async (request, reply) => {
-    const { groupId } = GroupPath.parse(request.params); EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
+    const { groupId } = GroupPath.parse(request.params); if (!isOriginalGroupRequest(db, request, groupId)) EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
     return groupAnimeMatches(db, groupMemberRead(db, security, request, groupId).context);
   });
   app.get('/api/v2/groups/:groupId/anime/search', { exposeHeadRoute: false, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request, reply) => {
