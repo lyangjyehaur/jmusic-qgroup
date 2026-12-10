@@ -14,6 +14,12 @@ export function observeGroupBotSource(db:DB,context:GroupContext,event:string,st
  return withGroupTransaction(db,context,()=>{
   if(context.authority!=='bot')throw unavailable();
   const membership=event==='GROUP_ADD_ROBOT'?'joined':event==='GROUP_DEL_ROBOT'?'removed':'seen';
+  const binding=readGroupBotBinding(db,context);if(!binding)throw unavailable();
+  db.prepare(`INSERT INTO group_bot_observations(group_id,platform_group_id,first_seen,last_seen,last_event,membership) VALUES(?,?,?,?,?,?)
+   ON CONFLICT(group_id,platform_group_id) DO UPDATE SET first_seen=COALESCE(group_bot_observations.first_seen,excluded.first_seen),last_seen=excluded.last_seen,last_event=excluded.last_event,membership=excluded.membership`)
+   .run(context.groupId,binding.platformGroupId,stamp,stamp,Array.from(event).slice(0,80).join(''),membership);
+  db.prepare(`DELETE FROM group_bot_observations WHERE group_id=? AND platform_group_id NOT IN
+   (SELECT platform_group_id FROM group_bot_observations WHERE group_id=? ORDER BY last_seen DESC LIMIT 500)`).run(context.groupId,context.groupId);
   db.prepare(`INSERT INTO bot_groups(group_id,first_seen,last_seen,last_event,membership) VALUES(?,?,?,?,?)
    ON CONFLICT(group_id) DO UPDATE SET first_seen=COALESCE(bot_groups.first_seen,excluded.first_seen),last_seen=excluded.last_seen,last_event=excluded.last_event,membership=excluded.membership`)
    .run(context.groupId,stamp,stamp,Array.from(event).slice(0,80).join(''),membership);
@@ -23,6 +29,9 @@ export function recordGroupBotIgnore(db:DB,context:GroupContext,reason:string,st
  return withGroupTransaction(db,context,()=>{
   if(context.authority!=='bot')throw unavailable();
   if(!['group_not_allowed','replies_disabled','dry_run','bot_author','duplicate'].includes(reason))return;
+  const binding=readGroupBotBinding(db,context);if(!binding)throw unavailable();
+  db.prepare('INSERT INTO group_bot_ignore_history(group_id,platform_group_id,reason,created_at) VALUES(?,?,?,?)').run(context.groupId,binding.platformGroupId,reason,stamp);
+  db.prepare('DELETE FROM group_bot_ignore_history WHERE group_id=? AND id NOT IN (SELECT id FROM group_bot_ignore_history WHERE group_id=? ORDER BY id DESC LIMIT 100)').run(context.groupId,context.groupId);
   db.prepare('INSERT INTO bot_group_ignores(group_id,reason,created_at) VALUES(?,?,?)').run(context.groupId,reason,stamp);
   db.prepare('DELETE FROM bot_group_ignores WHERE group_id=? AND id NOT IN (SELECT id FROM bot_group_ignores WHERE group_id=? ORDER BY id DESC LIMIT 100)').run(context.groupId,context.groupId);
  },true);

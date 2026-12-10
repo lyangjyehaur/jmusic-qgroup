@@ -55,7 +55,7 @@ export interface GroupRouteOptions {botEnabledDefault?:boolean;activityBot?:Acti
 export interface GroupRouteServices {privacy:GroupMusicPrivacy;journal:GroupErasureJournal;backups:GroupPairedBackups|undefined;musicClaims:ReturnType<typeof createGroupMusicClaims>;}
 export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,security:Security,now:()=>Date,options:GroupRouteOptions={},services?:GroupRouteServices){
  const musicQQClient=options.musicQQClient,playlistParser=options.playlistParser,groupMusicComputeBudget=createGroupMusicComputeBudget(options.musicComputeBudget??createMusicComputeBudget());
- registerOriginalAdministration(app,db,security,security.origin,now,options.adminCredentialHash,()=>services?services.backups:createGroupPairedBackups(db,groupErasureJournal(db),now));
+ registerOriginalAdministration(app,db,security,security.origin,now,options.adminCredentialHash,()=>services?services.backups:createGroupPairedBackups(db,groupErasureJournal(db),now),{enabled:options.botEnabledDefault,...options.activityBot});
  registerGroupPublicAPI(app,db,now);
  registerGroups(app, db, security, now);
  registerGroupLegacyRecovery(app,db,security);

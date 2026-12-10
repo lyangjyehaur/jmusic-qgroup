@@ -239,8 +239,24 @@ END;
 CREATE TABLE group_bot_runtime(
   group_id TEXT PRIMARY KEY REFERENCES groups(id),last_attempt_at TEXT,
   applied_revision INTEGER,checked_at TEXT,
+  deployment_group TEXT NOT NULL DEFAULT '',
   claim_sequence INTEGER NOT NULL DEFAULT 0 CHECK(claim_sequence>=0)
 );
+CREATE TABLE group_bot_observations(
+ group_id TEXT NOT NULL REFERENCES groups(id),platform_group_id TEXT NOT NULL,
+ first_seen TEXT,last_seen TEXT,last_event TEXT NOT NULL DEFAULT '',membership TEXT NOT NULL DEFAULT 'unknown',
+ PRIMARY KEY(group_id,platform_group_id)
+);
+CREATE TRIGGER group_bot_observations_no_move BEFORE UPDATE OF group_id,platform_group_id ON group_bot_observations
+ WHEN NEW.group_id IS NOT OLD.group_id OR NEW.platform_group_id IS NOT OLD.platform_group_id
+ BEGIN SELECT RAISE(ABORT,'Bot observation source is immutable'); END;
+CREATE TABLE group_bot_ignore_history(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,group_id TEXT NOT NULL REFERENCES groups(id),
+ platform_group_id TEXT NOT NULL,reason TEXT NOT NULL,created_at TEXT NOT NULL
+);
+CREATE INDEX group_bot_ignore_history_group ON group_bot_ignore_history(group_id,id DESC);
+CREATE TRIGGER group_bot_ignore_history_no_move BEFORE UPDATE ON group_bot_ignore_history
+ BEGIN SELECT RAISE(ABORT,'Bot ignore history is immutable'); END;
 CREATE TRIGGER group_bot_claim_sequence_monotonic BEFORE UPDATE OF claim_sequence ON group_bot_runtime
   WHEN NEW.claim_sequence<=OLD.claim_sequence
   BEGIN SELECT RAISE(ABORT,'Group claim turn must increase'); END;

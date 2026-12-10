@@ -10,6 +10,8 @@ import {isOriginalGroupRequest} from './group-original-request';
 import {createOriginalAdministrationBinding,originalAdministrationGroup} from './group-original-admin-binding';
 import {registerAdminAuthentication,registerAdminDirectory} from './admin-users';
 import {registerAdminOperations} from './admin-operations';
+import {registerAdminBot} from './admin-bot';
+import type {ActivityBotDefaults} from './activity-bot';
 import {synchronizeOriginalAdministratorRole} from '../../../packages/database/src/group-original-admin-role';
 import {registerRegistrationSettings} from './registration-settings';
 import {registerAdminMusicAccess} from './music-access';
@@ -63,11 +65,12 @@ export function createOriginalGroupAdministration(db:DB,security:Security,origin
  return {admin,source,binding};
 }
 
-export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined){
+export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={}){
  const original=createOriginalGroupAdministration(db,security,origin,now,configured,backups);if(!original)return;
  registerAdminAuthentication(app,db,original.admin,original.binding);
  registerAdminDirectory(app,db,original.admin,now,original.binding);
  registerAdminOperations(app,db,original.admin,original.binding);
+ registerAdminBot(app,db,original.admin,now,botDefaults,original.binding);
  registerRegistrationSettings(app,db,original.admin,now,original.binding);
  registerAdminMusicAccess(app,db,original.admin,now,original.binding);
 }

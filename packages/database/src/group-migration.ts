@@ -131,7 +131,14 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       db.exec('CREATE UNIQUE INDEX group_playlist_song_event ON activity_songs(group_id,event_id,id)');
       db.exec(groupActivityAuthoritySchema);
       db.exec(groupDeliveryGuards);
-      db.prepare('INSERT INTO group_bot_runtime(group_id) VALUES(?)').run(input.groupId);
+      // Carry the original administrative status and pacing into its own namespace.
+      // A deployment ID is status data here; it never creates a verified bot binding.
+      db.prepare(`INSERT INTO group_bot_runtime(group_id,last_attempt_at,applied_revision,checked_at,deployment_group)
+       SELECT ?,last_attempt_at,applied_revision,checked_at,deployment_group FROM bot_runtime WHERE id=1`).run(input.groupId);
+      db.prepare(`INSERT INTO group_bot_observations
+       SELECT ?,group_id,first_seen,last_seen,last_event,membership FROM bot_groups ORDER BY rowid`).run(input.groupId);
+      db.prepare(`INSERT INTO group_bot_ignore_history(id,group_id,platform_group_id,reason,created_at)
+       SELECT id,?,group_id,reason,created_at FROM bot_group_ignores ORDER BY id`).run(input.groupId);
       const botConfig = db.prepare('SELECT config_json FROM bot_settings WHERE group_id=? AND id=1').get(input.groupId) as { config_json: string };
       const interval = JSON.parse(botConfig.config_json).min_interval_seconds ?? 0;
       if (!Number.isInteger(interval) || interval < 0 || interval > 3600) throw Error('Invalid platform pacing source');
