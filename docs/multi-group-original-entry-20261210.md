@@ -155,3 +155,26 @@
 保留所有失敗：相關 v3 **131／132 通過、1 個原 5 秒期限 timeout**；該輪與型別檢查並行，不能直接認定因果。在沒有其他重型檢查的 v4 原期限 **132／132 通過**，不把 v3 改記成功。初次型別 `cookie` 可能為 undefined 已修正，原失敗保留。名冊 raw v1 在完成 236 情境／29,805 觀測、未發現偏差後中止：驗證器產生 17 位人工 QQ，違反原契約 5–12 位限制，本機原版正確返回 400；先前備註配對也可能同時拒絕，不能當作成功寫入驗收。v2 改用合法 QQ、保留碰撞檢查並明確斷言成功分支，重跑全部 276 情境通過，未修改運行程式或放寬原契約。私人失敗原文／streaming 記錄及診斷保留。
 
 本階段尚未推送、合入 main、部署、正式寫入或 QQ 投遞。bot 管理、備份救援／匯出與歷史承接、profile／appearance／privacy、其餘原寫入／舊 API、快取前端／草稿、完整 B01–B15／投遞交接及最新候選完整回歸／運行組合／升級回退仍阻擋正式切換；實作按 `both` 評估，文件 `none`，schema 20 startup guard 與 `releaseEligible:false` 保持。
+
+## 原備份匯出、歷史承接與較晚群刪除驗證
+
+2026-12-11 延續驗證，固定正式來源仍為 `4563395fff44e62e88a6292f73377dd904b68328`，沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 清理副本，117 份來源逐一核對，沒有重新擷取正式資料。測試停用通知與外部投遞，私人 DB、媒體、原文與封存來源留在忽略版控目錄。
+
+運行候選 `4b89f75da129f60e93b2ae8f2f9d762dfe18b7c5` 恢復原管理／仍有效救援授權的備份列表、目前匯出與歷史下載，保留驗證順序、HEAD、12 次／分鐘限流及原 native13–19 ID／metadata。manifest、assets、captured ledger 與最新刪除紀錄先驗證，清理僅作用於 disposable 歷史副本；native19 使用原 codec DTO 後離線遷移，目前 ownership／PIN／明確空 contact 優先於歷史身份。legacy 授權限定切換前不可變 import 證明，日後全域 import 不授權原歷史。
+
+- 相關 **13 檔／190 項**、兩套型別、**451 HTTP／227 瀏覽器契約**通過；Vitest 的 17 suites 包含 nested suites，不能記成 17 檔。其完整 serial 回歸正在乾淨 `4b89` archive 執行，尚無最終結果，較早主樹 v7 不屬此候選。
+- 固定 SHA archive 核對 **2,669 Git blobs／17 個全新 API-Bot dist**，固定 Node `v22.22.3` 與 exe 摘要；前端未改、未重建，這是本機驗證來源。
+- 實際副本 **7 情境／87 個完整 bytes、全部 headers 與資料觀測，86 一致、1 偏差**。原 native19 checkpoint 由本機固定原版產生。目前／舊匯出、最新身份／PIN／contact、刪除／RESET／account／both 歷史清理一致；候選刪除狀態由 scoped harness 建立，不能宣稱缺失的原 privacy 寫入 URL 已验收。實際 retained legacy captures 尚未驗收。
+- 唯一備份偏差為新 checkpoint metadata：原 **schema19／10,804,304 bytes**，候選 **schema20／12,860,496 bytes**，status200 與完整 headers 一致。不能假報 schema19、正規化大小或隱藏新備份；此項仍阻擋無感切換。
+- 一般原網址 **2,661／2,662 一致**，剩原 `/me/profile`200／候選404。options **196／245、49 缺失、既有選項偏差0**只是 metadata。原管理登入／設定、名冊／角色及 Bot 管理 **14,459＋35,171＋17,646＝67,276 觀測全部一致**。
+
+較晚群控制情境發現真功能問題：只含原群的 native20 checkpoint，之後新增第二群，同一帳號在兩群有成分；實際 account/privacy HTTP 接受 `target:both` 後，目前匯出200，但原舊下載由200變503 `BACKUP_UNAVAILABLE`。目前狀態 verifier 要求較晚群的 authority／marker 也存在於更早 image。
+
+運行修復 `5175236aecff53d5cd9f81ed630aafdd0a0b82f7` 將歷史 replay 限定為完整驗證後、由私有 WeakSet 證明的 in-memory archive。完整 signed account intent、每個 child signature／lineage 與 parent authority 保留；不存在於 image 的群只免除歷史 data／marker expectations，不造群、child authority 或收據。存在的群仍清理、global account closure 仍執行；live verifier 的嚴格檢查與順序保持，任意 memory clone 或 live DB 不可使用歷史 replay。
+
+- 最終相關 **4 檔／72 項**、型別與 451／227 契約通過，乾淨 archive 另核對 **2,669 blobs／17 全新 dist**。此來源的完整回歸尚未執行，不能冒用正在跑的 `4b89` 全套。
+- 較晚群實際副本重驗：account deletion200、原歷史200、指定原群歷史200、目前匯出200。刪除資料未恢復、replay 冪等、不造較晚群或 child authority；history verifier 接受，normal strict verifier 仍拒絕缺少較晚群證據的 image。source fixture、source archive、目前 DB 與備份檔案不變，外部呼叫0。
+- 同一 `5175236` 重驗備份 **86／87**、一般 **2,661／2,662**、options **196／245／49 缺失**，偏差保持，未正規化；管理三範圍 **67,276 觀測全部一致**。
+- 保留首次 probe 失敗：私人工具使用 native HTTP preload 卻漏設共同時鐘，preload 正確拒絕，這輪没有驗收結論。新 v2 在請求前設置受控時間後完整重驗，產品未因此修改。
+
+本階段未推送、合入 main、部署、正式寫入或 QQ 投遞。實作 **both**，本紀錄 **none**；schema20 startup guard、`permissionBindingsComplete:false`、`releaseEligible:false` 保持。新 metadata、原 profile／nickname／privacy／appearance／其餘寫入、實際 legacy captures、瀏覽器／草稿／真正 OAuth、原 sender／binding／pending 交接、完整 B01–B15 與版本組合／升級回退仍阻擋切換。
