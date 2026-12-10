@@ -1,5 +1,25 @@
 # 2026-12-10 原入口驗證
 
+## 原 bot 管理、提醒狀態與既有管理重驗階段
+
+固定運行候選 `e37df64b71c88c2e9092b459f9e0f2ad9ec21d16`，承接 `16b17018506afedbe6a71d9c6a1db5ad83272576` 的原 bot 管理實作。實作按 `both` 評估，本文範圍 `none`。只有本機提交、隔離驗證及固定來源建置；未推送、合入 main、部署、正式寫入或 QQ 投遞。schema 20 正式 startup guard、`permissionBindingsComplete:false` 與 `releaseEligible:false` 保持。
+
+三個原入口 `GET /admin/bot`、`POST /admin/bot` 與 `POST /admin/bot/preview` 共用原 registrar，由不可變原群／精確 DB／request binding 選定 policy、history、runtime、實際 QQ 觀測及 ignore 紀錄。保留原帳號／救援授權、驗證順序、設定／回執版本、模板、原網址、限流與 HEAD 選項。遷移複製原 runtime／觀測資料，不自動授予 QQ binding；其他群 active 或 disabled binding 已擁有的目的群都不能被原設定覆寫。
+
+沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 清理一致性副本，117 份 DB／ledger／媒體摘要前後核對，正式基準仍為 `4563395fff44e62e88a6292f73377dd904b68328`。候選只有原群。所有新 raw 對照直接載入乾淨 archive，開始及結束核對 2,667 份來源；完整回應 bytes、全部 headers、相同輸入／時間／來源地址及原表投影均比較，沒有正規化、補群標頭或外部呼叫。
+
+- Bot 管理 **78 帳號、139 情境、17,646 個觀測全部一致**。涵蓋 17 種預覽、20 組設定修改、save／revert／no-op、重試／衝突／較新版本後重試、查回、帳號／訪客／新舊救援 cookie、錯誤輸入與拒絕。成功分支明確核對 119 次預覽、140 次設定寫入、140 次重試、7 次 revert、7 次 no-op 及 32 次提醒設定修改均為 200。
+- 本副本原 `bot_runtime` 為空，原管理 GET 回傳 400；候選曾因空 runtime 解參照回傳 500，已修正為保留原空目標 fallback 與同樣的 400，不建立假 runtime 或修補副本。194 次 GET 拒絕明確保全；合法設定輸入以隔離原 DB inspection 取得，不把 inspection 算成成功 GET。具有 runtime 的成功 GET 另由成對最小資料測試核對。
+- 原副本 bot-enabled 且 scheduled／ongoing 活動為 0。提醒驗證只在隔離副本啟用 **4 個實際未來公開活動**，另放入 **224 個受控 pending／sending／sent／simulated／unknown／private 待辦**，不是正式待送資料。目標／種類／schedule／pacing 修改的 outbox 投影、名冊、模板、URL、按鈕、dedupe 與時間一致。已送出／模擬／不確定狀態保持；原版特定 schedule 變更會作廢 pending 私訊提醒，**20 次原作廢結果**亦精確保全。
+- 25 次本機原 API 設定建立歷史，1 個有效切換前 acknowledgement 及舊救援 cookie 在本機副本產生後遷移，重試不重新排程；不能冒稱正式憑證或實際待辦交接。已關閉帳號的提醒另有成對邊界測試：原 tombstone 與歷史報名名稱不同時保留 tombstone，fallback 只限原群名冊與實際 privacy request，不讀取其他活動帳號的全域暱稱。本副本沒有已關閉帳號，該案例為最小隔離資料。
+- 相同 `e37df64`／同一 archive 重驗原管理登入與設定 **123 情境／14,459 觀測**及原名冊／角色／備註 **276 情境／35,171 觀測**，全部一致，成功 status、原 body／headers／cookie／回執與 109 張原表投影保持。
+- 最終相關回歸 **11 檔／135 項**、rebuild／runtime 型別、**451 個 HTTP 操作、227 個瀏覽器綁定檔案**通過。乾淨完整 SHA archive **2,667 Git blobs／17 個全新 API-Bot dist**及固定 Node `v22.22.3`／exe 摘要核對。前端來源未變、未重建；這是本機來源檢查點，不是正式發布包，最新候選完整回歸未完成。
+- 原網址完整 HTTP v9 **2,659／2,662 一致，剩餘 3 偏差**：member／visitor 的 `/admin/backups` 2 筆與 `/me/profile` 1 筆。Bot 管理的 3 筆 raw 偏差已消除，其他一般讀取、活動、session、公開 bot／別名保持一致；讀取不改寫兩份 DB。options v10 **196／245 一致、49 缺失、既有選項偏差 0**；只新增一個先前缺失的 metadata operation，其餘 bot operation 先前已存在，不能把三個行為修正當成三個缺失入口消除。兩個盤點仍退出 1。
+
+全部失敗保留：初次 paired 測試漏 reminder roster、兩個 binding fixture 漏 provider、nullable-message 型別失敗；缺少 runtime 的 raw v1 中止 **3,174 觀測／1 偏差**，固定 archive probe 也重現，workspace alias 假說已排除；v2 中止 **9,518 觀測／0 偏差**，驗證器錯把訪客原 401 預期為 403；關閉帳號提醒 paired 測試 **12／13 通過、1 偏差**，修正 tombstone fallback 後通過；完整 raw v3 **17,594／17,614 一致、20 個 private-frozen 斷言失敗**，原 HTTP／outbox 投影其實相同，原作廢語意由 v4 全套重驗；總盤點首個 runner 的相對 native preload 不能解析，未開始對照，改用絕對路徑重驗。原始紀錄未覆寫，不改記成功。
+
+新建原通知仍保留原 pending intent bytes，**尚無 verified group delivery contract**；目前 verified sender 不會領取。真正 sender／binding adoption、舊 pending／retry／sending／uncertain／sent／simulated 交接、全部 B01–B15／回呼與版本組合仍阻擋切換。備份救援／schema 19 與 legacy 歷史／匯出、profile／appearance／privacy、49 個缺失原操作、其餘寫入／舊 API／瀏覽器與快取草稿，以及最新完整回歸／升級回退也須逐項完成。
+
 實作評估範圍 `both`，本文範圍 `none`。本輪只有本機分支修改、隔離驗證與唯讀來源核對；沒有推送、合入 main、部署、正式寫入或 QQ 投遞。原群全部操作一致仍未達成，schema 20 正式 startup guard 與 `releaseEligible:false` 保持。
 
 ## 已整合版本的完整回歸
