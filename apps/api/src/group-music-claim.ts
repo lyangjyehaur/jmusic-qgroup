@@ -45,9 +45,14 @@ export function createGroupMusicClaims(db:DB,now:()=>Date,security:Security){
   return p;
  }
  function current(device:Device,groupId:string,id?:string){return db.prepare(`SELECT * FROM music_claim_intents WHERE group_id=? AND current_token_hash=? AND target_user_id IS ? ${id?'AND id=?':''} ORDER BY created_at DESC,rowid DESC LIMIT 1`).get(groupId,device.tokenHash,uid(device),...(id?[id]:[])) as Intent|undefined;}
- function clear(device:Device,groupId:string,exceptId=''){
-  const rows=db.prepare('SELECT attempt_id FROM music_claim_intents WHERE group_id=? AND current_token_hash=? AND id!=?').all(groupId,device.tokenHash,exceptId) as {attempt_id:string|null}[];
-  for(const row of rows)if(row.attempt_id)db.prepare("UPDATE login_attempts SET status='failed',union_id='' WHERE id=? AND status IN('pending','exchanging','verified')").run(row.attempt_id);
+ function clear(device:Device,c:GroupContext,exceptId=''){
+  const groupId=c.groupId;
+  // The original start replaces the claim, not an already begun account login.
+  // Deleting the intent also deletes its proof; a late login cannot claim it.
+  if(!isOriginalSiteGroup(db,c)){
+   const rows=db.prepare('SELECT attempt_id FROM music_claim_intents WHERE group_id=? AND current_token_hash=? AND id!=?').all(groupId,device.tokenHash,exceptId) as {attempt_id:string|null}[];
+   for(const row of rows)if(row.attempt_id)db.prepare("UPDATE login_attempts SET status='failed',union_id='' WHERE id=? AND status IN('pending','exchanging','verified')").run(row.attempt_id);
+  }
   db.prepare('DELETE FROM music_claim_intents WHERE group_id=? AND current_token_hash=? AND id!=?').run(groupId,device.tokenHash,exceptId);
  }
  function charge(c:GroupContext,qq:string,ip:string){
@@ -83,7 +88,7 @@ export function createGroupMusicClaims(db:DB,now:()=>Date,security:Security){
    if(!/^[a-f0-9]{64}$/.test(expected)||!timingSafeEqual(Buffer.from(hash('jpm-pin|'+input.pin),'hex'),Buffer.from(expected,'hex')))throw withApiError(new DomainError('PIN_INVALID','舊帳號或口令不正確；忘記口令請聯絡管理員',403));
    if(!p||p.user_id)throw withApiError(new DomainError('PROFILE_LINKED','此成分已關聯帳號，請使用對應帳號登入；無法登入請聯絡管理員',409));
    if(device.kind==='member'&&hasProfile(groupId,device.id))throw withApiError(new DomainError('PROFILE_EXISTS','目前帳號已有成分，請聯絡管理員核對；原資料不會覆蓋',409));
-   clear(device,groupId);const stamp=now().toISOString();
+   clear(device,c);const stamp=now().toISOString();
    db.prepare("INSERT INTO music_claim_intents(group_id,id,current_token_hash,target_user_id,profile_id,profile_revision,pin_proof,input_digest,music_epoch,stage,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,'pending',?,?)").run(groupId,input.requestId,device.tokenHash,uid(device),p.id,p.revision,hash('music-claim-pin:'+expected),signature,device.kind==='member'?epoch(groupId,device.id):null,new Date(now().getTime()+600000).toISOString(),stamp);
    saveProof(current(device,groupId,input.requestId)!,c);return status(device,groupId,input.requestId);
   },true);
