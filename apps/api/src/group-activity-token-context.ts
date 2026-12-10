@@ -3,7 +3,7 @@ import { withGroupTransaction, requireActivityInvitationGroup, type DB, type Gro
 import type { FastifyRequest } from 'fastify';
 import { DomainError } from '@qgroup/domain';
 import { withApiError } from './error-display';
-import { requireGroupReady, groupAuthorityScope } from './group-security';
+import { requireGroupReady, groupWriteScopeMatches } from './group-security';
 import type { Security } from './security';
 import type { EventRow } from './activity-arrangements';
 
@@ -17,7 +17,7 @@ export function groupTokenWrite(db:DB,security:Security,request:FastifyRequest,g
   const user=security.memberWrite(request);
   requireGroupReady(db);
   const context=requireActivityInvitationGroup(db,groupId,id,token,purpose,user.id,now);
-  if(request.headers['x-group-scope']!==groupAuthorityScope(user.scope,context))
+  if(!groupWriteScopeMatches(db,request,user.scope,context))
     throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));
   return {user,context};
 }

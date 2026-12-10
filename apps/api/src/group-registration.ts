@@ -2,7 +2,7 @@ import type {FastifyRequest} from 'fastify';
 import {requireGroupAdmission,completeGroupAdmission,withGroupTransaction,readGroupPolicy,type DB,type GroupContext} from '@qgroup/database';
 import {DomainError,groupPagePath,parseGroupPagePath} from '@qgroup/domain';
 import {GroupRegistrationSession} from '@qgroup/contracts';
-import {groupAuthorityScope,requireGroupReady} from './group-security';
+import {groupAuthorityScope,groupWriteScopeMatches,requireGroupReady} from './group-security';
 import {withApiError} from './error-display';
 import {type Device,type Security} from './security';
 import {safeReturnTo} from './auth';
@@ -16,7 +16,7 @@ const matches=(proof:Proof,context:GroupContext)=>proof.group_revision===context
 /** These proofs authorize only explicit registration in one group, never business reads. */
 export function createGroupRegistration(db:DB,security:Security,now:()=>Date){
  const context=(device:Device,groupId:string)=>{requireGroupReady(db);return requireGroupAdmission(db,groupId,uid(device),'visitor:'+device.tokenHash);};
- const write=(request:FastifyRequest,groupId:string)=>{const device=security.write(request),c=context(device,groupId);if(request.headers['x-group-scope']!==groupAuthorityScope(device.scope,c))throw changed();return {device,context:c};};
+ const write=(request:FastifyRequest,groupId:string)=>{const device=security.write(request),c=context(device,groupId);if(!groupWriteScopeMatches(db,request,device.scope,c))throw changed();return {device,context:c};};
  const returnPath=(groupId:string,value:string)=>{const path=safeReturnTo(value),target=path==='/'?groupPagePath(groupId,'/activities'):path,parsed=parseGroupPagePath(new URL(target,'https://local.invalid').pathname);if(parsed?.groupId!==groupId)throw withApiError(new DomainError('INVALID_RETURN','返回地址不正確'));return target;};
  function session(request:FastifyRequest,groupId:string,qqEnabled:boolean){const device=security.scoped(request),c=context(device,groupId);return withGroupTransaction(db,c,()=>{
   const group=db.prepare('SELECT name FROM groups WHERE id=?').get(groupId) as {name:string},policy=readGroupPolicy(db,c);

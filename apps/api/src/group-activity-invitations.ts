@@ -8,7 +8,7 @@ import type { FastifyInstance,FastifyRequest,FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { withApiError } from './error-display';
 import type { Security } from './security';
-import { groupActivityRead,groupActivityWrite,groupAuthorityScope,groupMutation } from './group-security';
+import { groupActivityRead,groupActivityWrite,groupAuthorityScope,groupRequestScope,groupMutation } from './group-security';
 import { groupTokenRead,groupTokenWrite,groupTokenActor,groupTokenEvent } from './group-activity-token-context';
 import { groupActivityPeople,groupActivityPeopleSnapshot,groupPeopleSnapshot,requireGroupEventScope,groupHasSettlement,appendGroupEventAudit,rosterDelta } from './group-activity-arrangements';
 import { requireGroupActivityAccess,groupEventScopes,readGroupEvent } from './group-activities-repository';
@@ -96,7 +96,7 @@ export function registerGroupActivityInvitations(app:FastifyInstance,db:DB,secur
         context=>{if(!token){requireGroupOperationAccess(db,context,request);requireGroupEventScope(db,context,id,'roster');}},
         (context,prior)=>{const linked=readGroupAuthorityResult(db,context,key);if(!linked||linked.id!==prior.id)throw Error('Invalid invitation result linkage');},
         ()=>token?groupTokenWrite(db,security,request,groupId,id,token,'roster_accept',now):groupActivityWrite(db,security,request,groupId,id));
-      recordGroupAuthorityOperation(db,groupActivityRead(db,security,request,groupId,id).context,key,result,'invitation',action,result.attendeeId,request.headers['x-group-scope'] as string);return result;
+      const context=groupActivityRead(db,security,request,groupId,id).context;recordGroupAuthorityOperation(db,context,key,result,'invitation',action,result.attendeeId,groupRequestScope(db,request,security.scopedMember(request).scope,context));return result;
     }).immediate();
   }
   app.post('/api/v2/groups/:groupId/activities/:id/invitations',{config:{...options.config,groupMusicAccess:'required' as const}},async(request,reply)=>{

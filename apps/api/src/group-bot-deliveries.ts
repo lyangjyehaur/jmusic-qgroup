@@ -7,7 +7,7 @@ import {botBroadcastTarget,DomainError} from '@qgroup/domain';
 import {withApiError} from './error-display';
 import {hash,type Security} from './security';
 import type {ActivityBotDefaults} from './activity-bot';
-import {groupActivityRead,groupActivityWrite,groupMemberRead,groupMutation,requireContextAdmin,groupAuthorityScope} from './group-security';
+import {groupActivityRead,groupActivityWrite,groupMemberRead,groupMutation,requireContextAdmin,groupWriteScopeMatches} from './group-security';
 import {requireGroupOperationAccess,groupActivityReadOptions} from './group-operation-access';
 import {requireGroupActivityAccess,groupEventScopes} from './group-activities-repository';
 import {requireGroupPoll} from './group-time-poll-context';
@@ -86,7 +86,7 @@ export function registerGroupBotDeliveries(app:FastifyInstance,db:DB,security:Se
     saved=true;return BotDeliveryResult.parse({originalId:row.id,queuedId:queued,entity,entityId:id});
    },time,context=>{requireGroupOperationAccess(db,context,request);authorize(context,scope,load(groupId,deliveryId!));},(context,value)=>{if(JSON.stringify(result(context,key))!==JSON.stringify(value))throw conflict();},()=>{
     if(entity==='activity')return resolve(request,groupId,scope,true);
-    security.memberWrite(request);const access=resolve(request,groupId,scope);if(request.headers['x-group-scope']!==groupAuthorityScope(access.user.scope,access.context))throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));return access;
+    security.memberWrite(request);const access=resolve(request,groupId,scope);if(!groupWriteScopeMatches(db,request,access.user.scope,access.context))throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));return access;
    });
    if(saved)db.prepare('INSERT INTO group_bot_retry_operations VALUES(?,?,?,?,?)').run(groupId,security.scopedMember(request).id,key,BigInt(value.originalId),BigInt(value.queuedId));return value;
    }).immediate();

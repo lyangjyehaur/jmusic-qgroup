@@ -1,0 +1,110 @@
+import Fastify,{type FastifyRequest} from 'fastify';
+import rateLimit from '@fastify/rate-limit';
+import cookie from '@fastify/cookie';
+import {afterEach,expect,it} from 'vitest';
+import {randomUUID} from 'node:crypto';
+import {z} from 'zod';
+import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,changeGroupMemberships} from '@qgroup/database';
+import {DomainError} from '@qgroup/domain';
+import {fixture} from '../testsupport/fixture';
+import {createSecurity,accountScope,hash} from './security';
+import {groupAuthorityScope,groupWriteScopeMatches,groupMemberWrite} from './group-security';
+import {bindOriginalGroupRequest} from './group-original-request';
+import {originalGroupSource} from './group-original-source';
+import {registerOriginalGroupHttp} from './group-original-http';
+import {registerGroupBusiness} from './group-business';
+import {registerHttpResponseValidation} from './http-responses';
+import {createApp} from './app';
+
+const original='g_'+'a'.repeat(32),origin='https://original.invalid',time=new Date('2026-12-10T04:00:00Z');
+const cleanups:(()=>Promise<void>)[]=[];
+afterEach(async()=>{for(const work of cleanups.splice(0).reverse())await work();});
+async function setup(){
+ const db=openDatabase(':memory:');fixture(db);
+ for(const user of ['alice','bob'])db.prepare('INSERT INTO user_admin_roles VALUES(?,1,1,?)').run(user,time.toISOString());
+ migrateGroupIsolation(db,{sourceId:'original-http-unit',groupId:original,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},time);
+ const other=provisionGroup(db,{name:'其他群',adminUserIds:['alice']},'offline:unit',time).id;
+ const app=Fastify({bodyLimit:32768}),security=createSecurity(db,origin,()=>time,'original-unit-secret');
+ // The adapter precedes plugin hooks so each route receives one fresh limiter.
+ registerOriginalGroupHttp(app,db);
+ await app.register(cookie);await app.register(rateLimit,{max:180,timeWindow:'1 minute'});
+ registerHttpResponseValidation(app);
+ app.setErrorHandler((error,_request,reply)=>{
+  if(error instanceof DomainError)return reply.code(error.status).send({code:error.code,message:error.message});
+  if(error instanceof z.ZodError)return reply.code(400).send({code:'INVALID_INPUT'});
+  if(error instanceof Error&&'statusCode' in error&&error.statusCode===429)return reply.code(429).send({code:'RATE_LIMIT'});
+  return reply.code(500).send({code:'INTERNAL_ERROR'});
+ });
+ cleanups.push(async()=>{await app.close();db.close();});
+ const headers=(groupId?:string,key=randomUUID())=>{
+  const device={kind:'member' as const,id:'alice',nickname:'Alice',tokenHash:hash('fixture-alice'),scope:accountScope('alice')};
+  return {cookie:'kanban_session=fixture-alice','x-account-scope':device.scope,origin,'x-csrf-token':security.csrf(device),'idempotency-key':key,...(groupId?{'x-group-scope':groupAuthorityScope(device.scope,requireGroupMember(db,groupId,'alice'))}:{})};
+ };
+ return {app,db,security,other,headers};
+}
+
+it('keeps schema 19 and its existing routes unchanged and blocks production schema 20',async()=>{
+ const db=openDatabase(':memory:');fixture(db);const app=Fastify();registerOriginalGroupHttp(app,db);
+ app.get('/api/v2/groups/:groupId/me/music',async()=>null);await app.ready();
+ expect(originalGroupSource(db)).toBeUndefined();expect(app.hasRoute({method:'GET',url:'/api/v2/me/music'})).toBe(false);
+ await app.close();db.close();
+ const s=await setup();expect(()=>createApp({db:s.db,origin})).toThrow();
+});
+
+it('uses immutable source mapping for old reads and HEAD despite caller group hints',async()=>{
+ const s=await setup();registerGroupBusiness(s.app,s.db,s.security,()=>time);await s.app.ready();
+ const response=await s.app.inject({url:'/api/v2/music/entries',headers:{...s.headers(s.other),'x-group-id':s.other}});
+ const scoped=await s.app.inject({url:'/api/v2/groups/'+original+'/music/entries',headers:s.headers()});
+ expect(response.statusCode,response.body).toBe(200);expect(response.body).toBe(scoped.body);
+ const head=await s.app.inject({method:'HEAD',url:'/api/v2/music/entries',headers:s.headers()});
+ expect(head.statusCode,head.body).toBe(200);expect(head.body).toBe('');expect(head.headers['content-type']).toBe(response.headers['content-type']);
+ expect(s.db.prepare('SELECT count(*) n FROM groups').get()).toEqual({n:2});
+});
+
+it('writes and replays the original URL without a group header while explicit groups retain their fence',async()=>{
+ const s=await setup();registerGroupBusiness(s.app,s.db,s.security,()=>time);await s.app.ready();
+ const key=randomUUID(),payload={profileId:null,musicEpoch:0,revision:0,selections:[{entryId:'main-0',level:3}]};
+ const request={method:'PUT' as const,url:'/api/v2/me/music',headers:s.headers(undefined,key),payload};
+ const result=await s.app.inject(request);expect(result.statusCode,result.body).toBe(200);
+ const before=s.db.serialize(),repeat=await s.app.inject(request);expect(repeat.body).toBe(result.body);expect(s.db.serialize()).toEqual(before);
+ expect(s.db.prepare('SELECT count(*) n FROM music_profiles WHERE group_id=?').get(s.other)).toEqual({n:0});
+ expect((await s.app.inject({...request,url:'/api/v2/groups/'+s.other+'/me/music'})).statusCode).toBe(409);
+ expect((await s.app.inject({...request,url:'/api/v2/groups/'+original+'/me/music',headers:s.headers(s.other,key)})).statusCode).toBe(409);
+ for(const patch of [{cookie:''},{origin:'https://foreign.invalid'},{'x-account-scope':'wrong'},{'x-csrf-token':'wrong'}]){
+  expect((await s.app.inject({...request,headers:{...request.headers,...patch}})).statusCode).toBeGreaterThanOrEqual(400);
+ }
+ changeGroupMemberships(s.db,requireGroupMember(s.db,original,'bob'),{members:[{userId:'alice',status:'suspended',role:'admin',revision:1}]},time);
+ expect((await s.app.inject(request)).statusCode).toBe(404);
+});
+
+it('cannot substitute another group or database after an original request is bound',async()=>{
+ const s=await setup(),request={headers:{'x-group-scope':s.headers(s.other)['x-group-scope']}} as unknown as FastifyRequest;
+ bindOriginalGroupRequest(request,s.db,original);
+ expect(groupWriteScopeMatches(s.db,request,accountScope('alice'),requireGroupMember(s.db,original,'alice'))).toBe(true);
+ expect(groupWriteScopeMatches(s.db,request,accountScope('alice'),requireGroupMember(s.db,s.other,'alice'))).toBe(false);
+ const otherDB=openDatabase(':memory:');try{expect(groupWriteScopeMatches(otherDB,request,accountScope('alice'),requireGroupMember(s.db,original,'alice'))).toBe(false);}finally{otherDB.close();}
+ expect(()=>bindOriginalGroupRequest(request,s.db,s.other)).toThrow('already bound');
+});
+
+it('applies original body and 30-request limits once when the scoped route has lower limits',async()=>{
+ const s=await setup();let executions=0,routeHooks=0;
+ s.app.put('/api/v2/groups/:groupId/me/music',{bodyLimit:128,config:{rateLimit:{max:1,timeWindow:'1 minute'}},onRequest:async()=>{routeHooks++;}},async request=>{
+  const {groupId}=request.params as {groupId:string};groupMemberWrite(s.db,s.security,request,groupId);executions++;
+  return {id:'unit-profile',revision:0,selections:[],updatedAt:time.toISOString()};
+ });
+ // This valid synthetic response tests transport only; it writes no business data.
+ await s.app.ready();
+ for(let i=0;i<30;i++)expect((await s.app.inject({method:'PUT',url:'/api/v2/me/music',headers:s.headers(),payload:{padding:'x'.repeat(500)}})).statusCode).toBe(200);
+ expect((await s.app.inject({method:'PUT',url:'/api/v2/me/music',headers:s.headers(),payload:{}})).statusCode).toBe(429);
+ expect(executions).toBe(30);expect(routeHooks).toBe(30);
+ expect((await s.app.inject({method:'PUT',url:'/api/v2/groups/'+original+'/me/music',headers:s.headers(original),payload:{}})).statusCode).toBe(200);
+ expect((await s.app.inject({method:'PUT',url:'/api/v2/groups/'+original+'/me/music',headers:s.headers(original),payload:{}})).statusCode).toBe(429);
+});
+
+it('retains existing flat handlers and skips different response protocols',async()=>{
+ const s=await setup();s.app.get('/api/v2/me/music',async()=>null);
+ s.app.get('/api/v2/groups/:groupId/me/music',async()=>null);
+ s.app.get('/api/v2/groups/:groupId/session',async()=>({}));await s.app.ready();
+ expect((await s.app.inject('/api/v2/me/music')).body).toBe('null');
+ expect(s.app.hasRoute({method:'GET',url:'/api/v2/session'})).toBe(false);
+});

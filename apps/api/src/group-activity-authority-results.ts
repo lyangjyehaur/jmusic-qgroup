@@ -7,7 +7,8 @@ import { requireGroupActivityAccess } from './group-activities-repository';
 import { requireGroupEventScope } from './group-activity-arrangements';
 import type { FastifyRequest } from 'fastify';
 import type { Security } from './security';
-import { requireGroupReady,groupActivityRead,groupActivityResultRead,groupAuthorityScope,groupMutationSignature } from './group-security';
+import { requireGroupReady,groupActivityRead,groupActivityResultRead,groupWriteScopeMatches,groupMutationSignature } from './group-security';
+import {originalGroupRequestMatches} from './group-original-request';
 import {readGroupClaim,requireGroupClaimManagement} from './group-activity-claim-context';
 
 type Protocol='delegation'|'claim'|'invitation'|'access';
@@ -83,7 +84,11 @@ export function replayGroupAuthorityMutation(db:DB,security:Security,request:Fas
   if(previous.signature!==groupMutationSignature(groupId,operation,input))throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));
   const {context}=protocol==='claim'&&action==='request'?groupActivityResultRead(db,security,request,groupId,key):groupActivityRead(db,security,request,groupId,id);
   return withGroupTransaction(db,context,()=>{
-    if(request.headers['x-group-scope']!==previous.request_scope&&request.headers['x-group-scope']!==groupAuthorityScope(user.scope,context))
+    const original=originalGroupRequestMatches(db,request,context);
+    const scopeMatches=original===undefined
+      ?request.headers['x-group-scope']===previous.request_scope||groupWriteScopeMatches(db,request,user.scope,context)
+      :original;
+    if(!scopeMatches)
       throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));
     const applied=readGroupAuthorityResult(db,context,key);if(!applied)throw Error('Invalid consumed token result');return applied;
   });

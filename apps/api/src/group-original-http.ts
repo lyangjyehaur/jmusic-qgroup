@@ -1,0 +1,45 @@
+import type {FastifyInstance,FastifyRequest,HTTPMethods} from 'fastify';
+import {HttpOperations,HttpResponses} from '@qgroup/contracts/http';
+import type {DB} from '@qgroup/database';
+import {OriginalHttpOptions} from './group-original-http-options.generated';
+import {originalGroupSource} from './group-original-source';
+import {bindOriginalGroupRequest} from './group-original-request';
+
+type Key=keyof typeof HttpOperations;
+function sameProtocol(original:Key,scoped:Key){
+ const a=HttpOperations[original],b=HttpOperations[scoped];
+ const body=(value:typeof a)=>'body' in value?value.body:undefined;
+ if(body(a)!==body(b)||a.query!==b.query)return false;
+ const x=HttpResponses[original],y=HttpResponses[scoped];
+ if(x.kind!==y.kind||x.status!==y.status)return false;
+ if(x.kind==='json')return y.kind==='json'&&x.schemaName===y.schemaName;
+ if(x.kind==='download')return y.kind==='download'&&x.schemaName===y.schemaName&&x.disposition===y.disposition&&JSON.stringify(x.mediaTypes)===JSON.stringify(y.mediaTypes);
+ return y.kind==='image'&&JSON.stringify(x.mediaTypes)===JSON.stringify(y.mediaTypes);
+}
+/** Reuse the scoped handler once, with the original wire options and no redirect. */
+export function registerOriginalGroupHttp(app:FastifyInstance,db:DB){
+ const source=originalGroupSource(db);if(!source)return;
+ app.addHook('onRoute',function(options){
+  const prefix='/api/v2/groups/:groupId';
+  if(!options.url.startsWith(prefix+'/'))return;
+  const url='/api/v2'+options.url.slice(prefix.length);
+  for(const method of Array.isArray(options.method)?options.method:[options.method]){
+   if(!['GET','POST','PUT','PATCH','DELETE'].includes(method))continue;
+   const original=method+' '+url,scoped=method+' '+options.url;
+   if(!Object.hasOwn(OriginalHttpOptions,original)||!Object.hasOwn(HttpOperations,original)||!Object.hasOwn(HttpOperations,scoped))continue;
+   if(!sameProtocol(original as Key,scoped as Key)||this.hasRoute({method:method as HTTPMethods,url}))continue;
+   const wire=OriginalHttpOptions[original]!,config={...options.config} as Record<string,unknown>;
+   delete config.rateLimit;if(wire.rateLimit)config.rateLimit={...wire.rateLimit};
+   const hooks=options.onRequest===undefined?[]:Array.isArray(options.onRequest)?options.onRequest:[options.onRequest];
+   // The alias has no group prefix, so it cannot re-enter this registration.
+   // Plugin hooks may append to arrays; keep the two route definitions separate.
+   const arrays=Object.fromEntries(Object.entries(options).filter(([,value])=>Array.isArray(value)).map(([key,value])=>[key,[...value as unknown[]]]));
+   this.route({...options,...arrays,method,url,config,bodyLimit:wire.bodyLimit,exposeHeadRoute:wire.exposeHeadRoute,
+    onRequest:[async(request:FastifyRequest)=>{
+     bindOriginalGroupRequest(request,db,source.groupId);
+     request.params={...(request.params as Record<string,unknown>),groupId:source.groupId};
+    },...hooks],
+   });
+  }
+ });
+}

@@ -6,7 +6,7 @@ import {GroupPath} from '@qgroup/contracts/http-paths';
 import {groupPagePath,DomainError} from '@qgroup/domain';
 import {z} from 'zod';
 import {hash,type Device,type Security} from './security';
-import {groupAuthorityScope,requireGroupReady} from './group-security';
+import {groupAuthorityScope,groupWriteScopeMatches,requireGroupReady} from './group-security';
 import {withApiError} from './error-display';
 import {clientAddress} from './client-address';
 import {groupMusicProfileActiveSQL} from './group-music-profile-data';
@@ -144,7 +144,7 @@ export function createGroupMusicClaims(db:DB,now:()=>Date,security:Security){
   },true);
  }
  function cancel(device:Device,c:GroupContext,id:string){return withGroupTransaction(db,c,()=>{if(c.actorId!==(uid(device)??'visitor:'+device.tokenHash))throw unavailable();const row=current(device,c.groupId,id);if(row?.stage==='completed')return status(device,c.groupId,id);if(row?.attempt_id)db.prepare("UPDATE login_attempts SET status='failed',union_id='' WHERE id=? AND status IN('pending','exchanging','verified')").run(row.attempt_id);db.prepare("DELETE FROM music_claim_intents WHERE group_id=? AND current_token_hash=? AND id=? AND stage!='completed'").run(c.groupId,device.tokenHash,id);return {status:'none' as const};},true);}
- function resolve(request:FastifyRequest,groupId:string,write=false){requireGroupReady(db);const device=write?security.write(request):security.scoped(request),c=context(device,groupId);if(write&&request.headers['x-group-scope']!==groupAuthorityScope(device.scope,c))throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));return {device,context:c};}
+ function resolve(request:FastifyRequest,groupId:string,write=false){requireGroupReady(db);const device=write?security.write(request):security.scoped(request),c=context(device,groupId);if(write&&!groupWriteScopeMatches(db,request,device.scope,c))throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));return {device,context:c};}
  return {context,originalContext,resolve,charge,start,status,attach,returnPath,forAttempt,authorize,finish,cancel};
 }
 export function registerGroupMusicClaims(app:FastifyInstance,db:DB,security:Security,claims:ReturnType<typeof createGroupMusicClaims>){

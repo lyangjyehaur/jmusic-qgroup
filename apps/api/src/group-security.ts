@@ -8,6 +8,7 @@ import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { hash, type Security } from './security';
 import {checkpointGroupAdministration} from './group-checkpoint';
+import {originalGroupRequestMatches} from './group-original-request';
 
 export function requireGroupReady(db: DB) {
   const schema = db.prepare('SELECT version FROM rebuild_schema').get() as { version: number } | undefined;
@@ -19,6 +20,19 @@ export const groupAuthorityScope = (accountScope: string, context: GroupContext)
   hash(JSON.stringify(['qgroup-group-v2', accountScope, context.groupId, context.groupRevision,
     context.authority, context.authorityRevision, context.policyRevision, context.role,
     context.resourceKind ?? null, context.resourceId ?? null, context.purpose ?? null, context.credentialHash ?? null,context.removedOwner??false,context.receiptId??null]));
+
+/** Original URLs select their immutable source; explicit group URLs retain their proof. */
+export function groupWriteScopeMatches(db:DB,request:FastifyRequest,accountScope:string,context:GroupContext) {
+  const original=originalGroupRequestMatches(db,request,context);
+  return original===undefined?request.headers['x-group-scope']===groupAuthorityScope(accountScope,context):original;
+}
+
+/** A receipt stores the scope of the already authorized original request. */
+export function groupRequestScope(db:DB,request:FastifyRequest,accountScope:string,context:GroupContext):string {
+  const original=originalGroupRequestMatches(db,request,context);
+  if(original===false)throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));
+  return original?groupAuthorityScope(accountScope,context):request.headers['x-group-scope'] as string;
+}
 
 export function groupActivityRead(db: DB, security: Security, request: FastifyRequest, groupId: string, eventId: string,allowRemovedOwner=false) {
   requireGroupReady(db);
@@ -34,7 +48,7 @@ export function groupActivityRead(db: DB, security: Security, request: FastifyRe
 export function groupActivityWrite(db: DB, security: Security, request: FastifyRequest, groupId: string, eventId: string,allowRemovedOwner=false) {
   security.memberWrite(request);
   const resolved=groupActivityRead(db,security,request,groupId,eventId,allowRemovedOwner);
-  if (request.headers['x-group-scope']!==groupAuthorityScope(resolved.user.scope,resolved.context))
+  if (!groupWriteScopeMatches(db,request,resolved.user.scope,resolved.context))
     throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED','群資格或設定已變更，請重新讀取後確認',409));
   return resolved;
 }
@@ -65,7 +79,7 @@ export function groupMemberRead(db: DB, security: Security, request: FastifyRequ
 export function groupMemberWrite(db: DB, security: Security, request: FastifyRequest, groupId: string) {
   requireGroupReady(db);
   const user = security.memberWrite(request), context = requireGroupMember(db, groupId, user.id);
-  if (request.headers['x-group-scope'] !== groupAuthorityScope(user.scope, context))
+  if (!groupWriteScopeMatches(db,request,user.scope,context))
     throw withApiError(new DomainError('GROUP_AUTHORITY_CHANGED', '群資格或設定已變更，請重新讀取後確認', 409));
   return { user, context };
 }

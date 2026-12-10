@@ -8,7 +8,7 @@ import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { withApiError } from './error-display';
 import type { Security } from './security';
-import { groupActivityRead, groupActivityWrite, groupAuthorityScope, groupMutation } from './group-security';
+import { groupActivityRead, groupActivityWrite, groupAuthorityScope, groupRequestScope,groupMutation } from './group-security';
 import { groupTokenActor, groupTokenEvent, groupTokenRead, groupTokenWrite } from './group-activity-token-context';
 import { groupActivityActor, groupActivityPeople, requireGroupEventScope, appendGroupEventAudit, addGroupNotification } from './group-activity-arrangements';
 import { readGroupEvent, groupEventScopes, requireGroupActivityAccess } from './group-activities-repository';
@@ -136,7 +136,7 @@ export function registerGroupActivityDelegation(app:FastifyInstance,db:DB,securi
       const result=groupMutation(db,security,request,reply,groupId,operation,input,context=>work(context,time),time,
         context=>{if(!token){requireGroupOperationAccess(db,context,request);requireGroupEventScope(db,context,id,'owner');}},
         (context,prior)=>{const linked=readGroupAuthorityResult(db,context,request.headers['idempotency-key'] as string);if(!linked||linked.id!==prior.id)throw Error('Invalid delegation result linkage');},resolve);
-      recordGroupAuthorityOperation(db,groupActivityRead(db,security,request,groupId,id).context,key,result,'delegation',action,result.operationId,request.headers['x-group-scope'] as string);return result;
+      const context=groupActivityRead(db,security,request,groupId,id).context;recordGroupAuthorityOperation(db,context,key,result,'delegation',action,result.operationId,groupRequestScope(db,request,security.scopedMember(request).scope,context));return result;
     }).immediate();
   }
   app.post('/api/v2/groups/:groupId/activities/:id/delegation/invitations',{config:{...options.config,groupMusicAccess:'required' as const}},async(request,reply)=>{

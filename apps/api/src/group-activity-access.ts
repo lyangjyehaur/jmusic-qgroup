@@ -7,7 +7,7 @@ import {groupPagePath,DomainError} from '@qgroup/domain';
 import {z} from 'zod';
 import type {Security} from './security';
 import {withApiError} from './error-display';
-import {groupActivityRead,groupMemberRead,groupMutation,groupAuthorityScope} from './group-security';
+import {groupActivityRead,groupMemberRead,groupRequestScope,groupMutation,groupAuthorityScope} from './group-security';
 import {groupTokenRead,groupTokenWrite,groupTokenEvent} from './group-activity-token-context';
 import {requireGroupActivityAccess,readGroupEvent} from './group-activities-repository';
 import {recordGroupAuthorityOperation,replayGroupAuthorityMutation} from './group-activity-authority-results';
@@ -29,7 +29,7 @@ export function registerGroupActivityAccess(app:FastifyInstance,db:DB,security:S
     return transitionActivityAuthority(db,context,()=>{db.prepare('INSERT OR IGNORE INTO event_access(group_id,event_id,user_id,created_at) VALUES(?,?,?,?)').run(groupId,id,context.actorId,legacyStamp(time));},()=>({id,granted:true as const}));
    },time,()=>{},()=>{},()=>groupTokenWrite(db,security,request,groupId,id,token,'access_accept',now));
    const {context}=groupActivityRead(db,security,request,groupId,id);
-   recordGroupAuthorityOperation(db,context,key,{id,revision:requireGroupActivityAccess(db,context,id).revision},'access','accept',null,request.headers['x-group-scope'] as string);
+   recordGroupAuthorityOperation(db,context,key,{id,revision:requireGroupActivityAccess(db,context,id).revision},'access','accept',null,groupRequestScope(db,request,security.scopedMember(request).scope,context));
    return ActivityAccessResult.parse(result);
   }).immediate();
  });

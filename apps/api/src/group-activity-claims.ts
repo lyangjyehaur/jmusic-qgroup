@@ -7,7 +7,7 @@ import type {FastifyInstance,FastifyRequest,FastifyReply} from 'fastify';
 import {z} from 'zod';
 import {withApiError} from './error-display';
 import {hash,type Security} from './security';
-import {groupActivityRead,groupActivityWrite,groupActivityResultRead,groupAuthorityScope,groupMutation,requireGroupReady} from './group-security';
+import {groupActivityRead,groupActivityWrite,groupActivityResultRead,groupAuthorityScope,groupRequestScope,groupMutation,requireGroupReady} from './group-security';
 import {groupTokenRead,groupTokenWrite,groupTokenActor} from './group-activity-token-context';
 import {groupActivityPeople,groupActivityPeopleSnapshot,appendGroupEventAudit,addGroupNotification,rosterDelta} from './group-activity-arrangements';
 import {requireGroupActivityAccess,readGroupEvent} from './group-activities-repository';
@@ -163,7 +163,7 @@ export function registerGroupActivityClaims(app:FastifyInstance,db:DB,security:S
         context=>{if(action!=='request')requireGroupOperationAccess(db,context,request);},()=>{},
         ()=>action==='request'?groupTokenWrite(db,security,request,groupId,id,target,'claim_request',now):groupActivityWrite(db,security,request,groupId,id));
       const context=action==='request'?requireClaimRequestGroup(db,groupId,id,result.claimId,security.scopedMember(request).id):groupActivityRead(db,security,request,groupId,id).context;
-      recordGroupAuthorityOperation(db,context,key,result,'claim',action,result.claimId,request.headers['x-group-scope'] as string);return result;
+      recordGroupAuthorityOperation(db,context,key,result,'claim',action,result.claimId,groupRequestScope(db,request,security.scopedMember(request).scope,context));return result;
     }).immediate();
   }
   app.post('/api/v2/groups/:groupId/activities/:id/claims',{config:{...options.config,groupMusicAccess:'required' as const}},async(request,reply)=>{
