@@ -351,3 +351,19 @@ raw v1在1,137觀測／369偏差後中止，原因是驗證器錯把帳號scope�
 私人結果為 `original-activity-access-fixed-v2-report.json`、`original-activity-access-stage-checks-v2.json`、`original-activity-access-raw-v2-execution.json` 及 `original-activity-access-independent-verification-v1.json`。獨立核對全部活動25,789項與個人53,489項比較摘要、6,605／1,714份HTTP wire原文、摘要及長度、七轮結果、來源／dist與117檔副本。透明壓縮既有已完成證據保留原bytes／SHA／mode，256 MiB保留門檻不變；副本與全部來源archive保留。
 
 仍缺4個活動結果查回入口、3個邀請／claim／delegation preview及23個legacy check／inspect／retry入口。原checkpoint真schema／大小／保留規則、最新完整回歸、快取前端／草稿／真正OAuth、完整B01–B15與投遞交接、實際版本組合、migration／cutover／rollback含後續寫入，以及最終刷新最新清理副本均仍阻擋無感切換。既有367檔／5,373項全套只屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。實作 **both**、本紀錄 **none**；未推送、合入main、部署、正式寫入或真QQ投遞，schema20 startup guard、`permissionBindingsComplete:false`、`releaseEligible:false`與active goal保持。
+
+## 原活動結果恢復與新操作收據差異
+
+2026-12-11 固定運行來源 `623c276c4a6b85d194298f1e7a6d20f95f708379` 補回原 `GET /api/v2/activities/draft-results/:requestId`、`management-results`、`lifecycle-results`、`registration-results`。共用原registrar，以不可偽造原群binding、frozen收據digest及原群resource/person限定原網址；不採用公開群selector、他群admin或他群成分。保留scoped member先於UUID解析、原成分門檻先於handler、忽略query、原strict result與各domain拒絕順序。
+
+草稿結果只檢查活動存在與仍有原角色，已發布或deleted不額外拒絕；生命周期deleted的remove結果只讓現任owner權限恢復；management arrangement／consent保留原schedule／有效person manager限制；registration保留原人員manager或roster、approve／reject需roster的限制。GET只讀，沒有adopt、grant、receipt改寫或業務重放。新group receipt依原群、本人及typed operation linkage定位，保留儲存的signature與response原文；這只保全原結果URL的讀取，不證明新寫入已保留原global receipt契約。
+
+- 與固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 及同一 **2026-12-10 11:37:10.315049（Asia/Taipei）** 117檔清理一致性副本完整對照。修復前來源1450999的baseline是 **1,788觀測／1,352偏差**，1,352次HTTP全部因入口缺失不一致；436張表投影一致。修復後 **1,788／1,788一致，0偏差**，全部HTTP body bytes／headers及原109表投影保留，不正規化。
+- 副本實際 `request_results` 收據為0。另在兩邊相同disposable實際資料clone按36個原活動建立 **144筆受控frozen收據**，驗證原owner讀取、跨domain not_found、忽略query與restart後恢復。這些不是正式待恢復操作；真pending承接仍需另外驗收。最小隔離反例另涵蓋撤權、任意剩餘draft角色、deleted／published、malformed signature／JSON／result、consent有效人員、withdrawn報名、原admin及他群admin拒絕、frozen bytes／scope損壞、成分門檻、查詢前後全部DB bytes不變。
+- 新生命周期操作另在相同實際資料clone設定相同受控schedule，核對write、retry、結果GET及restart GET。**331觀測／329一致／2偏差**；4次HTTP全部一致，327次表核對中2次 `request_results` 不一致：原版新操作保存global receipt，候選只有group receipt，after-new-write及after-retry-restart都缺原紀錄。這是未修復的原操作資料／恢復契約差異，退出1完整保留；不能把GET讀得回或HTTP一致當成全流程驗收。下一階段優先補原活動write的signature、global操作編號衝突、frozen重試承接、權限順序與原子回滾，不能只填一列或變更驗證投影。
+- 同一623c276來源重驗活動access／分享／複製 **25,789／25,789**、個人清除 **53,489／53,489**、管理個別刪除／RESET **23,885／23,885**、收據 **1,750／1,750**、隱私 **3,212／3,212**、一般讀取／bot公開回覆／別名 **2,662／2,662**，均0偏差。加結果讀取共 **112,575觀測一致**；另331項新寫入結果仍失敗，不合併改記成功。九輪script／log／report摘要與完整wire摘要／長度獨立核對。metadata **219／245、26缺失、0選項偏差**仍退出1，純入口盤點不等於功能驗收。
+- 相關 **10檔／120項單輪全部通過**、兩套型別、451 HTTP／227瀏覽器契約及error compiler通過。完整SHA乾淨archive核對 **2,691 Git blobs／17全新API-Bot dist**及固定Node `v22.22.3`摘要；APFS copy-on-write獨立檔案，非hard link。前端未重建，非正式發布包。初輪結果registrar抽取缺少原management helper、fixture欄位／原confirm與測試假設錯誤、型別unused參數、HTTP helper path validation失敗均保留；按原契約及audited local route graph修正後重驗，未放寬權限、斷言、timeout或256 MiB reserve。
+
+私人證據為 `original-activity-results-fixed-v1-report.json`、`original-activity-results-post-write-v1-report.json`、`original-activity-results-stage-checks-v1.json`、`original-activity-results-raw-v1-execution.json` 與 `original-activity-results-independent-verification-v1.json`。封存延續v30全部20,489筆證據、22完整來源及所有失敗，新增固定来源完整archive；透明壓縮只作用已完成證據，原bytes／SHA／mode不變，沒有刪除副本或歷史來源。
+
+仍缺3個invitation／claim／delegation preview及23個legacy check／inspect／retry入口；新原活動write／frozen replay／global key契約未完成。真checkpoint、最新完整回歸、快取前端／草稿／真正OAuth、完整B01–B15與sender／binding／pending／retry／sending／uncertain／sent／simulated交接、實際版本組合、migration／cutover／rollback含後續寫入與最終刷新最新清理副本仍阻擋無感上線。367檔／5,373項全套仍只屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。實作 **both**、本文件 **none**；未推送、合入main、部署、正式寫入或真QQ投遞，schema20 startup guard、`permissionBindingsComplete:false`、`releaseEligible:false`與active goal保持。
