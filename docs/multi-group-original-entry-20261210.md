@@ -303,3 +303,15 @@
 初次draft的23項失敗、fixture欄位／型別修正、boundary 89／90及expanded 172／173磁碟失敗、receipt raw v1完成比較後因已退役checkout路徑而未產生報告的中止均保留。receipt v2修正驗證器路徑後完整完成。透明壓縮65份既有證據釋出73,711,616 bytes，19,964份v25證據及18份來源archive重新核對，bytes／摘要不變；只退役兩個已核對乾淨、完整Git來源與archive保留的舊階段checkout，沒有刪除副本或證據。
 
 metadata options **211／245、34缺失、既有選項偏差0**仍退出1，只是入口盤點。原 `POST /api/v2/me/privacy/erase` 的music／account／both尚未實作；活動token／share／copy-source／invitation／claim／delegation／result recovery及legacy inspect／retry等仍缺。真checkpoint schema／大小／保留規則、最新全套、快取前端與草稿／真OAuth／B01–B15與投遞交接、實際版本組合、migration／cutover／rollback含後續寫入，以及最終刷新最新副本仍阻擋無感切換。完整367檔／5,373項只屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。實作 `both`、本紀錄 `none`；未推送、合入main、部署、正式寫入或真QQ投遞，`releaseEligible:false`。
+
+## 原個人清除提交缺口重驗
+
+同日繼續驗證，運行來源保持 `a627351657c65a6847cea846d7cba79ad58e7cf9`，本階段沒有實作個人清除。固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 與相同12/10 11:37清理副本對照，原 `POST /api/v2/me/privacy/erase` 的music／account／both各成功提交一次，共3次；這只是修復前對照，不是候選功能通過。
+
+78帳號與訪客的三種target均使用合法confirm、過期profile revision，原版返回234次409與3次401，確認經過身份／權限／revision檢查而不寫入。另在每種target各自的相同初始副本驗證正確提交、109張原表投影、body-only receipt、重送、secret錯誤、session與重啟後收據，以及嚴格body／CSRF／origin／scope拒絕。完整 **1,248觀測中877一致、371偏差**：267次HTTP中261偏差，981次109張原表投影中110偏差。全部headers與原始bytes保留、不正規化、外部呼叫0、未新增群；原版三次成功不能當作候選已支援。
+
+raw v1在1,137觀測／369偏差後中止，原因是驗證器錯把帳號scope變更預期為403；固定原版實際是 `ACCOUNT_CHANGED` 409。v2修正這項預期、保留原行為與全部中止證據後完整完成，退出1是實際缺口的預期結果。後續須保全原V1 UUID／signature／result與closeAccount清理順序，不能直接alias新V5或沿用只處理管理成分的V6；global帳號關閉、原群成分清除、不可變來源收據與離線恢復須分別證明，再擴大到所有實際帳號。
+
+管理刪除階段v26已獨立重核對 **20,095份證據／19份來源archive**全一致。封存初次磁碟不足的退出120與壓縮v5 ENOSPC失敗保留；核對完整Git blobs後另外退役本任務4個乾淨舊階段checkout，10,688 blobs與分支／archive保留，原entry共用依賴不動。壓縮v6處理2,640份既有證據、釋出33,304,576 bytes，全部19,964份v25證據與18份舊archive再核對，檔案bytes／摘要與資料副本不變。沒有降低256 MiB保留門檻。
+
+所有先前發布阻擋保持。這一階段只有本機驗證與文件，發布範圍 `none`；候選實作仍按 `both`評估，未推送、合入main或部署，`releaseEligible:false`、goal保持active。
