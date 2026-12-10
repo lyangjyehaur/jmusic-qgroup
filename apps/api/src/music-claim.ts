@@ -135,10 +135,11 @@ export interface MusicClaimHooks {
   forAttempt(device:Device,attemptId:string,userId:string):{id:string}|undefined;
   authorize(row:{id:string},tokenHash:string,userId:string,appId:string,subject:string):void;
 }
-export function registerMusicClaims(app: FastifyInstance, db: DB, security: Security, claims: MusicClaims) {
+type MusicClaimRoutes = Pick<MusicClaims,'start'|'status'|'finish'|'cancel'> & {charge(qq:string,ip:string,device:Device):void};
+export function registerMusicClaims(app: FastifyInstance, db: DB, security: Security, claims: MusicClaimRoutes) {
   app.get('/api/v2/music/claim', async request => {const device=security.scoped(request),query=MusicClaimQuery.parse(request.query);return claims.status(device,query.requestId);});
   app.post('/api/v2/music/claim/start', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async request => {
-    security.write(request); const input = StartMusicClaim.parse(request.body); claims.charge(input.legacyQQ, clientAddress(request));
+    const device=security.write(request); const input = StartMusicClaim.parse(request.body); claims.charge(input.legacyQQ, clientAddress(request),device);
     return claims.start(security.write(request), input);
   });
   app.post('/api/v2/music/claim/finish', async request => db.transaction(() => {
