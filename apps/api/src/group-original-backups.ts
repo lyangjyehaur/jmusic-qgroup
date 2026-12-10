@@ -15,7 +15,9 @@ import {createLegacyMusicHistory,type LegacyHistoryConfig} from './legacy-music-
 import {stringifyJson} from '../../../packages/runtime/src/strict-json';
 import type {OriginalBackupStorage} from './admin-backups';
 
-const failure=(message:string)=>withApiError(new DomainError('BACKUP_UNAVAILABLE',message,503));
+const historyFailure=()=>withApiError(new DomainError('BACKUP_UNAVAILABLE','歷史備份或來源無法驗證，已停止下載；請維運人員核對原始檔',503));
+const unavailableFailure=()=>withApiError(new DomainError('BACKUP_UNAVAILABLE','目前未啟用持久配對備份',503));
+const nativeFailure=()=>withApiError(new DomainError('BACKUP_UNAVAILABLE','備份或刪除紀錄無法驗證，已停止下載；請維運人員核對原始檔',503));
 function projectionId(groupId:string,requestId:string,kind:string){
  const hash=createHash('sha256').update('original-offline-history:'+groupId+':'+kind+':'+requestId).digest('hex');
  return hash.slice(0,8)+'-'+hash.slice(8,12)+'-4'+hash.slice(13,16)+'-a'+hash.slice(17,20)+'-'+hash.slice(20,32);
@@ -55,9 +57,9 @@ export function originalBackupStorage(db:DB,binding:OriginalAdministrationBindin
     try{
      if(!history||!history.list().some(item=>item.id===backup))throw withApiError(new DomainError('BACKUP_NOT_FOUND','備份不存在，請更新清單',404));
      return stringifyJson(history.export(backup,original),2)+'\n';
-    }catch(error){if(error instanceof DomainError&&error.code==='BACKUP_NOT_FOUND')throw error;throw failure('歷史備份或來源無法驗證，已停止下載；請維運人員核對原始檔');}
+    }catch(error){if(error instanceof DomainError&&error.code==='BACKUP_NOT_FOUND')throw error;throw historyFailure();}
    }
-   if(!paired)throw failure('目前未啟用持久配對備份');
+   if(!paired)throw unavailableFailure();
    let copy:DB|undefined;
    try{
     if(!paired.list().some(item=>item.id===backup))throw withApiError(new DomainError('BACKUP_NOT_FOUND','備份不存在或已超出保留期限，請更新清單',404));
@@ -69,7 +71,7 @@ export function originalBackupStorage(db:DB,binding:OriginalAdministrationBindin
      migrateGroupIsolation(copy,{sourceId:'offline-original-history:'+backup,groupId,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:original-export'},now());
     }else replayGroupBackupPrivacy(copy,entries);
     return stringifyJson(exportOriginalGroupMusic(db,binding,request,copy),2)+'\n';
-   }catch(error){if(error instanceof DomainError&&error.code==='BACKUP_NOT_FOUND')throw error;throw failure('備份或刪除紀錄無法驗證，已停止下載；請維運人員核對原始檔');}
+   }catch(error){if(error instanceof DomainError&&error.code==='BACKUP_NOT_FOUND')throw error;throw nativeFailure();}
    finally{copy?.close();}
   },
  };
