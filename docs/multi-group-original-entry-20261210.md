@@ -315,3 +315,22 @@ raw v1在1,137觀測／369偏差後中止，原因是驗證器錯把帳號scope�
 管理刪除階段v26已獨立重核對 **20,095份證據／19份來源archive**全一致。封存初次磁碟不足的退出120與壓縮v5 ENOSPC失敗保留；核對完整Git blobs後另外退役本任務4個乾淨舊階段checkout，10,688 blobs與分支／archive保留，原entry共用依賴不動。壓縮v6處理2,640份既有證據、釋出33,304,576 bytes，全部19,964份v25證據與18份舊archive再核對，檔案bytes／摘要與資料副本不變。沒有降低256 MiB保留門檻。
 
 所有先前發布阻擋保持。這一階段只有本機驗證與文件，發布範圍 `none`；候選實作仍按 `both`評估，未推送、合入main或部署，`releaseEligible:false`、goal保持active。
+
+
+## 原個人清除提交與固定來源完整對照
+
+2026-12-11 固定運行來源 `48ffe91f40b986274d9f01b1292cde72c3cec6b4` 補齊原 `POST /api/v2/me/privacy/erase` 的 music／account／both。共用原 submission registrar，保留原 parse、memberWrite、signature、receipt-before-stale、profile revision、active work、durable append、IMMEDIATE commit、恢復與 receipt 順序，以及每分鐘6次限制。獨立簽署 V7 `original_personal` intent 固定原群、來源、lineage、帳號與目標；原 V1 UUID／signature／result 保持，不將個人清除改接 V5 全群成分清除或 V6 管理命令。
+
+個人 music 僅清除原群本人當前成分，保留原鎖定／所有權失效／legacy 清理順序且不增加管理 catalog action。account 保留成分、全域關閉帳號；both 先刪除原群成分再關閉帳號。原 role revision／account_closure history、投票票數修訂、session／QQ／claim／private receipt／動畫與曲庫清理、token rotation、legacy detach、共享資料與 shared_review 結果逐項保全，privacy request 與收據使用原 UUID。新群 membership／platform role／onboarding 私有資料一併退役；完成後只核對 immutable authority／來源／結果，不重做 token rotation。
+
+- 與固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 對照，沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 的117檔清理一致性副本，沒有重新擷取。78帳號的三種目標各自從同一初始副本執行，完整 **53,489／53,489觀測一致，0偏差**：**1,714次完整HTTP與51,775次原109表投影**。198次主提交成功，music 73／account 65／both 60；拒絕分別5／13／18次，與原版同樣拒絕。另核對78帳號與訪客的合法confirm＋stale revision，共234次409／3次401。
+- 原 bytes／全部 headers 比較，不正規化；每次配對在產生資料前重設相同受控 crypto randomBytes，保留完整 token／hash 欄位。成功後 body-only receipt、secret錯誤、重送、session撤銷、109表 after／restart 與 journal proof 均核對。另驗證receipt-before-stale／conflict、第7次429、durable append後DB失敗整次回滾／重啟恢復、append失敗阻擋，以及格式／scope／CSRF／origin拒絕。外部呼叫0，沒有新增群或真QQ投遞。
+- 跨群边界使用最小隔離反例另驗證，不冒稱與不同初始狀態的原版比較。全域帳號關閉必須檢查所有群本人 active event／poll，撤銷會員或停用群不能隱藏仍由本人管理的工作；拒絕前沒有 journal 或DB變更。其他群QQ已由他人持有時，只清除關閉帳號的舊 prelink／target intent，保全現任profile、links／override、session、草稿、native payload與migration map，重啟後仍保持。原群的legacy detach語意維持原版。
+- 最終 **21檔／371項全部通過，0失敗／0 pending**，含原管理、隱私、V4/V5/V6/V7 erasure、retained四個 publication 中斷點、paired backup與已驗證schema19歷史投影保留原V1 UUID／archive bytes。兩套型別、451 HTTP／227瀏覽器契約與error compiler通過，16份reviewed source摘要在前後保持。乾淨完整SHA archive核對 **2,687 Git blobs／17全新API-Bot dist**及固定Node `v22.22.3`摘要；前端未重建，非正式部署包。
+- 同一固定來源重驗管理個別刪除／RESET **23,885／23,885**、收據 **1,750／1,750**、隱私 **3,212／3,212**、一般讀取／bot公開回覆及別名 **2,662／2,662**，均0偏差。metadata options **212／245、33缺失、選項偏差0**仍退出1；原個人提交metadata一致不代表其餘33個入口已驗收。
+
+私人結果為 `original-personal-erasure-fixed-v1-report.json`、`original-personal-erasure-stage-checks-v2.json`、`original-personal-erasure-raw-v1-execution.json` 及 `original-personal-erasure-independent-verification-v2.json`。獨立核對全部個人wire原文、摘要／長度、78帳號三target與109表比較數、六輪script／log／report摘要，以及各重驗結果；來源／產物／副本摘要保持。
+
+初版draft因account_closure history缺少group_id而出現3項失敗，修正後重驗全數通過。stage v1的HTTP／browser檢查因retained來源pin過期失敗；檢視並更新來源pin後重新生成，stage v2全數通過。建置器v1誤將既有checkout路徑一起改名、未建立archive；v2使用既有固定checkout完成乾淨建置。獨立驗證器v1誤讀收據／隱私report的欄位名稱；v2按原report schema重新完整核對。這些失敗／中止與修復前1,248觀測／371偏差全部保留，沒有放寬產品契約、限流、timeout或256 MiB磁碟保留門檻。
+
+剩餘活動token／share／copy-source／invitation／claim／delegation／results與legacy inspect／retry、原checkpoint真schema／大小／保留規則、快取前端／草稿／真正OAuth、完整B01–B15與sender／binding／pending／retry／sending／uncertain／sent／simulated交接、最新來源全套、實際版本組合、migration／cutover／rollback含後續寫入，以及最終刷新最新清理副本仍阻擋無感上線。既有367檔／5,373項全套仍只屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。實作 **both**、本紀錄 **none**；未推送、合入main、部署或正式寫入，schema20正式startup guard、`permissionBindingsComplete:false`、`releaseEligible:false`保持。

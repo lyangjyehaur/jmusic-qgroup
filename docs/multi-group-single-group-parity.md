@@ -112,3 +112,14 @@ schema 20 startup guard 與 `releaseEligible:false` 保持。文件是人工驗�
 2026-12-11 原管理刪除／RESET來源 `a627351657c65a6847cea846d7cba79ad58e7cf9` 以獨立簽署V6承接原V2 signature／UUID／結果、權限／限流／durable append／交易及恢復，保全原群來源與他群資料。沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 的117檔副本，97份成分逐筆刪除及2管理員／救援共3次RESET、100次成功指令，**23,885／23,885觀測全部一致**（995完整HTTP／22,890原109表投影）；78帳號以合法confirm驗證權限。收據 **1,750**、隱私 **3,212**及一般讀取／bot回覆／別名 **2,662**同來源全一致；相關 **20檔／330項有通過結果**、型別／451 HTTP／227瀏覽器契約／error及乾淨 **2,684 blobs／17dist**通過。磁碟門檻失敗與驗證器中止保留，單檔重驗未調低原256 MiB門檻；最新全套尚未完成。metadata **211／245、34缺失**，個人music／account／both erase、活動與legacy缺口、真checkpoint／瀏覽器／OAuth／B01–B15投遞交接／版本組合／升級回退及最終最新副本仍阻擋。未推送、合入main或部署；實作 `both`、紀錄 `none`、`releaseEligible:false`。見[完整證據與限制](multi-group-original-entry-20261210.md#原管理成分刪除與全群重置)。
 
 同日同一 `a627351`來源繼續驗證個人清除提交缺口：原版music／account／both各成功一次，78帳號／訪客三target以合法confirm驗證234次409與3次401；完整 **1,248觀測／371偏差**（261 HTTP／110原表投影偏差），候選入口仍缺，退出1、未實作或驗收成功。v1錯把scope變更預期403的中止保留，v2按原409完整完成。管理階段 **20,095證據／19 archives**獨立重核對通過；資源不足與透明壓縮／乾淨舊checkout退役保持完整Git來源、bytes與副本，不放寬門檻。運行程式未改，本階段 `none`、未推送或部署；全部發布阻擋保持。見[個人提交對照與限制](multi-group-original-entry-20261210.md#原個人清除提交缺口重驗)。
+
+
+## 原個人清除階段：48ffe91 固定來源
+
+2026-12-11 固定 `48ffe91f40b986274d9f01b1292cde72c3cec6b4` 完成原個人 music／account／both 提交的實作及本階段對照。使用原V1 UUID／簽章／結果與獨立signed V7原群來源／lineage；原權限、revision、receipt順序、6次限流、成分／帳號清理、durable rollback與恢復保持。全域帳號關閉的他群active work阻擋與他群已轉屬他人的QQ綁定保全另有隔離反例測試；原群單群語意不因這些跨群保護改變。
+
+沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 的117檔清理副本，對照正式 `4563395fff44e62e88a6292f73377dd904b68328`。78帳號三target逐一從同一初始副本執行，**53,489觀測全部一致／0偏差**，包含1,714完整HTTP與51,775次109張原表投影。主提交成功198次（music73／account65／both60），其餘與原版同樣拒絕；另有234次stale409／3次visitor401、receipt／secret／replay／limit／rollback／append failure／restart。全部headers與原bytes比較，在資料產生前控制相同token亂數，不正規化或排除hash欄位，外部呼叫0。
+
+同一來源重驗管理刪除23,885、收據1,750、隱私3,212、一般讀取／bot回覆與別名2,662，全部一致。21檔／371項相關與遷移／備份測試、兩套型別、451 HTTP／227瀏覽器契約及error compiler通過；完整SHA乾淨archive核對2,687 blobs／17全新API-Bot dist，非正式包、前端未重建。獨立wire／hash／長度／帳號與table比較數／script與log摘要核對通過；失敗草稿、來源pin失敗、建置與驗證器中止、先前personal baseline均保留。詳見[原入口階段紀錄](multi-group-original-entry-20261210.md#原個人清除提交與固定來源完整對照)。
+
+目前options為212／245、33缺失、0選項偏差，仍是退出1的metadata盤點。原個人提交已通過本階段副本對照；活動與legacy其餘入口、真checkpoint規則、快取前端／草稿／OAuth、完整B01–B15及投遞交接、最新完整回歸、實際版本組合、升級／切換／回退含後續寫入、最終刷新最新副本仍未完成。不得據此宣稱全部原群操作已一致或可正式切換。先前367檔／5,373項全套只屬f9949b49，不能冒用為48ffe91回歸。實作範圍 **both**、文件 **none**；未推送、合入main、部署或正式寫入，`releaseEligible:false`／`permissionBindingsComplete:false`與正式startup保護保持。
