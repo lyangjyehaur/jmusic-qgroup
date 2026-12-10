@@ -36,7 +36,14 @@ export function createGroupMusicClaims(db:DB,now:()=>Date,security:Security){
  }
  function checkProof(row:Intent,c:GroupContext){
   const proof=db.prepare('SELECT * FROM group_music_claim_authorities WHERE group_id=? AND claim_id=?').get(row.group_id,row.id) as Proof|undefined;
-  if(!proof||c.groupId!==row.group_id||proof.group_revision!==c.groupRevision||proof.policy_revision!==c.policyRevision||proof.authority!==c.authority||proof.authority_revision!==c.authorityRevision||proof.actor_id!==c.actorId||proof.role!==c.role)throw unavailable();
+  const original=isOriginalSiteGroup(db,c);
+  // Original recovery does not depend on the registration/catalog/music gate
+  // switches. Current admission is still checked on every call; a policy
+  // revision alone does not revoke a retained device-bound original proof.
+  const authorityRevisionMatches=original&&proof?.authority==='admission'
+   ?c.authority==='admission'&&proof.authority_revision===proof.policy_revision&&c.authorityRevision===c.policyRevision
+   :proof?.authority_revision===c.authorityRevision;
+  if(!proof||c.groupId!==row.group_id||proof.group_revision!==c.groupRevision||(!original&&proof.policy_revision!==c.policyRevision)||proof.authority!==c.authority||!authorityRevisionMatches||proof.actor_id!==c.actorId||proof.role!==c.role)throw unavailable();
  }
  function valid(row:Intent,c:GroupContext){
   checkProof(row,c);const p=profile(row.group_id,row.profile_id);

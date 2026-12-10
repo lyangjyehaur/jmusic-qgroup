@@ -135,6 +135,21 @@ it('preserves an earlier original account login after replacing its claim withou
  expect((await s.postGlobal(b,'music/claim/start',{requestId:next,legacyQQ:'10002',pin:'123456',consent:true})).statusCode).toBe(200);expect(s.db.prepare('SELECT * FROM music_claim_intents WHERE id=?').all(id)).toEqual([]);expect(s.db.prepare('SELECT * FROM group_music_claim_authorities WHERE claim_id=?').all(id)).toEqual([]);
  await s.app.inject({url:'/auth/qq/callback?'+new URLSearchParams({state,code:'earlier-original-login'}),headers:{cookie:b.cookie}});const status=(await s.app.inject({url:'/api/v2/auth/qq/status',headers:s.headers(b)})).json();expect(status.status).toBe('verified');expect((await s.postGlobal(b,'auth/qq/finish',{attemptId:status.attemptId,confirm:true})).statusCode).toBe(200);expect(s.db.prepare('SELECT * FROM music_claim_intents').all()).toEqual([]);expect(s.db.prepare('SELECT * FROM group_music_claim_authorities').all()).toEqual([]);expect(s.db.prepare('SELECT user_id FROM music_profiles WHERE group_id=?').all(groupA).every(r=>(r as {user_id:string|null}).user_id===null)).toBe(true);
 });
+it.each(['member','visitor'])('keeps an original %s claim valid across unrelated registration and music-access setting changes',async kind=>{
+ const s=await setup(),b=await s.browser(kind==='member'?'kanban_session=fixture-bob':''),id=randomUUID(),input={requestId:id,legacyQQ:'10001',pin:'123456',consent:true};
+ const started=await s.postGlobal(b,'music/claim/start',input);expect(started.statusCode,started.body).toBe(200);
+ const before=s.db.prepare('SELECT * FROM group_music_claim_authorities WHERE group_id=? AND claim_id=?').get(groupA,id);
+ s.policy(groupA,{nameRegistrationAllowed:true});
+ expect((await s.status(b,groupA,id)).status).toBe('pending');
+ expect(s.db.prepare('SELECT * FROM group_music_claim_authorities WHERE group_id=? AND claim_id=?').get(groupA,id)).toEqual(before);
+ const retry=await s.postGlobal(b,'music/claim/start',input);expect(retry.statusCode,retry.body).toBe(200);expect(retry.json()).toEqual(started.json());
+ const auth=await s.authorize(b,id,groupA,'original-settings-'+kind,{musicClaimGroupId:undefined});expect(auth.done.statusCode,auth.done.body).toBe(200);
+ s.policy(groupA,{musicAccessRequired:true,nameRegistrationAllowed:false});
+ expect((await s.status(auth.next,groupA,id)).status).toBe('authorized');
+ const completed=await s.postGlobal(auth.next,'music/claim/finish',{claimId:id,confirm:true});expect(completed.statusCode,completed.body).toBe(200);expect(completed.json().status).toBe('completed');
+ s.policy(groupA,{musicAccessRequired:false});const state=s.db.serialize();
+ expect((await s.postGlobal(auth.next,'music/claim/finish',{claimId:id,confirm:true})).json()).toEqual(completed.json());expect(s.db.serialize()).toEqual(state);
+});
 it('reuses a cancelled original request ID with fresh PIN checks while keeping new-group and cross-group ownership guards',async()=>{
  const s=await setup(),b=await s.browser('kanban_session=fixture-bob'),id=randomUUID(),input={requestId:id,legacyQQ:'10001',pin:'123456',consent:true},first=await s.postGlobal(b,'music/claim/start',input);expect(first.statusCode).toBe(200);expect((await s.postGlobal(b,'music/claim/cancel',{claimId:id,confirm:true})).json()).toEqual({status:'none'});expect((await s.postGlobal(b,'music/claim/start',{...input,pin:'000000'})).json().code).toBe('PIN_INVALID');expect((await s.postGlobal(b,'music/claim/start',input)).json()).toEqual(first.json());expect((await s.start(b,s.groupB,'10001','123456',id)).json().code).toBe('REQUEST_CONFLICT');
 });
