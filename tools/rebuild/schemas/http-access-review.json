@@ -6,7 +6,7 @@
     "apps/api/src/account-devices.ts": "782382e464384e71eb38c1f5223b4ffeb89066e803589987109bb3e73ed793ee",
     "apps/api/src/account-nickname.ts": "b0cfebdd3b250d801c65a7d231066f5e2628fd4d8e772bac249f73865eddb1ba",
     "apps/api/src/account-privacy-routes.ts": "148269ad0bcfe5626d8c83edd08e8c2c18dc59bdd9fd58adb79c2b4db2097a0c",
-    "apps/api/src/account-profile.ts": "0e36f9136ebfe97c82ef703f454132e3c71f7aaa3f593b449aafeddaa2bdbedc",
+    "apps/api/src/account-profile.ts": "2193747118c24baf0c6dcb8d028ea185ffebfa61a059b14ec607486519b7d8b5",
     "apps/api/src/activity-access.ts": "7dd3c764511b498d1582979e2dd96d0be2608966b6a07679a8cd85dd22799094",
     "apps/api/src/activity-arrangements.ts": "26653cea5b35ec86531390e42512181385bc81790aa91a7c462a78d6a264beac",
     "apps/api/src/activity-attendance.ts": "d8da4c5ab2607fce1c85ed5a51d95b8a964bb9d24d8fed06001330459e8f0f06",
@@ -129,6 +129,7 @@
     "apps/api/src/group-name-webhook.ts": "cc129e2da132d21aac796a4a4c90ce387b388d46152180a63703472b9635d490",
     "apps/api/src/group-onboarding.ts": "77d66251723efd9279c476ef21ab46e5307a8a2d0c0a417c9496041e25e02649",
     "apps/api/src/group-operation-access.ts": "9a992c55ecf438728f31188891714c1adc83c0b980b234a172449ddf408eb86b",
+    "apps/api/src/group-original-account-profile.ts": "2f326bdc5511ba185dd869a4df8c88974341ff809c5a20103233446cc4c85440",
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-administration.ts": "a932c2b4b6488d9debbab2fe147a2b34f1dbf9a0eca6efdd2f7ff5cb2da8f83a",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
@@ -150,7 +151,7 @@
     "apps/api/src/group-public-api.ts": "cea1e4232800658e5848839c20f49f8a5371deef832211d06be42138391c5252",
     "apps/api/src/group-registration.ts": "616b42b760a96b432c52ca490c32ca8f1e6ea08b6f16408557947cc271b16450",
     "apps/api/src/group-room-plan-command.ts": "6fc12b15ef32d2d5c3080ea2e18f94e05812e01be165d10d467629ba0742d69c",
-    "apps/api/src/group-routes.ts": "9d8444e9943872c7573c5b2cb68c11611a142a9555e79a571bf8d1ca06dfed1b",
+    "apps/api/src/group-routes.ts": "230303e8e9d164a59a3a03fa61a389517dffb77c034ba7b246a3495083484d74",
     "apps/api/src/group-search.ts": "8b6ab2ffab24b27a23c9882f57642b91121af4669bd5c0ad3b64b82f30e6fbc0",
     "apps/api/src/group-security.ts": "b89a49317875e25c61298759d7e00570c3c8fe50bc78f13fd3af06a53a359ce5",
     "apps/api/src/group-settlement-calculation.ts": "6da747ba69913c1fc4997fe03a7aeb0b39c1288076c3fb764637baee235c8533",
@@ -3973,13 +3974,22 @@
       "id": "GET /api/v2/me/profile",
       "file": "apps/api/src/account-profile.ts",
       "mode": "scoped-member",
-      "conditions": [],
+      "conditions": [
+        "The original GET registrar is shared between schema19 and schema20 rehearsal. A private original account profile binding requires the same database, immutable rebuild_v2 provenance, privately bound request and current original membership. It reads only the current original nickname and the retained original nickname audit ID. Query parameters and caller group headers cannot select a different group. The original ignored-query, HEAD and scoped-account refusal behavior is retained. A foreign-only member cannot read their foreign profile through this URL. This is read-only; original nickname writes, receipts and complete cutover acceptance remain pending. Production schema20 startup remains blocked."
+      ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
         "apps/api/src/account-nickname.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-original-account-profile.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/http-application.ts",
         "apps/api/src/music-fields.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/security.ts",
+        "packages/database/src/group-management.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },

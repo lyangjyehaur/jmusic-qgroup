@@ -8,6 +8,7 @@ import { hash, type Security } from './security';
 import { accountProfile, saveRosterNickname } from './account-nickname';
 import { getProfile } from './repositories';
 import { profileFields, saveMusicFields } from './music-fields';
+import {originalAccountProfile,type OriginalAccountProfileBinding} from './group-original-account-profile';
 
 export { accountProfile } from './account-nickname';
 export function saveAccountNickname(db: DB, device: { id: string }, nickname: string, now: () => Date, botEnabledDefault = false, hookError: (details: { eventId: string }, message: string) => void = () => {}) {
@@ -20,8 +21,11 @@ export function saveAccountNickname(db: DB, device: { id: string }, nickname: st
   }
   return saveRosterNickname(db, device, nickname, now, botEnabledDefault, hookError);
 }
+export function registerAccountProfileRead(app:FastifyInstance,db:DB,security:Security,original?:OriginalAccountProfileBinding){
+  app.get('/api/v2/me/profile',original?{onRequest:original.onRequest}:{},async request=>original?originalAccountProfile(db,original,request):accountProfile(db,security.scopedMember(request).id));
+}
 export function registerAccountProfile(app: FastifyInstance, db: DB, security: Security, now: () => Date, botEnabledDefault = false) {
-  app.get('/api/v2/me/profile', async request => accountProfile(db, security.scopedMember(request).id));
+  registerAccountProfileRead(app,db,security);
   app.put('/api/v2/me/profile', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async request => db.transaction(() => {
     const device = security.memberWrite(request);
     const input = SaveNickname.parse(request.body);
