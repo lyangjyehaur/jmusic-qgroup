@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-網站／官方 bot 版本與程序最後核對：2026-12-09 22:44–22:45（Asia/Taipei），固定版本包、逐檔摘要、實際 exe／cwd 與既有健康紀錄一致；前端 current／version／API pin 同步唯讀核對。完整配置／備份核對沿用 13:17:10，公開 HTTPS 沿用 13:21:22；本輪未重新核對這些項目。當日正式發布活動發起與報名流程簡化，並恢復備份仍引用的固定 Python 工具。其他直接依賴版本沿用既有快照；本文涵蓋群聚看板及其直接依賴，私人清單保存於忽略版控目錄。
+網站／官方 bot 版本與程序最後核對：2026-12-10 08:22:36（Asia/Taipei），固定版本包、逐檔摘要、實際 exe／cwd 與既有健康紀錄一致；前端 current／version／API pin 同步唯讀核對。完整配置／備份核對沿用 2026-12-09 13:17:10，公開 HTTPS 沿用 2026-12-09 13:21:22；本輪未重新核對這些項目。2026-12-09 正式發布活動發起與報名流程簡化，並恢復備份仍引用的固定 Python 工具。其他直接依賴版本沿用既有快照；本文涵蓋群聚看板及其直接依賴，私人清單保存於忽略版控目錄。
 
 本次文件變更範圍為 `none`，記錄已完成的[活動發起與報名流程簡化](releases/2026-12-09-activity-authoring-signup.md)，實際發布範圍為 `both`（web API／frontend／官方 bot）。原活動管理權限、通知按鈕、空白回呼、排行與日期星期功能保留。服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
 
@@ -158,6 +158,8 @@ server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qg
 
 2026-12-09 22:44–22:45（Asia/Taipei）再次唯讀核對：web／bot 仍為上述固定來源，兩邊各 8,442 檔 inventory／摘要／mode、實際 exe／cwd、Node 與既有健康紀錄一致。前端 current／version／API pin 仍為 `4563395fff44e62e88a6292f73377dd904b68328`；本輪未另遍驗其全部靜態檔。沒有新增、移動、重啟或部署服務。22:45:13 取得新的清理一致性副本，僅供本機單群對照，詳見[本輪驗證](multi-group-single-group-parity-20261209.md)。其餘外部依賴核對時間沿用原紀錄，不能當成本輪重新核對。
 
+2026-12-10 08:22:36（Asia/Taipei）唯讀核對，web／bot 仍為上述 `4563395` 固定來源，各 8,442 檔 inventory／摘要／mode、Node v22.22.3、實際 exe／cwd 及既有健康紀錄一致。前端 current／version／API pin 一致，未另遍驗全部前端靜態檔。08:22:37 取得新的清理一致性副本，完成本機記憶體單群 API 對照，沒有新增監聽服務或改動正式版本；詳見[最新原群驗證](multi-group-single-group-parity-20261210.md)。其他依賴核對時間沿用原紀錄，文件範圍 `none`。
+
 ## 本機互動預覽
 
 2026-12-07 活動核心流程的隔離預覽在開發者本機運行，入口為 `http://127.0.0.1:5217/activities`，管理入口為此工作樹的 `artifacts/private/activity-core-20261207/preview.ts`。使用同目錄 `runtime/` 的正式資料副本及僅本機生效的登入；私人資料與憑證留在忽略版控目錄。對外 TCP、群通知、排程與投遞均停用，不能作為正式 bot 的投遞者。
@@ -189,3 +191,7 @@ server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qg
 | server2 `qgroup-native@web.service` | 群服務 `/api/public/v2/groups/{groupId}`；`partner_read`／`group_name` grant；私人 `REBUILD_GROUP_NAME_SCOPED_CONFIG` 指定配置檔及每群 stateFile | grant 與 HMAC 分群核准，配置檔 0600、state 目錄 0700；範例 `/etc/qgroup-native/group-name-scoped.json`、`/var/lib/qgroup-unified/group-name-notifications/` 尚未建立於正式機。原 v1 共用 webhook 配置不能與新配置混用 |
 | server5 `qgroup-group-name-reminder.service` | 每 source_group_id 綁定唯一 numeric QQ group_id、窄快照 URL 與本群憑證；同 StateDirectory 新增 scoped-state／scoped-status／scoped-webhook-state JSON | 原 v1 持有、可能改名與 dedupe 檔案保留，不自動採用；換綁、來源／帳號改動與回退須先保全對帳。範例配置為未發布 v2，不能直接套用正式群 |
 | server5 `qgroup-group-name-webhook-access.service` | 私人 3002 入口保持，body／HMAC secret 依來源群驗證 | 原 IP allowlist 與 loopback OneBot 依賴保持；需驗證 v2 發送者／接收端的實際版本組合，不因文件更新重載防火牆 |
+
+2026-12-10 後續原群拒絕回應驗證使用獨立工作樹 `codex/multi-group-parity-denials` 的固定 `f568db671f40811cd50b3bb615843501d82fedda`。API 僅以記憶體副本注入請求，沒有新增監聽服務、端口、正式資料／憑證位置或變更正式運行版本。活動原始讀取 1,260 個及門檻開／關 240 個觀測一致；此階段完整回歸有逾時，後续原期限單檔重驗已通過；整輪失敗與未完成驗收仍阻擋發布。本機驗證與建置產物保存於私人目錄，範圍 `none`；正式版本及核對時間仍以上述唯讀紀錄為準。
+
+同日後續原群驗證固定 `0d567a66608a3dd6d193417651279de2dbfe0ace`：一般讀取 100／100、活動讀取 1,260／1,260、公開 query 240／240、投票延續與 72 張群表投影 95／95 一致。僅記憶體副本注入請求，未新增 listener／端口／正式資料位置。較早完整回歸兩個 timeout 的原期限單檔重驗通過，最新版全套及其他發布阻擋仍待驗。正式來源與核對時間仍沿用 08:22:36 紀錄；文件範圍 `none`，詳見[最新原群驗證](multi-group-single-group-parity-20261210.md)。

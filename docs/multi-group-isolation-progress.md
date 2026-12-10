@@ -564,7 +564,7 @@ schema 20 runtime 防護保持啟用。後續仍須清理活動來賓名稱的�
 
 新增 8 項實际 worker／callback／延遲 token／群撤權／pacing／續讀／完整 runtime 拒絕案例。群 dispatch、原 dispatch／workers／production split chunks／縮寫回歸 5 檔 52 項通過；原 runtime、群 dispatch、續讀、群公開回覆與群 bot DB 回歸 5 檔 37 項通過。兩批有重疊，未相加為總數。完整 TypeScript、424 HTTP contracts／122 browser bindings 及 API／web／bot 建置通過。
 
-私人副本原有 sanitized policy 含人工加入、非正式契約的 `send_mode=simulate`；首次实际 dispatch verifier 因此拒絕，沒有放寬正式解析器。唯讀補取正式 bot policy 與兩個原生服務路徑，policy 擷取時間 `2026-12-06T18:40:43.302958Z`。正式 policy 有兩個允許來源，只有一個主動通知來源；scratch 明確選擇主動通知來源的群旗標映射為 synthetic binding，停用 broadcasts、mock API 無網路路徑，核對 850 份实际 dispatch 回覆及送出前權威，與原公開回覆除 canonical URL 外完全一致。scratch 完成後恢复原 sanitized policy；原來源／保存候選不改、原群 72 表及全部前批比較通過。
+私人副本原有 sanitized policy 含人工加入、非正式契約的 `send_mode=simulate`；首次实际 dispatch verifier 因此拒絕，沒有放寬正式解析器。唯讀補取正式 bot policy 與兩個原生服務路徑，policy 擷取時間 `2026-12-06T18:40:43.302958Z`。正式 policy 有兩個允許來源，只有一個主動通知來源；scratch 明確選擇主動通知來源的群旗標映射為 synthetic binding，停用 broadcasts、mock API 無網路路徑，核對 850 份实际 dispatch 回覆及送出前權威，與原公開回覆除 canonical URL 外完全一致。scratch 完成後恢復原 sanitized policy；原來源／保存候選不改、原群 72 表及全部前批比較通過。
 
 仍須正式 quiescent migration 明確拆分原允許群清單與固定 delivery contracts，不能把整份舊政策塞進原群。outbox／公平排程／maintenance、前端、外部依賴、完整遷移／回退與最新副本驗收繼續；`releaseEligible:false` 保持，本批不是上線條件完成。
 
@@ -807,3 +807,35 @@ token 已失效而無法掛載原邀請頁的通用原稿來源清單、舊 PIN�
 五個原 PIN／QQ 切換階段透過最新副本與 fake provider 完整執行原 callback／finish，再逐項遷移比較。原身份、claim 欄位及期限一致，但 pending／authorized／completed 均 unavailable，三個 pending 原 UUID 重試另外因 input signature 不同變成 409 REQUEST_CONFLICT。這些均是待修偏差，並非正式 pending 擷取；清理候選工具防護保持。原管理／API 入口、訪客權限及錯誤語意、bot 文字／深鏈、原 token／匿名識別與未完成操作承接、維運／投遞／回退等仍阻擋切換。
 
 完整觀測數、固定來源、證據及驗收限制見[2026-12-09 單群對照](multi-group-single-group-parity-20261209.md)。最後私人報告為 `single-group-read-report-v5.json` 與 `claim-handoff-report-v2.json`；早期無效 period、工具與 fixture 失敗紀錄保留。文件範圍 `none`，沒有推送、整合 main、部署、正式資料寫入或真 QQ 投遞，startup guard 與 `releaseEligible:false` 保持。
+
+## 原群公開讀取與拒絕順序保全
+
+更新日期：2026-12-10（Asia/Taipei）。功能評估範圍 `both`，文件範圍 `none`。程式修正 `2ad9c607d14fb5ae7447e78a954dbeecd8695256`，path 契約與審核同步後的最後程式為 `403eaffb70fdd83cf0083bca82bfcf434fc1c74d`。本輪沒有推送、合入 main、正式部署或真 QQ 投遞。
+
+08:22:36 正式唯讀核對 web／前端／bot 仍為 `4563395`，web／bot 各 8,442 檔、固定 Node、實際 exe／cwd 與既有健康紀錄一致。08:22:37 取得最新清理一致性副本，117 份 DB／ledger／媒體逐項摘要核對，78 個帳號、100 份成分；正式憑證／PIN／outbox 清除，群通知與外部投遞停用。
+
+公開詞條恢復原匿名讀取、目錄恢復原建立者顯示名稱，公開政策仍獨立、私人群仍驗 scoped membership。公開詞條回應不輸出作者 ID、QQ 聯絡、留言或性別，也不授予成分／身份／寫入權限。查詢 pre-handler 恢復原身份／scope／成分門檻與錯誤參數的拒絕順序；每條路由明確綁定 path parser，保留 token／receipt／mutation 的授權。更新已核對 source pins 與兩份生成 binding，451 operations／227 browser bindings 及原審核門檻保持。
+
+最後相關 **16 檔／163 項通過**，完整本機 web／API／bot 建置含 TypeScript 檢查通過。最新副本在沒有其他群下，門檻開／關 **240／240 原始觀測一致**。補齊固定原版 worker 後，同一副本、變更前 archive 與最後程式的直接對照為一般讀取 87 → 96／100、活動 881 → 1,161／1,260 一致；原版 728 個活動成功回應全部一致，拒絕差異 379 → 99。99 個剩餘拒絕為原出席／結算 code 與提示被通用 ACTIVITY_PERMISSION 取代；原投票 token、參加紀錄 ID／名稱／排序也仍有差異。
+
+原版驗證包先前缺圈子／分房 worker，使圈子回傳 CIRCLE_FAILED；補建並核對固定原版輸入後，兩個成功回應與候選一致。早期 503 保留為驗證包診斷，不推論為正式功能。原找回五階段在最新副本重驗仍有 10／20 偏差；是副本上 synthetic PIN／記憶體 fake QQ provider，capturedPendingOperation:false。原身份與 row／expiry 保留不足以完成授權承接。
+
+此階段更新時完整回歸尚未完成：中間修正輪次及 4 workers 超過原 5 秒測試時限的診斷均保留，三輪退出 130，不算全套成功；期限與斷言未放寬。固定 `403eaff` 以 1 worker 執行 `full-regression-v4.log`，最終結果與單檔重驗見後續紀錄。本輪沒有新增瀏覽器視覺／完整操作驗收。schema 20 startup guard、releaseEligible:false 保持；原授權／管理／舊入口、完整 bot B01–B15／投遞交接及升級／回退仍阻擋正式切換。詳見[本輪原始對照](multi-group-single-group-parity-20261210.md)。
+
+## 出席、結算及包間原始拒絕回應一致性
+
+2026-12-10，功能評估範圍 `both`，文件範圍 `none`。當時為保持正在執行的 `403eaff` 完整回歸來源固定，在獨立工作樹 `codex/multi-group-parity-denials` 提交 `6d362b56c3b6aeb3f1d9733aaa64dcb8b6bbfac9` 與 `f568db671f40811cd50b3bb615843501d82fedda`；獨立修正階段沒有整合回主工作樹、推送或部署。
+
+保留原出席／現場補錄、結算及包間的拒絕代碼、完整提示與 display 欄位；包間保存與結果恢復使用相同 owner 授權。群資格、精確活動授權、權限集合、錯群限制、同群資料查詢、撤銷重驗及回執 bytes 保持。最後 13 檔 133 項、TypeScript、API／bot 建置與 451 HTTP 契約操作通過。獨立工作樹的套件解析診斷保留；私人測試設定固定 domain 來源，原斷言、時限與測試檔保留。
+
+沿用 08:22:37 的最新清理一致性副本，在僅原群下直接比較原版 `4563395` 與固定 `f568db6`：活動 **1,260／1,260 一致**、原成功 728 個全部一致；拒絕差異 **99 → 33 → 0**。門檻開／關各 120 個公開與 query 拒絕觀測也全部一致。72 張群表原欄位與順序一致、兩份 HTTP 副本讀取前後摘要不變、source 不改寫、fetch 0。一般讀取仍有 4 個投票 token／參加紀錄差異，完整 session、管理／舊入口與 bot 原文／URL 仍有偏差，找回最後觀測也仍有承接缺口。
+
+固定 `403eaff` 的完整回歸當時仍在執行，最終結果為 5,206 通過／2 timeout，見下述紀錄；不能計為全套通過，也不是 `f568db6` 的完整回歸。其餘全操作、實際寫入／瀏覽器、原找回／登入／維運、B01–B15／投遞交接與升級／回退仍阻擋正式切換。schema 20 startup guard 與 `releaseEligible:false` 保持。最後私人對照採 `public-read-report-v5.json`、`single-group-read-report-after-v6.json`；2,638 個 Git blobs 及 17 個封存本機建置檔案已核對。詳見[本輪對照](multi-group-single-group-parity-20261210.md)。
+
+### 2026-12-10 參加紀錄、投票延續及完整回歸結果
+
+範圍 `both`；本輪僅本機修改與隔離驗證，没有推送、合入 main 或正式部署。獨立修正 `b69db77026ec5e409e4a69ed0671e2cf345832c9` 保留固定原群會員識別碼／排序／舊連結；`0d567a66608a3dd6d193417651279de2dbfe0ace` 保留原投票 token、回執簽章／時間與建立草稿識別碼。凍結來源選擇不授予權限，原不可判定請求未被猜測採用，新群隔離及撤銷後重驗保持。
+
+最新實際副本只有原群：一般讀取 100／100、活動讀取 1,260／1,260、門檻開／關公開觀測 240／240 一致。投票延續、回執、重送、同秒改答衝突及 72 張群表原欄位共 95／95 一致；未改時間以製造可投票狀態、未改寫來源副本、無外部 fetch。最後相關回歸 19 檔／181 項及型別、451 HTTP operations／227 browser bindings、API／bot 本機建置通過；獨立工作樹的私人解析設定及未涵蓋項目保持記錄。
+
+固定 `403eaff` 的完整回歸已結束，退出 1：355／356 檔、5,206／5,208 項通過，2 timeout。原期限與斷言不變，無其他重負載時單獨重跑失敗檔案 35／35 通過；不能將整輪改記成功，最新版仍需標準設定的完整驗證。原 session／管理／unscoped API、原找回／未知結果、bot 原文與 B01–B15、完整瀏覽器及升級／回退仍未驗收，正式守衛與 `releaseEligible:false` 保持。詳見[本輪證據](multi-group-single-group-parity-20261210.md)。
