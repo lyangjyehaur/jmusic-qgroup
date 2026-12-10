@@ -289,3 +289,17 @@
 第一輪測試將fixture的target誤送入嚴格ErasureProof，原版與候選都拒絕；修正測試資料，沒有放寬契約。擴大測試v1的152項中140通過、12因本機ENOSPC失敗；型別fixture與來源pin檢查失敗也保留。空間恢復後在相同原期限依序重跑v2，152與88項全數通過。raw baseline v1未產生報告的中止保留，v2完成。透明壓縮91份既有證據釋出208490496 bytes，19846份既有證據及17份來源封存摘要全數重核對一致，副本／來源封存未修改；暫時移出已提交舊privacy工作樹騰出壓縮空間後，已恢復相同分支、完整HEAD與7個workspace package binding。
 
 仍未實作／驗收原 `POST /api/v2/me/privacy/erase`、`POST /api/v2/admin/music/:id/erase`、`POST /api/v2/admin/music-reset` 的切換後寫入。原V1/V2全域UUID與結果、選擇／所有權失效、帳號清理、durable append／rollback／恢復不能直接改接V4/V5。其餘活動與legacy入口、真checkpoint schema／大小／保留規則、最新全套、真瀏覽器／草稿／OAuth／B01–B15與投遞交接／版本組合／升級回退及最終最新副本仍阻擋。完整367檔／5373項只屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`，不是本來源全套。實作 `both`、文件 `none`；未推送、合入main、部署或真QQ投遞，`releaseEligible:false`。
+
+## 原管理成分刪除與全群重置
+
+2026-12-11，固定運行來源 `a627351657c65a6847cea846d7cba79ad58e7cf9` 恢復原 `POST /api/v2/admin/music/:id/erase` 與 `POST /api/v2/admin/music-reset`。共用同一 privacy service 與 ledger，使用獨立簽署 V6 `original_admin_music` intent 固定原群來源、lineage 與資源範圍；原 V2 signature、UUID、result bytes 保留。管理／救援權限、CSRF、confirm、receipt-before-stale、preserve、durable append、IMMEDIATE apply／commit 與每路由每分鐘6次限制保持。只清除有來源證明的原群資料，保全他群成分、草稿、身份與歷史；單份刪除保持原 selection lock 順序，不補作原版沒有的全群清理。
+
+- 對照固定正式 `4563395fff44e62e88a6292f73377dd904b68328`，沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 的117檔清理一致性副本，未重新擷取。97份未刪除成分全部逐筆刪除，兩位原管理員與救援身份分別RESET，共100次成功指令；完整 **23,885／23,885觀測一致、0偏差**，含995次HTTP及22,890次109張原表投影。全部headers及原始body bytes逐項比較，未正規化、未新增群、外部呼叫0。驗證包含重送、conflict、secret錯誤、target分離、6次限流、交易回滾、重啟恢復及append失敗後阻擋。
+- 最終raw v2對78個帳號使用合法confirm與過期revision，確實經過原權限檢查；v1以錯誤confirm提前400的fixture不作逐帳號權限驗收。兩輪結果各自保留。修復前固定来源對照1,297觀測／292偏差亦保留，不改記成功。
+- 同一運行來源重新驗證切換前個人／管理收據 **1,750／1,750**、隱私讀取／審核／預覽 **3,212／3,212**、一般讀取／bot公開回覆／別名 **2,662／2,662**全部一致。收據副本原本0，5份收據由隔離的原版副本產生。收據／隱私驗證器沿用的「全部原erase入口已接受」旗標仍為false，因個人erase尚未實作；不能將這些讀取結果當作個人清除驗收。
+- 相關9檔／157項與擴大11檔／173項，共 **20檔／330項有通過結果**；兩套型別、451 HTTP、227瀏覽器契約及error compiler通過。擴大測試原172／173結果中一個備份測試因原256 MiB磁碟保留門檻失敗；原檔13項在來源不變、依序執行下全部重驗通過，其他10檔維持原通過結果。沒有調低門檻，也不是最新來源全套回歸。
+- 完整SHA的乾淨archive核對 **2,684 Git blobs／17個全新API-Bot dist**及固定Node `v22.22.3`摘要；來源與產物摘要保持。前端未重建，這是本機來源檢查點，並非正式發布包。V6 retained／paired journal與已驗證離線schema19投影保留原V2 UUID，沒有解除原offline reconciliation或正式schema20啟動保護，沒有冒稱真checkpoint／回退驗收。
+
+初次draft的23項失敗、fixture欄位／型別修正、boundary 89／90及expanded 172／173磁碟失敗、receipt raw v1完成比較後因已退役checkout路徑而未產生報告的中止均保留。receipt v2修正驗證器路徑後完整完成。透明壓縮65份既有證據釋出73,711,616 bytes，19,964份v25證據及18份來源archive重新核對，bytes／摘要不變；只退役兩個已核對乾淨、完整Git來源與archive保留的舊階段checkout，沒有刪除副本或證據。
+
+metadata options **211／245、34缺失、既有選項偏差0**仍退出1，只是入口盤點。原 `POST /api/v2/me/privacy/erase` 的music／account／both尚未實作；活動token／share／copy-source／invitation／claim／delegation／result recovery及legacy inspect／retry等仍缺。真checkpoint schema／大小／保留規則、最新全套、快取前端與草稿／真OAuth／B01–B15與投遞交接、實際版本組合、migration／cutover／rollback含後續寫入，以及最終刷新最新副本仍阻擋無感切換。完整367檔／5,373項只屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。實作 `both`、本紀錄 `none`；未推送、合入main、部署、正式寫入或真QQ投遞，`releaseEligible:false`。
