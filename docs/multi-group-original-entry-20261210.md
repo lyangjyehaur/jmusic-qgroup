@@ -230,3 +230,17 @@
 2026-12-11 草稿v5相關 **5檔／71項全部通過，0失敗／0 pending**，原設定、timeout及斷言保持。包括原profile讀取／稱呼保存、成分與帳號名稱不同時的真audit／history、同key與較新名稱後的舊receipt重試、可選bot hook與pending／sending、六個必要表失敗回滾、跨群selector與身份拒絕。另驗證成對receipt的bytes／時間／scope損壞、舊frozen時間／scope損壞、登入身份切換與原會員停用均不重做寫入；舊receipt承接的必要scope UPDATE被ABORT或静默IGNORE時，成對結果與scope整次回滾。
 
 兩套型別、固定error-display compiler、**451 HTTP／227瀏覽器契約**通過，來源pins與7份來源快照在執行後核對不變，`permissionBindingsComplete:false`保持。接續只封存通過上述檢查的乾淨提交並建置；固定來源與實際副本的完整bytes／全部headers／109張原表投影／新舊receipt對照尚待完成。前段 **367檔／5,373項**全套屬於 `f9949b4`，不能當作此稱呼修復的完整回歸。發布範圍實作 **both**、文件 **none**，未推送、合入main或部署，`releaseEligible:false`。
+
+## 原稱呼保存與舊回執完整對照
+
+2026-12-11 固定稱呼修復來源 `418c4757cc418756dcdb9b334e835f2ad36b3642`，乾淨提交archive核對 **2,673 Git blobs／17全新API-Bot dist**與固定Node `v22.22.3`／exe摘要，前端未重建，非正式部署包。來源只包含7份已驗證程式／測試／source-pins與兩份階段文件，不從未提交工作目錄建置。
+
+沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 同一清理副本，沒有重新擷取。與固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 成對比較，全部78帳號的切換後新操作與切換前已成功本機回執承接共 **47,388觀測全部一致，0偏差**：**1,940個完整HTTP回應**、**42,946個109張原表的原列投影**、**1,872個receipt比對**及群nickname／完整性等狀態。原bytes與全部headers比較，所有HTTP原文留在私人證據；表與回執逐項另存摘要。原query／URI／global UUID／簽章／audit最大ID／20次限流、錯誤、同key重試及較新名稱後舊結果返回保持；沒有新群、群標頭替代、正規化或外部呼叫。
+
+- **390次成功保存**及**78個舊回執承接**核對。舊結果保留bytes、時間、簽章與原scope來源，不覆寫較新名稱；本機由原版產生的回執與sessions不是正式pending憑證或真待送交接。
+- 即使保存未改動的帳號稱呼，副本21個成分名稱不一致的情境仍有**21筆account audit／21筆music history**，與原版及其ID、內容和狀態一致，不能改成no-op。
+- 原版兩次還原既有稱呼因`MUSIC_NAME_IN_USE`回409；候選同樣409，全部回應一致、兩邊DB均不變，不把拒絕當作成功寫入。Unicode24字、非法輸入／權限及第21次429另有完整HTTP核對。
+- 第一輪raw在第8個帳號原還原409時，因verifier錯誤預期200中止；**2,840個完成觀測／0偏差、無最終報告**保留，不能當整輪通過。新v2明確核對原409理由與拒絕後無receipt／DB不變，再完整重跑；產品、原限流與原輸入規則未因此修改。
+- 同一固定來源一般讀取／活動／管理入口／bot回覆及別名 **2,662／2,662觀測一致**。options **198／245、47缺失、既有選項偏差0**；原PUT metadata一致，但options程序仍退出1，只屬metadata盤點，不代表其餘操作完成。
+
+私人結果為`original-nickname-parity-report-v2.json`、`original-nickname-general-read-report-v1.json`、`original-nickname-http-options-v1.json`與`original-nickname-raw-v2-execution.json`。來源／副本前後摘要保持、外部呼叫0、全部DB寫入只在本機記憶體副本。原sender／binding、真pending／retry／sending／uncertain／sent／simulated交接、cached UI／草稿／真正OAuth、其餘47缺失入口、原checkpoint真metadata、完整B01–B15、此新來源完整回歸及運行組合／升級切換／回退仍未驗收。發布範圍實作 **both**、文件 **none**；未推送、合入main、部署、正式寫入或QQ投遞，schema20 startup guard、`permissionBindingsComplete:false`、`releaseEligible:false`保持。
