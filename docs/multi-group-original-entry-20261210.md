@@ -162,7 +162,7 @@
 
 運行候選 `4b89f75da129f60e93b2ae8f2f9d762dfe18b7c5` 恢復原管理／仍有效救援授權的備份列表、目前匯出與歷史下載，保留驗證順序、HEAD、12 次／分鐘限流及原 native13–19 ID／metadata。manifest、assets、captured ledger 與最新刪除紀錄先驗證，清理僅作用於 disposable 歷史副本；native19 使用原 codec DTO 後離線遷移，目前 ownership／PIN／明確空 contact 優先於歷史身份。legacy 授權限定切換前不可變 import 證明，日後全域 import 不授權原歷史。
 
-- 相關 **13 檔／190 項**、兩套型別、**451 HTTP／227 瀏覽器契約**通過；Vitest 的 17 suites 包含 nested suites，不能記成 17 檔。其完整 serial 回歸正在乾淨 `4b89` archive 執行，尚無最終結果，較早主樹 v7 不屬此候選。
+- 相關 **13 檔／190 項**、兩套型別、**451 HTTP／227 瀏覽器契約**通過；Vitest 的 17 suites 包含 nested suites，不能記成 17 檔。完整 serial 回歸固定於乾淨 `4b89` archive，最終結果記於下段；較早主樹 v7 不屬此候選。
 - 固定 SHA archive 核對 **2,669 Git blobs／17 個全新 API-Bot dist**，固定 Node `v22.22.3` 與 exe 摘要；前端未改、未重建，這是本機驗證來源。
 - 實際副本 **7 情境／87 個完整 bytes、全部 headers 與資料觀測，86 一致、1 偏差**。原 native19 checkpoint 由本機固定原版產生。目前／舊匯出、最新身份／PIN／contact、刪除／RESET／account／both 歷史清理一致；候選刪除狀態由 scoped harness 建立，不能宣稱缺失的原 privacy 寫入 URL 已验收。實際 retained legacy captures 尚未驗收。
 - 唯一備份偏差為新 checkpoint metadata：原 **schema19／10,804,304 bytes**，候選 **schema20／12,860,496 bytes**，status200 與完整 headers 一致。不能假報 schema19、正規化大小或隱藏新備份；此項仍阻擋無感切換。
@@ -178,3 +178,5 @@
 - 保留首次 probe 失敗：私人工具使用 native HTTP preload 卻漏設共同時鐘，preload 正確拒絕，這輪没有驗收結論。新 v2 在請求前設置受控時間後完整重驗，產品未因此修改。
 
 本階段未推送、合入 main、部署、正式寫入或 QQ 投遞。實作 **both**，本紀錄 **none**；schema20 startup guard、`permissionBindingsComplete:false`、`releaseEligible:false` 保持。新 metadata、原 profile／nickname／privacy／appearance／其餘寫入、實際 legacy captures、瀏覽器／草稿／真正 OAuth、原 sender／binding／pending 交接、完整 B01–B15 與版本組合／升級回退仍阻擋切換。
+
+`4b89` 完整回歸最終為 **366 檔：355 通過／11 失敗，5,348 項通過／11 項失敗／0 pending**，保留失敗結果。9 個 Python 對照在執行業務比較前，由 Git 的非空 cwd prefix 導致 `git archive <固定原 SHA> qgroup_core` 找不到來源；同命令在倉庫根目錄成功，另以獨立 Git metadata 將 `8159c62` 封存根設為 prefix 空字串，未修改原始碼，相關 **9 檔／244 項**通過。此重驗不是 `4b89` 全套成功。其餘2項為實際來源缺口：Docker COPY／allowlist 遺漏 `http-original-path-injection.ts`，以及 `group-original-backups.ts` 的動態錯誤 message 不符合固定 literal 編譯規則，尚待修復；完整原群驗收與發布保持阻擋。
