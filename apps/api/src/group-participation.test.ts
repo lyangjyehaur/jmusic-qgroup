@@ -12,7 +12,7 @@ import {createSecurity,accountScope} from './security';
 import {createGroupActivity} from './group-activity-commands';
 import {registerHttpResponseValidation} from './http-responses';
 import {registerGroupParticipation,groupParticipationCollection,groupParticipationPeople,groupParticipationMemberKey} from './group-participation';
-import {legacyParticipationCollection,legacyParticipationPeople,legacyParticipationMemberKey} from './participation';
+import {registerParticipation,legacyParticipationCollection,legacyParticipationPeople,legacyParticipationMemberKey} from './participation';
 import {participationOverview} from './participation-model';
 import {groupOwnedTables} from '../../../packages/database/src/group-tables';
 const groupA='g_'+'a'.repeat(32),moment=new Date('2026-12-06T08:00:00Z');
@@ -61,4 +61,20 @@ it('retains formation thresholds and rejects stale scopes, malformed filters and
  const s=await setup(),before=snapshot(s.db);s.db.prepare("UPDATE events SET formation_state='pending',minimum_participants=4 WHERE group_id=? AND id=?").run(s.groupB,s.event);expect((await s.overview()).activityCount).toBe(0);s.db.prepare("UPDATE events SET actual_started_at='2026-12-01T10:00:00Z' WHERE group_id=? AND id=?").run(s.groupB,s.event);expect((await s.overview()).activityCount).toBe(1);
  for(const suffix of ['/activities/participation','/me/participation']){expect((await s.app.inject({url:s.base()+suffix,headers:{...s.headers(),'x-account-scope':'stale'}})).statusCode).toBe(409);expect((await s.app.inject({url:s.base()+suffix+'?userId=bob',headers:s.headers()})).statusCode).toBe(400);}
  s.db.prepare("UPDATE groups SET status='disabled',revision=revision+1 WHERE id=?").run(s.groupB);expect((await s.app.inject({url:s.base()+'/activities/participation',headers:s.headers()})).statusCode).toBe(404);expect(snapshot(s.db)).toEqual(before);
+});
+
+it('preserves exact original HTTP rankings and every retained member link while new groups keep distinct identifiers',async()=>{
+ const s=await setup(),old=Fastify(),security=createSecurity(s.source,'https://participation.invalid',()=>moment,'unit-secret');
+ await old.register(cookie);registerParticipation(old,s.source,security,()=>moment);await old.ready();cleanup.push(()=>old.close());
+ const before=s.db.serialize();
+ for(const query of ['', '?period=2026-11','?category='+encodeURIComponent('聚餐'),'?page=2']){
+  const expected=await old.inject({url:'/api/v2/activities/participation'+query,headers:s.headers()}),actual=await s.app.inject({url:s.base(groupA)+'/activities/participation'+query,headers:s.headers()});
+  expect(actual.statusCode).toBe(expected.statusCode);expect(actual.json()).toEqual(expected.json());
+  for(const member of expected.json().members){
+   const suffix='/activities/participation/members/'+member.id+query,original=await old.inject({url:'/api/v2'+suffix,headers:s.headers()}),retained=await s.app.inject({url:s.base(groupA)+suffix,headers:s.headers()});
+   expect(retained.statusCode).toBe(original.statusCode);expect(retained.json()).toEqual(original.json());
+   expect((await s.app.inject({url:s.base()+suffix,headers:s.headers()})).statusCode).toBe(404);
+  }
+ }
+ expect(s.db.serialize()).toEqual(before);
 });

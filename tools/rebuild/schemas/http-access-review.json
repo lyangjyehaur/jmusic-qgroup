@@ -128,7 +128,7 @@
     "apps/api/src/group-name-webhook.ts": "cc129e2da132d21aac796a4a4c90ce387b388d46152180a63703472b9635d490",
     "apps/api/src/group-onboarding.ts": "77d66251723efd9279c476ef21ab46e5307a8a2d0c0a417c9496041e25e02649",
     "apps/api/src/group-operation-access.ts": "9a992c55ecf438728f31188891714c1adc83c0b980b234a172449ddf408eb86b",
-    "apps/api/src/group-participation.ts": "dac59bfaa63a04e36f36e2d4d6f6017177c597f247e37f3cc0a62c437c5a8bca",
+    "apps/api/src/group-participation.ts": "089d56092b00cfa90076cb25084c234cedc121e90b51f066a91eb3b5e22cddcd",
     "apps/api/src/group-payment-assets-routes.ts": "03b5243285114604aa654a3d000576cd99cee1cb9efa081e32523fa69773c066",
     "apps/api/src/group-payment-assets.ts": "4dc5f1acafc7fee6f5cbb804c6cb96514d14be155d6756d248ef00e38eb825a8",
     "apps/api/src/group-payment-library.ts": "7cd99ab5e45b04610898fb82cbc75da4f31bf20959e9978a2cf999874456cad8",
@@ -9526,7 +9526,7 @@
       "file": "apps/api/src/group-participation.ts",
       "mode": "optional-scoped-member",
       "conditions": [
-        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. The frozen rebuild_v2 source group retains original public member identifiers and their ordering; new groups use distinct hashes. Identifier selection never grants authority or widens group SQL. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
         "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
@@ -9547,7 +9547,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/participation.ts"
       ],
       "additionalHeaders": []
     },
@@ -9556,7 +9557,7 @@
       "file": "apps/api/src/group-participation.ts",
       "mode": "optional-scoped-member",
       "conditions": [
-        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. The frozen rebuild_v2 source group retains original public member identifiers and their ordering; new groups use distinct hashes. Identifier selection never grants authority or widens group SQL. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
         "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
@@ -9577,7 +9578,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/participation.ts"
       ],
       "additionalHeaders": []
     },
@@ -9586,7 +9588,7 @@
       "file": "apps/api/src/group-participation.ts",
       "mode": "scoped-member",
       "conditions": [
-        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. The frozen rebuild_v2 source group retains original public member identifiers and their ordering; new groups use distinct hashes. Identifier selection never grants authority or widens group SQL. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
         "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
@@ -9607,7 +9609,8 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/participation.ts"
       ],
       "additionalHeaders": []
     },
