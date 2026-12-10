@@ -2,6 +2,10 @@
 
 更新：2026-12-10（Asia/Taipei）。本文件範圍 `none`；多群實作按 `both` 規劃。狀態：要求已明確，完整驗收尚未完成，不能據此發布。
 
+2026-12-11 原稱呼草稿v5相關 **5檔／71項**、兩套型別、error-display compiler及**451 HTTP／227瀏覽器契約**通過；完整原群稱呼raw對照與新來源完整回歸尚待驗證。舊receiptscope承接、損壞／撤銷拒絕與必要交易回滾已有最小隔離測試，正式群操作與真投遞未改；發布保持阻擋，`releaseEligible:false`。見[稱呼修復測試與範圍](multi-group-original-entry-20261210.md#原稱呼修復測試與固定來源準備)。
+
+2026-12-11 02:02:13（Asia/Taipei），固定建置修復來源 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41` 完整v3最終 **367檔／5,373項全部通過，0失敗／0 pending**，耗時3,097.81秒，標準設定／原timeout與斷言不變。2,671 blobs／17 dist及固定Node執行後核對一致，最低可用磁碟981,573,632 bytes。v1測試前錯誤、v2中止與窄重驗仍各自保留，不改記成功。這不是新稱呼草稿或全部原群操作的驗收；備份真metadata偏差、48缺失入口、實際舊操作、瀏覽器與投遞／版本組合／升級回退仍阻擋。發布範圍實作 `both`、文件 `none`，未推送、合入main或部署，`releaseEligible:false`。見[完整回歸結果與限制](multi-group-original-entry-20261210.md#固定來源建置修復與完整回歸重驗)。
+
 最新 bot 管理候選固定為 `e37df64b71c88c2e9092b459f9e0f2ad9ec21d16`：相同 **11:37:10.315049** 清理副本、時間與輸入，直接使用乾淨 archive，**78 帳號、139 情境、17,646 個完整 bytes／全部 headers／資料與狀態觀測全部一致**。原空 runtime 的 GET 400、訪客 401 與 20 次原 pending 私訊提醒作廢均保全；合法設定輸入的 DB inspection 不當成成功 GET。提醒場景啟用 4 個實際未來活動並建立 224 個本機受控待辦，並非正式待送工作；已關閉帳號 tombstone 名稱另有最小成對測試。相同來源重驗管理登入／設定 **123 情境／14,459 觀測**及名冊／角色／備註 **276 情境／35,171 觀測**全部一致。相關 **11 檔／135 項**、型別／HTTP／瀏覽器契約與乾淨 archive **2,667 blobs／17 個 API-Bot dist**通過；前端未重建，最新候選完整回歸未完成。
 
 原網址 v9 **2,659／2,662 一致、3 偏差**（backups 2、profile 1），options v10 **196／245 一致、49 缺失、選項偏差 0**，兩個盤點仍退出 1。保留 missing-runtime 500、關閉帳號提醒偏差及驗證器／runner 失敗，以完整 raw v4 重驗，不正規化原回應。新原 pending bytes 尚未交給 verified sender；實際 binding／sender adoption、舊待辦交接、完整 B01–B15／回呼、其餘原入口／寫入／瀏覽器／草稿及升級回退仍阻擋正式切換。未推送、合入 main 或部署，`releaseEligible:false`。見[本階段證據與剩餘阻擋](multi-group-original-entry-20261210.md#原-bot-管理提醒狀態與既有管理重驗階段)。
@@ -86,3 +90,5 @@ schema 20 startup guard 與 `releaseEligible:false` 保持。文件是人工驗�
 2026-12-11 原profile讀取來源 `8159c62edb34f4fd24456f2a3321c2d518c60079` 使用原GET registrar與私有原群membership binding，保留nickname與原audit ID、ignored query、HEAD及拒絕語意。清理副本 **78帳號／783完整HTTP觀測全部一致**，一般原網址 **2,662／2,662一致**，options **197／245、48缺失**只是metadata。相關 **19項**、型別／契約及固定 **2,671 blobs／17 dist**通過，原5秒timeout失敗保留、獨立情境在原期限重驗；備份仍 **86／87**。原稱呼寫入／回執／未知結果／bot語意與此來源完整回歸尚未完成。私人v18有verifier版本路徑更正，已保留兩版本並恢復早期seal，不把v18當有效路徑不變索引；副本與測試原文不變，後續新索引另核對。仍未推送、合入main、部署，實作 `both`、文件 `none`、`releaseEligible:false`。見[原profile讀取證據與限制](multi-group-original-entry-20261210.md#原個人資料讀取階段)。
 
 2026-12-11 建置修復來源 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41` 補齊 Docker 的原 path injection 工具與固定 literal 備份錯誤 constructor，原錯誤／生成文案 bytes 保持。相关 **5檔／54項**、型別／錯誤編譯／451 HTTP／227瀏覽器契約、固定 **2,671 blobs／17 dist**通過；獨立 archive Git context 與兩個真 Python baseline 已核對，完整回歸準備重驗、尚無最終結果。沿用 2026-12-10 11:37:10.315049 副本，個人資料 **783／783**、一般原網址 **2,662／2,662**完整HTTP一致；備份 **86／87**與新metadata真schema／大小偏差、options **48缺失**保持，不能切換。發布範圍實作 `both`、文件 `none`；未推送、合入main或部署，`releaseEligible:false`。見[建置修復與重驗範圍](multi-group-original-entry-20261210.md#固定來源建置修復與完整回歸重驗)。
+
+2026-12-11 原稱呼PUT缺口在固定 `f9949b4` 的實際清理副本確認：78帳號的保存與重試原版各78次200、候選全數404；**312完整HTTP觀測／156一致／156偏差**，來源與候選DB保持。73帳號有成分，21個成分名稱與帳號稱呼不同；保存原帳號稱呼仍新增21筆audit與21筆成分history，不能一概視為no-op。原稱呼UI未知結果使用相同PUT／保留UUID重試，來源核對不替代快取／草稿瀏覽器驗收。另一工作樹有未提交相容草稿，僅6檔語法解析及source pin檢視，型別／測試／固定建置／raw未完成、不算已修復；f994完整v3另行執行。仍有48入口與metadata／其餘驗收阻擋，未推送、合入main或部署，草稿 `both`、文件 `none`、`releaseEligible:false`。見[原稱呼缺口與證據限制](multi-group-original-entry-20261210.md#原稱呼寫入缺口與草稿準備)。

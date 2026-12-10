@@ -40,7 +40,7 @@ import { registerGroupPublicAPI } from './group-public-api';
 import {registerGroupLegacyRecovery} from './group-legacy-recovery';
 import {registerOriginalAdministration} from './group-original-administration';
 import {createOriginalAccountProfileBinding} from './group-original-account-profile';
-import {registerAccountProfileRead} from './account-profile';
+import {registerAccountProfile} from './account-profile';
 import {createGroupPairedBackups} from './paired-backups';
 import {groupErasureJournal} from './group-erasure-journal';
 import type {FastifyInstance} from 'fastify';
@@ -59,7 +59,7 @@ export interface GroupRouteOptions {botEnabledDefault?:boolean;activityBot?:Acti
 export interface GroupRouteServices {privacy:GroupMusicPrivacy;journal:GroupErasureJournal;backups:GroupPairedBackups|undefined;musicClaims:ReturnType<typeof createGroupMusicClaims>;}
 export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,security:Security,now:()=>Date,options:GroupRouteOptions={},services?:GroupRouteServices){
  const musicQQClient=options.musicQQClient,playlistParser=options.playlistParser,groupMusicComputeBudget=createGroupMusicComputeBudget(options.musicComputeBudget??createMusicComputeBudget());
- const originalProfile=createOriginalAccountProfileBinding(db,security);if(originalProfile)registerAccountProfileRead(app,db,security,originalProfile);
+ const originalProfile=createOriginalAccountProfileBinding(db,security);if(originalProfile)registerAccountProfile(app,db,security,now,options.botEnabledDefault,originalProfile);
  registerOriginalAdministration(app,db,security,security.origin,now,options.adminCredentialHash,()=>services?services.backups:createGroupPairedBackups(db,groupErasureJournal(db),now),{enabled:options.botEnabledDefault,...options.activityBot},services?.journal??groupErasureJournal(db),options.legacyHistory);
  registerGroupPublicAPI(app,db,now);
  registerGroups(app, db, security, now);

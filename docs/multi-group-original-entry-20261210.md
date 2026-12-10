@@ -204,3 +204,29 @@
 - 新 archive 使用獨立 Git metadata，根目錄 prefix 為空，HEAD／index 乾淨；兩個固定 Python baseline 的真 tar／tree SHA 已核對，不借移動中分支或設定全域 GIT_DIR。準備以標準設定、單 worker、原 timeout 執行此來源的完整回歸；最終結果另記，不能借用 `4b89` 或 `8159c62` 的測試結果。
 
 發布範圍實作 **both**、此紀錄 **none**。未推送、合入 main、部署、正式寫入或 QQ 投遞；`permissionBindingsComplete:false`、schema20 startup guard、`releaseEligible:false` 保持。原 metadata、48 個缺失入口、其餘原操作、實際歷史、瀏覽器／草稿、完整 Bot／投遞交接與升級回退仍阻擋切換。
+
+完整重驗 v1 在測試開始前中止：驗證器誤把紀錄中的根 tree SHA 與 `qgroup_core` 子樹 SHA 比較，原 runner 保留，新 v2 核對根 tree 與 core tar bytes 後啟動。v2 執行 **232.05 秒、退出1、未產生最終 Vitest JSON**，不能宣稱完整回歸通過或提供完整測試總數。觀測到本機磁碟曾只剩約109 MiB，但沒有足夠原文證明唯一原因；原輸出與資源觀測保留。沒有放寬原測試、timeout 或來源規則。
+
+為保全證據並取得本機空間，136個已封存私人備份證據檔使用 APFS 透明檔案壓縮，釋放 **458,981,376 bytes**；inode／壓縮旗標會改變，但路徑、可讀 bytes、摘要、權限與 ownership 核對保持。原 snapshot 與 source archive 排除，此後全數 **19,336 個已封存檔案／13份來源**再次核對一致；未刪除原證據。中止前的 PAX 案例與首個共用 fixture 分支在相同固定來源、原期限窄重驗 **2項通過／122項由filter跳過**，不是2檔全套通過，亦不改記v2成功。接續完整v3結果另記。
+
+完整 v3 已於 **2026-12-11 02:02:13.547359（Asia/Taipei）** 結束，固定運行來源仍為 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`，驗證時文件 HEAD 為 `030844e36c689693b643c1a977a3a8b6f0f2fbdc`。最終 Vitest JSON 與 runner 為 **367檔／5,373項全部通過，0失敗／0 pending，退出0**，耗時 **3,097.81秒**。標準設定、單worker、原timeout與斷言保持；2,671來源blobs、17產物及固定Node在執行後核對不變。每10秒的資源紀錄最低可用空間為 **981,573,632 bytes**；不把此觀測當成v2中止原因的證明。私人結果為 `original-build-full-v3-result.json`，完整JSON、stdout、stderr及資源紀錄保留，前兩輪失敗不改記成功。
+
+本次完整通過只屬於上述固定來源。新原群稱呼寫入草稿及其餘缺失操作尚未因此驗收，原備份metadata與所有切換阻擋仍保持；未推送、合入main或部署，發布範圍實作 **both**、文件 **none**，`releaseEligible:false`。
+
+## 原稱呼寫入缺口與草稿準備
+
+2026-12-11 以同一 **2026-12-10 11:37:10.315049（Asia/Taipei）** 清理副本，固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 對照候選 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。78帳號中73有成分、6保留稱呼audit，21個成分名稱與帳號稱呼不同；副本以唯讀方式核對，沒有重新擷取或改寫來源。
+
+- 78次原稱呼保存與78次同key重試，原版全數200、候選全數404，**312完整HTTP觀測中156一致／156偏差**；一致部分為session與profile讀取。完整bytes／全部headers比較、固定HTTP共同時鐘、配對相同remote address，沒有補群標頭／新群／正規化，外部呼叫0。
+- 78個原receipt與重試結果在 disposable 本機原版DB核對；不是擷取正式憑證／pending工作。即使保存帳號原稱呼，21個名稱不一致的成分仍會引發21筆稱呼audit與21筆成分history，不能將此類操作當作無寫入。候選DB沒有被缺失PUT修改，來源／副本摘要保持。
+- 原稱呼頁的未知結果由原PUT與保留UUID安全重試；固定前端來源保留原讀寫URI與draft key，另有明確群分支。這只是原始碼核對，不能當作瀏覽器、快取前端或草稿切換驗收。
+
+隔離 `codex/multi-group-original-nickname` 工作樹已準備未提交草稿：共用原registrar，原群私有binding／目前會員、原簽章／audit revision、原query與20次／分鐘限流；原群名冊、成分、bot與原／群receipt在同一immediate交易處理。舊receipt核對不可變來源digest與原簽章後承接；新receipt保留原global key並成對存入原群。名冊只選原user_id參與的活動，保留原pending／sending處理及可選bot hook失敗语意。草稿尚未完成型別、相關測試、固定SHA建置與raw驗收，**不算已修復或已驗收**；6檔僅語法解析通過，source pins已檢視且`permissionBindingsComplete:false`保持。避免與固定f994完整v3並行重型測試，結果將分別記錄。
+
+本階段驗證文件範圍 **none**，草稿運行修改按 **both**。48缺失入口、新checkpoint metadata與其餘原操作／實際歷史／瀏覽器／完整Bot／交接／運行組合／升級回退仍阻擋；未推送、合入main、部署或正式寫入，`releaseEligible:false`。
+
+## 原稱呼修復測試與固定來源準備
+
+2026-12-11 草稿v5相關 **5檔／71項全部通過，0失敗／0 pending**，原設定、timeout及斷言保持。包括原profile讀取／稱呼保存、成分與帳號名稱不同時的真audit／history、同key與較新名稱後的舊receipt重試、可選bot hook與pending／sending、六個必要表失敗回滾、跨群selector與身份拒絕。另驗證成對receipt的bytes／時間／scope損壞、舊frozen時間／scope損壞、登入身份切換與原會員停用均不重做寫入；舊receipt承接的必要scope UPDATE被ABORT或静默IGNORE時，成對結果與scope整次回滾。
+
+兩套型別、固定error-display compiler、**451 HTTP／227瀏覽器契約**通過，來源pins與7份來源快照在執行後核對不變，`permissionBindingsComplete:false`保持。接續只封存通過上述檢查的乾淨提交並建置；固定來源與實際副本的完整bytes／全部headers／109張原表投影／新舊receipt對照尚待完成。前段 **367檔／5,373項**全套屬於 `f9949b4`，不能當作此稱呼修復的完整回歸。發布範圍實作 **both**、文件 **none**，未推送、合入main或部署，`releaseEligible:false`。

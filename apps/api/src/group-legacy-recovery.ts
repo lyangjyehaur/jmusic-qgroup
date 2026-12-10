@@ -4,7 +4,7 @@ import {legacyReceiptDigest} from '../../../packages/database/src/legacy-request
 import {LegacyBrowserSourceQuery,GroupLegacyRequestCheck,GroupLegacyBrowserSource,ActivityDraftResult,TimePollResult,
  CreateActivityDraft,SaveActivityDraft,RemoveActivityDraft,PublishActivityDraft,CreateTimePoll,VoteTimePoll,ManageTimePoll,
  SaveProfile,SaveMusicFields,SaveMusicContact,Profile,MusicFields,MusicContact,Onboarding,OnboardingCommand,
- MusicEntryCommand,MusicEntryResult,AnimeCreate,AnimeEdit,SaveMyAnime,AnimeResult} from '@qgroup/contracts';
+ MusicEntryCommand,MusicEntryResult,AnimeCreate,AnimeEdit,SaveMyAnime,AnimeResult,SaveNickname,AccountProfile} from '@qgroup/contracts';
 import {GroupPath} from '@qgroup/contracts/http-paths';
 import {DomainError} from '@qgroup/domain';
 import type {z} from 'zod';
@@ -28,9 +28,11 @@ type Native={signature:string;kind:'activity';operation:GroupActivityOperation;i
  |{signature:string;kind:'entries';input:z.infer<typeof MusicEntryCommand>}
  |{signature:string;kind:'anime';operation:'create'|'edit';id?:string}
  |{signature:string;kind:'other-activity';musicAccessRequired?:false;authorize:NonNullable<ReturnType<typeof legacyActivityRequest>>['authorize']}
- |{signature:string;kind:'anime-personal';input:z.infer<typeof SaveMyAnime>};
+ |{signature:string;kind:'anime-personal';input:z.infer<typeof SaveMyAnime>}
+ |{signature:string;kind:'nickname'};
 function nativeRequest(input:Check):Native {
  const {method,path,data}=input;
+ if(method==='PUT'&&path==='/api/v2/me/profile')return {kind:'nickname',signature:hash('v2:PUT:/api/v2/me/profile:'+JSON.stringify(SaveNickname.parse(data)))};
  const otherActivity=legacyActivityRequest(input);if(otherActivity)return {kind:'other-activity',...otherActivity};
  if(method==='POST'&&path==='/api/v2/me/music/entries'){
   const parsed=MusicEntryCommand.parse(data);return {kind:'entries',input:parsed,signature:hash('v2:music-entries:'+JSON.stringify(parsed))};
@@ -104,6 +106,10 @@ export function checkGroupLegacyRequest(db:DB,context:GroupContext,input:Check){
   if(!row||legacyReceiptDigest(row)!==proof.receipt_digest||row.response_status!==200)throw unavailable();
   if(row.signature!==(protocol?.signature??originalRequestSignature(input.method,input.path,input.data)))throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符，請保留原紀錄；不能改用新版操作重送',409));
   const raw:unknown=JSON.parse(row.response_json);
+  if(protocol?.kind==='nickname'){
+   if(!AccountProfile.strict().safeParse(raw).success)throw unavailable();
+   return {groupId:context.groupId,committed:true};
+  }
   if(protocol?.kind==='other-activity'){
    if(protocol.musicAccessRequired!==false)requireGroupActivityMusicAccess(db,context);const id=protocol.authorize(db,context,raw);
    return {groupId:context.groupId,committed:true,target:{kind:'activity' as const,id}};
