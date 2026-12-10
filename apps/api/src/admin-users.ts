@@ -7,6 +7,7 @@ import { AdminUsersQuery,PositiveCursorQuery, AdminLogin, Confirm, SaveAdminMeta
 import { DomainError } from '@qgroup/domain';
 import { hash } from './security';
 import type { AdminSecurity } from './admin-security';
+import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
 
 type UserRow = { id: string; nickname: string; created_at: string; is_admin: number; revision: number; note: string; manual_qq: string; metadata_revision: number; metadata_updated_at: string | null };
 const projection = `SELECT u.id,u.nickname,u.created_at,COALESCE(r.is_admin,0) AS is_admin,COALESCE(r.revision,0) AS revision,
@@ -26,17 +27,22 @@ function user(db: DB, id: string) {
   if (!row) throw withApiError(new DomainError('USER_NOT_FOUND', '帳號不存在或已關閉', 404));
   return serialize(db, row);
 }
-export function registerAdminUsers(app: FastifyInstance, db: DB, admin: AdminSecurity, now: () => Date) {
-  app.get('/api/v2/admin/session', async request => {
+export function registerAdminAuthentication(app: FastifyInstance, db: DB, admin: AdminSecurity, original?:OriginalAdministrationBinding) {
+  if(original)originalAdministrationGroup(db,original);
+  const hook=original?{onRequest:original.onRequest}:{};
+  app.get('/api/v2/admin/session', hook, async request => {
     const access = admin.authority(request);
     return { authenticated: true, authMethod: access.method, scope: access.scope, adminCsrf: access.adminCsrf, currentUserId: access.userId, rescueEnabled: admin.enabled() };
   });
-  app.post('/api/v2/admin/login', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (request, reply) => {
+  app.post('/api/v2/admin/login', { ...hook, config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (request, reply) => {
     const input = AdminLogin.parse(request.body);
     db.transaction(() => admin.login(request, reply, input.key)).immediate();
     return { ok: true };
   });
-  app.post('/api/v2/admin/logout', async (request, reply) => db.transaction(() => { Confirm.parse(request.body); return admin.logout(request, reply); }).immediate());
+  app.post('/api/v2/admin/logout', hook, async (request, reply) => db.transaction(() => { Confirm.parse(request.body); return admin.logout(request, reply); }).immediate());
+}
+export function registerAdminUsers(app: FastifyInstance, db: DB, admin: AdminSecurity, now: () => Date) {
+  registerAdminAuthentication(app,db,admin);
   app.get('/api/v2/admin/users', async request => {
     admin.authority(request);
     const query = AdminUsersQuery.parse(request.query);

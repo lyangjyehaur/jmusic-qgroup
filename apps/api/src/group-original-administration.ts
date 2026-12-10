@@ -1,0 +1,61 @@
+import type {FastifyInstance,FastifyRequest} from 'fastify';
+import type {DB} from '@qgroup/database';
+import {GroupPolicy} from '@qgroup/contracts';
+import {DomainError} from '@qgroup/domain';
+import type {Security} from './security';
+import {createAdminSecurity,type AdminSecurity} from './admin-security';
+import {withApiError} from './error-display';
+import {originalGroupSource} from './group-original-source';
+import {isOriginalGroupRequest} from './group-original-request';
+import {createOriginalAdministrationBinding,originalAdministrationGroup} from './group-original-admin-binding';
+import {registerAdminAuthentication} from './admin-users';
+import {registerRegistrationSettings} from './registration-settings';
+import {registerAdminMusicAccess} from './music-access';
+import type {GroupPairedBackups} from './paired-backups';
+
+/** The retained credential grants only the immutable original namespace.
+ * It is never a platform role or a credential for an explicit group route. */
+export function createOriginalGroupAdministration(db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined){
+ const source=originalGroupSource(db);if(!source)return;
+ function target(request:FastifyRequest){
+  if(!isOriginalGroupRequest(db,request,source!.groupId))throw Error('Original administration requires a bound request');
+  const current=originalGroupSource(db);
+  if(!current||current.sourceId!==source!.sourceId||current.groupId!==source!.groupId||current.sourceDigest!==source!.sourceDigest)throw Error('Original administration source changed');
+  if(!db.prepare("SELECT 1 FROM groups WHERE id=? AND status='active'").get(source!.groupId))throw withApiError(new DomainError('GROUP_NOT_FOUND','找不到群空間或沒有存取權限',404));
+ }
+ const backedUp=new WeakSet<FastifyRequest>();
+ const inner=createAdminSecurity(db,security,origin,now,configured,request=>{
+  target(request);const storage=backups();if(!storage||backedUp.has(request))return;
+  try{storage.capture();storage.prune();backedUp.add(request);}
+  catch{throw withApiError(new DomainError('BACKUP_REQUIRED','操作尚未執行：無法完成配對備份，請維運人員檢查儲存空間、圖片與刪除紀錄',503));}
+ },userId=>{
+  // Preserve the original role version in its original scope/CSRF formula,
+  // while deriving actual authority only from current original membership.
+  return (db.prepare(`SELECT COALESCE(r.revision,0) AS revision FROM group_memberships m
+   LEFT JOIN user_admin_roles r ON r.user_id=m.user_id WHERE m.group_id=? AND m.user_id=? AND m.status='active' AND m.role='admin'
+   AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=m.user_id)`).get(source.groupId,userId) as {revision:number}|undefined)?.revision;
+ });
+ const admin:AdminSecurity={
+  authority(request,write=false){target(request);return inner.authority(request,write);},
+  preserve(request){target(request);inner.preserve(request);},
+  login(request,reply,supplied){target(request);inner.login(request,reply,supplied);},
+  logout(request,reply){target(request);return inner.logout(request,reply);},
+  enabled:inner.enabled,
+ };
+ const binding=createOriginalAdministrationBinding(db,(request,field,enabled,actorRef)=>{
+  admin.authority(request,true);
+  const id=originalAdministrationGroup(db,binding,request);
+  const row=db.prepare('SELECT policy_json,revision FROM group_settings WHERE group_id=?').get(id) as {policy_json:string;revision:number};
+  const value=GroupPolicy.parse({...JSON.parse(row.policy_json),[field]:enabled}),stamp=now().toISOString();
+  db.prepare('UPDATE group_settings SET policy_json=?,revision=revision+1,updated_at=? WHERE group_id=? AND revision=?').run(JSON.stringify(value),stamp,id,row.revision);
+  db.prepare('INSERT INTO group_settings_history VALUES(?,?,?,?,?)').run(id,row.revision+1,JSON.stringify(value),actorRef,stamp);
+ });
+ return {admin,source,binding};
+}
+
+export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined){
+ const original=createOriginalGroupAdministration(db,security,origin,now,configured,backups);if(!original)return;
+ registerAdminAuthentication(app,db,original.admin,original.binding);
+ registerRegistrationSettings(app,db,original.admin,now,original.binding);
+ registerAdminMusicAccess(app,db,original.admin,now,original.binding);
+}

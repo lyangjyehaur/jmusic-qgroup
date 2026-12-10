@@ -36,8 +36,8 @@
     "apps/api/src/admin-music.ts": "13a8f652259fbf92187c4ec6b841b47b780de373e0a0723f362cdec96c4dc200",
     "apps/api/src/admin-operations.ts": "dbf3517c6a403b460a3dfaa5eda01a13c123312f5f87fd222fff55ec3edd1eb2",
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
-    "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
-    "apps/api/src/admin-users.ts": "7b7f2567326ecd37f0a66a3ddedaf6abd1386dbdb518c39ea2a3773b17833e16",
+    "apps/api/src/admin-security.ts": "4ac27f361c5f8636b3471b68844a5fa334b850255cd4b685379a40fc3cab2534",
+    "apps/api/src/admin-users.ts": "3dc88b14ae1023314006e0384e57874fbee0369ea0d89d7ade1678d5314a1d22",
     "apps/api/src/anime-model.ts": "f27bad3a70c3c9660e9728f37150c21ae8353b09e2cb855ee9d412fddfacbf7f",
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
@@ -145,7 +145,7 @@
     "apps/api/src/group-public-api.ts": "cea1e4232800658e5848839c20f49f8a5371deef832211d06be42138391c5252",
     "apps/api/src/group-registration.ts": "616b42b760a96b432c52ca490c32ca8f1e6ea08b6f16408557947cc271b16450",
     "apps/api/src/group-room-plan-command.ts": "6fc12b15ef32d2d5c3080ea2e18f94e05812e01be165d10d467629ba0742d69c",
-    "apps/api/src/group-routes.ts": "2a75046f92acd8055496cf9a068f3f9b8a90eb6f443cc8a273402034cc714eba",
+    "apps/api/src/group-routes.ts": "d38511f47fbc7ae93af45a3c0ecd5eac91047331fb6f932edb3c96a6e4fdf737",
     "apps/api/src/group-search.ts": "8b6ab2ffab24b27a23c9882f57642b91121af4669bd5c0ad3b64b82f30e6fbc0",
     "apps/api/src/group-security.ts": "b89a49317875e25c61298759d7e00570c3c8fe50bc78f13fd3af06a53a359ce5",
     "apps/api/src/group-settlement-calculation.ts": "6da747ba69913c1fc4997fe03a7aeb0b39c1288076c3fb764637baee235c8533",
@@ -174,7 +174,7 @@
     "apps/api/src/legacy-settlement-token.ts": "42b4bc80c469dd5c3cf1a3653ab9b261eeaead8ee9f88dfc4629edb86a8f53a6",
     "apps/api/src/legacy-time-poll-create.ts": "224747ffa752801bf434eb5aa060f15fcaf51632f774c9728ad85f9a0775f75d",
     "apps/api/src/legacy-time-poll.ts": "e867a2b2d1f18da5f333abf7d31224a518cfb2c9c7d9489eed165c648d8e29f4",
-    "apps/api/src/music-access.ts": "79bb2b7f37f04c97dd63fdcb280c7eb031a479f29761500917527f7c25f0d0fe",
+    "apps/api/src/music-access.ts": "3aaf958f9e0e26f855b8d54db3cf8979006cac588c88016dd72a1ae248f5a529",
     "apps/api/src/music-catalog-model.ts": "c0ce52fe0d4409432fef6c90e4954938cefe4a9c5899a1851b0345d5a331eb42",
     "apps/api/src/music-catalog.ts": "cfbef7c9cbb2ee0d0728270eb486ea9a2a801d0b385441a7b6128626a181beee",
     "apps/api/src/music-circle-jobs.ts": "98a0533a8e34135907ef1ce92b46d4d27c5473237f58f48aa24900cabfdc4a4a",
@@ -215,12 +215,12 @@
     "apps/api/src/privacy.ts": "fb366d176858088147bde190dab842074b3bb93bc43ada501715097907ba8045",
     "apps/api/src/public-api.ts": "b0e89889e153e69e401b247e4747a95f3f10ccb61c82264320b0bdb2d1f46d26",
     "apps/api/src/qq-provider.ts": "150c75798935fae2563e5e163b406b6c789bf251ec8707e3959773c13cf65e0e",
-    "apps/api/src/registration-settings.ts": "d232fdb37ef6e2b92a271a8072afa4f9da8a0dc0ae54a17de32d6b9b04a17386",
+    "apps/api/src/registration-settings.ts": "ffffc80e9d66593242340210d8d6177418309c4f3a501c97347b76bc809456c8",
     "apps/api/src/repositories.ts": "8380c3c6a9c89bb3493be1dafeff4dc6d577db681b40c3047c85fc3d62637c36",
     "apps/api/src/room-plan-command.ts": "68c8eb5e16c4193d426e99a1c85a4e9c2977afa9700cf316896bdbb97c8624c6",
     "apps/api/src/scoped-group-name-webhook.ts": "b7ca24fc11080aff6a1b7e5b01d82ff4e613d58bd50b13ddd294d37030fd1dfc",
     "apps/api/src/search.ts": "e6855215727ac0bda5d00d83b128209ad07179a31cc90c04f9836b7027631429",
-    "apps/api/src/security.ts": "8685c8edcd904a069f89659781458d672a94d7c5b984f43f18a844374f60e9f4",
+    "apps/api/src/security.ts": "ecb27882360f24be52d04da1c63e0bdfc857433e56c56c1bd0bf924656b653ff",
     "apps/api/src/settlement-calculation.ts": "1d616bc0d857aae83ad81b3c1e3d2733b256617ca8d181a4d570172cf826ab2c",
     "apps/api/src/settlement-command.ts": "b58a88734b4c1fa4a1726f56d5c775372045f5a516ba6aab926d35961c4d9613",
     "apps/api/src/settlement-context.ts": "50fa9525f375fef49fefe9743c5b1062f0e49fb15f275d7997ffbac1787e7701",
@@ -317,7 +317,9 @@
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
-    "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8"
+    "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
+    "apps/api/src/group-original-administration.ts": "0d03367b6f07d8f653b3a340cfeb5978532cb56c04a371d437792407ffa1413e",
+    "apps/api/src/group-original-admin-binding.ts": "3b0b8bdd15d499d23d115cb309b68cacd91a3a09a5920620724cb815120091f6"
   },
   "operations": [
     {
@@ -2877,12 +2879,28 @@
       "id": "GET /api/v2/admin/registration",
       "file": "apps/api/src/registration-settings.ts",
       "mode": "administrator-read",
-      "conditions": [],
+      "conditions": [
+        "Schema 20 rehearsal binds this retained original route privately to immutable rebuild_v2 source and rechecks the same DB/source/active group. Account authority derives only from current original membership, with retained role revision in the original scope/CSRF formula; the configured rescue credential and effective cookie authorize only this original namespace, never an explicit group or platform role. Original settings use their own revisions and update source-group values, append-only audit and group policy atomically; unchanged settings do not advance group policy. Original schema 19 behavior is retained. This is a reviewed boundary, not complete cutover acceptance.",
+        "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
+      ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
         "apps/api/src/admin-security.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/admin-users.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-http-options.generated.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/security.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -2890,18 +2908,34 @@
       "id": "GET /api/v2/admin/session",
       "file": "apps/api/src/admin-users.ts",
       "mode": "administrator-read",
-      "conditions": [],
+      "conditions": [
+        "Schema 20 rehearsal binds this retained original route privately to immutable rebuild_v2 source and rechecks the same DB/source/active group. Account authority derives only from current original membership, with retained role revision in the original scope/CSRF formula; the configured rescue credential and effective cookie authorize only this original namespace, never an explicit group or platform role. Original settings use their own revisions and update source-group values, append-only audit and group policy atomically; unchanged settings do not advance group policy. Original schema 19 behavior is retained. This is a reviewed boundary, not complete cutover acceptance.",
+        "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
+      ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-http-options.generated.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/registration-settings.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -6453,19 +6487,34 @@
       "file": "apps/api/src/admin-users.ts",
       "mode": "administrator-login",
       "conditions": [
-        "A scoped member or visitor device can submit the configured rescue credential; existing administrator authority is not required."
+        "A scoped member or visitor device can submit the configured rescue credential; existing administrator authority is not required.",
+        "Schema 20 rehearsal binds this retained original route privately to immutable rebuild_v2 source and rechecks the same DB/source/active group. Account authority derives only from current original membership, with retained role revision in the original scope/CSRF formula; the configured rescue credential and effective cookie authorize only this original namespace, never an explicit group or platform role. Original settings use their own revisions and update source-group values, append-only audit and group policy atomically; unchanged settings do not advance group policy. Original schema 19 behavior is retained. This is a reviewed boundary, not complete cutover acceptance.",
+        "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
       ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-http-options.generated.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/registration-settings.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -6474,19 +6523,34 @@
       "file": "apps/api/src/admin-users.ts",
       "mode": "administrator-write",
       "conditions": [
-        "Account administrator logout also revokes the account session; rescue logout preserves the device account."
+        "Account administrator logout also revokes the account session; rescue logout preserves the device account.",
+        "Schema 20 rehearsal binds this retained original route privately to immutable rebuild_v2 source and rechecks the same DB/source/active group. Account authority derives only from current original membership, with retained role revision in the original scope/CSRF formula; the configured rescue credential and effective cookie authorize only this original namespace, never an explicit group or platform role. Original settings use their own revisions and update source-group values, append-only audit and group policy atomically; unchanged settings do not advance group policy. Original schema 19 behavior is retained. This is a reviewed boundary, not complete cutover acceptance.",
+        "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
       ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-http-options.generated.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/registration-settings.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -6824,13 +6888,28 @@
       "file": "apps/api/src/registration-settings.ts",
       "mode": "administrator-write",
       "conditions": [
-        "Revalidate settings revision; preserve the pre-write backup on change."
+        "Revalidate settings revision; preserve the pre-write backup on change.",
+        "Schema 20 rehearsal binds this retained original route privately to immutable rebuild_v2 source and rechecks the same DB/source/active group. Account authority derives only from current original membership, with retained role revision in the original scope/CSRF formula; the configured rescue credential and effective cookie authorize only this original namespace, never an explicit group or platform role. Original settings use their own revisions and update source-group values, append-only audit and group policy atomically; unchanged settings do not advance group policy. Original schema 19 behavior is retained. This is a reviewed boundary, not complete cutover acceptance.",
+        "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
       ],
       "dependencies": [
-        "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
         "apps/api/src/admin-security.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/admin-users.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-http-options.generated.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/security.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/database/src/groups.ts"
       ],
       "additionalHeaders": []
     },
@@ -9561,13 +9640,28 @@
       "file": "apps/api/src/music-access.ts",
       "mode": "administrator-read",
       "conditions": [
-        "Current account administrator or rescue authority."
+        "Current account administrator or rescue authority.",
+        "Schema 20 rehearsal binds this retained original route privately to immutable rebuild_v2 source and rechecks the same DB/source/active group. Account authority derives only from current original membership, with retained role revision in the original scope/CSRF formula; the configured rescue credential and effective cookie authorize only this original namespace, never an explicit group or platform role. Original settings use their own revisions and update source-group values, append-only audit and group policy atomically; unchanged settings do not advance group policy. Original schema 19 behavior is retained. This is a reviewed boundary, not complete cutover acceptance.",
+        "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
       ],
       "additionalHeaders": [],
       "dependencies": [
-        "apps/api/src/security.ts",
         "apps/api/src/admin-security.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/admin-users.ts",
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-http-options.generated.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/registration-settings.ts",
+        "apps/api/src/security.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/database/src/groups.ts"
       ]
     },
     {
@@ -9575,13 +9669,28 @@
       "file": "apps/api/src/music-access.ts",
       "mode": "administrator-write",
       "conditions": [
-        "Current administrator authority, explicit confirmation and current setting revision; append-only audit."
+        "Current administrator authority, explicit confirmation and current setting revision; append-only audit.",
+        "Schema 20 rehearsal binds this retained original route privately to immutable rebuild_v2 source and rechecks the same DB/source/active group. Account authority derives only from current original membership, with retained role revision in the original scope/CSRF formula; the configured rescue credential and effective cookie authorize only this original namespace, never an explicit group or platform role. Original settings use their own revisions and update source-group values, append-only audit and group policy atomically; unchanged settings do not advance group policy. Original schema 19 behavior is retained. This is a reviewed boundary, not complete cutover acceptance.",
+        "The same retained registrar supplies the only literal operation for schema 19 and schema 20; schema 20 receives a frozen private binding checked by WeakMap against the precise DB and immutable source. Caller objects, copied bindings, public group headers and unbound requests cannot select its group. Original authority, body parsing, setting revision and pre-write backup retain their existing evaluation order; the scoped setting/audit and policy/history writes share one immediate transaction."
       ],
       "additionalHeaders": [],
       "dependencies": [
-        "apps/api/src/security.ts",
         "apps/api/src/admin-security.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/admin-users.ts",
+        "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-erasure-journal.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-http-options.generated.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/paired-backups.ts",
+        "apps/api/src/registration-settings.ts",
+        "apps/api/src/security.ts",
+        "packages/contracts/src/groups.ts",
+        "packages/database/src/groups.ts"
       ]
     },
     {

@@ -38,6 +38,9 @@ import { registerGroupMusicRooms } from './group-music-rooms';
 import {registerGroupTimePolls} from './group-time-polls';
 import { registerGroupPublicAPI } from './group-public-api';
 import {registerGroupLegacyRecovery} from './group-legacy-recovery';
+import {registerOriginalAdministration} from './group-original-administration';
+import {createGroupPairedBackups} from './paired-backups';
+import {groupErasureJournal} from './group-erasure-journal';
 import type {FastifyInstance} from 'fastify';
 import type {DB} from '@qgroup/database';
 import type {Security} from './security';
@@ -48,10 +51,11 @@ import {createMusicComputeBudget,createGroupMusicComputeBudget,type MusicCompute
 import type {GroupMusicPrivacy} from './group-music-erasure';
 import type {GroupErasureJournal} from './group-erasure-journal';
 import type {GroupPairedBackups} from './paired-backups';
-export interface GroupRouteOptions {botEnabledDefault?:boolean;activityBot?:ActivityBotDefaults;qqProfileClientId?:string;animeProvider?:AnimeProvider;playlistParser?:PlaylistParser;musicQQClient?:string;musicComputeBudget?:MusicComputeBudget;}
+export interface GroupRouteOptions {botEnabledDefault?:boolean;activityBot?:ActivityBotDefaults;qqProfileClientId?:string;animeProvider?:AnimeProvider;playlistParser?:PlaylistParser;musicQQClient?:string;musicComputeBudget?:MusicComputeBudget;adminCredentialHash?:()=>string;}
 export interface GroupRouteServices {privacy:GroupMusicPrivacy;journal:GroupErasureJournal;backups:GroupPairedBackups|undefined;musicClaims:ReturnType<typeof createGroupMusicClaims>;}
 export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,security:Security,now:()=>Date,options:GroupRouteOptions={},services?:GroupRouteServices){
  const musicQQClient=options.musicQQClient,playlistParser=options.playlistParser,groupMusicComputeBudget=createGroupMusicComputeBudget(options.musicComputeBudget??createMusicComputeBudget());
+ registerOriginalAdministration(app,db,security,security.origin,now,options.adminCredentialHash,()=>services?services.backups:createGroupPairedBackups(db,groupErasureJournal(db),now));
  registerGroupPublicAPI(app,db,now);
  registerGroups(app, db, security, now);
  registerGroupLegacyRecovery(app,db,security);

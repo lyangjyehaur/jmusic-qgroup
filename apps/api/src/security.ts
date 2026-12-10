@@ -64,6 +64,6 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
     if (!key) throw Error('Missing operation security key');
     return createHmac('sha256', key).update('qgroup-private-operation:' + value).digest('hex');
   };
-  return { read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, privateSignature };
+  return { origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, privateSignature };
 }
 export type Security = ReturnType<typeof createSecurity>;
