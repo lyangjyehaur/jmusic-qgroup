@@ -80,9 +80,9 @@ export function createGroupMusicClaims(db:DB,now:()=>Date,security:Security){
  }
  function start(device:Device,c:GroupContext,input:z.infer<typeof StartMusicClaim>){
   if(c.actorId!==(uid(device)??'visitor:'+device.tokenHash))throw unavailable();
-  return withGroupTransaction(db,c,()=>{const groupId=c.groupId,signature=isOriginalSiteGroup(db,c)?hash('music-claim:'+input.legacyQQ+':'+hash(input.pin)):security.privateSignature(JSON.stringify([groupId,input])),prior=db.prepare('SELECT * FROM music_claim_intents WHERE group_id=? AND id=?').get(groupId,input.requestId) as Intent|undefined;
+  return withGroupTransaction(db,c,()=>{const groupId=c.groupId,original=isOriginalSiteGroup(db,c),signature=original?hash('music-claim:'+input.legacyQQ+':'+hash(input.pin)):security.privateSignature(JSON.stringify([groupId,input])),prior=db.prepare('SELECT * FROM music_claim_intents WHERE group_id=? AND id=?').get(groupId,input.requestId) as Intent|undefined;
    const root=db.prepare("SELECT group_id FROM group_resource_ownership WHERE table_name='music_claim_intents' AND resource_id=?").get(input.requestId) as {group_id:string}|undefined;
-   if(root&&(!prior||root.group_id!==groupId))throw withApiError(new DomainError('REQUEST_CONFLICT','這個找回操作編號已用於另一份內容',409));
+   if(root&&(root.group_id!==groupId||(!prior&&!original)))throw withApiError(new DomainError('REQUEST_CONFLICT','這個找回操作編號已用於另一份內容',409));
    if(prior){if(prior.current_token_hash!==device.tokenHash||prior.target_user_id!==uid(device)||prior.input_digest!==signature)throw withApiError(new DomainError('REQUEST_CONFLICT','這個找回操作編號已用於另一份內容',409));if(prior.stage!=='completed')valid(prior,c);return status(device,groupId,prior.id);}
    const legacy=db.prepare(`SELECT profile_id FROM music_legacy_profiles WHERE group_id=? AND legacy_key=?`).get(groupId,input.legacyQQ) as {profile_id:string}|undefined,p=legacy?profile(groupId,legacy.profile_id):undefined,expected=p?.pin_hash??'';
    if(!/^[a-f0-9]{64}$/.test(expected)||!timingSafeEqual(Buffer.from(hash('jpm-pin|'+input.pin),'hex'),Buffer.from(expected,'hex')))throw withApiError(new DomainError('PIN_INVALID','舊帳號或口令不正確；忘記口令請聯絡管理員',403));
