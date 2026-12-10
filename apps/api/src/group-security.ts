@@ -76,16 +76,17 @@ export function groupMutation<T>(db: DB, security: Security, request: FastifyReq
   operation: string, input: unknown, work: (context: GroupContext) => T, now: Date,
   authorize: (context: GroupContext) => void = () => {},
   authorizeReplay: (context: GroupContext, result: T) => void = () => {},
-  resolve = () => groupMemberWrite(db, security, request, groupId)) {
+  resolve = () => groupMemberWrite(db, security, request, groupId),
+  projectReceipt?: (context: GroupContext) => {signature: string; createdAt: string} | undefined) {
   const { user, context } = resolve();
   if(context.groupId!==groupId || context.actorId!==user.id) throw Error('Invalid mutation authority');
   const key = z.string().uuid().parse(request.headers['idempotency-key']);
-  const signature = groupMutationSignature(groupId,operation,input);
   return withGroupTransaction(db, context, () => {
     // Session changes are separate from group membership changes.
     const current = resolve();
     if (current.user.id !== user.id) throw withApiError(new DomainError('ACCOUNT_CHANGED', '帳號已變更', 409));
     authorize(context);
+    const projection = projectReceipt?.(context), signature = projection?.signature ?? groupMutationSignature(groupId,operation,input);
     const previous = db.prepare('SELECT signature,response_json,response_status FROM group_request_results WHERE group_id=? AND user_id=? AND request_key=?')
       .get(groupId, user.id, key) as { signature: string; response_json: string; response_status: number } | undefined;
     if (previous) {
@@ -99,7 +100,7 @@ export function groupMutation<T>(db: DB, security: Security, request: FastifyReq
     const result = work(context);
     if (result && typeof result === 'object' && 'then' in result) throw Error('Group mutations require synchronous work');
     db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,?,?)')
-      .run(groupId, user.id, key, signature, JSON.stringify(result), 200, now.toISOString());
+      .run(groupId, user.id, key, signature, JSON.stringify(result), 200, projection?.createdAt ?? now.toISOString());
     return result;
   }, true);
 }

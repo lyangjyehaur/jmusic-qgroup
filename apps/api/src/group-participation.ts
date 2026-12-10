@@ -9,8 +9,16 @@ import {activityViewer} from './activity-roster';
 import {activityGroupContext} from './group-business';
 import {groupMemberRead} from './group-security';
 import {groupQueryReadOptions,requireGroupOperationAccess} from './group-operation-access';
+import {legacyParticipationMemberKey} from './participation';
+import {isOriginalSiteGroup} from './group-legacy-identity';
 import {projectParticipationCollection,projectParticipationMembers,filterParticipation,participationRecords,participationOverview,type ParticipationEvent,type ParticipationPerson} from './participation-model';
 export const groupParticipationMemberKey=(groupId:string,id:string)=>hash(JSON.stringify(['qgroup-group-participation-member-v1',groupId,id]));
+// Frozen migration provenance selects the original public identifiers even after
+// other groups are added. It does not grant access or widen the group SQL.
+function memberKeyForGroup(db:DB,context:GroupContext){
+ const original=isOriginalSiteGroup(db,context);
+ return original?legacyParticipationMemberKey:(id:string)=>groupParticipationMemberKey(context.groupId,id);
+}
 const unavailable=()=>withApiError(new DomainError('NOT_FOUND','找不到公開的參加紀錄',404));
 export function groupParticipationCollection(db:DB,context:GroupContext,now:Date,mine=false){
  return withGroupTransaction(db,context,()=>{if(!['member','public','bot'].includes(context.authority)||mine&&context.authority!=='member')throw unavailable();
@@ -35,11 +43,11 @@ export function groupParticipationPeople(db:DB,context:GroupContext,qqClientId?:
 export function registerGroupParticipation(app:FastifyInstance,db:DB,security:Security,now:()=>Date,qqClientId?:string){
  app.get('/api/v2/groups/:groupId/activities/participation',groupQueryReadOptions(db,security,'activity',request=>GroupPath.parse(request.params)),async request=>{
   const {groupId}=GroupPath.parse(request.params),query=ParticipationQuery.parse(request.query),context=activityGroupContext(db,groupId,activityViewer(security,request));
-  return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);return participationOverview(groupParticipationCollection(db,context,now()),query,groupParticipationPeople(db,context,qqClientId),id=>groupParticipationMemberKey(groupId,id));});
+  return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);return participationOverview(groupParticipationCollection(db,context,now()),query,groupParticipationPeople(db,context,qqClientId),memberKeyForGroup(db,context));});
  });
  app.get('/api/v2/groups/:groupId/activities/participation/members/:id',groupQueryReadOptions(db,security,'activity',request=>GroupPath.parse(request.params)),async request=>{
   const {groupId,id}=GroupActivityPath.parse(request.params),query=ParticipationQuery.parse(request.query),context=activityGroupContext(db,groupId,activityViewer(security,request));
-  return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);const data=groupParticipationCollection(db,context,now()),member=projectParticipationMembers(groupParticipationPeople(db,context),data.events,user=>groupParticipationMemberKey(groupId,user)).byId.get(id);if(!member)throw unavailable();return participationRecords(member.name,filterParticipation(data.events.filter(e=>member.events.has(e.id)),query),query);});
+  return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);const data=groupParticipationCollection(db,context,now()),member=projectParticipationMembers(groupParticipationPeople(db,context),data.events,memberKeyForGroup(db,context)).byId.get(id);if(!member)throw unavailable();return participationRecords(member.name,filterParticipation(data.events.filter(e=>member.events.has(e.id)),query),query);});
  });
  app.get('/api/v2/groups/:groupId/me/participation',groupQueryReadOptions(db,security,'member',request=>GroupPath.parse(request.params)),async request=>{
   const {groupId}=GroupPath.parse(request.params),query=ParticipationQuery.parse(request.query),{context}=groupMemberRead(db,security,request,groupId);

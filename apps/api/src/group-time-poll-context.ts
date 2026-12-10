@@ -4,6 +4,8 @@ import {DomainError} from '@qgroup/domain';
 import {z} from 'zod';
 import {withApiError} from './error-display';
 import {hash} from './security';
+import {isOriginalSiteGroup} from './group-legacy-identity';
+import {legacyReceiptDigest} from '../../../packages/database/src/legacy-request-source';
 import {pollViewWithSources,type PollRow,type PollCandidate,type PollViewSources} from './time-poll-context';
 import {requirePollOwner} from './time-poll-command';
 import {groupActivityBotPolicy} from './group-activity-bot';
@@ -31,7 +33,19 @@ export function groupPollBallotToken(db:DB,context:GroupContext,id:string,userId
  return withGroupTransaction(db,context,()=>{requireGroupPoll(db,context,id,false,true);if(context.authority!=='member'||userId!==context.actorId)throw withApiError(new DomainError('POLL_PERMISSION','只能核對本人的投票',403));
   const ballot=db.prepare('SELECT updated_at FROM time_poll_ballots WHERE group_id=? AND poll_id=? AND user_id=?').get(context.groupId,id,userId)??null;
   const votes=db.prepare('SELECT option_id,choice FROM time_poll_votes WHERE group_id=? AND poll_id=? AND user_id=? ORDER BY option_id').all(context.groupId,id,userId);
-  const receipts=db.prepare('SELECT r.request_key,r.signature FROM group_request_results r JOIN group_poll_operations o ON o.group_id=r.group_id AND o.user_id=r.user_id AND o.request_key=r.request_key WHERE r.group_id=? AND r.user_id=? AND o.poll_id=? ORDER BY r.request_key').all(context.groupId,userId,id);
+  const receipts=db.prepare('SELECT r.request_key,r.signature FROM group_request_results r JOIN group_poll_operations o ON o.group_id=r.group_id AND o.user_id=r.user_id AND o.request_key=r.request_key WHERE r.group_id=? AND r.user_id=? AND o.poll_id=? ORDER BY r.request_key').all(context.groupId,userId,id) as {request_key:string;signature:string}[];
+  if(isOriginalSiteGroup(db,context)){
+   // Opaque original receipts stay read-only. Their frozen provenance can
+   // preserve a ballot token without granting replay or adoption authority.
+   const frozen=db.prepare(`SELECT r.*,p.receipt_digest FROM group_legacy_request_sources p
+    JOIN group_legacy_browser_sources b ON b.group_id=p.group_id AND b.source_id=p.source_id AND b.namespace='rebuild_v2'
+    JOIN request_results r ON r.user_id=p.user_id AND r.request_key=p.request_key
+    WHERE p.group_id=? AND p.user_id=? AND CASE WHEN json_valid(r.response_json) THEN json_extract(r.response_json,'$.id') END=?`).all(context.groupId,userId,id) as (Parameters<typeof legacyReceiptDigest>[0]&{receipt_digest:string})[];
+   for(const row of frozen)if(legacyReceiptDigest(row)!==row.receipt_digest)throw withApiError(new DomainError('LEGACY_SOURCE_UNAVAILABLE','無法核對舊操作來源，請保全原紀錄；不能改用新版重送',409));
+   const originals=new Set(frozen.map(r=>r.request_key)),aliases=new Set(frozen.filter(r=>r.signature.startsWith('poll-create-intent:')).map(r=>'intent:poll:'+hash(context.groupId+':'+r.request_key)));
+   const combined=[...frozen.map(({request_key,signature})=>({request_key,signature})),...receipts.filter(r=>!originals.has(r.request_key)&&!aliases.has(r.request_key))].sort((a,b)=>a.request_key<b.request_key?-1:a.request_key>b.request_key?1:0);
+   return hash(JSON.stringify(['time-poll-ballot-v1',id,userId,ballot,votes,combined]));
+  }
   return hash(JSON.stringify(['group-time-poll-ballot-v1',context.groupId,id,userId,ballot,votes,receipts]));
  });
 }

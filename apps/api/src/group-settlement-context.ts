@@ -3,9 +3,9 @@ import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/databa
 import { StoredSettlementSnapshot, ConditionArrangement, SettlementRosterPerson, SettlementRoom, SettlementBill } from '@qgroup/contracts';
 import { z } from 'zod';
 import { storedFinance, accountKey } from './finance-context';
-import { readGroupEvent,requireGroupActivityAccess } from './group-activities-repository';
-import { groupActivityActor,requireGroupEventScope } from './group-activity-arrangements';
-import {money} from './settlement-context';
+import { readGroupEvent,requireGroupActivityAccess,groupEventScopes } from './group-activities-repository';
+import { groupActivityActor } from './group-activity-arrangements';
+import {money,settlementFail} from './settlement-context';
 import { groupFinanceEntries } from './group-finance-context';
 import { projectJournal } from './finance-projection';
 
@@ -67,7 +67,14 @@ export function groupSettlementRoster(db:DB,context:GroupContext,id:string) {
   });
 }
 
-export function requireGroupSettlement(db:DB,context:GroupContext,id:string){return requireGroupEventScope(db,context,id,'settlement');}
+export function requireGroupSettlement(db:DB,context:GroupContext,id:string){
+ return withGroupTransaction(db,context,()=>{
+  groupActivityActor(db,context);
+  const event=requireGroupActivityAccess(db,context,id);
+  if(!groupEventScopes(db,context,id).has('settlement'))settlementFail('只有發起者或指定結算人可以管理結算',403);
+  return event;
+ });
+}
 export function groupCurrentRooms(db:DB,context:GroupContext,id:string){
  return withGroupTransaction(db,context,()=>{const detail=groupSettlementDetail(db,context,id);return detail?detail.rooms??[]:groupRoomPlan(db,context,id).rooms;});
 }

@@ -6,19 +6,28 @@ import type { z } from 'zod';
 import { withApiError } from './error-display';
 import { observationBlocker, attendanceOnsiteBlocker } from './activity-attendance';
 import { activityDate, arrangementSnapshot, legacyStamp, requireEventRevision } from './activity-arrangements';
-import { groupEventScopes, readGroupEvent } from './group-activities-repository';
-import { groupActivityActor, requireGroupEventScope, groupActivityPeople, groupActivityPeopleSnapshot, groupHasSettlement, rosterDelta, appendGroupEventAudit } from './group-activity-arrangements';
+import { groupEventScopes, readGroupEvent, requireGroupActivityAccess } from './group-activities-repository';
+import { groupActivityActor, groupActivityPeople, groupActivityPeopleSnapshot, groupHasSettlement, rosterDelta, appendGroupEventAudit } from './group-activity-arrangements';
 import { createGroupActivityBot } from './group-activity-bot';
 import type { ActivityBotDefaults } from './activity-bot';
 
+function requireGroupAttendance(db: DB, context: GroupContext, id: string, onsite = false) {
+  return withGroupTransaction(db, context, () => {
+    groupActivityActor(db, context);
+    const event = requireGroupActivityAccess(db, context, id), scopes = groupEventScopes(db, context, id);
+    if (!scopes.has('attendance') || (onsite && !scopes.has('roster')))
+      throw withApiError(new DomainError('ATTENDANCE_PERMISSION', onsite ? '現場補錄需要名單及出席管理權限' : '沒有出席管理權限', 403));
+    return event;
+  });
+}
+
 export function authorizeGroupAttendance(db: DB, context: GroupContext, id: string, personId?: string) {
   return withGroupTransaction(db, context, () => {
-    const event = requireGroupEventScope(db, context, id, 'attendance');
+    const event = requireGroupAttendance(db, context, id, !personId);
     if (personId) {
       if (!db.prepare('SELECT 1 FROM attendees WHERE group_id=? AND event_id=? AND id=?').get(context.groupId, id, personId))
         throw withApiError(new DomainError('ATTENDEE_NOT_FOUND', '報名不存在或已退出', 404));
-    } else if (!groupEventScopes(db, context, id).has('roster'))
-      throw withApiError(new DomainError('ATTENDANCE_PERMISSION', '現場補錄需要名單及出席管理權限', 403));
+    }
     return event;
   });
 }
@@ -30,7 +39,7 @@ export function groupAttendanceEntryCapabilities(db: DB, context: GroupContext, 
 }
 export function groupActivityAttendance(db: DB, context: GroupContext, id: string, time: Date) {
   return withGroupTransaction(db, context, () => {
-    const event = requireGroupEventScope(db,context,id,'attendance'), user = groupActivityActor(db,context), people = groupActivityPeople(db,context,id);
+    const event = requireGroupAttendance(db,context,id), user = groupActivityActor(db,context), people = groupActivityPeople(db,context,id);
     const scopes = groupEventScopes(db,context,id), phase = activityState(event,time).phase;
     return { id,title:event.title,revision:event.revision,conditionsVersion:event.conditions_version,arrangement:arrangementSnapshot(event),phase,serverTime:legacyStamp(time),
       ...groupAttendanceEntryCapabilities(db,context,id,time),observationBlocker:observationBlocker(event,time),

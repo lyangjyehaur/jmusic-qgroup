@@ -60,7 +60,7 @@
     "apps/api/src/group-activity-access.ts": "aa1ebf9a87f8da70e5936a84f51dc01bef456dba1f0b631bfdd9b5a55d280097",
     "apps/api/src/group-activity-arrangements.ts": "2ae699c438ffd6443a847b303fc9b0725a6a28ab73c069cd54233b03f7ad2f09",
     "apps/api/src/group-activity-attendance-routes.ts": "1f0fd5ecbfb273cb5767c49d48efb43a444bf861df1f80359335d54002e99153",
-    "apps/api/src/group-activity-attendance.ts": "dc894b274f786f1068ee73befe5b9c501e0b9f6e8f384987d1a9a4aece7fac86",
+    "apps/api/src/group-activity-attendance.ts": "cae831858c8d888c860b9d31151830073026f54d5948623445954e22c2e9870c",
     "apps/api/src/group-activity-authority-results.ts": "2862d8309cc963d24a118b13e192ff681a61b2cf9d3144181dfcde0a72c4aaf0",
     "apps/api/src/group-activity-bot.ts": "d27dad3f498bc2e0e9cd734bdf67502a0b4a8387fde23213386415cc82165388",
     "apps/api/src/group-activity-capabilities.ts": "7714430178835769e3fb194ca8a1bcfe1c5d10aba5d89ed06dc155627cd5a0bf",
@@ -78,8 +78,8 @@
     "apps/api/src/group-activity-names.ts": "e0ab70f32339f915c55fc1cac27c0bb2f6e5239758704084b7c32b9c2181e6c1",
     "apps/api/src/group-activity-registration-routes.ts": "48014f9623f4c191b50acf2957445e7c39b534b49efa94535972f640a628fb79",
     "apps/api/src/group-activity-registration.ts": "98243cef0f5afafe51f952082a6517671760fc45305d34e9c9d316192664ac13",
-    "apps/api/src/group-activity-results.ts": "691bce5d7600200985b586ed00de5a5473a31f758fb899a5f3a99a25517b4460",
-    "apps/api/src/group-activity-rooms.ts": "5f771f8e6963ecf7729f42d1429b5d1225bf533c6e16d2d0f5f3789cfc69c345",
+    "apps/api/src/group-activity-results.ts": "a9cddaaac6bb84c6cf3ab4becc6f0653f7feb377bed94ca19be2057b840b3dd2",
+    "apps/api/src/group-activity-rooms.ts": "8332290044bc23ece90fe039219e10ed4929f874fe848e4cadcfeb9f9a2b06e1",
     "apps/api/src/group-activity-roster.ts": "f83002ca9de3a52e1905060f5d2b1ba015d6df4c03ecc449dde65b05c9cf706d",
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
     "apps/api/src/group-activity-token-context.ts": "f9111a89c5b39405895ee50c1cd2ad76c908d31a3aa707d7b3bee1c8cbc3b6fe",
@@ -128,7 +128,7 @@
     "apps/api/src/group-name-webhook.ts": "cc129e2da132d21aac796a4a4c90ce387b388d46152180a63703472b9635d490",
     "apps/api/src/group-onboarding.ts": "77d66251723efd9279c476ef21ab46e5307a8a2d0c0a417c9496041e25e02649",
     "apps/api/src/group-operation-access.ts": "9a992c55ecf438728f31188891714c1adc83c0b980b234a172449ddf408eb86b",
-    "apps/api/src/group-participation.ts": "dac59bfaa63a04e36f36e2d4d6f6017177c597f247e37f3cc0a62c437c5a8bca",
+    "apps/api/src/group-participation.ts": "e6ee0c41db73f960f65698ead83af446c8d65aa59bee5f9fc5746ab303110af3",
     "apps/api/src/group-payment-assets-routes.ts": "03b5243285114604aa654a3d000576cd99cee1cb9efa081e32523fa69773c066",
     "apps/api/src/group-payment-assets.ts": "4dc5f1acafc7fee6f5cbb804c6cb96514d14be155d6756d248ef00e38eb825a8",
     "apps/api/src/group-payment-library.ts": "7cd99ab5e45b04610898fb82cbc75da4f31bf20959e9978a2cf999874456cad8",
@@ -137,20 +137,20 @@
     "apps/api/src/group-playlists.ts": "fe565e760e14b6df5c8b157e47ca885edc78afc070d6f018115227661cc181ad",
     "apps/api/src/group-public-api.ts": "cea1e4232800658e5848839c20f49f8a5371deef832211d06be42138391c5252",
     "apps/api/src/group-registration.ts": "d0f32fb6262f56e17b431c72dc4ca56b9afc8429a7cbef15d2bad1efbf1c4291",
-    "apps/api/src/group-room-plan-command.ts": "c3be9c0d2d9054c6a7eea6dbb4012a1fa07e43b68d359f39acd3eb47690adec1",
+    "apps/api/src/group-room-plan-command.ts": "6fc12b15ef32d2d5c3080ea2e18f94e05812e01be165d10d467629ba0742d69c",
     "apps/api/src/group-routes.ts": "2a75046f92acd8055496cf9a068f3f9b8a90eb6f443cc8a273402034cc714eba",
     "apps/api/src/group-search.ts": "8b6ab2ffab24b27a23c9882f57642b91121af4669bd5c0ad3b64b82f30e6fbc0",
-    "apps/api/src/group-security.ts": "a253e213a7710e0bed5c447ca75713dbaa601a58e07adf1629459bf744238452",
+    "apps/api/src/group-security.ts": "f72872f4993f38409bceae860c0961cc9e0f21767245b38285793de1dda349f4",
     "apps/api/src/group-settlement-calculation.ts": "02c9e38af0b5263010f19b432e3c1e8d15d28a821f2e47e511353f7daca46112",
     "apps/api/src/group-settlement-command.ts": "9ffcc69b271b260a56ad585c27d64797cc375cde0a8cff716ad1e1f842e7964c",
-    "apps/api/src/group-settlement-context.ts": "9d364034d3aa60889228172d4b21eb5566abfb6adbf27df3e79a527f43dfeb21",
+    "apps/api/src/group-settlement-context.ts": "632a250d90caa36c7b01a23ba91436e7f98760177a7fa87b90988f3779a12a96",
     "apps/api/src/group-settlement-results.ts": "c45cb9385da03d72e65ce3aa23bab727305c4548a5ea993d315e613f8457222d",
     "apps/api/src/group-settlements.ts": "e2dd848a7d26ce6a84a26a0ac4e1c3d3afbedb0e9848a15272d41d0b308f70f4",
     "apps/api/src/group-time-poll-bot.ts": "a7c14335d31ef25e6d28fa6398410392142da42511556b2e23f27789d2589536",
     "apps/api/src/group-time-poll-command.ts": "cf15ac640eda052112205c147db02859a4d4b7d4fc4081a0a9d6d3db5c303fff",
-    "apps/api/src/group-time-poll-context.ts": "6698a9bdc12a4e85a233179c3cb825f74478952d58eb1a114a3e008efe7b632d",
-    "apps/api/src/group-time-poll-results.ts": "666983af1bd49f23ee3facf9c32b9feba4bfa1dd70a754af210491b4f86d14a0",
-    "apps/api/src/group-time-polls.ts": "dbcc7fc539ee5923e1ceb10df41e6f767e4705ddffa6ce20a6b2bd60df262b5b",
+    "apps/api/src/group-time-poll-context.ts": "612655e2e51d3f6db4abdf74fcb06f25d1102613a9bf2d8a73c7abfafdb265a1",
+    "apps/api/src/group-time-poll-results.ts": "43b30f49873849ba9479e1e6566df7cf0a2672fcba565e018475c30c006954bd",
+    "apps/api/src/group-time-polls.ts": "3cb2764025ed362e2d11e25cc9a4bae9cb12f5b8fefbf9eeb3d374ba1d99d5b4",
     "apps/api/src/groups.ts": "a7c79236434186d55bf3f777061c6f4f085d0d7a691d675cc38295ae7b96390d",
     "apps/api/src/http-application.ts": "eb48ea77894f32e022de3bd0fb799c49d7f2285dc6053a8b1ade4ed2a5feeb5c",
     "apps/api/src/inbox.ts": "d66229fc5b5adad718f81140fd18befeee93aded6ac8ce3afc0564d5123b58b3",
@@ -307,7 +307,8 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "apps/api/src/group-legacy-identity.ts": "6ceeea026e9c4896c56261eb88302cd1df1020174889cf491d85b13fc85c113a"
   },
   "operations": [
     {
@@ -5911,7 +5912,9 @@
         "apps/api/src/group-music-match-data.ts",
         "apps/api/src/group-music-profile-data.ts",
         "apps/api/src/http-application.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -6601,7 +6604,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7059,7 +7064,7 @@
       "mode": "scoped-member",
       "conditions": [
         "Requires schema 20, current membership or exact retained activity authority in the named group, same-group activity access and the operation music gate.",
-        "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes; group administrators do not inherit either.",
+        "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes. Active administrators of this group retain the organizer scopes; a platform administrator without this group role gains no authority. Permission denials preserve the original ATTENDANCE_PERMISSION code and the attendance or onsite message.",
         "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
         "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
@@ -7102,7 +7107,7 @@
       "mode": "member-write",
       "conditions": [
         "Requires schema 20, current membership or exact retained activity authority in the named group, same-group activity access and the operation music gate.",
-        "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes; group administrators do not inherit either.",
+        "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes. Active administrators of this group retain the organizer scopes; a platform administrator without this group role gains no authority. Permission denials preserve the original ATTENDANCE_PERMISSION code and the attendance or onsite message.",
         "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
         "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
@@ -7147,7 +7152,7 @@
       "mode": "member-write",
       "conditions": [
         "Requires schema 20, current membership or exact retained activity authority in the named group, same-group activity access and the operation music gate.",
-        "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes; group administrators do not inherit either.",
+        "Attendance requires current attendance scope. Onsite recording requires both attendance and roster scopes. Active administrators of this group retain the organizer scopes; a platform administrator without this group role gains no authority. Permission denials preserve the original ATTENDANCE_PERMISSION code and the attendance or onsite message.",
         "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
         "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
@@ -7330,7 +7335,7 @@
       "mode": "scoped-member",
       "conditions": [
         "Requires schema 20, current group membership or exact retained activity authority, exact activity access and the operation music gate.",
-        "The editor requires settlement scope; saving and result recovery require current activity ownership. Group administration alone grants neither.",
+        "The editor requires settlement scope; saving and result recovery require current owner scope. Active administrators of this group retain the organizer scopes; platform administration without this group role grants no authority. Editor and owner denials preserve the original SETTLEMENT code and endpoint message.",
         "Roster, payer identity, original payment origins, journal rooms, history and calculation source are restricted to the named group and activity. Foreign people and payer IDs are rejected before save.",
         "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
@@ -7374,7 +7379,7 @@
       "mode": "member-write",
       "conditions": [
         "Requires schema 20, current group membership or exact retained activity authority, exact activity access and the operation music gate.",
-        "The editor requires settlement scope; saving and result recovery require current activity ownership. Group administration alone grants neither.",
+        "The editor requires settlement scope; saving and result recovery require current owner scope. Active administrators of this group retain the organizer scopes; platform administration without this group role grants no authority. Editor and owner denials preserve the original SETTLEMENT code and endpoint message.",
         "Roster, payer identity, original payment origins, journal rooms, history and calculation source are restricted to the named group and activity. Foreign people and payer IDs are rejected before save.",
         "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
@@ -7419,7 +7424,7 @@
       "mode": "scoped-member",
       "conditions": [
         "Requires schema 20, current group membership or exact retained activity authority, exact activity access and the operation music gate.",
-        "The editor requires settlement scope; saving and result recovery require current activity ownership. Group administration alone grants neither.",
+        "The editor requires settlement scope; saving and result recovery require current owner scope. Active administrators of this group retain the organizer scopes; platform administration without this group role grants no authority. Editor and owner denials preserve the original SETTLEMENT code and endpoint message.",
         "Roster, payer identity, original payment origins, journal rooms, history and calculation source are restricted to the named group and activity. Foreign people and payer IDs are rejected before save.",
         "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
@@ -8385,7 +8390,7 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8433,7 +8438,7 @@
       "mode": "scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8481,7 +8486,7 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8529,7 +8534,7 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8577,7 +8582,7 @@
       "mode": "scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8625,7 +8630,7 @@
       "mode": "member-write",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8675,7 +8680,7 @@
       "mode": "member-write",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8725,7 +8730,7 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8773,7 +8778,7 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8821,7 +8826,7 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8869,7 +8874,7 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8917,7 +8922,7 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -8965,7 +8970,7 @@
       "mode": "optional-scoped-member",
       "conditions": [
         "Requires schema 20 and current named-group membership, exact retained activity authority, or explicit public audience permitted by the group policy. Invitation and claim receipt proofs do not authorize billing or images.",
-        "Billing editor, preview, publication and result recovery require current settlement scope, never group admin alone. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
+        "Billing editor, preview, publication and result recovery require current settlement scope. The organizer, designated settlement manager and active administrators of this group retain that scope; a platform administrator without this group role gains no authority. Permission denials preserve the original SETTLEMENT code and message. Publication rechecks revision, group-bound preview, invoice version, same-group roster/payers/rooms/journal and current account/group scope, origin and CSRF.",
         "Shared allocation and rounding rules use explicitly bound sources. Frozen bill, payment/receipt references, finance, audit, notifications, receipt and linkage commit together; optional bot failure rolls back only its savepoint. Result recovery returns caller receipts and rechecks current activity and settlement authority.",
         "Every history and image reference is located by group, activity and version before content-addressed image bytes are read. Private account payment codes require exact actor ownership; historic codes can be reused only by their original publisher. Image responses are private/no-store and canonical descriptors include group ID.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
@@ -9012,7 +9017,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "optional-scoped-device",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9045,7 +9050,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9054,7 +9061,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "optional-scoped-device",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9087,7 +9094,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9096,7 +9105,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9129,7 +9138,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9138,7 +9149,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9171,7 +9182,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9180,7 +9193,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9213,7 +9226,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9224,7 +9239,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9257,7 +9272,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9268,7 +9285,7 @@
       "file": "apps/api/src/group-time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Native ballots bind group, poll and this voter's prior answers/receipts; other voters do not invalidate them. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
+        "Every query, ballot, history, event finalization, notification, delivery and result linkage uses the sealed group context. Reads require current group membership or explicit public activity policy; only current group members vote or create, and only the original poll owner manages or replays owner commands. Activity resource grants and other-group account qualification do not grant poll access. Group music policy applies. Ballot queries and receipts remain bound to the sealed group, poll and voter. The frozen rebuild_v2 source group retains original token bytes, request signatures, receipt timestamps and create-intent keys; source receipt fingerprints are verified without adopting opaque operations, duplicate migrated intent aliases are excluded, and new groups keep group-bound token bytes. Other voters do not invalidate a ballot. Signature projection runs after current authorization and does not change group receipt ownership or replay authorization. Finalization rechecks poll and vote revisions and creates conditions, owner consent/signup and notifications in this group transaction without enrolling voters. Committed replay and result recovery recheck current ownership/authority; sent, pending and uncertain delivery attempts cannot be retried.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -9301,7 +9318,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -9526,7 +9545,7 @@
       "file": "apps/api/src/group-participation.ts",
       "mode": "optional-scoped-member",
       "conditions": [
-        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. The frozen rebuild_v2 source group retains original public member identifiers and their ordering; new groups use distinct hashes. Identifier selection never grants authority or widens group SQL. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
         "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
@@ -9547,7 +9566,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/participation.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -9556,7 +9577,7 @@
       "file": "apps/api/src/group-participation.ts",
       "mode": "optional-scoped-member",
       "conditions": [
-        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. The frozen rebuild_v2 source group retains original public member identifiers and their ordering; new groups use distinct hashes. Identifier selection never grants authority or widens group SQL. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
         "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
@@ -9577,7 +9598,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/participation.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -9586,7 +9609,7 @@
       "file": "apps/api/src/group-participation.ts",
       "mode": "scoped-member",
       "conditions": [
-        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
+        "The route group resolves current membership or explicit public activity policy before any participation SQL. Aggregate periods, categories, formation counts, attendance, member drilldowns and personal records use only this group. Personal participation requires current group membership, actual attendee user_id, confirmed/non-absent status and current invitation access; ownership, management, matching names or payment identity never imply attendance. Names come from this group or retained activity rows, global privacy erasure is honored, and member hashes bind this group. The frozen rebuild_v2 source group retains original public member identifiers and their ordering; new groups use distinct hashes. Identifier selection never grants authority or widens group SQL. Activity resource grants cannot list group participation. Group music gate and sealed authority are rechecked in the read transaction; no writes or delivery work occur.",
         "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
       ],
       "dependencies": [
@@ -9607,7 +9630,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/participation.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -12370,7 +12395,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12404,7 +12431,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12439,7 +12468,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12474,7 +12505,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12509,7 +12542,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12546,7 +12581,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12581,7 +12618,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12616,7 +12655,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12652,7 +12693,9 @@
         "apps/api/src/http-application.ts",
         "apps/api/src/group-routes.ts",
         "apps/api/src/group-application-services.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12907,7 +12950,8 @@
         "apps/api/src/group-music-repository.ts",
         "packages/contracts/src/onboarding.ts",
         "apps/api/src/http-application.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     },
@@ -12960,7 +13004,8 @@
         "packages/contracts/src/activity-access.ts",
         "packages/contracts/src/http-paths.ts",
         "apps/api/src/group-activities-repository.ts",
-        "apps/api/src/group-activity-context.ts"
+        "apps/api/src/group-activity-context.ts",
+        "apps/api/src/group-legacy-identity.ts"
       ],
       "additionalHeaders": []
     }
