@@ -97,6 +97,26 @@ it('keeps explicit group queries strict and prevents caller hints from changing 
   expect((await s.app.inject({ url: '/api/v2/anime?ignored=1', headers: s.headers(null) })).statusCode).toBe(404);
 });
 
+it('retains the original cookie-before-scope rules for public catalog and detail reads', async () => {
+  const s = await setup();
+  for (const path of ['anime', 'anime/' + entry, 'anime/a_' + '0'.repeat(24)]) {
+    for (const headers of [
+      { cookie: 'kanban_session=fixture-alice' },
+      { cookie: 'kanban_session=fixture-alice', 'x-account-scope': 'stale' },
+      { 'x-account-scope': 'stale' },
+      { cookie: 'kanban_session=expired', 'x-account-scope': 'stale' },
+      {},
+    ]) {
+      const request = { url: '/api/v2/' + path + '?ignored=1', headers };
+      const actual = await s.app.inject(request), expected = await s.oldApp.inject(request);
+      expect(actual.statusCode).toBe(expected.statusCode);
+      expect(actual.body).toBe(expected.body);
+    }
+    // Explicit group reads keep their existing account-scope-first behavior.
+    expect((await s.app.inject({ url: '/api/v2/groups/' + original + '/' + path, headers: { 'x-account-scope': 'stale' } })).statusCode).toBe(401);
+  }
+});
+
 it('allows the query exception only for the exact bound database and group', async () => {
   const s = await setup(), request = { headers: { 'x-original-group': original } } as unknown as FastifyRequest;
   expect(isOriginalGroupRequest(s.db, request, original)).toBe(false);

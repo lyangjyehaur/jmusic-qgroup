@@ -17,7 +17,10 @@ import { authorizeGroupAnimeOperation, createGroupAnime, editGroupAnime, saveMyG
 
 function catalogContext(db: DB, security: Security, request: FastifyRequest, groupId: string) {
   requireGroupReady(db);
-  const userId = activityViewer(security, request);
+  // The original anime catalog checks the cookie before the account scope:
+  // a member cookie requires its scope, while an absent/visitor cookie is public.
+  const original = isOriginalGroupRequest(db, request, groupId);
+  const userId = original ? security.read(request)?.kind === 'member' ? security.scopedMember(request).id : null : activityViewer(security, request);
   if (userId) try { return requireGroupMember(db, groupId, userId); }
   catch (error) { if (!(error instanceof DomainError) || error.code !== 'GROUP_NOT_FOUND') throw error; }
   return requirePublicAnimeCatalogGroup(db, groupId);
