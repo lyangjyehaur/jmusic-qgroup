@@ -37,6 +37,8 @@
 
 TypeScript rebuild、API／Bot 建置均退出 0，451 HTTP operations／227 browser bindings 通過。五個 source pins、46 個受影響 operation 的來源依賴已審查；補充原群協定條件，modes、必要 headers、operation IDs 及 `requireAllOperations:true` 保持。`permissionBindingsComplete:false` 保持。
 
+整合至本機主功能工作樹後，原 `vitest.rebuild.config.ts` 的款項／結算、授權、HTTP 邊界及 Bot 回歸 **20 檔／222 項全部通過**，83.60 秒。沒有合入 main、推送或部署；完整回歸另以 `full-regression-v6.log` 記錄固定來源與最終結果，未完成前不計成功。
+
 乾淨提交的 **2,642 個 Git blobs**、固定 Node 與全新建置的 **17 個入口／引用檔案**已逐項核對，私人 `finance-fixed-source-v1-checkpoint.json` 保存完整摘要與清單。封存為本機驗證產物，不是正式發布包。修正前完整 v5 的 357 檔／5,232 項成功不包含此修改，不能冒用為本修正的完整回歸。
 
 ## 剩餘發布阻擋
