@@ -87,8 +87,8 @@ it('cannot substitute another group or database after an original request is bou
 });
 
 it('applies original body and 30-request limits once when the scoped route has lower limits',async()=>{
- const s=await setup();let executions=0,routeHooks=0;
- s.app.put('/api/v2/groups/:groupId/me/music',{bodyLimit:128,config:{rateLimit:{max:1,timeWindow:'1 minute'}},onRequest:async()=>{routeHooks++;}},async request=>{
+ const s=await setup();let executions=0;const routeHooks=new Map<string,number>();
+ s.app.put('/api/v2/groups/:groupId/me/music',{bodyLimit:128,config:{rateLimit:{max:1,timeWindow:'1 minute'}},onRequest:async request=>{const id=String(request.headers['idempotency-key']);routeHooks.set(id,(routeHooks.get(id)??0)+1);}},async request=>{
   const {groupId}=request.params as {groupId:string};groupMemberWrite(s.db,s.security,request,groupId);executions++;
   return {id:'unit-profile',revision:0,selections:[],updatedAt:time.toISOString()};
  });
@@ -96,7 +96,8 @@ it('applies original body and 30-request limits once when the scoped route has l
  await s.app.ready();
  for(let i=0;i<30;i++)expect((await s.app.inject({method:'PUT',url:'/api/v2/me/music',headers:s.headers(),payload:{padding:'x'.repeat(500)}})).statusCode).toBe(200);
  expect((await s.app.inject({method:'PUT',url:'/api/v2/me/music',headers:s.headers(),payload:{}})).statusCode).toBe(429);
- expect(executions).toBe(30);expect(routeHooks).toBe(30);
+ expect(executions).toBe(30);expect(routeHooks.size).toBe(31);
+ for(const count of routeHooks.values())expect(count).toBe(1);
  expect((await s.app.inject({method:'PUT',url:'/api/v2/groups/'+original+'/me/music',headers:s.headers(original),payload:{}})).statusCode).toBe(200);
  expect((await s.app.inject({method:'PUT',url:'/api/v2/groups/'+original+'/me/music',headers:s.headers(original),payload:{}})).statusCode).toBe(429);
 });

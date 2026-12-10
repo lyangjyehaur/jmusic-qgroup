@@ -7,7 +7,7 @@ import {botBroadcastTarget,DomainError} from '@qgroup/domain';
 import {withApiError} from './error-display';
 import {hash,type Security} from './security';
 import type {ActivityBotDefaults} from './activity-bot';
-import {groupActivityRead,groupActivityWrite,groupMemberRead,groupMutation,requireContextAdmin,groupWriteScopeMatches} from './group-security';
+import {groupActivityRead,groupActivityWrite,groupMemberRead,groupMutation,requireContextAdmin,groupAuthorityScope,groupWriteScopeMatches} from './group-security';
 import {requireGroupOperationAccess,groupActivityReadOptions} from './group-operation-access';
 import {requireGroupActivityAccess,groupEventScopes} from './group-activities-repository';
 import {requireGroupPoll} from './group-time-poll-context';
