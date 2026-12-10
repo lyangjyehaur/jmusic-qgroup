@@ -73,12 +73,24 @@
 
 第一輪動漫 raw 對照 **2,546／2,558 一致、12 偏差**，全部是 cookie／scope 邊界；由新固定來源重驗消除，原失敗與私人原文保留。初次單元測試錯把原 HEAD 預期為 404，改為精確對照原 handler 的 status／body／content-type；原運行選項未改。初次 archive 檢查漏計 apps 下三個 workspace package 而在建置前中止；在新目錄加入完整 7 個本地 workspace symlink 後建置通過，失敗目錄／紀錄保留。
 
+## 原動漫寫入、有效回執與完整 HTTP 對照階段
+
+固定候選 `281c5ffc40f56605bf5207857c3ea089bf603128` 保全原 create／edit／personal 的簽章、衝突 code／文案、稀疏 receipt JSON 與實際 `created_at`，重試先讀回執再檢查較新 revision。原 receipt 與群 receipt、scope 及不可變動漫結果 proof 在同一交易儲存；舊有效 receipt 僅按精確原輸入、原群來源摘要與目前權限承接，篡改、無證據或跨群借用仍拒絕。provider 搜尋、匯入、歌曲、來源及主題流程保留原驗證顺序、權限重驗與失敗回應；明確群流程保持自己的協議。
+
+- 同一份 **11:37:10.315049** 清理副本，全數 **78 帳號、110 作品、226 歌曲**，**411 情境／33,497 觀測全部一致**。包括分享／觀看／歌曲熟悉、metadata、全部寫入指令、重試／內容衝突／較新修改後重試、provider 成功／失敗／恢復及延遲時 session／角色／metadata／注入時鐘變化、scope／CSRF／origin／revision／來源／選取等拒絕。比較完整 bytes、所有 headers、provider 次數及 72 張原表投影與 `request_results`；没有新群、補群標頭或外部呼叫。
+- **179 個切換前回執**在實際副本上由本機原版流程產生再遷移，沒有擷取正式有效待辦；不能冒稱完成正式 pending 交接。三張 receipt／proof 表寫入失敗的交易 rollback、無證據／篡改／跨群及路徑注入拒絕另有相關回歸 **6 檔／78 項**通過。型別、**451 個 HTTP、227 個瀏覽器契約**通過，`permissionBindingsComplete:false` 保持。
+- 首輪 411 情境因測試欄位錯誤中止，360 情境／29,514 觀測中曾記錄 1 偏差，但原文未保存，不能追溯判定原因。修正欄位後的 10 情境窄診斷通過，不當作全套。第三輪完整 **33,494／33,497 一致，3 偏差**，streaming 私人原文證明全為 Node 自動 HTTP `Date` 相差一秒；原失敗均保留。
+- Node `internal/http` 使用 primordial `Date`，固定全域 `Date` 不會控制自動 HTTP 時鐘。以固定 Node 的原生來源及真實 loopback HTTP／inject 驗證後，第四輪只在私人驗證程序、HTTP 載入前控制自動日期時鐘，兩邊取得相同時間；不改應用、不刪標頭、不改寫回應。明確 `Date`、`sendDate:false`、status／body／其他 headers 保持，時鐘跨秒及前進／後退均驗證。第四輪 411 情境／33,497 觀測通過，不把前三輪改記成功。
+- 同一固定候選重驗動漫四個 GET，**2,746／2,746 個完整 bytes／全部 headers／投影觀測一致**，明確群 strict query 與 cookie／scope 邊界保持。全新乾淨 archive **2,660 個 Git blobs**與 **17 個 API／Bot dist**核對，固定 Node `v22.22.3`；前端來源未變，未重建。仍是本機來源檢查點，不是正式發布包。
+
+原網址一般盤點 v1–v4 比較的是解析後 JSON／status，沒有完整 bytes／全部 headers 的驗收證據；先前私人狀態中的 `headersUnchanged:true` 不能作此證明，原檔保留並在新索引註明。新 v5 升級為完整 bytes／全部 headers，在上述固定候選 **2,642／2,662 一致、20 偏差**：活動 1,260、session 4、Bot 1,030及別名 244 仍全部一致；一般讀取 **98／100**，新發現原 `/me/music` 的 2 筆頂層 JSON 欄位順序偏差，內容解析後相同亦不豁免。其餘仍是管理 14、其他原入口 4。runtime options v6 保持 **182／245 一致、63 缺失、選項偏差 0**，兩個盤點仍退出 1。
+
 ## 下一階段與發布阻擋
 
-最新剩餘的 18 個原網址讀取偏差集中在原管理入口／拒絕結果及其他原 API 入口。原 session／名稱註冊／QQ admission 與上述動漫讀取的本機副本對照已完成所列範圍；正式 OAuth 切換交接、其他原設定操作與完整瀏覽器驗收尚未完成。
+最新完整 HTTP 盤點剩餘 **20 個原網址偏差**：`/me/music` 欄位順序 2、管理入口／拒絕結果 14、其他原 API 4。原 session／名稱註冊／QQ admission 與上述動漫讀寫的本機副本對照已完成所列範圍；正式 OAuth 切換交接、其他原設定操作與完整瀏覽器驗收尚未完成。
 
 63 個缺失入口還包括原設定、救援登入／登出、管理者、外觀、刪除、token preview、分享／複製來源、原結果查回及 legacy-request inspect／retry。不同輸入／回應宣告需個別承接，不直接 cast 成群格式。其他 null／Empty query 配對沒有一併放行，仍須先保全原操作與結果。
 
-**動漫寫入與有效舊回執尚未驗收**：原 create／edit／personal 簽章、衝突 code／文案、原 receipt JSON／實際 created_at、目前 editor 權限及重試／未知結果仍須精確承接。外部 provider 成功／拒絕／延遲、歌曲／來源／主題選取等也須另行對照；不能由四個 GET 通過推定整個動漫功能已完成。
+上述動漫寫入與本機產生的有效舊回執已完成所列 411 情境對照；原結果查回、快取前端／草稿、正式未知工作與外部交接仍須另行驗證，不能由局部流程通過推定全部動漫操作或全部原群功能已完成。
 
 後續須繼續驗證原簽章與回執、未知結果、全部寫入、舊 `/api`／`/music/api`、快取前端與草稿、B01–B15／回呼／完整投遞交接，以及實際版本組合與升級／回退。任何偏差或未驗證項目仍阻擋正式切換；本輪完整單元測試與局部一致觀測不替代[原群全部操作驗收](multi-group-single-group-parity.md)。私人原始資料與證據留在忽略版控目錄。
