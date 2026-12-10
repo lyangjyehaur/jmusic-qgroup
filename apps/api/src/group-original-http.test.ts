@@ -15,13 +15,15 @@ import {registerOriginalGroupHttp} from './group-original-http';
 import {registerGroupBusiness} from './group-business';
 import {registerHttpResponseValidation} from './http-responses';
 import {createApp} from './app';
+import {getProfile} from './repositories';
 
 const original='g_'+'a'.repeat(32),origin='https://original.invalid',time=new Date('2026-12-10T04:00:00Z');
 const cleanups:(()=>Promise<void>)[]=[];
 afterEach(async()=>{for(const work of cleanups.splice(0).reverse())await work();});
-async function setup(){
+async function setup(beforeMigration?: (db: ReturnType<typeof openDatabase>) => void){
  const db=openDatabase(':memory:');fixture(db);
  for(const user of ['alice','bob'])db.prepare('INSERT INTO user_admin_roles VALUES(?,1,1,?)').run(user,time.toISOString());
+ beforeMigration?.(db);
  migrateGroupIsolation(db,{sourceId:'original-http-unit',groupId:original,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},time);
  const other=provisionGroup(db,{name:'其他群',adminUserIds:['alice']},'offline:unit',time).id;
  const app=Fastify({bodyLimit:32768}),security=createSecurity(db,origin,()=>time,'original-unit-secret');
@@ -42,6 +44,31 @@ async function setup(){
  };
  return {app,db,security,other,headers};
 }
+
+it('preserves original profile response bytes while scoped reads keep their own serialization and isolation',async()=>{
+ const seed=(db:ReturnType<typeof openDatabase>)=>{
+  db.prepare("INSERT INTO music_profiles(id,user_id,revision,updated_at) VALUES('original-profile','alice',2,?)").run(time.toISOString());
+  db.prepare("INSERT INTO music_selections VALUES('original-profile','main-0',3,0)").run();
+ };
+ const old=openDatabase(':memory:');fixture(old);seed(old);
+ cleanups.push(async()=>{old.close();});
+ const s=await setup(seed);
+ s.db.prepare("INSERT INTO music_entries(group_id,id,name,kind) VALUES(?,'other-entry','其他群詞條','main')").run(s.other);
+ s.db.prepare("INSERT INTO music_profiles(group_id,id,user_id,revision,updated_at) VALUES(?,'other-profile','alice',9,?)").run(s.other,time.toISOString());
+ s.db.prepare("INSERT INTO music_selections VALUES(?,'other-profile','other-entry',4,0)").run(s.other);
+ registerGroupBusiness(s.app,s.db,s.security,()=>time);await s.app.ready();
+ const before=s.db.serialize(),expected=Buffer.from(JSON.stringify(getProfile(old,'alice')));
+ for(const query of ['', '?ignored=1&ignored=2']){
+  const response=await s.app.inject({url:'/api/v2/me/music'+query,headers:s.headers()});
+  expect(response.statusCode).toBe(200);expect(response.rawPayload).toEqual(expected);
+ }
+ const scoped=await s.app.inject({url:'/api/v2/groups/'+s.other+'/me/music',headers:s.headers(s.other)});
+ expect(scoped.statusCode).toBe(200);expect(scoped.json().id).toBe('other-profile');
+ expect(Object.keys(scoped.json())).toEqual(['id','revision','selections','updatedAt']);
+ expect((await s.app.inject({url:'/api/v2/me/music',headers:{cookie:'kanban_session=fixture-bob','x-account-scope':accountScope('bob')}})).body).toBe('null');
+ expect((await s.app.inject({url:'/api/v2/me/music',headers:{...s.headers(),'x-account-scope':'stale'}})).statusCode).toBe(409);
+ expect(s.db.serialize()).toEqual(before);
+});
 
 it('keeps schema 19 and its existing routes unchanged and blocks production schema 20',async()=>{
  const db=openDatabase(':memory:');fixture(db);const app=Fastify();registerOriginalGroupHttp(app,db);

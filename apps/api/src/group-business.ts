@@ -23,6 +23,7 @@ import {groupAnimeRow} from './group-anime-data';
 import {requireGroupMusicProfile,resolveGroupMusicProfileId} from './group-music-match-data';
 import {groupMusicProfileActiveSQL} from './group-music-profile-data';
 import {groupTokenRead} from './group-activity-token-context';
+import {isOriginalGroupRequest} from './group-original-request';
 
 export { activityGroupContext } from './group-activity-context';
 
@@ -59,7 +60,10 @@ export function registerGroupBusiness(app: FastifyInstance, db: DB, security: Se
   });
   app.get('/api/v2/groups/:groupId/me/music', async request => {
     const { groupId } = GroupPath.parse(request.params);
-    return getGroupProfile(db, groupMemberRead(db, security, request, groupId).context);
+    const profile = getGroupProfile(db, groupMemberRead(db, security, request, groupId).context);
+    if (!profile || !isOriginalGroupRequest(db, request, groupId)) return profile;
+    // Retain the original repository's wire order after validating the values.
+    return { id: profile.id, revision: profile.revision, updatedAt: profile.updatedAt, selections: profile.selections };
   });
   app.put('/api/v2/groups/:groupId/me/music', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
     const { groupId } = GroupPath.parse(request.params), input = SaveProfile.parse(request.body), time = now();

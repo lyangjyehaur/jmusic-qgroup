@@ -94,7 +94,7 @@
     "apps/api/src/group-backups.ts": "9501753d36fedea27eb52d4a5b304a8cd6cbac087c45984dc5ebd7af140f0efe",
     "apps/api/src/group-bot-deliveries.ts": "19b49bc170ee396cd27a752ff78de56f56c01522b02d5c499f7c5638ee53730f",
     "apps/api/src/group-bot-delivery-plan.ts": "a20652428aa232cee680552a148e1301c1df1fb28aba75dee8d90e9bf91dab68",
-    "apps/api/src/group-business.ts": "e7cc54fe779723d33e2008a8157bc3bc96b34f29d0333bc972a953e7065eaf75",
+    "apps/api/src/group-business.ts": "bbc8448f8280909aa0ce6773f69836cf339cf2b9c6364f64d148ec3c8f1738d7",
     "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2",
     "apps/api/src/group-erasure-journal.ts": "458d7604cc12f833f72946ba34853982dbd4713ad4e48700e133953510b44564",
     "apps/api/src/group-finance-command.ts": "2d8088a6d7720eb1f31bac2672f6874581bc5f0835820944ea761ba80326f5ed",
@@ -3388,7 +3388,8 @@
       "file": "apps/api/src/app.ts",
       "mode": "scoped-member",
       "conditions": [
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "The privately bound original request retains the original repository JSON field order id/revision/updatedAt/selections after validating the same current group/account profile. Explicit group requests keep the scoped serialization; null profiles and authorization denials are unchanged. No query, headers, database rows or receipt protocols are rewritten."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -9760,7 +9761,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Requires active membership; reads only the current account profile and selections in the named group, excluding erased or retired profiles.",
-        "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback."
+        "Requires explicitly migrated schema 20; existing schema 19 has no implicit group fallback.",
+        "The privately bound original request retains the original repository JSON field order id/revision/updatedAt/selections after validating the same current group/account profile. Explicit group requests keep the scoped serialization; null profiles and authorization denials are unchanged. No query, headers, database rows or receipt protocols are rewritten."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
