@@ -16,8 +16,8 @@ import {hash,accountScope} from './security';
 import {createPairedBackups} from './paired-backups';
 import {erasureJournal} from './erasure-journal';
 import {createPrivacy} from './privacy';
-import {groupErasureLineage} from './group-music-erasure';
-import {accountMusicRequestId,sealGroupErasureIntent} from './group-erasure-journal';
+import {groupErasureLineage,replayGroupBackupPrivacy} from './group-music-erasure';
+import {accountMusicRequestId,sealGroupErasureIntent,readVerifiedGroupErasureJournal,readVerifiedGroupBackupErasureJournal} from './group-erasure-journal';
 import {groupMusicErasureScope} from './group-music-erasure-routes';
 import {originalBackupStorage} from './group-original-backups';
 import {createOriginalAdministrationBinding} from './group-original-admin-binding';
@@ -204,6 +204,46 @@ it('confines original exports and current PIN/ownership projections while anothe
  const binding=createOriginalAdministrationBinding(s.db,()=>{}),request={} as Parameters<typeof originalBackupStorage>[2];
  expect(()=>originalBackupStorage(s.db,binding,request,s.services.journal,()=>time)).toThrow('bound request');
  expect(()=>originalBackupStorage(s.old,binding,request,s.services.journal,()=>time)).toThrow('binding');
+});
+
+it('keeps older original and explicit-group downloads after both-scope account closure in a later group',async()=>{
+ const s=await setup(),record=s.services.backups!.capture(),other=provisionGroup(s.db,{name:'其他群',adminUserIds:['bob']},'offline:history-unit',time).id,p='m_'+'d'.repeat(32);
+ s.db.prepare("INSERT INTO music_profiles(group_id,id,user_id,revision,updated_at) VALUES(?,?,'bob',0,'unit')").run(other,p);
+ const h=s.headers('bob'),summary=(await s.get('/account/privacy',h)).json(),session=(await s.get('/session',h)).json();
+ expect(summary.musicProfiles).toHaveLength(2);
+ const accepted=await s.app.inject({method:'POST',url:'/api/v2/account/privacy/erase',headers:{...h,origin,'x-csrf-token':session.csrf},payload:{requestId:randomUUID(),secret:'a'.repeat(64),target:'both',revision:summary.revision,confirm:true}});
+ expect(accepted.statusCode,accepted.body).toBe(200);
+ const original=readFileSync(join(dirname(s.db.name),'paired-backups',record.id,'state.sqlite3')),before=s.db.serialize();
+ for(const path of ['/admin/music-export?backup='+record.id,'/groups/'+groupId+'/admin/music-export?backup='+record.id]){
+  const response=await s.get(path);expect(response.statusCode,response.body).toBe(200);expect(response.json().members['10002']).toBeUndefined();expect(response.body).not.toContain(p);
+ }
+ const entries=readVerifiedGroupErasureJournal(s.db,s.services.journal),copy=s.services.backups!.open(record.id,entries);
+ try{
+  replayGroupBackupPrivacy(copy,entries);const applied=copy.serialize();replayGroupBackupPrivacy(copy,entries);expect(copy.serialize()).toEqual(applied);
+  expect(readVerifiedGroupBackupErasureJournal(copy,{read:()=>entries})).toEqual(entries);
+  expect(()=>readVerifiedGroupErasureJournal(copy,{read:()=>entries})).toThrow();
+  expect(copy.prepare('SELECT id FROM groups').all()).toEqual([{id:groupId}]);
+  expect(copy.prepare('SELECT 1 FROM group_erasure_authorities WHERE group_id=?').get(other)).toBeUndefined();
+  expect(copy.prepare('SELECT 1 FROM group_resource_ownership WHERE resource_id=?').get(p)).toBeUndefined();
+ }finally{copy.close();}
+ expect(s.db.serialize()).toEqual(before);expect(readFileSync(join(dirname(s.db.name),'paired-backups',record.id,'state.sqlite3'))).toEqual(original);
+});
+
+it('skips only a verified absent foreign music scope, rejects forged history and never uses a live or unverified image',async()=>{
+ const s=await setup(),record=s.services.backups!.capture(),other=provisionGroup(s.db,{name:'其他群',adminUserIds:['bob']},'offline:history-unit',time).id,p='m_'+'d'.repeat(32);
+ s.db.prepare("INSERT INTO music_profiles(group_id,id,user_id,revision,updated_at) VALUES(?,?,'bob',0,'unit')").run(other,p);
+ s.db.transaction(()=>s.services.privacy.submit({version:4,kind:'group_music',lineageId:groupErasureLineage(s.db),groupId:other,actorRef:'account:bob',audience:'admin',command:'delete_profile',profiles:[{id:p,userId:'bob'}],entries:[],shouts:[],authors:[],documents:[],requestId:randomUUID(),createdAt:time.toISOString(),secretHash:hash('receipt'),signature:hash('foreign-delete')})).immediate();s.services.privacy.guard();
+ const entries=readVerifiedGroupErasureJournal(s.db,s.services.journal),copy=s.services.backups!.open(record.id,entries),plain=new Database(s.db.serialize()),before=s.db.serialize();
+ try{
+  expect(()=>replayGroupBackupPrivacy(s.db,entries)).toThrow('Verified disposable');
+  expect(()=>replayGroupBackupPrivacy(plain,entries)).toThrow('Verified disposable');
+  expect(()=>readVerifiedGroupBackupErasureJournal(plain,{read:()=>entries})).toThrow('Verified disposable');
+  const forged=structuredClone(entries);const intent=forged[0]!;if('version'in intent&&intent.version===4)intent.signature=hash('forged');
+  expect(()=>replayGroupBackupPrivacy(copy,forged)).toThrow('signature');
+  replayGroupBackupPrivacy(copy,entries);expect(copy.prepare('SELECT * FROM erasure_applied').all()).toEqual([]);
+  expect(copy.prepare('SELECT id FROM groups').all()).toEqual([{id:groupId}]);expect(copy.prepare('SELECT 1 FROM music_profiles WHERE group_id=? AND id=?').get(groupId,catalogProfiles.bob)).toBeDefined();
+ }finally{copy.close();plain.close();}
+ const response=await s.get('/admin/music-export?backup='+record.id);expect(response.statusCode,response.body).toBe(200);expect(response.json().members['10002']).toBeDefined();expect(s.db.serialize()).toEqual(before);
 });
 
 it.each(['corrupt','symlink','extra','omitted'])('keeps native archive verification and source bytes on %s failure',async kind=>{

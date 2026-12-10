@@ -2,7 +2,8 @@ import {timingSafeEqual} from 'node:crypto';
 import {assertGroupSchema,requireGroupErasure,withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
 import {GroupMusicErasureResult,ErasureResult} from '@qgroup/contracts';
 import {DomainError} from '@qgroup/domain';
-import {groupErasureJournal,groupErasureMarker,accountErasureMarker,AccountErasureIntent,GroupMusicErasureIntent,sealGroupErasureIntent,verifyGroupErasureSignature,type GroupCurrentIntent,type GroupMusicIntent,type AccountIntent,type GroupErasureJournal} from './group-erasure-journal';
+import {groupErasureJournal,groupErasureMarker,accountErasureMarker,AccountErasureIntent,GroupMusicErasureIntent,sealGroupErasureIntent,verifyGroupErasureSignature,readVerifiedGroupBackupErasureJournal,type GroupCurrentIntent,type GroupMusicIntent,type AccountIntent,type GroupErasureJournal,type GroupStoredIntent} from './group-erasure-journal';
+import {assertVerifiedGroupBackupImage} from './paired-backups';
 import {closeGroupAccount} from './group-account-erasure';
 import {prunePrivateImages} from './privacy-assets';
 import {erasureRequestId} from './erasure-journal';
@@ -64,7 +65,24 @@ function resetGroupMusic(db:DB,c:GroupContext,entry:GroupMusicIntent){
 }
 /** Accepted privacy intents are replayed independently of current membership and group status. */
 export function createGroupMusicPrivacy(db:DB,journal:GroupErasureJournal=groupErasureJournal(db)){
+ return groupMusicPrivacyState(db,journal);
+}
+/** Replay only into a fully verified disposable archive. The complete current
+ * journal remains signed, and no receipt for an absent group is fabricated. */
+export function replayGroupBackupPrivacy(db:DB,entries:GroupStoredIntent[]){
+ assertVerifiedGroupBackupImage(db);
+ const journal={read:()=>entries,append(){throw Error('Historical privacy replay cannot accept new intents');}};
+ groupMusicPrivacyState(db,journal,true);
+ readVerifiedGroupBackupErasureJournal(db,journal);
+}
+function groupMusicPrivacyState(db:DB,journal:GroupErasureJournal,history=false){
  assertGroupSchema(db);let recoveryRequired=false,journalFailed=false,acceptedDigest='';
+ function represented(entry:GroupMusicIntent){
+  if(!history)return true;
+  if(entry.lineageId!==groupErasureLineage(db))throw Error('Group erasure lineage differs');
+  verifyGroupErasureSignature(db,entry);
+  return !!db.prepare('SELECT 1 FROM groups WHERE id=?').get(entry.groupId);
+ }
  function scope(entry:GroupMusicIntent){
   if(entry.lineageId!==groupErasureLineage(db)||!db.prepare('SELECT 1 FROM groups WHERE id=?').get(entry.groupId))throw Error('Group erasure lineage or group differs');
   verifyGroupErasureSignature(db,entry);
@@ -100,7 +118,7 @@ export function createGroupMusicPrivacy(db:DB,journal:GroupErasureJournal=groupE
   const applied=!!db.prepare('SELECT 1 FROM erasure_applied WHERE request_id=?').get(marker);
   if(applied){if(!receipt||receipt.signature!==entry.signature||receipt.secret_hash!==entry.secretHash)throw conflict();const result=ErasureResult.parse(JSON.parse(receipt.result_json));if(result.requestId!==entry.requestId||result.target!==entry.target)throw conflict();}
   else if(receipt)throw conflict();
-  for(const music of entry.music)apply(music);
+  for(const music of entry.music)if(represented(music))apply(music);
   const status=closeGroupAccount(db,entry);
   if(!applied){const result=ErasureResult.parse({requestId:entry.requestId,target:entry.target,status});db.prepare('INSERT INTO privacy_receipts VALUES(?,?,?,?)').run(marker,entry.secretHash,entry.signature,JSON.stringify(result));db.prepare('INSERT INTO erasure_applied VALUES(?)').run(marker);}
  }).immediate();}
@@ -122,7 +140,8 @@ export function createGroupMusicPrivacy(db:DB,journal:GroupErasureJournal=groupE
   const entries=journal.read(),unique=new Map<string,string>();
   const record=(marker:string,entry:unknown)=>{const encoded=JSON.stringify(entry);if(unique.has(marker)&&unique.get(marker)!==encoded)throw Error('Conflicting erasure intents');unique.set(marker,encoded);};
   db.transaction(()=>{for(const entry of entries){
-   if('version'in entry&&entry.version===5){record(accountErasureMarker(entry),entry);for(const music of entry.music)record(groupErasureMarker(music),music);applyAccount(entry);continue;}
+   if('version'in entry&&entry.version===5){record(accountErasureMarker(entry),entry);for(const music of entry.music)if(represented(music))record(groupErasureMarker(music),music);applyAccount(entry);continue;}
+   if('version'in entry&&entry.version===4&&!represented(entry))continue;
    const marker='version'in entry&&entry.version===4?groupErasureMarker(entry):erasureRequestId(entry);record(marker,entry);
    if('version'in entry&&entry.version===4)apply(entry);else{
     // Unscoped source intents must be applied before the offline group migration.

@@ -27,6 +27,11 @@ export const PairedBackupManifest = z.union([
 });
 const Manifest = PairedBackupManifest;
 type Manifest = z.infer<typeof Manifest>;
+const groupBackupImages=new WeakSet<DB>();
+/** Only an archive verified in full may enter disposable history replay. */
+export function assertVerifiedGroupBackupImage(db:DB){
+ if(db.name!==':memory:'||!groupBackupImages.has(db))throw Error('Verified disposable group backup image required');
+}
 const hash = (raw: Buffer) => createHash('sha256').update(raw).digest('hex');
 function directory(path: string, create = false) {
   if (create && !existsSync(path)) mkdirSync(path, { mode: 0o700 });
@@ -174,7 +179,10 @@ function assertLayout(base: string, manifest: Manifest) {
 }
 /** Read an immutable native archive without opening or altering its source DB. */
 export function openPairedBackup(base:string,latest?:StoredIntent[]){return openPairedArchive(base,latest,19,decodeErasureJournal,(db,entries)=>readVerifiedErasureJournal(db,{read:()=>entries,append(){throw Error('Read-only backup ledger');}}),erasureRequestId);}
-export function openGroupPairedBackup(base:string,latest?:GroupStoredIntent[]){return openPairedArchive(base,latest,20,decodeGroupErasureJournal,(db,entries)=>readVerifiedGroupErasureJournal(db,{read:()=>entries}),groupStoredErasureMarker);}
+export function openGroupPairedBackup(base:string,latest?:GroupStoredIntent[]){
+ const image=openPairedArchive(base,latest,20,decodeGroupErasureJournal,(db,entries)=>readVerifiedGroupErasureJournal(db,{read:()=>entries}),groupStoredErasureMarker);
+ groupBackupImages.add(image.db);return image;
+}
 function openPairedArchive<Intent extends GroupStoredIntent>(base:string,latest:Intent[]|undefined,mode:19|20,decodeJournal:(source:string)=>Intent[],verify:(db:DB,entries:Intent[])=>unknown,marker:(entry:Intent)=>string){
   directory(base);
   const encoded = read(join(base, 'manifest.json'), 4 * 1024 * 1024), m = Manifest.parse(JSON.parse(encoded.toString('utf8')));

@@ -9,7 +9,7 @@ import {createOriginalPairedBackupReader} from './paired-backups';
 import {readVerifiedGroupErasureJournal,type GroupErasureJournal,type GroupStoredIntent} from './group-erasure-journal';
 import {decodeErasureJournal,type StoredIntent} from './erasure-journal';
 import {createPrivacy} from './privacy';
-import {createGroupMusicPrivacy} from './group-music-erasure';
+import {replayGroupBackupPrivacy} from './group-music-erasure';
 import {exportOriginalGroupMusic} from './group-music-export';
 import {createLegacyMusicHistory,type LegacyHistoryConfig} from './legacy-music-history';
 import {stringifyJson} from '../../../packages/runtime/src/strict-json';
@@ -67,7 +67,7 @@ export function originalBackupStorage(db:DB,binding:OriginalAdministrationBindin
      // Only a verified disposable historical image is projected. No runtime,
      // source file, current credential or real outbox is imported or activated.
      migrateGroupIsolation(copy,{sourceId:'offline-original-history:'+backup,groupId,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:original-export'},now());
-    }else createGroupMusicPrivacy(copy,{read:()=>entries,append(){throw Error('Read-only group history journal');}});
+    }else replayGroupBackupPrivacy(copy,entries);
     return stringifyJson(exportOriginalGroupMusic(db,binding,request,copy),2)+'\n';
    }catch(error){if(error instanceof DomainError&&error.code==='BACKUP_NOT_FOUND')throw error;throw failure('備份或刪除紀錄無法驗證，已停止下載；請維運人員核對原始檔');}
    finally{copy?.close();}

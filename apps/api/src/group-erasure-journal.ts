@@ -5,6 +5,7 @@ import type {DB} from '@qgroup/database';
 import {assertGroupSchema} from '@qgroup/database';
 import {GroupMusicErasureResult,ErasureResult} from '@qgroup/contracts';
 import {decodeErasureJournal,erasureRequestId,openErasureJournal,type StoredIntent} from './erasure-journal';
+import {assertVerifiedGroupBackupImage} from './paired-backups';
 const id=z.string().min(1).max(128),digest=z.string().regex(/^[a-f0-9]{64}$/);
 export const GroupMusicErasureIntent=z.object({
  version:z.literal(4),kind:z.literal('group_music'),lineageId:z.string().regex(/^[a-f0-9]{32}$/),groupId:GroupId,
@@ -53,6 +54,11 @@ export const groupStoredErasureMarker=(entry:GroupStoredIntent)=>'version'in ent
 export function readVerifiedGroupErasureJournal(db:DB,journal:Pick<GroupErasureJournal,'read'|'assertReadable'>){
  assertGroupSchema(db);return verifiedGroupErasureJournal(db,journal);
 }
+/** The complete signed intent is retained; a later group has no data or
+ * applied marker in this verified older image. Current storage stays strict. */
+export function readVerifiedGroupBackupErasureJournal(db:DB,journal:Pick<GroupErasureJournal,'read'|'assertReadable'>){
+ assertVerifiedGroupBackupImage(db);assertGroupSchema(db);return verifiedGroupErasureJournal(db,journal,true);
+}
 /** Verification only: a blocked recovery image never gains a business context. */
 export function readVerifiedGroupRecoveryErasureJournal(db:DB,journal:Pick<GroupErasureJournal,'read'|'assertReadable'>){
  const schema=db.prepare('SELECT version,baseline FROM rebuild_schema').all() as {version:number;baseline:string}[];
@@ -60,14 +66,17 @@ export function readVerifiedGroupRecoveryErasureJournal(db:DB,journal:Pick<Group
  if(schema.length!==1||schema[0]?.version!==20||schema[0].baseline!=='8da877857f163853c449474e168534e2e493121b'||storage.length!==1||storage[0]?.id!==1||storage[0].recovery_required!==1||!/^[a-f0-9]{32}$/.test(storage[0].lineage_id))throw Error('Blocked group recovery storage required');
  return verifiedGroupErasureJournal(db,journal);
 }
-function verifiedGroupErasureJournal(db:DB,journal:Pick<GroupErasureJournal,'read'|'assertReadable'>){
+function verifiedGroupErasureJournal(db:DB,journal:Pick<GroupErasureJournal,'read'|'assertReadable'>,history=false){
  journal.assertReadable?.();
  const lineage=(db.prepare('SELECT lineage_id FROM rebuild_storage WHERE id=1').get() as {lineage_id:string}).lineage_id;
  const entries=journal.read().map(entry=>decodeGroupErasureJournal(JSON.stringify(entry)+'\n')[0]!),expected=new Map<string,string>();
  const record=(marker:string,entry:unknown)=>{const raw=JSON.stringify(entry);if(expected.has(marker)&&expected.get(marker)!==raw)throw Error('Conflicting erasure journal entries');expected.set(marker,raw);};
  const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
  const music=(entry:GroupMusicIntent)=>{
-  record(groupErasureMarker(entry),entry);if(entry.lineageId!==lineage)throw Error('Erasure lineage differs');verifyGroupErasureSignature(db,entry);
+  if(!history)record(groupErasureMarker(entry),entry);
+  if(entry.lineageId!==lineage)throw Error('Erasure lineage differs');verifyGroupErasureSignature(db,entry);
+  if(history&&!db.prepare('SELECT 1 FROM groups WHERE id=?').get(entry.groupId))return;
+  if(history)record(groupErasureMarker(entry),entry);
   const authority=db.prepare('SELECT intent_digest,signature,actor_ref,audience FROM group_erasure_authorities WHERE group_id=? AND request_id=?').get(entry.groupId,entry.requestId) as {intent_digest:string;signature:string;actor_ref:string;audience:string}|undefined;
   if(authority?.intent_digest!==digest(JSON.stringify(entry))||authority.signature!==entry.signature||authority.actor_ref!==entry.actorRef||authority.audience!==entry.audience)throw Error('Erasure authority differs');
   const resources=[...[...new Set([...entry.profiles.map(p=>p.id),...entry.authors])].map(id=>'music_profiles:'+id),...entry.entries.map(id=>'music_entries:'+id),...entry.shouts.map(id=>'music_shouts:'+id)].sort();

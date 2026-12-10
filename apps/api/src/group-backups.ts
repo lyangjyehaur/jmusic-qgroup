@@ -9,14 +9,13 @@ import type {Security} from './security';
 import {withApiError} from './error-display';
 import {groupErasureJournal,readVerifiedGroupErasureJournal,type GroupErasureJournal,type GroupStoredIntent} from './group-erasure-journal';
 import {createGroupPairedBackups,type GroupPairedBackups} from './paired-backups';
-import {createGroupMusicPrivacy} from './group-music-erasure';
+import {replayGroupBackupPrivacy} from './group-music-erasure';
 import {exportGroupMusic} from './group-music-export';
 const blocked=()=>withApiError(new DomainError('BACKUP_UNAVAILABLE','備份或刪除紀錄無法驗證，已停止下載；請維運人員核對原始檔',503));
 function historyProjection(db:DB,context:GroupContext,backups:GroupPairedBackups,id:string,entries:GroupStoredIntent[]){
  const copy=backups.open(id,entries);try{
   if(!copy.prepare('SELECT 1 FROM groups WHERE id=?').get(context.groupId))return undefined;
-  createGroupMusicPrivacy(copy,{read:()=>entries,append(){throw Error('Read-only export journal');}});
-  readVerifiedGroupErasureJournal(copy,{read:()=>entries});
+  replayGroupBackupPrivacy(copy,entries);
   return stringifyJson(exportGroupMusic(db,context,copy),2)+'\n';
  }finally{copy.close();}
 }

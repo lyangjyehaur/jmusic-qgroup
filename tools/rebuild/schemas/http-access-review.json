@@ -91,12 +91,12 @@
     "apps/api/src/group-anime.ts": "2b0a1a4ecf79f5226752f282f3882aa4862507dc5da4b7dda735ab6ab4da9984",
     "apps/api/src/group-appearance.ts": "496d3aa25e7cfdd208f53fcb07dbb8e8552d7324f41c13d36a8e470c92432a38",
     "apps/api/src/group-application-services.ts": "6085cfc70f077afceeca073383d4012a3170c2d071d415e1c1d07521cc1c8396",
-    "apps/api/src/group-backups.ts": "9501753d36fedea27eb52d4a5b304a8cd6cbac087c45984dc5ebd7af140f0efe",
+    "apps/api/src/group-backups.ts": "67f9e7e72861f9c773e6d6957c1f75b229b6bbba3b98e9d30271bad3c91daba0",
     "apps/api/src/group-bot-deliveries.ts": "19b49bc170ee396cd27a752ff78de56f56c01522b02d5c499f7c5638ee53730f",
     "apps/api/src/group-bot-delivery-plan.ts": "a20652428aa232cee680552a148e1301c1df1fb28aba75dee8d90e9bf91dab68",
     "apps/api/src/group-business.ts": "bbc8448f8280909aa0ce6773f69836cf339cf2b9c6364f64d148ec3c8f1738d7",
     "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2",
-    "apps/api/src/group-erasure-journal.ts": "458d7604cc12f833f72946ba34853982dbd4713ad4e48700e133953510b44564",
+    "apps/api/src/group-erasure-journal.ts": "529481de16f6e135eed14cd47a1995323f19da1a0bc5aac354744f02460a792a",
     "apps/api/src/group-finance-command.ts": "2d8088a6d7720eb1f31bac2672f6874581bc5f0835820944ea761ba80326f5ed",
     "apps/api/src/group-finance-context.ts": "4317fe57d4c19dc2b28728d1f75a2a4ca45ae36804268f5cbd5a8cffadd2b2d2",
     "apps/api/src/group-finance-results.ts": "56065748ad2ed9f13c457e6247149837a141736333ca048faacd5df1c75c8044",
@@ -112,7 +112,7 @@
     "apps/api/src/group-music-context.ts": "c48fa3d382d8c1e635877fbcb905f4545d452f756eec043c1f1769c8d0c47e49",
     "apps/api/src/group-music-entry-documents.ts": "a84385d245c97ab3413a248e64f323421dd338a9712d2d36f7b21846e4b093dc",
     "apps/api/src/group-music-erasure-routes.ts": "e26dfcecdd161c47c3ed4a0386f69c926ddb8bc9e16270b6130cd42001043326",
-    "apps/api/src/group-music-erasure.ts": "b28c518cc57667394594c44b7d15ba08d07e05f297cd2c66e2cc8ba7bc22aaea",
+    "apps/api/src/group-music-erasure.ts": "80158234856ac276bce62c6ef266c92e4aaf685434df29793f1020f0c0ad5780",
     "apps/api/src/group-music-export.ts": "a7f5fc84b0cc2e2160682ffa0b49aeb10b83cbbb194731eefd591fce280a834c",
     "apps/api/src/group-music-fields.ts": "6d6d6cce512ebb372b9255282085ff3ef6e922ff77b56b687a705ea4a183dc9c",
     "apps/api/src/group-music-match-data.ts": "d7a4dc93aded64dcb6b6fdc6a7733cb5e5b1bb4aca3ac4ff516f9adf3878e54f",
@@ -133,7 +133,7 @@
     "apps/api/src/group-original-administration.ts": "a932c2b4b6488d9debbab2fe147a2b34f1dbf9a0eca6efdd2f7ff5cb2da8f83a",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
-    "apps/api/src/group-original-backups.ts": "146c2d7ecd7d9f0ec3cf529b6fe09a5424f8c0a24beff2296d4b78661c2dfaf8",
+    "apps/api/src/group-original-backups.ts": "6d4beec06144dd4cace7b53eefafa42574998593a32a36c68716faa39e0eebd2",
     "apps/api/src/group-original-bot.ts": "3401b5175890656257cc9f79daa3b95b6f8b25b187a6cd9677b95b1c28b353c2",
     "apps/api/src/group-original-form-protocol.ts": "a8703f95338e0f0d93a260006a2d74c7f6c93c29b2aa0f989f7cfe34dd732fe6",
     "apps/api/src/group-original-http-options.generated.ts": "5a1259e0c136041059f8a72513f8d70d325b0b5d76faecec913de65c4f9e636a",
@@ -209,7 +209,7 @@
     "apps/api/src/music-trend.ts": "68e96fa5c7d37f1b47e604614244d0a455983cfe74571b71d05545a449d08afb",
     "apps/api/src/offline-legacy-image.ts": "a340749dfec8a4c80ba6bcff431c52229b2fbc96c40d6a60b1856aab177119a3",
     "apps/api/src/onboarding.ts": "0413de6f00015fab9f8bf31fa364ac0fecc4bc9737a70ecab1199f45b2884861",
-    "apps/api/src/paired-backups.ts": "b7f231a432e3c493034346d80faeb49356097ce8e0c2c437eb84477a047e32b2",
+    "apps/api/src/paired-backups.ts": "a68f4418d18fa8912f3e52918733d1254509ce525fdebc0b9ebdb8164ef56a97",
     "apps/api/src/participation-model.ts": "5c2d77aa5c3bd2dbe652ba785b1a82f45882c6fcb38f9335427b5fdd87a2b0c2",
     "apps/api/src/participation.ts": "a745cdc69856dbf1c4a8a9d045884b6521a4ccaf64ed47f1692ef3082879bd14",
     "apps/api/src/payment-codes.ts": "80ac81c6db83fb251ffbbffd7927b7f74d72ac73ad156ef994e0d07488d81a5b",
@@ -2412,7 +2412,8 @@
       "file": "apps/api/src/admin-backups.ts",
       "mode": "administrator-read",
       "conditions": [
-        "The original route uses an immutable original-source request binding, current account administrator or still-valid original rescue session, and unchanged account scope checks. Query/authority order, original HEAD behavior and export rate limit are retained. The binding never creates a membership or platform role. Historical downloads verify manifests, files, assets and captured ledger retention, then apply the fully verified latest scoped erasure journal only to disposable data images. Current original-group ownership, PIN and explicit contact clearing override historical identity. Legacy capture authority is an immutable original import proof; later global imports and another group cannot authorize it. All business rendering is confined to the bound original group; credentials, database files and bot work are never downloadable. New native20 capture metadata, full protocol/delivery handoff and cutover acceptance are still incomplete. Production schema20 startup remains blocked."
+        "The original route uses an immutable original-source request binding, current account administrator or still-valid original rescue session, and unchanged account scope checks. Query/authority order, original HEAD behavior and export rate limit are retained. The binding never creates a membership or platform role. Historical downloads verify manifests, files, assets and captured ledger retention, then apply the fully verified latest scoped erasure journal only to disposable data images. Current original-group ownership, PIN and explicit contact clearing override historical identity. Legacy capture authority is an immutable original import proof; later global imports and another group cannot authorize it. All business rendering is confined to the bound original group; credentials, database files and bot work are never downloadable. New native20 capture metadata, full protocol/delivery handoff and cutover acceptance are still incomplete. Production schema20 startup remains blocked.",
+        "Native20 history replay requires a private proof of a fully verified in-memory paired archive. Complete signed account scopes and every child signature/lineage are retained; later groups absent from the image are skipped only for historical data/marker expectations. Existing groups and global account private data are still erased, with no fabricated groups or receipts. Live/current journal verification stays strict. An arbitrary memory database cannot use history replay or verification."
       ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
@@ -2618,7 +2619,8 @@
       "file": "apps/api/src/admin-backups.ts",
       "mode": "administrator-read",
       "conditions": [
-        "The original route uses an immutable original-source request binding, current account administrator or still-valid original rescue session, and unchanged account scope checks. Query/authority order, original HEAD behavior and export rate limit are retained. The binding never creates a membership or platform role. Historical downloads verify manifests, files, assets and captured ledger retention, then apply the fully verified latest scoped erasure journal only to disposable data images. Current original-group ownership, PIN and explicit contact clearing override historical identity. Legacy capture authority is an immutable original import proof; later global imports and another group cannot authorize it. All business rendering is confined to the bound original group; credentials, database files and bot work are never downloadable. New native20 capture metadata, full protocol/delivery handoff and cutover acceptance are still incomplete. Production schema20 startup remains blocked."
+        "The original route uses an immutable original-source request binding, current account administrator or still-valid original rescue session, and unchanged account scope checks. Query/authority order, original HEAD behavior and export rate limit are retained. The binding never creates a membership or platform role. Historical downloads verify manifests, files, assets and captured ledger retention, then apply the fully verified latest scoped erasure journal only to disposable data images. Current original-group ownership, PIN and explicit contact clearing override historical identity. Legacy capture authority is an immutable original import proof; later global imports and another group cannot authorize it. All business rendering is confined to the bound original group; credentials, database files and bot work are never downloadable. New native20 capture metadata, full protocol/delivery handoff and cutover acceptance are still incomplete. Production schema20 startup remains blocked.",
+        "Native20 history replay requires a private proof of a fully verified in-memory paired archive. Complete signed account scopes and every child signature/lineage are retained; later groups absent from the image are skipped only for historical data/marker expectations. Existing groups and global account private data are still erased, with no fabricated groups or receipts. Live/current journal verification stays strict. An arbitrary memory database cannot use history replay or verification."
       ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
@@ -17249,17 +17251,20 @@
       "file": "apps/api/src/group-backups.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the currently authenticated account with current scope and active administrator qualification in the explicit route group can list or download this group music export. Platform roles and another group administrator never grant access. All SQL reads filter the same group; lists disclose only eligible checkpoints and the size of the group projection, never the complete archive size. Historical images are verified and projected in disposable memory with all latest signed group/account erasure intents. Current ownership, explicit contact clearing and PIN state override historical identity, while history fields/order remain. Missing, pending, conflicting or corrupt journals/receipts/authority/resource markers reject export without replaying live state. Matching archive lineage and isolation source are required; groups created later cannot list older checkpoints. No database, credential archive, file path or bot state is downloadable. Responses are no-store and download names contain only safe timestamps or backup IDs. Full schema20 startup guard remains pending complete runtime acceptance."
+        "Only the currently authenticated account with current scope and active administrator qualification in the explicit route group can list or download this group music export. Platform roles and another group administrator never grant access. All SQL reads filter the same group; lists disclose only eligible checkpoints and the size of the group projection, never the complete archive size. Historical images are verified and projected in disposable memory with all latest signed group/account erasure intents. Current ownership, explicit contact clearing and PIN state override historical identity, while history fields/order remain. Missing, pending, conflicting or corrupt journals/receipts/authority/resource markers reject export without replaying live state. Matching archive lineage and isolation source are required; groups created later cannot list older checkpoints. No database, credential archive, file path or bot state is downloadable. Responses are no-store and download names contain only safe timestamps or backup IDs. Full schema20 startup guard remains pending complete runtime acceptance.",
+        "Native20 history replay requires a private proof of a fully verified in-memory paired archive. Complete signed account scopes and every child signature/lineage are retained; later groups absent from the image are skipped only for historical data/marker expectations. Existing groups and global account private data are still erased, with no fabricated groups or receipts. Live/current journal verification stays strict. An arbitrary memory database cannot use history replay or verification."
       ],
       "dependencies": [
         "apps/api/src/group-account-erasure.ts",
         "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-backups.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-music-erasure.ts",
         "apps/api/src/group-music-export.ts",
         "apps/api/src/group-music-match-data.ts",
         "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-original-backups.ts",
         "apps/api/src/group-original-http-options.generated.ts",
         "apps/api/src/group-original-http.ts",
         "apps/api/src/group-original-request.ts",
@@ -17281,17 +17286,20 @@
       "file": "apps/api/src/group-backups.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the currently authenticated account with current scope and active administrator qualification in the explicit route group can list or download this group music export. Platform roles and another group administrator never grant access. All SQL reads filter the same group; lists disclose only eligible checkpoints and the size of the group projection, never the complete archive size. Historical images are verified and projected in disposable memory with all latest signed group/account erasure intents. Current ownership, explicit contact clearing and PIN state override historical identity, while history fields/order remain. Missing, pending, conflicting or corrupt journals/receipts/authority/resource markers reject export without replaying live state. Matching archive lineage and isolation source are required; groups created later cannot list older checkpoints. No database, credential archive, file path or bot state is downloadable. Responses are no-store and download names contain only safe timestamps or backup IDs. Full schema20 startup guard remains pending complete runtime acceptance."
+        "Only the currently authenticated account with current scope and active administrator qualification in the explicit route group can list or download this group music export. Platform roles and another group administrator never grant access. All SQL reads filter the same group; lists disclose only eligible checkpoints and the size of the group projection, never the complete archive size. Historical images are verified and projected in disposable memory with all latest signed group/account erasure intents. Current ownership, explicit contact clearing and PIN state override historical identity, while history fields/order remain. Missing, pending, conflicting or corrupt journals/receipts/authority/resource markers reject export without replaying live state. Matching archive lineage and isolation source are required; groups created later cannot list older checkpoints. No database, credential archive, file path or bot state is downloadable. Responses are no-store and download names contain only safe timestamps or backup IDs. Full schema20 startup guard remains pending complete runtime acceptance.",
+        "Native20 history replay requires a private proof of a fully verified in-memory paired archive. Complete signed account scopes and every child signature/lineage are retained; later groups absent from the image are skipped only for historical data/marker expectations. Existing groups and global account private data are still erased, with no fabricated groups or receipts. Live/current journal verification stays strict. An arbitrary memory database cannot use history replay or verification."
       ],
       "dependencies": [
         "apps/api/src/group-account-erasure.ts",
         "apps/api/src/group-application-services.ts",
+        "apps/api/src/group-backups.ts",
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-music-erasure.ts",
         "apps/api/src/group-music-export.ts",
         "apps/api/src/group-music-match-data.ts",
         "apps/api/src/group-music-profile-data.ts",
+        "apps/api/src/group-original-backups.ts",
         "apps/api/src/group-original-http-options.generated.ts",
         "apps/api/src/group-original-http.ts",
         "apps/api/src/group-original-request.ts",
