@@ -3,9 +3,9 @@ import shutil
 
 MIB = 1024 ** 2
 STAGE_LIMIT_BYTES = 512 * MIB
-PROJECT_LIMITS = {'allocatedBytes': 12 * 1024 ** 3,
-                  'artifactBytes': 8 * 1024 ** 3,
-                  'cacheBytes': 256 * MIB}
+PROJECT_LIMITS = {'allocatedBytes': 5 * 1024 ** 3,
+                  'artifactBytes': 3 * 1024 ** 3,
+                  'cacheBytes': 128 * MIB}
 
 
 def estimate_restore_bytes(sizes, directory_count=0):
