@@ -140,7 +140,10 @@ def pack(source, store, remove_original=False):
     if reference.exists() or manifest.exists():
         raise ValueError('archive already has a reference')
     info, source_sha = source.stat(), digest(source)
-    encoding = 'gzip' if source.name.endswith('.gz') else 'tar'
+    # Historical rehearsal files can be gzip streams named *.tar. The bytes,
+    # rather than the extension, determine how to reconstruct the archive.
+    with source.open('rb') as stream:
+        encoding = 'gzip' if stream.read(3) == b'\x1f\x8b\x08' else 'tar'
     record = {'kind': KIND, 'originalPath': str(source), 'archiveSha256': source_sha,
               'archiveBytes': info.st_size, 'originalMode': info.st_mode & 0o777,
               'encoding': encoding, 'store': str(store), 'segments': [],

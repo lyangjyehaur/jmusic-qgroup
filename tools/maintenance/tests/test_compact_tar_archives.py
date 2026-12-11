@@ -72,6 +72,18 @@ class ExactArchiveTest(unittest.TestCase):
             self.assertEqual(source.read_bytes(), expected)
         self.assertFalse(source.exists())
 
+    def test_archive_format_comes_from_bytes_with_misleading_extensions(self):
+        for original_name, stored_name in [('gzip.tar.gz', 'gzip.tar'),
+                                           ('raw.tar', 'raw.tar.gz')]:
+            source = self.archive(original_name)
+            renamed = self.private / stored_name
+            source.rename(renamed)
+            expected = renamed.read_bytes()
+            archives.pack(renamed, self.store, True)
+            archives.restore(Path(str(renamed) + '.packed.json'), renamed)
+            self.assertEqual(renamed.read_bytes(), expected)
+            self.assertEqual(renamed.stat().st_mode & 0o777, 0o640)
+
     def test_corruption_cannot_create_partial_restored_archive(self):
         source = self.archive('source.tar.gz')
         archives.pack(source, self.store, True)
