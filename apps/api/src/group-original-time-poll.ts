@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';
+import {randomBytes,randomUUID} from 'node:crypto';
 import type {FastifyRequest} from 'fastify';
 import type {DB} from '@qgroup/database';
 import {PollCounts,PollHistoryDetails} from '@qgroup/contracts';
@@ -8,6 +8,7 @@ import {withApiError} from './error-display';
 import {hash} from './security';
 import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
 import {readOriginalActivityCommandReceipt} from './group-original-activity-command-receipts';
+import {recordOriginalPollCommandReceipt} from './group-original-poll-receipts';
 import {originalActivityBotPolicy} from './group-original-activity-bot';
 import {createOriginalActivityDraft} from './group-original-activity-draft-business';
 import {originalActivityAccessEvent} from './group-original-activity-access';
@@ -15,7 +16,7 @@ import {legacyStamp} from './activity-arrangements';
 import {botActivityURL,type ActivityBotDefaults} from './activity-bot';
 import {activityBotPayload,activityReminderKinds,activityReminderPlan,botShareable,composeActivityBotMessage,formatActivityBotRoster,rosterKinds,type ActivityBotKind} from './activity-bot-message';
 import {pollAvailable,pollViewWithSources,type PollRow,type PollCandidate,type PollViewSources} from './time-poll-context';
-import {preparePollVoteWithSources,preparePollManagementWithSources,type preparePollVote,type preparePollManagement} from './time-poll-command';
+import {preparePollVoteWithSources,preparePollManagementWithSources,type preparePollVote,type preparePollManagement,type preparePollCreation} from './time-poll-command';
 import {composeTimePollBotMessage,pollShareable} from './time-poll-bot';
 
 /** Only the private retained registrar can supply this immutable request binding.
@@ -58,7 +59,7 @@ export function createOriginalTimePoll(db:DB,binding:OriginalAdministrationBindi
   const receipts=[...originals,...native.filter(row=>!keys.has(row.request_key)&&!aliases.has(row.request_key))].sort((a,b)=>a.request_key<b.request_key?-1:a.request_key>b.request_key?1:0);
   return hash(JSON.stringify(['time-poll-ballot-v1',id,userId,ballot,votes,receipts]));
  }
- function view(poll:PollRow,viewer:string,time:Date){
+ function view(poll:PollRow,viewer:string|null,time:Date){
   group();const id=poll.id;
   return pollViewWithSources(poll,viewer,time,{
    totals:()=>totals(poll),options:()=>options(id),
@@ -85,8 +86,8 @@ export function createOriginalTimePoll(db:DB,binding:OriginalAdministrationBindi
   return db.prepare("INSERT OR IGNORE INTO bot_outbox(group_id,event_id,poll_id,kind,dedupe_key,channel,target,payload_json,status,created_at) VALUES(?,NULL,?,?,?,'group',?,?,'pending',?)")
    .run(groupId,poll.id,kind,hash(kind+'\ngroup\n'+notice.target+'\n\n'+fact).slice(0,32),notice.target,JSON.stringify(notice.payload),legacyStamp(time)).changes>0;
  }
- function prepareVote(poll:PollRow,input:Parameters<typeof preparePollVote>[2],time:Date){
-  return preparePollVoteWithSources(poll,input,time,{options:()=>options(poll.id),ballotToken:user=>ballotToken(poll.id,user)});
+ function prepareVote(poll:PollRow,input:Parameters<typeof preparePollVote>[2],time:Date,nativeUserId?:string){
+  return preparePollVoteWithSources(poll,input,time,{options:()=>options(poll.id),ballotToken:user=>ballotToken(poll.id,user)},nativeUserId);
  }
  function prepareManagement(poll:PollRow,user:Parameters<typeof preparePollManagement>[2],input:Parameters<typeof preparePollManagement>[3],time:Date){
   return preparePollManagementWithSources(poll,user,input,time,{
@@ -98,6 +99,20 @@ export function createOriginalTimePoll(db:DB,binding:OriginalAdministrationBindi
   });
  }
  function transaction(){group();if(!db.inTransaction)throw Error('Original poll business requires its receipt transaction');}
+ function list(page:number,period:'active'|'history'){
+  const clause=period==='active'?"status IN ('open','closed')":"status IN ('finalized','cancelled')";
+  return (db.prepare('SELECT id FROM time_polls WHERE group_id=? AND '+clause+' ORDER BY created_at DESC,id DESC LIMIT 21 OFFSET ?').all(group(),(page-1)*20) as {id:string}[]).map(row=>read(row.id));
+ }
+ function executeCreation(plan:ReturnType<typeof preparePollCreation>,user:{id:string;nickname:string},time:Date,hook:(work:()=>unknown)=>void){
+  transaction();const {input,starts,deadline}=plan,id=randomBytes(8).toString('hex'),stamp=legacyStamp(time);
+  db.prepare('INSERT INTO time_polls(group_id,id,owner_id,title,category,location,description,timezone,duration_hours,capacity,minimum_participants,fee_policy,deadline,created_at,time_mode,bot_enabled) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+   .run(groupId,id,user.id,input.title,input.category,input.location,input.description,input.timezone,input.time_mode==='date'?0:input.duration_hours,input.capacity,input.minimum_participants,input.fee_policy,deadline,stamp,input.time_mode,Number(input.bot_enabled));
+  starts.forEach((start,i)=>db.prepare('INSERT INTO time_poll_options(group_id,id,poll_id,position,starts_at) VALUES(?,?,?,?,?)').run(groupId,randomBytes(8).toString('hex'),id,i,start));
+  db.prepare('INSERT INTO time_poll_history(group_id,poll_id,actor_id,action,details_json,created_at) VALUES(?,?,?,\'created\',?,?)')
+   .run(groupId,id,user.id,JSON.stringify(PollHistoryDetails.parse({options:starts,deadline,time_mode:input.time_mode})),stamp);
+  hook(()=>{const poll=read(id),notice=announcement(poll,time);if(notice)enqueue(poll,time,notice,'poll:'+id);});
+  return id;
+ }
  function executeVote(plan:ReturnType<typeof prepareVote>,user:{id:string},time:Date){
   transaction();const {poll,input,active}=plan,stamp=legacyStamp(time);
   db.prepare('INSERT INTO time_poll_ballots(group_id,poll_id,user_id,updated_at) VALUES(?,?,?,?) ON CONFLICT(group_id,poll_id,user_id) DO UPDATE SET updated_at=excluded.updated_at').run(groupId,poll.id,user.id,stamp);
@@ -151,13 +166,8 @@ export function createOriginalTimePoll(db:DB,binding:OriginalAdministrationBindi
   if(!botShareable(event))db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已关闭公开群同步' WHERE group_id=? AND event_id=? AND channel='group' AND status IN ('pending','sending')").run(groupId,id);
   schedule();if(event.lifecycle!=='draft'){const s=state(),planned=message('activity_published',s.config);if(planned&&send('activity_published',s.config,planned,{factKey:'revision:'+event.revision}))schedule();}
  }
- function recordReceipt(userId:string,key:string,signature:string,result:unknown,stamp:string,id:string,operation:'vote'|'manage',action:string|null){
-  transaction();read(id,true);const json=JSON.stringify(result),failed=()=>withApiError(new DomainError('REQUEST_CONFLICT','原操作結果無法辨識，請保留操作編號',409));
-  for(const changes of [db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(userId,key,signature,json,200,stamp).changes,
-   db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(groupId,userId,key,signature,json,200,stamp).changes,
-   db.prepare("INSERT INTO group_request_result_scopes VALUES(?,?,'group',?)").run(userId,key,groupId).changes,
-   db.prepare('INSERT INTO group_poll_operations VALUES(?,?,?,?,?,?)').run(groupId,userId,key,id,operation,action).changes])if(changes!==1)throw failed();
-  verifyReceipt(userId,key,signature);
+ function recordReceipt(userId:string,key:string,signature:string,result:unknown,stamp:string,id:string,operation:'create'|'vote'|'manage',action:string|null=null,status=200){
+  transaction();read(id,true);recordOriginalPollCommandReceipt(db,binding,request,userId,key,signature,result,stamp,id,operation,action,status);
  }
- return {read,view,policy,announcement,prepareVote,prepareManagement,executeVote,executeManagement,verifyReceipt,recordReceipt};
+ return {read,view,list,policy,announcement,prepareVote,prepareManagement,executeCreation,executeVote,executeManagement,verifyReceipt,recordReceipt};
 }

@@ -14,6 +14,7 @@ import {readOriginalActivityCommandReceipt,adoptOriginalActivityCommandReceipt,r
 import {groupActivityIntentKey} from './group-activity-results';
 import type {EventRow} from './activity-arrangements';
 import type {PollRow} from './time-poll-context';
+import {recordOriginalPollCommandReceipt,adoptOriginalPollCommandReceipt} from './group-original-poll-receipts';
 type Original={binding:OriginalAdministrationBinding;request:FastifyRequest};
 type Kind='activity'|'poll';
 const prefix=(kind:Kind)=>kind==='activity'?'activity-create-intent:':'poll-create-intent:';
@@ -40,7 +41,12 @@ function target(db:DB,userId:string,kind:Kind,row:{signature:string;response_jso
   return {state:'existing' as const,kind,id,revision:poll.revision,route:'poll' as const,canEdit:false};
 }
 export function viewActivityCreationKey(db:DB,userId:string,key:string){const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(userId,key) as {signature:string;response_json:string}|undefined;return row?target(db,userId,'activity',row):undefined;}
-export function viewPollCreationKey(db:DB,userId:string,key:string){const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(userId,key) as {signature:string;response_json:string}|undefined;return row?target(db,userId,'poll',row):undefined;}
+export function viewPollCreationKey(db:DB,userId:string,key:string,original?:Original){
+ const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(userId,key) as {signature:string;response_json:string}|undefined;
+ if(!row)return undefined;const result=target(db,userId,'poll',row,original);
+ if(original)readOriginalActivityCommandReceipt(db,original.binding,original.request,userId,key,row.signature);
+ return result;
+}
 export function viewCreateIntent(db:DB,userId:string,kind:Kind,intent:string,original?:Original):z.infer<typeof CreateIntentResult>{
  const row=receipt(db,userId,kind,intent);if(!row)return {state:'missing'};
  if(original)readOriginalActivityCommandReceipt(db,original.binding,original.request,userId,createIntentKey(kind,intent),row.signature);
@@ -50,21 +56,21 @@ export function viewCreateIntent(db:DB,userId:string,kind:Kind,intent:string,ori
 export function priorCreateIntent<T>(db:DB,userId:string,kind:Kind,intent:string|undefined,input:unknown,original?:Original):T|undefined{
   if(!intent)return undefined;const row=receipt(db,userId,kind,intent);if(!row)return undefined;
   target(db,userId,kind,row,original); // Deleted or withdrawn authority also blocks another creation.
+  const saved=original?readOriginalActivityCommandReceipt(db,original.binding,original.request,userId,createIntentKey(kind,intent),row.signature):undefined;
   const signature=prefix(kind)+hash(JSON.stringify(input));
   if(row.signature!==signature)throw withApiError(new DomainError('CREATE_INTENT_RESOLVED','這份原稿已建立。請核對原結果並保留後續編輯，不能另建一筆',409));
   const result=JSON.parse(row.response_json) as T;
   if(original){
-   const saved=readOriginalActivityCommandReceipt(db,original.binding,original.request,userId,createIntentKey(kind,intent),signature)!;
-   if(kind!=='activity')throw Error('Original poll creation is not bound here');
-   adoptOriginalActivityCommandReceipt(db,original.binding,original.request,saved,(result as {id:string}).id,'create');
+   if(kind==='activity')adoptOriginalActivityCommandReceipt(db,original.binding,original.request,saved!,(result as {id:string}).id,'create');
+   else adoptOriginalPollCommandReceipt(db,original.binding,original.request,saved!,(result as {id:string}).id,'create');
   }
   return result;
 }
 export function recordCreateIntent(db:DB,userId:string,kind:Kind,intent:string|undefined,input:unknown,result:unknown,stamp:string,original?:Original){
   if(!intent)return;
   if(original){
-   if(kind!=='activity')throw Error('Original poll creation is not bound here');
    const key=createIntentKey(kind,intent),signature=prefix(kind)+hash(JSON.stringify(input)),id=(result as {id:string}).id,groupId=originalAdministrationGroup(db,original.binding,original.request);
+   if(kind==='poll'){recordOriginalPollCommandReceipt(db,original.binding,original.request,userId,key,signature,result,stamp,id,'create');return;}
    recordOriginalActivityCommandReceipt(db,original.binding,original.request,userId,key,signature,result,stamp,id,'create');
    const alias=groupActivityIntentKey(groupId,intent),json=JSON.stringify(result);
    if(db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,200,?)').run(groupId,userId,alias,signature,json,stamp).changes!==1||
