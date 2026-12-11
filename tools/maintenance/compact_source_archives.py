@@ -9,6 +9,8 @@ import shutil
 import tarfile
 
 from storage_budget import estimate_restore_bytes, require_growth_space
+from compact_tar_archives import readable_archive
+from compact_fixture_archives import private_descendant
 
 
 def digest(stream):
@@ -51,6 +53,11 @@ def selected_name(name, prefix):
 
 
 def verify(archive, files, prefix='', restore_modes=False):
+    with readable_archive(archive):
+        return verify_expanded(archive, files, prefix, restore_modes)
+
+
+def verify_expanded(archive, files, prefix='', restore_modes=False):
     expected = {item['path']: item for item in files}
     with tarfile.open(archive, 'r:*') as source:
         for member in source.getmembers():
@@ -84,10 +91,7 @@ def verify(archive, files, prefix='', restore_modes=False):
 
 
 def source_root_allowed(root, explicitly_selected=False):
-    parts = root.parts
-    private = any(parts[index:index + 2] == ('artifacts', 'private')
-                  for index in range(len(parts) - 1))
-    return (private and (root.name.endswith('-archive') or explicitly_selected)
+    return (private_descendant(root) and (root.name.endswith('-archive') or explicitly_selected)
             and root.name not in {'private', '.git', 'node_modules', 'runtime'}
             and not (root / '.git').exists() and not (root / '.git').is_symlink()
             and not (root / 'native-release.json').exists())
@@ -139,6 +143,12 @@ def pack(root, archive, provider, inactive_source_tree=False, reuse_archive=Fals
 
 
 def restore(reference):
+    record = json.loads(reference.read_text())
+    with readable_archive(Path(record['archive'])):
+        return restore_expanded(reference)
+
+
+def restore_expanded(reference):
     record = json.loads(reference.read_text())
     root, archive = Path(record['originalRoot']), Path(record['archive'])
     if not source_root_allowed(root, record.get('inactiveSourceTreeExplicitlySelected', False)):

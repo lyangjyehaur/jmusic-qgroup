@@ -20,9 +20,11 @@ class SourceReuseTest(unittest.TestCase):
         self.private.mkdir(parents=True)
         self.source = self.private / 'context'
         self.source.mkdir(mode=0o750)
+        self.source.chmod(0o750)
         (self.source / 'app.py').write_text('print("pinned source")\n')
         (self.source / 'app.py').chmod(0o640)
         (self.source / 'empty').mkdir(mode=0o710)
+        (self.source / 'empty').chmod(0o710)
         self.archive = self.private / 'context.tar.gz'
         with tarfile.open(self.archive, 'w:gz') as tar:
             def legacy_modes(member):

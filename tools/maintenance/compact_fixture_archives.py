@@ -149,10 +149,12 @@ def verify(record):
 
 
 def private_descendant(path):
-    return path.is_absolute() and any(
-        path.parts[index:index + 2] == ('artifacts', 'private')
-        and len(path.parts) > index + 2
-        for index in range(len(path.parts) - 1))
+    # The nearest artifacts root owns the path. A public tree nested in a
+    # private runner temporary directory must not inherit that outer consent.
+    indexes = [index for index, part in enumerate(path.parts) if part == 'artifacts']
+    return bool(path.is_absolute() and indexes
+                and path.parts[indexes[-1]:indexes[-1] + 2] == ('artifacts', 'private')
+                and len(path.parts) > indexes[-1] + 2)
 
 
 def fixture_root_allowed(root, explicitly_selected=False):
