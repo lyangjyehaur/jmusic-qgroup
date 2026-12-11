@@ -132,7 +132,7 @@ it.each(['bad json','null','{"other":true}'])('preserves frozen draft JSON behav
 it.each(['activity','poll'])('preserves frozen %s intent lookup, owner restrictions, deleted errors and read-only bytes',async kind=>{
  const s=await setup(db=>{
   const result=kind==='activity'?{id:'draft',revision:1,removed:false}:{id:'poll',revision:1,removed:false};
-  if(kind==='poll')db.prepare("INSERT INTO time_polls(id,owner_id,title,category,location,description,timezone,time_mode,duration_hours,capacity,minimum_participants,fee_policy,deadline,status,revision,vote_revision,created_at,bot_enabled,visibility) VALUES('poll','alice','投票','其他','','','Asia/Taipei','exact',3,12,2,'','2099-12-11T06:00:00+00:00','open',1,0,'before',0,'public')").run();
+  if(kind==='poll')db.prepare("INSERT INTO time_polls(id,owner_id,title,category,location,description,timezone,time_mode,duration_hours,capacity,minimum_participants,fee_policy,deadline,status,revision,vote_revision,created_at,bot_enabled) VALUES('poll','alice','投票','其他','','','Asia/Taipei','exact',3,12,2,'','2099-12-11T06:00:00+00:00','open',1,0,'before',0)").run();
   db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run('alice',createIntentKey(kind as 'activity'|'poll',intent),(kind==='activity'?'activity':'poll')+'-create-intent:'+hash('controlled'),JSON.stringify(result),200,'before');
  });
  const before=s.db.serialize();expect((await s.view(kind)).statusCode).toBe(200);expect(s.db.serialize()).toEqual(before);
