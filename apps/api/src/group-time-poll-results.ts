@@ -28,8 +28,13 @@ export function recordGroupPollOperation(db:DB,context:GroupContext,key:string,r
 }
 export function readGroupPollResult(db:DB,context:GroupContext,key:string){
  return withGroupTransaction(db,context,()=>{if(context.authority!=='member')throw invalid();
-  const row=db.prepare('SELECT o.poll_id,o.operation,r.response_json FROM group_poll_operations o JOIN group_request_results r ON r.group_id=o.group_id AND r.user_id=o.user_id AND r.request_key=o.request_key WHERE o.group_id=? AND o.user_id=? AND o.request_key=?').get(context.groupId,context.actorId,key) as {poll_id:string;operation:GroupPollOperation;response_json:string}|undefined;
-  if(!row)return undefined;const result=TimePollResult.parse(JSON.parse(row.response_json));if(result.id!==row.poll_id)throw invalid();authorizeGroupPollResult(db,context,result,row.operation);return result;
+  const row=db.prepare('SELECT o.poll_id,o.operation,r.signature,r.response_json FROM group_poll_operations o JOIN group_request_results r ON r.group_id=o.group_id AND r.user_id=o.user_id AND r.request_key=o.request_key WHERE o.group_id=? AND o.user_id=? AND o.request_key=?').get(context.groupId,context.actorId,key) as {poll_id:string;operation:GroupPollOperation;signature:string;response_json:string}|undefined;
+  if(!row)return undefined;
+  // Original legacy receipts have no revision snapshot. Their operation link
+  // contributes to the ballot fence, but only the retained recovery protocol
+  // can interpret them; never invent a native result from current poll state.
+  if(isOriginalSiteGroup(db,context)&&/^[0-9a-f]{64}$/.test(row.signature))return undefined;
+  const result=TimePollResult.parse(JSON.parse(row.response_json));if(result.id!==row.poll_id)throw invalid();authorizeGroupPollResult(db,context,result,row.operation);return result;
  });
 }
 export function priorGroupPollIntent(db:DB,context:GroupContext,intent:string|undefined,input:unknown){

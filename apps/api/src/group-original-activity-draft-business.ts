@@ -41,7 +41,7 @@ function signUp(db:DB,groupId:string,event:EventRow,user:User,stamp:string){
 
 /** The private original route already authorized the account. Creating its own
  * activity does not enroll it, or grant any authority over another namespace. */
-export function createOriginalActivityDraft(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,user:User,input:z.infer<typeof CreateActivityDraft>,time:Date,defaults:ActivityBotDefaults,hookError:(id:string)=>void){
+export function createOriginalActivityDraft(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,user:User,input:z.infer<typeof CreateActivityDraft>,time:Date,defaults:ActivityBotDefaults,hookError:(id:string)=>void,publication?:(id:string)=>unknown){
  transaction(db);const groupId=originalAdministrationGroup(db,binding,request),{values:v,lifecycle}=prepareActivityCreation(input.publish?{...input.values,joinOwner:true}:input.values,time,input.publish?'scheduled':'draft');
  const id=randomBytes(8).toString('hex'),stamp=legacyStamp(time);
  db.prepare(`INSERT INTO events(group_id,id,owner_id,title,category,location,starts_at,deadline,capacity,description,duration_hours,created_at,withdrawal_deadline,visibility,invite_token,lifecycle,registration_open,status,timezone,minimum_participants,fee_policy,draft_join_owner,bot_enabled)
@@ -52,7 +52,7 @@ export function createOriginalActivityDraft(db:DB,binding:OriginalAdministration
   .run(groupId,id,JSON.stringify(arrangementSnapshot(event)),'初始安排',user.nickname,stamp);
  audit(db,groupId,event,user,'event_created',{},eventSnapshot(event),stamp);
  if(lifecycle!=='draft'&&v.joinOwner){signUp(db,groupId,event,user,stamp);event=originalActivityAccessEvent(db,binding,request,id)!;audit(db,groupId,event,user,'signup',{participants:[]},{participants:[...snapshot(db,groupId,id).values()]},stamp);}
- if(input.publish)try{const context=requireActivityGrantGroup(db,groupId,id,user.id);db.transaction(()=>createGroupActivityBot(db,context,()=>time,defaults).publication(id))();}catch{hookError(id);}
+ if(input.publish)try{if(publication)publication(id);else{const context=requireActivityGrantGroup(db,groupId,id,user.id);db.transaction(()=>createGroupActivityBot(db,context,()=>time,defaults).publication(id))();}}catch{hookError(id);}
  return {id,revision:originalActivityAccessEvent(db,binding,request,id)!.revision,removed:false};
 }
 

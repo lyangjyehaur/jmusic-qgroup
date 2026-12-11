@@ -41,6 +41,7 @@ import {registerActivityClaimPreview} from './activity-claims';
 import {registerActivityDelegationPreview} from './activity-delegation';
 import {registerLegacyLocal} from './legacy-local';
 import {registerLegacyRegistration} from './legacy-registration';
+import {registerLegacyTimePoll} from './legacy-time-poll';
 
 /** The retained credential grants only the immutable original namespace.
  * It is never a platform role or a credential for an explicit group route. */
@@ -95,6 +96,7 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  const erasure=privacy??createGroupMusicPrivacy(db,journal);
  registerLegacyLocal(app,db,security,original.binding);
  registerLegacyRegistration(app,db,security,now,botDefaults,original.binding);
+ registerLegacyTimePoll(app,db,security,now,botDefaults,original.binding);
  registerActivityAccess(app,db,security,now,original.binding);
  registerActivityDraftResults(app,db,security,original.binding);
  registerActivityDraftCommands(app,db,security,now,botDefaults,original.binding);
