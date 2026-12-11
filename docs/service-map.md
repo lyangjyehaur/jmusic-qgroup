@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-最新原生來源唯讀核對：2026-12-12 00:35:57（Asia/Taipei），web／bot實際native manifest、release manifest、來源 `4563395fff44e62e88a6292f73377dd904b68328`、current、固定Node摘要與程序exe／cwd一致；SQLite仍為schema19（81帳號／39活動／206報名／4投票）。本次沒有重驗全部原生檔案、前端或外部服務，也沒有發布或重啟。私人核對在原活動建立階段引用，見[本階段證據](multi-group-original-activity-create-20261212.md)；較早完整核對仍保留為歷史紀錄。本文件範圍 `none`。
+最新原生來源唯讀核對：2026-12-12 01:35:26（Asia/Taipei），web／bot各8,442檔的完整native manifest、bytes／摘要／mode與內部連結、release-source、來源 `4563395fff44e62e88a6292f73377dd904b68328`、current、固定Node v22.22.3及程序exe／cwd核對一致，MainPID不變；SQLite仍為schema19（81帳號／39活動／206報名／4投票）。未遍驗前端或外部服務，也沒有發布或重啟。私人核對見[本階段證據](multi-group-original-native-publication-20261212.md)；較早紀錄保留為歷史。本文件範圍 `none`。
 
 網站／官方 bot 版本與程序最後核對：2026-12-10 08:22:36（Asia/Taipei），固定版本包、逐檔摘要、實際 exe／cwd 與既有健康紀錄一致；前端 current／version／API pin 同步唯讀核對。完整配置／備份核對沿用 2026-12-09 13:17:10，公開 HTTPS 沿用 2026-12-09 13:21:22；本輪未重新核對這些項目。2026-12-09 正式發布活動發起與報名流程簡化，並恢復備份仍引用的固定 Python 工具。其他直接依賴版本沿用既有快照；本文涵蓋群聚看板及其直接依賴，私人清單保存於忽略版控目錄。
 
