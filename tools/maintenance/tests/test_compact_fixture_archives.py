@@ -84,6 +84,12 @@ class FixtureArchivesTest(unittest.TestCase):
             fixtures.restore(self.reference)
         self.assertFalse(self.root.exists())
 
+    def test_restore_uses_actual_estimate_instead_of_ten_gib_reserve(self):
+        original = self.pack()
+        with patch.object(shutil, 'disk_usage', return_value=shutil._ntuple_diskusage(1024 ** 3, 0, 1024 ** 3)):
+            fixtures.restore(self.reference)
+        self.assertEqual(fixtures.inventory(self.root), original)
+
     def test_other_private_test_names_require_explicit_selection_and_roundtrip(self):
         target = self.private / 'candidate-ui-v9'
         self.root.rename(target)

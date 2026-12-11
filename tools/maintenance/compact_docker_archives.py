@@ -14,6 +14,8 @@ import shutil
 import tarfile
 import tempfile
 
+from storage_budget import estimate_restore_bytes, require_growth_space
+
 BLOCK = 1024 * 1024
 
 
@@ -196,8 +198,7 @@ def main():
         record = json.loads(args.reference.read_text())
         if args.output.exists():
             raise ValueError('output already exists')
-        if shutil.disk_usage(args.output.parent).free < record['tarBytes'] + 10 * 1024 ** 3:
-            raise ValueError('restore would violate the 10 GiB free-space reserve')
+        require_growth_space(args.output.parent, estimate_restore_bytes([record['tarBytes']]))
         created = False
         try:
             with args.output.open('xb') as output:

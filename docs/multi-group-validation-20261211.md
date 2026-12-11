@@ -101,3 +101,12 @@ fe6d30a的完整回歸在原2400秒期限中止，並遇到archive繼承父倉�
 22 個 legacy inspect／retry、真實 checkpoint 規則、瀏覽器快取草稿／OAuth／PIN、完整 B01–B15 與投遞交接、最新完整回歸、先前全部已驗批次在最新候選的重新綁定／重驗、實際 web／bot 版本組合、migration／cutover／rollback 含後續寫入，以及最終最新清理副本均須完成。舊219／245、26缺失與222／245、23缺失屬先前候選；最新223／245、22缺失仍只是入口metadata，不是完整功能驗收結果。ffec171完整回歸已因期限中止，不能記為通過或冒用為25d1776結果；固定25d1776完整回歸因磁碟下限中止，尚無完整通過結果；失敗與fixture保持。
 
 目前未推送、合入 main、部署、正式寫入或真 QQ 投遞。schema 20 startup guard、`releaseEligible:false` 與 active goal 保持；磁碟清理完成不代表無感切換已達標。
+
+
+## 依實際增量恢復驗證
+
+2026-12-11 移除先前自行加入、未依本輪需求訂定的固定 10 GiB 整機門檻與額外 1 GiB 完整回歸預留；累積專案／artifacts／快取上限及单階段 512 MiB 保持。新增維護工具在隔離階段開始／結束自動清除闲置可再生快取，成功即清除暫存、失敗完整保全。第五輪再退役13棵停用資料樹及兩份旧依賴環境，局部回歸後專案6.87→6.76 GiB，減少約111 MiB；16項維護測試及實際332檔還原通過。詳見[清理與預算更正](project-disk-cleanup-20261211.md)。
+
+未提交報名恢復草稿透過新工具執行 `group-original-legacy-registration`、`legacy-registration`、`group-original-activity-registration` 三檔，**70／70項通過**，暫存與log高峰32,362,496 bytes，成功後暫存及快取自動清除。第一次因監測瞬間暫存rename而中止的log／191檔fixture已保留，工具修正後重新完整執行這三檔；不改記首次通過。兩次紀錄為 active checkout 的 `artifacts/private/bounded-stage-sp0etigo/`、`bounded-stage-h2e64lw5/`。
+
+本階段維護及文件發布範圍 `none`，沒有修改或提交報名應用草稿、推送或部署；應用草稿沿用 `both` 評估。70項是局部回歸，不取代相同資料／輸入／時間下的固定正式來源對照；25d1776與更早完整回歸的中止結果保持，尚未取得最新候選完整回歸通過。其餘原群一致性發布阻擋均保持。

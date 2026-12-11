@@ -8,6 +8,8 @@ import shutil
 import stat
 import subprocess
 
+from storage_budget import MIB, PROJECT_LIMITS, budget_violations
+
 GIB = 1024 ** 3
 CACHE_NAMES = {'.vitest-cache', '.vite', '.vite-temp', '__pycache__',
                '.cache', '_cacache', '.npm', '.pytest_cache', '.mypy_cache',
@@ -82,16 +84,16 @@ def main():
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--json', action='store_true')
+    parser.add_argument('--expected-growth-mib', type=int, default=0,
+                        help='Worst-case new allocation for this task, including temporary outputs (0–512 MiB)')
     args = parser.parse_args()
     result = inspect(args.root.resolve())
-    limits = {'allocatedBytes': 12 * GIB, 'artifactBytes': 8 * GIB,
-              'cacheBytes': 256 * 1024 ** 2, 'minimumFreeBytes': 10 * GIB}
-    violations = [f'{name} exceeds {limit}' for name, limit in limits.items()
-                  if name != 'minimumFreeBytes' and result[name] > limit]
-    if result['freeBytes'] < limits['minimumFreeBytes']:
-        violations.append('less than 10 GiB free')
-    if result['errors']:
-        violations.append('inventory incomplete')
+    growth = args.expected_growth_mib * MIB
+    try:
+        violations = budget_violations(result, growth)
+    except ValueError as error:
+        parser.error(str(error))
+    limits = {**PROJECT_LIMITS, 'expectedGrowthBytes': growth}
     result.update({'limits': limits, 'violations': violations, 'passed': not violations})
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -17,6 +17,7 @@ import stat
 import sys
 
 from compact_docker_archives import store_segment
+from storage_budget import estimate_restore_bytes, require_growth_space
 
 
 def digest(path):
@@ -218,12 +219,8 @@ def restore(reference):
         raise ValueError('unsafe fixture restore root')
     if root.exists():
         raise ValueError('fixture root already exists')
-    estimated = sum(((row['bytes'] + 4095) // 4096) * 4096 for row in record['files'])
-    estimated += len(record['directories']) * 4096 + 5 * 1024 ** 2
-    if estimated > 512 * 1024 ** 2:
-        raise ValueError('fixture restore would exceed the 512 MiB stage budget')
-    if shutil.disk_usage(root.parent).free < sum(row['bytes'] for row in record['files']) + 10 * 1024 ** 3:
-        raise ValueError('restore would violate the 10 GiB reserve')
+    require_growth_space(root.parent, estimate_restore_bytes(
+        (row['bytes'] for row in record['files']), len(record['directories'])))
     root.mkdir(mode=0o700)
     try:
         for row in sorted(record['directories'], key=lambda x: len(Path(x['path']).parts)):

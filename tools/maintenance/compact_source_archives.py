@@ -8,6 +8,8 @@ from pathlib import Path
 import shutil
 import tarfile
 
+from storage_budget import estimate_restore_bytes, require_growth_space
+
 
 def digest(stream):
     h = hashlib.sha256()
@@ -109,8 +111,10 @@ def restore(reference):
         if digest(stream) != record['archiveSha256']:
             raise ValueError('packed archive digest differs')
     verify(archive, record['files'])
-    if shutil.disk_usage(root.parent).free < sum(f.get('bytes', 0) for f in record['files']) + 10 * 1024 ** 3:
-        raise ValueError('restore would violate the 10 GiB free-space reserve')
+    with tarfile.open(archive, 'r:gz') as source:
+        directory_count = sum(member.isdir() for member in source)
+    require_growth_space(root.parent, estimate_restore_bytes(
+        (f.get('bytes', 0) for f in record['files']), directory_count))
     root.mkdir(mode=0o700)
     try:
         with tarfile.open(archive, 'r:gz') as source:
