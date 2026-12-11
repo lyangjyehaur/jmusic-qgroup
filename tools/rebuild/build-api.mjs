@@ -17,7 +17,8 @@ await build({ entryPoints: ['apps/api/src/music-room-task.ts'], outfile: '.rebui
   bundle: true, platform: 'node', format: 'esm', external: Object.keys(pkg.dependencies), logLevel: 'info' });
 
 await build({ entryPoints: ['apps/api/src/music-circle-task.ts'], outfile: '.rebuild-dist/api/music-circle-worker.mjs',
-  bundle: true, platform: 'node', format: 'esm', external: Object.keys(pkg.dependencies), logLevel: 'info' });
+  // Keep the isolated worker's validation dependency in its immutable bundle.
+  bundle: true, platform: 'node', format: 'esm', external: Object.keys(pkg.dependencies).filter(name => name !== 'zod'), logLevel: 'info' });
 
 const bot = await build({ entryPoints: ['apps/bot/src/index.ts'], outfile: '.rebuild-dist/bot/transport.mjs',
   bundle: true, platform: 'node', format: 'esm', external: Object.keys(pkg.dependencies), metafile: true, logLevel: 'info' });

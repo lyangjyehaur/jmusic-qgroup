@@ -1,6 +1,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { MusicCircles } from '@qgroup/contracts';
-import { musicCircles, type MatchEntry, type MatchMember } from '@qgroup/domain';
+import { MusicCircles } from '@qgroup/contracts/music-circles';
+import { musicCircles } from '@qgroup/domain/music-circles';
+import type { MatchEntry, MatchMember } from '@qgroup/domain';
 
 export type CircleTask = { members: MatchMember[]; entries: MatchEntry[]; minLink: number };
 export function runCircleTask({ members, entries, minLink }: CircleTask) {
