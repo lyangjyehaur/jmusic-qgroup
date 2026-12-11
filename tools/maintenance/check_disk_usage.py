@@ -9,7 +9,11 @@ import stat
 import subprocess
 
 GIB = 1024 ** 3
-CACHE_NAMES = {'.vitest-cache', '.vite', '.vite-temp', '__pycache__', 'playwright-report'}
+CACHE_NAMES = {'.vitest-cache', '.vite', '.vite-temp', '__pycache__',
+               '.cache', '_cacache', '.npm', '.pytest_cache', '.mypy_cache',
+               '.ruff_cache', '.turbo', '.parcel-cache', 'playwright-report'}
+BUILD_OUTPUT_NAMES = {'.rebuild-dist'}
+CACHE_ARCHIVE_NAMES = {'partial-npm-cache.tar'}
 
 
 def inspect(root):
@@ -24,6 +28,7 @@ def inspect(root):
     if not any(common.is_relative_to(path) for path in roots):
         roots.append(common)
     seen = set()
+    category_seen = {'artifactBytes': set(), 'cacheBytes': set()}
     errors = []
     totals = {'allocatedBytes': 0, 'artifactBytes': 0, 'cacheBytes': 0,
               'regularFiles': 0, 'sharedInodesSkipped': 0}
@@ -43,23 +48,32 @@ def inspect(root):
                 if not stat.S_ISREG(info.st_mode):
                     continue
                 key = (info.st_dev, info.st_ino)
+                size = info.st_blocks * 512
+                parts = file.relative_to(path).parts
+                # Classify each budget independently so a hard link visited
+                # outside artifacts/cache first cannot hide that category.
+                is_artifact = bool(parts and parts[0] == 'artifacts')
+                # Fixed packages under artifacts are evidence, while builds
+                # directly in a worktree can be regenerated.
+                is_cache = (any(part in CACHE_NAMES for part in parts)
+                            or bool(parts and parts[0] in BUILD_OUTPUT_NAMES)
+                            or file.name in CACHE_ARCHIVE_NAMES)
+                for category, matches in [('artifactBytes', is_artifact),
+                                          ('cacheBytes', is_cache)]:
+                    if matches and key not in category_seen[category]:
+                        category_seen[category].add(key)
+                        totals[category] += size
                 if key in seen:
                     totals['sharedInodesSkipped'] += 1
                     continue
                 seen.add(key)
-                size = info.st_blocks * 512
-                parts = file.relative_to(path).parts
                 allocated += size
                 totals['allocatedBytes'] += size
                 totals['regularFiles'] += 1
-                if parts and parts[0] == 'artifacts':
-                    totals['artifactBytes'] += size
-                if any(part in CACHE_NAMES for part in parts):
-                    totals['cacheBytes'] += size
         per_root.append({'path': str(path), 'allocatedBytes': allocated})
     totals['freeBytes'] = shutil.disk_usage(root).free
     return {**totals, 'roots': per_root, 'errors': errors,
-            'measurement': 'allocated regular-file blocks; shared inodes counted once; '
+            'measurement': 'allocated regular-file blocks; shared inodes counted once per budget; '
                            'APFS shared extents may be counted more than once'}
 
 
