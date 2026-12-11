@@ -12,14 +12,14 @@ import { activityBotPolicy,type ActivityBotDefaults } from './activity-bot';
 import { authorizeRegistration,registrationPerson,prepareRegistrationSignup,executeRegistrationSignup,prepareRegistrationChange,executeRegistrationChange } from './activity-registration';
 import { prepareActivityConsent,executeActivityConsent } from './activity-management';
 import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
-import {requireOriginalActivityAccess,originalActivityAccessEvent,originalActivityAccessScopes} from './group-original-activity-access';
+import {requireOriginalActivityAccess,originalActivityAccessEvent,originalActivityAccessScopes,originalActivityAccessMusicGate} from './group-original-activity-access';
 import {originalRegistrationPeople,originalRegistrationPerson,prepareOriginalRegistrationSignup,prepareOriginalRegistrationChange,createOriginalRegistrationBusiness} from './group-original-activity-registration';
 import {prepareOriginalActivityConsent,executeOriginalActivityConsent} from './group-original-activity-consent';
 import {originalActivityBotPolicy} from './group-original-activity-bot';
 import {recordOriginalActivityCommandReceipt} from './group-original-activity-command-receipts';
 export function registerLegacyRegistration(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={},original?:OriginalAdministrationBinding){
  if(original)originalAdministrationGroup(db,original);
- const limits={...(original?{onRequest:original.onRequest}:{}),config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
+ const limits={...(original?{onRequest:original.onRequest,preHandler:async(request:Parameters<Security['memberWrite']>[0])=>{originalActivityAccessMusicGate(db,original,security,request);}}:{}),config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
  // Only the schema's added namespace field is omitted. Raw original field order
  // remains part of the retained recovery hash, including a.* roster columns.
  function originalShape<T extends object>(value:T):T{const {group_id,...row}=value as T&{group_id?:unknown};void group_id;return row as T;}

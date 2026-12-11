@@ -132,6 +132,24 @@ it('acknowledges a frozen original receipt before mutability without new members
 it('keeps body parsing and current person authorization before receipt lookup',async()=>{
  const s=await setup(),before=s.db.serialize();await s.pair({},'inspect',{});await s.pair(s.input('DELETE','/attendees/'+personId,{base_revision:1}),'inspect',s.headers('bob'));expect(s.db.serialize()).toEqual(before);s.tables();
 });
+it.each(['inspect','retry'])('keeps the original music gate before malformed %s bodies',async mode=>{
+ const s=await setup(db=>db.prepare("INSERT INTO admin_audit(action,before_value,after_value,created_at) VALUES('music_access_required',0,1,?)").run(stamp)),before=s.db.serialize();
+ const r=await s.pair({},mode);expect(r.statusCode).toBe(403);expect(r.json().code).toBe('MUSIC_ACCESS_REQUIRED');expect(s.db.serialize()).toEqual(before);s.tables();
+});
+it.each(['inspect','retry'])('keeps the original music gate before frozen %s receipts',async mode=>{
+ const body={requestKey:key,method:'DELETE',path:'/api/events/listen/attendees/'+personId,data:{base_revision:1}},s=await setup(db=>{
+  db.prepare("INSERT INTO admin_audit(action,before_value,after_value,created_at) VALUES('music_access_required',0,1,?)").run(stamp);
+  db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run('alice',key,originalRequestSignature(body.method,body.path,body.data),'{"id":"listen","starts_at":"before"}',200,'before');db.exec("UPDATE events SET lifecycle='ended',revision=9");
+ }),before=s.db.serialize();
+ const r=await s.pair(mode==='inspect'?body:{...body,confirm:true,recovery_token:'0'.repeat(64)},mode);expect(r.statusCode).toBe(403);expect(r.json().code).toBe('MUSIC_ACCESS_REQUIRED');expect(s.db.serialize()).toEqual(before);s.tables();
+});
+it('does not apply another group music policy to an original recovery operation',async()=>{
+ const s=await setup(undefined,db=>{
+  const foreign=provisionGroup(db,{name:'隔離群',adminUserIds:['alice']},'offline:unit',new Date(stamp)).id;
+  db.prepare("INSERT INTO admin_audit(group_id,action,before_value,after_value,created_at) VALUES(?,'music_access_required',0,1,?)").run(foreign,stamp);
+ });
+ const r=await s.pair(s.input('PUT','/registration',{note:'原報名草稿'}));expect(r.statusCode).toBe(200);expect(r.json().state).toBe('retryable');s.tables();
+});
 it('rejects stale review after an original account name changes',async()=>{
  const s=await setup(),body=s.input('DELETE','/attendees/'+personId,{base_revision:1}),p=await s.pair(body);expect(p.statusCode).toBe(200);
  s.old.exec("UPDATE users SET nickname='新帳號稱呼' WHERE id='alice'");s.db.exec("UPDATE users SET nickname='新帳號稱呼' WHERE id='alice'");const before=s.db.serialize();const r=await s.pair({...body,confirm:true,recovery_token:p.json().recovery_token},'retry');expect(r.statusCode).toBe(409);expect(s.db.serialize()).toEqual(before);s.tables();
