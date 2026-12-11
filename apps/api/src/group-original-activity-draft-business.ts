@@ -11,7 +11,7 @@ import {prepareActivityCreation} from './activity-create-command';
 import {arrangementSnapshot,eventSnapshot,legacyStamp,validateArrangementValues,type EventRow} from './activity-arrangements';
 import {allocateActivity,rosterDelta} from './activity-publish';
 import {rebalanceGroupActivity} from './group-activity-arrangements';
-import {createGroupActivityBot} from './group-activity-bot';
+import {createOriginalActivityBot} from './group-original-activity-bot';
 import type {ActivityBotDefaults} from './activity-bot';
 
 type User={id:string;nickname:string};
@@ -19,7 +19,7 @@ const rosterFields=['id','nickname','note','status','payer_kind','manager_name',
 function people(db:DB,groupId:string,id:string){
  return db.prepare(`SELECT a.*,COALESCE(u.nickname,a.name) AS nickname,m.nickname AS manager_name,p.queue_mode FROM attendees a
  JOIN users m ON m.id=a.manager_id LEFT JOIN users u ON u.id=a.user_id LEFT JOIN roster_parties p ON p.group_id=a.group_id AND p.id=a.party_id
- WHERE a.group_id=? AND a.event_id=? ORDER BY p.seq,a.seq`).all(groupId,id) as (Record<string,string|number|null>&{id:string;party_id:string|null;status:string;queue_mode:string|null})[];
+ WHERE a.group_id=? AND a.event_id=? ORDER BY p.seq,a.seq`).all(groupId,id) as (Record<string,string|number|null>&{id:string;nickname:string;manager_id:string;party_id:string|null;status:string;queue_mode:string|null})[];
 }
 function snapshot(db:DB,groupId:string,id:string){return new Map(people(db,groupId,id).map(row=>[row.id,Object.fromEntries(rosterFields.map(key=>[key,row[key]]))]));}
 function audit(db:DB,groupId:string,event:EventRow,user:User,action:string,before:unknown,after:unknown,stamp:string){
@@ -43,7 +43,7 @@ function signUp(db:DB,groupId:string,event:EventRow,user:User,stamp:string){
  * activity does not enroll it, or grant any authority over another namespace. */
 export function createOriginalActivityDraft(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,user:User,input:z.infer<typeof CreateActivityDraft>,time:Date,defaults:ActivityBotDefaults,hookError:(id:string)=>void,publication?:(id:string)=>unknown){
  const plan=prepareActivityCreation(input.publish?{...input.values,joinOwner:true}:input.values,time,input.publish?'scheduled':'draft');
- return createOriginalPreparedActivity(db,binding,request,user,plan,time,hookError,input.publish?publication??(id=>{const context=requireActivityGrantGroup(db,originalAdministrationGroup(db,binding,request),id,user.id);db.transaction(()=>createGroupActivityBot(db,context,()=>time,defaults).publication(id))();}):undefined);
+ return createOriginalPreparedActivity(db,binding,request,user,plan,time,hookError,input.publish?publication??(id=>{const context=requireActivityGrantGroup(db,originalAdministrationGroup(db,binding,request),id,user.id);db.transaction(()=>createOriginalActivityBot(db,binding,request,context,()=>time,defaults).publication(id))();}):undefined);
 }
 
 /** Both original creation protocols share the same scoped business order.
@@ -78,8 +78,8 @@ export function publishOriginalActivityDraft(db:DB,binding:OriginalAdministratio
   .run(groupId,id,published.conditions_version,JSON.stringify(arrangementSnapshot(published)),'初始安排',user.nickname,stamp);
  signUp(db,groupId,published,user,stamp);
  db.prepare('INSERT OR IGNORE INTO event_access(group_id,event_id,user_id,created_at) VALUES(?,?,?,?)').run(groupId,id,user.id,stamp);
- const context=requireActivityGrantGroup(db,groupId,id,user.id),bot=createGroupActivityBot(db,context,now,defaults);
- rebalanceGroupActivity(db,context,id,now(),defaults,hookError,now);
+ const context=requireActivityGrantGroup(db,groupId,id,user.id),bot=createOriginalActivityBot(db,binding,request,context,now,defaults);
+ rebalanceGroupActivity(db,context,id,now(),defaults,hookError,now,bot,()=>people(db,groupId,id));
  const delta=rosterDelta(rosterBefore,snapshot(db,groupId,id));
  audit(db,groupId,published,user,'signup',{participants:delta.prior},{participants:delta.current},stamp);
  audit(db,groupId,event,user,'event_publish',{event:before,participants:delta.prior},{event:eventSnapshot(originalActivityAccessEvent(db,binding,request,id)!),participants:delta.current},stamp);

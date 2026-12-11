@@ -58,7 +58,7 @@
     "apps/api/src/group-account-nickname.ts": "95fda6ef010abe4313fcce7c29eed0a4d249bbfda6a676ea7a99e01cb835ddc2",
     "apps/api/src/group-activities-repository.ts": "7978742bd81b644ba7563248643ceaafaf4e7f209b6dbbf6826cd078c0741270",
     "apps/api/src/group-activity-access.ts": "7280a2f47c09b364a30fb272febc945bb5204840b4ee21260d5ae3689a44f3db",
-    "apps/api/src/group-activity-arrangements.ts": "ed40e8c0005080a7c6cd06e848b96636cf8fd0a189530a0f06bfee79eb7e911e",
+    "apps/api/src/group-activity-arrangements.ts": "5cf26f752891e5470aa19cc80e6b6ac071ca57b5a268ad0c4a2f64270fdf8ca4",
     "apps/api/src/group-activity-attendance-routes.ts": "1f0fd5ecbfb273cb5767c49d48efb43a444bf861df1f80359335d54002e99153",
     "apps/api/src/group-activity-attendance.ts": "cae831858c8d888c860b9d31151830073026f54d5948623445954e22c2e9870c",
     "apps/api/src/group-activity-authority-results.ts": "5442cbdf20823d2886b64047f73e151812428b60708008aa470df77d1f11bddc",
@@ -135,7 +135,7 @@
     "apps/api/src/group-original-activity-bot.ts": "8a110267cb839e98ce7172f61f20276a8df2250c32420aa02853b65671d66a4c",
     "apps/api/src/group-original-activity-command-receipts.ts": "63fb43b993fd19fd2e6c115390528415c18abc667cd8373692ec2b87c0c97435",
     "apps/api/src/group-original-activity-consent.ts": "cebe4bf567e9459d779d8948e8093915397e0aafd6e43f757aa7d8ca79839651",
-    "apps/api/src/group-original-activity-draft-business.ts": "54e7cdc21f0ae9ebe8d8f31d6999b348b177f2850c7ad669343a2c3c5a4bd046",
+    "apps/api/src/group-original-activity-draft-business.ts": "6ba4d3afd202315a9f60b47cc292c3c6bfec42234ce7c0d6272e14b920aced0a",
     "apps/api/src/group-original-activity-registration.ts": "c242aea433ac98f53166ec8f6261e7b711f13a7f8ddc99d6b8419212c7067944",
     "apps/api/src/group-original-activity-results.ts": "d4c04acd5cf4d3a4e569132c4bbff253a6fdbea1087afd2c6eb4528b0e869d64",
     "apps/api/src/group-original-activity-token-previews.ts": "96469975baf3240eebfd2bcd161ca679e930279cc0c9e8976632b15784c4c6d7",
@@ -6551,7 +6551,8 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted.",
-        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "The privately bound original native draft creation/publication uses original bot policy, account roster names, destination and queue bytes inside optional savepoints. Promotion notifications use the original ordered account roster; current membership is not an added original resource permission. Explicit group protocols and required atomic receipts remain unchanged; complete operation parity is still separately required."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -6581,6 +6582,7 @@
         "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
         "apps/api/src/group-original-activity-draft-business.ts",
         "apps/api/src/group-original-admin-binding.ts",
@@ -6659,6 +6661,7 @@
         "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
         "apps/api/src/group-original-activity-draft-business.ts",
         "apps/api/src/group-original-admin-binding.ts",
@@ -7482,7 +7485,8 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted.",
-        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "The privately bound original native draft creation/publication uses original bot policy, account roster names, destination and queue bytes inside optional savepoints. Promotion notifications use the original ordered account roster; current membership is not an added original resource permission. Explicit group protocols and required atomic receipts remain unchanged; complete operation parity is still separately required."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -7512,6 +7516,7 @@
         "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
         "apps/api/src/group-original-activity-draft-business.ts",
         "apps/api/src/group-original-admin-binding.ts",
@@ -10504,6 +10509,7 @@
         "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
         "apps/api/src/group-original-activity-draft-business.ts",
         "apps/api/src/group-original-admin-binding.ts",

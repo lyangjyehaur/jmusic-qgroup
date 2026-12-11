@@ -22,10 +22,10 @@ const path=(action:string,id='draft')=>action==='create'?'/api/v2/activities/dra
 const method=(action:string)=>action==='save'?'PUT' as const:'POST' as const;
 const signature=(action:string,id:string,payload:unknown)=>'activity-draft:'+hash('v2:'+method(action)+':'+path(action,id)+':'+JSON.stringify(payload));
 const receipt=(db:Database,action='save',json='{"id":"draft","revision":2,"removed":false}',actor='alice')=>db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(actor,key,signature(action,'draft',input(action)),json,200,'before');
-async function setup(before?:(db:Database)=>void){
+async function setup(before?:(db:Database)=>void,botEnabled=false){
  const old=openDatabase(':memory:');fixture(old);old.prepare('UPDATE events SET revision=1').run();old.prepare('INSERT INTO visitor_sessions VALUES(?,?,?)').run(hash('lifecycle-visitor'),'2026-12-11T03:37:10.000Z',stamp);before?.(old);
  const {default:SQLite}=await import('better-sqlite3');const db=new SQLite(old.serialize());db.pragma('foreign_keys=ON');migrateGroupIsolation(db,{sourceId:'original-lifecycle-unit',groupId,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},new Date(stamp));
- const options=(database:Database)=>({db:database,origin,now:()=>new Date(stamp),csrfSecret:'original-lifecycle-unit',activityFormationScheduling:false,pairedBackupScheduling:false,musicTrendSampling:false,botEnabledDefault:false});
+ const options=(database:Database)=>({db:database,origin,now:()=>new Date(stamp),csrfSecret:'original-lifecycle-unit',activityFormationScheduling:false,pairedBackupScheduling:false,musicTrendSampling:false,botEnabledDefault:botEnabled,activityBot:{baseURL:origin,keyboard:botEnabled,personalQueue:botEnabled}});
  let reference=createApp(options(old)),app=createGroupRehearsalApp(options(db)).app;await reference.ready();await app.ready();
  closes.push(async()=>{await app.close();await reference.close();db.close();old.close();});
  const browser=(user:string|null='alice')=>{const credential=user?'fixture-'+user:'lifecycle-visitor',tokenHash=hash(credential),scope=user?accountScope(user):hash('kanban-visitor-v1:'+tokenHash),security=createSecurity(db,origin,()=>new Date(stamp),'original-lifecycle-unit'),device=user?{kind:'member' as const,id:user,nickname:user,tokenHash,scope}:{kind:'visitor' as const,tokenHash,scope};return {cookie:'kanban_session='+credential,'x-account-scope':scope,origin,'x-csrf-token':security.csrf(device),'idempotency-key':key};};
@@ -34,7 +34,7 @@ async function setup(before?:(db:Database)=>void){
   crypto.randomBytes=((size:number)=>Buffer.alloc(size,++n)) as typeof crypto.randomBytes;syncBuiltinESMExports();
   let a:Awaited<ReturnType<typeof reference.inject>>,b:Awaited<ReturnType<typeof app.inject>>;
   try{n=0;a=await reference.inject(options);n=0;b=await app.inject(options);}finally{crypto.randomBytes=real;syncBuiltinESMExports();}
-  expect(b.statusCode,b.body).toBe(a.statusCode);expect(b.rawPayload).toEqual(a.rawPayload);return b;
+  expect(b.statusCode,b.body).toBe(a.statusCode);expect(b.headers).toEqual(a.headers);expect(b.rawPayload).toEqual(a.rawPayload);return b;
  };
  const view=async(kind='activity',clientIntent=intent,h:Record<string,string>=browser(),payload:InjectOptions['payload']={kind,intent:clientIntent})=>{
   const options={method:'POST' as const,url:'/api/v2/me/create-intents/view',headers:h,payload},a=await reference.inject(options),b=await app.inject(options);expect(b.statusCode,b.body).toBe(a.statusCode);expect(b.rawPayload).toEqual(a.rawPayload);return b;
@@ -78,6 +78,56 @@ it('preserves creation without current membership and resource-only save and pub
  expect((await s.compare('save',input('save',1),id,{...s.browser(),'idempotency-key':nextKey})).statusCode).toBe(200);
  const revision=(s.old.prepare('SELECT revision FROM events WHERE id=?').get(id) as {revision:number}).revision;
  expect((await s.compare('publish',input('publish',revision),id,{...s.browser(),'idempotency-key':'aaaaaaaa-aaaa-4aaa-8aaa-000000000003'})).statusCode).toBe(200);s.tables();expect(s.db.prepare('SELECT status FROM group_memberships WHERE group_id=? AND user_id=?').get(groupId,'alice')).toEqual({status:'suspended'});
+});
+
+for(const action of ['immediate','publish'])it.each(['active','suspended','left'])('preserves enabled original '+action+' publication for %s membership with account names',async status=>{
+ const s=await setup(db=>{db.prepare("UPDATE users SET nickname='原帳號Alice' WHERE id='alice'").run();db.prepare("UPDATE events SET bot_enabled=1").run();db.prepare("UPDATE bot_settings SET config_json='{}'").run();},true);
+ s.db.prepare("UPDATE group_member_profiles SET nickname='群內另名',revision=revision+1 WHERE group_id=?").run(groupId);
+ s.db.prepare('UPDATE group_memberships SET status=?,revision=revision+1 WHERE group_id=?').run(status,groupId);
+ const members=s.db.prepare('SELECT * FROM group_memberships ORDER BY user_id').all();
+ const command=CreateActivityDraft.parse({values:{...values(),botEnabled:true},publish:true,confirm:true,acceptConditions:true,clientIntent:intent});
+ const response=await s.compare(action==='immediate'?'create':'publish',action==='immediate'?command:input('publish'));
+ expect(response.statusCode,response.body).toBe(200);s.tables();
+ const id=response.json().id,jobs=s.db.prepare('SELECT payload_json FROM bot_outbox WHERE group_id=? AND event_id=? ORDER BY id').all(groupId,id) as {payload_json:string}[];
+ expect(jobs.length).toBeGreaterThan(0);expect(jobs.map(row=>row.payload_json).join('\n')).toContain('原帳號Alice');
+ expect(jobs.map(row=>row.payload_json).join('\n')).not.toContain('群內另名');
+ expect(s.db.prepare('SELECT * FROM group_memberships ORDER BY user_id').all()).toEqual(members);
+ const before=s.db.serialize();await s.compare(action==='immediate'?'create':'publish',action==='immediate'?command:input('publish'));expect(s.db.serialize()).toEqual(before);
+ await s.restart();await s.compare(action==='immediate'?'create':'publish',action==='immediate'?command:input('publish'));s.tables();
+});
+
+it.each(['active','suspended','left'])('preserves publication promotion names and private jobs for %s membership',async status=>{
+ const s=await setup(db=>{
+  db.prepare("UPDATE users SET nickname='原帳號Bob' WHERE id='bob'").run();db.prepare("UPDATE events SET bot_enabled=1").run();db.prepare("UPDATE bot_settings SET config_json='{}'").run();
+  db.prepare("INSERT INTO roster_parties(id,event_id,manager_id,queue_mode,created_at) VALUES('draft-waiting','draft','bob','individual','before')").run();
+  db.prepare("INSERT INTO attendees(id,event_id,manager_id,user_id,party_id,name,note,payer_kind,status,created_at,updated_at,accepted_conditions_version,confirmation_state) VALUES('draft-bob','draft','bob','bob','draft-waiting','原稱呼','','self','waiting','before','before',1,'accepted')").run();
+ },true);
+ s.db.prepare("UPDATE group_member_profiles SET nickname='群內另名',revision=revision+1 WHERE group_id=?").run(groupId);s.db.prepare('UPDATE group_memberships SET status=?,revision=revision+1 WHERE group_id=?').run(status,groupId);
+ expect((await s.compare('publish')).statusCode).toBe(200);s.tables();
+ expect(s.db.prepare("SELECT message FROM notifications WHERE group_id=? AND event_id='draft' AND kind='promoted'").get(groupId)).toEqual({message:'原帳號Bob 已递补为正式报名'});
+ expect(s.db.prepare("SELECT count(*) n FROM bot_outbox WHERE group_id=? AND event_id='draft' AND kind='promoted' AND channel='private'").get(groupId)).toEqual({n:1});
+});
+
+it.each(['immediate','publish'])('preserves native %s publication business and receipts after optional bot failure',async action=>{
+ const s=await setup(db=>{db.prepare("UPDATE events SET bot_enabled=1").run();db.prepare("UPDATE bot_settings SET config_json='{}'").run();},true);
+ for(const db of [s.old,s.db])db.exec("CREATE TRIGGER failed_bot BEFORE INSERT ON bot_outbox BEGIN SELECT RAISE(ABORT,'controlled bot failure'); END");
+ const command=CreateActivityDraft.parse({values:{...values(),botEnabled:true},publish:true,confirm:true,acceptConditions:true,clientIntent:intent});
+ expect((await s.compare(action==='immediate'?'create':'publish',action==='immediate'?command:input('publish'))).statusCode).toBe(200);s.tables();
+});
+
+it.each(['active','disabled'])('keeps native publication out of another group with a %s reserved destination',async status=>{
+ const s=await setup(db=>db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify({enabled:true,groups:[{id:'reserved',name:'',broadcast:true,replies:true}]})),true);
+ const other=provisionGroup(s.db,{name:'其他群',adminUserIds:['bob']},'offline:unit',new Date(stamp)).id;
+ s.db.prepare('DELETE FROM group_bot_bindings WHERE group_id=?').run(groupId);
+ s.db.prepare("INSERT INTO group_bot_bindings VALUES(?,'qq','other-app','reserved',NULL,?,1,?)").run(other,status,stamp);
+ const names=(s.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as {name:string}[])
+  .filter(row=>(s.db.prepare('PRAGMA table_info("'+row.name+'")').all() as {name:string}[]).some(column=>column.name==='group_id'));
+ const otherRows=()=>names.map(row=>({table:row.name,rows:s.db.prepare('SELECT * FROM "'+row.name+'" WHERE group_id=?').all(other)}));
+ const before=otherRows(),command=CreateActivityDraft.parse({values:{...values(),botEnabled:true},publish:true,confirm:true,acceptConditions:true,clientIntent:intent});
+ const response=await s.request({method:'POST',url:path('create'),headers:{...s.browser(),'x-group-id':other},payload:command});
+ expect(response.statusCode,response.body).toBe(200);expect(otherRows()).toEqual(before);
+ expect(s.db.prepare('SELECT group_id FROM events WHERE id=?').get(response.json().id)).toEqual({group_id:groupId});
+ expect(s.db.prepare('SELECT count(*) n FROM bot_outbox WHERE group_id=? AND event_id=?').get(groupId,response.json().id)).toEqual({n:0});
 });
 
 it('preserves strict draft errors and authorization/UUID/body/account/CSRF order',async()=>{
