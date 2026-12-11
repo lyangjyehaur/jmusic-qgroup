@@ -137,3 +137,7 @@ schema 20 startup guard 與 `releaseEligible:false` 保持。文件是人工驗�
 同一來源重驗管理刪除23,885、收據1,750、隱私3,212、一般讀取／bot回覆與別名2,662，全部一致。21檔／371項相關與遷移／備份測試、兩套型別、451 HTTP／227瀏覽器契約及error compiler通過；完整SHA乾淨archive核對2,687 blobs／17全新API-Bot dist，非正式包、前端未重建。獨立wire／hash／長度／帳號與table比較數／script與log摘要核對通過；失敗草稿、來源pin失敗、建置與驗證器中止、先前personal baseline均保留。詳見[原入口階段紀錄](multi-group-original-entry-20261210.md#原個人清除提交與固定來源完整對照)。
 
 目前options為212／245、33缺失、0選項偏差，仍是退出1的metadata盤點。原個人提交已通過本階段副本對照；活動與legacy其餘入口、真checkpoint規則、快取前端／草稿／OAuth、完整B01–B15及投遞交接、最新完整回歸、實際版本組合、升級／切換／回退含後續寫入、最終刷新最新副本仍未完成。不得據此宣稱全部原群操作已一致或可正式切換。先前367檔／5,373項全套只屬f9949b49，不能冒用為48ffe91回歸。實作範圍 **both**、文件 **none**；未推送、合入main、部署或正式寫入，`releaseEligible:false`／`permissionBindingsComplete:false`與正式startup保護保持。
+
+## 2026-12-11 本機資料退役核對
+
+發布範圍 `none`。本輪核對本機歷史包用途，移除 29 份已退役 Qgroup Docker 映像與 3 份早期原生包；保留發布紀錄對應的目前／前一版原生組合與 parser 映像。另 27 份停用來源以完整摘要與壓縮包保留，54,067 檔／1,745 目錄完成實際還原核對後再次退役展開副本。原 v33 20,970 筆、117 檔清理副本、固定 oracle／Node、原失敗結果及未提交草稿保持，維護工具 22 項通過。所有工作樹總量約 5.02 GiB、artifacts 約 3.88 GiB；不能將剩餘歷史資料一律稱為必要，也不能將此清理當成新的功能／正式版本對照通過。逐項用途、還原限制與私人索引見[磁碟清理紀錄](project-disk-cleanup-20261211.md)。

@@ -40,6 +40,13 @@ def digest(path):
 
 
 def replay(record, store, output=None):
+    marker = Path(record['originalPath'] + '.packed.json.retired.json') if record.get('originalPath') else None
+    if marker is not None and marker.exists():
+        retirement = json.loads(marker.read_text())
+        if (retirement.get('referenceSha256') != digest(Path(record['originalPath'] + '.packed.json'))
+                or retirement.get('tarSha256') != record['tarSha256']):
+            raise ValueError('historical Docker retirement marker differs')
+        raise ValueError('historical Docker payload explicitly retired: ' + retirement.get('reason', str(marker)))
     h = hashlib.sha256()
     total = 0
     for segment in record['segments']:
