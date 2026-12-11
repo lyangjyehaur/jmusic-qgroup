@@ -33,25 +33,31 @@ export function readOriginalActivityCommandReceipt(db:DB,binding:OriginalAdminis
  return old;
 }
 
-function link(db:DB,groupId:string,userId:string,key:string,eventId:string,operation:GroupActivityOperation,detail:GroupActivityOperationDetail,mayInsert:boolean){
+function link(db:DB,groupId:string,userId:string,key:string,eventId:string,operation:GroupActivityOperation,detail:GroupActivityOperationDetail,mayInsert:boolean,acceptMigratedDraft=false){
  if(!db.prepare('SELECT 1 FROM events WHERE group_id=? AND id=?').get(groupId,eventId))throw unavailable();
  const expected:Link={event_id:eventId,operation,person_id:detail.personId??null,action:detail.action??null};
  const prior=db.prepare('SELECT event_id,operation,person_id,action FROM group_activity_operations WHERE group_id=? AND user_id=? AND request_key=?').get(groupId,userId,key) as Link|undefined;
- if(prior){if(JSON.stringify(prior)!==JSON.stringify(expected))throw unavailable();return;}
+ if(prior){
+  // Migration cannot recover an opaque draft signature's particular command.
+  // Keep that immutable source linkage; only its frozen original receipt can qualify.
+  if(acceptMigratedDraft&&prior.event_id===eventId&&prior.operation==='legacy_draft'&&prior.person_id===null&&prior.action===null&&
+   ['create','draft','publish','remove'].includes(operation)&&expected.person_id===null&&expected.action===null)return;
+  if(JSON.stringify(prior)!==JSON.stringify(expected))throw unavailable();return;
+ }
  if(!mayInsert||db.prepare('INSERT INTO group_activity_operations(group_id,user_id,request_key,event_id,operation,person_id,action) VALUES(?,?,?,?,?,?,?)').run(groupId,userId,key,eventId,operation,expected.person_id,expected.action).changes!==1)throw unavailable();
  const saved=db.prepare('SELECT event_id,operation,person_id,action FROM group_activity_operations WHERE group_id=? AND user_id=? AND request_key=?').get(groupId,userId,key);
  if(JSON.stringify(saved)!==JSON.stringify(expected))throw unavailable();
 }
 
 /** The caller must keep adoption, linkage and its business write in one IMMEDIATE transaction. */
-export function adoptOriginalActivityCommandReceipt(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,receipt:Receipt,eventId:string,operation:GroupActivityOperation,detail:GroupActivityOperationDetail={}){
+export function adoptOriginalActivityCommandReceipt(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,receipt:Receipt,eventId:string,operation:GroupActivityOperation,detail:GroupActivityOperationDetail={},acceptMigratedDraft=false){
  const groupId=originalAdministrationGroup(db,binding,request),saved=readGroup(db,groupId,receipt.user_id,receipt.request_key);
  if(!saved){
   if(db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(groupId,receipt.user_id,receipt.request_key,receipt.signature,receipt.response_json,receipt.response_status,receipt.created_at).changes!==1)throw unavailable();
   if(db.prepare("UPDATE group_request_result_scopes SET scope_kind='group',group_id=? WHERE user_id=? AND request_key=? AND scope_kind='unresolved' AND group_id IS NULL").run(groupId,receipt.user_id,receipt.request_key).changes!==1)throw unavailable();
  }
  const proof=db.prepare('SELECT 1 FROM group_legacy_request_sources WHERE group_id=? AND user_id=? AND request_key=?').get(groupId,receipt.user_id,receipt.request_key);
- link(db,groupId,receipt.user_id,receipt.request_key,eventId,operation,detail,!saved||!!proof);
+ link(db,groupId,receipt.user_id,receipt.request_key,eventId,operation,detail,!saved||!!proof,acceptMigratedDraft&&!!proof&&receipt.signature.startsWith('activity-draft:'));
  const current=readGroup(db,groupId,receipt.user_id,receipt.request_key),ownership=scope(db,receipt.user_id,receipt.request_key);
  if(!current||!same(current,receipt)||ownership?.scope_kind!=='group'||ownership.group_id!==groupId)throw unavailable();
 }

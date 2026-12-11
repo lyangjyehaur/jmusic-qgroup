@@ -89,14 +89,14 @@ export function addGroupNotification(db: DB, context: GroupContext, eventId: str
 }
 
 /** Preserve the original promotion, notification and bot savepoint behavior. */
-export function rebalanceGroupActivity(db: DB, context: GroupContext, id: string, time: Date, defaults: ActivityBotDefaults, hookError: (id: string) => void) {
+export function rebalanceGroupActivity(db: DB, context: GroupContext, id: string, time: Date, defaults: ActivityBotDefaults, hookError: (id: string) => void, clock:()=>Date=()=>time) {
   return withGroupTransaction(db, context, () => {
     const event = readGroupEvent(db, context, id); if (!activityState(event, time).registrationOpen) return [];
     const people = groupActivityPeople(db, context, id), assignments = allocateActivity(people, event.capacity), promoted: string[] = [];
     for (const person of people) if (person.status === 'waiting' && assignments.get(person.id) === 'confirmed') {
-      db.prepare("UPDATE attendees SET status='confirmed',updated_at=? WHERE group_id=? AND event_id=? AND id=?").run(legacyStamp(time), context.groupId, id, person.id);
-      addGroupNotification(db, context, id, person.manager_id, 'promoted', person.nickname + ' 已递补为正式报名', legacyStamp(time));
-      try { db.transaction(() => createGroupActivityBot(db, context, () => time, defaults).promoted(id, person.manager_id))(); } catch { hookError(id); }
+      db.prepare("UPDATE attendees SET status='confirmed',updated_at=? WHERE group_id=? AND event_id=? AND id=?").run(legacyStamp(clock()), context.groupId, id, person.id);
+      addGroupNotification(db, context, id, person.manager_id, 'promoted', person.nickname + ' 已递补为正式报名', legacyStamp(clock()));
+      try { db.transaction(() => createGroupActivityBot(db, context, clock, defaults).promoted(id, person.manager_id))(); } catch { hookError(id); }
       promoted.push(person.id);
     }
     return promoted;

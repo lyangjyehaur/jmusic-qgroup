@@ -31,7 +31,8 @@ import {groupErasureJournal,type GroupErasureJournal} from './group-erasure-jour
 import type {LegacyHistoryConfig} from './legacy-music-history';
 import type {z} from 'zod';
 import {registerActivityAccess} from './activity-access';
-import {registerActivityDraftResults} from './activity-drafts';
+import {registerActivityDraftResults,registerActivityDraftCommands} from './activity-drafts';
+import {registerCreateIntents} from './create-intents';
 import {registerActivityManagementResults} from './activity-management';
 import {registerActivityLifecycleResults,registerActivityLifecycleCommands} from './activity-lifecycle';
 import {registerActivityRegistrationResults} from './activity-registration';
@@ -89,6 +90,8 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  const erasure=privacy??createGroupMusicPrivacy(db,journal);
  registerActivityAccess(app,db,security,now,original.binding);
  registerActivityDraftResults(app,db,security,original.binding);
+ registerActivityDraftCommands(app,db,security,now,botDefaults,original.binding);
+ registerCreateIntents(app,db,security,original.binding);
  registerActivityManagementResults(app,db,security,original.binding);
  registerActivityLifecycleResults(app,db,security,original.binding);
  registerActivityLifecycleCommands(app,db,security,now,botDefaults,original.binding);
