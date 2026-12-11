@@ -22,10 +22,10 @@
     "apps/api/src/activity-history.ts": "1d06999cb594fa4f073f69f54416c19629f99fc325d4dbc3d86a4903eb013003",
     "apps/api/src/activity-invitations.ts": "ec85ba0bdf8243ab670e82546ad1d990568cb7f267f20041c46d169b0f7df442",
     "apps/api/src/activity-lifecycle.ts": "1bc1efa7b2fedf3d50a7cbe3ab80b15341b03e2348d2d6d8ee3b5c11a6a61536",
-    "apps/api/src/activity-management.ts": "9b459793d84c1bb04c33e7d7f8f813a8e8ac819e5745262a347ed097fc9c5fc7",
+    "apps/api/src/activity-management.ts": "90a739010c9e4cd507c91386920249606e75f6d7f38fc399717eebc2fdc44a63",
     "apps/api/src/activity-playlist.ts": "3de48d0cb03512110c4dca56f0ed22a45b32c429f7d5ab19c8c98986a8d1bd69",
     "apps/api/src/activity-publish.ts": "5f34518b170e64bc5b0a2762f4c4c744905f3b1b3c9c5b1de257baf80a6817a5",
-    "apps/api/src/activity-registration.ts": "76be9cd2a8b4f008279ebeb9a36a436b993c2a4ce27a9e932cdf02a8e9e69dc0",
+    "apps/api/src/activity-registration.ts": "469c433ef7b8fa8265789747fe9b78a7f46b1ec1982853faa61b158a5b6d41bc",
     "apps/api/src/activity-room-overview.ts": "d449f3eca4d3ada71d0d4005fb9c5b1fd46a766f9aae7b6dcdc46744e599c62a",
     "apps/api/src/activity-roster.ts": "493375bed2487523ce383a65bd3e7250fd4840c9a836932b780e883f8062c212",
     "apps/api/src/admin-backups.ts": "7bdf434ca5c2c3f6d873e944dbd79c108cc4acc3e38bee967e076c1cfccd819a",
@@ -132,15 +132,15 @@
     "apps/api/src/group-original-account-nickname.ts": "3de5a288cde4bd62e36edd07959db35165d6b184391580707c137a8486f48432",
     "apps/api/src/group-original-account-profile.ts": "9c7901325f852d29a931be53e50e9d626047a5d039c326693179043a18513eae",
     "apps/api/src/group-original-activity-access.ts": "b962e1c491ededf77a0a06cb6e2c7ff51ca62421834e00d6863636b4b1502f09",
-    "apps/api/src/group-original-activity-bot.ts": "9fac92b01266a4a3528d3643da04f4f34eaecf3f275fe13242a545479c84fc3f",
+    "apps/api/src/group-original-activity-bot.ts": "47b81ba09ea9cd1c7ac6a5caaa10729ad62a07274b07e0caabea0e73dcba7213",
     "apps/api/src/group-original-activity-command-receipts.ts": "f70ea1ee5a680c57acda583777856b06526d3746989ad30f43fdc9e400aba024",
     "apps/api/src/group-original-activity-draft-business.ts": "7373b2235006df3715a1b3281c68dbda1e0d3969e2f6b5081ed8d18174d31cf1",
-    "apps/api/src/group-original-activity-registration.ts": "eb58d409491ef7bbefe20be36351580674aa53be55ef0b46ba990beb9e885904",
+    "apps/api/src/group-original-activity-registration.ts": "c242aea433ac98f53166ec8f6261e7b711f13a7f8ddc99d6b8419212c7067944",
     "apps/api/src/group-original-activity-results.ts": "d4c04acd5cf4d3a4e569132c4bbff253a6fdbea1087afd2c6eb4528b0e869d64",
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "031c132d7dc62a40abe5763ca0bb593f25809cd4ee17f4fce2f56d53769c5897",
-    "apps/api/src/group-original-administration.ts": "251a63bdb928014ef6b27ab5420b785bf62c047dfdb5bf6c63a2df625085d2c7",
+    "apps/api/src/group-original-administration.ts": "007f373acda5af83e612899e461885a039ad58a5e69e06b36578e801d7732e66",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
@@ -191,7 +191,7 @@
     "apps/api/src/legacy-music-history.ts": "1ea21f84acc94073bbf3d190792e64eb25fe6b99a1db52a770498a8d9a14270a",
     "apps/api/src/legacy-participants.ts": "10b25ddddd7a0ab047fdac0b47d57f0cb744a014d1b1864b73717062bf3c1e1b",
     "apps/api/src/legacy-personal.ts": "bf7d0964e36ed27460513a1d25922f06b7317b1ab34309b3572d98dade6b646e",
-    "apps/api/src/legacy-registration.ts": "db30dfc64c7bc19fdd1ce9b141c13b7b9d034d75dac82e249aee59ee42921d43",
+    "apps/api/src/legacy-registration.ts": "75200ed27fdfbadf6307a63a8da6d26fd385731ea3d6cd6161f4a66d2bb7ee1f",
     "apps/api/src/legacy-rooms.ts": "cf814af6380baecb1af2caca64ad6b820a5f197bb93c949069150d65ded9e109",
     "apps/api/src/legacy-settlement-token.ts": "42b4bc80c469dd5c3cf1a3653ab9b261eeaead8ee9f88dfc4629edb86a8f53a6",
     "apps/api/src/legacy-time-poll-create.ts": "224747ffa752801bf434eb5aa060f15fcaf51632f774c9728ad85f9a0775f75d",
@@ -346,7 +346,8 @@
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
-    "apps/api/src/group-original-activity-token-previews.ts": "96469975baf3240eebfd2bcd161ca679e930279cc0c9e8976632b15784c4c6d7"
+    "apps/api/src/group-original-activity-token-previews.ts": "96469975baf3240eebfd2bcd161ca679e930279cc0c9e8976632b15784c4c6d7",
+    "apps/api/src/group-original-activity-consent.ts": "cebe4bf567e9459d779d8948e8093915397e0aafd6e43f757aa7d8ca79839651"
   },
   "operations": [
     {
@@ -556,6 +557,7 @@
         "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-consent.ts",
         "apps/api/src/group-original-activity-results.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
@@ -896,7 +898,8 @@
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "The retained original consent repository uses account names, scoped original SQL and the unchanged lazy consent plan; explicit group commands retain group-member profiles. Optional original bot hooks remain in savepoints."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -928,6 +931,7 @@
         "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-consent.ts",
         "apps/api/src/group-original-activity-results.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
@@ -2548,6 +2552,7 @@
         "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-consent.ts",
         "apps/api/src/group-original-activity-results.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-administration.ts",
@@ -5847,7 +5852,9 @@
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
-        "The private original registrar preserves original path/body parsing, memberWrite and current activity/person authorization before UUID and exact global receipt replay. Frozen provenance is not authority; adoption and original/group receipts with immutable operation linkage share the business IMMEDIATE transaction. New scoped commands do not require membership on a frozen retry or regrant withdrawn access. This boundary review does not establish all activity operation parity."
+        "The private original registrar preserves original path/body parsing, memberWrite and current activity/person authorization before UUID and exact global receipt replay. Frozen provenance is not authority; adoption and original/group receipts with immutable operation linkage share the business IMMEDIATE transaction. New scoped commands do not require membership on a frozen retry or regrant withdrawn access. This boundary review does not establish all activity operation parity.",
+        "The retained original consent repository uses account names, scoped original SQL and the unchanged lazy consent plan; explicit group commands retain group-member profiles. Optional original bot hooks remain in savepoints.",
+        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations retain their separate sealed membership/resource context."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -5878,6 +5885,7 @@
         "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-consent.ts",
         "apps/api/src/group-original-activity-results.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
@@ -5919,7 +5927,8 @@
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal retained registration URLs use a private immutable original-group binding. Original member/CSRF, activity/person and decision authority ordering, preview digest, global request keys and frozen receipts are preserved by the retained registrar. Database projections and mutations are scoped to the bound original group; source evidence grants no authority or membership. Explicit group URLs keep their namespace and group-scope checks. This review does not establish full original operation parity or complete permission bindings."
+        "In schema 20 rehearsal retained registration URLs use a private immutable original-group binding. Original member/CSRF, activity/person and decision authority ordering, preview digest, global request keys and frozen receipts are preserved by the retained registrar. Database projections and mutations are scoped to the bound original group; source evidence grants no authority or membership. Explicit group URLs keep their namespace and group-scope checks. This review does not establish full original operation parity or complete permission bindings.",
+        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations keep their own sealed context protocol. This draft review and targeted tests do not establish complete original operation parity or release eligibility."
       ],
       "dependencies": [
         "apps/api/src/activity-arrangements.ts",
@@ -6971,7 +6980,8 @@
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal retained registration URLs use a private immutable original-group binding. Original member/CSRF, activity/person and decision authority ordering, preview digest, global request keys and frozen receipts are preserved by the retained registrar. Database projections and mutations are scoped to the bound original group; source evidence grants no authority or membership. Explicit group URLs keep their namespace and group-scope checks. This review does not establish full original operation parity or complete permission bindings."
+        "In schema 20 rehearsal retained registration URLs use a private immutable original-group binding. Original member/CSRF, activity/person and decision authority ordering, preview digest, global request keys and frozen receipts are preserved by the retained registrar. Database projections and mutations are scoped to the bound original group; source evidence grants no authority or membership. Explicit group URLs keep their namespace and group-scope checks. This review does not establish full original operation parity or complete permission bindings.",
+        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations retain their separate sealed membership/resource context."
       ],
       "dependencies": [
         "apps/api/src/activity-arrangements.ts",
@@ -8963,7 +8973,9 @@
       "mode": "member-write",
       "conditions": [
         "Current member scope, origin and CSRF required. Current event access, person management, consent manager and withdrawal decision scope precede original receipt acknowledgement. Preserve original method/path/key/body; revision, original preview and agreement requirements precede new writes. Review includes full roster, payer origin and bot policy.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "The private original registrar scopes every resource and bot policy query to its immutable original group while preserving original body-before-memberWrite ordering, global receipt acknowledgement, raw roster/event hash fields and optional old self-registration preview/agreement. Required business, global/group receipts and operation linkage share one IMMEDIATE transaction; frozen acknowledgement does not adopt receipts, recreate membership or rerun business. Explicit group recovery keeps its distinct protocol. This source review is not full operation acceptance.",
+        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations retain their separate sealed membership/resource context."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -8975,9 +8987,15 @@
         "apps/api/src/activity-registration.ts",
         "apps/api/src/app.ts",
         "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-bot.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-consent.ts",
+        "apps/api/src/group-original-activity-registration.ts",
         "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-request.ts",
         "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-security.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/legacy-local.ts",
         "apps/api/src/music-access.ts",
@@ -8995,7 +9013,9 @@
       "mode": "member-write",
       "conditions": [
         "Current member scope, origin and CSRF required. Current event access, person management, consent manager and withdrawal decision scope precede original receipt acknowledgement. Preserve original method/path/key/body; revision, original preview and agreement requirements precede new writes. Review includes full roster, payer origin and bot policy.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "The private original registrar scopes every resource and bot policy query to its immutable original group while preserving original body-before-memberWrite ordering, global receipt acknowledgement, raw roster/event hash fields and optional old self-registration preview/agreement. Required business, global/group receipts and operation linkage share one IMMEDIATE transaction; frozen acknowledgement does not adopt receipts, recreate membership or rerun business. Explicit group recovery keeps its distinct protocol. This source review is not full operation acceptance.",
+        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations retain their separate sealed membership/resource context."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -9007,9 +9027,15 @@
         "apps/api/src/activity-registration.ts",
         "apps/api/src/app.ts",
         "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-bot.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-consent.ts",
+        "apps/api/src/group-original-activity-registration.ts",
         "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-request.ts",
         "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-security.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/legacy-local.ts",
         "apps/api/src/music-access.ts",
@@ -10080,6 +10106,7 @@
         "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-consent.ts",
         "apps/api/src/group-original-activity-results.ts",
         "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",

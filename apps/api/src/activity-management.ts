@@ -4,8 +4,8 @@ import {originalActivityAccessScopes,requireOriginalActivityAccess} from './grou
 import {readOriginalActivityCommandReceipt,adoptOriginalActivityCommandReceipt,recordOriginalActivityCommandReceipt} from './group-original-activity-command-receipts';
 import {groupActivityRead} from './group-security';
 import {saveGroupActivity} from './group-activity-commands';
-import {respondGroupActivityConditions} from './group-activity-conditions';
 import {createOriginalActivityBot} from './group-original-activity-bot';
+import {prepareOriginalActivityConsent,executeOriginalActivityConsent} from './group-original-activity-consent';
 import {originalActivityResultOptions,readOriginalActivityResult} from './group-original-activity-results';
 import { canAssistActivitySchedule,requireActivitySchedule,prepareActivityEdit,executeActivityEdit } from './activity-edit-command';
 import { ActivityPath, ActivityPersonPath, RequestIdPath } from '@qgroup/contracts/http-paths';
@@ -44,9 +44,12 @@ export function activityConditions(db:DB,id:string,userId:string|null,page:numbe
   return {id,revision:event.revision,current:current?conditionVersion(current):{version:event.conditions_version,arrangement:arrangementSnapshot(event),summary:'尚未发布的安排',createdAt:event.created_at,actorName:''},history:rows.slice(0,20).map(conditionVersion),page,hasMore:rows.length>20,canRespond:['scheduled','ongoing'].includes(event.lifecycle)&&!event.archived_at,people};
 }
 export function prepareActivityConsent(db:DB,event:EventRow,user:{id:string},personId:string,input:Pick<z.infer<typeof RespondActivityConditions>,'conditionsVersion'|'decision'|'reason'>){
+ return planActivityConsent(event,input,()=>activeConditionPerson(db,event.id,personId,user.id));
+}
+export function planActivityConsent(event:EventRow,input:Pick<z.infer<typeof RespondActivityConditions>,'conditionsVersion'|'decision'|'reason'>,readPerson:()=>ReturnType<typeof activeConditionPerson>){
       if(!['scheduled','ongoing'].includes(event.lifecycle)||event.archived_at)throw withApiError(new DomainError('CONDITIONS_CLOSED','活動已結束、取消或歸檔，不能再確認新安排',409));
       if(input.conditionsVersion!==event.conditions_version)throw withApiError(new DomainError('CONDITIONS_CHANGED','安排又有變更，請載入最新安排再確認',409));
-      const person=activeConditionPerson(db,event.id,personId,user.id),decision=input.decision;
+      const person=readPerson(),decision=input.decision;
 
  if(decision==='declined'&&!input.reason)throw withApiError(new DomainError('ROSTER_REASON','暫不同意時請填寫原因',400));
  return {event,person,input};
@@ -126,7 +129,7 @@ export function registerActivityManagementCommands(app:FastifyInstance,db:DB,sec
     const {id,personId}=ActivityPersonPath.parse(request.params),input=RespondActivityConditions.parse(request.body);
     return write(request,id,'consent',input,(event,user,stamp)=>{
       requireEventRevision(event,input.revision);
-      if(original){const time=new Date(stamp),group=context(request,id);return respondGroupActivityConditions(db,group,id,personId,input,time,defaults,hookError,createOriginalActivityBot(db,original,request,group,()=>time,defaults));}
+      if(original){const time=new Date(stamp);return executeOriginalActivityConsent(db,original,request,prepareOriginalActivityConsent(db,original,request,event,user,personId,input),user,time,defaults,hookError);}
       return executeActivityConsent(db,prepareActivityConsent(db,event,user,personId,input),user,new Date(stamp),defaults,hookError);
     },personId);
   });

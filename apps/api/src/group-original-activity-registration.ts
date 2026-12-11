@@ -7,13 +7,11 @@ import type {z} from 'zod';
 import {withApiError} from './error-display';
 import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
 import {originalActivityAccessScopes} from './group-original-activity-access';
-import {planRegistration,planRegistrationChange,registrationMutableBlocker,type RegistrationUser} from './activity-registration';
+import {planRegistration,planRegistrationSignup,planRegistrationChange,registrationMutableBlocker,type RegistrationUser,type SignupInput,type ChangeInput} from './activity-registration';
 import {arrangementSnapshot,legacyStamp,type EventRow} from './activity-arrangements';
 import {allocateActivity,rosterDelta,type activityPeople} from './activity-publish';
 import {groupPeopleSnapshot} from './group-activity-arrangements';
-import {groupActivityRead} from './group-security';
-import type {Security} from './security';
-import {createOriginalActivityBot} from './group-original-activity-bot';
+import {createOriginalRegistrationBot} from './group-original-activity-bot';
 import type {ActivityBotDefaults} from './activity-bot';
 
 /** Only a private retained-route binding can select this namespace. Account names,
@@ -38,6 +36,18 @@ export function originalRegistrationPerson(db:DB,binding:OriginalAdministrationB
  if(!person)throw withApiError(new DomainError('ATTENDEE_NOT_FOUND','這條報名不存在或已退出',404));
  return person;
 }
+export function prepareOriginalRegistrationSignup(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,event:EventRow,user:RegistrationUser,input:SignupInput,time:Date,requirePreview=true,requireAgreement=true){
+ const groupId=originalAdministrationGroup(db,binding,request);
+ return planRegistrationSignup(event,input,requirePreview,requireAgreement,{
+  mutable:()=>{const blocker=mutableBlocker(db,groupId,event);if(blocker)throw new DomainError('ROSTER_LOCKED',blocker,409);},
+  prepare:()=>prepareOriginalRegistration(db,binding,request,event,user,input,time),
+ });
+}
+export function prepareOriginalRegistrationChange(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,event:EventRow,user:RegistrationUser,personId:string,input:ChangeInput,time:Date){
+ const groupId=originalAdministrationGroup(db,binding,request),blocker=mutableBlocker(db,groupId,event);if(blocker)throw new DomainError('ROSTER_LOCKED',blocker,409);
+ const person=originalRegistrationPerson(db,binding,request,event.id,personId),scopes=originalActivityAccessScopes(db,binding,request,event,user.id);
+ return planRegistrationChange(event,user,person,input,time,{rosterScope:scopes.has('roster'),hasPaymentOrigin:!!db.prepare('SELECT 1 FROM attendee_payment_origins WHERE group_id=? AND attendee_id=?').get(groupId,personId)});
+}
 export function originalRegistrationContext(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,event:EventRow,user:RegistrationUser,time:Date){
  const groupId=originalAdministrationGroup(db,binding,request),scopes=originalActivityAccessScopes(db,binding,request,event,user.id),blocked=mutableBlocker(db,groupId,event),open=activityState(event,time).registrationOpen;
  return {id:event.id,title:event.title,revision:event.revision,nickname:user.nickname,conditionsVersion:event.conditions_version,arrangement:arrangementSnapshot(event),signupBlocker:blocked||(!open?'這個活動已停止報名':''),
@@ -51,12 +61,12 @@ export function originalRegistrationContext(db:DB,binding:OriginalAdministration
 
 /** Business and required receipt writes belong to the caller's IMMEDIATE transaction.
  * Bot hooks keep their original optional savepoint and original URLs/queue bytes. */
-export function createOriginalRegistrationBusiness(db:DB,binding:OriginalAdministrationBinding,security:Security,request:FastifyRequest,user:RegistrationUser,time:Date,defaults:ActivityBotDefaults,hookError:(id:string)=>void){
+export function createOriginalRegistrationBusiness(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,user:RegistrationUser,time:Date,defaults:ActivityBotDefaults,hookError:(id:string)=>void){
  if(!db.inTransaction)throw Error('Original registration requires its receipt transaction');
  const groupId=originalAdministrationGroup(db,binding,request),stamp=legacyStamp(time),now=()=>time;
  const people=(id:string)=>originalRegistrationPeople(db,binding,request,id),snapshot=(id:string)=>groupPeopleSnapshot(people(id));
- function optional(id:string,run:(bot:ReturnType<typeof createOriginalActivityBot>)=>void){
-  try{db.transaction(()=>{const context=groupActivityRead(db,security,request,groupId,id).context;run(createOriginalActivityBot(db,binding,request,context,now,defaults));})();}catch{hookError(id);}
+ function optional(id:string,run:(bot:ReturnType<typeof createOriginalRegistrationBot>)=>void){
+  try{db.transaction(()=>{run(createOriginalRegistrationBot(db,binding,request,now,defaults));})();}catch{hookError(id);}
  }
  function notify(id:string,userId:string,kind:'withdrawal_request'|'withdrawal_decision'|'removed'|'promoted',message:string){
   db.prepare('INSERT INTO notifications(group_id,user_id,event_id,kind,message,created_at) VALUES(?,?,?,?,?,?)').run(groupId,userId,id,kind,message,stamp);
@@ -78,14 +88,8 @@ export function createOriginalRegistrationBusiness(db:DB,binding:OriginalAdminis
    notify(event.id,person.manager_id,'promoted',person.nickname+' 已递补为正式报名');
   }
  }
- function mutable(event:EventRow){const blocker=mutableBlocker(db,groupId,event);if(blocker)throw new DomainError('ROSTER_LOCKED',blocker,409);}
- return {
-  signup(event:EventRow,input:z.infer<typeof SubmitRegistration>){
-   mutable(event);
-   if(input.conditionsVersion!==event.conditions_version)throw withApiError(new DomainError('CONDITIONS_CHANGED','安排已有變更，請重新預覽並確認',409));
-   const {people:planned,statuses,preview}=prepareOriginalRegistration(db,binding,request,event,user,input,time);
-   if(input.previewToken!==preview.token)throw withApiError(new DomainError('PREVIEW_CHANGED','報名預覽已有變化，請重新預覽並確認',409));
-   if(statuses.includes('confirmed')&&statuses.includes('waiting')&&!input.acceptPartial)throw withApiError(new DomainError('PARTIAL_CONFIRM','部分人需要候補，請明確接受部分候補或改為整組排隊',409));
+ function signupPrepared(plan:ReturnType<typeof prepareOriginalRegistrationSignup>){
+   const {event,input,people:planned,statuses}=plan;
    const before=snapshot(event.id),party=randomBytes(8).toString('hex');
    db.prepare('INSERT INTO roster_parties(group_id,id,event_id,manager_id,queue_mode,created_at) VALUES(?,?,?,?,?,?)').run(groupId,party,event.id,user.id,input.queueMode,stamp);
    planned.forEach((person,index)=>{
@@ -95,10 +99,9 @@ export function createOriginalRegistrationBusiness(db:DB,binding:OriginalAdminis
    });
    db.prepare('INSERT OR IGNORE INTO event_access(group_id,event_id,user_id,created_at) VALUES(?,?,?,?)').run(groupId,event.id,user.id,stamp);
    rebalance(event);record(event,'signup',before,'');
-  },
-  change(event:EventRow,personId:string,input:z.infer<typeof ChangeRegistration>){
-   mutable(event);const person=originalRegistrationPerson(db,binding,request,event.id,personId),scopes=originalActivityAccessScopes(db,binding,request,event,user.id);
-   const {rosterScope}=planRegistrationChange(event,user,person,input,time,{rosterScope:scopes.has('roster'),hasPaymentOrigin:!!db.prepare('SELECT 1 FROM attendee_payment_origins WHERE group_id=? AND attendee_id=?').get(groupId,personId)});
+ }
+ function changePrepared(plan:ReturnType<typeof prepareOriginalRegistrationChange>){
+   const {event,person,input,rosterScope}=plan,personId=person.id;
    const {action,reason}=input,before=snapshot(event.id),id=event.id;
    if(['edit','confirm','split'].includes(action)){
     if(action==='confirm'){
@@ -125,6 +128,12 @@ export function createOriginalRegistrationBusiness(db:DB,binding:OriginalAdminis
     notify(id,event.owner_id,'withdrawal_request',person.nickname+' 申请退出：'+reason);record(event,'withdrawal_request',before,reason);return;
    }
    db.prepare("UPDATE attendees SET status='withdrawn',withdrawal_requested=0,invitation_token=NULL,updated_at=? WHERE group_id=? AND id=?").run(stamp,groupId,personId);rebalance(event);record(event,'withdraw',before,reason);
-  },
+ }
+ return {
+  signup(event:EventRow,input:z.infer<typeof SubmitRegistration>){signupPrepared(prepareOriginalRegistrationSignup(db,binding,request,event,user,input,time));},
+  signupPrepared,
+  change(event:EventRow,personId:string,input:z.infer<typeof ChangeRegistration>){changePrepared(prepareOriginalRegistrationChange(db,binding,request,event,user,personId,input,time));},
+  changePrepared,
  };
+
 }

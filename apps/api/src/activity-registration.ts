@@ -63,12 +63,18 @@ export function registrationContext(db:DB,id:string,user:RegistrationUser,now:Da
     return {id:person.id,name:person.nickname,isGuest:!person.user_id,isMe:person.user_id===user.id,managedByMe:!other,note:person.note,payerKind:person.payer_kind,payerName:origin?.payer_name??(person.payer_kind==='self'?person.nickname:person.manager_name),paymentLocked:!!origin,status:person.status,queueMode:person.queue_mode,withdrawalRequested:!!person.withdrawal_requested,withdrawalReason:person.withdrawal_reason,needsWithdrawalRequest:person.status==='confirmed'&&!(rosterScope&&other)&&botMoment(event.withdrawal_deadline||event.deadline,event.timezone)<=now.getTime(),canChange:!blocked&&open,canWithdraw:!blocked,canDecide:!blocked&&rosterScope&&!!person.withdrawal_requested,requiresReason:other};
   })};
 }
-type SignupInput=Pick<z.infer<typeof SubmitRegistration>,'people'|'queueMode'|'intent'|'acceptPartial'>&{previewToken?:string;conditionsVersion?:number};
-type ChangeInput=Pick<z.infer<typeof ChangeRegistration>,'action'|'name'|'note'|'payerKind'|'reason'>;
+export type SignupInput=Pick<z.infer<typeof SubmitRegistration>,'people'|'queueMode'|'intent'|'acceptPartial'>&{previewToken?:string;conditionsVersion?:number};
+export type ChangeInput=Pick<z.infer<typeof ChangeRegistration>,'action'|'name'|'note'|'payerKind'|'reason'>;
 export function prepareRegistrationSignup(db:DB,event:EventRow,user:RegistrationUser,input:SignupInput,time:Date,requirePreview=true,requireAgreement=true){
-      ensureMutable(db,event);
+  return planRegistrationSignup(event,input,requirePreview,requireAgreement,{
+    mutable:()=>ensureMutable(db,event),prepare:()=>prepareRegistration(db,event,user,input,time),
+  });
+}
+/** Read through the selected repository only when the original validation order reaches it. */
+export function planRegistrationSignup(event:EventRow,input:SignupInput,requirePreview:boolean,requireAgreement:boolean,read:{mutable:()=>void;prepare:()=>ReturnType<typeof prepareRegistration>}){
+      read.mutable();
       if(requireAgreement&&input.conditionsVersion!==event.conditions_version)throw withApiError(new DomainError('CONDITIONS_CHANGED','安排已有變更，請重新預覽並確認',409));
-      const prepared=prepareRegistration(db,event,user,input,time);
+      const prepared=read.prepare();
       if(requirePreview&&input.previewToken!==prepared.preview.token)throw withApiError(new DomainError('PREVIEW_CHANGED','報名預覽已有變化，請重新預覽並確認',409));
       if(prepared.statuses.includes('confirmed')&&prepared.statuses.includes('waiting')&&!input.acceptPartial)throw withApiError(new DomainError('PARTIAL_CONFIRM','部分人需要候補，請明確接受部分候補或改為整組排隊',409));
 
@@ -202,7 +208,7 @@ export function registerActivityRegistrationCommands(app:FastifyInstance,db:DB,s
     const id=ActivityPath.parse(request.params).id,input=SubmitRegistration.parse(request.body);
     return write(request,id,'signup',input,(event,user)=>{
       requireEventRevision(event,input.revision);
-      if(original){createOriginalRegistrationBusiness(db,original,security,request,user,now(),defaults,hookError).signup(event,input);return;}
+      if(original){createOriginalRegistrationBusiness(db,original,request,user,now(),defaults,hookError).signup(event,input);return;}
       const time=now();executeRegistrationSignup(db,prepareRegistrationSignup(db,event,user,input,time),user,time,defaults,hookError);
     });
   });
@@ -211,7 +217,7 @@ export function registerActivityRegistrationCommands(app:FastifyInstance,db:DB,s
     // Decision scope must precede receipt replay as well as the actual write.
     return write(request,id,input.action,input,(event,user)=>{
       requireEventRevision(event,input.revision);
-      if(original){createOriginalRegistrationBusiness(db,original,security,request,user,now(),defaults,hookError).change(event,personId,input);return;}
+      if(original){createOriginalRegistrationBusiness(db,original,request,user,now(),defaults,hookError).change(event,personId,input);return;}
       const time=now();executeRegistrationChange(db,prepareRegistrationChange(db,event,user,personId,input,time),user,time,defaults,hookError);
     },personId);
   });
