@@ -17,6 +17,7 @@ import { readGroupFinanceResult } from './group-finance-results';
 import {readGroupSettlementResult} from './group-settlement-results';
 import {readGroupPlaylistResult} from './group-playlist-results';
 import {requireGroupRoomOwner} from './group-room-plan-command';
+import {originalGroupSource} from './group-original-source';
 
 export type GroupActivityOperation = 'create' | 'draft' | 'arrangement' | 'publish' | 'remove' | 'legacy_draft' | 'registration' | 'consent' | 'lifecycle' | 'attendance' | 'onsite' | 'rooms';
 export type GroupActivityOperationDetail = { personId?: string; action?: string };
@@ -93,7 +94,29 @@ export function readGroupActivityResult(db: DB, context: GroupContext, key: stri
     // endpoint projects the common activity outcome without rewriting receipts.
     let result:Result;
     if(row.operation==='attendance'||row.operation==='onsite')result={...AttendanceResult.parse(raw),removed:false};
-    else if(row.operation==='rooms'){const {id,revision}=SettlementResult.parse(raw);result={id,revision,removed:false};}
+    else if(row.operation==='rooms'){
+      const parsed=SettlementResult.safeParse(raw);
+      if(!parsed.success){
+        // Original legacy room receipts are opaque markers, not native outcomes.
+        // Admit that shape only with the original namespace and matching global
+        // receipt/scope; another group's malformed result remains an error.
+        const source=originalGroupSource(db);
+        const prior=db.prepare(`SELECT r.signature FROM group_request_results r JOIN request_results g
+          ON g.user_id=r.user_id AND g.request_key=r.request_key AND g.signature=r.signature
+          AND g.response_json=r.response_json AND g.response_status=r.response_status AND g.created_at=r.created_at
+          JOIN group_request_result_scopes s ON s.user_id=r.user_id AND s.request_key=r.request_key
+          AND s.scope_kind='group' AND s.group_id=r.group_id
+          WHERE r.group_id=? AND r.user_id=? AND r.request_key=?`).get(context.groupId,context.actorId,key) as {signature:string}|undefined;
+        if(source?.groupId===context.groupId&&prior&&/^[0-9a-f]{64}$/.test(prior.signature)&&
+          raw&&typeof raw==='object'&&!Array.isArray(raw)&&raw.id===row.event_id&&
+          row.person_id===null&&row.action===null){
+          requireGroupRoomOwner(db,context,row.event_id);
+          return undefined;
+        }
+        throw conflict();
+      }
+      const {id,revision}=parsed.data;result={id,revision,removed:false};
+    }
     else result=ActivityDraftResult.parse(raw);
     if (result.id !== row.event_id) throw conflict();
     authorizeGroupActivityResult(db, context, result, row.operation, { personId: row.person_id ?? undefined, action: row.action ?? undefined });

@@ -1,4 +1,4 @@
-import {afterEach,expect,it} from 'vitest';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import type {InjectOptions} from 'fastify';
 import {migrateGroupIsolation,openDatabase,provisionGroup} from '@qgroup/database';
 import {fixture} from '../testsupport/fixture';
@@ -12,7 +12,8 @@ const groupId='g_'+'a'.repeat(32),origin='https://original-check.invalid',stamp=
 const input={requestKey:'a'.repeat(64),method:'POST' as const,path:'/api/events',data:{title:'原操作',fields:['原文',false,null,0.000001]}};
 type DB=ReturnType<typeof openDatabase>;
 const closes:(()=>Promise<void>)[]=[];
-afterEach(async()=>{for(const close of closes.splice(0).reverse())await close();});
+beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(stamp));});
+afterEach(async()=>{try{for(const close of closes.splice(0).reverse())await close();}finally{vi.useRealTimers();}});
 async function setup(before?:(db:DB)=>void){
  const old=openDatabase(':memory:');fixture(old);timePollFixture(old);before?.(old);
  const {default:SQLite}=await import('better-sqlite3'),db=new SQLite(old.serialize());db.pragma('foreign_keys=ON');
@@ -26,7 +27,7 @@ async function setup(before?:(db:DB)=>void){
  };
  const pair=async(payload:InjectOptions['payload']=input,patch:Record<string,string>={})=>{
   const request:InjectOptions={method:'POST',url:'/api/v2/me/legacy-requests/check?ignored=1',headers:{...headers(),...patch},payload};
-  const a=await reference.inject(request),b=await app.inject(request);expect(b.statusCode,b.body).toBe(a.statusCode);expect(b.rawPayload).toEqual(a.rawPayload);expect(b.headers).toEqual(a.headers);return b;
+  const a=await reference.inject(request),b=await app.inject(request);expect(b.statusCode,b.body).toBe(a.statusCode);expect(b.rawPayload).toEqual(a.rawPayload);expect(b.headers,JSON.stringify({reference:a.headers,candidate:b.headers})).toEqual(a.headers);return b;
  };
  return {old,db,app,pair,headers};
 }
