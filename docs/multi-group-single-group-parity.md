@@ -2,6 +2,8 @@
 
 更新：2026-12-11（Asia/Taipei）。本文件範圍 `none`；多群實作按 `both` 規劃。狀態：要求已明確，完整驗收尚未完成，不能據此發布。
 
+最新候選固定來源 `25d17761735cf6907b2b77b7fca298b24e4732cd` 已恢復原 legacy 請求結果唯讀 check；同一117檔清理副本 **6,429／6,429觀測一致，0偏差**（4,685 HTTP／1,744原表），五份相同初始狀態與輸入、完整wire及來源／產物已獨立核對。2檔／32項、型別、344 source pins、451 HTTP／227 browser通過；2,706 Git blobs／17新原生產物核對，只有API start相較ffec171改變。副本原收據為0，受控收據不當成真待辦。最新metadata **223／245、22缺失、0選項偏差**只是入口盤點；ffec171完整回歸已因2,400秒期限中止，最新25d1776尚無完整回歸。其餘legacy、真checkpoint、瀏覽器／OAuth／PIN、完整bot與交接、版本組合／切換回退及最終新副本仍阻擋；未推送、合入main或部署，`releaseEligible:false`。詳見[本日最新進度與證據限制](multi-group-validation-20261211.md#原-legacy-請求結果唯讀查詢)。
+
 最新草稿與建立識別本階段已通過：raw固定運行 `e1bd3d89af0c934efd28d66e231064e417fd2551`，最終來源 `ca595e551dbf997b1f77528098661d44c876a063` 只補齊投票測試收據，應用來源與17個全新API／bot dist逐檔相同。原四種草稿命令保留global UUID／signature／receipt、授權／解析順序、20次限流、frozen／restart及pending／sending刪除；持久建立識別保留global key、跨UUID不重建、target權限先於內容衝突、40次查詢限流與唯讀／原成分門檻差別。原合法resource操作不因缺少membership要求重新加入。
 
 沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 的117檔副本，本階段未刷新。草稿 **31,440／31,440**、71個實際帳號完整流程 **16,707／16,707**、4個實際投票建立識別 **1169／1169**一致；首輪260偏差完整保留並消除。同一raw來源重驗生命周期、結果GET、access、個人清除、管理、收據、隱私與一般／bot，合計 **201,195觀測／0偏差**。最終乾淨archive **12檔／246項單輪**、兩套型別、451 HTTP／227瀏覽器契約及error compiler通過，2695 blobs／17 dist／完整wire與來源獨立核對；受控收據／outbox不冒稱真pending。v33保留此前全部20765份證據及24 archives，再保存本階段3 archives。

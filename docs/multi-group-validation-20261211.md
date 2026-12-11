@@ -22,6 +22,18 @@
 
 本輪只修改規範及maintenance工具，沒有變更候選應用來源、推送或部署。固定ffec171的完整回歸仍在原程序執行，沒有完整結果時不記為通過；磁碟清理與歷史證據保全不能取代原群全部操作一致的發布驗收。
 
+### 第三輪：已結束測試的來源與資料副本
+
+發布範圍 `none`。固定 ffec171 的完整回歸已到達原 2,400 秒期限並退出 143，耗時 2,405.3 秒，沒有 Vitest JSON，`fullRegressionPassed:false`；來源與產物在結束後保持。其來源及失敗測試資料逐檔核對後封存，保留全部 bytes／mode／links、失敗資料庫與 log，移除展開副本，配置區塊盤點減少 **66,699,264 bytes**。fe6d30a 因時鐘 preload 引用而保留展開，最新 25d1776 也保留。
+
+四批舊備份測試資料另使用 `compact_fixture_archives.py` 保存每個檔案／目錄的 bytes、權限、擁有者、奈秒修改時間與延伸屬性，內容依 SHA 去重。圖片相同但 metadata 不同，因此保留個別還原紀錄；所有資料庫在還原時有獨立 inode。初次檢查因透明壓縮的儲存旗標停止，尚未刪除資料，失敗紀錄保留；修正後保全可讀 bytes 及操作 metadata，還原不保證採用相同儲存壓縮形式。
+
+工具最小隔離驗證涵蓋相同內容、不同 metadata、獨立資料庫 inode、完整還原、損壞物件與不安全路徑。另完整還原一批實際 **4,000 檔**，逐檔／逐目錄核對內容與 metadata，全部檔案 inode 各自獨立；每次只展開一批，完成後立即退役。歷史 v33 索引不改寫，舊驗證器需要展開路徑時先依 `.packed.json` 還原。
+
+四批 **16,000檔**保留於 **243個內容物件**及各自的還原manifest；重新盤點約 **8.84 → 7.86 GiB**，減少 **1,046,982,656 bytes**。獨立逐項核對 v33 **20,970筆**的直接檔案、封存來源及封存fixture，原索引摘要不變；最新25d1776的2,706來源／17產物及原117檔副本再次通過。首輪索引核對因逐檔重複解析同一大型manifest而自行中止，退出143、未記通過；新版每份reference只解析一次，完整核對通過。全部來源、成功／失敗結果及還原紀錄保留於 `artifacts/private/disk-cleanup-20261211-v3`。
+
+工具最新版本 **4項測試通過**，包含修改一個還原資料庫不影響另一個、不安全路徑／未知encoding／損壞物件拒絕，以及512MiB限制在建立輸出前生效。最後另清理3個未使用、未追蹤的建置／Vitest快取，減少 **5,169,152 bytes**；WorkBuddy原HEAD及全部既有來源修改保持。容量門檻維持12GiB／8GiB／256MiB／至少10GiB可用，沒有降低限制；配置區塊差額不當成APFS實際釋放量。本次維護不更新正式web／bot，不改變無感切換的驗收結論。
+
 ## 圈子 worker 來源審查
 
 本階段發布範圍 `none`，只更新審查摘要。運行來源仍為 `fa18ded044396ce34ef0761ff0c92c7c678a9c47`；圈子實作變更的整體影響仍按 `both` 驗收。
@@ -64,8 +76,20 @@ fe6d30a的完整回歸在原2400秒期限中止，並遇到archive繼承父倉�
 
 新一輪完整回歸將從ffec171乾淨archive及獨立Git context執行，保留原測試期限、單worker與停用fsModuleCache，結果未完成前不宣稱通過。私人證據為 `original-activity-token-preview-baseline-v3-report.json`、`original-activity-token-preview-fixed-v3-report.json`、`original-activity-token-preview-independent-v1.json`、metrics correction及options inventory；所有準備失敗與中止紀錄保留。觀測直接串流gzip；舊fa18ded來源逐檔核對2,714檔後封存，配置佔用減少34,242,560 bytes，只保留fe6d30a／ffec171两份展開候選，共用依賴provider保持。
 
+## 原 legacy 請求結果唯讀查詢
+
+發布範圍 `both`，固定候選 `25d17761735cf6907b2b77b7fca298b24e4732cd`。恢復 `POST /api/v2/me/legacy-requests/check`，retained registrar 使用私有原群 binding。保持原 memberWrite 先於 body 解析、原 global request key／signature／completion 投影、非 200 收據、錯誤先後、16 MiB 上限及每分鐘 30 次限制。活動使用原活動資源權限；投票查詢明確限定原群並保留 missing／deleted 錯誤。查詢不建立 membership、provenance、grant，不採用收據或產生投遞；header 不能指定他群。
+
+沿用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 的117檔清理副本與固定正式來源 `4563395fff44e62e88a6292f73377dd904b68328`，78帳號、36活動及4投票。五份相同初始狀態與輸入，baseline ffec171 **6,429觀測／4,685偏差**；修復候選 **6,429／6,429一致，0偏差**，其中4,685完整HTTP／1,744原109表投影。全部 headers／raw body bytes 比較，未正規化；五個階段兩邊DB保持不變，外部呼叫0，候選僅有原群。涵蓋16 MiB拒絕、授權順序、signature衝突、非resource結果、非200收據、suspended membership／成分政策、刪除及重啟。
+
+副本實際 request receipts 為0，其他收據狀態由實際資源及帳號建立於本機，明確標為受控資料，不能當成正式待送／未知結果交接證明。獨立核對兩輪全部 gzip／logical wire、五份初始狀態及輸入、固定Git tree／blobs／mode、17原生產物、副本、Node與script／preload／log／report摘要。初次preload漏帶 `--expose-internals`、單元fixture缺少duration及型別錯誤均保留，修正後重驗。
+
+**2檔／32項**、runtime／rebuild型別、**344 source pins**及**451 HTTP／227 browser**检查通過，生成HTTP／browser bytes不變；permissionBindingsComplete／openapiComplete仍false。乾淨archive **2,706 Git blobs／17新原生產物**核對，相較ffec171只有API start產物變更、其餘16份相同，前端未重建，非正式發布包。
+
+最新 metadata 已實際盤點 **223／245入口，22缺失，已註冊選項0差異**；缺失為11個領域的 inspect／retry。這不是完整功能驗收，先前已驗批次仍須綁定／重驗最新候選。私人證據為 `original-legacy-local-*-v1-report.json`、`original-legacy-local-independent-v1.json`、`original-legacy-local-original-options-v1.json`及`original-legacy-local-native-comparison-v1.json`。
+
 ## 尚未完成
 
-23 個 legacy check／inspect／retry、真實 checkpoint 規則、瀏覽器快取草稿／OAuth／PIN、完整 B01–B15 與投遞交接、最新完整回歸、先前全部已驗批次在最新候選的重新綁定／重驗、實際 web／bot 版本組合、migration／cutover／rollback 含後續寫入，以及最終最新清理副本均須完成。舊219／245、26缺失屬先前候選；最新222／245、23缺失仍只是入口metadata，不是完整功能驗收結果。
+22 個 legacy inspect／retry、真實 checkpoint 規則、瀏覽器快取草稿／OAuth／PIN、完整 B01–B15 與投遞交接、最新完整回歸、先前全部已驗批次在最新候選的重新綁定／重驗、實際 web／bot 版本組合、migration／cutover／rollback 含後續寫入，以及最終最新清理副本均須完成。舊219／245、26缺失與222／245、23缺失屬先前候選；最新223／245、22缺失仍只是入口metadata，不是完整功能驗收結果。ffec171完整回歸已因期限中止，不能記為通過或冒用為25d1776結果；最新候選完整回歸尚待執行。
 
 目前未推送、合入 main、部署、正式寫入或真 QQ 投遞。schema 20 startup guard、`releaseEligible:false` 與 active goal 保持；磁碟清理完成不代表無感切換已達標。
