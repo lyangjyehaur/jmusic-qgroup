@@ -35,7 +35,7 @@ import {registerActivityDraftResults,registerActivityDraftCommands} from './acti
 import {registerCreateIntents} from './create-intents';
 import {registerActivityManagementResults,registerActivityManagementCommands} from './activity-management';
 import {registerActivityLifecycleResults,registerActivityLifecycleCommands} from './activity-lifecycle';
-import {registerActivityRegistrationResults} from './activity-registration';
+import {registerActivityRegistrationResults,registerActivityRegistrationCommands} from './activity-registration';
 
 /** The retained credential grants only the immutable original namespace.
  * It is never a platform role or a credential for an explicit group route. */
@@ -97,6 +97,7 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerActivityLifecycleResults(app,db,security,original.binding);
  registerActivityLifecycleCommands(app,db,security,now,botDefaults,original.binding);
  registerActivityRegistrationResults(app,db,security,original.binding);
+ registerActivityRegistrationCommands(app,db,security,now,botDefaults,original.binding);
  registerAdminAuthentication(app,db,original.admin,original.binding);
  registerAdminDirectory(app,db,original.admin,now,original.binding);
  registerAdminOperations(app,db,original.admin,original.binding);
