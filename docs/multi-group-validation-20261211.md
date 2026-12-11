@@ -38,8 +38,24 @@
 
 私人紀錄為 `original-activity-registration-preview-fixed-v3-report.json`、`original-activity-registration-flow-fixed-v2-report.json`、`original-activity-registration-edit-fixed-v1-report.json`、`original-activity-registration-independent-v2.json`與metrics correction；來源review及所有失敗log保留。原群本階段對照完成，不代表全部原群操作已驗收，`releaseEligible:false`。
 
+## 原邀請、認領及委託預覽
+
+發布範圍 `both`。候選運行來源 `ffec1718f73ef4b98aa37711f769273287b3a321`；原三個入口 `GET /api/v2/activities/:id/invitations/:token`、`GET /api/v2/activities/:id/claims/preview/:token`、`GET /api/v2/activities/:id/delegation/preview/:token` 改由 retained registrar 明確註冊，使用私有原群 binding。保留原匿名／帳號 scope 投影、token／recipient／issuer 判斷、已完成認領分支、music gate 的先後順序、原帳號稱呼、計算及錯誤 bytes；查詢限定原群，不建立權限、消耗 token 或寫入收據。指定群入口維持自身協定與群 scope。
+
+同一117檔副本、固定正式來源 `4563395fff44e62e88a6292f73377dd904b68328`、相同四份初始狀態，基準候選 fe6d30a 為 **4,920 觀測／3,609 偏差**；修復候選 ffec171 為 **4,920／4,920，0偏差**。其中 **3,612 HTTP／1,308 原表投影**，HTTP 包含3,606 GET、3 HEAD、3 OPTIONS，成功 GET 預覽 **2,480**。原report的successfulPreviews把3次成功HEAD也計入，保留report並另存metrics correction，總觀測與偏差不變。
+
+使用36個實際活動、78個帳號及190筆報名。副本原狀沒有認領／管理交接紀錄，也沒有invited報名，先對照其原狀，再以實際活動／報名稱呼建立本機受控邀請、認領及交接狀態；四份初始DB摘要在基準／修復兩輪完全相同。成功預覽不代表正式授權或待辦交接已驗收。逐項核對全部headers及raw bytes，未正規化，外部呼叫0；每階段與重啟後核對109張原表。
+
+獨立串流核對兩輪全部gzip觀測／raw wire、logical與compressed摘要、來源Git blobs／mode、17份原生產物、117檔副本、固定Node及script／log／report。來源共 **2,705 blobs**；新產物只有API start相較fe6d30a改變，其餘16份相同，前端未重建，非正式發布包。**7檔／86項**原版／多群／原群預覽回歸、兩套型別、**451 HTTP／227 browser**檢查通過，**344 source pins**核對；生成的HTTP／browser檔案bytes不變，permissionBindingsComplete／openapiComplete仍false。
+
+最新候選的唯讀入口metadata為 **222／245**，已註冊入口的bodyLimit／rateLimit／HEAD設定0差異，剩下 **23個legacy check／inspect／retry**。這是入口與設定盤點，不取代功能對照；先前候選的其他階段結果也不能冒用成ffec171的結果。
+
+fe6d30a的完整回歸在原2400秒期限中止，並遇到archive繼承父倉庫prefix而無法擷取固定Python來源；保留timeout與log，不記為完整通過。終止後建立獨立Git config／refs／index，唯讀共用保留objects，核對archive root、空prefix、乾淨來源及兩份固定Python tar摘要。原失敗的 **8檔／243項**在同一fe6d30a來源重新執行全部通過，仍不是最新候選完整回歸。
+
+新一輪完整回歸將從ffec171乾淨archive及獨立Git context執行，保留原測試期限、單worker與停用fsModuleCache，結果未完成前不宣稱通過。私人證據為 `original-activity-token-preview-baseline-v3-report.json`、`original-activity-token-preview-fixed-v3-report.json`、`original-activity-token-preview-independent-v1.json`、metrics correction及options inventory；所有準備失敗與中止紀錄保留。觀測直接串流gzip；舊fa18ded來源逐檔核對2,714檔後封存，配置佔用減少34,242,560 bytes，只保留fe6d30a／ffec171两份展開候選，共用依賴provider保持。
+
 ## 尚未完成
 
-報名預覽／提交與切換前 token、三個 invitation／claim／delegation preview、23 個 legacy check／inspect／retry、真實 checkpoint 規則、瀏覽器快取草稿／OAuth／PIN、完整 B01–B15 與投遞交接、最新完整回歸、實際 web／bot 版本組合、migration／cutover／rollback 含後續寫入，以及最終最新清理副本均須完成。metadata options 的 219／245、26 缺失不是功能驗收結果。
+23 個 legacy check／inspect／retry、真實 checkpoint 規則、瀏覽器快取草稿／OAuth／PIN、完整 B01–B15 與投遞交接、最新完整回歸、先前全部已驗批次在最新候選的重新綁定／重驗、實際 web／bot 版本組合、migration／cutover／rollback 含後續寫入，以及最終最新清理副本均須完成。舊219／245、26缺失屬先前候選；最新222／245、23缺失仍只是入口metadata，不是完整功能驗收結果。
 
 目前未推送、合入 main、部署、正式寫入或真 QQ 投遞。schema 20 startup guard、`releaseEligible:false` 與 active goal 保持；磁碟清理完成不代表無感切換已達標。
