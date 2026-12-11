@@ -47,7 +47,7 @@ async function setup(before?:(db:DB)=>void,after?:(db:DB)=>void,mode:'exact'|'da
  }};
  const input=(action='vote',patch:Record<string,unknown>={})=>({requestKey:key,method:action==='vote'?'PUT':'PATCH',path:'/api/time-polls/'+id+(action==='vote'?'/votes':''),data:action==='vote'?{base_revision:1,choices:[{option_id:'option-a',choice:'yes'},{option_id:'option-b',choice:'maybe'}],...patch}:{base_revision:1,action,...patch}});
  const finalize=(patch:Record<string,unknown>={})=>input('finalize',{base_vote_revision:0,option_id:'option-a',registration_deadline:'2099-12-10T00:00:00Z',accept_terms:true,reason:'核對安排',...(mode==='date'?{starts_at:'2099-12-12T18:00:00+08:00',duration_hours:3}:{}),...patch});
- const complete=async(body:ReturnType<typeof input>,h=headers())=>{
+ const complete=async(body:ReturnType<typeof input>,h:Record<string,string>=headers())=>{
   const before=db.serialize(),p=await pair(body,'inspect',h);expect(p.statusCode,p.body).toBe(200);expect(p.json().state).toBe('retryable');expect(db.serialize()).toEqual(before);tables();
   const retry={...body,confirm:true,recovery_token:p.json().recovery_token},r=await pair(retry,'retry',h);expect(r.statusCode,r.body).toBe(200);expect(r.json()).toEqual({committed:true,target:{kind:'poll',id}});tables();
   const saved=db.serialize();await pair(retry,'retry',h);expect(db.serialize()).toEqual(saved);return retry;
