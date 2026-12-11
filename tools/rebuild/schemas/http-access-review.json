@@ -13,14 +13,14 @@
     "apps/api/src/activity-bot-message.ts": "4533afdf120858e4240a93ccf329ee9324a80719a9bae0413cbe69bb4140e8de",
     "apps/api/src/activity-bot.ts": "3adbc18b08f2d01753ae5fbbaaeacd80023d8530a71d86897bc2512dd0f1e790",
     "apps/api/src/activity-capabilities.ts": "ab87238354f6fb1333a416e33fe914888bec7f37502e92b96a4ec931711750f1",
-    "apps/api/src/activity-claims.ts": "2e3f308ed02a76a6e9487df8841020191f07151fcc68c7ca6aebebbd3ab58ba4",
+    "apps/api/src/activity-claims.ts": "8bba979610f4117e93f137baad25423d57a956e524cdc0db4ca3781fd494e1d2",
     "apps/api/src/activity-create-command.ts": "57c3b0a0cedda4ac755a29a03d7bb35189369ad15b280d82941298b1031e3a57",
-    "apps/api/src/activity-delegation.ts": "14cbcd0ebba3517c1c0a35dbab47757b6876b6c586e8827835812d05e89e615e",
+    "apps/api/src/activity-delegation.ts": "2b79bc1887f0fe66f6e050cf10db005c1610005d0b88cf814a021779fd9e8e92",
     "apps/api/src/activity-drafts.ts": "ba9bc343e32190a7fb7d62460a39568c0282818e23ee49c204cf3c6773fb4ffc",
     "apps/api/src/activity-edit-command.ts": "322273bdbbbfd59ab5d2cd9b5bde5d42f69eaced345f6ed5020e843b60bc3b06",
     "apps/api/src/activity-formation.ts": "9617e334142a446f42771bf1f886289f113ed73bdb5146936a82ec4058e7eb41",
     "apps/api/src/activity-history.ts": "1d06999cb594fa4f073f69f54416c19629f99fc325d4dbc3d86a4903eb013003",
-    "apps/api/src/activity-invitations.ts": "ff8ba015825ac30d0b5396341a876c44d0f09e2c80149cd3e4f8e44d8b422337",
+    "apps/api/src/activity-invitations.ts": "ec85ba0bdf8243ab670e82546ad1d990568cb7f267f20041c46d169b0f7df442",
     "apps/api/src/activity-lifecycle.ts": "1bc1efa7b2fedf3d50a7cbe3ab80b15341b03e2348d2d6d8ee3b5c11a6a61536",
     "apps/api/src/activity-management.ts": "9b459793d84c1bb04c33e7d7f8f813a8e8ac819e5745262a347ed097fc9c5fc7",
     "apps/api/src/activity-playlist.ts": "3de48d0cb03512110c4dca56f0ed22a45b32c429f7d5ab19c8c98986a8d1bd69",
@@ -140,7 +140,7 @@
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "031c132d7dc62a40abe5763ca0bb593f25809cd4ee17f4fce2f56d53769c5897",
-    "apps/api/src/group-original-administration.ts": "7589adcbfb17e05c90d8d218622d18facfdb28aa90805579798a522c0841df51",
+    "apps/api/src/group-original-administration.ts": "41de80f9420ded77a9b6ca24187ebd64f39c6522f1364ed96c4d2d921b47989b",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
@@ -345,7 +345,8 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "apps/api/src/group-original-activity-token-previews.ts": "96469975baf3240eebfd2bcd161ca679e930279cc0c9e8976632b15784c4c6d7"
   },
   "operations": [
     {
@@ -856,20 +857,34 @@
       "conditions": [
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "In schema 20 rehearsal this retained token preview uses a private immutable original-group binding. The original anonymous/account-scope projection, token/recipient/issuer checks, completed claim branch, music gate, response bytes and rate limit are preserved without grants, membership changes, token consumption or receipt writes. Queries are scoped to the bound original group; explicit group previews retain their own authority scope. This review does not establish full original operation parity or complete permission bindings."
       ],
       "dependencies": [
+        "apps/api/src/activity-arrangements.ts",
+        "apps/api/src/activity-publish.ts",
+        "apps/api/src/activity-registration.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-registration.ts",
+        "apps/api/src/group-original-activity-token-previews.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-http-options.generated.ts",
+        "apps/api/src/group-original-http.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts"
       ],
       "additionalHeaders": []
     },
@@ -1035,20 +1050,34 @@
         "An absent or empty account scope uses the anonymous projection, even when a valid session cookie exists.",
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
         "A recipient-bound invitation requires the intended member; anonymous and other members are rejected for that invitation.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "In schema 20 rehearsal this retained token preview uses a private immutable original-group binding. The original anonymous/account-scope projection, token/recipient/issuer checks, completed claim branch, music gate, response bytes and rate limit are preserved without grants, membership changes, token consumption or receipt writes. Queries are scoped to the bound original group; explicit group previews retain their own authority scope. This review does not establish full original operation parity or complete permission bindings."
       ],
       "dependencies": [
+        "apps/api/src/activity-arrangements.ts",
+        "apps/api/src/activity-publish.ts",
+        "apps/api/src/activity-registration.ts",
         "apps/api/src/activity-roster.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-registration.ts",
+        "apps/api/src/group-original-activity-token-previews.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-http-options.generated.ts",
+        "apps/api/src/group-original-http.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts"
       ],
       "additionalHeaders": []
     },
@@ -1277,19 +1306,33 @@
       "mode": "public",
       "conditions": [
         "The token must identify a currently valid invitation; preview does not grant access or consume it.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "In schema 20 rehearsal this retained token preview uses a private immutable original-group binding. The original anonymous/account-scope projection, token/recipient/issuer checks, completed claim branch, music gate, response bytes and rate limit are preserved without grants, membership changes, token consumption or receipt writes. Queries are scoped to the bound original group; explicit group previews retain their own authority scope. This review does not establish full original operation parity or complete permission bindings."
       ],
       "dependencies": [
+        "apps/api/src/activity-arrangements.ts",
+        "apps/api/src/activity-publish.ts",
+        "apps/api/src/activity-registration.ts",
         "apps/api/src/app.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-registration.ts",
+        "apps/api/src/group-original-activity-token-previews.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-http-options.generated.ts",
+        "apps/api/src/group-original-http.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/group-routes.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/music-access.ts",
         "apps/api/src/security.ts",
         "packages/contracts/package.json",
         "packages/contracts/src/bot-deliveries.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
-        "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/music-access.ts",
-        "apps/api/src/http-application.ts"
+        "packages/contracts/src/payment-assets.ts"
       ],
       "additionalHeaders": []
     },
@@ -3865,7 +3908,7 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the current account and this device\u2019s previously authorized active accounts are returned.",
+        "Only the current account and this device’s previously authorized active accounts are returned.",
         "Original account URLs select only the immutable rebuild_v2 migration source. Original session metadata requires current original-group authority; name/QQ enrollment creates only that membership. Effective OAuth continuation requires immutable device-bound attempt provenance, never inferred return paths or group headers. Explicit group login/claim proofs retain their current scope and policy checks. Original setting versions remain independent from unrelated group policy revisions."
       ],
       "dependencies": [
@@ -8221,7 +8264,7 @@
       "mode": "device-write",
       "conditions": [
         "Use a verified unexpired attempt belonging to the current device and provider.",
-        "Binding requires a member and rejects another account\u2019s identity; login does not merge accounts.",
+        "Binding requires a member and rejects another account’s identity; login does not merge accounts.",
         "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires an explicit claim group for new groups, with only the exact frozen original-source exception described below. Schema 19 behavior stays unchanged.",
         "Original account URLs select only the immutable rebuild_v2 migration source. Original session metadata requires current original-group authority; name/QQ enrollment creates only that membership. Effective OAuth continuation requires immutable device-bound attempt provenance, never inferred return paths or group headers. Explicit group login/claim proofs retain their current scope and policy checks. Original setting versions remain independent from unrelated group policy revisions.",
         "Missing musicClaimGroupId may locate only the exact claim ID/current-token/target-account intent joined to the frozen original rebuild_v2 source, with current source-group admission and retained proof. It returns the original /me/music/recover path. Explicit group hints retain scoped URLs and never fall back. Matching fresh QQ attempt/identity, rotation and completion checks stay enforced; source mapping alone grants no group business access.",
@@ -9935,7 +9978,7 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person\u2019s vote does not invalidate the token.",
+        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
       ],
@@ -12941,7 +12984,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
@@ -12982,7 +13025,7 @@
       "conditions": [
         "Requires migrated schema 20 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
       ],
       "dependencies": [
