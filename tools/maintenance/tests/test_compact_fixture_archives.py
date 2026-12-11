@@ -84,6 +84,35 @@ class FixtureArchivesTest(unittest.TestCase):
             fixtures.restore(self.reference)
         self.assertFalse(self.root.exists())
 
+    def test_other_private_test_names_require_explicit_selection_and_roundtrip(self):
+        target = self.private / 'candidate-ui-v9'
+        self.root.rename(target)
+        self.root = target
+        original = fixtures.inventory(target)
+        with self.assertRaises(ValueError):
+            fixtures.pack(target, self.private / 'objects', True)
+        result = fixtures.pack(target, self.private / 'objects', True, inactive_test_tree=True)
+        fixtures.restore(Path(result['reference']))
+        self.assertEqual(fixtures.inventory(target), original)
+
+    def test_explicit_selection_still_rejects_checkouts_and_outside_private_paths(self):
+        target = self.private / 'candidate-ui-v9'
+        self.root.rename(target)
+        for directory in ['.git', 'node_modules']:
+            (target / directory).mkdir()
+            with self.assertRaisesRegex(ValueError, 'source checkouts'):
+                fixtures.pack(target, self.private / 'objects', True, inactive_test_tree=True)
+            (target / directory).rmdir()
+        (target / '.git').write_text('gitdir: /another/checkout\n')
+        with self.assertRaisesRegex(ValueError, 'source checkouts'):
+            fixtures.pack(target, self.private / 'objects', True, inactive_test_tree=True)
+        (target / '.git').unlink()
+        for path in [self.private, self.private.parent / 'public' / 'candidate-ui-v9',
+                     Path(self.temporary.name) / 'artifacts' / 'public' / 'private' / 'candidate-ui-v9']:
+            with self.assertRaises(ValueError):
+                fixtures.pack(path, self.private / 'objects', True, inactive_test_tree=True)
+        self.assertTrue(target.exists())
+
 
 if __name__ == '__main__':
     unittest.main()

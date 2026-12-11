@@ -147,11 +147,27 @@ def verify(record):
     return len(checked)
 
 
-def pack(root, store, remove_original):
-    if not {'artifacts', 'private'} <= set(root.parts) or not re.fullmatch('.+-evidence-v[0-9]+', root.name):
+def private_descendant(path):
+    return path.is_absolute() and any(
+        path.parts[index:index + 2] == ('artifacts', 'private')
+        and len(path.parts) > index + 2
+        for index in range(len(path.parts) - 1))
+
+
+def fixture_root_allowed(root, explicitly_selected=False):
+    return private_descendant(root) and (
+        explicitly_selected is True or bool(re.fullmatch('.+-evidence-v[0-9]+', root.name)))
+
+
+def pack(root, store, remove_original, inactive_test_tree=False):
+    if not fixture_root_allowed(root, inactive_test_tree) or root.is_symlink():
         raise ValueError('only inactive private test evidence trees may be retired')
-    if store == root or store.is_relative_to(root) or not {'artifacts', 'private'} <= set(store.parts):
+    if store == root or store.is_relative_to(root) or not private_descendant(store):
         raise ValueError('content store must be outside the fixture tree in private artifacts')
+    if inactive_test_tree:
+        for base, directories, names in os.walk(root, followlinks=False):
+            if {'.git', 'node_modules'} & set(directories + names):
+                raise ValueError('source checkouts and dependency trees cannot be retired as fixtures')
     reference = Path(str(root) + '.packed.json')
     if reference.exists():
         raise ValueError('reference already exists')
@@ -163,6 +179,8 @@ def pack(root, store, remove_original):
               'store': str(store), **original, 'productionReleasePackage': False,
               'restoreCommand': 'python3 tools/maintenance/compact_fixture_archives.py '
                                 'restore --reference <fixture-tree.packed.json>'}
+    if inactive_test_tree:
+        record['inactiveTestTreeExplicitlySelected'] = True
     new_object_bytes = 0
     metadata_reserve = len(json.dumps(record).encode()) + 5 * 1024 ** 2
     for row in record['files']:
@@ -196,7 +214,7 @@ def restore(reference):
     record = json.loads(reference.read_text())
     verify(record)  # Validate every member and object before creating any output.
     root = Path(record['originalRoot'])
-    if not root.is_absolute() or not {'artifacts', 'private'} <= set(root.parts) or not re.fullmatch('.+-evidence-v[0-9]+', root.name):
+    if not fixture_root_allowed(root, record.get('inactiveTestTreeExplicitlySelected', False)):
         raise ValueError('unsafe fixture restore root')
     if root.exists():
         raise ValueError('fixture root already exists')
@@ -241,13 +259,16 @@ def main():
     packing.add_argument('--source', type=Path, required=True)
     packing.add_argument('--store', type=Path, required=True)
     packing.add_argument('--remove-original', action='store_true')
+    packing.add_argument('--inactive-test-tree', action='store_true',
+                         help='explicitly select a reviewed inactive private test tree with another name; '
+                              'never use for source checkouts, dependencies or production packages')
     restoring = sub.add_parser('restore')
     restoring.add_argument('--reference', type=Path, required=True)
     checking = sub.add_parser('verify')
     checking.add_argument('--reference', type=Path, required=True)
     args = parser.parse_args()
     if args.command == 'pack':
-        result = pack(args.source.resolve(), args.store.resolve(), args.remove_original)
+        result = pack(args.source.resolve(), args.store.resolve(), args.remove_original, args.inactive_test_tree)
     elif args.command == 'restore':
         result = restore(args.reference)
     else:
