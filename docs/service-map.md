@@ -180,6 +180,8 @@ server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qg
 
 ## 文件維護
 
+2026-12-11 **22:34:05.982657（Asia/Taipei）** 唯讀核對 server2 web／bot：各實際 native manifest 的 `commit`、發布 manifest、active狀態、程序 exe／cwd 及固定 Node v22.22.3摘要皆對應 `4563395fff44e62e88a6292f73377dd904b68328`。此輪未重驗兩包全部檔案、前端全部靜態檔或其他外部依賴。22:36:35.376350取得新一致性清理副本，僅在本機記憶體注入請求；沒有新listener／端口、正式服務／配置變動、重啟或部署。文件範圍 `none`，詳見[原時間投票建立階段](multi-group-original-time-poll-create-20261211.md)。
+
 新增、移動、停用服務，或變更端口、依賴、資料／憑證位置時，同步更新本文相應列與呼叫圖。發布後更新核對日期、實際運行版本及發布紀錄連結；歷史完整 SHA、摘要與驗證結果保留在 `docs/releases/`。主機唯讀清單與私人配置原文留在忽略版控目錄。main 提交、health 成功、政策文件存在，均不能代替實際部署或相容性驗證。
 
 ## 尚未發布的多群服務變更
