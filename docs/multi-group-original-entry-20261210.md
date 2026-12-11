@@ -1,5 +1,22 @@
 # 2026-12-10 原入口驗證
 
+## 原生命周期寫入、重試與收據保全
+
+2026-12-11 固定運行來源 `4f4ad928b190d5aa039a4b8acc277980eed57fd6` 修復原 `POST /api/v2/activities/:id/lifecycle`。共用原registrar，沿用原path／body解析、memberWrite、目前活動授權、UUID、signature／receipt及revision順序；原成分門檻仍先於handler，限流保持每分鐘30次。不可偽造原群binding限定活動、角色、receipt與操作linkage，公開selector及他群admin不授予原群資格。只在真正新業務操作才取得group context，不因有效原收據重試要求重新加入群或補回已撤銷grant。
+
+新操作成對保存原global `request_results`、group receipt與scope，使用原 `activity-lifecycle:` signature、response bytes與legacy stamp。frozen結果核對完整digest、scope、成對資料及目前權限後承接，不重做業務；原deleted remove只讓現任owner權限重試。adoption、typed linkage、業務、audit／notifications及receipt都在同一IMMEDIATE交易內，ABORT與silent IGNORE不得留下部分結果。原移除同時skip pending／sending，保留其他投遞狀態及payload、claim、retry與simulation紀錄；處理只限原群及原活動。此階段只完成生命周期寫入，其他原活動command domain仍未驗收。
+
+- 與固定正式 `4563395fff44e62e88a6292f73377dd904b68328`、同一 **2026-12-10 11:37:10.315049（Asia/Taipei）** 117檔清理一致性副本對照，本階段沒有重新擷取。33個實際活動涵蓋pause、resume、formation、start、finish、cancel、archive、unarchive及remove；268次主要寫入成功，重試、內容衝突、結果GET、restart後結果及原109表投影均核對。另種入33筆相同受控frozen receipts及5種受控outbox狀態，包含原不再mutable時的重試。這些是disposable實際資料clone中的受控狀態，不是正式待恢復收據或待送工作。
+- 修復前623c276來源同批 **38,973觀測／337偏差**，含33次HTTP與304次資料投影偏差；global receipt缺失、frozen replay與sending移除差異完整保留。修復後 **38,973／38,973一致、0偏差**，含 **1,586次完整HTTP／37,387次原表投影**，全部headers與原始body bytes比較，不正規化。前次單項新生命周期write／retry／restart的 **331觀測也全數一致**，原2次global receipt偏差已消除。
+- 同一4f4ad928新來源重驗4個結果GET **1,788／1,788**、活動access／分享／複製 **25,789／25,789**、個人清除 **53,489／53,489**、管理個別刪除／RESET **23,885／23,885**、其他收據 **1,750／1,750**、隱私 **3,212／3,212**、一般讀取／bot公開回覆／別名 **2,662／2,662**，均0偏差。加生命周期與331項重驗，共 **151,879觀測一致**。metadata仍 **219／245、26缺失、0選項偏差**，退出1；入口盤點不等於完整功能驗收。
+- 乾淨archive內相關 **8檔／132項單輪全部通過**，涵蓋撤權、resource delegate無需恢復membership、原admin／他群selector、global跨domain操作編號衝突、malformed結果、31次限流與各必要寫入ABORT／IGNORE完整回滾。兩套型別、451 HTTP／227瀏覽器契約及error compiler通過。完整SHA乾淨archive核對 **2,693 Git blobs／17全新API-Bot dist**及固定Node `v22.22.3`摘要；APFS copy-on-write獨立檔案，非hard link。前端未重建，非正式部署包。
+
+獨立核對10輪script／log／report摘要、各批完整HTTP wire原文、摘要／長度、所有新來源blobs／dist及117檔副本；HEAD保留原entity headers並確認空body，不把其Content-Length當作實際body長度。初輪最小fixture誤刪membership／更新immutable linkage，以及adoption反例誤用已在migration承接的receipt，各自保留失敗後修正fixture；初輪型別及source pin檢查失敗亦保留。raw v1以固定revision7控制舊資料，遇原500後中止；v2保留原500完整跑完，v3使用下一個audit安全revision完成268次成功操作。獨立驗證v1錯用一般回應的長度檢查HEAD，v2按原HEAD語意核對，14份headers／body均與原版一致。沒有修改原始wire、產品權限、timeout或256 MiB磁碟保留門檻。
+
+私人證據為 `original-activity-lifecycle-writes-fixed-v3-report.json`、`original-activity-lifecycle-writes-baseline-v3-report.json`、`original-activity-lifecycle-stage-checks-v1.json`、`original-activity-lifecycle-raw-v1-execution.json` 及 `original-activity-lifecycle-independent-verification-v2.json`。v32延續v31全部20,620筆證據及23份完整來源，再封存此次完整來源；所有先前失敗、資料副本與來源archive均保留。透明壓縮只處理已完成證據，原bytes／SHA／mode不變。
+
+下一階段優先原draft寫入、持久create intent與view，再核對management／consent及registration／preview的原簽章、權限／解析順序、frozen重試與原子回滾。3個invitation／claim／delegation preview及23個legacy check／inspect／retry入口、真checkpoint、最新完整回歸、快取前端／草稿／真正OAuth、完整B01–B15與sender／binding／pending／retry／sending／uncertain／sent／simulated交接、實際版本組合、migration／cutover／rollback含後續寫入及最終刷新最新清理副本仍阻擋無感上線。367檔／5,373項全套仍只屬 `f9949b49b38e766484aa8e832fcd5d7ba9c50c41`。實作 **both**、本文件 **none**；未推送、合入main、部署、正式寫入或真QQ投遞，schema20 startup guard、`permissionBindingsComplete:false`、`releaseEligible:false`及active goal保持。
+
 ## 原 bot 管理、提醒狀態與既有管理重驗階段
 
 固定運行候選 `e37df64b71c88c2e9092b459f9e0f2ad9ec21d16`，承接 `16b17018506afedbe6a71d9c6a1db5ad83272576` 的原 bot 管理實作。實作按 `both` 評估，本文範圍 `none`。只有本機提交、隔離驗證及固定來源建置；未推送、合入 main、部署、正式寫入或 QQ 投遞。schema 20 正式 startup guard、`permissionBindingsComplete:false` 與 `releaseEligible:false` 保持。
