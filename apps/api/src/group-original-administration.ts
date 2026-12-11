@@ -33,7 +33,7 @@ import type {z} from 'zod';
 import {registerActivityAccess} from './activity-access';
 import {registerActivityDraftResults,registerActivityDraftCommands} from './activity-drafts';
 import {registerCreateIntents} from './create-intents';
-import {registerActivityManagementResults} from './activity-management';
+import {registerActivityManagementResults,registerActivityManagementCommands} from './activity-management';
 import {registerActivityLifecycleResults,registerActivityLifecycleCommands} from './activity-lifecycle';
 import {registerActivityRegistrationResults} from './activity-registration';
 
@@ -93,6 +93,7 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerActivityDraftCommands(app,db,security,now,botDefaults,original.binding);
  registerCreateIntents(app,db,security,original.binding);
  registerActivityManagementResults(app,db,security,original.binding);
+ registerActivityManagementCommands(app,db,security,now,botDefaults,original.binding);
  registerActivityLifecycleResults(app,db,security,original.binding);
  registerActivityLifecycleCommands(app,db,security,now,botDefaults,original.binding);
  registerActivityRegistrationResults(app,db,security,original.binding);

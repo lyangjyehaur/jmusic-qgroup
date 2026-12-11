@@ -36,7 +36,7 @@ export function groupActivityConditions(db: DB, context: GroupContext, id: strin
   });
 }
 export function respondGroupActivityConditions(db: DB, context: GroupContext, id: string, personId: string, input: z.infer<typeof RespondActivityConditions>, time: Date,
-  defaults: ActivityBotDefaults = {}, hookError: (id: string) => void = () => {}) {
+  defaults: ActivityBotDefaults = {}, hookError: (id: string) => void = () => {},bot?:ReturnType<typeof createGroupActivityBot>) {
   return withGroupTransaction(db, context, () => {
     const person = authorizeGroupConsent(db, context, id, personId), event = readGroupEvent(db, context, id), user = groupActivityActor(db, context); requireEventRevision(event, input.revision);
     if (!['scheduled', 'ongoing'].includes(event.lifecycle) || event.archived_at) throw withApiError(new DomainError('CONDITIONS_CLOSED', '活動已結束、取消或歸檔，不能再確認新安排', 409));
@@ -52,7 +52,7 @@ export function respondGroupActivityConditions(db: DB, context: GroupContext, id
       { person_id:personId, nickname:person.current_name, confirmation:decision, accepted_version:accepted }, reason, stamp);
     if (decision === 'declined') {
       addGroupNotification(db, context, id, event.owner_id, 'conditions_declined', person.current_name + ' 暂不同意新安排：' + reason + '；原报名及原约定保留，请协调处理', stamp);
-      try { db.transaction(() => createGroupActivityBot(db, context, () => time, defaults).personal(id, event.owner_id, 'conditions_declined'))(); } catch { hookError(id); }
+      try { db.transaction(() => (bot??createGroupActivityBot(db, context, () => time, defaults)).personal(id, event.owner_id, 'conditions_declined'))(); } catch { hookError(id); }
     }
     return { id, revision:readGroupEvent(db, context, id).revision, removed:false };
   }, true);

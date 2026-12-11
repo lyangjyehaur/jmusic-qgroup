@@ -69,11 +69,11 @@ export function createGroupActivity(db: DB, context: GroupContext, input: z.infe
 }
 
 export function saveGroupActivity(db: DB, context: GroupContext, id: string, input: z.infer<typeof SaveActivityDraft>, time: Date,
-  draft: boolean, defaults: ActivityBotDefaults = {}, hookError: (id: string) => void = () => {}) {
+  draft: boolean, defaults: ActivityBotDefaults = {}, hookError: (id: string) => void = () => {}, original: {allowDraftArrangement?:boolean;bot?:ReturnType<typeof createGroupActivityBot>} = {}) {
   return withGroupTransaction(db, context, () => {
     const event = draft ? requireGroupEventScope(db, context, id, 'schedule') : requireGroupActivitySchedule(db, context, id);
     if (draft && event.lifecycle !== 'draft') throw withApiError(new DomainError('NOT_A_DRAFT', '活動已發布；草稿輸入仍保留，請回到活動核對', 409));
-    if (!draft && event.lifecycle === 'draft') throw withApiError(new DomainError('IS_DRAFT', '活動尚未發布，請從活動草稿編輯', 409));
+    if (!draft && event.lifecycle === 'draft' && !original.allowDraftArrangement) throw withApiError(new DomainError('IS_DRAFT', '活動尚未發布，請從活動草稿編輯', 409));
     requireEventRevision(event, input.revision);
     const user = groupActivityActor(db, context);
     const { v, assisted, changed, reason } = planActivityEdit(event, input.values, input.reason, time, {
@@ -83,7 +83,7 @@ export function saveGroupActivity(db: DB, context: GroupContext, id: string, inp
       confirmed: (db.prepare("SELECT count(*) AS n FROM attendees WHERE group_id=? AND event_id=? AND status='confirmed'").get(context.groupId, id) as { n: number }).n,
       hasActivePeople: !!db.prepare("SELECT 1 FROM attendees WHERE group_id=? AND event_id=? AND status IN ('confirmed','waiting','tentative')").get(context.groupId, id),
     });
-    const stamp = legacyStamp(time), before = eventSnapshot(event), peopleBefore = groupActivityPeopleSnapshot(db, context, id), bot = createGroupActivityBot(db, context, () => time, defaults);
+    const stamp = legacyStamp(time), before = eventSnapshot(event), peopleBefore = groupActivityPeopleSnapshot(db, context, id), bot = original.bot??createGroupActivityBot(db, context, () => time, defaults);
     db.prepare(`UPDATE events SET title=?,category=?,location=?,starts_at=?,deadline=?,capacity=?,description=?,duration_hours=?,withdrawal_deadline=?,visibility=?,timezone=?,
       minimum_participants=?,fee_policy=?,draft_join_owner=?,bot_enabled=? WHERE group_id=? AND id=?`).run(v.title, v.category, v.location, v.startsAt, v.deadline, v.capacity,
       v.description, v.durationHours, v.withdrawalDeadline, v.visibility, v.timezone, v.minimumParticipants, v.feePolicy, Number(v.joinOwner), Number(v.botEnabled), context.groupId, id);
@@ -111,7 +111,7 @@ export function saveGroupActivity(db: DB, context: GroupContext, id: string, inp
         botHook(db, () => bot.broadcast(id, 'conditions_changed'), id, hookError);
       }
     }
-    const promoted = rebalanceGroupActivity(db, context, id, time, defaults, hookError), delta = rosterDelta(peopleBefore, groupActivityPeopleSnapshot(db, context, id)), updated = readGroupEvent(db, context, id);
+    const promoted = rebalanceGroupActivity(db, context, id, time, defaults, hookError,()=>time,bot), delta = rosterDelta(peopleBefore, groupActivityPeopleSnapshot(db, context, id)), updated = readGroupEvent(db, context, id);
     const audited = appendGroupEventAudit(db, context, id, assisted ? 'event_admin_updated' : 'event_updated',
       { event: before, participants: delta.prior, ...(draft ? { draft_join_owner: event.draft_join_owner } : {}) },
       { event: eventSnapshot(updated), participants: delta.current, ...(draft ? { draft_join_owner: updated.draft_join_owner } : {}) }, reason, stamp);

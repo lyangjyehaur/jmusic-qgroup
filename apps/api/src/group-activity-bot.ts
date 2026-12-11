@@ -13,6 +13,13 @@ import { readGroupEvent } from './group-activities-repository';
 import { groupSettlementDetail, groupSettlementVersion } from './group-settlement-context';
 import type { EventRow } from './activity-arrangements';
 
+/** Supplied only by the private original registrar after its exact namespace binding. */
+export type OriginalActivityBotProtocol = {
+  policy: () => {revision:number;config:BotPolicy};
+  enqueue: (current:EventRow,kind:ActivityBotKind,planned:ActivityMessage,options:ActivityBotEnqueueOptions) => boolean;
+  personal: (id:string,userId:string,kind:ActivityPrivateKind) => void;
+};
+
 export function groupBotActivityURL(groupId: string, id: string, action?: string, defaults: ActivityBotDefaults = {}) {
   const path = groupPagePath(groupId, '/activities/' + encodeURIComponent(id));
   return (defaults.baseURL ?? 'https://kanban.danndann.cn').replace(/\/+$/, '') + path + (action ? '?action=' + encodeURIComponent(action) : '');
@@ -73,12 +80,13 @@ export function buildGroupActivityBotMessage(db: DB, context: GroupContext, id: 
 }
 
 /** Every query and queue mutation uses the caller's sealed group context. No global bot target is consulted. */
-export function createGroupActivityBot(db: DB, context: GroupContext, now: () => Date, defaults: ActivityBotDefaults = {}) {
-  const policy = () => groupActivityBotPolicy(db, context, defaults);
+export function createGroupActivityBot(db: DB, context: GroupContext, now: () => Date, defaults: ActivityBotDefaults = {}, original?:OriginalActivityBotProtocol) {
+  const policy = () => original ? original.policy() : groupActivityBotPolicy(db, context, defaults);
   const event = (id: string) => readGroupEvent(db, context, id);
   const write = <T>(work: () => T) => withGroupTransaction(db, context, work, true);
   function enqueue(current: EventRow, kind: ActivityBotKind, planned: ActivityMessage, options: ActivityBotEnqueueOptions) {
     if (!botShareable(current)) return false;
+    if (original) return original.enqueue(current,kind,planned,options);
     return (context.authority==='scheduler'?enqueueFormationCancellationDelivery:enqueueGroupDelivery)(db, context, {
       entity: { kind: 'activity', id: current.id }, kind, channel: 'group',
       payload: activityBotPayload(current, planned, options, defaults.keyboard), factKey: options.factKey,
@@ -88,7 +96,7 @@ export function createGroupActivityBot(db: DB, context: GroupContext, now: () =>
   }
   function skipClosed(current: EventRow) {
     if (!botShareable(current)) db.prepare(`UPDATE bot_outbox SET status='skipped',last_error='活动已关闭公开群同步'
-      WHERE group_id=? AND event_id=? AND channel='group' AND status='pending'`).run(context.groupId, current.id);
+      WHERE group_id=? AND event_id=? AND channel='group' AND status IN (${original?"'pending','sending'":"'pending'"})`).run(context.groupId, current.id);
   }
   function schedule(id: string) {
     return write(() => {
@@ -99,7 +107,7 @@ export function createGroupActivityBot(db: DB, context: GroupContext, now: () =>
           .all(context.groupId, id, kind) as { id: number; payload_json: string; status: string; last_error: string; simulated_at: string | null }[];
         for (const row of rows) {
           let key: unknown = null; try { key = JSON.parse(row.payload_json)?._schedule_key; } catch { /* Obsolete malformed work is skipped. */ }
-          if ((!plan || key !== plan.key) && row.status === 'pending')
+          if ((!plan || key !== plan.key) && (row.status === 'pending' || !!original && row.status === 'sending'))
             db.prepare("UPDATE bot_outbox SET status='skipped',last_error='安排或群同步设置已变更，旧提醒作废' WHERE group_id=? AND id=?").run(context.groupId, row.id);
           else if (plan && key === plan.key && (row.status !== 'skipped' || row.last_error === 'dry-run' || row.simulated_at)) retained = true;
         }
@@ -134,6 +142,7 @@ export function createGroupActivityBot(db: DB, context: GroupContext, now: () =>
   function personal(id: string, userId: string, kind: ActivityPrivateKind) {
     return write(() => {
       event(id); if (!defaults.personalQueue || !policy().config.enabled) return;
+      if (original) return original.personal(id,userId,kind);
       const text = activityPersonalText(kind, groupBotActivityLink(db, context, id, undefined, defaults));
       return enqueueGroupDelivery(db, context, { entity: { kind: 'activity', id }, kind, channel: 'private', recipientUserId: userId,
         payload: { text, msg_type: 0, ...(defaults.keyboard ? { keyboard: { content: { rows: [] } } } : {}) }, factKey: text }, now(), { enabled: defaults.enabled ?? false });
