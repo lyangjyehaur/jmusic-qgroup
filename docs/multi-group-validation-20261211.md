@@ -28,7 +28,15 @@
 
 初步相關 **4檔／51項**全部通過，含切換前preview提交、原收據／重試／結果找回、退出通知、suspended membership不重新加入、global key衝突及required receipt ABORT／IGNORE回滾；原／新群報名回歸同輪執行。兩套型別、451 HTTP／227瀏覽器契約及error compiler通過；343個source pins全部核對，5個原報名邊界描述／依賴更新，完整permission驗收仍未完成。初次型別unused import失敗修正，不改測試期限或斷言。
 
-本階段乾淨完整SHA來源與實際資料raw重驗尚未完成，不將初步回歸當作功能验收。私人baseline、來源review與所有檢查log保留，`releaseEligible:false`。
+乾淨候選 `fe6d30aa9bc804c60a8bc32303c242a025021a70` 已核對 **2,703 Git blobs／17 全新原生產物**及固定 Node v22.22.3；只有 API start 產物相較 fa18ded 改變，其餘16份相同。前端未重建，非正式發布包，schema 20 startup guard 保持。
+
+同一副本完整 raw 重驗：preview **883／883**、報名整流程 **225,618／225,618**、合法編輯補驗 **33,477／33,477**，三批合計 **259,978** 觀測、0偏差。整流程含33個活動／78帳號、150人各6個action、報名／候補、同UUID重試、結果GET／重啟、原表與受控bot queue；其中edit輸入150次被原版與候選同樣以INVALID_PAYER拒絕，另外使用合法付款歸屬補驗150次成功編輯。5份frozen收據由本機原版建立後遷移，ended／suspended membership仍可重試，不重做加入；不是正式待辦交接驗收。
+
+獨立串流核對全部comparison／wire、原始SHA／狀態／headers／bytes、source／產物／副本／Node及script／log／report摘要。整流程原report將5個membership isolation觀測算入httpComparisons；另保留獨立更正：**3,253 HTTP／222,360 原表／5 isolation**，總數與0偏差不變。初輪驗證器變數衝突在23,635項後中止、原baseline275偏差及independent首輪metrics標籤拒絕均保留；沒有覆寫為成功或調整產品契約。
+
+完成核對後只透明壓縮16份comparison／wire證據，完整bytes／SHA／mode與路徑不變，配置佔用減少 **141,115,392 bytes**。上一個67007be展開來源已逐檔封存並按需還原；只保留fa18ded與fe6d30a兩份展開候選，共用依賴provider保持。最新預算檢查9.44 GiB／artifacts7.66 GiB／可用12.00 GiB通過。新版完整回歸正在固定fe6d30a archive上執行，不能冒用較早f9949b49的全套結果。
+
+私人紀錄為 `original-activity-registration-preview-fixed-v3-report.json`、`original-activity-registration-flow-fixed-v2-report.json`、`original-activity-registration-edit-fixed-v1-report.json`、`original-activity-registration-independent-v2.json`與metrics correction；來源review及所有失敗log保留。原群本階段對照完成，不代表全部原群操作已驗收，`releaseEligible:false`。
 
 ## 尚未完成
 
