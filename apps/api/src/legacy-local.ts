@@ -6,6 +6,9 @@ import { DomainError } from '@qgroup/domain';
 import { hash,type Security } from './security';
 import { requireActivityAccess } from './activity-access';
 import { pollRow } from './time-poll-context';
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalAdministrationGroup} from './group-original-admin-binding';
+import {requireOriginalActivityAccess} from './group-original-activity-access';
 
 /** Python json.dumps(sort_keys=True, ensure_ascii=False) for original JSON wire values.
  * No new signature is written and a mismatch cannot replay any operation. */
@@ -29,9 +32,10 @@ export function originalJSON(value:unknown):string{
   throw Error('Unsupported original JSON');
 }
 export const originalRequestSignature=(method:string,path:string,data:unknown)=>hash(method+' '+path+' '+originalJSON(data));
-export function registerLegacyLocal(app:FastifyInstance,db:DB,security:Security){
+export function registerLegacyLocal(app:FastifyInstance,db:DB,security:Security,original?:OriginalAdministrationBinding){
+  if(original)originalAdministrationGroup(db,original);
   // POST carries potentially private original input; this route only reads and has no write/backup hook.
-  app.post('/api/v2/me/legacy-requests/check',{bodyLimit:16*1024*1024,config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async request=>db.transaction(()=>{
+  app.post('/api/v2/me/legacy-requests/check',{...(original?{onRequest:original.onRequest}:{}),bodyLimit:16*1024*1024,config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async request=>db.transaction(()=>{
     const user=security.memberWrite(request),input=LegacyRequestCheck.parse(request.body);
     const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,input.requestKey) as {signature:string;response_json:string}|undefined;
     if(!row)return {committed:false};
@@ -39,8 +43,17 @@ export function registerLegacyLocal(app:FastifyInstance,db:DB,security:Security)
     // Never return frozen owner/private fields. Resolve only a currently accessible destination.
     const result:unknown=JSON.parse(row.response_json);
     if(result&&typeof result==='object'&&'id' in result&&typeof result.id==='string'){
-      if('starts_at' in result){requireActivityAccess(db,result.id,user.id);return {committed:true,target:{kind:'activity',id:result.id}};}
-      if('time_poll' in result){pollRow(db,result.id);return {committed:true,target:{kind:'poll',id:result.id}};}
+      if('starts_at' in result){
+        if(original)requireOriginalActivityAccess(db,original,request,result.id,user.id);else requireActivityAccess(db,result.id,user.id);
+        return {committed:true,target:{kind:'activity',id:result.id}};
+      }
+      if('time_poll' in result){
+        if(original){
+          const row=db.prepare('SELECT status FROM time_polls WHERE group_id=? AND id=?').get(originalAdministrationGroup(db,original,request),result.id) as {status:string}|undefined;
+          if(!row||row.status==='deleted')throw withApiError(new DomainError('POLL_NOT_FOUND','找不到時間投票或已刪除',404));
+        }else pollRow(db,result.id);
+        return {committed:true,target:{kind:'poll',id:result.id}};
+      }
     }
     return {committed:true};
   })());

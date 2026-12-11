@@ -39,6 +39,7 @@ import {registerActivityRegistrationResults,registerActivityRegistrationCommands
 import {registerActivityInvitationPreview} from './activity-invitations';
 import {registerActivityClaimPreview} from './activity-claims';
 import {registerActivityDelegationPreview} from './activity-delegation';
+import {registerLegacyLocal} from './legacy-local';
 
 /** The retained credential grants only the immutable original namespace.
  * It is never a platform role or a credential for an explicit group route. */
@@ -91,6 +92,7 @@ export function createOriginalGroupAdministration(db:DB,security:Security,origin
 export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={},journal:GroupErasureJournal=groupErasureJournal(db),legacy?:z.infer<typeof LegacyHistoryConfig>,privacy?:GroupMusicPrivacy){
  const original=createOriginalGroupAdministration(db,security,origin,now,configured,backups);if(!original)return;
  const erasure=privacy??createGroupMusicPrivacy(db,journal);
+ registerLegacyLocal(app,db,security,original.binding);
  registerActivityAccess(app,db,security,now,original.binding);
  registerActivityDraftResults(app,db,security,original.binding);
  registerActivityDraftCommands(app,db,security,now,botDefaults,original.binding);

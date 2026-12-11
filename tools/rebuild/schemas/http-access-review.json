@@ -140,7 +140,7 @@
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "031c132d7dc62a40abe5763ca0bb593f25809cd4ee17f4fce2f56d53769c5897",
-    "apps/api/src/group-original-administration.ts": "41de80f9420ded77a9b6ca24187ebd64f39c6522f1364ed96c4d2d921b47989b",
+    "apps/api/src/group-original-administration.ts": "251a63bdb928014ef6b27ab5420b785bf62c047dfdb5bf6c63a2df625085d2c7",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
@@ -186,7 +186,7 @@
     "apps/api/src/legacy-detailed-settlement.ts": "645ec087b25171709106d48e93bd53f70925a710c6408ab231bcafa7d92436cd",
     "apps/api/src/legacy-finance.ts": "124ca44439fb44a4e1d70d3668ca6e4d05d9adb66e71a729455ce4aba682af1e",
     "apps/api/src/legacy-invitations.ts": "1bfff722c864f7ae798937fa7c3874608b0cc42d55a09ee762d7d8e3c06ee2ab",
-    "apps/api/src/legacy-local.ts": "a65e2ccf033d34f81f57754b413e777793eb519d42498d862bca2346f7c05fcb",
+    "apps/api/src/legacy-local.ts": "b48eeae45aace6d23275910cdc9cb62c9d459b27be836f71d5c2164c7bd81764",
     "apps/api/src/legacy-music-export.ts": "8041d7ab9d45bbc420fa6ab016aa6e132873b59b57496d266da5089eb20bb434",
     "apps/api/src/legacy-music-history.ts": "1ea21f84acc94073bbf3d190792e64eb25fe6b99a1db52a770498a8d9a14270a",
     "apps/api/src/legacy-participants.ts": "10b25ddddd7a0ab047fdac0b47d57f0cb744a014d1b1864b73717062bf3c1e1b",
@@ -8706,12 +8706,18 @@
       "file": "apps/api/src/legacy-local.ts",
       "mode": "member-write",
       "conditions": [
-        "The original request or intent must belong to the current account; receipt presence does not bypass current command authority."
+        "Preserves original member-write authorization before body parsing, the exact global account/request-key signature, frozen result projection, and receipt status semantics. No provenance or new membership requirement is added to this original protocol.",
+        "A private immutable original binding scopes activity visibility and poll existence to the original group; public group headers cannot select another namespace. Non-resource receipts reveal only completion. The reader does not adopt receipts, change membership, consume tokens, or queue delivery."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/http-application.ts"
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
+        "apps/api/src/http-application.ts",
+        "apps/api/src/security.ts"
       ],
       "additionalHeaders": []
     },
