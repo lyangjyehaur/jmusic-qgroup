@@ -1,5 +1,24 @@
 # 2026-12-10 原入口驗證
 
+## 原草稿寫入、持久建立識別與完整流程
+
+2026-12-11 完成原草稿四種命令及 `POST /api/v2/me/create-intents/view` 的本階段修復與對照。實際 raw 驗證運行來源為 `e1bd3d89af0c934efd28d66e231064e417fd2551`，最終來源 `ca595e551dbf997b1f77528098661d44c876a063` 只修正投票單元測試的完整收據欄位；2695個來源逐檔核對，應用來源不變，兩份完整SHA乾淨archive的17個新建置API／bot產物逐檔相同。前端未重建，這些是本機驗證產物，不是正式發布包。
+
+四種命令共用原registrar，保留原入口、body／path解析、成分門檻、memberWrite、UUID及權限順序、20次限流、未encode的原draft path signature與外層receipt時間。原global `request_results`、group receipt／scope及typed activity operation在同一IMMEDIATE交易保存。重試核對原digest、scope、資料bytes與目前權限；不重新建立活動、不恢復撤銷grant、不要求重新加入群。遷移原有 `legacy_draft` linkage保持不可變，只在原frozen receipt、相同event及原signature可證明時承接。刪除保留pending／sending作廢與其他投遞狀態、payload／claim／retry／simulation bytes；發布保留原草稿及發布兩階段驗證、時計呼叫、owner同意及audit順序。
+
+建立識別沿用原global key與完整input signature，先核對現在的target權限再處理內容改變；新建時保全原收據及群內alias，不能因更换UUID再建。查詢保持memberWrite先於body解析、40次限流、唯讀且沒有額外活動成分門檻；活動與投票的原missing、deleted、權限及結果驗證均保全。有效create UUID重試可找回已刪除活動，durable intent不能重新建立已刪除target，兩者差別保持。原合法帳號可建立自己的原群活動及以resource權限操作，不因此加入群或取得他群權限。
+
+- 固定正式基準仍為 `4563395fff44e62e88a6292f73377dd904b68328`，使用 **2026-12-10 11:37:10.315049（Asia/Taipei）** 擷取的117檔清理一致性副本；本階段未刷新副本。78個實際帳號、33個活動、4個投票與109張原表投影；UUID、tokens與投遞工作是隔離副本中的受控資料，正式有效receipt／待送工作仍為0，不冒稱真待辦交接。
+- 草稿首輪 **31,440觀測／260偏差**（31 HTTP、229資料投影），完整失敗原文保留。修復後同批 **31,440／31,440一致**（1356完整HTTP、30084原表投影），180次主要指令成功，涵蓋新寫入、重試、建立識別跨UUID、內容改變、結果GET、8份受控frozen receipts與restart。
+- 補充完整流程 **16,707／16,707一致**（793完整HTTP、15914原表投影）：71個有成分資格的實際帳號完成建立、保存、發布、原生命周期移除、移除後UUID重試與intent拒絕重建，另驗證真正新建草稿的刪除及5種受控outbox狀態；286次主要指令成功。新draft remove仍拒絕已發布活動，成功移除走原生命周期入口。
+- 原投票建立識別 **1169／1169一致**（624完整HTTP、545原表投影）：4個實際投票、78帳號及restart；312份受控frozen receipts不冒稱正式待找回資料。擁有者、他人、deleted與missing行為及查詢不改寫DB bytes均核對。
+- 同一raw來源重驗生命周期38973、post-write331、4個結果GET1788、活動access25789、個人清除53489、管理刪除／RESET23885、其他收據1750、隱私3212、一般讀取／bot回覆／別名2662，全部一致。加上述三批，共 **201,195觀測／0偏差**。全部HTTP headers及原始body bytes比較，不做正規化；外部呼叫0。
+- 最終乾淨archive相關 **12檔／246項單輪全通過**。涵蓋四命令、原及群內協議、缺少membership的合法resource操作、撤權／他群selector、global key衝突、原malformed JSON、20／40次限流、各必要INSERT／adoption的ABORT與silent IGNORE完整回滾。兩套型別、451 HTTP／227瀏覽器契約與error compiler通過。早期47／51的四項框架timeout拆成獨立案例；其後投票fixture先用了不存在的欄位、再缺少兩個必要收據欄位，皆保留失敗、修正測試資料後重驗，沒有放寬原產品契約。
+
+metadata仍 **219／245、26缺失、0選項偏差**，退出1。management／consent與registration／preview寫入、3個invitation／claim／delegation preview及23個legacy check／inspect／retry入口、真native checkpoint、快取前端／草稿／真正OAuth、完整B01–B15及投遞者／binding／pending／retry／sending／uncertain／sent／simulated交接、實際版本組合、migration／cutover／rollback含後續寫入、最新完整回歸與最終刷新清理副本仍阻擋無感上線。先前367檔／5373項全套只屬f9949b49，不能冒用為本來源驗收。
+
+私人證據為 `original-activity-draft-writes-fixed-v2-report.json`、`original-activity-draft-flow-fixed-v1-report.json`、`original-activity-poll-intent-fixed-v1-report.json`、`original-activity-draft-runtime-raw-v1-execution.json`、`original-activity-draft-stage-checks-v1.json` 與 `original-activity-draft-independent-verification-v1.json`。v33延續v32全部20765份證據及24份完整來源，再保存本階段3份完整來源；27 archives、所有先前失敗與副本均保留，完成證據的透明壓縮不改bytes／SHA／mode。實作 **both**、本文 **none**；未推送、合入main、部署、正式寫入或真QQ投遞。schema20 startup guard、256 MiB reserve、`permissionBindingsComplete:false`、`releaseEligible:false`、`allActivityWriteDomainsAccepted:false`及active goal保持。
+
 ## 原生命周期寫入、重試與收據保全
 
 2026-12-11 固定運行來源 `4f4ad928b190d5aa039a4b8acc277980eed57fd6` 修復原 `POST /api/v2/activities/:id/lifecycle`。共用原registrar，沿用原path／body解析、memberWrite、目前活動授權、UUID、signature／receipt及revision順序；原成分門檻仍先於handler，限流保持每分鐘30次。不可偽造原群binding限定活動、角色、receipt與操作linkage，公開selector及他群admin不授予原群資格。只在真正新業務操作才取得group context，不因有效原收據重試要求重新加入群或補回已撤銷grant。
