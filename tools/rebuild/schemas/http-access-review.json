@@ -49,7 +49,7 @@
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
     "apps/api/src/bot-delivery-plan.ts": "1e3100813610691440b33606acfcf2711ae0877bf3a6bc6875e583dc80af90d7",
     "apps/api/src/bot-delivery-rules.ts": "538120d73bf593bc66589147e79a60246cf06fd6b2a6bd46d51c1ea688865954",
-    "apps/api/src/create-intents.ts": "1c595c21f2462a2b7becda0bbbe34938d81b6a35d1411c9a62c8d6009647d0b9",
+    "apps/api/src/create-intents.ts": "d723708b68cf23bf0e858b9bf7cd4731874d625d6b72266806d953e8cbbc1288",
     "apps/api/src/erasure-journal.ts": "7c6f9a6cef3ab52bcadba79e568ed1611b29ba4a7bace7a6bf5d5754d8910329",
     "apps/api/src/finance-context.ts": "66f8757393af19b736333bcec5a613ef92f0d21f6b05e3cb27857c17109ab113",
     "apps/api/src/finance-projection.ts": "72319b1660347bb8332491748ee7cafd5ac240d16d4107d6a650fd37e5c8b622",
@@ -62,7 +62,7 @@
     "apps/api/src/group-activity-attendance-routes.ts": "1f0fd5ecbfb273cb5767c49d48efb43a444bf861df1f80359335d54002e99153",
     "apps/api/src/group-activity-attendance.ts": "cae831858c8d888c860b9d31151830073026f54d5948623445954e22c2e9870c",
     "apps/api/src/group-activity-authority-results.ts": "5442cbdf20823d2886b64047f73e151812428b60708008aa470df77d1f11bddc",
-    "apps/api/src/group-activity-bot.ts": "ed327deb79dfaee31f061597898723e2d1677f22408787169cf981bf8c2c0aa9",
+    "apps/api/src/group-activity-bot.ts": "5468c0216087b77cb439f47ffc159675dc7eda2d7bd0422b0c326ceb9e3a72b8",
     "apps/api/src/group-activity-capabilities.ts": "7714430178835769e3fb194ca8a1bcfe1c5d10aba5d89ed06dc155627cd5a0bf",
     "apps/api/src/group-activity-claim-context.ts": "39ee4563b27b278511bf88815843268887376153fa1cae0d4a973feb8fa3fe54",
     "apps/api/src/group-activity-claims.ts": "b41f33eb0633c83d8a350c7a5ed0a584d4dadbb7ffcbf3a5853583a989d16802",
@@ -78,7 +78,7 @@
     "apps/api/src/group-activity-names.ts": "e0ab70f32339f915c55fc1cac27c0bb2f6e5239758704084b7c32b9c2181e6c1",
     "apps/api/src/group-activity-registration-routes.ts": "48014f9623f4c191b50acf2957445e7c39b534b49efa94535972f640a628fb79",
     "apps/api/src/group-activity-registration.ts": "98243cef0f5afafe51f952082a6517671760fc45305d34e9c9d316192664ac13",
-    "apps/api/src/group-activity-results.ts": "d27e6764502c82765943343407b846e53b235befa4f78fc2513e9e055607634f",
+    "apps/api/src/group-activity-results.ts": "cbdcd07b1f240b93fbdffde78b14530d5d4d7f74c31bc0e18bafece7bf0e36f4",
     "apps/api/src/group-activity-rooms.ts": "8332290044bc23ece90fe039219e10ed4929f874fe848e4cadcfeb9f9a2b06e1",
     "apps/api/src/group-activity-roster.ts": "f83002ca9de3a52e1905060f5d2b1ba015d6df4c03ecc449dde65b05c9cf706d",
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
@@ -132,17 +132,17 @@
     "apps/api/src/group-original-account-nickname.ts": "3de5a288cde4bd62e36edd07959db35165d6b184391580707c137a8486f48432",
     "apps/api/src/group-original-account-profile.ts": "9c7901325f852d29a931be53e50e9d626047a5d039c326693179043a18513eae",
     "apps/api/src/group-original-activity-access.ts": "b962e1c491ededf77a0a06cb6e2c7ff51ca62421834e00d6863636b4b1502f09",
-    "apps/api/src/group-original-activity-bot.ts": "47b81ba09ea9cd1c7ac6a5caaa10729ad62a07274b07e0caabea0e73dcba7213",
-    "apps/api/src/group-original-activity-command-receipts.ts": "f70ea1ee5a680c57acda583777856b06526d3746989ad30f43fdc9e400aba024",
+    "apps/api/src/group-original-activity-bot.ts": "8a110267cb839e98ce7172f61f20276a8df2250c32420aa02853b65671d66a4c",
+    "apps/api/src/group-original-activity-command-receipts.ts": "63fb43b993fd19fd2e6c115390528415c18abc667cd8373692ec2b87c0c97435",
     "apps/api/src/group-original-activity-consent.ts": "cebe4bf567e9459d779d8948e8093915397e0aafd6e43f757aa7d8ca79839651",
-    "apps/api/src/group-original-activity-draft-business.ts": "848b7396878e783f067a3dcdbdd8586cfa5f2cce538138228394cb8ad9fce931",
+    "apps/api/src/group-original-activity-draft-business.ts": "54e7cdc21f0ae9ebe8d8f31d6999b348b177f2850c7ad669343a2c3c5a4bd046",
     "apps/api/src/group-original-activity-registration.ts": "c242aea433ac98f53166ec8f6261e7b711f13a7f8ddc99d6b8419212c7067944",
     "apps/api/src/group-original-activity-results.ts": "d4c04acd5cf4d3a4e569132c4bbff253a6fdbea1087afd2c6eb4528b0e869d64",
     "apps/api/src/group-original-activity-token-previews.ts": "96469975baf3240eebfd2bcd161ca679e930279cc0c9e8976632b15784c4c6d7",
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "031c132d7dc62a40abe5763ca0bb593f25809cd4ee17f4fce2f56d53769c5897",
-    "apps/api/src/group-original-administration.ts": "3b5a62558696e4d57de106e283cbc9c9b42cdefff05248ce4302abc176fcef5c",
+    "apps/api/src/group-original-administration.ts": "0704d9612b2512c51bfa64726fa9b0b770a27dd972411925442249bb06617ac0",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
@@ -187,7 +187,7 @@
     "apps/api/src/groups.ts": "a7c79236434186d55bf3f777061c6f4f085d0d7a691d675cc38295ae7b96390d",
     "apps/api/src/http-application.ts": "a1456a0dd9127736ba9840ee81a7454e516162f00cea442f0cf86b29c470c5e6",
     "apps/api/src/inbox.ts": "d66229fc5b5adad718f81140fd18befeee93aded6ac8ce3afc0564d5123b58b3",
-    "apps/api/src/legacy-activity-create.ts": "6ab62748774965e51fe340aaa2fb90c28b77524850a81e91b4061c326496d33c",
+    "apps/api/src/legacy-activity-create.ts": "ac2e47ead7a4285a74f2e2cbea41680928b95f9cd216fe33558c2319e9871b64",
     "apps/api/src/legacy-activity-patch.ts": "bff9216be4db0827a2545dce8f9ac791ce84b433c055546d83eb6f681f040e77",
     "apps/api/src/legacy-detailed-settlement.ts": "645ec087b25171709106d48e93bd53f70925a710c6408ab231bcafa7d92436cd",
     "apps/api/src/legacy-finance.ts": "124ca44439fb44a4e1d70d3668ca6e4d05d9adb66e71a729455ce4aba682af1e",
@@ -531,7 +531,9 @@
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -607,7 +609,8 @@
       "conditions": [
         "Attendance management scope is required; onsite additions also require roster management scope.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-attendance.ts",
@@ -655,7 +658,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -906,7 +910,9 @@
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
-        "The retained original consent repository uses account names, scoped original SQL and the unchanged lazy consent plan; explicit group commands retain group-member profiles. Optional original bot hooks remain in savepoints."
+        "The retained original consent repository uses account names, scoped original SQL and the unchanged lazy consent plan; explicit group commands retain group-member profiles. Optional original bot hooks remain in savepoints.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -1102,7 +1108,8 @@
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -1159,7 +1166,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -1359,7 +1367,8 @@
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -1411,7 +1420,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -1488,7 +1498,9 @@
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal retained registration URLs use a private immutable original-group binding. Original member/CSRF, activity/person and decision authority ordering, preview digest, global request keys and frozen receipts are preserved by the retained registrar. Database projections and mutations are scoped to the bound original group; source evidence grants no authority or membership. Explicit group URLs keep their namespace and group-scope checks. This review does not establish full original operation parity or complete permission bindings."
+        "In schema 20 rehearsal retained registration URLs use a private immutable original-group binding. Original member/CSRF, activity/person and decision authority ordering, preview digest, global request keys and frozen receipts are preserved by the retained registrar. Database projections and mutations are scoped to the bound original group; source evidence grants no authority or membership. Explicit group URLs keep their namespace and group-scope checks. This review does not establish full original operation parity or complete permission bindings.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-arrangements.ts",
@@ -1548,7 +1560,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -1560,7 +1573,8 @@
         "Current account and activity access are checked before reading or saving room plans; GET requires settlement authority and POST requires original owner authority.",
         "When the original music access setting is enabled, saved selections are required before parsing activity inputs. The original account nickname, payer/roster order, room normalization, audit and native signature are preserved.",
         "In schema 20 rehearsal the retained original namespace is bound by immutable rebuild_v2 provenance. Every business input is fenced to that group; a caller group header cannot redirect the original URL. Suspended or left membership does not revoke the original account owner authority.",
-        "Native matching receipts are parsed after current authorization, then verified against global/scoped receipt bytes and original source ownership before atomic adoption. Uncommitted saves preserve revision/blocker checks and the exact original music trial fingerprint. The original 30/minute rate and 10 MiB POST body limit remain; boundary review alone does not establish full parity."
+        "Native matching receipts are parsed after current authorization, then verified against global/scoped receipt bytes and original source ownership before atomic adoption. Uncommitted saves preserve revision/blocker checks and the exact original music trial fingerprint. The original 30/minute rate and 10 MiB POST body limit remain; boundary review alone does not establish full parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -1634,7 +1648,8 @@
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
         "Current room reads validate only the preserved room and frozen-name projection of original/native bills; editor financial validation remains unchanged. Actual rooms, including explicit empty arrays, take precedence over the plan.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -1686,7 +1701,8 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -1699,7 +1715,8 @@
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
         "Current room reads validate only the preserved room and frozen-name projection of original/native bills; editor financial validation remains unchanged. Actual rooms, including explicit empty arrays, take precedence over the plan.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -1751,7 +1768,8 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -1764,7 +1782,8 @@
         "A supplied nonempty scope is validated; visitors retain the anonymous projection.",
         "Current room reads validate only the preserved room and frozen-name projection of original/native bills; editor financial validation remains unchanged. Actual rooms, including explicit empty arrays, take precedence over the plan.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -1816,7 +1835,8 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -2573,7 +2593,8 @@
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal retained activity result URLs use the immutable original namespace. Frozen receipts are verified without adoption; current original activity/person authorities are rechecked with the original domain order, including deleted draft and owner removal results. New native receipts are read through typed operation linkage without changing stored signatures. This review does not establish mutation persistence parity or complete permission bindings."
+        "In schema 20 rehearsal retained activity result URLs use the immutable original namespace. Frozen receipts are verified without adoption; current original activity/person authorities are rechecked with the original domain order, including deleted draft and owner removal results. New native receipts are read through typed operation linkage without changing stored signatures. This review does not establish mutation persistence parity or complete permission bindings.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-edit-command.ts",
@@ -2703,7 +2724,8 @@
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal retained activity result URLs use the immutable original namespace. Frozen receipts are verified without adoption; current original activity/person authorities are rechecked with the original domain order, including deleted draft and owner removal results. New native receipts are read through typed operation linkage without changing stored signatures. This review does not establish mutation persistence parity or complete permission bindings."
+        "In schema 20 rehearsal retained activity result URLs use the immutable original namespace. Frozen receipts are verified without adoption; current original activity/person authorities are rechecked with the original domain order, including deleted draft and owner removal results. New native receipts are read through typed operation linkage without changing stored signatures. This review does not establish mutation persistence parity or complete permission bindings.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-arrangements.ts",
@@ -4074,7 +4096,8 @@
       "mode": "scoped-member",
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -4130,7 +4153,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -5522,7 +5546,8 @@
         "A visitor device is permitted; an absent or stale scope is rejected.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
-        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result."
+        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -5594,7 +5619,8 @@
         "A visitor device is permitted; an absent or stale scope is rejected.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
-        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result."
+        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -5762,7 +5788,8 @@
         "Current poll owner is required before receipt replay; uncommitted operations additionally validate arrangement/vote revisions and domain constraints.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
-        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result."
+        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -5889,7 +5916,8 @@
       "conditions": [
         "Attendance management scope is required; onsite additions also require roster management scope.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-attendance.ts",
@@ -5937,7 +5965,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -5951,7 +5980,9 @@
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "The private original registrar preserves original path/body parsing, memberWrite and current activity/person authorization before UUID and exact global receipt replay. Frozen provenance is not authority; adoption and original/group receipts with immutable operation linkage share the business IMMEDIATE transaction. New scoped commands do not require membership on a frozen retry or regrant withdrawn access. This boundary review does not establish all activity operation parity.",
         "The retained original consent repository uses account names, scoped original SQL and the unchanged lazy consent plan; explicit group commands retain group-member profiles. Optional original bot hooks remain in savepoints.",
-        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations retain their separate sealed membership/resource context."
+        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations retain their separate sealed membership/resource context.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -6026,7 +6057,9 @@
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal retained registration URLs use a private immutable original-group binding. Original member/CSRF, activity/person and decision authority ordering, preview digest, global request keys and frozen receipts are preserved by the retained registrar. Database projections and mutations are scoped to the bound original group; source evidence grants no authority or membership. Explicit group URLs keep their namespace and group-scope checks. This review does not establish full original operation parity or complete permission bindings.",
-        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations keep their own sealed context protocol. This draft review and targeted tests do not establish complete original operation parity or release eligibility."
+        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations keep their own sealed context protocol. This draft review and targeted tests do not establish complete original operation parity or release eligibility.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-arrangements.ts",
@@ -6086,7 +6119,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -6516,7 +6550,8 @@
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
-        "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted."
+        "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -6593,7 +6628,8 @@
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
-        "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted."
+        "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -6953,7 +6989,8 @@
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
-        "The retained lifecycle command uses a privately bound original source, current original activity authorization, and exact original global receipt signatures. Frozen receipt provenance never grants authority. Adoption, typed group linkage and new business writes must complete atomically; this boundary review does not establish full operation parity."
+        "The retained lifecycle command uses a privately bound original source, current original activity authorization, and exact original global receipt signatures. Frozen receipt provenance never grants authority. Adoption, typed group linkage and new business writes must complete atomically; this boundary review does not establish full operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -7023,7 +7060,8 @@
       "conditions": [
         "Attendance management scope is required; onsite additions also require roster management scope.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity."
+        "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-attendance.ts",
@@ -7071,7 +7109,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7083,7 +7122,9 @@
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal retained registration URLs use a private immutable original-group binding. Original member/CSRF, activity/person and decision authority ordering, preview digest, global request keys and frozen receipts are preserved by the retained registrar. Database projections and mutations are scoped to the bound original group; source evidence grants no authority or membership. Explicit group URLs keep their namespace and group-scope checks. This review does not establish full original operation parity or complete permission bindings.",
-        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations retain their separate sealed membership/resource context."
+        "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations retain their separate sealed membership/resource context.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-arrangements.ts",
@@ -7143,7 +7184,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7154,7 +7196,9 @@
       "conditions": [
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
-        "In schema 20 rehearsal retained registration URLs use a private immutable original-group binding. Original member/CSRF, activity/person and decision authority ordering, preview digest, global request keys and frozen receipts are preserved by the retained registrar. Database projections and mutations are scoped to the bound original group; source evidence grants no authority or membership. Explicit group URLs keep their namespace and group-scope checks. This review does not establish full original operation parity or complete permission bindings."
+        "In schema 20 rehearsal retained registration URLs use a private immutable original-group binding. Original member/CSRF, activity/person and decision authority ordering, preview digest, global request keys and frozen receipts are preserved by the retained registrar. Database projections and mutations are scoped to the bound original group; source evidence grants no authority or membership. Explicit group URLs keep their namespace and group-scope checks. This review does not establish full original operation parity or complete permission bindings.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-arrangements.ts",
@@ -7214,7 +7258,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -7226,7 +7271,8 @@
         "Current account and activity access are checked before reading or saving room plans; GET requires settlement authority and POST requires original owner authority.",
         "When the original music access setting is enabled, saved selections are required before parsing activity inputs. The original account nickname, payer/roster order, room normalization, audit and native signature are preserved.",
         "In schema 20 rehearsal the retained original namespace is bound by immutable rebuild_v2 provenance. Every business input is fenced to that group; a caller group header cannot redirect the original URL. Suspended or left membership does not revoke the original account owner authority.",
-        "Native matching receipts are parsed after current authorization, then verified against global/scoped receipt bytes and original source ownership before atomic adoption. Uncommitted saves preserve revision/blocker checks and the exact original music trial fingerprint. The original 30/minute rate and 10 MiB POST body limit remain; boundary review alone does not establish full parity."
+        "Native matching receipts are parsed after current authorization, then verified against global/scoped receipt bytes and original source ownership before atomic adoption. Uncommitted saves preserve revision/blocker checks and the exact original music trial fingerprint. The original 30/minute rate and 10 MiB POST body limit remain; boundary review alone does not establish full parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -7435,7 +7481,8 @@
         "Optional direct publication requires explicit confirmation and arrangement acceptance; creator is the owner and joins with accepted conditions in the same transaction.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
-        "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted."
+        "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -8614,7 +8661,8 @@
         "The original request or intent must belong to the current account; receipt presence does not bypass current command authority.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted.",
-        "Original poll create-intent lookups verify frozen/group receipt provenance and current original poll ownership without adopting a receipt. No group membership, group-profile name or new group header is imposed on the retained original account."
+        "Original poll create-intent lookups verify frozen/group receipt provenance and current original poll ownership without adopting a receipt. No group membership, group-profile name or new group header is imposed on the retained original account.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -8723,7 +8771,10 @@
       "mode": "member-write",
       "conditions": [
         "Current member, account scope, origin and CSRF are required inside the transaction. Exact original signature and receipt are checked before current access and destination; deleted or inaccessible activities cannot be acknowledged. Canonical aliases block recreation; existing destinations do not invent original commitment. Retry revalidates original values, nickname, policy and review token, then saves activity, roster, conditions, audit and original keys atomically. Bot hook failure is optional and isolated.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "The private original registrar binds every read and write to the immutable original namespace. It preserves global account names, original creation validation, request keys, alias coercion, opaque 201 receipt bytes, current access and retry ordering without requiring active group membership or a public group selector. Scoped receipt, scope and create linkage writes are required and atomic; frozen global-only aliases remain read-only. Original publication and reminders retain global roster names and original queue bytes; another group policy or destination cannot redirect them. Schema20 runtime startup remains blocked pending full acceptance.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -8734,9 +8785,16 @@
         "apps/api/src/activity-publish.ts",
         "apps/api/src/app.ts",
         "apps/api/src/create-intents.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-activity-results.ts",
+        "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-draft-business.ts",
+        "apps/api/src/group-original-activity-results.ts",
         "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-poll-receipts.ts",
         "apps/api/src/group-original-request.ts",
         "apps/api/src/group-original-source.ts",
@@ -8759,7 +8817,10 @@
       "mode": "member-write",
       "conditions": [
         "Current member, account scope, origin and CSRF are required inside the transaction. Exact original signature and receipt are checked before current access and destination; deleted or inaccessible activities cannot be acknowledged. Canonical aliases block recreation; existing destinations do not invent original commitment. Retry revalidates original values, nickname, policy and review token, then saves activity, roster, conditions, audit and original keys atomically. Bot hook failure is optional and isolated.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "The private original registrar binds every read and write to the immutable original namespace. It preserves global account names, original creation validation, request keys, alias coercion, opaque 201 receipt bytes, current access and retry ordering without requiring active group membership or a public group selector. Scoped receipt, scope and create linkage writes are required and atomic; frozen global-only aliases remain read-only. Original publication and reminders retain global roster names and original queue bytes; another group policy or destination cannot redirect them. Schema20 runtime startup remains blocked pending full acceptance.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -8770,9 +8831,16 @@
         "apps/api/src/activity-publish.ts",
         "apps/api/src/app.ts",
         "apps/api/src/create-intents.ts",
+        "apps/api/src/group-activity-bot.ts",
+        "apps/api/src/group-activity-results.ts",
+        "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-activity-bot.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-draft-business.ts",
+        "apps/api/src/group-original-activity-results.ts",
         "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-administration.ts",
         "apps/api/src/group-original-poll-receipts.ts",
         "apps/api/src/group-original-request.ts",
         "apps/api/src/group-original-source.ts",
@@ -9120,7 +9188,8 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The private original registrar scopes every resource and bot policy query to its immutable original group while preserving original body-before-memberWrite ordering, global receipt acknowledgement, raw roster/event hash fields and optional old self-registration preview/agreement. Required business, global/group receipts and operation linkage share one IMMEDIATE transaction; frozen acknowledgement does not adopt receipts, recreate membership or rerun business. Explicit group recovery keeps its distinct protocol. This source review is not full operation acceptance.",
         "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations retain their separate sealed membership/resource context.",
-        "The original namespace applies the retained scoped music gate in preHandler before body/domain parsing or receipt lookup, including malformed requests, frozen receipts and closed activities. Another group music policy or selections cannot satisfy or replace this original gate. This draft review does not establish all operation parity."
+        "The original namespace applies the retained scoped music gate in preHandler before body/domain parsing or receipt lookup, including malformed requests, frozen receipts and closed activities. Another group music policy or selections cannot satisfy or replace this original gate. This draft review does not establish all operation parity.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -9162,7 +9231,8 @@
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The private original registrar scopes every resource and bot policy query to its immutable original group while preserving original body-before-memberWrite ordering, global receipt acknowledgement, raw roster/event hash fields and optional old self-registration preview/agreement. Required business, global/group receipts and operation linkage share one IMMEDIATE transaction; frozen acknowledgement does not adopt receipts, recreate membership or rerun business. Explicit group recovery keeps its distinct protocol. This source review is not full operation acceptance.",
         "Original registration and consent writes retain their original participant/manager authorization without requiring active group membership for optional bot hooks. The private immutable source/request proof scopes every queue and roster query; account names, original deep links, payload/dedupe bytes, optional savepoint rollback and retry semantics are preserved. Original group broadcast destinations cannot be borrowed from another group. Explicit group operations retain their separate sealed membership/resource context.",
-        "The original namespace applies the retained scoped music gate in preHandler before body/domain parsing or receipt lookup, including malformed requests, frozen receipts and closed activities. Another group music policy or selections cannot satisfy or replace this original gate. This draft review does not establish all operation parity."
+        "The original namespace applies the retained scoped music gate in preHandler before body/domain parsing or receipt lookup, including malformed requests, frozen receipts and closed activities. Another group music policy or selections cannot satisfy or replace this original gate. This draft review does not establish all operation parity.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -9203,7 +9273,8 @@
         "The original request belongs to the current global account; current activity access and original owner authority are checked before receipt acknowledgement, including matching frozen receipts. Original signature and private opaque receipt fields are preserved without exposure.",
         "In schema 20 rehearsal immutable rebuild_v2 provenance binds every business query to the original group. Caller group headers cannot redirect the URL; original owner authority and global account names remain effective after suspended/left membership.",
         "An uncommitted retry retains the original key/body/base revision, explicit confirmation and unchanged current review. A matching receipt is acknowledged before stale/blocker/review checks. New business, global/scoped receipt, scope and activity linkage writes are atomic.",
-        "The original legacy room recovery URLs do not have a music gate; native activity room URLs retain their gate. Legacy markers remain opaque to generic native recovery, requiring matching original global/scoped receipt ownership. No native revision is fabricated; this boundary review alone does not establish full parity."
+        "The original legacy room recovery URLs do not have a music gate; native activity room URLs retain their gate. Legacy markers remain opaque to generic native recovery, requiring matching original global/scoped receipt ownership. No native revision is fabricated; this boundary review alone does not establish full parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -9212,6 +9283,7 @@
         "apps/api/src/finance-context.ts",
         "apps/api/src/finance-projection.ts",
         "apps/api/src/group-activity-results.ts",
+        "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
         "apps/api/src/group-original-admin-binding.ts",
@@ -9240,7 +9312,8 @@
         "The original request belongs to the current global account; current activity access and original owner authority are checked before receipt acknowledgement, including matching frozen receipts. Original signature and private opaque receipt fields are preserved without exposure.",
         "In schema 20 rehearsal immutable rebuild_v2 provenance binds every business query to the original group. Caller group headers cannot redirect the URL; original owner authority and global account names remain effective after suspended/left membership.",
         "An uncommitted retry retains the original key/body/base revision, explicit confirmation and unchanged current review. A matching receipt is acknowledged before stale/blocker/review checks. New business, global/scoped receipt, scope and activity linkage writes are atomic.",
-        "The original legacy room recovery URLs do not have a music gate; native activity room URLs retain their gate. Legacy markers remain opaque to generic native recovery, requiring matching original global/scoped receipt ownership. No native revision is fabricated; this boundary review alone does not establish full parity."
+        "The original legacy room recovery URLs do not have a music gate; native activity room URLs retain their gate. Legacy markers remain opaque to generic native recovery, requiring matching original global/scoped receipt ownership. No native revision is fabricated; this boundary review alone does not establish full parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -9249,6 +9322,7 @@
         "apps/api/src/finance-context.ts",
         "apps/api/src/finance-projection.ts",
         "apps/api/src/group-activity-results.ts",
+        "apps/api/src/group-legacy-identity.ts",
         "apps/api/src/group-original-activity-access.ts",
         "apps/api/src/group-original-activity-command-receipts.ts",
         "apps/api/src/group-original-admin-binding.ts",
@@ -9345,7 +9419,8 @@
         "Pure preparation preserves original body/key/signature and validates current candidates/policy. Retry requires explicit confirmation and unchanged review; necessary writes, original receipt and separate alias are atomic; optional bot hook has an isolated savepoint.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
-        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result."
+        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9382,7 +9457,8 @@
         "Pure preparation preserves original body/key/signature and validates current candidates/policy. Retry requires explicit confirmation and unchanged review; necessary writes, original receipt and separate alias are atomic; optional bot hook has an isolated savepoint.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
-        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result."
+        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9417,7 +9493,8 @@
         "Revalidate the original active account session, origin, CSRF and account scope inside the transaction. A private immutable original-source binding selects only the original group; headers, saved preference and explicit-group grants cannot select another namespace or recreate membership.",
         "Preserve original current-owner checks, receipt signature/result validation order, deleted receipt rules, exact original method/path/payload/key, and original music gate before body parsing. Original account operations require no new enrollment, active group membership or group-scope header.",
         "All poll/options/ballots/votes/history/events/notifications/outbox reads and writes use the bound original group. Preserve global account names, original timestamps, ballot receipt ordering including canonical group receipts and frozen originals, optional bot savepoints, pending/sending transitions and every original voter notification.",
-        "Matching proven original receipts remain read-only and return only a destination before domain expiry/revision checks. Uncommitted recovery requires explicit confirmation and unchanged current review; global/group receipts, ownership scope and poll operation link commit atomically with business work. Bot destinations cannot belong to another group."
+        "Matching proven original receipts remain read-only and return only a destination before domain expiry/revision checks. Uncommitted recovery requires explicit confirmation and unchanged current review; global/group receipts, ownership scope and poll operation link commit atomically with business work. Bot destinations cannot belong to another group.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -9453,7 +9530,8 @@
         "Revalidate the original active account session, origin, CSRF and account scope inside the transaction. A private immutable original-source binding selects only the original group; headers, saved preference and explicit-group grants cannot select another namespace or recreate membership.",
         "Preserve original current-owner checks, receipt signature/result validation order, deleted receipt rules, exact original method/path/payload/key, and original music gate before body parsing. Original account operations require no new enrollment, active group membership or group-scope header.",
         "All poll/options/ballots/votes/history/events/notifications/outbox reads and writes use the bound original group. Preserve global account names, original timestamps, ballot receipt ordering including canonical group receipts and frozen originals, optional bot savepoints, pending/sending transitions and every original voter notification.",
-        "Matching proven original receipts remain read-only and return only a destination before domain expiry/revision checks. Uncommitted recovery requires explicit confirmation and unchanged current review; global/group receipts, ownership scope and poll operation link commit atomically with business work. Bot destinations cannot belong to another group."
+        "Matching proven original receipts remain read-only and return only a destination before domain expiry/revision checks. Uncommitted recovery requires explicit confirmation and unchanged current review; global/group receipts, ownership scope and poll operation link commit atomically with business work. Bot destinations cannot belong to another group.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -10048,7 +10126,8 @@
       "conditions": [
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
-        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result."
+        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -10169,7 +10248,8 @@
         "Current poll owner is required before receipt replay; uncommitted operations additionally validate arrangement/vote revisions and domain constraints.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
-        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result."
+        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -10241,7 +10321,8 @@
         "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
-        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result."
+        "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-create-command.ts",
@@ -10313,7 +10394,9 @@
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
-        "The private original registrar preserves original path/body parsing, memberWrite and current activity/person authorization before UUID and exact global receipt replay. Frozen provenance is not authority; adoption and original/group receipts with immutable operation linkage share the business IMMEDIATE transaction. New scoped commands do not require membership on a frozen retry or regrant withdrawn access. This boundary review does not establish all activity operation parity."
+        "The private original registrar preserves original path/body parsing, memberWrite and current activity/person authorization before UUID and exact global receipt replay. Frozen provenance is not authority; adoption and original/group receipts with immutable operation linkage share the business IMMEDIATE transaction. New scoped commands do not require membership on a frozen retry or regrant withdrawn access. This boundary review does not establish all activity operation parity.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt.",
+        "Privately bound original bot composition uses global account roster names with original order, while every business and queue query stays in the original group. Explicit other-group bot composition retains its own group profiles."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -10390,7 +10473,8 @@
         "Activity, target and command authority are server domain checks; being a member alone does not grant management or receipt replay access.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "In schema 20 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
-        "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted."
+        "The retained original command preserves global request-key and durable create-intent semantics in an IMMEDIATE receipt/business transaction. Frozen source receipts retain exact bytes and immutable migration linkage; provenance does not grant current target authority. Create-intent lookup is read-only and retains memberWrite before body parsing without an activity music gate. Explicit group protocols are unchanged. Full single-group parity remains separately unaccepted.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12167,7 +12251,8 @@
         "The group operation music gate uses only this group profile.",
         "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
-        "Own draft listing preserves the original access without a saved-music gate. Current scoped membership and own/admin draft filtering still apply; other activity operations keep their declared music gate."
+        "Own draft listing preserves the original access without a saved-music gate. Current scoped membership and own/admin draft filtering still apply; other activity operations keep their declared music gate.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12213,7 +12298,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12228,7 +12314,8 @@
         "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12274,7 +12361,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12289,7 +12377,8 @@
         "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12335,7 +12424,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12349,7 +12439,8 @@
         "The group operation music gate uses only this group profile.",
         "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12395,7 +12486,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12409,7 +12501,8 @@
         "The group operation music gate uses only this group profile.",
         "Reauthorizes account, group authority scope and current activity permissions inside the write transaction before mutation and receipt replay; event, conditions, roster, audit and result linkage commit atomically.",
         "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12455,7 +12548,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12473,7 +12567,8 @@
         "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12519,7 +12614,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12537,7 +12633,8 @@
         "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12583,7 +12680,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12601,7 +12699,8 @@
         "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12647,7 +12746,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12665,7 +12765,8 @@
         "Bot work uses an isolated savepoint and an immutable group/destination/binding contract; no global target or cross-group queue updates.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12711,7 +12812,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12728,7 +12830,8 @@
         "Stored results and create intents must have a same-group resource linkage and current activity management authority before any result is returned.",
         "Read-only POST requires the current member Origin and CSRF token; only activity create intents are connected in this batch.",
         "Poll creation intents use the same member account entry and current group authority; exact same-group owner proof precedes the existing outcome, with no cross-group fallback.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12791,7 +12894,8 @@
         "Writes and receipt replay reauthorize group authority and person management/decision scopes inside the transaction; roster changes, audit and same-group result linkage are atomic.",
         "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12834,7 +12938,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -12848,7 +12953,8 @@
         "Writes and receipt replay reauthorize group authority and person management/decision scopes inside the transaction; roster changes, audit and same-group result linkage are atomic.",
         "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12891,7 +12997,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12907,7 +13014,8 @@
         "Writes and receipt replay reauthorize group authority and person management/decision scopes inside the transaction; roster changes, audit and same-group result linkage are atomic.",
         "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -12950,7 +13058,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -12966,7 +13075,8 @@
         "Writes and receipt replay reauthorize group authority and person management/decision scopes inside the transaction; roster changes, audit and same-group result linkage are atomic.",
         "Preserves original individual/together queue allocation, tentative confirmation, split, payment responsibility locks, withdrawal requests/decisions and bot notification savepoints.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -13009,7 +13119,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -13026,7 +13137,8 @@
         "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -13070,7 +13182,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -13084,7 +13197,8 @@
         "Condition responses require the current manager of the exact same-group/activity attendee; decline retains original signup, accepted arrangement and payment responsibility.",
         "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -13128,7 +13242,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -13143,7 +13258,8 @@
         "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Removal reissues explicit removed-owner authority only inside the validated transaction; recovery can return the completed outcome while normal activity reads remain unavailable.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -13187,7 +13303,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -13203,7 +13320,8 @@
         "Condition responses require the current manager of the exact same-group/activity attendee; decline retains original signup, accepted arrangement and payment responsibility.",
         "Writes, history, notifications and resource/result linkage share a transaction. Receipt replay and result lookup reauthorize the original operation and current attendee/role permissions. Bot effects use an isolated savepoint and fixed same-group destination.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-bot-message.ts",
@@ -13247,7 +13365,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -13345,7 +13464,8 @@
         "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
         "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-attendance.ts",
@@ -13385,7 +13505,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -13399,7 +13520,8 @@
         "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
         "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-attendance.ts",
@@ -13439,7 +13561,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -13455,7 +13578,8 @@
         "Every person, payment origin, consent, audit and bot job is scoped to the group and activity. Time, conditions, capacity and waitlist confirmations retain the original behavior.",
         "Replay and recovery reauthorize the exact operation and same-group attendee before returning the unchanged receipt; business and result linkage share an immediate transaction.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-attendance.ts",
@@ -13495,7 +13619,8 @@
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -13511,7 +13636,8 @@
         "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
-        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -13554,7 +13680,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -13568,7 +13695,8 @@
         "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
-        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -13611,7 +13739,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -13625,7 +13754,8 @@
         "Immutable history, frozen payer labels, withdrawn/missing members and self/managed-guest flags retain their original behavior. Reads expose only the public room projection.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
-        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",
@@ -13668,7 +13798,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -13683,7 +13814,8 @@
         "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
-        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/finance.ts",
@@ -13723,7 +13855,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -13737,7 +13870,8 @@
         "Roster, payer identity, original payment origins, journal rooms, history and calculation source are restricted to the named group and activity. Foreign people and payer IDs are rejected before save.",
         "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
-        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership."
+        "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/finance.ts",
@@ -13777,7 +13911,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": [
         "x-group-scope"
@@ -13794,7 +13929,8 @@
         "Immutable room snapshots, audit and receipt linkage share an immediate transaction. A room referenced by active journal entries cannot be removed; replay and recovery reauthorize the original operation.",
         "Retained activity authority is bound to one resource and cannot list group data. Its independent monotonic revision follows grants, roles and invitation transitions; the resource music gate is explicit group policy.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
-        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged."
+        "Reads with the explicit query pre-handler bind its path parser in the local route graph and preserve original login/account-scope/music-gate denial before invalid-query parsing; token, receipt and mutation authority is unchanged.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/finance.ts",
@@ -13834,7 +13970,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-schema.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -20808,28 +20945,29 @@
       "file": "apps/api/src/group-legacy-recovery.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Resolves the immutable original browser namespace to its captured source group; authorizes the explicit group first and returns null when that group does not own the namespace. Without an explicit group, requires current source-group membership."
+        "Resolves the immutable original browser namespace to its captured source group; authorizes the explicit group first and returns null when that group does not own the namespace. Without an explicit group, requires current source-group membership.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts",
-        "apps/api/src/group-security.ts",
+        "apps/api/src/group-activity-context.ts",
         "apps/api/src/group-activity-results.ts",
-        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/group-legacy-identity.ts",
+        "apps/api/src/group-music-repository.ts",
         "apps/api/src/group-music-results.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-security.ts",
+        "apps/api/src/group-time-poll-results.ts",
+        "apps/api/src/http-application.ts",
         "apps/api/src/legacy-local.ts",
-        "packages/database/src/groups.ts",
-        "packages/database/src/group-schema.ts",
-        "packages/database/src/group-migration.ts",
-        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/security.ts",
         "packages/contracts/src/group-legacy-recovery.ts",
         "packages/contracts/src/legacy-local.ts",
-        "apps/api/src/group-music-repository.ts",
         "packages/contracts/src/onboarding.ts",
-        "apps/api/src/http-application.ts",
-        "apps/api/src/group-activity-context.ts",
-        "apps/api/src/group-legacy-identity.ts"
+        "packages/database/src/group-migration.ts",
+        "packages/database/src/group-schema.ts",
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -20840,7 +20978,8 @@
       "conditions": [
         "Read-only recovery requires the immutable source namespace, matching source digest, own frozen receipt fingerprint and exact original input signature.",
         "Rechecks current group, activity command authority, consumed-token ownership and same-group anime resources; original music operations require current profile identity and epoch. Missing proof never replays, adopts or writes an operation.",
-        "Original activity access acceptance requires a strict granted receipt, exact historical token signature, current same-group activity visibility and an explicit same-actor event_access grant. A rotated token need not remain usable; owner/public access cannot replace the accepted grant. This protocol does not require a music profile."
+        "Original activity access acceptance requires a strict granted receipt, exact historical token signature, current same-group activity visibility and an explicit same-actor event_access grant. A rotated token need not remain usable; owner/public access cannot replace the accepted grant. This protocol does not require a music profile.",
+        "Only the immutable original namespace can resolve an opaque original activity creation alias. Exact global/scoped bytes, scope and frozen digest or immutable create linkage are required, followed by current same-group activity access and editing authority. Native creation cannot duplicate it; native result reads do not invent a revision receipt."
       ],
       "dependencies": [
         "apps/api/src/app.ts",

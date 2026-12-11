@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { DB } from '@qgroup/database';
+import {requireActivityGrantGroup,type DB} from '@qgroup/database';
 import { LegacyRequestCheck, LegacyActivityCreationRetry, decodeLegacyActivityCreation } from '@qgroup/contracts';
 import { originalCreationKey } from '../../../packages/contracts/src/legacy-values';
 import { DomainError } from '@qgroup/domain';
@@ -11,13 +11,21 @@ import { eventRow, eventScopes, legacyStamp, type EventRow } from './activity-ar
 import { prepareActivityCreation, executeActivityCreation } from './activity-create-command';
 import { viewActivityCreationKey } from './create-intents';
 import { activityBotPolicy, buildActivityBotMessage, type ActivityBotDefaults } from './activity-bot';
-export function registerLegacyActivityCreation(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
- const limits={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
- function destination(id:string,userId:string){
-  requireActivityAccess(db,id,userId);const event=eventRow(db,id)!,scopes=eventScopes(db,event,userId);
+import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityResultOptions} from './group-original-activity-results';
+import {requireOriginalActivityAccess,originalActivityAccessScopes} from './group-original-activity-access';
+import {originalActivityBotPolicy,createOriginalActivityBot} from './group-original-activity-bot';
+import {createOriginalPreparedActivity} from './group-original-activity-draft-business';
+import {readOriginalActivityCommandReceipt,recordOriginalActivityCommandReceipt} from './group-original-activity-command-receipts';
+export function registerLegacyActivityCreation(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={},original?:OriginalAdministrationBinding){
+ if(original)originalAdministrationGroup(db,original);
+ const limits={...(original?originalActivityResultOptions(db,security,original):{}),config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
+ function destination(request:Parameters<Security['memberWrite']>[0],id:string,userId:string){
+  const event=original?requireOriginalActivityAccess(db,original,request,id,userId):(requireActivityAccess(db,id,userId),eventRow(db,id)!);
+  const scopes=original?originalActivityAccessScopes(db,original,request,event,userId):eventScopes(db,event,userId);
   return {id,route:event.lifecycle==='draft'&&scopes.has('schedule')?'draft' as const:scopes.has('schedule')?'arrangements' as const:'view' as const};
  }
- const committed=(id:string,userId:string)=>{const d=destination(id,userId);return {state:'committed' as const,receipt:{committed:true,target:{kind:'activity' as const,id}},route:d.route};};
+ const committed=(request:Parameters<Security['memberWrite']>[0],id:string,userId:string)=>{const d=destination(request,id,userId);return {state:'committed' as const,receipt:{committed:true,target:{kind:'activity' as const,id}},route:d.route};};
  function inspect(request:Parameters<Security['memberWrite']>[0],input:ReturnType<typeof LegacyRequestCheck.parse>){
   const user=security.memberWrite(request);
   if(input.method!=='POST'||input.path!=='/api/events')throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_UNSUPPORTED','原建立活動方法或路徑尚未支援；原請求保留',400));
@@ -25,18 +33,21 @@ export function registerLegacyActivityCreation(app:FastifyInstance,db:DB,securit
   if(old?.signature===signature){
    let result:unknown;try{result=JSON.parse(old.response_json);}catch{throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執無法解析；原請求保留',409));}
    if(!result||typeof result!=='object'||!('id' in result)||typeof result.id!=='string'||!('starts_at' in result)||typeof result.starts_at!=='string')throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執不是建立活動結果；原請求保留',409));
-   return {user,signature,alias:undefined,outcome:committed(result.id,user.id)};
+   const outcome=committed(request,result.id,user.id);
+   if(original)readOriginalActivityCommandReceipt(db,original,request,user.id,input.requestKey,signature);
+   return {request,user,signature,alias:undefined,outcome};
   }
   let alias:string|undefined;try{alias=originalCreationKey(input.data.client_intent,'activity',hash);}catch{throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_UNSUPPORTED','原建立識別尚未支援；原請求保留',400));}
   if(old&&input.requestKey!==alias)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符；原請求保留',409));
-  const target=alias?viewActivityCreationKey(db,user.id,alias):undefined;
-  const outcome=target?{state:'existing' as const,target:{kind:'activity' as const,id:target.id},route:destination(target.id,user.id).route}:undefined;
-  return {user,signature,alias,outcome};
+  const target=alias?viewActivityCreationKey(db,user.id,alias,original?{binding:original,request}:undefined):undefined;
+  if(original&&!old)readOriginalActivityCommandReceipt(db,original,request,user.id,input.requestKey,signature);
+  const outcome=target?{state:'existing' as const,target:{kind:'activity' as const,id:target.id},route:destination(request,target.id,user.id).route}:undefined;
+  return {request,user,signature,alias,outcome};
  }
  function prepare(s:ReturnType<typeof inspect>,input:ReturnType<typeof LegacyRequestCheck.parse>,time:Date){
   let command:ReturnType<typeof decodeLegacyActivityCreation>;try{command=decodeLegacyActivityCreation(input);}catch{throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_UNSUPPORTED','原建立活動欄位尚未支援或缺失；原請求保留，不能重試',400));}
   if(!s.user.nickname)throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_NAME_REQUIRED','請先設定稱呼，再核對建立活動',400));
-  const plan=prepareActivityCreation(command.values,time,command.lifecycle,true),v=plan.values,policy=activityBotPolicy(db,defaults).config;
+  const plan=prepareActivityCreation(command.values,time,command.lifecycle,true),v=plan.values,policy=original?originalActivityBotPolicy(db,original,s.request,defaults).config:activityBotPolicy(db,defaults).config;
   const publicBot=command.lifecycle==='scheduled'&&v.visibility==='public'&&v.botEnabled&&policy.enabled;
   const target=publicBot&&policy.broadcast_kinds.includes('activity_published')?(policy.groups===null?'':policy.groups.find(g=>g.broadcast)?.id):undefined;
   let group_preview='';
@@ -55,8 +66,14 @@ export function registerLegacyActivityCreation(app:FastifyInstance,db:DB,securit
   const s=inspect(request,input);if(s.outcome)return s.outcome;
   const time=now(),p=prepare(s,input,time);if(p.view.recovery_token!==recovery_token)throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_REVIEW_CHANGED','建立活動核對資料已變更；請重新檢查後確認',409));
   const hook=(work:()=>unknown)=>{try{db.transaction(work)();}catch{app.log.error('Activity creation bot hook failed; required business preserved');}};
-  const id=executeActivityCreation(db,p.plan,s.user,time,defaults,hook),result=JSON.stringify({id,starts_at:p.plan.values.startsAt}),stamp=legacyStamp(time);
-  for(const key of new Set([input.requestKey,...(s.alias?[s.alias]:[])]))db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(s.user.id,key,s.signature,result,201,stamp);
-  return committed(id,s.user.id);
+  const id=original?createOriginalPreparedActivity(db,original,request,s.user,p.plan,time,()=>app.log.error('Activity creation bot hook failed; required business preserved'),id=>hook(()=>{
+   const groupId=originalAdministrationGroup(db,original,request),context=requireActivityGrantGroup(db,groupId,id,s.user.id);
+   createOriginalActivityBot(db,original,request,context,()=>time,defaults).publication(id);
+  })).id:executeActivityCreation(db,p.plan,s.user,time,defaults,hook),result={id,starts_at:p.plan.values.startsAt},stamp=legacyStamp(time);
+  for(const key of new Set([input.requestKey,...(s.alias?[s.alias]:[])])){
+   if(original)recordOriginalActivityCommandReceipt(db,original,request,s.user.id,key,s.signature,result,stamp,id,'create',{},201);
+   else db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(s.user.id,key,s.signature,JSON.stringify(result),201,stamp);
+  }
+  return committed(request,id,s.user.id);
  }).immediate());
 }

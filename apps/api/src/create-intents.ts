@@ -40,7 +40,12 @@ function target(db:DB,userId:string,kind:Kind,row:{signature:string;response_jso
   if(poll.owner_id!==userId)throw withApiError(new DomainError('CREATE_INTENT_PERMISSION','原投票已建立，但目前無權管理；不能重建',403));
   return {state:'existing' as const,kind,id,revision:poll.revision,route:'poll' as const,canEdit:false};
 }
-export function viewActivityCreationKey(db:DB,userId:string,key:string){const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(userId,key) as {signature:string;response_json:string}|undefined;return row?target(db,userId,'activity',row):undefined;}
+export function viewActivityCreationKey(db:DB,userId:string,key:string,original?:Original){
+ const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(userId,key) as {signature:string;response_json:string}|undefined;
+ if(!row)return undefined;const result=target(db,userId,'activity',row,original);
+ if(original)readOriginalActivityCommandReceipt(db,original.binding,original.request,userId,key,row.signature);
+ return result;
+}
 export function viewPollCreationKey(db:DB,userId:string,key:string,original?:Original){
  const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(userId,key) as {signature:string;response_json:string}|undefined;
  if(!row)return undefined;const result=target(db,userId,'poll',row,original);

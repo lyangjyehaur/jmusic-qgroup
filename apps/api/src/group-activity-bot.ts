@@ -18,6 +18,7 @@ export type OriginalActivityBotProtocol = {
   policy: () => {revision:number;config:BotPolicy};
   enqueue: (current:EventRow,kind:ActivityBotKind,planned:ActivityMessage,options:ActivityBotEnqueueOptions) => boolean;
   personal: (id:string,userId:string,kind:ActivityPrivateKind) => void;
+  roster?: (id:string,options?:ActivityBotRosterOptions) => string[];
 };
 
 export function groupBotActivityURL(groupId: string, id: string, action?: string, defaults: ActivityBotDefaults = {}) {
@@ -53,7 +54,7 @@ export function groupBotRosterLines(db: DB, context: GroupContext, id: string, o
 }
 
 export function buildGroupActivityBotMessage(db: DB, context: GroupContext, id: string, kind: ActivityBotKind, config: BotPolicy,
-  now: Date, defaults: ActivityBotDefaults = {}, attendeeIds?: string[]) {
+  now: Date, defaults: ActivityBotDefaults = {}, attendeeIds?: string[],originalRoster?:OriginalActivityBotProtocol['roster']) {
   return withGroupTransaction(db, context, () => {
     const event = readGroupEvent(db, context, id);
     if (!botShareable(event)) return null;
@@ -67,12 +68,13 @@ export function buildGroupActivityBotMessage(db: DB, context: GroupContext, id: 
       const prior = row ? JSON.parse(row.snapshot_json) : null;
       previousStartsAt = prior?.starts_at ? botLocalTime(prior.starts_at, event.timezone) : '';
     } catch { /* Optional old comparison history never breaks composition. */ }
+    const roster=(options?:ActivityBotRosterOptions)=>originalRoster?originalRoster(id,options):groupBotRosterLines(db,context,id,options);
     return composeActivityBotMessage(event, kind, config, now, {
       counts, previousStartsAt,
       settlement: kind === 'settlement_updated' ? groupSettlementDetail(db, context, id) : null,
       settlementVersion: kind === 'settlement_updated' ? groupSettlementVersion(db, context, id) : 0,
-      roster: rosterKinds.has(kind) ? groupBotRosterLines(db, context, id) : [],
-      ...(attendeeIds?.length ? { changedRoster: groupBotRosterLines(db, context, id, kind === 'registration_changed'
+      roster: rosterKinds.has(kind) ? roster() : [],
+      ...(attendeeIds?.length ? { changedRoster: roster(kind === 'registration_changed'
         ? { ids: new Set(attendeeIds), groups: [['withdrawn', '本次退出'], ['confirmed', '递补为正式']] }
         : { ids: new Set(attendeeIds), prefix: '本次' }) } : {}),
     }, action => groupBotActivityLink(db, context, id, action, defaults));
@@ -112,7 +114,7 @@ export function createGroupActivityBot(db: DB, context: GroupContext, now: () =>
           else if (plan && key === plan.key && (row.status !== 'skipped' || row.last_error === 'dry-run' || row.simulated_at)) retained = true;
         }
         if (plan && Date.parse(plan.due) > now().getTime() && !retained) {
-          const planned = buildGroupActivityBotMessage(db, context, id, kind, state.config, now(), defaults);
+          const planned = buildGroupActivityBotMessage(db, context, id, kind, state.config, now(), defaults,undefined,original?.roster);
           if (planned) enqueue(current, kind, planned, { dueAt: plan.due, scheduleKey: plan.key,
             factKey: 'schedule:' + plan.key + ':revision:' + current.revision + ':config:' + state.revision });
         }
@@ -122,7 +124,7 @@ export function createGroupActivityBot(db: DB, context: GroupContext, now: () =>
   function broadcast(id: string, kind: ActivityBotKind, attendeeIds?: string[]) {
     return write(() => {
       const current = event(id), state = policy(); if (!state.config.enabled) return false;
-      const planned = buildGroupActivityBotMessage(db, context, id, kind, state.config, now(), defaults, attendeeIds); if (!planned) return false;
+      const planned = buildGroupActivityBotMessage(db, context, id, kind, state.config, now(), defaults, attendeeIds,original?.roster); if (!planned) return false;
       const version = kind === 'settlement_updated' ? groupSettlementVersion(db, context, id) : 0;
       const created = enqueue(current, kind, planned, { factKey: kind === 'conditions_changed' ? String(current.conditions_version)
         : version ? String(version) : 'revision:' + current.revision, ...(version ? { settlementVersion: version } : {}) });

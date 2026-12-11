@@ -62,10 +62,10 @@ export function adoptOriginalActivityCommandReceipt(db:DB,binding:OriginalAdmini
  if(!current||!same(current,receipt)||ownership?.scope_kind!=='group'||ownership.group_id!==groupId)throw unavailable();
 }
 
-export function recordOriginalActivityCommandReceipt(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,userId:string,key:string,signature:string,result:unknown,stamp:string,eventId:string,operation:GroupActivityOperation,detail:GroupActivityOperationDetail={}){
- const groupId=originalAdministrationGroup(db,binding,request),receipt:Receipt={user_id:userId,request_key:key,signature,response_json:JSON.stringify(result),response_status:200,created_at:stamp};
- if(db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(userId,key,signature,receipt.response_json,200,stamp).changes!==1)throw unavailable();
- if(db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(groupId,userId,key,signature,receipt.response_json,200,stamp).changes!==1)throw unavailable();
+export function recordOriginalActivityCommandReceipt(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,userId:string,key:string,signature:string,result:unknown,stamp:string,eventId:string,operation:GroupActivityOperation,detail:GroupActivityOperationDetail={},status=200){
+ const groupId=originalAdministrationGroup(db,binding,request),receipt:Receipt={user_id:userId,request_key:key,signature,response_json:JSON.stringify(result),response_status:status,created_at:stamp};
+ if(db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(userId,key,signature,receipt.response_json,status,stamp).changes!==1)throw unavailable();
+ if(db.prepare('INSERT INTO group_request_results VALUES(?,?,?,?,?,?,?)').run(groupId,userId,key,signature,receipt.response_json,status,stamp).changes!==1)throw unavailable();
  if(db.prepare("INSERT INTO group_request_result_scopes VALUES(?,?,'group',?)").run(userId,key,groupId).changes!==1)throw unavailable();
  link(db,groupId,userId,key,eventId,operation,detail,true);
  const current=read(db,userId,key),saved=readGroup(db,groupId,userId,key),ownership=scope(db,userId,key);

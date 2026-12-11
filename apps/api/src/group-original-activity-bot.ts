@@ -9,6 +9,15 @@ import {botActivityURL,type ActivityBotDefaults} from './activity-bot';
 import {legacyStamp,type EventRow} from './activity-arrangements';
 import {hash} from './security';
 
+function originalActivityBotRoster(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,id:string,options:Parameters<typeof formatActivityBotRoster>[1]={}){
+ const groupId=originalAdministrationGroup(db,binding,request),groups=options.groups??[['confirmed','正式报名'],['waiting','候补']];
+ const people=db.prepare(`SELECT a.id,COALESCE(u.nickname,a.name) AS nickname,a.status FROM attendees a
+  LEFT JOIN users u ON u.id=a.user_id LEFT JOIN roster_parties p ON p.group_id=a.group_id AND p.id=a.party_id
+  WHERE a.group_id=? AND a.event_id=? AND a.status IN (${groups.map(()=>'?').join(',')}) ORDER BY p.seq,a.seq`)
+  .all(groupId,id,...groups.map(([status])=>status)) as {id:string;nickname:string;status:string}[];
+ return formatActivityBotRoster(people,options);
+}
+
 export function originalActivityBotPolicy(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,defaults:ActivityBotDefaults={}){
  const groupId=originalAdministrationGroup(db,binding,request),row=db.prepare('SELECT revision,config_json,updated_at FROM bot_settings WHERE group_id=? AND id=1').get(groupId) as {revision:number;config_json:string;updated_at:string}|undefined;
  if(!row)throw Error('Bot policy row missing');
@@ -28,13 +37,7 @@ export function createOriginalRegistrationBot(db:DB,binding:OriginalAdministrati
  }
  const policy=()=>{bound();return originalActivityBotPolicy(db,binding,request,defaults);};
  function roster(id:string,options:Parameters<typeof formatActivityBotRoster>[1]={}){
-  bound();
-  const groups=options.groups??[['confirmed','正式报名'],['waiting','候补']];
-  const people=db.prepare(`SELECT a.id,COALESCE(u.nickname,a.name) AS nickname,a.status FROM attendees a
-   LEFT JOIN users u ON u.id=a.user_id LEFT JOIN roster_parties p ON p.group_id=a.group_id AND p.id=a.party_id
-   WHERE a.group_id=? AND a.event_id=? AND a.status IN (${groups.map(()=>'?').join(',')}) ORDER BY p.seq,a.seq`)
-   .all(groupId,id,...groups.map(([status])=>status)) as {id:string;nickname:string;status:string}[];
-  return formatActivityBotRoster(people,options);
+  bound();return originalActivityBotRoster(db,binding,request,id,options);
  }
  function broadcast(event:EventRow,kind:'registration_changed'|'registration_added',attendeeIds:string[]){
   const config=policy().config;if(!config.enabled||!botShareable(event))return false;
@@ -94,6 +97,7 @@ export function createOriginalActivityBot(db:DB,binding:OriginalAdministrationBi
  });
  return createGroupActivityBot(db,context,now,defaults,{
   policy,
+  roster(id,options){bound();return originalActivityBotRoster(db,binding,request,id,options);},
   enqueue(current,kind,planned,options){
    bound();const config=policy().config;
    if(!config.enabled||!config.broadcast_kinds.includes(kind))return false;

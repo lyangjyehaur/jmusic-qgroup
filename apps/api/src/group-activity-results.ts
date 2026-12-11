@@ -18,6 +18,8 @@ import {readGroupSettlementResult} from './group-settlement-results';
 import {readGroupPlaylistResult} from './group-playlist-results';
 import {requireGroupRoomOwner} from './group-room-plan-command';
 import {originalGroupSource} from './group-original-source';
+import {isOriginalSiteGroup} from './group-legacy-identity';
+import {legacyReceiptDigest} from '../../../packages/database/src/legacy-request-source';
 
 export type GroupActivityOperation = 'create' | 'draft' | 'arrangement' | 'publish' | 'remove' | 'legacy_draft' | 'registration' | 'consent' | 'lifecycle' | 'attendance' | 'onsite' | 'rooms';
 export type GroupActivityOperationDetail = { personId?: string; action?: string };
@@ -117,6 +119,7 @@ export function readGroupActivityResult(db: DB, context: GroupContext, key: stri
       }
       const {id,revision}=parsed.data;result={id,revision,removed:false};
     }
+    else if(row.operation==='create'&&originalLegacyActivityIntent(db,context,key))return undefined;
     else result=ActivityDraftResult.parse(raw);
     if (result.id !== row.event_id) throw conflict();
     authorizeGroupActivityResult(db, context, result, row.operation, { personId: row.person_id ?? undefined, action: row.action ?? undefined });
@@ -127,6 +130,8 @@ export function readGroupActivityResult(db: DB, context: GroupContext, key: stri
 export function priorGroupActivityIntent(db: DB, context: GroupContext, intent: string | undefined, input: unknown) {
   if (!intent) return undefined;
   return withGroupTransaction(db, context, () => {
+    if(originalLegacyActivityIntent(db,context,createIntentKey('activity',intent)))
+      throw withApiError(new DomainError('CREATE_INTENT_RESOLVED','這份原稿已建立。請核對原結果並保留後續編輯，不能另建一筆',409));
     const key = groupActivityIntentKey(context.groupId, intent);
     const row = db.prepare('SELECT signature FROM group_request_results WHERE group_id=? AND user_id=? AND request_key=?')
       .get(context.groupId, context.actorId, key) as { signature: string } | undefined;
@@ -148,9 +153,35 @@ export function recordGroupActivityIntent(db: DB, context: GroupContext, intent:
   }, true);
 }
 export function viewGroupActivityIntent(db: DB, context: GroupContext, intent: string): z.infer<typeof CreateIntentResult> {
+  const legacy=withGroupTransaction(db,context,()=>originalLegacyActivityIntent(db,context,createIntentKey('activity',intent)));
+  if(legacy)return {state:'existing',kind:'activity',id:legacy.id,revision:legacy.revision,route:legacy.lifecycle==='draft'?'draft':'arrangements',canEdit:groupEventScopes(db,context,legacy.id).has('schedule')};
   const result = readGroupActivityResult(db, context, groupActivityIntentKey(context.groupId, intent));
   if (!result) return { state: 'missing' };
   const event = readGroupEvent(db, context, result.id);
   return { state: 'existing', kind: 'activity', id: result.id, revision: event.revision,
     route: event.lifecycle === 'draft' ? 'draft' : 'arrangements', canEdit: groupEventScopes(db, context, result.id).has('schedule') };
+}
+
+/** An original opaque creation marker identifies an existing activity without
+ * fabricating a native revision receipt or adopting frozen global-only bytes. */
+function originalLegacyActivityIntent(db:DB,context:GroupContext,key:string){
+ if(!isOriginalSiteGroup(db,context))return;
+ type Receipt={user_id:string;request_key:string;signature:string;response_json:string;response_status:number;created_at:string};
+ const global=db.prepare('SELECT user_id,request_key,signature,response_json,response_status,created_at FROM request_results WHERE user_id=? AND request_key=?').get(context.actorId,key) as Receipt|undefined;
+ if(!global||! /^[0-9a-f]{64}$/.test(global.signature)||global.response_status!==201)return;
+ let value:unknown;try{value=JSON.parse(global.response_json);}catch{throw conflict();}
+ if(!value||typeof value!=='object'||!('id' in value)||typeof value.id!=='string'||!('starts_at' in value)||typeof value.starts_at!=='string')throw conflict();
+ const saved=db.prepare('SELECT user_id,request_key,signature,response_json,response_status,created_at FROM group_request_results WHERE group_id=? AND user_id=? AND request_key=?').get(context.groupId,context.actorId,key) as Receipt|undefined;
+ const proof=db.prepare(`SELECT p.receipt_digest FROM group_legacy_request_sources p JOIN group_legacy_browser_sources b
+  ON b.group_id=p.group_id AND b.source_id=p.source_id AND b.namespace='rebuild_v2'
+  WHERE p.group_id=? AND p.user_id=? AND p.request_key=?`).get(context.groupId,context.actorId,key) as {receipt_digest:string}|undefined;
+ const scope=db.prepare('SELECT scope_kind,group_id FROM group_request_result_scopes WHERE user_id=? AND request_key=?').get(context.actorId,key) as {scope_kind:string;group_id:string|null}|undefined;
+ const operation=db.prepare('SELECT event_id,operation,person_id,action FROM group_activity_operations WHERE group_id=? AND user_id=? AND request_key=?').get(context.groupId,context.actorId,key) as {event_id:string;operation:string;person_id:string|null;action:string|null}|undefined;
+ if(saved){
+  if(JSON.stringify(saved)!==JSON.stringify(global)||scope?.scope_kind!=='group'||scope.group_id!==context.groupId||operation?.operation!=='create'||operation.event_id!==value.id||operation.person_id!==null||operation.action!==null)throw conflict();
+ }else if(!proof||proof.receipt_digest!==legacyReceiptDigest(global)||scope?.scope_kind!=='unresolved'||scope.group_id!==null)throw conflict();
+ if(proof&&proof.receipt_digest!==legacyReceiptDigest(global))throw conflict();
+ const event=requireGroupActivityAccess(db,context,value.id,true);
+ if(!groupEventScopes(db,context,event.id).size)throw withApiError(new DomainError('CREATE_INTENT_PERMISSION','原活動已建立，但目前無權編輯；不能重建',403));
+ return event;
 }
