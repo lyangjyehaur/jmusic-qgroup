@@ -1,6 +1,7 @@
 import gzip
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -124,6 +125,23 @@ class ExactArchiveTest(unittest.TestCase):
         self.assertFalse(archive.exists())
         with archives.readable_archive(archive):
             self.assertEqual(archives.digest(archive), record['archiveSha256'])
+
+    def test_space_budget_counts_new_outputs_without_reserving_existing_input_again(self):
+        raw = io.BytesIO()
+        with tarfile.open(fileobj=raw, mode='w') as tar:
+            content = os.urandom(1024 * 1024)
+            member = tarfile.TarInfo('unique-failure-trace.bin')
+            member.size = len(content)
+            tar.addfile(member, io.BytesIO(content))
+        source = self.private / 'failed-stage.tar.gz'
+        source.write_bytes(gzip.compress(raw.getvalue(), mtime=0))
+        expected = source.read_bytes()
+        available = len(raw.getvalue()) * 2 + 16 * 1024 ** 2
+        with patch.object(shutil, 'disk_usage', return_value=shutil._ntuple_diskusage(
+                available, 0, available)):
+            archives.pack(source, self.store, True)
+            archives.restore(Path(str(source) + '.packed.json'), source)
+        self.assertEqual(source.read_bytes(), expected)
 
 
 if __name__ == '__main__':

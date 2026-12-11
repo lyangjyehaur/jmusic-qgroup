@@ -156,7 +156,11 @@ def pack(source, store, remove_original=False):
     # The gzip size is an estimate only (ISIZE wraps at 4 GiB); the streaming
     # limit below independently rejects archives that exceed this stage budget.
     raw_estimate = struct.unpack('<I', trailer[4:])[0] if encoding == 'gzip' else info.st_size
-    require_growth_space(store, raw_estimate * 2 + info.st_size + 16 * 1024 ** 2)
+    # The original archive already exists. Packing adds the raw temporary tar,
+    # content objects and metadata; restoration runs after that temporary tar
+    # has gone. Reserving the original compressed bytes again would reject
+    # archives that fit within the actual stage growth budget.
+    require_growth_space(store, raw_estimate * 2 + 16 * 1024 ** 2)
     with tempfile.TemporaryDirectory(dir=store) as temporary:
         raw = Path(temporary) / 'archive.tar'
         opener = gzip.open if encoding == 'gzip' else open
@@ -164,7 +168,7 @@ def pack(source, store, remove_original=False):
         with opener(source, 'rb') as stream, raw.open('xb') as target:
             for data in chunks(stream):
                 total += len(data)
-                if total * 2 + info.st_size + 16 * 1024 ** 2 > 512 * 1024 ** 2:
+                if total * 2 + 16 * 1024 ** 2 > 512 * 1024 ** 2:
                     raise ValueError('archive compaction would exceed stage growth budget')
                 target.write(data)
         with tarfile.open(raw, 'r:') as archive:
