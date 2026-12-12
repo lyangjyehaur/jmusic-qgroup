@@ -20,8 +20,18 @@
 
 私人來源、計畫、各次相關測試／型別／契約、原失敗與 runner 位於 active checkout 的 `artifacts/private/original-legacy-participants-20261212-v1/`；全部私人副本及身份資料不提交。成功runner：首輪 `bounded-stage-rhiht9kp`、137項重驗 `bounded-stage-1wcilbor`、型別／契約 `bounded-stage-i1lb9hdn`、修正fixture後型別 `bounded-stage-x4zgzw1n`；原307項失敗 `bounded-stage-zcol6h4v`，契約拒絕及診斷 `bounded-stage-484n_ax0`／`bounded-stage-mtbfzp8n` 均保留。
 
+## 固定來源、入口預檢與即時退役
+
+以候選完整 SHA 的乾淨 Git archive 建置，核對 **2,744 Git blobs／mode、17 個全新 API／bot runtime 檔**，來源及 runtime 共50,018,002 bytes。各 workspace 綁定指向該隔離來源，依賴沿用固定 provider、Node v22.22.3及其摘要；未建置前端或正式版本包。建置時 HEAD 僅另有文件提交，應用來源與候選相同，沒有封存任意 HEAD 或未提交工作目錄。
+
+使用空的隔離schema19資料庫遷移後，對照固定正式來源的原 HTTP options：**239／245、6 缺失、0 選項偏差**；缺少 personal、settlement、finance 各 inspect／retry。這是固定候選的註冊metadata預檢，HTTP請求0、外部呼叫0、資料庫不變，未用線上副本，不能證明功能或正式待辦的保全。
+
+來源／runtime **2,761檔**全部實際還原，核對全部內容、必要mode／目錄權限及獨立inode；原tar/gzip完整bytes／SHA／mode亦重建核對後，立即退役展開副本與重複原包。來源退役子階段全專案配置區塊淨減 **53,772,288 bytes（約51.3 MiB）**；4份終止報告另透明壓縮，原路徑／內容／metadata保持，淨減815,104bytes。新增唯一證據、引用、文件及私人索引另計，不把兩步減量當成整輪淨回收。結束約 **3.39 GiB／2.53 GiB artifacts／0快取**。
+
+私人固定來源checkpoint、metadata預檢、實際還原／退役及摘要seal均保留。來源使用前依 `legacy-participants-fixed-source-v1-archive.packed.json` 按需還原，驗證後再退役；目的為此固定候選的未完成正式版對照，新候選取代或完整驗收完成後另核對退役條件。建置、metadata及退役成功runner分別為 `bounded-stage-bnn2ghny`、`bounded-stage-5ypcmbxz`、`bounded-stage-mlesoh7t`，報告壓縮為 `bounded-stage-d6_xpvwu`。不能因「驗收」名稱永久保留所有歷史payload。
+
 ## 尚未完成的發布條件
 
-此候選尚未完成乾淨固定 SHA 建置、新一致性清理副本、固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 的逐項直接對照、入口 options 重盤點及來源／副本實際還原退役。邀請候選 32f93df 的136,773觀測與237／245盤點只屬前一版本，不能移作本候選驗收。
+此候選已完成乾淨固定 SHA 建置，但尚未取得新一致性清理副本或完成固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 的逐項直接對照及該副本實際還原退役。邀請候選 32f93df 的136,773觀測與237／245盤點只屬前一版本，不能移作本候選驗收。
 
 personal、settlement、finance inspect／retry，以及完整 browser／登入／PIN／QQ、B01–B15、待送／重試／不確定投遞交接、實際版本組合、checkpoint、遷移／切換／回退含後續寫入及最新完整回歸仍須完成。正式 schema20 startup 守衛保持，演練 bootstrap 不等於正式啟動能力。`fullOriginalAcceptanceComplete:false`、`releaseEligible:false`；依[原群單群一致性驗收](multi-group-single-group-parity.md)繼續驗證。

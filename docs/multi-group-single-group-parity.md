@@ -72,6 +72,8 @@ management／consent與registration／preview寫入、26個缺失入口、真che
 
 ## 目前尚未達標
 
+2026-12-12 原群參與者恢復候選 `c770e89e39661473d0b714fc6f27fc6314028e32` 已接回 inspect／retry；首輪6檔299項通過，追加fixture的307項保留306通過／1個schema身份重用拒絕，修正為合法隔離案例後本檔 **137／137通過**，兩套型別與451 HTTP／227 browser綁定通過。乾淨固定來源2,744 blobs／17 runtime及2,761檔實際還原退役完成；空隔離DB的metadata預檢 **239／245、6缺失、0 option偏差**只證明註冊，不是最新線上副本功能驗收。此候選的新副本與固定正式版直接對照、personal／settlement／finance、完整browser／授權／bot交接／版本組合／checkpoint／切換回退／最新全套仍未完成，正式schema20 startup守衛保持，沒有推送或部署，`releaseEligible:false`。見[參與者恢復本階段與限制](multi-group-original-participants-progress-20261212.md)。
+
 2026-12-12 邀請恢復候選 `32f93df1d053661acf5a2aff5e5c964032113f81` 已完成指定情境固定正式版對照：16:48:29 最新清理副本 81 帳號／39 活動／207 報名，**136,773 觀測／0 偏差**（850 完整 HTTP、135,923 原 109 表的欄位／明確 rowid／排序比較）。39 活動各六類、全部帳號、78 受控 membership／通知政策矩陣、4 optional bot 失敗及3組本機原版 frozen 回執；149 成功提交、248 原拒絕。副本實際 token／管理邀請／角色均0，不能稱為正式待辦驗收。23 檔／677 項、兩套型別及451 HTTP／227 browser契約通過，原失敗保持；2,741 blobs／17新runtime及完整觀測獨立核對，來源／runtime2,758檔與snapshot118檔實際還原後退役。metadata **237／245、8缺失、0 option偏差**仍只屬盤點；participants／personal／settlement／finance及完整browser／授權／bot交接／版本組合／checkpoint／切換回退／最新全套仍阻擋，正式schema20 startup守衛保持。沒有推送、合入main或部署，實作 `both`、文件 `none`、`releaseEligible:false`。詳見[邀請恢復固定對照與限制](multi-group-original-invitations-progress-20261212.md)。
 
 目前完整單元回歸及局部瀏覽器／副本驗收已取得成功，詳見[實作紀錄](multi-group-isolation-progress.md#原稿恢復完整回歸與分群成分找回)。這些結果不代表上述全部操作已逐項對照。
