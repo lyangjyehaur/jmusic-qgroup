@@ -15,6 +15,7 @@ import {createPrivacy} from '../../../apps/api/src/privacy';
 import {decodeErasureJournal,erasureJournalPath} from '../../../apps/api/src/erasure-journal';
 import {groupErasureJournal,readVerifiedGroupErasureJournal} from '../../../apps/api/src/group-erasure-journal';
 import Database from 'better-sqlite3';
+import {groupOwnedTables} from './group-tables';
 const groupA = 'g_' + 'a'.repeat(32), stamp = '2026-12-06T00:00:00.000Z';
 const input = { sourceId: 'source-test', groupId: groupA, name: '原群', membershipBasis: 'existing_site_accounts' as const, actorRef: 'offline:test' };
 function source() {
@@ -49,6 +50,23 @@ function source() {
 }
 function migrated() { const db = source(); migrateGroupIsolation(db, input, new Date(stamp)); return db; }
 describe('offline group isolation migration', () => {
+  it('preserves exact original rowids including zero keys and deleted gaps across every owned table', () => {
+    const db=source();
+    try {
+      db.prepare("INSERT INTO event_roles(rowid,id,event_id,user_id,permissions_json,created_at) VALUES(19,'role-gap','event-a','member','[\"schedule\"]','before')").run();
+      db.prepare("INSERT INTO event_access(rowid,event_id,user_id,created_at) VALUES(37,'event-a','member','before')").run();
+      db.prepare("INSERT INTO event_access(rowid,event_id,user_id,created_at) VALUES(9223372036854775806,'event-a','admin','before')").run();
+      const original=new Map(groupOwnedTables.map(table=>{
+        const columns=(db.prepare('PRAGMA table_info("'+table+'")').all() as {name:string}[]).map(row=>'"'+row.name+'"').join(',');
+        const sql='SELECT rowid AS __original_rowid,'+columns+' FROM "'+table+'"';
+        return [table,{sql,rows:db.prepare(sql+' ORDER BY rowid').safeIntegers(true).all()}] as const;
+      }));
+      expect(db.prepare('SELECT rowid AS original_rowid FROM bot_settings_history').get()).toEqual({original_rowid:0});
+      migrateGroupIsolation(db,input,new Date(stamp));
+      for(const [table,{sql,rows}] of original)expect(db.prepare(sql+' WHERE group_id=? ORDER BY rowid').safeIntegers(true).all(groupA),table).toEqual(rows);
+      expect(db.pragma('foreign_key_check')).toEqual([]);
+    } finally { db.close(); }
+  });
   it('maps only proven registration, arrangement, consent and lifecycle receipts without rewriting source bytes', () => {
     const db = source(), digest = 'a'.repeat(64), result = JSON.stringify({ id:'event-a', revision:1, removed:false });
     try {

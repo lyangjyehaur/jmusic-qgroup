@@ -42,10 +42,12 @@ function definitions(sql: string) {
   parts.push(body.slice(start).trim()); return parts;
 }
 function columns(db: DB, table: string) { return db.prepare('PRAGMA table_info(' + ident(table) + ')').all() as Column[]; }
-function projectionDigest(db: DB, table: string, names: string[]) {
+function projectionDigest(db: DB, table: string, names: string[], includeRowid=false) {
   const hash = createHash('sha256');
-  for (const row of db.prepare('SELECT ' + names.map(ident).join(',') + ' FROM ' + ident(table) + ' ORDER BY rowid').iterate())
-    hash.update(JSON.stringify(row) + '\n');
+  const statement=db.prepare('SELECT ' + (includeRowid?'rowid AS __original_rowid,':'') + names.map(ident).join(',') + ' FROM ' + ident(table) + ' ORDER BY rowid');
+  if(includeRowid)statement.safeIntegers(true);
+  for (const row of statement.iterate())
+    hash.update(JSON.stringify(row,(_key,value)=>typeof value==='bigint'?{$sqliteInteger:value.toString()}:value) + '\n');
   return hash.digest('hex');
 }
 function rebuildTable(db: DB, table: SchemaRow, groupId: string) {
@@ -82,7 +84,9 @@ function rebuildTable(db: DB, table: SchemaRow, groupId: string) {
   }
   const next = table.name + '_group_migration';
   db.exec('CREATE TABLE ' + ident(next) + '(' + defs.join(',') + ')');
-  db.prepare('INSERT INTO ' + ident(next) + '(' + [...names, 'group_id'].map(ident).join(',') + ') SELECT ' +
+  // Replacing an INTEGER primary key with a composite group key removes its
+  // rowid alias. Preserve zero values and holes instead of allocating new IDs.
+  db.prepare('INSERT INTO ' + ident(next) + '(rowid,' + [...names, 'group_id'].map(ident).join(',') + ') SELECT rowid,' +
     names.map(ident).join(',') + ',? FROM ' + ident(table.name)).run(groupId);
   db.exec('DROP TABLE ' + ident(table.name));
   db.exec('ALTER TABLE ' + ident(next) + ' RENAME TO ' + ident(table.name));
@@ -107,6 +111,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
     return { table: table.name, columns: names, rows: (db.prepare('SELECT count(*) AS n FROM ' + ident(table.name)).get() as { n: number }).n,
       digest: projectionDigest(db, table.name, names) };
   });
+  const rowidDigests=new Map(before.map(table=>[table.table,projectionDigest(db,table.table,table.columns,true)]));
   const sourceDigest = digest(db.serialize());
   const sequences = db.prepare('SELECT name,seq FROM sqlite_sequence').all() as { name: string; seq: number }[];
   const foreignKeysEnabled = db.pragma('foreign_keys', { simple: true });
@@ -468,6 +473,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
         WHERE d.group_id=?`).run(input.sourceId,input.groupId);
       for (const original of before) {
         if (projectionDigest(db, original.table, original.columns) !== original.digest) throw Error('Source data changed during group migration: ' + original.table);
+        if (projectionDigest(db,original.table,original.columns,true)!==rowidDigests.get(original.table))throw Error('Source rowids changed during group migration: '+original.table);
       }
       if ((db.pragma('foreign_key_check') as unknown[]).length) throw Error('Group migration foreign key check failed');
       if (db.pragma('integrity_check', { simple: true }) !== 'ok') throw Error('Group migration integrity check failed');

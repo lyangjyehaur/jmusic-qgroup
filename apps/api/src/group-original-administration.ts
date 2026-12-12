@@ -44,6 +44,7 @@ import {registerLegacyRegistration} from './legacy-registration';
 import {registerLegacyTimePoll} from './legacy-time-poll';
 import {registerLegacyPollCreation} from './legacy-time-poll-create';
 import {registerLegacyActivityCreation} from './legacy-activity-create';
+import {registerLegacyActivityPatch} from './legacy-activity-patch';
 import {registerTimePolls} from './time-polls';
 import {registerLegacyRooms} from './legacy-rooms';
 import {registerRoomPlans} from './settlements';
@@ -104,6 +105,7 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerLegacyTimePoll(app,db,security,now,botDefaults,original.binding);
  registerLegacyPollCreation(app,db,security,now,botDefaults,original.binding);
  registerLegacyActivityCreation(app,db,security,now,botDefaults,original.binding);
+ registerLegacyActivityPatch(app,db,security,now,botDefaults,original.binding);
  registerTimePolls(app,db,security,now,botDefaults,original.binding);
  registerLegacyRooms(app,db,security,now,original.binding);
  registerRoomPlans(app,db,security,now,original.binding);
