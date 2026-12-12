@@ -48,7 +48,9 @@ export function registerLegacyPersonal(app:FastifyInstance,db:DB,security:Securi
   const library=code?db.prepare('SELECT * FROM user_payment_codes WHERE user_id=? ORDER BY id').all(user.id):[];
   const bot=command.kind==='profile'?s.scoped?s.scoped.bot():db.prepare('SELECT config_json FROM bot_settings WHERE id=1').get():null;
   const value={state:'retryable' as const,kind:command.kind,route:s.route,currentNickname:profile.nickname,nickname:command.kind==='profile'?command.nickname:null,affectedActivities:affected.length,notificationIds:command.kind==='notifications'?command.ids:[],ownedNotifications:new Set(notifications.map(n=>n.id)).size,unreadNotifications:new Set(notifications.filter(n=>n.read_at===null).map(n=>n.id)).size,code:code?{id:null,kind:code.input.kind,name:code.input.name,digest:imageDigest(code.raw),source:'source' in code.input?{eventId:code.input.source.event_id,version:code.input.source.version,kind:code.input.source.kind}:null}:archive?{id:archive.id,kind:archive.kind,name:archive.name,digest:archive.digest,source:null}:null};
-  return {code,archive,view:{...value,recovery_token:hash(JSON.stringify({user,key:s.input.requestKey,signature:s.signature,profile,affected,attendees,notifications,library,archive,bot,value,sourceAuthority:code?.authorityScope??null}))}};
+  // Original account operations retain their exact pre-migration token bytes.
+  // Only an explicitly scoped source contributes its current group authority.
+  return {code,archive,view:{...value,recovery_token:hash(JSON.stringify({user,key:s.input.requestKey,signature:s.signature,profile,affected,attendees,notifications,library,archive,bot,value,...(code?.authorityScope===undefined?{}:{sourceAuthority:code.authorityScope})}))}};
  }
  app.post('/api/v2/me/legacy-requests/personal/inspect',options,async request=>db.transaction(()=>{const s=inspect(request,LegacyRequestCheck.parse(request.body));return s.old?committed(s):prepare(s).view;})());
  app.post('/api/v2/me/legacy-requests/personal/retry',options,async request=>db.transaction(()=>{

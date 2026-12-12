@@ -80,6 +80,17 @@ async function complete(s:Setup,v:ReturnType<typeof input>,actor='alice'){
  await s.restart();s.clock('2026-12-20T00:00:00Z');await s.compare(b,'retry',s.browser(actor));expect(s.db.serialize()).toEqual(before);s.tables();return r;
 }
 const profileKinds=['none','same','different','legacy','erased'] as const;
+// Golden tokens extracted from the fixed production 4563395 registrar with
+// this fixture. The current schema19 handler is not the expected-value oracle.
+it.each([
+ {kind:'profile',expected:'d52230a6959ae16ae4533bb4ef298fa9e389b7f320c11a196ab89540ad8061ce'},
+ {kind:'notifications',expected:'797d27e9d66a29ceec90f948a5ef81625f07fea53bb80c9d00c4e6b1717b43e7'},
+ {kind:'upload',expected:'d4a59c0f5b742e480b9678a48bae78a1733cf17575cd82eec242081ef0b5ae73'},
+ {kind:'source',expected:'94fc0c46c743538c7cf6bfcf52479f6cd86d04f06ba3678c17ffb465fb4a69f6'},
+])('retains fixed-production $kind recovery token bytes',async({kind,expected})=>{
+ const s=await setup(),v=kind==='profile'?input('/api/profile',{nickname:'原新稱呼'},'POST','golden'):kind==='notifications'?input('/api/notifications/read',{ids:[1,2,999,-1,1]},'POST','golden'):input('/api/payment-codes',kind==='upload'?upload:{kind:'alipay',name:'原版',source:{event_id:sourceId,version:1,kind:'other'}},'POST','golden');
+ const body=await s.prepared(v);expect(body.recovery_token).toBe(expected);expect((await s.compare(body,'retry')).statusCode).toBe(200);s.tables();
+});
 function music(db:DB,kind:typeof profileKinds[number]){
  if(kind==='none')return;
  db.prepare("INSERT INTO music_profiles(id,user_id,revision,updated_at,erased_at) VALUES('profile',?,3,'before',?)").run(kind==='erased'?null:'alice',kind==='erased'?'before':null);
