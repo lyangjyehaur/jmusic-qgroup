@@ -145,7 +145,7 @@
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "031c132d7dc62a40abe5763ca0bb593f25809cd4ee17f4fce2f56d53769c5897",
-    "apps/api/src/group-original-administration.ts": "e115fcaa925aee7d18d6f7eeedaee4fde9ecf459cd0122dd16fcde767521ea26",
+    "apps/api/src/group-original-administration.ts": "8d1b0434098ca9ddd579827c860b6566da37ccff5032f0dd4f2c5d8dbf060637",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
@@ -156,6 +156,7 @@
     "apps/api/src/group-original-http-options.generated.ts": "5a1259e0c136041059f8a72513f8d70d325b0b5d76faecec913de65c4f9e636a",
     "apps/api/src/group-original-http.ts": "204083a8c15e1b1cc488c0e0cacabc24bf9d3cfc5406aff0d1cce3ef0c64e59c",
     "apps/api/src/group-original-legacy-invitation-business.ts": "761722e976a99179cf3a757bc43f0e8c87d9e77c519ef17d774f3b8092dd2cb7",
+    "apps/api/src/group-original-legacy-participant-business.ts": "7b17e133e201db2d54c4267665051a798f254dfb0bc4e0d2ee26842f5593020d",
     "apps/api/src/group-original-personal-erasure-apply.ts": "eec5122c820189997892e4d9d85d76adb9dd3a74f9bd639603a429bc58a96b80",
     "apps/api/src/group-original-personal-erasure-intent.ts": "5d5c6a4c1712c9bdd269f3103a9ea2f072f0e54c08011efc391a143920ef40f0",
     "apps/api/src/group-original-poll-receipts.ts": "771dfa0d0cef176f55130e559c5787a00b170c6bca5c3500c5c8ae24001ae599",
@@ -199,7 +200,7 @@
     "apps/api/src/legacy-local.ts": "b48eeae45aace6d23275910cdc9cb62c9d459b27be836f71d5c2164c7bd81764",
     "apps/api/src/legacy-music-export.ts": "8041d7ab9d45bbc420fa6ab016aa6e132873b59b57496d266da5089eb20bb434",
     "apps/api/src/legacy-music-history.ts": "1ea21f84acc94073bbf3d190792e64eb25fe6b99a1db52a770498a8d9a14270a",
-    "apps/api/src/legacy-participants.ts": "10b25ddddd7a0ab047fdac0b47d57f0cb744a014d1b1864b73717062bf3c1e1b",
+    "apps/api/src/legacy-participants.ts": "8826912253a612e2ab0e0e186c0e10bfa364980472ffe79a80703ef1e08496d4",
     "apps/api/src/legacy-personal.ts": "bf7d0964e36ed27460513a1d25922f06b7317b1ab34309b3572d98dade6b646e",
     "apps/api/src/legacy-registration.ts": "df357098e57cfc84f58cba3f1e7369b9aabc188f77e635b56657bd0d0a873e89",
     "apps/api/src/legacy-rooms.ts": "7c8d726f0a07287b5302adcc7523c0dc163a9eade3a76d93de3798e3d9622b02",
@@ -9090,7 +9091,8 @@
       "mode": "member-write",
       "conditions": [
         "Current member scope, origin and CSRF required. Current claim management or attendance/roster scope precedes receipt acknowledgement; exact approved actor-scoped receipt may survive management transfer. Original request receipt requires token requester ownership, grants no access. New private claim requests require active token and current issuer authority. Original revision, identity/payment/person/onsite confirmations retained. Review fences event, people, claims, payment origins and bot policy.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "The privately registered original participant recovery binds every activity, person, claim, payment origin, consent, notification and outbox fact to the immutable original group. It retains original account names and global administrator authority without requiring active group membership or public group selection. Approved actor-scoped receipts can confirm completed decisions after management transfer; requester-owned receipts retain their dynamic expired state and grant no new access. Frozen opaque receipts are checked against immutable source bytes and remain read-only. New global/scoped receipts and scope commit with required business in one transaction, while optional bot failures preserve business. Original group recovery remains subject to fixed-production-source parity acceptance and the schema20 production startup guard."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -9113,7 +9115,14 @@
         "packages/contracts/src/legacy-participants.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-legacy-participant-business.ts",
+        "apps/api/src/group-original-activity-patch-business.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-bot.ts",
+        "apps/api/src/group-original-activity-registration.ts",
+        "apps/api/src/group-original-activity-results.ts",
+        "apps/api/src/group-original-administration.ts"
       ],
       "additionalHeaders": []
     },
@@ -9123,7 +9132,8 @@
       "mode": "member-write",
       "conditions": [
         "Current member scope, origin and CSRF required. Current claim management or attendance/roster scope precedes receipt acknowledgement; exact approved actor-scoped receipt may survive management transfer. Original request receipt requires token requester ownership, grants no access. New private claim requests require active token and current issuer authority. Original revision, identity/payment/person/onsite confirmations retained. Review fences event, people, claims, payment origins and bot policy.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "The privately registered original participant recovery binds every activity, person, claim, payment origin, consent, notification and outbox fact to the immutable original group. It retains original account names and global administrator authority without requiring active group membership or public group selection. Approved actor-scoped receipts can confirm completed decisions after management transfer; requester-owned receipts retain their dynamic expired state and grant no new access. Frozen opaque receipts are checked against immutable source bytes and remain read-only. New global/scoped receipts and scope commit with required business in one transaction, while optional bot failures preserve business. Original group recovery remains subject to fixed-production-source parity acceptance and the schema20 production startup guard."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -9146,7 +9156,14 @@
         "packages/contracts/src/legacy-participants.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-legacy-participant-business.ts",
+        "apps/api/src/group-original-activity-patch-business.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-bot.ts",
+        "apps/api/src/group-original-activity-registration.ts",
+        "apps/api/src/group-original-activity-results.ts",
+        "apps/api/src/group-original-administration.ts"
       ],
       "additionalHeaders": []
     },
