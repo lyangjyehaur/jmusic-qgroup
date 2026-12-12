@@ -37,6 +37,6 @@
 
 沒有發現已有 `.packed.json` 但仍展開的目錄可直接退役。38 份舊文字記錄透明壓縮後，獨立再次核對原 bytes／SHA／mode／owner／奈秒 mtime／xattrs 全部保持；最初一次 metadata guard 失敗保留，未改寫原測試結果。另 3 份新財務來源／副本 manifest 以同樣方式壓縮。檔案配置減量不是整輪淨回收量，新增證據、內容物件、索引、文件和 Git 均須計入。
 
-候選 `949943b24a2a30003db5b79e67ace8003d9a7420` 的最新副本指定對照完成 25,622／0 偏差，原失敗保持。來源／runtime 2,778 檔與 snapshot 118 檔均實際還原、核對全部內容／metadata 與獨立可寫 inode 後立即再退役；固定來源提交另以 `refs/qgroup/artifact-sources/<完整 SHA>` 保持可達。沒有留下整份來源、資料或依賴的新常駐展開。成功及失敗觀測、manifest、原包摘要與還原引用保留，見[本階段證據及限制](multi-group-original-financial-progress-20261213.md)。
+候選 `949943b24a2a30003db5b79e67ace8003d9a7420` 的最新副本指定對照完成 25,622／0 偏差，原失敗保持。來源／runtime 2,778 檔實際還原核對 bytes／SHA、檔案與目錄權限、links 及獨立可寫 inode；snapshot 118 檔另核對完整 owner／奈秒 mtime／xattrs 等 metadata，兩者完成後立即再退役；固定來源提交另以 `refs/qgroup/artifact-sources/<完整 SHA>` 保持可達。沒有留下整份來源、資料或依賴的新常駐展開。成功及失敗觀測、manifest、原包摘要與還原引用保留，見[本階段證據及限制](multi-group-original-financial-progress-20261213.md)。
 
 再掃描 832 個固定引用、28,276 個內容物件，manifest pins／物件存在性無缺失，沒有孤立候選。這不代表重驗全部物件 bytes，也不代表全部引用仍有長期用途。最後全專案／全部工作樹實測、相對前階段的實際淨差額及新紀錄／Git 增量，記於主目錄私人 `artifacts/private/disk-usefulness-followup-20261213-v1/stage-final-index.json`；若整輪淨增必須明示，不以來源展開移除量冒稱回收。所有快取預算與 5／3 GiB 累積上限保持。
