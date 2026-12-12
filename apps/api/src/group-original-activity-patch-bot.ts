@@ -1,15 +1,17 @@
 import type {FastifyRequest} from 'fastify';
 import type {DB} from '@qgroup/database';
 import {botLocalTime} from '@qgroup/domain';
-import {activityBotPayload,activityReminderPlan,activityPersonalText,botShareable,composeActivityBotMessage,formatActivityBotRoster,rosterKinds,type ActivityBotKind,type ActivityBotRosterOptions,type ActivityPrivateKind} from './activity-bot-message';
+import {StoredSettlementSnapshot} from '@qgroup/contracts';
+import {activityBotPayload,activityReminderPlan,activityPersonalText,botShareable,composeActivityBotMessage,formatActivityBotRoster,rosterKinds,type ActivityBotKind,type ActivityBotRosterOptions,type ActivityPrivateKind,type ActivityBotEnqueueOptions} from './activity-bot-message';
 import {botActivityURL,type ActivityBotDefaults} from './activity-bot';
 import {legacyStamp,type EventRow} from './activity-arrangements';
 import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
 import {originalActivityAccessEvent} from './group-original-activity-access';
 import {originalActivityBotPolicy} from './group-original-activity-bot';
 import {hash} from './security';
+import {storedFinance} from './finance-context';
 
-type Kind=Exclude<ActivityBotKind,'settlement_updated'>;
+type Kind=ActivityBotKind;
 /** Original patch authorization is performed by its registrar. Every fact and
  * queue write stays in that private namespace, without adding membership rights. */
 export function createOriginalActivityPatchBot(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,now:()=>Date,defaults:ActivityBotDefaults){
@@ -17,6 +19,8 @@ export function createOriginalActivityPatchBot(db:DB,binding:OriginalAdministrat
  const bound=()=>{if(originalAdministrationGroup(db,binding,request)!==groupId)throw Error('Original patch bot namespace changed');};
  const policy=()=>{bound();return originalActivityBotPolicy(db,binding,request,defaults);};
  const event=(id:string)=>originalActivityAccessEvent(db,binding,request,id)!;
+ const settlementVersion=(id:string)=>{bound();return (db.prepare('SELECT COALESCE(MAX(version),0) AS version FROM settlement_history WHERE group_id=? AND event_id=?').get(groupId,id) as {version:number}).version;};
+ const settlementDetail=(id:string)=>{bound();const row=db.prepare('SELECT snapshot_json FROM settlement_details WHERE group_id=? AND event_id=? AND version=?').get(groupId,id,settlementVersion(id)) as {snapshot_json:string}|undefined;return row?storedFinance(StoredSettlementSnapshot,row.snapshot_json):null;};
  function roster(current:EventRow,options:ActivityBotRosterOptions={}){
   bound();if(current.visibility!=='public'||current.lifecycle==='draft'||current.status==='deleted')return [];
   const groups=options.groups??[['confirmed','正式报名'],['waiting','候补']];
@@ -35,10 +39,10 @@ export function createOriginalActivityPatchBot(db:DB,binding:OriginalAdministrat
   const counts=db.prepare(`SELECT COALESCE(SUM(status='confirmed'),0) AS confirmed,COALESCE(SUM(status='waiting'),0) AS waiting,
    COALESCE(SUM(confirmation_state='pending' AND status IN ('confirmed','waiting','tentative')),0) AS pending
    FROM attendees WHERE group_id=? AND event_id=?`).get(groupId,current.id) as {confirmed:number;waiting:number;pending:number};
-  return composeActivityBotMessage(current,kind,config,now(),{counts,previousStartsAt,settlement:null,settlementVersion:0,
+  return composeActivityBotMessage(current,kind,config,now(),{counts,previousStartsAt,settlement:kind==='settlement_updated'?settlementDetail(current.id):null,settlementVersion:kind==='settlement_updated'?settlementVersion(current.id):0,
    roster:rosterKinds.has(kind)?roster(current):[],...(attendeeIds?.length?{changedRoster:roster(current,kind==='registration_changed'?{ids:new Set(attendeeIds),groups:[['withdrawn','本次退出'],['confirmed','递补为正式']]}:{ids:new Set(attendeeIds),prefix:'本次'})}:{})},action=>botActivityURL(current.id,action,defaults));
  }
- function enqueue(current:EventRow,kind:Kind,planned:NonNullable<ReturnType<typeof build>>,config:ReturnType<typeof policy>['config'],options:{factKey:string;dueAt?:string;scheduleKey?:string}){
+ function enqueue(current:EventRow,kind:Kind,planned:NonNullable<ReturnType<typeof build>>,config:ReturnType<typeof policy>['config'],options:ActivityBotEnqueueOptions){
   bound();if(!config.enabled||!config.broadcast_kinds.includes(kind)||!botShareable(current))return false;
   const target=config.groups===null?'':config.groups.find(group=>group.broadcast)?.id;if(target===undefined)return false;
   if(db.prepare('SELECT 1 FROM group_bot_bindings WHERE group_id!=? AND platform_group_id=?').get(groupId,target))throw Error('Original bot destination belongs to another group');
@@ -58,7 +62,9 @@ export function createOriginalActivityPatchBot(db:DB,binding:OriginalAdministrat
   }
  }
  function broadcast(current:EventRow,kind:Kind,attendeeIds?:string[]){const state=policy();if(!state.config.enabled)return false;const planned=build(current,kind,state.config,attendeeIds);if(!planned)return false;
-  const created=enqueue(current,kind,planned,state.config,{factKey:kind==='conditions_changed'?String(current.conditions_version):'revision:'+current.revision});if(created&&kind==='activity_published')schedule(current);return created;
+  const created=enqueue(current,kind,planned,state.config,{factKey:kind==='conditions_changed'?String(current.conditions_version):kind==='settlement_updated'?String(settlementVersion(current.id)):'revision:'+current.revision,...(kind==='settlement_updated'?{settlementVersion:settlementVersion(current.id)}:{})});
+  if(kind==='settlement_updated'){const invoice=settlementDetail(current.id),version=settlementVersion(current.id);if(invoice?.group_notice)for(const image of invoice.payment_codes)enqueue(current,kind,planned,state.config,{factKey:version+':image:'+image.kind,settlementVersion:version,image});}
+  if(created&&kind==='activity_published')schedule(current);return created;
  }
  function skipClosed(current:EventRow){if(!botShareable(current))db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已关闭公开群同步' WHERE group_id=? AND event_id=? AND channel='group' AND status IN ('pending','sending')").run(groupId,current.id);}
  function publication(id:string){if(!policy().config.enabled)return;const current=event(id);if(!current)return;skipClosed(current);schedule(current);if(current.lifecycle!=='draft')broadcast(current,'activity_published');}

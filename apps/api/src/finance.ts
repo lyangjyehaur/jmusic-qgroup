@@ -11,13 +11,14 @@ import { requireActivityAccess } from './activity-access';
 import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
 import { projectJournal } from './finance-projection';
 import { financeBill, financeBlockers, financeEntries, financeKinds, financeParties, financeReports, financeRooms, financeSummary, financeView, relabelParties, validateRoomJournal } from './finance-context';
+import type {FinanceCommandSources} from './finance-sources';
 type User={id:string;nickname:string};
 function fail(message:string,status=400):never{throw new DomainError('FINANCE_OPERATION',message,status);}
 /** Same sorted Unicode JSON as the retained Python preview. */
 function canonical(value:unknown):string{if(typeof value==='bigint')return value.toString();if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';if(value&&typeof value==='object')return '{'+Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,v])=>JSON.stringify(key)+':'+canonical(v)).join(',')+'}';return JSON.stringify(value);}
 export const financeToken=(event:EventRow,operation:z.infer<typeof FinancePrepared>)=>hash(canonical([event.id,event.revision,{...operation,...(operation.last_seq!==undefined?{last_seq:BigInt(operation.last_seq)}:{})}]));
-export function financeTransaction(db:DB,event:EventRow,user:User,input:z.infer<typeof FinanceTransaction>,reporting:boolean,now:Date,roomDefinitions?:{id:string;name:string}[]):z.infer<typeof FinancePayload>{
-  const {parties,owned}=financeParties(db,event,user.id),used:string[]=[];
+export function financeTransaction(db:DB,event:EventRow,user:User,input:z.infer<typeof FinanceTransaction>,reporting:boolean,now:Date,roomDefinitions?:{id:string;name:string}[],sources?:FinanceCommandSources):z.infer<typeof FinancePayload>{
+  const {parties,owned}=financeParties(db,event,user.id,sources?.entries(event.id),sources?.reports(event.id),sources),used:string[]=[];
   if(reporting&&!['collection','expense','deposit'].includes(input.kind))fail('只能申報轉帳、個人墊付或訂金／押金',403);
   if(reporting&&input.custom_parties.length)fail('其他款項人員須由結算管理者核對建立',403);
   for(const p of input.custom_parties){if(parties.has(p.id))fail('其他款項人員標識重複');parties.set(p.id,{...p,label:p.name});}relabelParties(parties);
@@ -38,24 +39,24 @@ export function financeTransaction(db:DB,event:EventRow,user:User,input:z.infer<
   }
   let reference:ReturnType<typeof financeEntries>[number]|undefined;
   if(['merchant_refund','deposit_return','deposit_apply'].includes(kind)){
-    reference=financeEntries(db,event.id).find(e=>e.id===input.reference_id);const expected=kind==='merchant_refund'?['expense','deposit_apply']:['deposit'];
+    reference=(sources?sources.entries(event.id):financeEntries(db,event.id)).find(e=>e.id===input.reference_id);const expected=kind==='merchant_refund'?['expense','deposit_apply']:['deposit'];
     if(!input.reference_id||!/^[a-f0-9]{16}$/.test(input.reference_id)||!reference||!expected.includes(reference.kind))fail('請選擇本活動對應的店家支出或訂金記錄');
     result.reference_id=reference.id;result.merchant=reference.payload.merchant;if(kind==='deposit_apply'&&!input.reason)fail('訂金抵消費或押金轉損失須填寫依據');
   }
-  const rooms=roomDefinitions??financeRooms(db,event.id);if(rooms.length||input.room_id){const room=rooms.find(r=>r.id===input.room_id);if(!room)fail('請選擇本活動的包間');if(reference&&reference.payload.room_id!==room.id)fail('退款或訂金處理須與原款項屬於同一包間');result.room_id=room.id;result.room_name=room.name;}
+  const rooms=roomDefinitions??(sources?sources.rooms(event.id):financeRooms(db,event.id));if(rooms.length||input.room_id){const room=rooms.find(r=>r.id===input.room_id);if(!room)fail('請選擇本活動的包間');if(reference&&reference.payload.room_id!==room.id)fail('退款或訂金處理須與原款項屬於同一包間');result.room_id=room.id;result.room_name=room.name;}
   if(reporting&&(!result.payer_id||!owned.has(result.payer_id)))fail('只能申報本人或自己管理的未綁定同行款項',403);
   if(input.custom_parties.some(p=>!used.includes(p.id)))fail('新款項人員必須用於本次記錄');
   result.parties=[...new Set(used)].map(id=>parties.get(id)!);result.method=input.method;return result;
 }
-export function prepareFinance(db:DB,event:EventRow,user:User,input:z.infer<typeof FinanceCommand>,now:Date):z.infer<typeof FinancePrepared>{
-  if(event.lifecycle==='draft')fail('發布活動後才能登記款項',409);const manage=eventScopes(db,event,user.id).has('settlement'),action=input.command;
+export function prepareFinance(db:DB,event:EventRow,user:User,input:z.infer<typeof FinanceCommand>,now:Date,sources?:FinanceCommandSources):z.infer<typeof FinancePrepared>{
+  if(event.lifecycle==='draft')fail('發布活動後才能登記款項',409);const manage=(sources?sources.scopes(event,user.id):eventScopes(db,event,user.id)).has('settlement'),action=input.command;
   if(!['report','withdraw'].includes(action)&&!manage)fail('只有發起者或指定結算人可以確認或更正款項',403);
-  const entries=financeEntries(db,event.id),claims=financeReports(db,event.id),summary=financeSummary(db,event,user.id,entries,claims),result:z.infer<typeof FinancePrepared>={command:action};
-  function validate(candidate:(typeof entries)[number]){const all=[...entries,candidate];projectJournal(all);validateRoomJournal(all,financeRooms(db,event.id),!!financeBill(db,event.id).invoice?.rooms?.length);}
+  const entries=(sources?sources.entries(event.id):financeEntries(db,event.id)),claims=(sources?sources.reports(event.id):financeReports(db,event.id)),summary=financeSummary(db,event,user.id,entries,claims,sources),result:z.infer<typeof FinancePrepared>={command:action};
+  function validate(candidate:(typeof entries)[number]){const all=[...entries,candidate];projectJournal(all);validateRoomJournal(all,(sources?sources.rooms(event.id):financeRooms(db,event.id)),!!(sources?sources.bill(event.id):financeBill(db,event.id)).invoice?.rooms?.length);}
   const next=(id:string,kind:string,payload:z.infer<typeof FinancePayload>,reversal_of:string|null=null)=>({id,kind,payload,reversal_of,seq:BigInt(summary.last_seq)+1n,actor_name:user.nickname,occurred_at:legacyStamp(now),created_at:legacyStamp(now),source_report_id:null});
   if(input.command==='record'||input.command==='report'){
-    if(db.prepare('SELECT 1 FROM finance_entries WHERE id=? UNION ALL SELECT 1 FROM finance_reports WHERE id=?').get(input.id,input.id))fail('這筆記錄已存在，請載入最新版核對',409);
-    result.id=input.id;result.transaction=financeTransaction(db,event,user,input.transaction,action==='report',now);
+    if(sources?sources.identityExists(input.id):db.prepare('SELECT 1 FROM finance_entries WHERE id=? UNION ALL SELECT 1 FROM finance_reports WHERE id=?').get(input.id,input.id))fail('這筆記錄已存在，請載入最新版核對',409);
+    result.id=input.id;result.transaction=financeTransaction(db,event,user,input.transaction,action==='report',now,undefined,sources);
     if(action==='report'){if(claims.filter(r=>!r.decision&&r.reporter_id===user.id).length>=20||claims.filter(r=>!r.decision).length>=500)fail('待核對申報過多，請先處理已有申報',409);}else validate(next(result.id,result.transaction.kind!,result.transaction));
   }else if(input.command==='accept'||input.command==='reject'||input.command==='withdraw'){
     const claim=claims.find(r=>r.id===input.report_id);if(!claim||(!manage&&claim.reporter_id!==user.id))fail('申報不存在或無權處理',404);if(claim.decision)fail('申報已處理，請載入最新版',409);if(action==='withdraw'&&claim.reporter_id!==user.id)fail('只能撤回自己的未確認申報',403);if(action==='reject'&&!input.reason)fail('請填寫退回原因');
@@ -67,32 +68,32 @@ export function prepareFinance(db:DB,event:EventRow,user:User,input:z.infer<type
   }else if(input.command==='reopen'){if(summary.state!=='closed')fail('目前帳務尚未結清',409);result.reason=input.reason;}
   return result;
 }
-export function previewFinance(db:DB,event:EventRow,user:User,input:z.infer<typeof FinanceCommand>,now:Date){const command=prepareFinance(db,event,user,input,now),entries=financeEntries(db,event.id);if(['record','accept','reverse'].includes(command.command))entries.push({id:command.id??'preview',kind:command.command==='reverse'?'reversal':command.transaction!.kind!,seq:BigInt(entries.at(-1)?.seq??0)+1n,payload:command.transaction??{},reversal_of:command.entry_id??null,actor_name:user.nickname,occurred_at:legacyStamp(now),created_at:legacyStamp(now),source_report_id:null});const state=projectJournal(entries);return FinancePreview.parse({command,preview_token:financeToken(event,command),projection:{cost_cents:state.cost,held_cents:state.held,deposit_cents:state.deposit,credit:Object.fromEntries(state.credit)}});}
-export function requireFinanceAuthority(db:DB,event:EventRow,user:User,operation:z.infer<typeof FinanceCommand>){
- if(!['report','withdraw'].includes(operation.command)&&!eventScopes(db,event,user.id).has('settlement'))fail('沒有款項管理權限',403);
- if(operation.command==='withdraw'){const claim=financeReports(db,event.id).find(r=>r.id===operation.report_id);if(!claim||claim.reporter_id!==user.id)fail('只能撤回自己的申報',403);}
+export function previewFinance(db:DB,event:EventRow,user:User,input:z.infer<typeof FinanceCommand>,now:Date,sources?:FinanceCommandSources){const command=prepareFinance(db,event,user,input,now,sources),entries=(sources?sources.entries(event.id):financeEntries(db,event.id));if(['record','accept','reverse'].includes(command.command))entries.push({id:command.id??'preview',kind:command.command==='reverse'?'reversal':command.transaction!.kind!,seq:BigInt(entries.at(-1)?.seq??0)+1n,payload:command.transaction??{},reversal_of:command.entry_id??null,actor_name:user.nickname,occurred_at:legacyStamp(now),created_at:legacyStamp(now),source_report_id:null});const state=projectJournal(entries);return FinancePreview.parse({command,preview_token:financeToken(event,command),projection:{cost_cents:state.cost,held_cents:state.held,deposit_cents:state.deposit,credit:Object.fromEntries(state.credit)}});}
+export function requireFinanceAuthority(db:DB,event:EventRow,user:User,operation:z.infer<typeof FinanceCommand>,sources?:FinanceCommandSources){
+ if(!['report','withdraw'].includes(operation.command)&&!(sources?sources.scopes(event,user.id):eventScopes(db,event,user.id)).has('settlement'))fail('沒有款項管理權限',403);
+ if(operation.command==='withdraw'){const claim=(sources?sources.reports(event.id):financeReports(db,event.id)).find(r=>r.id===operation.report_id);if(!claim||claim.reporter_id!==user.id)fail('只能撤回自己的申報',403);}
 }
 /** Both native writes and original-request recovery use the same append/audit/bot transaction. */
-export function executeFinance(db:DB,event:EventRow,user:User,input:{revision:number;operation:z.infer<typeof FinanceCommand>;preview_token:string},at:Date,bot:ReturnType<typeof createActivityBot>,onHookError:()=>void){
+export function executeFinance(db:DB,event:EventRow,user:User,input:{revision:number;operation:z.infer<typeof FinanceCommand>;preview_token:string},at:Date,bot:{broadcast(event:EventRow,kind:'finance_closed'|'finance_reopened'):unknown;personal(id:string,userId:string,kind:'finance_updated'):unknown},onHookError:()=>void,sources?:FinanceCommandSources){
  const id=event.id;
-    requireEventRevision(event,input.revision);const command=prepareFinance(db,event,user,input.operation,at);if(input.preview_token!==financeToken(event,command))fail('款項內容已有變動，請重新核對預覽',409);
-    const stamp=legacyStamp(at),before=financeSummary(db,event,user.id),action=command.command;
-    const append=(uid:string,kind:string,payload:z.infer<typeof FinancePayload>|z.infer<typeof FinancePrepared>,source:string|null=null,reversal:string|null=null)=>db.prepare('INSERT INTO finance_entries(id,event_id,kind,payload_json,occurred_at,actor_id,actor_name,created_at,source_report_id,reversal_of) VALUES(?,?,?,?,?,?,?,?,?,?)').run(uid,id,kind,canonical({...payload,...('last_seq' in payload&&payload.last_seq!==undefined?{last_seq:BigInt(payload.last_seq)}:{})}),'occurred_at' in payload?payload.occurred_at??stamp:stamp,user.id,user.nickname,stamp,source,reversal);
-    if(action==='report')db.prepare('INSERT INTO finance_reports(id,event_id,reporter_id,reporter_name,payload_json,created_at) VALUES(?,?,?,?,?,?)').run(command.id!,id,user.id,user.nickname,JSON.stringify(command.transaction),stamp);
+    requireEventRevision(event,input.revision);const command=prepareFinance(db,event,user,input.operation,at,sources);if(input.preview_token!==financeToken(event,command))fail('款項內容已有變動，請重新核對預覽',409);
+    const stamp=legacyStamp(at),before=financeSummary(db,event,user.id,sources?.entries(event.id),sources?.reports(event.id),sources),action=command.command;
+    const append=(uid:string,kind:string,payload:z.infer<typeof FinancePayload>|z.infer<typeof FinancePrepared>,source:string|null=null,reversal:string|null=null)=>{const json=canonical({...payload,...('last_seq' in payload&&payload.last_seq!==undefined?{last_seq:BigInt(payload.last_seq)}:{})}),occurred='occurred_at' in payload?payload.occurred_at??stamp:stamp;if(sources)sources.insertEntry(id,user,uid,kind,json,occurred,stamp,source,reversal);else db.prepare('INSERT INTO finance_entries(id,event_id,kind,payload_json,occurred_at,actor_id,actor_name,created_at,source_report_id,reversal_of) VALUES(?,?,?,?,?,?,?,?,?,?)').run(uid,id,kind,json,occurred,user.id,user.nickname,stamp,source,reversal);};
+    if(action==='report'){if(sources)sources.insertReport(id,user,command.id!,JSON.stringify(command.transaction),stamp);else db.prepare('INSERT INTO finance_reports(id,event_id,reporter_id,reporter_name,payload_json,created_at) VALUES(?,?,?,?,?,?)').run(command.id!,id,user.id,user.nickname,JSON.stringify(command.transaction),stamp);}
     else if(action==='accept'||action==='reject'||action==='withdraw'){
-      db.prepare('INSERT INTO finance_report_actions(event_id,report_id,decision,actor_id,actor_name,reason,created_at) VALUES(?,?,?,?,?,?,?)').run(id,command.report_id!,{accept:'accepted',reject:'rejected',withdraw:'withdrawn'}[action]!,user.id,user.nickname,command.reason!,stamp);
+      const decision={accept:'accepted',reject:'rejected',withdraw:'withdrawn'}[action]!;if(sources)sources.insertDecision(id,user,command.report_id!,decision,command.reason!,stamp);else db.prepare('INSERT INTO finance_report_actions(event_id,report_id,decision,actor_id,actor_name,reason,created_at) VALUES(?,?,?,?,?,?,?)').run(id,command.report_id!,decision,user.id,user.nickname,command.reason!,stamp);
       if(action==='accept')append(command.id!,command.transaction!.kind!,command.transaction!,command.report_id);
     }else if(action==='record')append(command.id!,command.transaction!.kind!,command.transaction!);
     else append(randomBytes(8).toString('hex'),{reverse:'reversal',close:'close',reopen:'reopen'}[action]!,command,null,command.entry_id??null);
-    const after=financeSummary(db,event,user.id),privateAction=['report','reject','withdraw'].includes(action),operation=privateAction?Object.fromEntries(Object.entries(command).filter(([key])=>!['transaction','reason'].includes(key))):command;
+    const after=financeSummary(db,event,user.id,sources?.entries(event.id),sources?.reports(event.id),sources),privateAction=['report','reject','withdraw'].includes(action),operation=privateAction?Object.fromEntries(Object.entries(command).filter(([key])=>!['transaction','reason'].includes(key))):command;
     const auditOperation=command.last_seq===undefined?operation:{...operation,last_seq:BigInt(command.last_seq)};
-    appendEventAudit(db,event,user,'finance_'+action,{state:before.state},{operation:auditOperation,state:after.state},privateAction?'':command.reason??command.transaction?.reason??'',stamp,canonical);
-    const recipients=new Set([event.owner_id,...(db.prepare('SELECT user_id FROM event_roles WHERE event_id=?').all(id) as {user_id:string}[]).filter(r=>eventScopes(db,event,r.user_id).has('settlement')).map(r=>r.user_id)]),{users}=financeParties(db,event,user.id);
-    for(const p of command.transaction?.parties??[]){if(users.has(p.id))recipients.add(users.get(p.id)!);else if(p.id.startsWith('person:')){const row=db.prepare('SELECT manager_id FROM attendees WHERE event_id=? AND id=?').get(id,p.id.slice(7)) as {manager_id:string}|undefined;if(row)recipients.add(row.manager_id);}}
-    if(command.report_id)recipients.add((db.prepare('SELECT reporter_id FROM finance_reports WHERE id=?').get(command.report_id) as {reporter_id:string}).reporter_id);
-    for(const recipient of recipients)if(recipient!==user.id)db.prepare("INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,'finance_updated',?,?)").run(recipient,id,event.title+' 的款项记录有更新，请查看收付款账本',stamp);
-    try{db.transaction(()=>{if(action==='close')bot.broadcast(eventRow(db,id)!,'finance_closed');else if(action==='reopen'||(before.state==='closed'&&after.state!=='closed'))bot.broadcast(eventRow(db,id)!,'finance_reopened');for(const recipient of recipients)if(recipient!==user.id)bot.personal(id,recipient,'finance_updated');}) ();}catch{onHookError();}
- return {id,revision:eventRow(db,id)!.revision};
+    (sources?sources.audit.bind(sources):appendEventAudit.bind(null,db))(event,user,'finance_'+action,{state:before.state},{operation:auditOperation,state:after.state},privateAction?'':command.reason??command.transaction?.reason??'',stamp,canonical);
+    const recipients=new Set([event.owner_id,...(sources?sources.recipientRoles(id):db.prepare('SELECT user_id FROM event_roles WHERE event_id=?').all(id) as {user_id:string}[]).filter(r=>(sources?sources.scopes(event,r.user_id):eventScopes(db,event,r.user_id)).has('settlement')).map(r=>r.user_id)]),{users}=financeParties(db,event,user.id,sources?.entries(event.id),sources?.reports(event.id),sources);
+    for(const p of command.transaction?.parties??[]){if(users.has(p.id))recipients.add(users.get(p.id)!);else if(p.id.startsWith('person:')){const manager=sources?sources.manager(id,p.id.slice(7)):(db.prepare('SELECT manager_id FROM attendees WHERE event_id=? AND id=?').get(id,p.id.slice(7)) as {manager_id:string}|undefined)?.manager_id;if(manager!==undefined)recipients.add(manager);}}
+    if(command.report_id)recipients.add(sources?sources.reporter(id,command.report_id):(db.prepare('SELECT reporter_id FROM finance_reports WHERE id=?').get(command.report_id) as {reporter_id:string}).reporter_id);
+    for(const recipient of recipients)if(recipient!==user.id){const message=event.title+' 的款项记录有更新，请查看收付款账本';if(sources)sources.notify(id,recipient,message,stamp);else db.prepare("INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,'finance_updated',?,?)").run(recipient,id,message,stamp);}
+    try{db.transaction(()=>{if(action==='close')bot.broadcast((sources?sources.current(id):eventRow(db,id)!),'finance_closed');else if(action==='reopen'||(before.state==='closed'&&after.state!=='closed'))bot.broadcast((sources?sources.current(id):eventRow(db,id)!),'finance_reopened');for(const recipient of recipients)if(recipient!==user.id)bot.personal(id,recipient,'finance_updated');}) ();}catch{onHookError();}
+ return {id,revision:(sources?sources.current(id):eventRow(db,id)!).revision};
 }
 export function registerFinance(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
   const bot=createActivityBot(db,now,defaults),limits={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};

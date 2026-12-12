@@ -48,6 +48,8 @@ import {registerLegacyActivityPatch} from './legacy-activity-patch';
 import {registerLegacyInvitations} from './legacy-invitations';
 import {registerLegacyParticipants} from './legacy-participants';
 import {registerLegacyPersonal} from './legacy-personal';
+import {registerLegacyFinance} from './legacy-finance';
+import {registerLegacyDetailedSettlement} from './legacy-detailed-settlement';
 import {registerTimePolls} from './time-polls';
 import {registerLegacyRooms} from './legacy-rooms';
 import {registerRoomPlans} from './settlements';
@@ -112,6 +114,8 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerLegacyInvitations(app,db,security,now,botDefaults,original.binding);
  registerLegacyParticipants(app,db,security,now,botDefaults,original.binding);
  registerLegacyPersonal(app,db,security,now,botDefaults.enabled,undefined,original.binding);
+ registerLegacyFinance(app,db,security,now,botDefaults,original.binding);
+ registerLegacyDetailedSettlement(app,db,security,now,botDefaults,original.binding);
  registerTimePolls(app,db,security,now,botDefaults,original.binding);
  registerLegacyRooms(app,db,security,now,original.binding);
  registerRoomPlans(app,db,security,now,original.binding);

@@ -28,8 +28,8 @@ function numericJSON(value:unknown):string{
   }
   return originalJSON(value);
 }
-export function originalSettlementToken(db:DB,event:EventRow,snapshot:Invoice,version:number){
-  const rows=db.prepare('SELECT version,snapshot_json FROM event_conditions WHERE event_id=?').all(event.id) as {version:number;snapshot_json:string}[];
+export function originalSettlementToken(db:DB,event:EventRow,snapshot:Invoice,version:number,readConditions?:()=>{version:number;snapshot_json:string}[]){
+  const rows=readConditions?readConditions():db.prepare('SELECT version,snapshot_json FROM event_conditions WHERE event_id=?').all(event.id) as {version:number;snapshot_json:string}[];
   const conditions=new Map(rows.map(row=>[row.version,row.snapshot_json]));
   const people=snapshot.people.map(p=>{
     const raw=conditions.get(p.accepted_conditions_version!);
