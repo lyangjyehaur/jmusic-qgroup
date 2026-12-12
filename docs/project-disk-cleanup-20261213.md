@@ -1,6 +1,6 @@
 # 本輪容量、用途與實際清理
 
-發布範圍 `none`。5 GiB 是全部本機工作樹的合計上限，不是應用需要的容量。目前約 3.34 GiB、artifacts 約 2.49 GiB；整輪精確 bytes、實際淨差額、文件／Git 及新私人紀錄均計入私人 `artifacts/private/disk-object-purpose-20261213-v1/stage-final-index-v1.json`，不以展開副本刪除量冒稱整輪回收，也不宣稱 APFS 實體區塊的釋放量。
+發布範圍 `none`。5 GiB 是全部本機工作樹的合計上限，不是應用需要的容量。目前約 3.35 GiB、artifacts 約 2.49 GiB；整輪精確 bytes、實際淨差額、文件／Git 及新私人紀錄均計入私人 `artifacts/private/disk-object-purpose-20261213-v1/stage-final-index-v1.json`，不以展開副本刪除量冒稱整輪回收，也不宣稱 APFS 實體區塊的釋放量。
 
 ## 大項用途
 
