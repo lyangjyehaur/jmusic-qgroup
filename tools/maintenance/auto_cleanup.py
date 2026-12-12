@@ -13,7 +13,7 @@ import sys
 import tempfile
 import time
 
-from check_disk_usage import inspect
+from check_disk_usage import inspect, python_cache_roots
 from compact_fixture_archives import pack
 from storage_budget import MIB, budget_violations, require_growth_space, validate_growth
 
@@ -101,6 +101,28 @@ def clean(root):
             shutil.rmtree(path)
             report['removed'].append({'path': str(path), 'allocatedBytes': size, 'regenerable': True})
             report['allocatedBytesRemoved'] += size
+    for item in python_cache_roots(roots):
+        checkout, path = item['checkout'], item['path']
+        if any(p == checkout or p.is_relative_to(checkout) for p in busy):
+            report['skipped'].append({'path': str(path), 'reason': 'runtime active in checkout'})
+            continue
+        opened = subprocess.run(['lsof', '-t', '+D', str(path)], capture_output=True, timeout=20)
+        if opened.returncode != 1 or opened.stdout or opened.stderr:
+            report['skipped'].append({'path': str(path), 'reason': 'open files or incomplete inspection'})
+            continue
+        for base, dirs, names in os.walk(path, followlinks=False):
+            dirs[:] = [name for name in dirs if not Path(base, name).is_symlink()]
+            for name in names:
+                file = Path(base, name)
+                info = file.lstat()
+                if file.suffix != '.pyc' or not stat.S_ISREG(info.st_mode):
+                    continue
+                file.unlink()
+                report['removed'].append({'path': str(file), 'allocatedBytes': info.st_blocks * 512,
+                                          'regenerable': True, 'kind': 'external-python-cache'})
+                # Other hard links still own the inode's blocks.
+                if info.st_nlink == 1:
+                    report['allocatedBytesRemoved'] += info.st_blocks * 512
     return report
 
 

@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import stat
 import subprocess
+import sys
 
 from storage_budget import MIB, PROJECT_LIMITS, budget_violations
 
@@ -16,6 +17,22 @@ CACHE_NAMES = {'.vitest-cache', '.vite', '.vite-temp', '__pycache__',
                '.ruff_cache', '.turbo', '.parcel-cache', 'playwright-report'}
 BUILD_OUTPUT_NAMES = {'.rebuild-dist'}
 CACHE_ARCHIVE_NAMES = {'partial-npm-cache.tar'}
+
+
+def python_cache_roots(checkouts):
+    """Only the configured Python cache paths mirroring these checkouts."""
+    if not sys.pycache_prefix:
+        return []
+    prefix = Path(sys.pycache_prefix).absolute()
+    if prefix.resolve() != prefix:
+        return []  # Never follow a cache alias into another application's data.
+    result = []
+    for checkout in checkouts:
+        checkout = checkout.resolve()
+        path = prefix / checkout.as_posix().lstrip('/')
+        if path.is_dir() and path.resolve() == path:
+            result.append({'checkout': checkout, 'path': path})
+    return result
 
 
 def inspect(root):
@@ -35,7 +52,10 @@ def inspect(root):
     totals = {'allocatedBytes': 0, 'artifactBytes': 0, 'cacheBytes': 0,
               'regularFiles': 0, 'sharedInodesSkipped': 0}
     per_root = []
-    for path in roots:
+    external_caches = python_cache_roots(roots)
+    scans = [(path, False) for path in roots]
+    scans.extend((item['path'], True) for item in external_caches)
+    for path, external_cache in scans:
         allocated = 0
         for base, dirs, names in os.walk(path, followlinks=False,
                                          onerror=lambda error: errors.append(str(error))):
@@ -54,10 +74,10 @@ def inspect(root):
                 parts = file.relative_to(path).parts
                 # Classify each budget independently so a hard link visited
                 # outside artifacts/cache first cannot hide that category.
-                is_artifact = bool(parts and parts[0] == 'artifacts')
+                is_artifact = not external_cache and bool(parts and parts[0] == 'artifacts')
                 # Fixed packages under artifacts are evidence, while builds
                 # directly in a worktree can be regenerated.
-                is_cache = (any(part in CACHE_NAMES for part in parts)
+                is_cache = (external_cache or any(part in CACHE_NAMES for part in parts)
                             or bool(parts and parts[0] in BUILD_OUTPUT_NAMES)
                             or file.name in CACHE_ARCHIVE_NAMES)
                 for category, matches in [('artifactBytes', is_artifact),
@@ -72,7 +92,8 @@ def inspect(root):
                 allocated += size
                 totals['allocatedBytes'] += size
                 totals['regularFiles'] += 1
-        per_root.append({'path': str(path), 'allocatedBytes': allocated})
+        per_root.append({'path': str(path), 'allocatedBytes': allocated,
+                         **({'kind': 'external-python-cache'} if external_cache else {})})
     totals['freeBytes'] = shutil.disk_usage(root).free
     return {**totals, 'roots': per_root, 'errors': errors,
             'measurement': 'allocated regular-file blocks; shared inodes counted once per budget; '

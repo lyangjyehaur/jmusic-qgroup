@@ -167,3 +167,12 @@ metadata仍為225／245、20缺失，其他領域、瀏覽器／草稿／OAuth�
 metadata233／245、12缺失仍只屬盤點。其他legacy入口、完整活動發布與通知、瀏覽器／授權、bot交接、checkpoint／版本組合／切換回退及最新全套仍阻擋；未推送或部署，實作 `both`、文件 `none`、startup guard與 `releaseEligible:false`保持。來源／runtime2,747檔與副本118檔均實際還原核對後退役展開。詳見[完整階段證據與限制](multi-group-original-activity-create-20261212.md)。
 
 2026-12-12 原活動inspect／retry候選 `3eb58d2a8f7a20049e1fc07db6c951f6bd36526f`：最新15:06:44清理副本81帳號／39活動／207報名，固定正式版完整直接對照 **236,867觀測／0偏差**（1,536完整HTTP、235,331原109表的原欄位／明確rowid／排序），指定情境完整。加強比較發現rowid0遷移重建變rowid1，已明確複製並另核對精確整數digest；前一30,302次表比較未選rowid值的證據範圍已更正，原結果保持。相關17檔／511項、451 HTTP／227 browser契約與兩套型別通過，歷史失敗／v1未完成保持。原入口metadata **235／245、10缺失、0 option偏差**只屬盤點；其餘恢復／browser／授權／完整bot交接／版本組合／切換回退及最新全套仍阻擋發布。來源／snapshot已實際還原核對後立即退役，實作 `both`、文件 `none`，沒有推送、合入main或部署，`releaseEligible:false`。見[活動恢復與rowid保全](multi-group-original-activity-patch-20261212.md)。
+
+
+## 2026-12-12 原參與者恢復固定正式對照
+
+候選 `c770e89e39661473d0b714fc6f27fc6314028e32`，最新18:16:26清理副本81帳號／39活動／208名冊，固定正式4563395。完整v2 **712,764觀測／0偏差**（4,782完整HTTP、707,955原109表的原欄位／明確rowid／排序／BigInt及27invariant），包含全部39活動、81帳號、208名冊五種出席、受控membership／投遞、frozen／失敗回退及跨群隔離。另6組失權精確回執／新的管理操作拒絕共3,960觀測通過。原完整v1有3項第二群fixture占用正rowid的差異，改用明確負rowid後完整重跑，原失敗保留；沒有改應用來源或正規化原群rowid。
+
+全部新舊觀測獨立串流重計；2,761來源檔與118副本檔實際還原後退役。新版完整觀測逐byte實際重建原gzip後以原失敗基底＋5,835bytes／17行delta保存，不只重跑17行。原guard及失權fixture失敗、未開始案例的時鐘CLI失敗均保留。原認領／付款來源實際為0，受控成功不冒稱正式未完成請求。18:19:29正式web／bot各8,442native項目唯讀核對仍為4563395／schema19，未遍驗前端／外部服務。
+
+最新副本metadata **239／245、6缺失、0 option差異**仍只屬盤點；personal、settlement、finance inspect／retry，完整browser／登入／PIN／QQ、B01–B15與投遞交接、checkpoint／正式startup、實際版本組合、切換／回退含新寫入及最新全套仍阻擋發布。實作候選 `both`，本輪維護／文件 `none`；沒有推送、合入main或部署，`fullOriginalAcceptanceComplete:false`／`releaseEligible:false`。詳見[本階段完整範圍與原失敗](multi-group-original-participants-progress-20261212.md)。

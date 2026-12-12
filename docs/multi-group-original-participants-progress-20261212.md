@@ -30,8 +30,28 @@
 
 私人固定來源checkpoint、metadata預檢、實際還原／退役及摘要seal均保留。來源使用前依 `legacy-participants-fixed-source-v1-archive.packed.json` 按需還原，驗證後再退役；目的為此固定候選的未完成正式版對照，新候選取代或完整驗收完成後另核對退役條件。建置、metadata及退役成功runner分別為 `bounded-stage-bnn2ghny`、`bounded-stage-5ypcmbxz`、`bounded-stage-mlesoh7t`，報告壓縮為 `bounded-stage-d6_xpvwu`。不能因「驗收」名稱永久保留所有歷史payload。
 
+## 最新正式副本的固定版本直接對照
+
+2026-12-12 18:16:26.784336（Asia/Taipei）唯讀取得新一致性清理副本，81帳號／39活動／208名冊；原109表、215同意紀錄，實際認領及付款來源均為0。清除正式登入／授權憑證、原待送及request_results，停用通知與外部投遞。未用這份副本宣稱真實未完成認領、登入或投遞已驗收。
+
+固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 與候選 `c770e89e39661473d0b714fc6f27fc6314028e32` 使用相同初始狀態、輸入、時間、設定及受控亂數。完整重驗 **712,764觀測／0偏差**：4,782完整HTTP、707,955原表比較及27隔離／必要失敗回退invariant。HTTP保留status、全部headers及raw bytes；原表保留原欄位、明確rowid、排序及BigInt。711,766觀測屬原群單群情境，998觀測屬受控跨群情境。
+
+覆蓋全部39活動的13種操作（507組）、81帳號及208名冊的五種出席操作（1,040組），另有78組membership／投遞目的地、私有認領1組、optional bot失敗5組、原版先提交再遷移的frozen回執5組、review改變8組、必要寫入失敗9組及foreign隔離5組。實際認領為0，相關成功分支使用真實資料列衍生的受控資料；不冒稱正式未完成請求。成功提交1,010次，拒絕703次，frozen均唯讀，外部呼叫0、正式寫入0、QQ投遞0。
+
+首輪已完整跑完712,764觀測，但有3項foreign情境的內部rowid差異，因此runner失敗。另一群fixture先占用正值rowid2，原群新增認領變rowid3；全部業務欄位及HTTP相同。改用foreign fixture的明確負值rowid後，**完整重跑全部案例**，沒有刪除或正規化原群rowid，也沒有修改應用來源。原失敗、3項差異、來源及診斷保留。
+
+另完整重驗6組原管理人失權：非全域admin且無活動角色，批准後attendee管理人改為申請者；原管理人仍可inspect及重送精確既有回執，新的管理操作403。原roster party管理人保持原值，不因此授予attendee管理權。首輪額外驗證誤以為party管理人也轉移而失敗，修正驗證預期後6組／3,960觀測全部通過；原失敗549觀測及log保留。
+
+對全部新舊觀測獨立串流解壓，核對行數、HTTP／database／invariant分類、完整logical bytes／SHA及gzip SHA。固定來源／runtime2,761檔與snapshot118檔實際還原核對bytes、mode及獨立inode後退役；snapshot另核對owner、奈秒mtime及xattrs。來源沿用既存引用，未重新封存相同來源。來源／副本退役子階段淨減66,998,272bytes。
+
+新完整觀測包實際還原全部712,764行及原gzip bytes／SHA／mode／owner／mtime／xattrs後，改以原失敗基底加 **5,835bytes／17行**差異保留：3項原rowid差異改為通過，另14項仍通過的foreign snapshot／SQLite serialize摘要在獨立重跑間不同。不是只重跑17行，也沒有以摘要差異當成操作偏差。原新版gzip相鄰`.packed.json`提供固定Node與restore script／SHA；讀取原路徑前先依引用還原，結束再退役。去重子階段淨減32,550,912bytes。首次去重guard把所有成功invariant摘要都當成跨次固定值而拒絕，原包保留；修正guard後才完成逐byte還原與退役，原拒絕及首份delta保留。
+
+同一最新副本的原入口options重新核對 **239／245、6缺失、0差異**：personal、settlement、finance各inspect／retry。這仍為metadata、HTTP0／外部0、DB不變，不能取代功能驗收。18:19:29.175518正式web／bot各8,442項native來源／manifest／bytes／mode／內部links、固定Node及程序exe／cwd唯讀核對仍為4563395／schema19，MainPID不變；未遍驗前端或外部服務，見[服務分布](service-map.md)。
+
+本輪私人索引及成功／失敗位於同一stage。完整對照v2為`bounded-stage-b_cq2daw`，原完整v1失敗為`bounded-stage-_6vii5rq`；失權補充v2為`bounded-stage-ph1mo2ru`、原v1失敗為`bounded-stage-eqms273x`。獨立重計、來源／副本退役、觀測差異實際還原分別為`bounded-stage-kyi01xku`、`bounded-stage-4o1k1n8q`、`bounded-stage-w3mfhk3n`；原時鐘CLI未開始案例的失敗`bounded-stage-2i153k22`及首次去重拒絕`bounded-stage-sykrnq59`均保留。所有私人資料不提交。
+
 ## 尚未完成的發布條件
 
-此候選已完成乾淨固定 SHA 建置，但尚未取得新一致性清理副本或完成固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 的逐項直接對照及該副本實際還原退役。邀請候選 32f93df 的136,773觀測與237／245盤點只屬前一版本，不能移作本候選驗收。
+此候選已完成本階段最新清理副本、固定正式版participants直接對照及實際還原退役；這是participants局部驗收，不能取代全部原群操作。邀請候選32f93df的136,773觀測仍只屬前一版本，不移作本候選證據。
 
 personal、settlement、finance inspect／retry，以及完整 browser／登入／PIN／QQ、B01–B15、待送／重試／不確定投遞交接、實際版本組合、checkpoint、遷移／切換／回退含後續寫入及最新完整回歸仍須完成。正式 schema20 startup 守衛保持，演練 bootstrap 不等於正式啟動能力。`fullOriginalAcceptanceComplete:false`、`releaseEligible:false`；依[原群單群一致性驗收](multi-group-single-group-parity.md)繼續驗證。

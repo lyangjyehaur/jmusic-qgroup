@@ -1,6 +1,8 @@
 # 服務分布與維護入口
 
-最新原生來源唯讀核對：2026-12-12 16:48:59.841706（Asia/Taipei），web／bot各8,442個完整native manifest項目、bytes／摘要／mode與內部連結、release-source、來源 `4563395fff44e62e88a6292f73377dd904b68328`、current、固定Node v22.22.3及程序exe／cwd核對一致，MainPID在核對期間不變；SQLite仍為schema19（81帳號／39活動／207報名／4投票）。未遍驗前端或外部服務，也沒有發布或重啟。私人核對見[邀請恢復階段證據](multi-group-original-invitations-progress-20261212.md)。本文件範圍 `none`。
+最新原生來源唯讀核對：2026-12-12 18:19:29.175518（Asia/Taipei），web／bot各8,442個完整native manifest項目、bytes／摘要／mode與內部連結、release-source、來源 `4563395fff44e62e88a6292f73377dd904b68328`、current、固定Node v22.22.3及程序exe／cwd核對一致，MainPID在核對期間不變；SQLite仍為schema19（81帳號／39活動／208報名／4投票）。未遍驗前端或外部服務，也沒有發布或重啟。私人核對見[參與者恢復階段證據](multi-group-original-participants-progress-20261212.md)。本文件範圍 `none`。
+
+前次2026-12-12 16:48:59.841706核對為81帳號／39活動／207報名／4投票，來源及schema相同，見[邀請恢復階段證據](multi-group-original-invitations-progress-20261212.md)；數量是各自查核時的快照。
 
 前一原生來源唯讀核對為2026-12-12 15:09:42.603505（Asia/Taipei），來源、schema及數量相同，見[活動恢復階段證據](multi-group-original-activity-patch-20261212.md)；不把較早紀錄冒稱最新狀態。
 
