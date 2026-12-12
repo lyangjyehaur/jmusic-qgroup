@@ -145,7 +145,7 @@
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "031c132d7dc62a40abe5763ca0bb593f25809cd4ee17f4fce2f56d53769c5897",
-    "apps/api/src/group-original-administration.ts": "8d1b0434098ca9ddd579827c860b6566da37ccff5032f0dd4f2c5d8dbf060637",
+    "apps/api/src/group-original-administration.ts": "3f07dc5c3221a96277cfffb1abf6c8ab623a704601b839fd94879a83c25a73e7",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
@@ -157,6 +157,9 @@
     "apps/api/src/group-original-http.ts": "204083a8c15e1b1cc488c0e0cacabc24bf9d3cfc5406aff0d1cce3ef0c64e59c",
     "apps/api/src/group-original-legacy-invitation-business.ts": "761722e976a99179cf3a757bc43f0e8c87d9e77c519ef17d774f3b8092dd2cb7",
     "apps/api/src/group-original-legacy-participant-business.ts": "7b17e133e201db2d54c4267665051a798f254dfb0bc4e0d2ee26842f5593020d",
+    "apps/api/src/group-original-legacy-personal-business.ts": "da064fd30cc0aa79caedb57204aa359ef64ef896868b00a135d0503b69e09b2c",
+    "apps/api/src/group-original-legacy-personal-receipts.ts": "df9e84423d6542dd7a66dccd0d8962d0ad877bbe30a792d7bae0286c139537e0",
+    "apps/api/src/group-original-payment-source.ts": "baf5135f6c049c40f0e22409fe9b62acaca20870a1cc155b2f5c8a8e38afb673",
     "apps/api/src/group-original-personal-erasure-apply.ts": "eec5122c820189997892e4d9d85d76adb9dd3a74f9bd639603a429bc58a96b80",
     "apps/api/src/group-original-personal-erasure-intent.ts": "5d5c6a4c1712c9bdd269f3103a9ea2f072f0e54c08011efc391a143920ef40f0",
     "apps/api/src/group-original-poll-receipts.ts": "771dfa0d0cef176f55130e559c5787a00b170c6bca5c3500c5c8ae24001ae599",
@@ -169,7 +172,7 @@
     "apps/api/src/group-participation.ts": "e6ee0c41db73f960f65698ead83af446c8d65aa59bee5f9fc5746ab303110af3",
     "apps/api/src/group-payment-assets-routes.ts": "03b5243285114604aa654a3d000576cd99cee1cb9efa081e32523fa69773c066",
     "apps/api/src/group-payment-assets.ts": "4dc5f1acafc7fee6f5cbb804c6cb96514d14be155d6756d248ef00e38eb825a8",
-    "apps/api/src/group-payment-library.ts": "7cd99ab5e45b04610898fb82cbc75da4f31bf20959e9978a2cf999874456cad8",
+    "apps/api/src/group-payment-library.ts": "1ecb03ba038d18c49cb0f37393921dc0a04a1b192ad34a4cfed9548a8512de83",
     "apps/api/src/group-playlist-context.ts": "47d08a77747a24150e6f80e7ee5e6f23df76e39fdf9aa7c5b5668270131dda4f",
     "apps/api/src/group-playlist-results.ts": "272e4e66cfa29b43a7fdad8f9d3e56c0f8f8e488532f384525cf5839237fc8f3",
     "apps/api/src/group-playlists.ts": "fe565e760e14b6df5c8b157e47ca885edc78afc070d6f018115227661cc181ad",
@@ -201,7 +204,7 @@
     "apps/api/src/legacy-music-export.ts": "8041d7ab9d45bbc420fa6ab016aa6e132873b59b57496d266da5089eb20bb434",
     "apps/api/src/legacy-music-history.ts": "1ea21f84acc94073bbf3d190792e64eb25fe6b99a1db52a770498a8d9a14270a",
     "apps/api/src/legacy-participants.ts": "8826912253a612e2ab0e0e186c0e10bfa364980472ffe79a80703ef1e08496d4",
-    "apps/api/src/legacy-personal.ts": "bf7d0964e36ed27460513a1d25922f06b7317b1ab34309b3572d98dade6b646e",
+    "apps/api/src/legacy-personal.ts": "6baffcc6499ffb3e9710892cfefed733f519ca0785531f07fdcdeec15e92f911",
     "apps/api/src/legacy-registration.ts": "df357098e57cfc84f58cba3f1e7369b9aabc188f77e635b56657bd0d0a873e89",
     "apps/api/src/legacy-rooms.ts": "7c8d726f0a07287b5302adcc7523c0dc163a9eade3a76d93de3798e3d9622b02",
     "apps/api/src/legacy-settlement-token.ts": "42b4bc80c469dd5c3cf1a3653ab9b261eeaead8ee9f88dfc4629edb86a8f53a6",
@@ -9172,8 +9175,9 @@
       "file": "apps/api/src/legacy-personal.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, Origin and CSRF required. Exact original signature and actor-scoped receipts. Profile receipt must match scope and original nickname. Payment receipt rechecks current ownership including archived items; source authority required before new writes. Read-only preparation fences current profile, affected events, selected owned notifications, library and bot policy. Review contains no image or token. Credentials and unknown fields blocked.",
-        "The account-owned library uses an explicit schema source adapter. In schema 20, source event IDs locate group ownership only; current member or retained exact activity grant, group music policy and original settlement publisher are rechecked before source bytes and on committed replay. Public access and other-group qualification cannot authorize a source; the original review token includes source authority revision. Private library ownership remains independent of source group membership."
+        "Current account member scope, Origin and CSRF required before legacy command decoding. Exact original signature and actor-scoped result validation retain their order. Payment replay rechecks account ownership including archived items and original source bytes. Read-only review preserves the original JSON, current account nickname, original-group events and attendees, owned notifications, account library and bot settings; no image bytes or authentication tokens are returned.",
+        "The schema-20 original registrar privately binds immutable original migration provenance. It adds no group membership, activity access or music-policy requirement to retained account authority. Source codes require a non-deleted original-group event and the original settlement publisher; every frozen image is read in the original kind order before selection. Foreign-group sources and notifications are excluded, and account names remain global users.nickname rather than group display names.",
+        "Frozen exact-source receipts are returned read-only with unresolved or legally paired original-group scope; they are never adopted or replayed. New profile and notification receipts pair unchanged global wire bytes with original-group scope; account code-create/archive receipts use account scope. Business, original receipt and required scope metadata commit atomically; failed or ignored required metadata inserts roll back the transaction. These boundary checks do not prove complete original-operation acceptance."
       ],
       "dependencies": [
         "apps/api/src/account-nickname.ts",
@@ -9184,10 +9188,17 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-legacy-personal-business.ts",
+        "apps/api/src/group-original-legacy-personal-receipts.ts",
+        "apps/api/src/group-original-payment-source.ts",
         "apps/api/src/group-original-personal-erasure-apply.ts",
         "apps/api/src/group-original-personal-erasure-intent.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
         "apps/api/src/group-payment-assets.ts",
         "apps/api/src/group-payment-library.ts",
         "apps/api/src/group-security.ts",
@@ -9202,7 +9213,8 @@
         "packages/contracts/src/legacy-personal.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9211,8 +9223,9 @@
       "file": "apps/api/src/legacy-personal.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member scope, Origin and CSRF required. Exact original signature and actor-scoped receipts. Profile receipt must match scope and original nickname. Payment receipt rechecks current ownership including archived items; source authority required before new writes. Read-only preparation fences current profile, affected events, selected owned notifications, library and bot policy. Review contains no image or token. Credentials and unknown fields blocked.",
-        "The account-owned library uses an explicit schema source adapter. In schema 20, source event IDs locate group ownership only; current member or retained exact activity grant, group music policy and original settlement publisher are rechecked before source bytes and on committed replay. Public access and other-group qualification cannot authorize a source; the original review token includes source authority revision. Private library ownership remains independent of source group membership."
+        "Current account member scope, Origin and CSRF required before legacy command decoding. Exact original signature and actor-scoped result validation retain their order. Payment replay rechecks account ownership including archived items and original source bytes. Read-only review preserves the original JSON, current account nickname, original-group events and attendees, owned notifications, account library and bot settings; no image bytes or authentication tokens are returned.",
+        "The schema-20 original registrar privately binds immutable original migration provenance. It adds no group membership, activity access or music-policy requirement to retained account authority. Source codes require a non-deleted original-group event and the original settlement publisher; every frozen image is read in the original kind order before selection. Foreign-group sources and notifications are excluded, and account names remain global users.nickname rather than group display names.",
+        "Frozen exact-source receipts are returned read-only with unresolved or legally paired original-group scope; they are never adopted or replayed. New profile and notification receipts pair unchanged global wire bytes with original-group scope; account code-create/archive receipts use account scope. Business, original receipt and required scope metadata commit atomically; failed or ignored required metadata inserts roll back the transaction. These boundary checks do not prove complete original-operation acceptance."
       ],
       "dependencies": [
         "apps/api/src/account-nickname.ts",
@@ -9223,10 +9236,17 @@
         "apps/api/src/group-checkpoint.ts",
         "apps/api/src/group-erasure-journal.ts",
         "apps/api/src/group-operation-access.ts",
+        "apps/api/src/group-original-admin-binding.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
+        "apps/api/src/group-original-administration.ts",
+        "apps/api/src/group-original-legacy-personal-business.ts",
+        "apps/api/src/group-original-legacy-personal-receipts.ts",
+        "apps/api/src/group-original-payment-source.ts",
         "apps/api/src/group-original-personal-erasure-apply.ts",
         "apps/api/src/group-original-personal-erasure-intent.ts",
+        "apps/api/src/group-original-request.ts",
+        "apps/api/src/group-original-source.ts",
         "apps/api/src/group-payment-assets.ts",
         "apps/api/src/group-payment-library.ts",
         "apps/api/src/group-security.ts",
@@ -9241,7 +9261,8 @@
         "packages/contracts/src/legacy-personal.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
-        "packages/database/src/groups.ts"
+        "packages/database/src/groups.ts",
+        "packages/database/src/legacy-request-source.ts"
       ],
       "additionalHeaders": []
     },
@@ -9774,7 +9795,8 @@
       "mode": "member-write",
       "conditions": [
         "Activity access, command permissions and ownership of payment or settlement assets remain required server checks.",
-        "The account-owned library uses an explicit schema source adapter. In schema 20, source event IDs locate group ownership only; current member or retained exact activity grant, group music policy and original settlement publisher are rechecked before source bytes and on committed replay. Public access and other-group qualification cannot authorize a source; the original review token includes source authority revision. Private library ownership remains independent of source group membership."
+        "The account-owned library uses an explicit schema source adapter. In schema 20, source event IDs locate group ownership only; current member or retained exact activity grant, group music policy and original settlement publisher are rechecked before source bytes and on committed replay. Public access and other-group qualification cannot authorize a source; the original review token includes source authority revision. Private library ownership remains independent of source group membership.",
+        "For schema 20 with original migration provenance, original-group and missing source IDs retain the original account publisher check and original image-read/error order without new membership, activity-access or music-policy requirements. Existing foreign-group sources retain current group membership or exact resource authority and that group music policy. Uploaded/account-owned codes remain independent of source-group membership."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -9785,8 +9807,10 @@
         "apps/api/src/group-operation-access.ts",
         "apps/api/src/group-original-admin-erasure-apply.ts",
         "apps/api/src/group-original-admin-erasure-intent.ts",
+        "apps/api/src/group-original-payment-source.ts",
         "apps/api/src/group-original-personal-erasure-apply.ts",
         "apps/api/src/group-original-personal-erasure-intent.ts",
+        "apps/api/src/group-original-source.ts",
         "apps/api/src/group-payment-assets.ts",
         "apps/api/src/group-payment-library.ts",
         "apps/api/src/group-security.ts",

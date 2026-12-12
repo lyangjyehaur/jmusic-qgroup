@@ -7,6 +7,7 @@ import {requireGroupActivityAccess} from './group-activities-repository';
 import {requireGroupActivityMusicAccess} from './group-operation-access';
 import {groupExistingPaymentCodes,groupSettlementPublishedBy} from './group-payment-assets';
 import {legacyPaymentCodeSource,type PaymentCodeSourceReader} from './payment-codes';
+import {createOriginalPaymentSource} from './group-original-payment-source';
 
 const unavailable=()=>withApiError(new DomainError('PAYMENT_CODE','只能保存目前有權存取且由自己發布的結算收款碼',403));
 
@@ -38,6 +39,15 @@ export const groupPaymentCodeSource:PaymentCodeSourceReader=(db,userId,source)=>
 export function paymentCodeSourceForSchema(db:DB):PaymentCodeSourceReader{
  const row=db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}|undefined;
  if(row?.version===19)return legacyPaymentCodeSource;
- if(row?.version===20)return groupPaymentCodeSource;
+ if(row?.version===20){
+  const original=createOriginalPaymentSource(db);if(!original)return groupPaymentCodeSource;
+  return (_db,userId,input)=>{
+   if(_db!==db)throw Error('Payment source database changed');
+   const event=db.prepare('SELECT group_id FROM events WHERE id=?').get(input.event_id) as {group_id:string}|undefined;
+   // Missing IDs retain the original account endpoint's error. Existing foreign
+   // resources use their own current group or exact resource authorization.
+   return !event||event.group_id===original.groupId?original.read(db,userId,input):groupPaymentCodeSource(db,userId,input);
+  };
+ }
  throw Error('Unsupported payment code source schema');
 }

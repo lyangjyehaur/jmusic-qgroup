@@ -77,15 +77,17 @@ it('uses only the selected source group music policy and never requires membersh
  s.db.prepare('UPDATE group_settings SET policy_json=?,revision=revision+1 WHERE group_id=?').run(JSON.stringify({...policy,resourceActivityMusicRequired:true}),s.groupB);expect((await s.save()).statusCode).toBe(403);
  expect((await s.save(s.body('past',1,'wechat'),'alice')).statusCode).toBe(200);
 });
-it('preserves migrated source receipts and requires current original-group membership instead of a default group',async()=>{
+it('preserves original publisher source authority after membership and activity-owner changes',async()=>{
  const s=await setup(),request=s.body(sourceId,1),auth=s.headers('alice'),saved=await s.save(request,'alice',auth);expect(saved.statusCode,saved.body).toBe(200);
  const i=s.legacy(sourceId,1),code=paymentCodeLibrary(s.db,'alice').codes[0]!;const raw=JSON.stringify({...code,url:'/api/payment-codes/'+code.id+'/image'});
  s.db.prepare('INSERT INTO request_results VALUES(?,?,?,?,201,?)').run('alice',i.requestKey,originalRequestSignature(i.method,i.path,i.data),raw,moment.toISOString());expect((await s.send(i,'inspect','alice')).json().state).toBe('committed');
- // Revoke A membership and transfer its activity owner. B membership does not supply A source authority.
+ // Original account source authority is the frozen settlement publisher,
+ // independent of later membership or activity ownership.
  s.db.prepare("UPDATE group_memberships SET role='admin',revision=revision+1 WHERE group_id=? AND user_id='bob'").run(groupA);
  changeGroupMemberships(s.db,requireGroupMember(s.db,groupA,'bob'),{members:[{userId:'alice',revision:1,role:'member',status:'suspended'}]},moment);
  s.db.prepare("UPDATE events SET owner_id='bob' WHERE group_id=? AND id=?").run(groupA,sourceId);
- expect((await s.save(request,'alice',auth)).statusCode).toBe(403);expect((await s.send(i,'inspect','alice')).statusCode).toBe(403);expect(s.db.prepare('SELECT response_json FROM request_results WHERE request_key=?').get(i.requestKey)).toEqual({response_json:raw});
+ expect((await s.save(request,'alice',auth)).statusCode).toBe(200);expect((await s.send(i,'inspect','alice')).statusCode).toBe(200);expect(s.db.prepare('SELECT response_json FROM request_results WHERE request_key=?').get(i.requestKey)).toEqual({response_json:raw});
+ expect(()=>groupPaymentCodeSource(s.db,'alice',request.source)).toThrow(DomainError);
 });
 it('keeps archive and upload independent from group qualification and rejects account changes and corrupted replay ownership',async()=>{
  const s=await setup(),png=testPNG(),payload={kind:'alipay' as const,name:'上傳',image:png.toString('base64'),confirm:true},auth=s.headers('bob');
