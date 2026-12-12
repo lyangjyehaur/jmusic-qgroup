@@ -4,6 +4,7 @@ import { dirname, isAbsolute } from 'node:path';
 import { assertDatabaseUsable, type DB } from '@qgroup/database';
 
 export interface GroupNameWebhookConfig { url: string; secret: string; stateFile: string }
+export interface GroupNameWebhookSource { assert():void; events():unknown[] }
 export function groupNameWebhookConfig(env: NodeJS.ProcessEnv, stateFile: string): GroupNameWebhookConfig | undefined {
   const url = env.REBUILD_GROUP_NAME_WEBHOOK_URL, secret = env.REBUILD_GROUP_NAME_WEBHOOK_SECRET;
   if (url === undefined && secret === undefined) return undefined;
@@ -25,8 +26,8 @@ export class GroupNameWebhook {
   private closed = false;
   private dirty = false;
   private failures = 0;
-  constructor(private db: DB, private config: GroupNameWebhookConfig, private report: (event: string) => void, private fetcher: typeof fetch = fetch) {
-    assertDatabaseUsable(db);
+  constructor(private db: DB, private config: GroupNameWebhookConfig, private report: (event: string) => void, private fetcher: typeof fetch = fetch, private source?:GroupNameWebhookSource) {
+    this.guard();
     try {
       if (existsSync(config.stateFile)) {
         const state = JSON.parse(readFileSync(config.stateFile, 'utf8')) as State;
@@ -35,12 +36,13 @@ export class GroupNameWebhook {
       }
     } catch { report('state_recovered'); }
   }
+  private guard() { if(this.source)this.source.assert();else assertDatabaseUsable(this.db); }
   observe(force = false) {
     if (this.closed || this.db.inTransaction) return;
     try {
       // Same eligibility as the group-name worker; no people, titles or credentials.
-      assertDatabaseUsable(this.db);
-      const rows = this.db.prepare("SELECT id,location,starts_at,duration_hours,lifecycle,status,archived_at FROM events WHERE visibility='public' AND lifecycle!='draft' AND status!='deleted' AND bot_enabled=1 ORDER BY id").all();
+      this.guard();
+      const rows = this.source?this.source.events():this.db.prepare("SELECT id,location,starts_at,duration_hours,lifecycle,status,archived_at FROM events WHERE visibility='public' AND lifecycle!='draft' AND status!='deleted' AND bot_enabled=1 ORDER BY id").all();
       const fingerprint = createHash('sha256').update(JSON.stringify(rows)).digest('hex');
       if (force || fingerprint !== this.state.fingerprint) {
         this.state = { ...this.state, fingerprint, pendingId: randomUUID() };
@@ -74,7 +76,7 @@ export class GroupNameWebhook {
     const controller = new AbortController(); this.request = controller;
     const timeout = setTimeout(() => controller.abort(), 3000); timeout.unref();
     try {
-      assertDatabaseUsable(this.db);
+      this.guard();
       if (this.dirty) this.persist();
       const response = await this.fetcher(this.config.url, { method: 'POST', body, redirect: 'error', signal: controller.signal,
         headers: { 'content-type': 'application/json', 'x-reminder-timestamp': timestamp, 'x-reminder-signature': webhookMAC(this.config.secret, timestamp, body) } });

@@ -9,13 +9,15 @@ import {createGroupMusicClaims} from './group-music-claim';
 import {finalizeActiveGroupActivityFormations} from './group-activity-formation';
 import {startGroupMusicTrendSampler} from './group-music-trend';
 import {ScopedGroupNameWebhook,type ScopedGroupNameWebhookConfig} from './scoped-group-name-webhook';
+import type {GroupNameWebhookConfig} from './group-name-webhook';
+import {createOriginalGroupNameWebhook} from './group-original-name-webhook';
 import type {ActivityBotDefaults} from './activity-bot';
 import type {Security} from './security';
 
 export interface GroupServiceOptions {
  erasureJournal?:GroupErasureJournal;activityBot?:ActivityBotDefaults;botEnabledDefault?:boolean;
  activityFormationScheduling?:boolean;pairedBackupScheduling?:boolean;musicTrendSampling?:boolean;
- groupNameWebhooks?:ScopedGroupNameWebhookConfig[];
+ groupNameWebhook?:GroupNameWebhookConfig;groupNameWebhooks?:ScopedGroupNameWebhookConfig[];
 }
 /** A single ledger and privacy authority is shared by routes and background
  * work. Production startup remains blocked until the complete cutover passes. */
@@ -27,9 +29,11 @@ export function createGroupApplicationServices(db:DB,security:Security,now:()=>D
  function attach(app:FastifyInstance){
   if(attached)throw Error('Group application services already attached');attached=true;
   const defaults={enabled:options.botEnabledDefault,...options.activityBot},notifiers=(options.groupNameWebhooks??[]).map(config=>new ScopedGroupNameWebhook(db,config,event=>app.log.info({event:'group_name_webhook',groupId:config.groupId,outcome:event},'Group name refresh notification')));
+  const originalNotifier=options.groupNameWebhook?createOriginalGroupNameWebhook(db,options.groupNameWebhook,event=>app.log.info({event:'group_name_webhook',outcome:event},'Group name refresh notification')):undefined;
+  const nameNotifiers=[...(originalNotifier?[originalNotifier]:[]),...notifiers];
   const formations=()=>{
    guard();finalizeActiveGroupActivityFormations(db,now(),defaults,(groupId,error)=>app.log.error({groupId,err:error},'Activity formation check failed'),(groupId,eventId)=>app.log.error({groupId,eventId},'Automatic cancellation bot hook failed; business write preserved'));
-   for(const notifier of notifiers)notifier.observe();
+   for(const notifier of nameNotifiers)notifier.observe();
   };
   const checkpoint=()=>{
    guard();if(!backups)return;const last=backups.list()[0];
@@ -44,11 +48,11 @@ export function createGroupApplicationServices(db:DB,security:Security,now:()=>D
     tick();backupTimer=setInterval(tick,3600000);backupTimer.unref();
    }
    if(options.musicTrendSampling)stopTrend=startGroupMusicTrendSampler(db,now,(groupId,error)=>app.log.error({groupId,err:error},'Music trend sampling failed'),guard);
-   for(const notifier of notifiers)notifier.observe(true);
+   for(const notifier of nameNotifiers)notifier.observe(true);
   });
   if(options.activityFormationScheduling)app.addHook('preHandler',async request=>{if(request.url.startsWith('/api/')||/^\/music\/api(?:[/?]|$)/.test(request.url))formations();});
-  if(notifiers.length)app.addHook('onResponse',async request=>{if(['POST','PUT','PATCH','DELETE'].includes(request.method))for(const notifier of notifiers)notifier.observe();});
-  app.addHook('onClose',async()=>{clearInterval(formationTimer);clearInterval(backupTimer);stopTrend?.();for(const notifier of notifiers)notifier.close();});
+  if(nameNotifiers.length)app.addHook('onResponse',async request=>{if(['POST','PUT','PATCH','DELETE'].includes(request.method))for(const notifier of nameNotifiers)notifier.observe();});
+  app.addHook('onClose',async()=>{clearInterval(formationTimer);clearInterval(backupTimer);stopTrend?.();for(const notifier of nameNotifiers)notifier.close();});
  }
  return {journal,privacy,backups,musicClaims,guard,attach};
 }
