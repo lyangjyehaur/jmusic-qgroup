@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-最新原生來源唯讀核對：2026-12-13 03:10:14.866081（Asia/Taipei），web／bot 各 8,442 個完整 native manifest 檔案、bytes／SHA／mode／內部 links、來源 `4563395fff44e62e88a6292f73377dd904b68328`、固定 Node v22.22.3、current 及程序 exe／cwd 核對一致，期間 PID 不變；SQLite 仍為 schema19（81 帳號／39 活動／211 報名／4 投票）。前端與外部服務未重新遍驗，沒有部署或重啟。見[個人操作恢復階段證據](multi-group-original-personal-progress-20261213.md)。本文件範圍 `none`。
+最新原生來源唯讀核對：2026-12-13 04:27:45.889588（Asia/Taipei），web／bot 各 8,442 個完整 native manifest 檔案、bytes／SHA／mode／內部 links、來源 `4563395fff44e62e88a6292f73377dd904b68328`、固定 Node v22.22.3、current 及程序 exe／cwd 核對一致，期間 PID 不變；SQLite 仍為 schema19（81 帳號／39 活動／211 報名／4 投票）。前端與外部服務未重新遍驗，沒有部署或重啟。見[財務／結算恢復階段證據](multi-group-original-financial-progress-20261213.md)。本文件範圍 `none`.
 
 前次原生來源唯讀核對：2026-12-12 18:19:29.175518（Asia/Taipei），web／bot各8,442個完整native manifest項目、bytes／摘要／mode與內部連結、release-source、來源 `4563395fff44e62e88a6292f73377dd904b68328`、current、固定Node v22.22.3及程序exe／cwd核對一致，MainPID在核對期間不變；SQLite仍為schema19（81帳號／39活動／208報名／4投票）。未遍驗前端或外部服務，也沒有發布或重啟。私人核對見[參與者恢復階段證據](multi-group-original-participants-progress-20261212.md)。本文件範圍 `none`。
 
@@ -208,4 +208,4 @@ server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qg
 
 同日主工作樹整合固定 `a758c3b77a478d37ec9bea08349ab2067b9c0181`，标准設定 205 項及相同實際副本直接對照通過；僅本機記憶體驗證，沒有新 listener 或正式服務變更。API／bot 驗證產物依全部建置入口與引用核對，排除本機歷史分塊，不視為正式原生發布包。正式版本仍以上述 08:22:36 唯讀紀錄為準；文件範圍 `none`。
 
-2026-12-13 本機財務恢復草稿完成 45 項相關測試，沒有新增 listener、端口、服務、正式資料／憑證位置或改動上方正式版本快照。應用範圍 `both`，文件／磁碟範圍 `none`，未推送或部署；固定正式版與最新清理副本的財務／settlement 完整對照仍未完成。詳見[財務恢復前置進度](multi-group-original-financial-progress-20261213.md)。
+2026-12-13 財務／結算恢復候選 `949943b24a2a30003db5b79e67ace8003d9a7420`，最新 04:23:30 清理副本的指定範圍完成 25,622／0 偏差，三個獨立檔案 34 項及相關 171 項通過，原 245 個入口 metadata 無缺失／偏差。沒有新增 listener、端口、服務或正式資料／憑證位置；只以上述唯讀核對更新正式快照，未改版本。應用 `both`、文件／清理 `none`，未推送或部署，完整發布門檻保持。詳見[財務／結算恢復进度](multi-group-original-financial-progress-20261213.md)。

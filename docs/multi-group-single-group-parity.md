@@ -2,6 +2,8 @@
 
 更新：2026-12-13（Asia/Taipei）。本文件範圍 `none`；多群實作按 `both` 規劃。狀態：要求已明確，完整驗收尚未完成，不能據此發布。
 
+2026-12-13 財務／結算候選 `949943b24a2a30003db5b79e67ace8003d9a7420`：04:23:30 最新清理副本（81 帳號／39 活動／211 報名），固定正式 4563395，指定三檔 34 項完成 **25,622 比較／0 偏差**（6,656 完整 HTTP／18,966 原 109 表的欄位、rowid 與排序）。相關 171 項、兩套型別、451 HTTP／227 browser 契約通過；原 245 個入口 metadata 0 缺失／0 偏差，僅屬配置盤點。04:27:45 正式 web／bot 各 8,442 manifest 檔案唯讀核對仍為固定 4563395／schema19。原 v1 啟動失敗、v2 timeout／未限定控制活動的斷言、v3 結算驗證器載入失敗保持；不把 v3 整個 runner 改記通過。完整邊界／瀏覽器／授權／bot 交接／正式 startup／版本組合／切換回退及最後全原群對照仍阻擋，未推送或部署，實作 `both`、文件 `none`、`releaseEligible:false`。見[本階段證據與限制](multi-group-original-financial-progress-20261213.md)。
+
 2026-12-13 個人操作恢復固定候選 `718a8f0ffc9650c1c382bedc899e5e211c02956e`：03:13:57.842947 最新 118 檔清理副本（81 帳號／39 活動／211 報名）、固定正式 4563395，**114,734 比較／0 偏差**（2,339 完整 HTTP／108,237 原 109 表投影／4,158 invariants）。修復 recovery token 的 `sourceAuthority:null` 真偏差與 frozen 收款碼來源新增資格門檻，保留原帳號權限／稱呼、global library、membership 撤銷後原操作及群資料邊界。最終 3 檔 142 項、兩套型別、451 HTTP／227 browser 契約及 2,751 blobs／17 新 runtime 通過；v1 真偏差、v2 中止、v3 fixture 不對稱及所有原失敗保持，v4 完整重跑及獨立 seal 通過。metadata **241／245、4 缺失、0 option 偏差**只屬入口盤點，剩 settlement／finance 四恢復入口。03:10:14.866081 正式 web／bot 各 8,442 manifest 檔案唯讀核對仍為固定 4563395／schema19；前端與外部服務未重驗。三份固定來源及三份副本均實際還原核對後退役，無永久重複展開。完整瀏覽器／授權／bot 交接／checkpoint／切換回退及最新全套、最後刷新副本的全原群對照仍阻擋；未推送或部署，實作 `both`、文件 `none`，`releaseEligible:false`。見[本階段證據與限制](multi-group-original-personal-progress-20261213.md)。
 
 2026-12-12 原生活動發布固定候選 `666d443c6c682fc75793be1583e4edbc5c937256`：01:19:21最新118檔清理副本（81帳號／39活動／206報名），固定正式4563395，**30,558觀測／0偏差**（256完整HTTP／30,302原109表比較）。修復原生立即／草稿發布漏掉原bot工作及遞補私訊，保留原帳號名冊稱呼、membership暫停／離群、重播／重啟及本機frozen承接；9檔277項、兩套型別與451 HTTP／227 browser綁定有通過結果。v1載入時鐘缺少限流記錄的未完成結果保持，v2完整重跑通過。01:35:26正式web／bot各8,442原生檔案、來源／Node／exe／cwd唯讀核對仍為固定4563395／schema19；未遍驗前端／外部服務。來源2,750檔與副本118檔實際還原後立即退役。前階段metadata233／245、12缺失，本輪未重盤；其他完整原操作／瀏覽器／授權／bot交接／checkpoint／切換回退／最新全套仍阻擋。未推送或部署，實作 `both`、文件 `none`。見[本階段證據與限制](multi-group-original-native-publication-20261212.md)。
@@ -181,4 +183,4 @@ metadata233／245、12缺失仍只屬盤點。其他legacy入口、完整活動�
 
 ## 2026-12-13 財務恢復前置測試與磁碟引用複核
 
-財務草稿 45 項相關測試通過，兩輪原失敗保留；尚未完成固定正式版／最新一致性副本的財務與 settlement 四入口對照，也未封存或提交應用。單元 reference 是當前 schema 19，不能當固定正式驗收。原群全部操作、瀏覽器／授權／草稿、bot 交接、schema 20 startup、版本組合與切換／回退仍阻擋發布，`releaseEligible:false` 保持。詳見[財務前置進度](multi-group-original-financial-progress-20261213.md)。另 8 棵測試副本／48 檔實際還原核對後退役，原成功／失敗和必要回退包保持；容量與未證明用途見[引用複核](project-disk-reference-audit-20261213.md)，不把清理當功能驗收。
+前置財務草稿 45 項與原失敗保持；後續已固定提交並完成上述最新副本／正式版的指定財務及 settlement 對照，沒有把前置單元 reference 改稱固定正式驗收。原群全部操作、瀏覽器／授權／草稿、bot 交接、schema 20 startup、版本組合與切換／回退仍阻擋發布，`releaseEligible:false` 保持。詳見[財務前置進度](multi-group-original-financial-progress-20261213.md)。另 8 棵測試副本／48 檔實際還原核對後退役，原成功／失敗和必要回退包保持；容量與未證明用途見[引用複核](project-disk-reference-audit-20261213.md)，不把清理當功能驗收。
