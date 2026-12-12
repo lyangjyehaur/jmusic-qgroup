@@ -35,7 +35,8 @@ it('keeps the v1 URL, original key, full responses, pagination, participant orde
 });
 it('preserves invalid input, read-only methods, HEAD, OPTIONS and original authorization failures',async()=>{
  const s=await setup();for(const url of ['/api/public/v1/events?unknown=1','/api/public/v1/events?limit=1&limit=2','/api/public/v1/events?lifecycle=draft','/api/public/v1/events/0000000000000000','/api/public/v1/missing'])await s.pair(url);
- for(const headers of [{},{authorization:'Bearer wrong-key'},{authorization:'Bearer '+key,origin:'https://foreign.invalid'}])await s.pair('/api/public/v1/events',headers);
+ const headerCases:Record<string,string>[]=[{},{authorization:'Bearer wrong-key'},{authorization:'Bearer '+key,origin:'https://foreign.invalid'}];
+ for(const headers of headerCases)await s.pair('/api/public/v1/events',headers);
  for(const method of ['HEAD','POST','OPTIONS'] as const)await s.pair('/api/public/v1/events',{authorization:'Bearer '+key},method);
 });
 it('does not grant an original key or caller group hints access to another group',async()=>{

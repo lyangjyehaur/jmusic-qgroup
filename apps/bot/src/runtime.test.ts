@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ServerResponse } from 'node:http';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { openDatabase } from '@qgroup/database';
+import { openDatabase,migrateGroupIsolation,configureGroupBotBinding,requirePlatformRole,requireBotGroup,enqueueGroupDelivery } from '@qgroup/database';
 import { defaultBotPolicy } from '@qgroup/domain';
 import { fixture } from '../../api/testsupport/fixture';
 import { localPlatform, until } from '../testsupport/platform';
@@ -15,15 +15,15 @@ import { BotMaintenance } from './maintenance';
 import { createBotObserver, type LogFields } from './observability';
 import { createActivityBot } from '../../api/src/activity-bot';
 import { eventRow } from '../../api/src/activity-arrangements';
-let root:string,dispatchWorkerURL:URL,maintenanceWorkerURL:URL;
+let root:string,dispatchWorkerURL:URL,maintenanceWorkerURL:URL,hadFailure=false;
 const cleanup:(()=>void|Promise<void>)[]=[];
 beforeAll(async()=>{
-  root=mkdtempSync(resolve('.runtime-test-'));
+  root=mkdtempSync(resolve(process.env.QGROUP_STAGE_DIR??'.','.runtime-test-'));
   for(const name of ['dispatch-task','maintenance-task'])await build({entryPoints:[`apps/bot/src/${name}.ts`],outfile:join(root,name+'.mjs'),bundle:true,platform:'node',format:'esm',external:['better-sqlite3'],logLevel:'silent'});
   dispatchWorkerURL=pathToFileURL(join(root,'dispatch-task.mjs'));maintenanceWorkerURL=pathToFileURL(join(root,'maintenance-task.mjs'));
 });
-afterEach(async()=>{for(const close of cleanup.splice(0).reverse())await close();});
-afterAll(()=>rmSync(root,{recursive:true,force:true}));
+afterEach(async context=>{if(context.task.result?.state==='fail')hadFailure=true;for(const close of cleanup.splice(0).reverse())await close();});
+afterAll(()=>{if(!hadFailure)rmSync(root,{recursive:true,force:true});});
 async function setup(options:{dryRun?:boolean;panels?:boolean;holdToken?:boolean;holdMessage?:boolean}={}){
   const folder=mkdtempSync(join(root,'data-')),path=join(folder,'state.sqlite3'),db=openDatabase(path);fixture(db);db.exec("UPDATE events SET bot_enabled=1 WHERE id='listen'");
   const policy=defaultBotPolicy({enabled:true,dry_run:options.dryRun??false,groups:[{id:'group',name:'',replies:true,broadcast:true}]});
@@ -48,7 +48,7 @@ async function setup(options:{dryRun?:boolean;panels?:boolean;holdToken?:boolean
       response.statusCode=404;response.end('{}');
     });
   });
-  cleanup.push(async()=>{for(const response of held)if(!response.writableEnded)response.end('{}');await platform.close();db.close();rmSync(folder,{recursive:true,force:true});});
+  cleanup.push(async()=>{for(const response of held)if(!response.writableEnded)response.end('{}');await platform.close();db.close();});
   const config={...loadBotConfig({QQBOT_APP_ID:'synthetic-app',QQBOT_APP_SECRET:'SYNTHETIC-SECRET',KANBAN_DB:path,KANBAN_BOT_GROUP:'group',KANBAN_BOT_DRY_RUN:'0',KANBAN_BOT_SETUP_PANELS:options.panels?'1':'0',KANBAN_BOT_API_BASE:platform.base,KANBAN_BOT_BASE_URL:platform.base}),legacyApiBase:platform.base,pollInterval:.04};
   const queue=(key:string,status='pending',text='合成 outbox '+key)=>db.prepare("INSERT INTO bot_outbox(event_id,kind,dedupe_key,channel,target,payload_json,status,created_at) VALUES('listen','activity_published',?,'group','group',?,?,'2026-11-17T00:00:00+00:00')").run(key,JSON.stringify({text}),status);
   const health=()=>JSON.parse(readFileSync(join(config.logDirectory,'bot-health.json'),'utf8')) as Record<string,unknown>;
@@ -63,6 +63,30 @@ async function setup(options:{dryRun?:boolean;panels?:boolean;holdToken?:boolean
   return {path,folder,db,config,policy,setPolicy,rows,posts,timeline,queue,health,platform,start,stop,ready,held,get tokenRequested(){return tokenRequested;},get panels(){return panels;},get requests(){return requests;}};
 }
 describe('native bot runtime lifecycle',()=>{
+  it('starts the migrated group composition through the real maintenance worker and delivers only to its verified binding',async()=>{
+    const s=await setup(),groupId='g_'+'a'.repeat(32),moment=new Date();
+    migrateGroupIsolation(s.db,{sourceId:'native-start-unit',groupId,name:'Original',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},moment);
+    s.db.prepare("INSERT INTO platform_roles VALUES('alice','group_operations',1,1,'unit')").run();
+    configureGroupBotBinding(s.db,requirePlatformRole(s.db,'alice','group_operations'),groupId,{provider:'qq',appId:s.config.appId,platformGroupId:'group',qqGroupNumber:null,status:'active',revision:0},moment);
+    s.config.group='untrusted-fallback';
+    const context=requireBotGroup(s.db,s.config.appId,'group');
+    enqueueGroupDelivery(s.db,context,{entity:{kind:'activity',id:'listen'},kind:'activity_published',channel:'group',payload:{text:'Synthetic group startup'},factKey:'native-start'},moment);
+    const work=s.start();await until(()=>s.posts.length===1&&(s.db.prepare('SELECT status FROM bot_outbox').get() as {status:string}).status==='sent',5000);
+    expect(s.db.prepare('SELECT status,target FROM bot_outbox').get()).toEqual({status:'sent',target:'group'});
+    const peer=await s.ready();peer.send({op:0,t:'GROUP_AT_MESSAGE_CREATE',s:2,d:{id:'group-start-help',group_openid:'group',content:'<@BOT> /帮助',author:{id:'person'}}});
+    await until(()=>s.posts.some(body=>body.msg_id==='group-start-help'),5000);
+    expect(s.health()).toMatchObject({runtime_state:'running',policy_resolved:true,group_policies:[{groupId,state:'live'}]});
+    expect(s.db.prepare('SELECT deployment_group FROM group_bot_runtime WHERE group_id=?').get(groupId)).toEqual({deployment_group:'group'});
+    s.stop.abort();await work;expect(s.health().runtime_state).toBe('stopped');
+  },15000);
+  it('refuses migrated uncertain work before the real runtime makes any platform request or changes its intent',async()=>{
+    const s=await setup(),groupId='g_'+'a'.repeat(32);
+    s.queue('migrated-unknown','sending');
+    migrateGroupIsolation(s.db,{sourceId:'native-unknown-unit',groupId,name:'Original',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'});
+    const before=s.db.prepare('SELECT * FROM bot_outbox ORDER BY rowid').all();
+    await expect(s.start()).rejects.toThrow();expect(s.requests).toBe(0);expect(s.db.prepare('SELECT * FROM bot_outbox ORDER BY rowid').all()).toEqual(before);
+    expect(s.health().runtime_state).toBe('failed');
+  });
   it('passes the configured keyboard switch to maintenance without a composition override',async()=>{
     const s=await setup();s.config.keyboard=true;s.config.markdownReplies=true;s.setPolicy({schedule_enabled:false});
     const producer=createActivityBot(s.db,()=>new Date('2026-11-17T00:00:00Z'),{baseURL:s.platform.base});

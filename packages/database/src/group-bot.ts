@@ -8,6 +8,18 @@ import { withGroupTransaction } from './groups';
 import { withPlatformTransaction, type PlatformContext } from './group-management';
 const unavailable = () => withDomainError(new DomainError('GROUP_BOT_BINDING_REQUIRED', '本群尚未綁定可用的 QQ bot 群', 409));
 
+/** Record only the destination authenticated by this app's current binding.
+ * Deployment configuration cannot create a binding or alter another group. */
+export function recordGroupBotDeployment(db:DB,context:GroupContext) {
+ return withGroupTransaction(db,context,()=>{
+  if(context.authority!=='bot')throw unavailable();
+  const binding=readGroupBotBinding(db,context);if(!binding)throw unavailable();
+  const changed=db.prepare('UPDATE group_bot_runtime SET deployment_group=? WHERE group_id=?').run(binding.platformGroupId,context.groupId).changes;
+  if(changed!==1)throw Error('Group bot runtime missing');
+  db.prepare('INSERT OR IGNORE INTO group_bot_observations(group_id,platform_group_id) VALUES(?,?)').run(context.groupId,binding.platformGroupId);
+ },true);
+}
+
 /** Schema 20 observations use the internal group ID, never a caller-supplied
  * QQ ID. Retention is per group and cannot prune another group's records. */
 export function observeGroupBotSource(db:DB,context:GroupContext,event:string,stamp:string) {

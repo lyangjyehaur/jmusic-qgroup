@@ -4,7 +4,7 @@
 
 ## 群網站組裝及原群名通知
 
-`588b435` 將完整群網站組裝移至正式來源 `apps/api/src/group-application.ts`，testsupport 只保留 re-export；正式 native 啟動入口尚未接入 schema20，不能把組裝存在當成已可發布。
+`588b435` 將完整群網站組裝移至正式來源 `apps/api/src/group-application.ts`，testsupport 只保留 re-export；當時正式 native 啟動入口尚未接入 schema20。下面另記錄本輪補上的啟動接線，組裝及啟動測試不等於可發布。
 
 `2194c106cef2165b29aacba04b8afab7e38baca6` 接回原群名 webhook。以不可變 original migration source 固定原群，保留既有設定、v1 state、fingerprint、完整簽名 body／headers、ACK、pending、retry 及 restart；群停用、來源變動或 recovery 阻擋投遞而保留 pending。相關 18 項單元測試及 runtime 型別檢查通過。
 
@@ -26,4 +26,22 @@
 
 原登入／PIN／裝置／草稿既有 124 項／120,986 次指定對照保留，詳見[授權進度](multi-group-original-authorization-progress-20261213.md)；本輪新增公開 API 與 webhook 成果不取代 browser／PWA storage、全部原管理者維運及 bot B01–B15 驗收。
 
-正式 API／bot startup 仍拒絕 schema20；原 outbox payload 的安全交接、私訊、pending／retry／不確定投遞、有效在途授權的正式遷移、新舊實際版本組合與含新寫入的切換／回退尚未全部驗證。`fullOriginalAcceptanceComplete:false`、`permissionBindingsComplete:false`、`releaseEligible:false` 保持；任何偏差或未驗證項目仍阻擋正式切換。
+## 正常入口的群資料庫接線
+
+本輪 `openRuntimeStorage` 從實際資料庫選擇 single／group 組裝。服務預設只開啟已存在且版本、baseline、lineage 及 recovery 狀態合格的資料庫；不在啟動時遷移 schema20。開發入口保留原 schema19 的初始化／升級行為。原 `openServiceDatabase` 及 `createApp` 的 unscoped 拒絕條件保持，不能用它們直接操作群資料庫。
+
+網站正常 `start.ts` 接入群組裝及已存在的 `createGroupRetainedErasureJournal`，沿用原環境設定、來源 metadata、前端及 provider 設定，沒有新增要求原使用者選群的開關。Production 仍要求固定來源、前端與 imgproxy 設定、保留的刪除權威及 checkpoint；Linux flock 的正式排他控制保持。本機 macOS 沒有冒充完成 Linux production 成套啟動。
+
+bot 的正常 maintenance worker 也接入相同資料庫選擇；只按目前 app 的有效綁定記錄群的 deployment／observations，不以單一部署群設定創建綁定，不更新其他 app 的群 runtime，也不領取或重播未知 sending 工作。仍缺少 binding／契約的原 pending 工作保持原樣，這是尚未完成的交接缺口，不能把 worker 能啟動當作 bot 全部功能已保全。
+
+正常網站 bundle 與實際 bot worker／loopback 平台的 2 檔 14 項測試通過，涵蓋 schema19／20 的原 cookie、原網站入口、公開 API、schema20 的通知與命令回覆、正常停止，以及不確定投遞在任何平台請求前拒絕。網站 runtime bundle 的 metafile 已檢查沒有 testsupport／test 來源。這些是最小隔離資料的啟動測試，不取代最新實際副本的逐項全功能对照；不是正式 QQ 投遞或完整發布包驗證。
+
+首次啟動相關 4 檔 22 項驗證有 4 項新 fixture 違反 outbox 必須指定 event／poll 的既有約束；只修正測試資料，沒有放寬資料庫約束。下一輪 6 檔 36 項仍為 33 pass／3 fail：4 個 startup／storage／maintenance 檔共 22 項通過，兩項新網站測試因 bundle 位於外部 temp 而找不到依賴，另一項 bot 測試在平台收件後過早檢查本機 sent。修正 bundle 所在位置與精確終態等待後，只重驗這 2 檔，14 項全通過。所有原輪次仍保持失敗，不拼成單次完整回歸通過。
+
+第一個 bot 測試的既有 afterEach 曾刪除失敗的 synthetic DB，原 payload 本機已不可逐 byte 還原；結果及診斷仍保留，不宣稱全部失敗輸入已保全。現已讓該 lifecycle suite 的 workspace 輸出進入有界 stage，失敗時保留整個資料／bundle 樹，成功整輪才清除。其他新失敗 temp 由 runner 保留逐檔可還原引用，沒有刪除原 failure 以取得通過。
+
+runtime 型別檢查通過；完整 rebuild 型別檢查首次指出先前 public API 測試的 headers 陣列型別問題，加上明確的 `Record<string,string>[]` 後通過，同一測試檔 4 項也再次通過。沒有改測試值、斷言或原回應。HTTP 契約檢查首次拒絕較早 webhook／public 修改及本輪共用核心的 5 個來源摘要漂移；逐項 review 後更新這些 pins，另納入正式群組裝、原服務 sealed sources 及 startup／storage 來源。451 HTTP operations／227 browser bindings 通過；identity modes、必要 headers、`requireAllOperations`、`permissionBindingsComplete:false` 及全部未完成門檻保持。
+
+另直接核對固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 的 `bot-delivery-rules.ts`：原版本也會跳過尚未啟用的 private 通知，錯誤文字相同。這不能被誤列成必須新增真正私訊投遞的功能缺失；原 private 入列、顯示與 retry／skip 語意仍須逐項對照。
+
+原 outbox payload 的安全交接、pending／retry／不確定投遞、有效在途授權的正式遷移、新舊實際版本組合與含新寫入的切換／回退尚未全部驗證。`fullOriginalAcceptanceComplete:false`、`permissionBindingsComplete:false`、`releaseEligible:false` 保持；任何偏差或未驗證項目仍阻擋正式切換。

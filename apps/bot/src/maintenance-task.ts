@@ -1,6 +1,6 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import Database from 'better-sqlite3';
-import { assertDatabaseUsable, recordBotDeployment, REBUILD_SCHEMA_VERSION } from '@qgroup/database';
+import type Database from 'better-sqlite3';
+import {openMaintenanceStorage,MaintenanceStartupRefusal} from './maintenance-startup';
 import {createMaintenanceState} from './maintenance-state';
 import { BotOutboxWorker, OutboxSendSuppressed, type DeliveryResult } from './outbox';
 import { loadBotConfig } from './config';
@@ -8,8 +8,7 @@ import type { BotAPIResult } from './api';
 import { abortable, checkAbort } from './lifecycle';
 import { createBotObserver, safeError, writeBotHealth } from './observability';
 import { object } from './protocol';
-import type { MaintenanceFromWorker, MaintenanceInput, MaintenanceToWorker, RuntimePolicy, StartupRefusalReason } from './maintenance-types';
-class StartupRefusal extends Error {constructor(readonly reason:StartupRefusalReason){super('Native bot startup refused');}}
+import type { MaintenanceFromWorker, MaintenanceInput, MaintenanceToWorker, RuntimePolicy } from './maintenance-types';
 /** Main-thread imports are inert. Only the explicit worker marker opens a DB. */
 if(parentPort&&(workerData as Partial<MaintenanceInput>|undefined)?.qgroupMaintenance===true){
   const port=parentPort,input=workerData as MaintenanceInput,config={...loadBotConfig({}),...input.config};
@@ -39,15 +38,7 @@ if(parentPort&&(workerData as Partial<MaintenanceInput>|undefined)?.qgroupMainte
         switch(message.work.kind){
           case 'init':{
             if(db)throw Error('Maintenance already initialized');
-            db=new Database(config.database,{fileMustExist:true});db.pragma('busy_timeout=5000');db.pragma('foreign_keys=ON');
-            assertDatabaseUsable(db);
-            const version=db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}|undefined;
-            if(version?.version!==REBUILD_SCHEMA_VERSION)throw new StartupRefusal('unsupported_schema');
-            db.transaction(()=>{
-              assertDatabaseUsable(db!);
-              if(db!.prepare("SELECT 1 FROM bot_outbox WHERE status='sending' LIMIT 1").get())throw new StartupRefusal('unreviewed_sending');
-              recordBotDeployment(db!,config.group);
-            }).immediate();
+            db=openMaintenanceStorage(config).db;
             maintenanceState=createMaintenanceState(db!,config,input.defaults);
             consumer=new BotOutboxWorker(db!,config,{post:async(path,body,callSignal,beforeSend)=>{
               checkAbort(callSignal);const current=polling;if(!current)throw Error('No active outbox poll');const call=++nextCall;
@@ -70,7 +61,7 @@ if(parentPort&&(workerData as Partial<MaintenanceInput>|undefined)?.qgroupMainte
         send({type:'done',id,value});
       }catch(error){
         if(error instanceof OutboxSendSuppressed){send({type:'done',id,failed:true,suppressed:error.result});return;}
-        const reason=error instanceof StartupRefusal?error.reason:error instanceof Error&&error.message.startsWith('Recovery candidate')?'recovery_review' as const:undefined;
+        const reason=error instanceof MaintenanceStartupRefusal?error.reason:error instanceof Error&&error.message.startsWith('Recovery candidate')?'recovery_review' as const:undefined;
         observer.event('maintenance_failed',{...safeError(error),reason});
         send({type:'done',id,failed:true,reason,busy:object(error)&&typeof error.code==='string'&&['SQLITE_BUSY','SQLITE_BUSY_SNAPSHOT','SQLITE_LOCKED'].includes(error.code)});
       }finally{controller.abort();controllers.delete(id);}
