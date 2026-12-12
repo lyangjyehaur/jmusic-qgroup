@@ -42,6 +42,10 @@ bot 的正常 maintenance worker 也接入相同資料庫選擇；只按目前 a
 
 runtime 型別檢查通過；完整 rebuild 型別檢查首次指出先前 public API 測試的 headers 陣列型別問題，加上明確的 `Record<string,string>[]` 後通過，同一測試檔 4 項也再次通過。沒有改測試值、斷言或原回應。HTTP 契約檢查首次拒絕較早 webhook／public 修改及本輪共用核心的 5 個來源摘要漂移；逐項 review 後更新這些 pins，另納入正式群組裝、原服務 sealed sources 及 startup／storage 來源。451 HTTP operations／227 browser bindings 通過；identity modes、必要 headers、`requireAllOperations`、`permissionBindingsComplete:false` 及全部未完成門檻保持。
 
+固定應用提交 `e95e793b80f082a52f42dc8558f8f0ba88fad260` 的完整 API／bot 建置通過，共 17 個執行檔與 chunks，原 runtime test-only／dispatch eager-source 檢查保持。從乾淨實際 checkout 建置，只把 `.rebuild-dist` 輸出導向有界 stage，沒有來源或依賴副本；核對逐檔 bytes／SHA／mode 後立即退役可重建輸出，保留完整 manifest。這是本機建置，不是正式發布包或 Linux production 成套啟動證明。
+
+第一輪使用來源 symlink 的私人建置因 esbuild metafile 入口路徑不同而被原 dispatch 檢查拒絕；其原 failure、command log、來源提交及完整輸出 manifest 保持。已確認這批半成品沒有實際執行、業務輸入、正式或回退用途，核對所有 bytes／SHA／mode 與無 open files 後退役 payload，另保留明確紀錄。本機沒有該原 payload 或可還原壓縮包；固定 Git 來源可重新建置，但未證明新建置逐 byte 等於原失敗輸出，不能冒稱壓縮保全。
+
 另直接核對固定正式 `4563395fff44e62e88a6292f73377dd904b68328` 的 `bot-delivery-rules.ts`：原版本也會跳過尚未啟用的 private 通知，錯誤文字相同。這不能被誤列成必須新增真正私訊投遞的功能缺失；原 private 入列、顯示與 retry／skip 語意仍須逐項對照。
 
 原 outbox payload 的安全交接、pending／retry／不確定投遞、有效在途授權的正式遷移、新舊實際版本組合與含新寫入的切換／回退尚未全部驗證。`fullOriginalAcceptanceComplete:false`、`permissionBindingsComplete:false`、`releaseEligible:false` 保持；任何偏差或未驗證項目仍阻擋正式切換。
