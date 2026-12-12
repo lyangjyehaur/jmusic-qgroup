@@ -1,5 +1,7 @@
 # 本機資料用途複核：2026-12-12
 
+最新 2026-12-13 引用複核與實際清理見[本輪紀錄](project-disk-reference-audit-20261213.md)：全專案約 3.40 GiB、artifacts 約 2.55 GiB、快取 0。不能把有還原引用改稱全部長期必要；8 棵副本／48 檔已實際還原核對後退役，原失敗保持，整輪差額按新 final index 計量。
+
 發布範圍 `none`。只核對本機容量、透明壓縮舊瀏覽器記錄及退役閒置探測依賴；沒有執行探測程式、QQ 投遞、正式資料寫入、推送或部署。原群完整一致性驗收仍未完成，`fullOriginalAcceptanceComplete:false`、`releaseEligible:false` 保持。
 
 ## 容量與用途
