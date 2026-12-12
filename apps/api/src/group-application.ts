@@ -11,9 +11,11 @@ import {registerPaymentCodeLibrary} from './payment-codes';
 import {paymentCodeSourceForSchema} from './group-payment-library';
 import {registerAnimePosters} from './anime-poster';
 import type {QQProvider} from './qq-provider';
+import {registerPublicAPI} from './public-api';
+import {createOriginalPublicSource} from './group-original-public-source';
 
 export interface GroupAppOptions extends HttpApplicationOptions,GroupRouteOptions,GroupServiceOptions {
- now?:()=>Date;csrfSecret?:string;qq?:QQProvider;animePosterFetcher?:typeof fetch;animePosterTransform?:(filename:string)=>Promise<Buffer>;
+ now?:()=>Date;csrfSecret?:string;qq?:QQProvider;publicAPIKeys?:()=>string;animePosterFetcher?:typeof fetch;animePosterTransform?:(filename:string)=>Promise<Buffer>;
  songSearch?:Parameters<typeof registerPersonalSongs>[4];songArtwork?:Parameters<typeof registerPersonalSongs>[5];
 }
 /** Complete schema 20 application assembly. Storage is prepared offline;
@@ -22,6 +24,8 @@ export function createGroupApplication(options:GroupAppOptions){
  const {db}=options;assertGroupSchema(db);
  const now=options.now??(()=>new Date()),origin=new URL(options.origin).origin,security=createSecurity(db,origin,now,options.csrfSecret),services=createGroupApplicationServices(db,security,now,options),app=createApplicationHost(options);
  services.attach(app);
+ const originalPublicSource=createOriginalPublicSource(db);
+ if(originalPublicSource)registerPublicAPI(app,db,now,options.publicAPIKeys??(()=>process.env.KANBAN_PUBLIC_API_KEYS??''),services.guard,originalPublicSource);
  app.register(async function routes(app){
   registerApplicationRequests(app,services.guard);
   registerApplicationHealth(app,options,GROUP_SCHEMA_VERSION);
