@@ -22,7 +22,7 @@
 
 ## 完整回歸及發布門檻
 
-較早固定候選 `949943b24a2a30003db5b79e67ace8003d9a7420` 的完整回歸終態為 392 個測試檔、6,448 項：6,440 pass、8 fail、0 pending。原 8 個 failure 及保全限制保持：capture rollback 3、capture snapshot 4、rooms 1。137 項指定重驗在新的短 temp／worker-only native HTTP clock 條件下通過，沒有改原 assertions／timeouts，也不能把原 full regression 改記通過。最新 `d7e873a` 尚未完成完整回歸。
+較早固定候選 `949943b24a2a30003db5b79e67ace8003d9a7420` 的完整回歸終態為 392 個測試檔、6,448 項：6,440 pass、8 fail、0 pending。原 8 個 failure 及保全限制保持：capture rollback 3、capture snapshot 4、rooms 1。137 項指定重驗在新的短 temp／worker-only native HTTP clock 條件下通過，沒有改原 assertions／timeouts，也不能把原 full regression 改記通過。最新 `d7e873a` 尚未完成完整回歸。第一個 capture 子程序曾被中止，原 fixture 未先完整保全而由 afterEach 清除，其原 payload 本機已不可逐 byte 還原；保全的編譯快取不能冒充原 capture fixture。這項限制及原失敗保持。
 
 原登入／PIN／裝置／草稿既有 124 項／120,986 次指定對照保留，詳見[授權進度](multi-group-original-authorization-progress-20261213.md)；本輪新增公開 API 與 webhook 成果不取代 browser／PWA storage、全部原管理者維運及 bot B01–B15 驗收。
 
