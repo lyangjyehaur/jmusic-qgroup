@@ -1,6 +1,8 @@
 # 服務分布與維護入口
 
-最新原生來源唯讀核對：2026-12-12 18:19:29.175518（Asia/Taipei），web／bot各8,442個完整native manifest項目、bytes／摘要／mode與內部連結、release-source、來源 `4563395fff44e62e88a6292f73377dd904b68328`、current、固定Node v22.22.3及程序exe／cwd核對一致，MainPID在核對期間不變；SQLite仍為schema19（81帳號／39活動／208報名／4投票）。未遍驗前端或外部服務，也沒有發布或重啟。私人核對見[參與者恢復階段證據](multi-group-original-participants-progress-20261212.md)。本文件範圍 `none`。
+最新原生來源唯讀核對：2026-12-13 03:10:14.866081（Asia/Taipei），web／bot 各 8,442 個完整 native manifest 檔案、bytes／SHA／mode／內部 links、來源 `4563395fff44e62e88a6292f73377dd904b68328`、固定 Node v22.22.3、current 及程序 exe／cwd 核對一致，期間 PID 不變；SQLite 仍為 schema19（81 帳號／39 活動／211 報名／4 投票）。前端與外部服務未重新遍驗，沒有部署或重啟。見[個人操作恢復階段證據](multi-group-original-personal-progress-20261213.md)。本文件範圍 `none`。
+
+前次原生來源唯讀核對：2026-12-12 18:19:29.175518（Asia/Taipei），web／bot各8,442個完整native manifest項目、bytes／摘要／mode與內部連結、release-source、來源 `4563395fff44e62e88a6292f73377dd904b68328`、current、固定Node v22.22.3及程序exe／cwd核對一致，MainPID在核對期間不變；SQLite仍為schema19（81帳號／39活動／208報名／4投票）。未遍驗前端或外部服務，也沒有發布或重啟。私人核對見[參與者恢復階段證據](multi-group-original-participants-progress-20261212.md)。本文件範圍 `none`。
 
 前次2026-12-12 16:48:59.841706核對為81帳號／39活動／207報名／4投票，來源及schema相同，見[邀請恢復階段證據](multi-group-original-invitations-progress-20261212.md)；數量是各自查核時的快照。
 
