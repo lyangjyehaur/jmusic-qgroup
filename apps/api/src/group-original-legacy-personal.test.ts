@@ -185,6 +185,14 @@ it.each(['active','suspended','left'])('retains legacy and native private source
  const data={kind:'alipay',name:'原版',source:{event_id:sourceId,version:1,kind:'other'}};
  expect((await s.native('/api/v2/me/payment-codes',{...data,confirm:true})).statusCode).toBe(200);s.tables();await complete(s,input('/api/payment-codes',data));
 });
+it.each(['deleted-event','missing-kind'])('retains original frozen source receipt validation after $0',async change=>{
+ const s=await setup(),v=input('/api/payment-codes',{kind:'alipay',name:'原版',source:{event_id:sourceId,version:1,kind:'other'}});
+ const body=await s.prepared(v);expect((await s.compare(body,'retry')).statusCode).toBe(200);
+ if(change==='deleted-event')s.both("UPDATE events SET status='deleted' WHERE id=?","UPDATE events SET status='deleted' WHERE group_id=? AND id=?",sourceId);
+ const check=change==='missing-kind'?{...v,data:{...v.data,source:{event_id:sourceId,version:1,kind:'wechat'}}}:v;
+ if(change==='missing-kind')for(const db of [s.old,s.db])db.prepare('UPDATE request_results SET signature=?').run(originalRequestSignature(check.method,check.path,check.data));
+ const before=s.db.serialize(),r=await s.compare(check);expect(r.statusCode,r.body).toBe(change==='deleted-event'?200:409);expect(s.db.serialize()).toEqual(before);s.tables();
+});
 it.each(['selected','unselected'])('preserves original %s frozen image failure for both account endpoints',async kind=>{
  const s=await setup(db=>{for(const [k,png] of [['wechat',testPNG()],['other',testPNG([30,20,10])]] as const){const digest=putPaymentImage(db,png,new Date(stamp));db.prepare('INSERT INTO settlement_code_images VALUES(?,1,?,?,?)').run(sourceId,k,'原版',digest);}});
  const digest=createHash('sha256').update(kind==='selected'?testPNG():testPNG([30,20,10])).digest('hex');for(const folder of ['reference','candidate'])unlinkSync(join(s.root,folder,'images',digest.slice(0,2),digest+'.png'));

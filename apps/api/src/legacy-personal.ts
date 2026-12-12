@@ -7,8 +7,8 @@ import { hash,type Security } from './security';
 import { originalRequestSignature } from './legacy-local';
 import { accountProfile,saveAccountNickname } from './account-profile';
 import { markNotificationsRead } from './inbox';
-import { ownedPaymentCode,preparePaymentCode,createPaymentCode,archivePaymentCode,legacyPaymentCodeSource,type PaymentCodeSourceReader } from './payment-codes';
-import { imageDigest } from './payment-media';
+import { ownedPaymentCode,preparePaymentCode,createPaymentCode,archivePaymentCode,existingPaymentCodes,legacyPaymentCodeSource,type PaymentCodeSourceReader } from './payment-codes';
+import { imageDigest,paymentImage } from './payment-media';
 import { legacyStamp } from './activity-arrangements';
 import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
 import {createOriginalLegacyPersonalBusiness} from './group-original-legacy-personal-business';
@@ -28,7 +28,12 @@ export function registerLegacyPersonal(app:FastifyInstance,db:DB,security:Securi
    if(command.kind==='profile')valid=valid&&old.response_status===200&&(result!.nickname===command.nickname||result!.nickname===musicText(command.nickname))&&result!.draft_scope===user.scope;
    else if(command.kind==='code-create'){
     valid=valid&&old.response_status===201&&typeof result!.id==='string'&&result!.kind===command.code.kind&&result!.name===command.code.name&&typeof result!.created_at==='string';
-    if(valid){const owned=ownedPaymentCode(db,user.id,result!.id as string,true),raw=preparePaymentCode(db,user.id,command.code,source).raw;valid=owned.kind===command.code.kind&&owned.name===command.code.name&&owned.digest===imageDigest(raw)&&result!.url==='/api/payment-codes/'+owned.id+'/image';}
+    if(valid){
+     const owned=ownedPaymentCode(db,user.id,result!.id as string,true),code=command.code;
+     const originalResult=!!scoped||(db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version===19;
+     const raw=originalResult?'image' in code?paymentImage(code.image):scoped?scoped.frozenSourceRaw(code.source):existingPaymentCodes(db,code.source.event_id,code.source.version).find(c=>c.meta.kind===code.source.kind)?.raw:preparePaymentCode(db,user.id,code,source).raw;
+     valid=!!raw&&owned.kind===code.kind&&owned.name===code.name&&owned.digest===imageDigest(raw)&&result!.url==='/api/payment-codes/'+owned.id+'/image';
+    }
    }else{valid=valid&&old.response_status===200&&result!.ok===true;if(command.kind==='code-archive')ownedPaymentCode(db,user.id,command.id,true);}
    if(!valid)throw withApiError(new DomainError('LEGACY_PERSONAL_RESULT_MISMATCH','原回執與個人操作不一致；原請求保留',409));
   }

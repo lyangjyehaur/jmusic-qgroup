@@ -157,9 +157,9 @@
     "apps/api/src/group-original-http.ts": "204083a8c15e1b1cc488c0e0cacabc24bf9d3cfc5406aff0d1cce3ef0c64e59c",
     "apps/api/src/group-original-legacy-invitation-business.ts": "761722e976a99179cf3a757bc43f0e8c87d9e77c519ef17d774f3b8092dd2cb7",
     "apps/api/src/group-original-legacy-participant-business.ts": "7b17e133e201db2d54c4267665051a798f254dfb0bc4e0d2ee26842f5593020d",
-    "apps/api/src/group-original-legacy-personal-business.ts": "da064fd30cc0aa79caedb57204aa359ef64ef896868b00a135d0503b69e09b2c",
+    "apps/api/src/group-original-legacy-personal-business.ts": "3d43ef36899a93d1f7b7f1ad3cc24e785787b7a7296e6cf7e2c6cc7182341152",
     "apps/api/src/group-original-legacy-personal-receipts.ts": "df9e84423d6542dd7a66dccd0d8962d0ad877bbe30a792d7bae0286c139537e0",
-    "apps/api/src/group-original-payment-source.ts": "baf5135f6c049c40f0e22409fe9b62acaca20870a1cc155b2f5c8a8e38afb673",
+    "apps/api/src/group-original-payment-source.ts": "e96ebbde3595db36aeaef4070ff8b903a4b6f6be5d8f13e9484442b0fc5e8e2d",
     "apps/api/src/group-original-personal-erasure-apply.ts": "eec5122c820189997892e4d9d85d76adb9dd3a74f9bd639603a429bc58a96b80",
     "apps/api/src/group-original-personal-erasure-intent.ts": "5d5c6a4c1712c9bdd269f3103a9ea2f072f0e54c08011efc391a143920ef40f0",
     "apps/api/src/group-original-poll-receipts.ts": "771dfa0d0cef176f55130e559c5787a00b170c6bca5c3500c5c8ae24001ae599",
@@ -204,7 +204,7 @@
     "apps/api/src/legacy-music-export.ts": "8041d7ab9d45bbc420fa6ab016aa6e132873b59b57496d266da5089eb20bb434",
     "apps/api/src/legacy-music-history.ts": "1ea21f84acc94073bbf3d190792e64eb25fe6b99a1db52a770498a8d9a14270a",
     "apps/api/src/legacy-participants.ts": "8826912253a612e2ab0e0e186c0e10bfa364980472ffe79a80703ef1e08496d4",
-    "apps/api/src/legacy-personal.ts": "ab3b07d4e63a4d06b71fcb77af3cfadfd0badb4e26447d9dd772a2275f506bdc",
+    "apps/api/src/legacy-personal.ts": "045211ea3393d4a3467f3f07c0060b8038a58e2a30b3718002c4c7250300cc69",
     "apps/api/src/legacy-registration.ts": "df357098e57cfc84f58cba3f1e7369b9aabc188f77e635b56657bd0d0a873e89",
     "apps/api/src/legacy-rooms.ts": "7c8d726f0a07287b5302adcc7523c0dc163a9eade3a76d93de3798e3d9622b02",
     "apps/api/src/legacy-settlement-token.ts": "42b4bc80c469dd5c3cf1a3653ab9b261eeaead8ee9f88dfc4629edb86a8f53a6",
@@ -9178,7 +9178,8 @@
         "Current account member scope, Origin and CSRF required before legacy command decoding. Exact original signature and actor-scoped result validation retain their order. Payment replay rechecks account ownership including archived items and original source bytes. Read-only review preserves the original JSON, current account nickname, original-group events and attendees, owned notifications, account library and bot settings; no image bytes or authentication tokens are returned.",
         "The schema-20 original registrar privately binds immutable original migration provenance. It adds no group membership, activity access or music-policy requirement to retained account authority. Source codes require a non-deleted original-group event and the original settlement publisher; every frozen image is read in the original kind order before selection. Foreign-group sources and notifications are excluded, and account names remain global users.nickname rather than group display names.",
         "Frozen exact-source receipts are returned read-only with unresolved or legally paired original-group scope; they are never adopted or replayed. New profile and notification receipts pair unchanged global wire bytes with original-group scope; account code-create/archive receipts use account scope. Business, original receipt and required scope metadata commit atomically; failed or ignored required metadata inserts roll back the transaction. These boundary checks do not prove complete original-operation acceptance.",
-        "Original account and original-source recovery tokens retain the pre-migration JSON preimage with no sourceAuthority:null field; only a source reader with a real authorityScope contributes that field. No input normalization or receipt adoption establishes parity."
+        "Original account and original-source recovery tokens retain the pre-migration JSON preimage with no sourceAuthority:null field; only a source reader with a real authorityScope contributes that field. No input normalization or receipt adoption establishes parity.",
+        "Frozen original source-code receipts retain the original code ownership and all-image validation, without introducing a current event/publisher permission gate. Missing selected data retains the original result-mismatch response. Immutable migration receipt proof is checked after original result validation; no adoption or write replay."
       ],
       "dependencies": [
         "apps/api/src/account-nickname.ts",
@@ -9227,7 +9228,8 @@
         "Current account member scope, Origin and CSRF required before legacy command decoding. Exact original signature and actor-scoped result validation retain their order. Payment replay rechecks account ownership including archived items and original source bytes. Read-only review preserves the original JSON, current account nickname, original-group events and attendees, owned notifications, account library and bot settings; no image bytes or authentication tokens are returned.",
         "The schema-20 original registrar privately binds immutable original migration provenance. It adds no group membership, activity access or music-policy requirement to retained account authority. Source codes require a non-deleted original-group event and the original settlement publisher; every frozen image is read in the original kind order before selection. Foreign-group sources and notifications are excluded, and account names remain global users.nickname rather than group display names.",
         "Frozen exact-source receipts are returned read-only with unresolved or legally paired original-group scope; they are never adopted or replayed. New profile and notification receipts pair unchanged global wire bytes with original-group scope; account code-create/archive receipts use account scope. Business, original receipt and required scope metadata commit atomically; failed or ignored required metadata inserts roll back the transaction. These boundary checks do not prove complete original-operation acceptance.",
-        "Original account and original-source recovery tokens retain the pre-migration JSON preimage with no sourceAuthority:null field; only a source reader with a real authorityScope contributes that field. No input normalization or receipt adoption establishes parity."
+        "Original account and original-source recovery tokens retain the pre-migration JSON preimage with no sourceAuthority:null field; only a source reader with a real authorityScope contributes that field. No input normalization or receipt adoption establishes parity.",
+        "Frozen original source-code receipts retain the original code ownership and all-image validation, without introducing a current event/publisher permission gate. Missing selected data retains the original result-mismatch response. Immutable migration receipt proof is checked after original result validation; no adoption or write replay."
       ],
       "dependencies": [
         "apps/api/src/account-nickname.ts",

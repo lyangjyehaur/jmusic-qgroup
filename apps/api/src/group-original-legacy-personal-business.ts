@@ -34,6 +34,7 @@ export function createOriginalLegacyPersonalBusiness(db:DB,binding:OriginalAdmin
  function bot(){bound();return db.prepare('SELECT config_json FROM bot_settings WHERE group_id=? AND id=1').get(groupId);}
  const paymentSource=createOriginalPaymentSource(db);if(!paymentSource||paymentSource.groupId!==groupId)throw Error('Original payment source binding differs');
  const readSource:PaymentCodeSourceReader=(...args)=>{bound();return paymentSource.read(...args);};
+ const frozenSourceRaw=(input:Parameters<PaymentCodeSourceReader>[2])=>{bound();return paymentSource.frozenRaw(input);};
  function snapshot(id:string){bound();const rows=db.prepare('SELECT a.*,COALESCE(u.nickname,a.name) AS nickname,m.nickname AS manager_name,p.queue_mode FROM attendees a JOIN users m ON m.id=a.manager_id LEFT JOIN users u ON u.id=a.user_id LEFT JOIN roster_parties p ON p.group_id=a.group_id AND p.id=a.party_id WHERE a.group_id=? AND a.event_id=? ORDER BY p.seq,a.seq').all(groupId,id) as Record<string,string|number|null>[];return new Map(rows.map(row=>[String(row.id),Object.fromEntries(rosterFields.map(field=>[field,row[field]]))]));}
  function nicknameBot(id:string,enabledDefault:boolean){bound();const row=bot() as {config_json:string}|undefined;if(!row)return;const policy=z.object({enabled:z.boolean().optional()}).parse(JSON.parse(row.config_json));if(!(policy.enabled??enabledDefault))return;
   const e=db.prepare('SELECT visibility,lifecycle,status,bot_enabled FROM events WHERE group_id=? AND id=?').get(groupId,id) as {visibility:string;lifecycle:string;status:string;bot_enabled:number};
@@ -73,5 +74,5 @@ export function createOriginalLegacyPersonalBusiness(db:DB,binding:OriginalAdmin
    db.prepare('INSERT INTO music_field_history(group_id,profile_id,revision,actor_id,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)').run(groupId,before.profileId,before.revision+1,user.id,JSON.stringify(before),JSON.stringify({profileId:before.profileId,...next,revision:before.revision+1}),stamp);
   }return accountProfile(db,user.id);
  }
- bound();return {affected,attendees,notifications,markRead,bot,readSource,saveNickname};
+ bound();return {affected,attendees,notifications,markRead,bot,readSource,frozenSourceRaw,saveNickname};
 }
