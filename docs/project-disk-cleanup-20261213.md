@@ -1,6 +1,6 @@
 # 本輪容量、用途與實際清理
 
-發布範圍 `none`。5 GiB 是全部本機工作樹的合計上限，不是應用需要的容量。目前約 3.35 GiB、artifacts 約 2.49 GiB；整輪精確 bytes、實際淨差額、文件／Git 及新私人紀錄均計入私人 `artifacts/private/disk-object-purpose-20261213-v1/stage-final-index-v1.json`，不以展開副本刪除量冒稱整輪回收，也不宣稱 APFS 實體區塊的釋放量。
+發布範圍 `none`。5 GiB 是全部本機工作樹的合計上限，不是應用需要的容量。前階段約 3.35 GiB、artifacts 約 2.49 GiB；該輪精確 bytes、實際淨差額、文件／Git 及新私人紀錄均計入私人 `artifacts/private/disk-object-purpose-20261213-v1/stage-final-index-v1.json`。後續用途核對與清理另見下方及 `artifacts/private/disk-purpose-review-20261213-v2/stage-final-index-v1.json`，不以展開副本刪除量冒稱整輪回收，也不宣稱 APFS 實體區塊的釋放量。
 
 ## 大項用途
 
@@ -26,3 +26,15 @@
 Vitest 的隨機名稱 `*/ssr/<hash>` 與封存 tsx 編譯快取計入快取預算；已退役引用若仍有未移除或共用物件，也按剩餘配置區塊計量。維護測試涵蓋只退役 compiler payload、保留原失敗、保全唯一資料庫、共用 input 物件及還原拒絕的明確原因；全部維護測試結果與原失敗保留於私人 runner。
 
 每階段及結束仍執行 `auto_cleanup.py clean` 與 `check_disk_usage.py --check`。本輪沒有推送、合入 main、部署、正式資料寫入或 QQ 投遞。原群整體一致性驗收仍未完成，`fullOriginalAcceptanceComplete:false`、`releaseEligible:false` 保持。
+
+## 後續用途核對與退役
+
+不能宣稱剩餘歷史產物全都有用，容量檢查通過也不能取代用途核對。4 個現行／必要前版原生包約 391 MiB 保持；其餘混合歷史資料只有部分完成必要性核對，剩餘約 2 GiB 不列為程式執行需求。未證明長期用途的唯一資料明確保留待核對，已證明退役的 payload 主動移除。
+
+- 逐項串流讀取兩個較大的舊工作區封存，核對全部內容物件與完整 tar 摘要，留下 4,878 個成員的壓縮 manifest。內容包含原瀏覽器 trace、成功／失敗報告、不同狀態的資料庫及圖片；沒有因封存名稱或日期整包刪除，長期保留用途仍待逐項核對。
+- 兩個較早匯入包合計約 49.7 MiB，雖與既存共用內容重疊，但 `compact_tar_archives.py` 無法重現第一包完整 gzip bytes／SHA。原包及失敗 runner result／log 保留，另一包未進入轉換；沒有把這次失敗算成回收或放寬摘要檢查。全工作樹內容引用檢查未發現新增無引用物件。
+- parser `f3941b3ce2ae854129c699a3dd161155619c0f11`／原映像 `sha256:0eb91472b2ef3644b9cd7ea340393a2d31c7efeca93276cf573692cc453f5c82` 已由 12 月 2 日及 12 月 3 日發布紀錄證明超出目前／必要前版組合。逐 byte 重播原包及保留包、核對完整來源與 config 摘要、程序／open-file／Git 忽略及全部共用引用後，退役其 13 個獨有物件，配置區塊合計 26,210,304 bytes；16 個共用物件保持。刪除後再次重播目前 `49b17e49867409a09eac98793c846b69aef2873f` 與回退 `cc21877c2e26526221ad1d60ba9b619d0ebcc8a2` 的保留包，核對通過。沒有重新核對正式主機，也沒有重播實際 parser 業務功能。
+- 原 parser 成功／失敗結果、完整來源／映像／tar／config 摘要、manifest 與相鄰退役紀錄保留。舊映像 payload 已無法在本機完整還原，工具明確拒絕還原；這是移除過期 payload，不是壓縮保全，也不宣稱重新建置可取得原映像 bytes。
+- 獨立核對 860 個封存引用：708 個有效內容引用均有實體物件，34 個明確退役引用另計，118 個為其他來源／還原格式；沒有缺少有效內容物件。這只核對可見引用與本輪退役，不代表重新驗證全部歷史內容 SHA、必要性或原群功能。
+
+私人 plan／result／獨立核對及整輪最終配置容量留在 `disk-purpose-review-20261213-v2/`，紀錄包含新增稽核資料與 Git 佔用；13 個物件的移除量不能代替整輪淨差額。應用來源沒有修改，無感上線目標仍 active、正式切換門檻仍未完成。
