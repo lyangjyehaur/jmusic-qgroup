@@ -145,7 +145,7 @@
     "apps/api/src/group-original-admin-binding.ts": "888bffcb63e67e1e47036c8f1e46ce66d7b73750f3a706d14d8b7347df8da95b",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "031c132d7dc62a40abe5763ca0bb593f25809cd4ee17f4fce2f56d53769c5897",
-    "apps/api/src/group-original-administration.ts": "00fc3b498046e6b3b428a2a2f6abe591958e887fe217d6af60155b41c413a820",
+    "apps/api/src/group-original-administration.ts": "e115fcaa925aee7d18d6f7eeedaee4fde9ecf459cd0122dd16fcde767521ea26",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
     "apps/api/src/group-original-auth.ts": "1e61eaed172fee2dfa7064aeb190f776cdc4efb9733d9b08a44bd748a6e1e769",
@@ -155,6 +155,7 @@
     "apps/api/src/group-original-form-protocol.ts": "a8703f95338e0f0d93a260006a2d74c7f6c93c29b2aa0f989f7cfe34dd732fe6",
     "apps/api/src/group-original-http-options.generated.ts": "5a1259e0c136041059f8a72513f8d70d325b0b5d76faecec913de65c4f9e636a",
     "apps/api/src/group-original-http.ts": "204083a8c15e1b1cc488c0e0cacabc24bf9d3cfc5406aff0d1cce3ef0c64e59c",
+    "apps/api/src/group-original-legacy-invitation-business.ts": "761722e976a99179cf3a757bc43f0e8c87d9e77c519ef17d774f3b8092dd2cb7",
     "apps/api/src/group-original-personal-erasure-apply.ts": "eec5122c820189997892e4d9d85d76adb9dd3a74f9bd639603a429bc58a96b80",
     "apps/api/src/group-original-personal-erasure-intent.ts": "5d5c6a4c1712c9bdd269f3103a9ea2f072f0e54c08011efc391a143920ef40f0",
     "apps/api/src/group-original-poll-receipts.ts": "771dfa0d0cef176f55130e559c5787a00b170c6bca5c3500c5c8ae24001ae599",
@@ -194,7 +195,7 @@
     "apps/api/src/legacy-activity-patch.ts": "a7cf927d290a1326f7527aca9e1de455fef19ef6c6560393904973336a7d98d1",
     "apps/api/src/legacy-detailed-settlement.ts": "645ec087b25171709106d48e93bd53f70925a710c6408ab231bcafa7d92436cd",
     "apps/api/src/legacy-finance.ts": "124ca44439fb44a4e1d70d3668ca6e4d05d9adb66e71a729455ce4aba682af1e",
-    "apps/api/src/legacy-invitations.ts": "1bfff722c864f7ae798937fa7c3874608b0cc42d55a09ee762d7d8e3c06ee2ab",
+    "apps/api/src/legacy-invitations.ts": "34f2d35f2f7f8a0f93afb4739e5099fbd88a7c0bda9110e8315a3d2596b3c80c",
     "apps/api/src/legacy-local.ts": "b48eeae45aace6d23275910cdc9cb62c9d459b27be836f71d5c2164c7bd81764",
     "apps/api/src/legacy-music-export.ts": "8041d7ab9d45bbc420fa6ab016aa6e132873b59b57496d266da5089eb20bb434",
     "apps/api/src/legacy-music-history.ts": "1ea21f84acc94073bbf3d190792e64eb25fe6b99a1db52a770498a8d9a14270a",
@@ -9009,7 +9010,8 @@
       "mode": "member-write",
       "conditions": [
         "Current member scope, origin and CSRF required. Current roster/owner authority or exact accepted-person/token proof precedes receipt acknowledgement. Private activity acceptance uses pending recipient token. Original method/path/key/body/revision/agreement/responsibility retained. Review fences event, people, roles, invitations, owner identity and bot policy.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "The privately registered original invitation recovery binds every event, roster, role, invitation, notification and outbox read/write to the immutable original group. Original global administrator authority, account names, exact ordering and review-token inputs remain effective without active group membership or public group selection. Frozen opaque receipts are checked against immutable source bytes and stay read-only, including accepted-token/person proof. New global/scoped receipts and scope commit with required business in one transaction; optional bot hooks retain their savepoints and cannot send to another group destination. Full acceptance and schema20 production startup remain blocked."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -9031,7 +9033,14 @@
         "packages/contracts/src/legacy-invitations.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-legacy-invitation-business.ts",
+        "apps/api/src/group-original-activity-patch-business.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-bot.ts",
+        "apps/api/src/group-original-activity-patch-bot.ts",
+        "apps/api/src/group-original-activity-registration.ts",
+        "apps/api/src/group-original-activity-results.ts"
       ],
       "additionalHeaders": []
     },
@@ -9041,7 +9050,8 @@
       "mode": "member-write",
       "conditions": [
         "Current member scope, origin and CSRF required. Current roster/owner authority or exact accepted-person/token proof precedes receipt acknowledgement. Private activity acceptance uses pending recipient token. Original method/path/key/body/revision/agreement/responsibility retained. Review fences event, people, roles, invitations, owner identity and bot policy.",
-        "When the music access switch is enabled, the current scoped member must own saved music selections."
+        "When the music access switch is enabled, the current scoped member must own saved music selections.",
+        "The privately registered original invitation recovery binds every event, roster, role, invitation, notification and outbox read/write to the immutable original group. Original global administrator authority, account names, exact ordering and review-token inputs remain effective without active group membership or public group selection. Frozen opaque receipts are checked against immutable source bytes and stay read-only, including accepted-token/person proof. New global/scoped receipts and scope commit with required business in one transaction; optional bot hooks retain their savepoints and cannot send to another group destination. Full acceptance and schema20 production startup remain blocked."
       ],
       "dependencies": [
         "apps/api/src/activity-access.ts",
@@ -9063,7 +9073,14 @@
         "packages/contracts/src/legacy-invitations.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-legacy-invitation-business.ts",
+        "apps/api/src/group-original-activity-patch-business.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-bot.ts",
+        "apps/api/src/group-original-activity-patch-bot.ts",
+        "apps/api/src/group-original-activity-registration.ts",
+        "apps/api/src/group-original-activity-results.ts"
       ],
       "additionalHeaders": []
     },

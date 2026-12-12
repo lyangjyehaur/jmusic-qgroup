@@ -16,6 +16,7 @@ import {activityReminderPlan} from './activity-bot-message';
 
 const origin='https://original-patch.invalid',stamp='2026-11-17T00:00:00Z',groupId='g_'+'a'.repeat(32);
 type Database=ReturnType<typeof openDatabase>;
+let clockTime=Date.parse(stamp);
 const closes:(()=>Promise<void>)[]=[];
 afterEach(async()=>{for(const close of closes.splice(0).reverse())await close();});
 const input=(data:Record<string,unknown>={action:'pause'},id='listen',label='original')=>({method:'PATCH' as const,path:'/api/events/'+id,data:{base_revision:1,...data},requestKey:hash(label+JSON.stringify(data)+id).slice(0,32)});
@@ -30,10 +31,11 @@ function addRetryNotice(db:Database,kind='event_started',payload:Record<string,u
  db.prepare("INSERT INTO bot_outbox(event_id,kind,dedupe_key,channel,target,payload_json,due_at,status,created_at) VALUES('listen',?,'old','group','original-destination',?,?,'failed','before')").run(kind,JSON.stringify(payload),dueAt);
 }
 async function entropy<T>(label:string,work:()=>Promise<T>){
- const bytes=crypto.randomBytes,uuid=crypto.randomUUID;let n=0;
+ const bytes=crypto.randomBytes,uuid=crypto.randomUUID,dateNow=Date.now;let n=0;
+ Date.now=()=>clockTime;
  crypto.randomBytes=((size:number)=>{const result:Buffer[]=[];for(let left=size;left>0;){const block=createHash('sha256').update(label+':'+n++).digest();result.push(block.subarray(0,left));left-=Math.min(left,block.length);}return Buffer.concat(result);}) as typeof crypto.randomBytes;
  crypto.randomUUID=()=>{const h=hash(label+':'+n++);return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-8${h.slice(17,20)}-${h.slice(20,32)}`;};syncBuiltinESMExports();
- try{return await work();}finally{crypto.randomBytes=bytes;crypto.randomUUID=uuid;syncBuiltinESMExports();}
+ try{return await work();}finally{crypto.randomBytes=bytes;crypto.randomUUID=uuid;Date.now=dateNow;syncBuiltinESMExports();}
 }
 async function setup(before?:(db:Database)=>void){
  const old=openDatabase(':memory:');fixture(old);old.prepare('UPDATE events SET revision=1,bot_enabled=1').run();
@@ -42,13 +44,16 @@ async function setup(before?:(db:Database)=>void){
  migrateGroupIsolation(db,{sourceId:'original-patch-unit',groupId,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},new Date(stamp));
  let time=stamp;
  const options=(database:Database)=>({db:database,origin,now:()=>new Date(time),csrfSecret:'original-patch-unit',activityFormationScheduling:false,pairedBackupScheduling:false,musicTrendSampling:false,botEnabledDefault:true,activityBot:{enabled:true,baseURL:origin,keyboard:true,personalQueue:true}});
- let reference=createApp(options(old)),app=createGroupRehearsalApp(options(db)).app;await reference.ready();await app.ready();
+ let reference=createApp(options(old)),app=createGroupRehearsalApp(options(db)).app;
+ const httpClock=()=>{for(const instance of [reference,app])instance.addHook('onRequest',async(_request,reply)=>{reply.raw.setHeader('Date',new Date(time).toUTCString());});};
+ httpClock();await reference.ready();await app.ready();
  closes.push(async()=>{await app.close();await reference.close();db.close();old.close();});
  const browser=(actor='alice')=>{const credential='fixture-'+actor,tokenHash=hash(credential),scope=accountScope(actor),security=createSecurity(db,origin,()=>new Date(time),'original-patch-unit');return {cookie:'kanban_session='+credential,origin,'x-account-scope':scope,'x-csrf-token':security.csrf({kind:'member',id:actor,nickname:'',tokenHash,scope})};};
  const compare=async(body:unknown=input(),mode='inspect',h:Record<string,string>=browser())=>{
   const opts:InjectOptions={method:'POST',url:'/api/v2/me/legacy-requests/activity/'+mode,headers:h,payload:body as Record<string,unknown>};
+  clockTime=new Date(time).getTime();
   const label=JSON.stringify(body),a=await entropy(label,()=>reference.inject(opts)),b=await entropy(label,()=>app.inject(opts));
-  expect(b.statusCode,b.body).toBe(a.statusCode);expect(b.headers).toEqual(a.headers);expect(b.rawPayload).toEqual(a.rawPayload);return b;
+  expect(b.statusCode,b.body).toBe(a.statusCode);expect(b.headers,JSON.stringify({reference:a.headers,candidate:b.headers})).toEqual(a.headers);expect(b.rawPayload).toEqual(a.rawPayload);return b;
  };
  const tables=()=>{const names=old.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name!='rebuild_schema' ORDER BY name").all() as {name:string}[];
   for(const {name} of names){const cols=(old.prepare('PRAGMA table_info("'+name+'")').all() as {name:string}[]).map(c=>'"'+c.name+'"').join(','),sql='SELECT rowid AS __original_rowid,'+cols+' FROM "'+name+'"',scoped=groupOwnedTables.includes(name as never);
@@ -56,7 +61,7 @@ async function setup(before?:(db:Database)=>void){
  };
  const prepared=async(value:ReturnType<typeof input>,actor='alice')=>{const oldBefore=old.serialize(),before=db.serialize(),r=await compare(value,'inspect',browser(actor));expect(r.statusCode,r.body).toBe(200);
   const result=LegacyActivityPatchInspection.parse(r.json());expect(result.state).toBe('retryable');expect(old.serialize()).toEqual(oldBefore);expect(db.serialize()).toEqual(before);if(result.state!=='retryable')throw Error('Expected a retryable original operation');return {...value,confirm:true,recovery_token:result.recovery_token};};
- const restart=async()=>{await app.close();await reference.close();reference=createApp(options(old));app=createGroupRehearsalApp(options(db)).app;await reference.ready();await app.ready();};
+ const restart=async()=>{await app.close();await reference.close();reference=createApp(options(old));app=createGroupRehearsalApp(options(db)).app;httpClock();await reference.ready();await app.ready();};
  const both=(oldSQL:string,newSQL:string,...args:(string|number)[])=>{old.prepare(oldSQL).run(...args);db.prepare(newSQL).run(groupId,...args);};
  return {old,db,browser,compare,prepared,tables,restart,both,clock:(value:string)=>{time=value;},request:(opts:InjectOptions)=>app.inject(opts)};
 }
