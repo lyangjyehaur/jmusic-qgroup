@@ -33,8 +33,12 @@ def artifact_path(repository, path):
     path = path.absolute()
     if path != path.resolve():
         raise ValueError('archive path must not contain symbolic links')
-    listing = subprocess.check_output(
-        ['git', 'worktree', 'list', '--porcelain'], cwd=repository, text=True)
+    try:
+        listing = subprocess.check_output(
+            ['git', 'worktree', 'list', '--porcelain'], cwd=repository, text=True,
+            stderr=subprocess.PIPE)
+    except subprocess.CalledProcessError as error:
+        raise ValueError('archive repository is not retained or readable') from error
     for line in listing.splitlines():
         if not line.startswith('worktree '):
             continue

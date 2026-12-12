@@ -12,9 +12,12 @@ import subprocess
 import sys
 import tempfile
 import time
+import retired_compile_caches
 
 from check_disk_usage import inspect, python_cache_roots
 from compact_fixture_archives import pack
+from owned_stage_temporary import (create as create_owned_temporary,
+                                   transition as retire_owned_temporary, registered_roots)
 from storage_budget import MIB, budget_violations, require_growth_space, validate_growth
 
 CACHE_DIRS = {'.vitest-cache', '.vite', '.vite-temp', '__pycache__',
@@ -22,20 +25,21 @@ CACHE_DIRS = {'.vitest-cache', '.vite', '.vite-temp', '__pycache__',
               '.ruff_cache', '.turbo', '.parcel-cache'}
 
 
-def allocated(path):
+def allocated(path, additional_paths=()):
     total, seen = 0, set()
-    for base, dirs, names in os.walk(path, followlinks=False):
-        dirs[:] = [d for d in dirs if not Path(base, d).is_symlink()]
-        for name in names:
-            try:
-                info = Path(base, name).lstat()
-            except FileNotFoundError:
-                # Test workers create and rename temporary files while sampled.
-                continue
-            key = (info.st_dev, info.st_ino)
-            if stat.S_ISREG(info.st_mode) and key not in seen:
-                seen.add(key)
-                total += info.st_blocks * 512
+    for root in (path, *additional_paths):
+        for base, dirs, names in os.walk(root, followlinks=False):
+            dirs[:] = [d for d in dirs if not Path(base, d).is_symlink()]
+            for name in names:
+                try:
+                    info = Path(base, name).lstat()
+                except FileNotFoundError:
+                    # Test workers create and rename temporary files while sampled.
+                    continue
+                key = (info.st_dev, info.st_ino)
+                if stat.S_ISREG(info.st_mode) and key not in seen:
+                    seen.add(key)
+                    total += info.st_blocks * 512
     return total
 
 
@@ -123,6 +127,13 @@ def clean(root):
                 # Other hard links still own the inode's blocks.
                 if info.st_nlink == 1:
                     report['allocatedBytesRemoved'] += info.st_blocks * 512
+    try:
+        packed = retired_compile_caches.clean(roots, busy)
+        report['removed'].extend(packed['removed'])
+        report['skipped'].extend(packed['skipped'])
+        report['allocatedBytesRemoved'] += packed['allocatedBytesRemoved']
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        report['skipped'].append({'kind': 'packed-compiler-cache', 'reason': str(error)})
     return report
 
 
@@ -165,11 +176,11 @@ def run_stage(root, growth, command, timeout=None):
     private = root / 'artifacts' / 'private'
     private.mkdir(parents=True, exist_ok=True, mode=0o700)
     stage = Path(tempfile.mkdtemp(prefix='bounded-stage-', dir=private))
-    temporary = stage / 'temp-evidence-v1'
-    temporary.mkdir(mode=0o700)
+    temporary = create_owned_temporary(stage)
     record = {'startedAt': datetime.now(timezone.utc).isoformat(),
               'expectedGrowthBytes': growth, 'cleanupBefore': before,
-              'temporary': str(temporary), 'releaseScope': 'none',
+              'stage': str(stage), 'temporary': str(temporary),
+              'temporaryRegistry': str(stage / 'temporary-location.json'), 'releaseScope': 'none',
               'passed': False, 'peakAllocatedBytes': 0}
     write_record(stage / 'result.json', record)
     env = {**os.environ, 'TMPDIR': str(temporary), 'TMP': str(temporary), 'TEMP': str(temporary),
@@ -181,7 +192,13 @@ def run_stage(root, growth, command, timeout=None):
             process = subprocess.Popen(command, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT,
                                        start_new_session=True)
             while True:
-                size = allocated(stage)
+                nested, errors = registered_roots([], temporary_roots=[temporary])
+                if errors:
+                    reason = 'temporary-ownership-invalid'
+                    record['temporaryAccountingErrors'] = errors
+                    stop_process(process)
+                    break
+                size = allocated(stage, [temporary, *nested])
                 record['peakAllocatedBytes'] = max(record['peakAllocatedBytes'], size)
                 if size > growth:
                     reason = 'stage-growth-budget'
@@ -210,19 +227,29 @@ def run_stage(root, growth, command, timeout=None):
         record['terminationReason'] = reason
         record['passed'] = reason is None and record.get('exitCode') == 0
         if record['passed']:
-            shutil.rmtree(temporary)
-            record['temporaryCleanup'] = 'removed disposable successful-stage temp files'
+            try:
+                retire_owned_temporary(stage, 'removed')
+                record['temporaryCleanup'] = 'removed disposable successful-stage temp files'
+            except (ValueError, OSError) as error:
+                record['passed'] = False
+                record['terminationReason'] = 'temporary-ownership-or-cleanup-failed'
+                record['temporaryPreservation'] = {'expandedTreeRetained': str(temporary), 'reason': str(error)}
         else:
             try:
+                temporary = retire_owned_temporary(stage, 'relocated')
+                record['temporaryOriginalPath'] = record['temporary']
+                record['temporary'] = str(temporary)
                 retirement = pack(temporary, stage / 'content', True)
                 record['temporaryPreservation'] = retirement
             except (ValueError, OSError) as error:
                 record['temporaryPreservation'] = {'expandedTreeRetained': str(temporary), 'reason': str(error)}
-        record['cleanupAfter'] = clean(root)
         record['finishedAt'] = datetime.now(timezone.utc).isoformat()
         write_record(stage / 'result.json', record)
+        record['cleanupAfter'] = clean(root)
+        write_record(stage / 'result.json', record)
     print(json.dumps({'passed': record['passed'], 'result': str(stage / 'result.json'),
-                      'peakAllocatedBytes': record['peakAllocatedBytes'], 'terminationReason': reason}))
+                      'peakAllocatedBytes': record['peakAllocatedBytes'],
+                      'terminationReason': record['terminationReason']}))
     return 0 if record['passed'] else 1
 
 

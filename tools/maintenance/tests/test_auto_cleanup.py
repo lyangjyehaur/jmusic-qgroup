@@ -95,7 +95,7 @@ class AutoCleanupTest(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertTrue(record['passed'])
         self.assertFalse(Path(record['temporary']).exists())
-        self.assertIn('done', (Path(record['temporary']).parent / 'command.log').read_text())
+        self.assertIn('done', (Path(record['stage']) / 'command.log').read_text())
 
     def test_failure_preserves_fixture_bytes_with_independent_restore(self):
         result, record = self.stage("import os,pathlib; pathlib.Path(os.environ['TMPDIR'],'failed.sqlite3').write_bytes(b'failed evidence'); raise SystemExit(7)")
@@ -111,6 +111,50 @@ class AutoCleanupTest(unittest.TestCase):
         self.assertEqual(result, 1)
         self.assertEqual(record['terminationReason'], 'stage-growth-budget')
         self.assertFalse(record['passed'])
+
+    def packed_cache(self, name, database=False):
+        stage = self.root / 'artifacts/private' / name
+        fixture = stage / 'temp-evidence-v1'
+        cache = fixture / ('A' * 21) / 'ssr'
+        cache.mkdir(parents=True)
+        (cache / ('a' * 40)).write_bytes(b'compiled temporary module' * 1024)
+        if database:
+            (fixture / 'failed.sqlite3').write_bytes(b'unique failed database')
+        result = stage / 'result.json'
+        result.write_text(json.dumps({'finishedAt': '2026-12-13', 'passed': False, 'exitCode': 7}))
+        (stage / 'command.log').write_text('Original failure')
+        packed = fixtures.pack(fixture, self.root / 'artifacts/private/content', True)
+        return Path(packed['reference']), result
+
+    def test_finished_compiler_only_payload_is_retired_without_changing_failed_result(self):
+        ref, result = self.packed_cache('bounded-stage-failed-cache')
+        original = result.read_bytes()
+        report = auto_cleanup.clean(self.root)
+        self.assertGreater(report['allocatedBytesRemoved'], 0)
+        self.assertEqual(result.read_bytes(), original)
+        self.assertTrue(Path(str(ref) + '.retired.json').is_file())
+        with self.assertRaisesRegex(ValueError, 'not locally restorable'):
+            fixtures.restore(ref)
+        from check_disk_usage import inspect
+        self.assertEqual(inspect(self.root)['errors'], [])
+
+    def test_cache_with_unique_failed_database_is_fully_preserved(self):
+        ref, result = self.packed_cache('bounded-stage-failed-data', database=True)
+        auto_cleanup.clean(self.root)
+        self.assertFalse(Path(str(ref) + '.retired.json').exists())
+        fixtures.restore(ref)
+        self.assertEqual((ref.with_suffix('').with_suffix('') / 'failed.sqlite3').read_bytes(), b'unique failed database')
+
+    def test_shared_input_object_survives_compiler_cache_retirement(self):
+        ref, _ = self.packed_cache('bounded-stage-shared-cache')
+        other = self.root / 'artifacts/private/input-evidence-v1'
+        other.mkdir()
+        (other / 'unique-input').write_bytes(b'compiled temporary module' * 1024)
+        other_ref = Path(fixtures.pack(other, self.root / 'artifacts/private/content', True)['reference'])
+        auto_cleanup.clean(self.root)
+        fixtures.restore(other_ref)
+        self.assertEqual((other / 'unique-input').read_bytes(), b'compiled temporary module' * 1024)
+        self.assertTrue(Path(str(ref) + '.retired.json').is_file())
 
 
 if __name__ == '__main__':

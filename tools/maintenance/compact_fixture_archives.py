@@ -214,6 +214,10 @@ def pack(root, store, remove_original, inactive_test_tree=False):
 
 
 def restore(reference):
+    from retired_compile_caches import retired
+    marker = Path(str(reference) + '.retired.json')
+    if marker.exists() and retired(reference):
+        raise ValueError('regenerable compiler cache was retired; original payload is not locally restorable')
     record = json.loads(reference.read_text())
     verify(record)  # Validate every member and object before creating any output.
     root = Path(record['originalRoot'])

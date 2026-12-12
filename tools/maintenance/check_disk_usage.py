@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Read-only storage budget check for a repository and its local worktrees."""
 import argparse
+import errno
 import json
 import os
+import re
+import retired_compile_caches
 from pathlib import Path
 import shutil
 import stat
@@ -10,6 +13,7 @@ import subprocess
 import sys
 
 from storage_budget import MIB, PROJECT_LIMITS, budget_violations
+from owned_stage_temporary import registered_roots
 
 GIB = 1024 ** 3
 CACHE_NAMES = {'.vitest-cache', '.vite', '.vite-temp', '__pycache__',
@@ -17,6 +21,54 @@ CACHE_NAMES = {'.vitest-cache', '.vite', '.vite-temp', '__pycache__',
                '.ruff_cache', '.turbo', '.parcel-cache', 'playwright-report'}
 BUILD_OUTPUT_NAMES = {'.rebuild-dist'}
 CACHE_ARCHIVE_NAMES = {'partial-npm-cache.tar'}
+
+
+def packed_fixture_cache_objects(roots):
+    """Retired test compile caches still consume their cache budget."""
+    objects, errors = set(), []
+    private_roots = [root / 'artifacts/private' for root in roots]
+    for private in private_roots:
+        try:
+            private.lstat()
+        except FileNotFoundError:
+            # Worktrees without private artifacts are valid empty inventories.
+            continue
+        except OSError as error:
+            errors.append(str(error))
+            continue
+        for base, directories, names in os.walk(private, followlinks=False,
+                                                onerror=lambda error: errors.append(str(error))):
+            directories[:] = [name for name in directories if not Path(base, name).is_symlink()]
+            for name in names:
+                if not name.endswith('.packed.json'):
+                    continue
+                reference = Path(base, name)
+                try:
+                    marker = Path(str(reference) + '.retired.json')
+                    cache_retired = bool(marker.exists() and json.loads(marker.read_text()).get('kind') == retired_compile_caches.KIND and retired_compile_caches.retired(reference))
+                    record = json.loads(reference.read_text())
+                    if record.get('kind') != 'content-addressed-test-fixtures-v1':
+                        continue
+                    for row in record['files']:
+                        parts = Path(row['path']).parts
+                        vitest_transform = bool(re.fullmatch(r'[A-Za-z0-9_-]{21}/ssr/[a-f0-9]{40}', row['path']))
+                        if not vitest_transform and not any(part in CACHE_NAMES | BUILD_OUTPUT_NAMES or re.fullmatch(r'tsx-[0-9]+', part)
+                                                           for part in parts):
+                            continue
+                        content = row['content']['object']
+                        if not re.fullmatch(r'[a-f0-9]{64}\.(gz|raw)', content):
+                            raise ValueError('invalid packed cache content name')
+                        path = Path(record['store']) / content
+                        if not path.is_absolute() or not any(path.is_relative_to(root) for root in private_roots):
+                            raise ValueError('packed cache object is outside project private storage')
+                        if not path.is_file() or path.is_symlink():
+                            if cache_retired and not path.exists() and not path.is_symlink():
+                                continue
+                            raise ValueError('packed cache object is missing or aliased')
+                        objects.add(path)
+                except (OSError, ValueError, KeyError, TypeError) as error:
+                    errors.append(str(reference) + ': ' + str(error))
+    return objects, errors
 
 
 def python_cache_roots(checkouts):
@@ -53,17 +105,36 @@ def inspect(root):
               'regularFiles': 0, 'sharedInodesSkipped': 0}
     per_root = []
     external_caches = python_cache_roots(roots)
-    scans = [(path, False) for path in roots]
-    scans.extend((item['path'], True) for item in external_caches)
-    for path, external_cache in scans:
+    packed_cache_objects, packed_cache_errors = packed_fixture_cache_objects(roots)
+    errors.extend(packed_cache_errors)
+    owned_temporaries, temporary_errors = registered_roots(roots)
+    errors.extend(temporary_errors)
+    scans = [(path, False, False) for path in roots]
+    scans.extend((item['path'], True, False) for item in external_caches)
+    scans.extend((path, False, True) for path in owned_temporaries)
+    for path, external_cache, external_artifact in scans:
         allocated = 0
+        def walk_error(error):
+            # Owned test temporaries change during sampling. A directory that
+            # has already been removed consumes no remaining capacity; other
+            # roots and all non-ENOENT errors still make inventory incomplete.
+            if external_artifact and error.errno == errno.ENOENT:
+                totals['transientTemporaryDirectoriesSkipped'] = totals.get('transientTemporaryDirectoriesSkipped', 0) + 1
+                return
+            errors.append(str(error))
         for base, dirs, names in os.walk(path, followlinks=False,
-                                         onerror=lambda error: errors.append(str(error))):
+                                         onerror=walk_error):
             dirs[:] = [name for name in dirs if not Path(base, name).is_symlink()]
             for name in names:
                 file = Path(base, name)
                 try:
                     info = file.lstat()
+                except FileNotFoundError as error:
+                    if external_artifact:
+                        totals['transientTemporaryFilesSkipped'] = totals.get('transientTemporaryFilesSkipped', 0) + 1
+                        continue
+                    errors.append(str(error))
+                    continue
                 except OSError as error:
                     errors.append(str(error))
                     continue
@@ -74,12 +145,12 @@ def inspect(root):
                 parts = file.relative_to(path).parts
                 # Classify each budget independently so a hard link visited
                 # outside artifacts/cache first cannot hide that category.
-                is_artifact = not external_cache and bool(parts and parts[0] == 'artifacts')
+                is_artifact = external_artifact or (not external_cache and bool(parts and parts[0] == 'artifacts'))
                 # Fixed packages under artifacts are evidence, while builds
                 # directly in a worktree can be regenerated.
                 is_cache = (external_cache or any(part in CACHE_NAMES for part in parts)
                             or bool(parts and parts[0] in BUILD_OUTPUT_NAMES)
-                            or file.name in CACHE_ARCHIVE_NAMES)
+                            or file.name in CACHE_ARCHIVE_NAMES or file in packed_cache_objects)
                 for category, matches in [('artifactBytes', is_artifact),
                                           ('cacheBytes', is_cache)]:
                     if matches and key not in category_seen[category]:
@@ -93,7 +164,8 @@ def inspect(root):
                 totals['allocatedBytes'] += size
                 totals['regularFiles'] += 1
         per_root.append({'path': str(path), 'allocatedBytes': allocated,
-                         **({'kind': 'external-python-cache'} if external_cache else {})})
+                         **({'kind': 'external-python-cache'} if external_cache else
+                            {'kind': 'owned-stage-temporary', 'artifactBudget': True} if external_artifact else {})})
     totals['freeBytes'] = shutil.disk_usage(root).free
     return {**totals, 'roots': per_root, 'errors': errors,
             'measurement': 'allocated regular-file blocks; shared inodes counted once per budget; '
