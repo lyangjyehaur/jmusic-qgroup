@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire,syncBuiltinESMExports} from 'node:module';
+import {execFileSync} from 'node:child_process';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
-import {join,resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {dirname,join,resolve} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import type {DB} from '@qgroup/database';
 import {BotOutboxWorker,type OutboxAPI} from '../../apps/bot/src/outbox';
@@ -17,6 +18,11 @@ import {eventRow} from '../../apps/api/src/activity-arrangements';
 const [outboxPath,transportPath,outputPath]=process.argv.slice(2);
 assert(outboxPath&&transportPath&&outputPath,'Fixed outbox, fixed transport and private output paths required');
 const hash=(v:string|Buffer)=>createHash('sha256').update(v).digest('hex');
+const candidateRoot=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
+const git=(...args:string[])=>execFileSync('git',args,{cwd:candidateRoot,encoding:'utf8'}).trim();
+const candidateCommit=git('rev-parse','HEAD');
+const candidateClean=()=>git('status','--porcelain','--','apps','packages','tools/rebuild')==='';
+assert(candidateClean(),'Candidate application and verifier sources must be committed');
 const pins=[{path:resolve(outboxPath),sha256:'7c734495ab5d7e503980bf481ceee5eb1f6c788acae288d45a34d8ab56e5e51f'},
  {path:resolve(transportPath),sha256:'0d0b2b7493f123f5982624bacf0b44a5f3cb1c03643105b4f7f36941a0f5c8a9'}];
 for(const pin of pins)assert.equal(hash(readFileSync(pin.path)),pin.sha256);
@@ -110,7 +116,9 @@ try{
  crypto.randomUUID=uuid;syncBuiltinESMExports();Date.now=wallClock;globalThis.fetch=fetch;
  const raw=Buffer.from(observations.map(row=>JSON.stringify(row)).join('\n')+'\n');
  writeFileSync(join(output,'observations.jsonl.gz'),gzipSync(raw,{level:9}),{mode:0o600});
- const result={version:2,fixedOriginalCommit:'4563395fff44e62e88a6292f73377dd904b68328',pins,scenarioCount:scenarios.length,steps:observations.length,tablePairs,scalarPairs,differences,
+ assert.equal(git('rev-parse','HEAD'),candidateCommit,'Candidate source commit changed during verification');
+ assert(candidateClean(),'Candidate sources changed during verification');
+ const result={version:2,candidateCommit,candidateApplicationSourcesClean:true,fixedOriginalCommit:'4563395fff44e62e88a6292f73377dd904b68328',pins,scenarioCount:scenarios.length,steps:observations.length,tablePairs,scalarPairs,differences,
   runtime:{version:process.version,platform:process.platform,architecture:process.arch},observationsSha256:hash(raw),controlledSyntheticIntents:true,
   originalCompiledBundleExecuted:true,latestProductionDataVerified:false,fullOriginalAcceptanceComplete:false,releaseEligible:false,networkTransport:'denied',actualQQ:false};
  writeFileSync(join(output,'result.json'),JSON.stringify(result,null,2)+'\n',{mode:0o600});
