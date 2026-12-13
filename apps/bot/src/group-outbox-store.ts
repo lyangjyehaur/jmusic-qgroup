@@ -29,11 +29,14 @@ function claimProof(db:DB,row:GroupOutboxRow) {
  metadata(db,row,current);return {stored,contract:current};
 }
 
-/** Only pending, verified work for this app is claimable. Sending/unknown and
- * unadopted legacy work remain untouched; elapsed leases never authorize replay.
+/** Pending verified work is claimable. Only reviewed immutable original work
+ * retains its original pending/error and sending-timeout recovery semantics.
+ * Other groups and unadopted legacy work never acquire authority from a timeout.
  * Persisted turns interleave groups even for batch=1 or an unchanged clock. */
-export function claimGroupOutbox(db:DB,appId:string,now:Date,batch:number):GroupOutboxRow[] {
+export function claimGroupOutbox(db:DB,appId:string,now:Date,batch:number,originalTimeout?:number):GroupOutboxRow[] {
  if(!validPlatformId(appId)||!Number.isSafeInteger(batch)||batch<1||batch>10000||!Number.isFinite(now.getTime()))throw Error('Invalid group outbox claim limits');
+ if(originalTimeout!==undefined&&(!Number.isFinite(originalTimeout)||originalTimeout<1))throw Error('Invalid original outbox claim timeout');
+ const stale=originalTimeout===undefined?null:outboxStamp(new Date(now.getTime()-originalTimeout*1000));
  return db.transaction(()=>{
   assertGroupSchema(db);
   adoptOriginalGroupOutbox(db,appId,now);
@@ -45,12 +48,13 @@ export function claimGroupOutbox(db:DB,appId:string,now:Date,batch:number):Group
     LEFT JOIN group_original_delivery_adoptions a ON a.group_id=o.group_id AND a.outbox_id=o.id
     JOIN group_bot_bindings b ON b.group_id=c.group_id AND b.provider=c.provider AND b.app_id=c.app_id AND b.platform_group_id=c.platform_group_id AND b.revision=c.binding_revision AND b.status='active'
     JOIN groups g ON g.id=o.group_id AND g.status='active' JOIN group_bot_runtime r ON r.group_id=g.id
-   WHERE c.app_id=? AND c.payload_version=1 AND o.status='pending'
+   WHERE c.app_id=? AND c.payload_version=1
     AND CASE WHEN a.outbox_id IS NOT NULL THEN (o.sent_at IS NULL AND o.simulated_at IS NULL
-     AND (o.due_at IS NULL OR o.due_at<=?) AND (o.retry_at IS NULL OR o.retry_at<=?)
+     AND ((o.status='pending' AND (o.due_at IS NULL OR o.due_at<=?) AND (o.retry_at IS NULL OR o.retry_at<=?))
+      OR (o.status='sending' AND ? IS NOT NULL AND (o.claimed_at IS NULL OR o.claimed_at<=?)))
      AND EXISTS(SELECT 1 FROM group_original_outbox_sources s WHERE s.group_id=o.group_id AND s.outbox_id=o.id AND s.intent_json=${originalOutboxIdentitySQL('o')}))
-     ELSE (o.due_at IS NULL OR unixepoch(o.due_at,'subsec')<=?) AND (o.retry_at IS NULL OR unixepoch(o.retry_at,'subsec')<=?) END
-  ) SELECT * FROM candidates ORDER BY position,turn,group_id LIMIT ?`).all(appId,outboxStamp(now),outboxStamp(now),now.getTime()/1000,now.getTime()/1000,batch) as (GroupOutboxRow&{turn:number;position:number})[];
+     ELSE (o.status='pending' AND (o.due_at IS NULL OR unixepoch(o.due_at,'subsec')<=?) AND (o.retry_at IS NULL OR unixepoch(o.retry_at,'subsec')<=?)) END
+  ) SELECT * FROM candidates ORDER BY position,turn,group_id LIMIT ?`).all(appId,outboxStamp(now),outboxStamp(now),stale,stale,now.getTime()/1000,now.getTime()/1000,batch) as (GroupOutboxRow&{turn:number;position:number})[];
   let sequence=(db.prepare('SELECT COALESCE(MAX(claim_sequence),0) AS n FROM group_bot_runtime').get() as {n:number}).n;
   if(!Number.isSafeInteger(sequence)||sequence>Number.MAX_SAFE_INTEGER-rows.length)throw Error('Group claim sequence exhausted');
   const touched=new Set<string>(),result:GroupOutboxRow[]=[];
@@ -67,8 +71,8 @@ export function claimGroupOutbox(db:DB,appId:string,now:Date,batch:number):Group
      db.prepare("UPDATE bot_outbox SET status='failed',last_error='群投遞契約與通知內容不符，禁止送出' WHERE group_id=? AND id=? AND status='pending'").run(row.group_id,row.id);
      return;
     }
-    const changed=db.prepare("UPDATE bot_outbox SET status='sending',claimed_at=?,claim_token=? WHERE group_id=? AND id=? AND status='pending'")
-     .run(outboxStamp(now),row.claim_token,row.group_id,row.id).changes;
+    const changed=db.prepare("UPDATE bot_outbox SET status='sending',claimed_at=?,claim_token=? WHERE group_id=? AND id=? AND status=?")
+     .run(outboxStamp(now),row.claim_token,row.group_id,row.id,row.status).changes;
     if(changed!==1)throw Error('Group outbox claim lost');
     claims.set(row,{db,contract:delivery});result.push(row);
    },true);

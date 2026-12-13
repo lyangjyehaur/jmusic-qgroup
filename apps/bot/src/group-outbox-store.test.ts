@@ -41,7 +41,7 @@ it('never reclaims sending, sent, simulated, failed or unadopted legacy work',()
  const s=setup();for(const [i,status] of ['sending','sent','skipped','failed'].entries()){
   const id=s.enqueue(s.b,String(i));s.db.prepare("UPDATE bot_outbox SET status=?,claimed_at='2000-01-01T00:00:00Z',simulated_at=? WHERE group_id=? AND id=?").run(status,status==='skipped'?'unit':null,s.b,id);
  }
- const before=s.rows(s.b),sourceBefore=s.rows(a);expect(claimGroupOutbox(s.db,'app',time,100)).toEqual([]);
+ const before=s.rows(s.b),sourceBefore=s.rows(a);expect(claimGroupOutbox(s.db,'app',time,100,60)).toEqual([]);
  expect(s.rows(s.b)).toEqual(before);expect(s.rows(a)).toEqual(sourceBefore);
 });
 

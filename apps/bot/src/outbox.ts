@@ -84,7 +84,7 @@ export class BotOutboxWorker {
   }
   claim() {
     this.#guard();
-    return this.#grouped?claimGroupOutbox(this.db,this.config.appId,this.#now(),this.config.batch):claimOutbox(this.db, this.#now(), this.config.claimTimeout, this.config.batch);
+    return this.#grouped?claimGroupOutbox(this.db,this.config.appId,this.#now(),this.config.batch,this.config.claimTimeout):claimOutbox(this.db, this.#now(), this.config.claimTimeout, this.config.batch);
   }
   #guard(){if(groupedDispatchDatabase(this.db)!==this.#grouped)throw Error('Bot storage mode changed');}
   #original(row:OutboxRow){return this.#grouped&&originalDeliveryAdopted(this.db,row as GroupOutboxRow);}

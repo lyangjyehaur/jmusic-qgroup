@@ -9,6 +9,7 @@ import {BotOutboxWorker,type OutboxAPI} from './outbox';
 import {loadBotConfig} from './config';
 import type {BotAPIResult} from './api';
 import {originalOutboxFixture,originalJob,originalGroupId as group,originalTime as time,originalTarget} from '../testsupport/original-outbox';
+import {claimGroupOutbox} from './group-outbox-store';
 // Both sides receive the same external randomness; no response or table field
 // is normalized away to make the comparison pass.
 vi.mock('node:crypto',async(importOriginal)=>({...await importOriginal<typeof import('node:crypto')>(),randomUUID:()=> 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'}));
@@ -56,6 +57,44 @@ it('preserves legacy-format jobs produced after migration and does not require n
  const s=setup(()=>{});for(const db of [s.old,s.db])originalJob(db,'after',{...(db===s.db?{groupId:group}:{})});
  expect(await s.worker.pollOnce()).toEqual(await s.oldWorker.pollOnce());s.compare();
  expect(s.db.prepare('SELECT payload_json FROM bot_outbox WHERE group_id=?').get(group)).toEqual({payload_json:'{"text":"原通知","msg_type":0}'});
+});
+it('preserves original pending recovery despite uncertainty text without replaying terminal jobs',async()=>{
+ const s=setup(db=>{
+  for(const [i,error] of ['請先核對，不確定是否已送出','请求异常，未确认结果','unconfirmed delivery'].entries())originalJob(db,'unknown-'+i,{error});
+  originalJob(db,'sent',{status:'sent',sent:'before'});originalJob(db,'simulated',{status:'skipped',simulated:'before'});
+ });
+ expect(await s.worker.pollOnce()).toEqual(await s.oldWorker.pollOnce());s.compare();expect(s.calls).toHaveLength(3);
+ expect(await s.worker.pollOnce()).toEqual(await s.oldWorker.pollOnce());s.compare();expect(s.calls).toHaveLength(3);
+});
+it('retains original sending timeout boundaries and ignores pending due/retry gates only for expired sending',async()=>{
+ const s=setup(db=>{
+  originalJob(db,'fresh',{status:'sending',claimedAt:'2026-12-06T07:59:01+00:00',claimToken:'fresh-token'});
+  originalJob(db,'boundary',{status:'sending',claimedAt:'2026-12-06T07:59:00+00:00',claimToken:'boundary-token'});
+  originalJob(db,'expired',{status:'sending',claimedAt:'2026-12-06T07:58:59+00:00',claimToken:'expired-token',due:'2099-01-01T00:00:00+00:00',retry:'2099-01-01T00:00:00+00:00'});
+  originalJob(db,'no-claim',{status:'sending',claimedAt:null,claimToken:'null-token'});
+ });s.config.claimTimeout=60;
+ expect(await s.worker.pollOnce()).toEqual(await s.oldWorker.pollOnce());s.compare();expect(s.calls).toHaveLength(3);
+ expect(s.db.prepare("SELECT status,claim_token FROM bot_outbox WHERE dedupe_key='fresh'").get()).toEqual({status:'sending',claim_token:'fresh-token'});
+ s.clock(new Date(time.getTime()+1000));expect(await s.worker.pollOnce()).toEqual(await s.oldWorker.pollOnce());s.compare();expect(s.calls).toHaveLength(4);
+});
+it('requires an explicit original timeout for direct sending claims and keeps the returned prior status',()=>{
+ const s=setup(db=>originalJob(db,'expired',{status:'sending',claimedAt:'2026-12-06T07:00:00+00:00',claimToken:'old'}));
+ const original=s.db.prepare('SELECT * FROM bot_outbox').all();expect(claimGroupOutbox(s.db,'app',time,100)).toEqual([]);
+ expect(s.db.prepare('SELECT * FROM bot_outbox').all()).toEqual(original);
+ const [row]=claimGroupOutbox(s.db,'app',time,100,60);expect(row?.status).toBe('sending');
+ expect(s.db.prepare('SELECT status,claimed_at,claim_token FROM bot_outbox').get()).toEqual({status:'sending',claimed_at:'2026-12-06T08:00:00+00:00',claim_token:'bbbbbbbbbbbb4bbb8bbbbbbbbbbbbbbb'});
+});
+it('rolls original adoption, recovered claims and fair turns back together on a claim writer failure',()=>{
+ const s=setup(db=>originalJob(db,'expired',{status:'sending',claimedAt:'2026-12-06T07:00:00+00:00',claimToken:'old'}));
+ s.db.exec("CREATE TRIGGER fail_original_reclaim BEFORE UPDATE OF claim_token ON bot_outbox BEGIN SELECT RAISE(ABORT,'original claim failure'); END");
+ const before=s.db.serialize();expect(()=>s.worker.claim()).toThrow('original claim failure');expect(s.db.serialize()).toEqual(before);
+});
+it.each(['foreign-app','rebound','disabled-group'] as const)('does not recover original sending under %s authority',changed=>{
+ const s=setup(db=>originalJob(db,'expired',{status:'sending',claimedAt:'2026-12-06T07:00:00+00:00',claimToken:'old'}));
+ if(changed==='rebound')s.bind(1,'other-destination');
+ if(changed==='disabled-group')s.db.prepare("UPDATE groups SET status='disabled',revision=revision+1 WHERE id=?").run(group);
+ const before=s.db.serialize();expect(claimGroupOutbox(s.db,changed==='foreign-app'?'other-app':'app',time,100,60)).toEqual([]);
+ expect(s.db.serialize()).toEqual(before);
 });
 it('preserves dry-run and API failure/retry results without replaying a simulated notification',async()=>{
  for(const result of [ok,{...ok,ok:false,code:500,status:503,kind:'transient' as const}]){

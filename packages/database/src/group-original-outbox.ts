@@ -58,9 +58,11 @@ export function confirmOriginalBotHandover(db:DB,context:PlatformContext,raw:z.i
  },true);
 }
 
-/** Adopt only known pending intents after explicit handover. Sent, simulated,
- * failed and uncertain/sending states are untouched. New original API inserts
- * acquire origin in their own writer transaction and follow the same proof. */
+/** Adopt original pending/sending intents after the exact reviewed handover.
+ * Original status and error text are preserved. Adoption alone does not claim
+ * a sending row; the consumer must apply the original timeout, and native
+ * startup still rejects prior sending work under the shared ownership lock.
+ * New original API inserts acquire origin in their own writer transaction. */
 export function adoptOriginalGroupOutbox(db:DB,appId:string,now=new Date()){
  platformId.parse(appId);
  return db.transaction(()=>{
@@ -73,10 +75,8 @@ export function adoptOriginalGroupOutbox(db:DB,appId:string,now=new Date()){
    .get(proof.group_id,proof.app_id,proof.platform_group_id,proof.binding_revision);
   if(!binding)return 0;
   const rows=db.prepare(`SELECT o.id FROM bot_outbox o JOIN group_original_outbox_sources s ON s.group_id=o.group_id AND s.outbox_id=o.id
-   WHERE o.group_id=? AND s.source_id=? AND s.intent_json=${originalOutboxIdentitySQL('o')} AND o.status='pending'
+   WHERE o.group_id=? AND s.source_id=? AND s.intent_json=${originalOutboxIdentitySQL('o')} AND o.status IN ('pending','sending')
    AND o.sent_at IS NULL AND o.simulated_at IS NULL AND NOT EXISTS(SELECT 1 FROM group_delivery_contracts c WHERE c.group_id=o.group_id AND c.outbox_id=o.id)
-   AND o.last_error NOT LIKE '%未%确认%' AND o.last_error NOT LIKE '%未確認%' AND o.last_error NOT LIKE '%不確定%'
-   AND lower(o.last_error) NOT LIKE '%unconfirmed%' AND lower(o.last_error) NOT LIKE '%uncertain%'
    ORDER BY o.id`).all(proof.group_id,proof.source_id) as {id:number}[];
   for(const row of rows){
    db.prepare('INSERT INTO group_delivery_contracts VALUES(?,?,?,?,?,?,?,?)').run(proof.group_id,row.id,'qq',proof.app_id,proof.platform_group_id,proof.binding_revision,1,now.toISOString());

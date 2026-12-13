@@ -1,10 +1,13 @@
 import { build } from 'esbuild';
+import {createHash} from 'node:crypto';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ServerResponse } from 'node:http';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { openDatabase,migrateGroupIsolation,configureGroupBotBinding,requirePlatformRole,requireBotGroup,enqueueGroupDelivery } from '@qgroup/database';
+import { openDatabase,migrateGroupIsolation,configureGroupBotBinding,requirePlatformRole,requireBotGroup,enqueueGroupDelivery,recordBotDeployment,confirmOriginalBotHandover } from '@qgroup/database';
 import { defaultBotPolicy } from '@qgroup/domain';
 import { fixture } from '../../api/testsupport/fixture';
 import { localPlatform, until } from '../testsupport/platform';
@@ -62,6 +65,18 @@ async function setup(options:{dryRun?:boolean;panels?:boolean;holdToken?:boolean
   }
   return {path,folder,db,config,policy,setPolicy,rows,posts,timeline,queue,health,platform,start,stop,ready,held,get tokenRequested(){return tokenRequested;},get panels(){return panels;},get requests(){return requests;}};
 }
+function confirmOriginal(s:Awaited<ReturnType<typeof setup>>,sourceId:string){
+  const groupId='g_'+'a'.repeat(32),now=new Date();
+  recordBotDeployment(s.db,s.config.group);
+  migrateGroupIsolation(s.db,{sourceId,groupId,name:'Original',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},now);
+  s.db.prepare("INSERT INTO platform_roles VALUES('alice','group_operations',1,1,'unit')").run();
+  const authority=requirePlatformRole(s.db,'alice','group_operations');
+  configureGroupBotBinding(s.db,authority,groupId,{provider:'qq',appId:s.config.appId,platformGroupId:'group',qqGroupNumber:null,status:'active',revision:0},now);
+  const source=s.db.prepare('SELECT source_id,source_digest,config_json,deployment_group FROM group_original_bot_sources WHERE group_id=?').get(groupId) as {source_id:string;source_digest:string;config_json:string;deployment_group:string};
+  confirmOriginalBotHandover(s.db,authority,{groupId,sourceId:source.source_id,sourceDigest:source.source_digest,
+    appId:s.config.appId,platformGroupId:'group',bindingRevision:1,sourcePolicyDigest:createHash('sha256').update(source.config_json).digest('hex'),sourceDeploymentGroup:source.deployment_group},now);
+  return groupId;
+}
 describe('native bot runtime lifecycle',()=>{
   it('starts the migrated group composition through the real maintenance worker and delivers only to its verified binding',async()=>{
     const s=await setup(),groupId='g_'+'a'.repeat(32),moment=new Date();
@@ -87,6 +102,35 @@ describe('native bot runtime lifecycle',()=>{
     await expect(s.start()).rejects.toThrow();expect(s.requests).toBe(0);expect(s.db.prepare('SELECT * FROM bot_outbox ORDER BY rowid').all()).toEqual(before);
     expect(s.health().runtime_state).toBe('failed');
   });
+  it('preserves original uncertain pending recovery through the real owned maintenance worker',async()=>{
+    const s=await setup();s.queue('original-uncertain');
+    s.db.prepare("UPDATE bot_outbox SET last_error='請先核對，不確定是否已送出'").run();confirmOriginal(s,'native-original-uncertain');
+    const intent=s.db.prepare('SELECT payload_json,target,dedupe_key FROM bot_outbox').get();s.config.group='untrusted-fallback';
+    const work=s.start();await until(()=>s.posts.length===1&&(s.db.prepare('SELECT status FROM bot_outbox').get() as {status:string}).status==='sent',5000);
+    expect(s.db.prepare('SELECT payload_json,target,dedupe_key FROM bot_outbox').get()).toEqual(intent);
+    expect(s.db.prepare('SELECT deployment_group FROM bot_runtime').get()).toEqual({deployment_group:'group'});
+    s.stop.abort();await work;expect(s.posts).toHaveLength(1);
+  },10000);
+  it('recovers original expired sending during live polling while retaining startup refusal for prior sending',async()=>{
+    const s=await setup(),groupId=confirmOriginal(s,'native-original-running');s.config.group='untrusted-fallback';s.config.claimTimeout=60;
+    const work=s.start();await until(()=>s.rows.some(row=>row.event==='poll_completed'),5000);
+    s.db.prepare(`INSERT INTO bot_outbox(group_id,event_id,kind,dedupe_key,channel,target,payload_json,status,created_at,claimed_at,claim_token,due_at,retry_at)
+      VALUES(?,'listen','activity_published','original-running','group','group','{"text":"Original recovery"}','sending','before','2000-01-01T00:00:00+00:00','old-owner-token','2099-01-01T00:00:00+00:00','2099-01-01T00:00:00+00:00')`).run(groupId);
+    await until(()=>s.posts.length===1&&(s.db.prepare('SELECT status FROM bot_outbox').get() as {status:string}).status==='sent',5000);
+    expect(s.rows.some(row=>row.event==='outbox_claimed'&&row.reclaimed===true)).toBe(true);
+    expect(s.db.prepare('SELECT target,due_at,retry_at FROM bot_outbox').get()).toEqual({target:'group',due_at:'2099-01-01T00:00:00+00:00',retry_at:null});
+    s.stop.abort();await work;expect(s.posts).toHaveLength(1);
+  },10000);
+  it('rejects reviewed original work before claims or network while the previous Python delivery owner is live',async()=>{
+    const s=await setup();s.queue('original-owned');confirmOriginal(s,'native-original-owner');
+    const before=s.db.prepare('SELECT * FROM bot_outbox ORDER BY rowid').all();
+    const child=spawn('python3',['-u','-c',"import sys,time\nfrom qgroup_bot.ownership import BotOwnership\nowner=BotOwnership(sys.argv[1]);print('locked',flush=True);time.sleep(120)",s.path],{env:{PATH:process.env.PATH,PYTHONPATH:process.cwd()},stdio:['ignore','pipe','pipe']});
+    const exited=once(child,'exit');cleanup.push(async()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');await exited;});
+    let output='';child.stdout.on('data',chunk=>{output+=chunk;});await until(()=>output.includes('locked'),5000);
+    await expect(s.start()).rejects.toThrow('ownership unavailable');expect(s.requests).toBe(0);
+    expect(s.db.prepare('SELECT * FROM bot_outbox ORDER BY rowid').all()).toEqual(before);
+    child.kill('SIGTERM');await exited;const owner=new BotOwnership(s.path);owner.assert();owner.close();
+  },10000);
   it('passes the configured keyboard switch to maintenance without a composition override',async()=>{
     const s=await setup();s.config.keyboard=true;s.config.markdownReplies=true;s.setPolicy({schedule_enabled:false});
     const producer=createActivityBot(s.db,()=>new Date('2026-11-17T00:00:00Z'),{baseURL:s.platform.base});

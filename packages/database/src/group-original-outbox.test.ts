@@ -26,7 +26,7 @@ it('requires the exact original source, policy, deployment, app and binding befo
  }
  s.confirm();const before=s.db.serialize();s.confirm();expect(s.db.serialize()).toEqual(before);
 });
-it('adopts only known pending work without rewriting payload, target, dedupe or delivery state',()=>{
+it('adopts original pending and sending work without rewriting payload, target, dedupe or delivery state',()=>{
  const s=setup(db=>{
   originalJob(db,'pending');originalJob(db,'retry',{retry:'2099-01-01T00:00:00Z'});
   originalJob(db,'private',{channel:'private'});originalJob(db,'mismatched-target',{target:'old-destination'});
@@ -35,7 +35,7 @@ it('adopts only known pending work without rewriting payload, target, dedupe or 
   originalJob(db,'pending-already-sent',{sent:'unit'});originalJob(db,'pending-simulated',{simulated:'unit'});
   originalJob(db,'pending-uncertain',{error:'請先核對，不確定是否已送出'});
  });s.bind();s.confirm();const before=rows(s.db);
- expect(adoptOriginalGroupOutbox(s.db,'other',time)).toBe(0);expect(adoptOriginalGroupOutbox(s.db,'app',time)).toBe(4);expect(rows(s.db)).toEqual(before);
+ expect(adoptOriginalGroupOutbox(s.db,'other',time)).toBe(0);expect(adoptOriginalGroupOutbox(s.db,'app',time)).toBe(6);expect(rows(s.db)).toEqual(before);
  expect(adoptOriginalGroupOutbox(s.db,'app',time)).toBe(0);
  const row=s.db.prepare("SELECT * FROM bot_outbox WHERE dedupe_key='pending'").get() as any;
  expect(readVerifiedDeliveryContract(s.db,row).platformGroupId).toBe(originalTarget);expect(originalDeliveryAdopted(s.db,row)).toBe(true);
