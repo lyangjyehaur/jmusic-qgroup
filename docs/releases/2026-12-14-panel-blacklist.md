@@ -1,10 +1,32 @@
 # 面板帳號拉黑
 
-發布範圍 `both`（web API＋frontend、bot 共用 schema 支援）。2026-12-14 已正式發布，最後唯讀核對時間為 2026-12-14 00:52:17（Asia/Taipei）。應用取自已合入並同步推送私人 Git 與 GitHub 的 main 提交 `c46ffac16c0c7596a20eefd07bf2fa2fdef53f57`；文件後續提交不冒用成應用版本。
+發布範圍 `both`（web API＋frontend、bot 公開成分排行）。2026-12-14 已正式發布；目前應用為已合入並同步推送私人 Git 與 GitHub main 的 `658f448db47a5e22fcca4b48e16dda5d754e37b2`，最後唯讀核對時間為 2026-12-14 07:02:19（Asia/Taipei）。文件後續提交不冒用成應用版本。
 
 管理員在「使用者管理 → 帳號管理 → 面板存取」拉黑或解除。已拉黑帳號 QQ 登入後仍保留受限 session，所有面板 API（含成分、舊入口、管理入口與帶瀏覽器登入的合作方 API）返回 `403 ACCOUNT_BLOCKED`；只保留 session 狀態與明確登出。前端卸載功能頁、導覽及私人查詢快取，提供重新確認與登出。既有裝置、重新授權及切換帳號均檢查站內帳號 ID；管理員不能拉黑目前操作的帳號。匿名訪客仍依原有規則。詳細契約見[面板拉黑](../panel-blacklist.md)。
 
-## 實際版本
+## 公開可見性與受限畫面修正
+
+原拉黑功能已於 00:52 完成發布，但公開成分名單與「我的同好」仍讀取被拉黑帳號的成分。後續修正讓選取者、同好、比較／QQ 查詢、分享推薦、圈子、自由分房、搜尋、找搭子及成分統計／bot 排行一致排除已拉黑擁有者；原始資料及後台核對保留，解除後恢复顯示。圈子與分房分析重新核對來源，避免返回拉黑前的舊結果。受限畫面調整窄版居中布局、簡短提示、重新確認與登出各自的等待狀態及重查錯誤。
+
+| 服務 | 本次發布前 | 目前版本／manifest SHA256 |
+| --- | --- | --- |
+| web API | `c46ffac16c0c7596a20eefd07bf2fa2fdef53f57` | `658f448db47a5e22fcca4b48e16dda5d754e37b2`；`768429c0516083bd3593cc52a9272395376c55df91a0d98180b9b295adfb0a1b` |
+| 官方 bot | `c46ffac16c0c7596a20eefd07bf2fa2fdef53f57` | `658f448db47a5e22fcca4b48e16dda5d754e37b2`；`4192fd5e6331be189e8bb5df3d4b776cd1482320336d306039c1b91e14e1b5ea` |
+| frontend | source／API pin `c46ffac16c0c7596a20eefd07bf2fa2fdef53f57` | source／API pin `658f448db47a5e22fcca4b48e16dda5d754e37b2`；`251354855e02029eb925fec89541fec3d24f362214bb22bd46cbaa11ad73e6b7` |
+
+目前 web／bot 版本包分別為 `/opt/qgroup-native/releases/web-658f448db47a5e22fcca4b48e16dda5d754e37b2-768429c0516083bd`、`/opt/qgroup-native/releases/bot-658f448db47a5e22fcca4b48e16dda5d754e37b2-4192fd5e6331be18`。前端 release 為 `658f448db47a5e22fcca4b48e16dda5d754e37b2-251354855e02029e`，PWA build ID `828453f6463f0939564283cb13fb033efcceb11d106ca9c8bc6136a65a5d2bc0`。部署結果於 01:42:59 核對，07:02:19 再核對 web PID `369607`、bot PID `369922`，active／healthy、NRestarts 0、UID 994、實際 exe／cwd 及全部原生 manifest／檔案摘要；固定 Node 與部署工具來源沿用下文。公開 HTTPS 與本機 API／前端版本一致；其他主機的常駐服務未發布。
+
+schema 20、outbox 格式及設定語意維持。逐服務切換沒有第二個 bot 投遞者；正式資料庫未替換、設定摘要及原終態 outbox 保留。最終成套備份 `/var/backups/qgroup-unified/kanban-20261213-174258-335031.complete.json`，marker SHA256 `b87112f405bd073b1c678a0817d12ce001d1b024a30bdddae5818406d246df41`，已核對備份內兩個服務來源皆為目前版本。私人 preservation 在 `/opt/qgroup-releases/blacklist-visibility-658f448db47a/preservation-web` 與 `preservation-bot`。必要上一套回退組合為支援 schema 20 與拉黑限制的 `c46ffac16c0c7596a20eefd07bf2fa2fdef53f57`；回退會撤回本輪公開可見性修正，須明確接受此限制，不能宣稱回退後仍符合本輪要求。
+
+01:16:36 的最新正式一致性副本有 41 活動、217 名冊、85 帳號；118 個檔案的 bytes／SHA 核對，已清除憑證與待送工作、停用外部投遞。當時 5 份已拉黑成分從公開結果排除，20 個詞條逐項核對選取者，直連隱藏、後台保留與解除恢復均通過。Chrome 核對 1280／390 寬度與明暗主題；新增 API／來源變更測試 13 項、瀏覽器 5 項、型別／生成檔及前端載入預算通過，原搜尋管理員權限的 2 項失敗仍與固定 main 相同。
+
+真正 Linux 原生包隔離演練核對 111 個表的副本、8 個既有資料表內容不變、6 個受限 HTTP 入口、解除恢復、直連／後台可見性及 20 條 bot 排行與網站人數一致；bot fresh poll／ACK、獨占 ownership、compiled smoke、正常停止均通過。模擬平台 posts 0、正式寫入及真實 QQ 消息 0。首次建置因容量盤點與 npm prune 競態中止，原失敗及 manifest 保留，重建後的實測新增高峰 489,218,048 bytes，小於 512 MiB；沒有把首次中止記成通過。
+
+07:02:19 正式唯讀核對時，公開成分有 101 人、4 份已拉黑成分排除，165 個詞條的人數與同一唯讀資料庫快照一致。20 次匿名選取者請求與 8 次匿名成分直連／比較請求皆按既有規則返回 401；登入後的名單與直連行為以上述隔離正式副本及原生演練證明，本次不使用正式登入憑證。先前收尾腳本的 `Path` 名稱錯誤及本次誤將匿名受保護入口視作公開入口的驗證失敗另保留，不改記成通過；修正驗證範圍後完成本次核對。原完整回歸限制仍見下文。
+
+本機私人證據為 `artifacts/private/blacklist-music-visibility-20261214`、副本引用 `bounded-stage-ugu0g_0_/snapshot.packed.json`、前端 `bounded-stage-7v9bfo4f/frontend.packed.json` 與 QA `bounded-stage-28suaq0d/qa-v1.evidence.tar.gz.packed.json`。副本與 QA 已實際獨立還原核對後退役，保留原成功／失敗結果；前端保留一份 2.73 MiB 的逐 byte 原壓縮包供還原，無常駐展開副本。建置機本次退役已安裝且完整 manifest 相同的 web／bot 重複副本與不再使用的 Node 編譯快取，包含新保留 manifest／稽核紀錄後實際回收 318,201,856 bytes；payload 可從 server2 固定版本包串流重建，原傳輸 gzip 外包裝已退役，不冒稱仍可逐 byte 還原。目前正式包、必要上一版、原建置與演練成功／失敗結果保留。
+
+## 首次拉黑發布版本（00:52 歷史紀錄）
 
 | 服務 | 發布前 | 發布後／manifest SHA256 |
 | --- | --- | --- |
