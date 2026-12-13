@@ -26,7 +26,13 @@ async function setup(before?:(db:DB)=>void,after?:(db:DB)=>void){
  migrateGroupIsolation(db,{sourceId:'original-room-unit',groupId,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},new Date(stamp));
  db.prepare("UPDATE group_member_profiles SET nickname='群內不同稱呼',revision=revision+1 WHERE group_id=?").run(groupId);after?.(db);
  const options=(database:DB)=>({db:database,origin,now:()=>new Date(stamp),csrfSecret:'original-room-unit',activityFormationScheduling:false,pairedBackupScheduling:false,musicTrendSampling:false});
- let reference=createApp(options(old)),app=createGroupRehearsalApp(options(db)).app;await reference.ready();await app.ready();
+ // Node's automatic HTTP Date uses a primordial clock outside vi's Date
+ // fake. Supply that same runtime fallback clock to both isolated servers;
+ // application-provided dates stay untouched and all headers remain compared.
+ const httpClock=(server:ReturnType<typeof createApp>)=>{server.addHook('onSend',async(_request,reply,payload)=>{
+  if(reply.getHeader('date')===undefined)reply.header('date',new Date(stamp).toUTCString());return payload;
+ });return server;};
+ let reference=httpClock(createApp(options(old))),app=httpClock(createGroupRehearsalApp(options(db)).app);await reference.ready();await app.ready();
  cleanup.push(async()=>{await app.close();await reference.close();db.close();old.close();});
  const headers=(actor='alice')=>{const tokenHash=hash('fixture-'+actor),scope=accountScope(actor),security=createSecurity(db,origin,()=>new Date(stamp),'original-room-unit');return {cookie:'kanban_session=fixture-'+actor,origin,'x-account-scope':scope,'x-csrf-token':security.csrf({kind:'member',id:actor,nickname:actor,tokenHash,scope})};};
  const pair=async(payload:Record<string,unknown>|undefined,url='/api/v2/me/legacy-requests/rooms/inspect',h:Record<string,string>=headers(),method:'POST'|'GET'='POST')=>{
@@ -41,7 +47,7 @@ async function setup(before?:(db:DB)=>void,after?:(db:DB)=>void){
  const native=(body:Record<string,unknown>,id='11111111-2222-4333-8444-555555555555',actor='alice')=>pair(body,'/api/v2/activities/listen/rooms',{...headers(actor),'idempotency-key':id});
  const prepare=async(body:ReturnType<typeof input>)=>{const before=db.serialize(),p=await pair(body);expect(p.statusCode,p.body).toBe(200);expect(p.json().state).toBe('retryable');expect(db.serialize()).toEqual(before);tables();return {...body,confirm:true,recovery_token:p.json().recovery_token};};
  const complete=async(body:ReturnType<typeof input>)=>{const retry=await prepare(body),r=await pair(retry,'/api/v2/me/legacy-requests/rooms/retry');expect(r.statusCode,r.body).toBe(200);expect(r.json()).toEqual({committed:true,target:{kind:'activity',id:'listen'}});tables();const saved=db.serialize();await pair(retry,'/api/v2/me/legacy-requests/rooms/retry');expect(db.serialize()).toEqual(saved);return retry;};
- const restart=async()=>{await app.close();await reference.close();reference=createApp(options(old));app=createGroupRehearsalApp(options(db)).app;await reference.ready();await app.ready();};
+ const restart=async()=>{await app.close();await reference.close();reference=httpClock(createApp(options(old)));app=httpClock(createGroupRehearsalApp(options(db)).app);await reference.ready();await app.ready();};
  return {old,db,app,pair,tables,input,view,native,prepare,complete,restart,headers};
 }
 it('preserves raw signatures, names, ordering, audit and exact retry across restart',async()=>{

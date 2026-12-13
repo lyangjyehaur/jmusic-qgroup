@@ -72,6 +72,19 @@ const scenarios:Scenario[]=[
   db.exec("INSERT INTO time_polls(id,owner_id,title,category,location,description,timezone,duration_hours,capacity,minimum_participants,fee_policy,deadline,created_at,time_mode,bot_enabled) VALUES('original-poll','alice','原投票','约K','原地點','','Asia/Taipei',3,5,1,'','2099-12-10T00:00:00+00:00','before','exact',1);INSERT INTO time_poll_options VALUES('original-option','original-poll',0,'2099-12-11T00:00:00+00:00')");
   originalJob(db,'poll',{kind:'time_poll_published',eventId:null,pollId:'original-poll'});
  }},
+ {name:'fresh-sending-timeout-boundary',env:{KANBAN_BOT_CLAIM_TIMEOUT:'60'},prepare:db=>
+  originalJob(db,'fresh-sending',{status:'sending',claimedAt:'2026-12-06T08:00:00+00:00',claimToken:'original-owner'}),times:[0,59000,60000,61000]},
+ {name:'sending-null-claimed-at',prepare:db=>originalJob(db,'no-claim-time',{status:'sending',claimedAt:null,claimToken:'original-owner'})},
+ {name:'sending-future-due-retry',env:{KANBAN_BOT_CLAIM_TIMEOUT:'60'},prepare:db=>originalJob(db,'future-gates',{status:'sending',
+  claimedAt:'2026-12-06T07:59:00+00:00',claimToken:'original-owner',due:'2099-01-01T00:00:00+00:00',retry:'2099-01-01T00:00:00+00:00'})},
+ {name:'sending-batch-order',env:{KANBAN_BOT_BATCH:'1',KANBAN_BOT_CLAIM_TIMEOUT:'60'},prepare:db=>{
+  originalJob(db,'sending-later',{status:'sending',claimedAt:'2026-12-06T07:59:00+00:00',due:'2026-12-06T08:00:01+00:00'});
+  originalJob(db,'pending-first');originalJob(db,'sending-last',{status:'sending',claimedAt:null,due:'2099-01-01T00:00:00+00:00'});
+ },times:[0,1000,2000,3000]},
+ {name:'uncertain-pending-retry-gate',prepare:db=>originalJob(db,'unknown-delayed',{error:'unconfirmed，請先核對',retry:'2026-12-06T08:00:01+00:00'}),times:[0,1000,2000]},
+ {name:'sending-dry-run-no-replay',env:{KANBAN_BOT_DRY_RUN:'1'},prepare:db=>originalJob(db,'old-sending',{status:'sending',claimedAt:null})},
+ {name:'sending-transient-retry',fault:'transient',prepare:db=>originalJob(db,'old-sending',{status:'sending',claimedAt:null}),times:[0,15000,45000]},
+ {name:'sending-request-aborted',fault:'abort',prepare:db=>originalJob(db,'old-sending',{status:'sending',claimedAt:null})},
 ];
 const observations:Record<string,unknown>[]=[];let differences=0,tablePairs=0,scalarPairs=0;
 try{
