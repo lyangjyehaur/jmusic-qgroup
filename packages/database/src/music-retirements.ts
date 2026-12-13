@@ -15,6 +15,11 @@ export function musicProfileActiveSQL(alias='p'){
   if(!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(alias))throw Error('Invalid music profile SQL alias');
   return `${alias}.erased_at IS NULL AND NOT EXISTS(SELECT 1 FROM music_documents mr WHERE mr.kind='profile_retirement' AND json_extract(mr.payload_json,'$.profileId')=${alias}.id)`;
 }
+/** Public discovery excludes blocked owners without erasing their stored profile.
+ * Unclaimed legacy profiles remain visible; moderation/history use active SQL. */
+export function musicProfileVisibleSQL(alias='p'){
+  return `${musicProfileActiveSQL(alias)} AND NOT EXISTS(SELECT 1 FROM panel_blacklist mb WHERE mb.user_id=${alias}.user_id AND mb.blocked=1)`;
+}
 /** A local binding check, not source custody or activation permission. A removed
  * marker needs a real profile tombstone and erasure key, never an empty report. */
 export function readMusicRetirements(db:DB){

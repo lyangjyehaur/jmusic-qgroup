@@ -1,0 +1,19 @@
+:root .panel-access {
+  display: grid;
+  align-content: center;
+  min-height: 100dvh;
+  padding: var(--app-space-8) var(--app-space-5);
+  color: var(--app-ink);
+  background: var(--app-bg);
+}
+.panel-access-content { width: min(100%, 480px); margin-inline: auto; }
+.panel-access-icon { display: block; margin-bottom: var(--app-space-5); color: var(--app-amber); }
+.panel-access h1 { margin: 0 0 var(--app-space-4); font-size: var(--app-font-data); line-height: 1.4; }
+.panel-access p { margin: 0 0 var(--app-space-3); overflow-wrap: anywhere; }
+.panel-access-help { color: var(--app-muted); }
+.panel-access-actions { display: flex; flex-wrap: wrap; gap: var(--app-space-3); margin-top: var(--app-space-6); }
+@media (max-width: 480px) {
+  :root .panel-access { padding: var(--app-space-6) var(--app-space-5); }
+  .panel-access-actions { flex-direction: column; align-items: stretch; }
+}
+@media (forced-colors: active) { .panel-access-icon { color: CanvasText; } }

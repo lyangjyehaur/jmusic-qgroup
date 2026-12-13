@@ -26,9 +26,10 @@ function view(db:DB,row:Row,viewer='', avatars=new Map<string,string>()){
   return MusicShout.parse({id:row.id,text:row.body,name:author?.name||row.name,author:author?withMusicAvatar(author,avatars):null,createdAt:Math.trunc(row.created_at),expiresAt:Math.trunc(row.created_at)+shoutTTL,archivedAt:row.archived_at===null?null:Math.trunc(row.archived_at),mine:!!viewer&&row.profile_id===viewer});
 }
 function mine(db:DB,user:string){const profile=getProfile(db,user);if(!profile)throw withApiError(new DomainError('MUSIC_PROFILE_REQUIRED','請先保存成分，再使用找搭子',403));return profile;}
+const unblockedShoutSQL=`NOT EXISTS(SELECT 1 FROM music_profiles bp JOIN panel_blacklist mb ON mb.user_id=bp.user_id AND mb.blocked=1 WHERE bp.id=s.profile_id)`;
 const currentShoutSQL=`NOT EXISTS(SELECT 1 FROM music_profiles p WHERE p.id=s.profile_id AND NOT (${musicProfileActiveSQL('p')}))`;
-function listing(db:DB,viewer:string,history:boolean,offset:number,limit:number,time:number,avatars=new Map<string,string>()){
-  const where=history?'s.archived_at IS NOT NULL':`s.archived_at IS NULL AND ${currentShoutSQL}`,myRow=db.prepare('SELECT * FROM music_shouts WHERE profile_id=? AND archived_at IS NULL ORDER BY ordinal LIMIT 1').get(viewer) as Row|undefined;
+function listing(db:DB,viewer:string,history:boolean,offset:number,limit:number,time:number,avatars=new Map<string,string>(),moderation=false){
+  const period=history?'s.archived_at IS NOT NULL':`s.archived_at IS NULL AND ${currentShoutSQL}`,where=period+(moderation?'':` AND ${unblockedShoutSQL}`),myRow=db.prepare('SELECT * FROM music_shouts WHERE profile_id=? AND archived_at IS NULL ORDER BY ordinal LIMIT 1').get(viewer) as Row|undefined;
   return MusicShouts.parse({items:(db.prepare('SELECT s.* FROM music_shouts s WHERE '+where+' ORDER BY created_at DESC,ordinal LIMIT ? OFFSET ?').all(limit,offset) as Row[]).map(row=>view(db,row,viewer,avatars)),total:(db.prepare('SELECT count(*) n FROM music_shouts s WHERE '+where).get() as {n:number}).n,offset,limit,now:Math.trunc(time),mine:myRow?view(db,myRow,viewer,avatars):null,nextAllowedAt:myRow?Math.trunc(myRow.created_at+shoutCooldown):0});
 }
 export function registerMusicShouts(app:FastifyInstance,db:DB,security:Security,admin:AdminSecurity,now:()=>Date,clientId?:string){
@@ -38,7 +39,7 @@ export function registerMusicShouts(app:FastifyInstance,db:DB,security:Security,
   }).immediate());
   app.get('/api/v2/music/shouts/:id',{exposeHeadRoute:false},async request=>db.transaction(()=>{
     const profile=mine(db,security.scopedMember(request).id),{id}=Identifier128Path.parse(request.params);EmptyHttpQuery.parse(request.query);
-    archiveMusicShouts(db,now().getTime()/1000);const row=db.prepare(`SELECT s.* FROM music_shouts s WHERE s.id=? AND (s.archived_at IS NOT NULL OR ${currentShoutSQL})`).get(id) as Row|undefined;
+    archiveMusicShouts(db,now().getTime()/1000);const row=db.prepare(`SELECT s.* FROM music_shouts s WHERE s.id=? AND ${unblockedShoutSQL} AND (s.archived_at IS NOT NULL OR ${currentShoutSQL})`).get(id) as Row|undefined;
     if(!row)throw withApiError(new DomainError('SHOUT_NOT_FOUND','這則找搭子內容不存在或已移除',404));return view(db,row,profile.id,musicAvatars(db,clientId));
   }).immediate());
   app.post('/api/v2/me/music/shouts',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(request,reply)=>db.transaction(()=>{
@@ -57,7 +58,7 @@ export function registerMusicShouts(app:FastifyInstance,db:DB,security:Security,
   }).immediate());
   app.get('/api/v2/admin/shouts',{exposeHeadRoute:false},async request=>db.transaction(()=>{
     admin.authority(request);const {period,...page}=AdminMusicShoutsQuery.parse(request.query),time=now().getTime()/1000;archiveMusicShouts(db,time);
-    const result=listing(db,'',period==='history',page.offset,page.limit,time,musicAvatars(db,clientId));
+    const result=listing(db,'',period==='history',page.offset,page.limit,time,musicAvatars(db,clientId),true);
     return AdminMusicShouts.parse({...result,items:result.items.map(item=>({...item,revision:hash(JSON.stringify(db.prepare('SELECT * FROM music_shouts WHERE id=?').get(item.id)))}))});
   }).immediate());
   app.post('/api/v2/admin/shouts/:id/delete',async request=>db.transaction(()=>{

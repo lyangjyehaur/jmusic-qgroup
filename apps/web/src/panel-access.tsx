@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useSession, sessionQuery, ErrorNotice, LoadingNotice } from './shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from './kimi-ui';
 import { createWebHttpClient } from './http';
 import { errorText } from './language';
 import { announceAccountChange } from './account-session';
+const PanelRestriction = lazy(() => import('./panel-restriction'));
 
 /** Unmount every route and its cached page as soon as access is restricted. */
 export function PanelAccessBoundary({ children }: { children: ReactNode }) {
@@ -30,5 +31,9 @@ export function PanelAccessBoundary({ children }: { children: ReactNode }) {
       window.location.replace('/login');
     } catch (failure) { setError(errorText(failure instanceof Error ? failure : Error('登出失敗，請重試'))); } finally { setBusy(false); }
   }
-  return <main className="main"><h1>帳號已被拉黑</h1><ErrorNotice>無法使用面板及成分功能。請聯絡管理員。</ErrorNotice><Button disabled={busy} onClick={() => void session.refetch()}>重新確認狀態</Button><Button loading={busy} disabled={!session.data} onClick={() => void logout()}>登出</Button>{error && <ErrorNotice>{error}</ErrorNotice>}</main>;
+  return <Suspense fallback={<main className="main"><LoadingNotice>正在載入帳號狀態…</LoadingNotice></main>}>
+    <PanelRestriction busy={busy} checking={session.isFetching} canLogout={!!session.data}
+      retry={() => { setError(''); void session.refetch(); }} logout={() => void logout()}
+      statusError={session.isError ? errorText(session.error) : ''} logoutError={error} />
+  </Suspense>;
 }

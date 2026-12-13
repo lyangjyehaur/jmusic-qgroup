@@ -1,4 +1,4 @@
-import { musicProfileActiveSQL, type DB } from '@qgroup/database';
+import { musicProfileVisibleSQL, type DB } from '@qgroup/database';
 import { BOT_BLANK, botPlainText, botStrip, renderBotLinkKeyboard, rankMusic } from '@qgroup/domain';
 import type { PublicBotReply } from './replies';
 
@@ -19,7 +19,7 @@ export function readBotMusicRanking(db: DB) {
     FROM music_entries e LEFT JOIN (
       SELECT s.entry_id,count(*) AS n FROM music_selections s
       JOIN music_profiles p ON p.id=s.profile_id
-      WHERE ${musicProfileActiveSQL('p')} GROUP BY s.entry_id
+      WHERE ${musicProfileVisibleSQL('p')} GROUP BY s.entry_id
     ) c ON c.entry_id=e.id`).all() as RankedEntry[];
   // Reuse the website's Chinese name / ID tie ordering before bounding output.
   const ranked = rankMusic(rows);

@@ -52,6 +52,18 @@ test('blocked users can log out from the restriction screen', async ({ page, con
     const access = await (await admin.request.get('/api/v2/admin/session', { headers })).json();
     expect((await admin.request.post('/api/v2/admin/users/alice/blacklist', { headers: { ...headers, 'X-Admin-CSRF': access.adminCsrf, 'Idempotency-Key': crypto.randomUUID() }, data: { blocked: true, revision: 0, confirm: true } })).ok()).toBe(true);
     await page.goto('/people'); await expect(page.getByRole('heading', { name: '帳號已被拉黑', exact: true })).toBeVisible();
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(page.getByRole('button', { name: '重新確認狀態', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: '登出', exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    await context.route('**/api/v2/session', route => route.abort());
+    await page.getByRole('button', { name: '重新確認狀態', exact: true }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '帳號已被拉黑', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await context.unroute('**/api/v2/session');
     await page.getByRole('button', { name: '登出', exact: true }).click();
     await expect(page).toHaveURL(origin + '/login');
     expect((await (await context.request.get('/api/v2/session')).json()).authenticated).toBe(false);

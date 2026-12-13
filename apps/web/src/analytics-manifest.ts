@@ -373,6 +373,7 @@ export const analyticsManifest = {
     "nickname-limit",
     "onboarding-title",
     "palette",
+    "panel-access-title",
     "participants",
     "participation",
     "participation-category",
