@@ -25,7 +25,9 @@ async function setup(){
  await reference.ready();await candidate.ready();cleanups.push(async()=>{await candidate.close();await reference.close();db.close();old.close();rmSync(root,{recursive:true,force:true});});
  const pair=async(url:string,headers:Record<string,string>={authorization:'Bearer '+key},method:'GET'|'HEAD'|'POST'|'OPTIONS'='GET')=>{
   const before=old.serialize(),after=db.serialize(),a=await reference.inject({url,headers,method}),b=await candidate.inject({url,headers,method});
-  expect({statusCode:b.statusCode,body:b.body,headers:b.headers},JSON.stringify({reference:{statusCode:a.statusCode,body:a.body,headers:a.headers},candidate:{statusCode:b.statusCode,body:b.body,headers:b.headers}})).toEqual({statusCode:a.statusCode,body:a.body,headers:a.headers});expect(old.serialize()).toEqual(before);expect(db.serialize()).toEqual(after);return b;
+  expect({statusCode:b.statusCode,body:b.body,headers:b.headers},JSON.stringify({reference:{statusCode:a.statusCode,body:a.body,headers:a.headers},candidate:{statusCode:b.statusCode,body:b.body,headers:b.headers}})).toEqual({statusCode:a.statusCode,body:a.body,headers:a.headers});
+  // Buffer.equals compares every SQLite byte directly without recursively visiting each byte.
+  expect(old.serialize().equals(before),'Original SQLite bytes changed').toBe(true);expect(db.serialize().equals(after),'Candidate SQLite bytes changed').toBe(true);return b;
  };
  return {old,db,candidate,pair,insert,row};
 }
