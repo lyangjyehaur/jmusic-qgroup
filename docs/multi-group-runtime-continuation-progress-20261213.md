@@ -2,6 +2,20 @@
 
 發布範圍 `both`，本輪僅本機修改、提交與隔離驗證；沒有推送、合入 main、部署、正式資料寫入或 QQ 投遞。線上版本仍沿用 2026-12-13 04:27:45.889588（Asia/Taipei）的唯讀核對：web／bot 固定 `4563395fff44e62e88a6292f73377dd904b68328`、schema19。以下本機候選不能當成實際線上版本。
 
+## 最新回歸及受控原群對照
+
+固定 `9abc1ac03f65dbee299e2b1ef73abdbe46f7d150` 的完整回歸已收齊：**399 檔／6,483 項，6,476 pass／7 fail／0 pending**。`bounded-stage-tody4o2u` 保留完整 JSON／log、開始與結束的全部 2,786 tracked blobs／mode 核對，以及 520 檔失敗 temp 的實際還原引用。7 個失敗是 4 個 HTTP source-pin drift、2 個原 5 秒 timeout、1 個前階段 schema20 正常接線完成後仍期待拒絕的過期測試；這輪保持失敗，不能被指定重驗改記為通過。
+
+逐項複核 delivery contract、offline migration、group schema 與 database exports 的來源變化後更新 4 份審核摘要，並將 2 份新增 original-outbox helper 納入實際依賴引用。身份模式、必要 headers、CSRF／group scope 及 `domainAuthorizationComplete:false` 均保持。schema20 啟動案例改驗證目前 app 的有效群政策、原待送 rows／設定完全不变、外部發送 0 次；unsupported schema、sending／recovery 拒絕仍保留。
+
+修改後 10 檔 **151 項全部通過**，包含原 2 個 timeout 案例，未提高原期限。新案例首次將初始 revision 誤寫為 1，其 150 pass／1 fail 保留；改為原 fixture 的 revision 0 後通過。第一個私人 wrapper 選到不存在的測試檔也保持失敗，沒有記成應用測試失敗。指定重驗以全部 tracked 內容／mode 的固定摘要及開始／結束核對保全，不能取代新的完整回歸。失敗保全改動後再重驗 3 檔／22 項通過；兩套 TypeScript 型別、451 HTTP 與 227 browser 契約檢查通過。完整 full JSON／log 另以相鄰 `.packed.json` 保留全部原 bytes／SHA 與 metadata；旧讀取入口先按 `restoreCommand` 還原，用後 `retire`，原 full failure 不變。group-dispatch 測試資料另移至有界 stage，失敗保留原 fixture／bundle，成功才清除；較早 startup assertion 失敗的 afterEach 曾清除 synthetic DB，其原 payload 本機已不可還原，原 report／log 與限制保持。
+
+沿用 2026-12-13 04:23:30.177439（Asia/Taipei）的同一 118 檔清理副本：帳號／QQ 授權 15 項、26,275 比較／0 偏差；嚴格 PIN／QQ 在途 21 項、15,929 比較／0 偏差。涵蓋全部合格帳號的 session、pending／verified QQ、新／既有帳號、binding、取消、expiry、另一瀏覽器、provider refusal、CSRF／origin，以及 visitor／member／existing-account actor 的 pending→attached→verified→authorized→completed、revision 改變與晚到回應。使用完整 HTTP 與原 109 表欄位／rowid／exact integer／排序，沒有正式 credentials 或真待處理 token。PIN v1 的 21 項原測試全通過，但 wrapper 比較 keyword 錯誤而 exit1；原失敗保持，v2 修正後的 stage 為 `bounded-stage-p8qzry80`。
+
+同副本的固定原版 bot 對照 `bounded-stage-8xmu3bzb`：1,105 回覆／244 aliases、1,216 通知／494 enqueues、481 delivery results／481 完整模擬 QQ POST bodies、1 個投票 announcement／4 個 welcome outputs，全部 0 差異。相關 snapshot 使用前實際還原、核對全部 118 檔後立即退役。這不是完整 B01–B15、真 QQ 發送或正式 native 切換；outbox 29 場景／69 步的固定模組結果見[專項紀錄](multi-group-original-outbox-progress-20261213.md)。
+
+`releaseEligible:false`、`fullOriginalAcceptanceComplete:false` 保持。最新完整回歸、全部原群操作、browser／PWA／草稿、真在途狀態切換保全、Linux native ownership／版本組合及含新寫入回退仍阻擋正式發布。
+
 ## 群網站組裝及原群名通知
 
 `588b435` 將完整群網站組裝移至正式來源 `apps/api/src/group-application.ts`，testsupport 只保留 re-export；當時正式 native 啟動入口尚未接入 schema20。下面另記錄本輪補上的啟動接線，組裝及啟動測試不等於可發布。

@@ -1,5 +1,8 @@
 # 原群單群一致性驗收
 
+2026-12-13 最新固定候選 `9abc1ac03f65dbee299e2b1ef73abdbe46f7d150`：原 outbox 29 場景／69 步、28,581 scalar 比較無偏差；同一最新清理副本的帳號／QQ 授權 15 項、26,275 比較與 PIN／QQ 在途 21 項、15,929 比較均無偏差，bot 回覆／通知及 481 完整模擬投遞也一致。這些是指定對照，不是全部原群操作或真在途切換的完成證明。最新完整回歸為 399 檔／6,483 項、7 個失敗，原結果保持；修正審核摘要及過期啟動預期後指定 151 項通過，不能取代新完整回歸。正常 schema20 接線已在前階段完成，未知 sending／recovery 等防護保持；歷史段落的 blanket startup refusal 是當時狀態。`releaseEligible:false`、`fullOriginalAcceptanceComplete:false`，未推送或部署。詳見[最新 runtime／授權／回歸證據](multi-group-runtime-continuation-progress-20261213.md)及[outbox 固定正式對照](multi-group-original-outbox-progress-20261213.md)。
+
+
 更新：2026-12-13（Asia/Taipei）。本文件範圍 `none`；多群實作按 `both` 規劃。狀態：要求已明確，完整驗收尚未完成，不能據此發布。
 
 2026-12-13 原群 outbox 本機來源 `8edb8545ccdea55697743f63bf30409f2b72dac7`、驗證器來源 `4206bcd358cf0aaa03ef505fbe366d805a6e7153`：直接執行固定正式 4563395 編譯 worker，原 20 場景差異由 34 降至 14；最後固定來源重驗仍為 21 場景／47 步、5,123 原表對及 19,393 scalar 比較，19 場景完整一致，仍有 expired sending／uncertain pending 的 14 差異。原失敗保持；相關 6 檔 54 項及 rebuild 型別通過。僅受控 synthetic intents，沒有重驗最新正式副本／Linux 原生 exe／真 QQ／完整版本組合／切換回退，原 sanitized 遷移 CLI 也不接受真 active auth 或待送。實作 `both`、文件 `none`，未推送或部署，正式切換仍阻擋。見[本階段對照與限制](multi-group-original-outbox-progress-20261213.md)。

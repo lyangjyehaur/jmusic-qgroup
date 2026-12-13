@@ -17,19 +17,19 @@ import type {DispatchReplyAPI,GroupDispatchAuthority} from './dispatch-types';
 import {createBotObserver,type LogFields} from './observability';
 const a='g_'+'a'.repeat(32),moment=new Date('2026-12-06T10:00:00Z'),activity='a'.repeat(8)+'11111111';
 const ok:BotAPIResult={ok:true,code:0,data:{id:'synthetic-sent'},status:200,kind:'ok',platformTrace:null};
-let root:string,workerURL:URL,maintenanceWorkerURL:URL;
+let root:string,workerURL:URL,maintenanceWorkerURL:URL,hadFailure=false;
 const cleanup:(()=>void|Promise<void>)[]=[];
 beforeAll(async()=>{
- root=mkdtempSync(resolve('.group-dispatch-test-'));
+ root=mkdtempSync(resolve(process.env.QGROUP_STAGE_DIR??'.','.group-dispatch-test-'));
  for(const name of ['dispatch-task','maintenance-task'])await build({entryPoints:['apps/bot/src/'+name+'.ts'],outfile:join(root,name+'.mjs'),bundle:true,platform:'node',format:'esm',external:['better-sqlite3'],logLevel:'silent'});
  workerURL=pathToFileURL(join(root,'dispatch-task.mjs'));maintenanceWorkerURL=pathToFileURL(join(root,'maintenance-task.mjs'));
 });
-afterEach(async()=>{for(const close of cleanup.splice(0).reverse())await close();});
-afterAll(()=>rmSync(root,{recursive:true,force:true}));
+afterEach(async context=>{if(context.task.result?.state==='fail')hadFailure=true;for(const close of cleanup.splice(0).reverse())await close();});
+afterAll(()=>{if(!hadFailure)rmSync(root,{recursive:true,force:true});});
 const signal=()=>new AbortController().signal;
 function setup(){
  const folder=mkdtempSync(join(root,'data-')),path=join(folder,'candidate.sqlite3'),db=openDatabase(path);fixture(db);
- cleanup.push(()=>{db.close();rmSync(folder,{recursive:true,force:true});});
+ cleanup.push(()=>{db.close();if(!hadFailure)rmSync(folder,{recursive:true,force:true});});
  db.prepare("UPDATE events SET id=? WHERE id='listen'").run(activity);
  db.exec("UPDATE events SET starts_at='2099-12-12T08:00:00Z',deadline='2099-12-11T08:00:00Z'");
  const policy=defaultBotPolicy({enabled:false,dry_run:false,groups:null});
@@ -176,8 +176,16 @@ it('fences abbreviation continuations by app, internal group and binding revisio
  expect(files.map(file=>readFileSync(join(s.folder,'bot-abbreviation-results',file)))).toEqual(before);
 });
 
-it('keeps the complete schema 20 runtime startup refusal while dispatch integration is incomplete',async()=>{
- const s=setup(),maintenance=new BotMaintenance(s.config,{workerURL:maintenanceWorkerURL,api:{post:async()=>{throw Error('External delivery forbidden');}}});cleanup.push(async()=>{await maintenance.close(1000);});
- await expect(maintenance.init(signal())).rejects.toThrow();
- expect(s.db.prepare('SELECT count(*) AS n FROM bot_outbox').get()).toEqual({n:0});
+it('starts the integrated schema 20 worker with bound group policies without claiming or delivering pending work',async()=>{
+ const s=setup();let posts=0;
+ s.db.prepare("INSERT INTO bot_outbox(group_id,event_id,kind,dedupe_key,target,payload_json,created_at) VALUES(? ,?,'event_published','startup-pending','qq-a','{}','unit')").run(a,activity);
+ const pending=s.db.prepare('SELECT * FROM bot_outbox ORDER BY rowid').all(),settings=s.db.prepare('SELECT * FROM bot_settings ORDER BY group_id').all();
+ const maintenance=new BotMaintenance(s.config,{workerURL:maintenanceWorkerURL,api:{post:async()=>{posts++;throw Error('External delivery forbidden');}}});cleanup.push(async()=>{await maintenance.close(1000);});
+ const policy=await maintenance.init(signal());
+ expect(policy).toMatchObject({dryRun:true,groups:[{groupId:a,revision:0,state:'disabled'},{groupId:s.b,revision:0,state:'disabled'}].sort((left,right)=>left.groupId.localeCompare(right.groupId))});
+ expect(policy).not.toHaveProperty('group');
+ expect(s.db.prepare('SELECT group_id,deployment_group FROM group_bot_runtime ORDER BY group_id').all()).toEqual([{group_id:a,deployment_group:'qq-a'},{group_id:s.b,deployment_group:'qq-b'}].sort((left,right)=>left.group_id.localeCompare(right.group_id)));
+ expect(s.db.prepare('SELECT * FROM bot_outbox ORDER BY rowid').all()).toEqual(pending);
+ expect(s.db.prepare('SELECT * FROM bot_settings ORDER BY group_id').all()).toEqual(settings);
+ expect(posts).toBe(0);expect(s.calls).toEqual([]);
 });

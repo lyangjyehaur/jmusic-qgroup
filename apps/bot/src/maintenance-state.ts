@@ -5,8 +5,8 @@ import {assertDispatchAuthority,groupDispatchSource,groupedDispatchDatabase} fro
 import {readBotAuthorizationBlock} from './group-state';
 import type {MaintenanceConfig,RuntimePolicy,RuntimeGroupPolicy,PanelTarget} from './maintenance-types';
 
-/** Owned maintenance state. The full entry point still refuses an unfinished
- * schema 20 rollout; this seam has no startup/configuration bypass. */
+/** Owned maintenance state after the reviewed single/group storage startup.
+ * Group policies come from current app bindings, never the fallback group. */
 export function createMaintenanceState(db:DB,config:MaintenanceConfig,defaults:BotPolicyDefaults={},now=()=>new Date()) {
  const grouped=groupedDispatchDatabase(db);
  let panels=new Map<string,{target:PanelTarget;source:ReturnType<typeof groupDispatchSource>}>();

@@ -95,7 +95,7 @@
     "apps/api/src/group-application.ts": "46e7f6cde9561ed07520e0eb9bc5fffc7b0f062063504bbdb695fa021b82b8a8",
     "apps/api/src/group-backups.ts": "67f9e7e72861f9c773e6d6957c1f75b229b6bbba3b98e9d30271bad3c91daba0",
     "apps/api/src/group-bot-deliveries.ts": "19b49bc170ee396cd27a752ff78de56f56c01522b02d5c499f7c5638ee53730f",
-    "apps/api/src/group-bot-delivery-plan.ts": "a20652428aa232cee680552a148e1301c1df1fb28aba75dee8d90e9bf91dab68",
+    "apps/api/src/group-bot-delivery-plan.ts": "54008583ba599b068fb62adc05fccbca3500627f04118f2331999a0b64d950e3",
     "apps/api/src/group-business.ts": "bbc8448f8280909aa0ce6773f69836cf339cf2b9c6364f64d148ec3c8f1738d7",
     "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2",
     "apps/api/src/group-erasure-journal.ts": "ea3a602192cc57bfb3a44568dea9fbce90accfe0ee9f25c85849afcb97551dd9",
@@ -345,16 +345,16 @@
     "packages/database/src/bot-policy.ts": "7690c884390b878456b3fe428a6663d9fa232441d43886523dc70236ccc4bdf1",
     "packages/database/src/group-bot.ts": "1f1b9fa8e9014cc8d0c5537da8e5eb13a054f3a255da52724dbb7f72a29f3a9b",
     "packages/database/src/group-management.ts": "8787b22a7ad45095e7854b758184e5b45cd756de38634a3afce3147c291d2d3e",
-    "packages/database/src/group-migration.ts": "3618eb94f764d98b973d003f36291ace408a227871b0609151a170bc52e4529e",
+    "packages/database/src/group-migration.ts": "8a01f06d4e2328a441fa43a7342aafd6bcc5ce34507bf5def2d57b1c66fcea5a",
     "packages/database/src/group-original-admin-role.ts": "4eca067ce98ee6976ca7a5213eadcc3dd8e8b7a73a88dd1e28d0e77b1a40325f",
     "packages/database/src/group-original-claims.ts": "c5aa4c5c972fd13c6f55d80eadd632b006a9e97ff58c111f8cca6306f3740aa5",
     "packages/database/src/group-original-erasure-receipt-source.ts": "4eca2bb189f96215a1c5efde1196a3da31a33fe944f8cc1b2a4703bef762ef70",
     "packages/database/src/group-original-login.ts": "3560ed05e035fd7c8ba6a8e107aa34fed69cf88a7fd16afaa4a43fe9dcd6007b",
     "packages/database/src/group-original-privacy-source.ts": "ad279aaf563fe703403d9347b7066b1779f6e75c10c80245897031e932ae2bb9",
-    "packages/database/src/group-schema.ts": "9aac88506a616550d3bbd7bed4673064b0470c8c41a93acd9cda1d9756b83a7d",
+    "packages/database/src/group-schema.ts": "2764ab9477f4ea937c339da221a5fedba1168cb1f416fa121377e2ec988fb911",
     "packages/database/src/group-tables.ts": "0419fa6bf7ad84b2dc1511dd8d5c879436212573b2a6e5e79f5018a1d5198ee5",
     "packages/database/src/groups.ts": "05e392dcf5372970bbb4914b2ff019f573438667b47e5cef87d7cd5c7d597b39",
-    "packages/database/src/index.ts": "519d3a9614159076154e5cdbf033edaf196bc3e8343ca5775cd49821646b22cf",
+    "packages/database/src/index.ts": "f79144380d349b20c4a5c43a07e53bd10c3015de37957a6ff3717075c6206e93",
     "packages/database/src/legacy-erasure.ts": "305b14b6da1488ca58c2692d79caf3535b5a621cbed2107ca1ae10e66984d8b7",
     "packages/database/src/legacy-request-source.ts": "6134bdc2221262743f15fefb2fd61b56be58727172c6698049065f2d85c76d37",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
@@ -370,7 +370,9 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "packages/database/src/group-original-outbox.ts": "dc4fd61190d172ff71519f491c7ede74e6cb11f0446cb67e5c04d4a4aa020613",
+    "packages/database/src/group-original-outbox-schema.ts": "4eb89d031a56f965056b6bcd7de437d049e376c06106dfc80969236acc487267"
   },
   "operations": [
     {
@@ -616,6 +618,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts",
@@ -678,6 +681,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -772,6 +776,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -819,6 +825,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -873,6 +881,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -991,6 +1000,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts",
@@ -1073,6 +1083,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -1184,6 +1195,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -1246,6 +1258,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -1335,6 +1348,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -1437,6 +1451,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -1504,6 +1519,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -1578,6 +1594,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -1653,6 +1670,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -1721,6 +1739,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -1789,6 +1808,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -1857,6 +1877,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -1975,6 +1996,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -2041,6 +2063,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -2107,6 +2130,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -2175,6 +2199,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -2243,6 +2268,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -2309,6 +2335,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -2375,6 +2402,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -2441,6 +2469,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -2507,6 +2536,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -2859,6 +2889,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
@@ -2894,6 +2925,7 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-migration.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -2939,6 +2971,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -2984,6 +3018,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -3029,6 +3065,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/music-kana.ts",
@@ -3084,6 +3121,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
@@ -3150,6 +3188,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
@@ -3192,6 +3231,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
@@ -3259,6 +3299,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
@@ -3307,6 +3348,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -3353,6 +3395,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -3391,6 +3434,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -3433,6 +3477,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
@@ -3475,6 +3520,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
@@ -3521,6 +3567,7 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -3571,6 +3618,7 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -3625,6 +3673,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -3678,6 +3727,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -3715,6 +3765,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -3753,6 +3804,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -3791,6 +3843,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -3933,6 +3986,7 @@
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -3978,6 +4032,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -4045,6 +4101,7 @@
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -4169,6 +4226,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -4275,6 +4333,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -4332,6 +4391,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/music-source-order.ts",
@@ -4379,6 +4439,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -4634,6 +4695,7 @@
         "apps/api/src/offline-legacy-image.ts",
         "apps/api/src/security.ts",
         "packages/database/src/group-migration.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
@@ -4782,6 +4844,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/music-source-order.ts",
@@ -4892,6 +4955,7 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -4995,6 +5059,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/music-source-order.ts",
@@ -5253,6 +5318,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -5308,6 +5374,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -5363,6 +5430,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -5545,6 +5613,7 @@
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -5618,6 +5687,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -5691,6 +5761,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -5738,6 +5809,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -5785,6 +5858,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -5858,6 +5933,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -5914,6 +5990,7 @@
         "packages/contracts/src/index.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -5975,6 +6052,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -6054,6 +6132,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts",
@@ -6131,6 +6210,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -6178,6 +6258,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -6232,6 +6314,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6285,6 +6368,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6338,6 +6422,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6390,6 +6475,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6442,6 +6528,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6494,6 +6581,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6546,6 +6634,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6626,6 +6715,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -6706,6 +6796,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -6766,6 +6857,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6825,6 +6917,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6884,6 +6977,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6937,6 +7031,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -6990,6 +7085,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -7061,6 +7157,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -7122,6 +7219,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -7198,6 +7296,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -7273,6 +7372,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -7349,6 +7449,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -7419,6 +7520,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -7488,6 +7590,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -7569,6 +7672,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -7620,6 +7724,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts",
@@ -7669,6 +7774,7 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-migration.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -7717,6 +7823,7 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-migration.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -7768,6 +7875,7 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -7819,6 +7927,7 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -7864,6 +7973,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/music-kana.ts",
@@ -7993,6 +8103,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -8038,6 +8149,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -8084,6 +8196,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -8130,6 +8243,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -8175,6 +8289,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -8214,6 +8329,7 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-migration.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/group-tables.ts",
@@ -8261,6 +8377,7 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -8314,6 +8431,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -8352,6 +8470,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -8391,6 +8510,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -8428,6 +8548,7 @@
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -8465,6 +8586,7 @@
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -8513,6 +8635,7 @@
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -8562,6 +8685,7 @@
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -8601,6 +8725,7 @@
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -8667,6 +8792,7 @@
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -8738,6 +8864,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -9028,6 +9155,7 @@
         "apps/api/src/security.ts",
         "packages/contracts/src/finance.ts",
         "packages/contracts/src/legacy-finance.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -9070,6 +9198,7 @@
         "apps/api/src/security.ts",
         "packages/contracts/src/finance.ts",
         "packages/contracts/src/legacy-finance.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -9553,6 +9682,7 @@
         "packages/contracts/src/legacy-detailed-settlement.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/settlements.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -9604,6 +9734,7 @@
         "packages/contracts/src/legacy-detailed-settlement.ts",
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/settlements.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -9813,6 +9944,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/music-source-order.ts",
@@ -9868,6 +10000,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -9996,6 +10129,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
@@ -10047,6 +10181,7 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -10097,6 +10232,7 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -10146,6 +10282,7 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -10387,6 +10524,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -10434,6 +10572,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -10507,6 +10647,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -10580,6 +10721,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -10659,6 +10801,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts",
@@ -10740,6 +10883,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -10836,6 +10980,7 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -10880,6 +11025,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -10955,6 +11101,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -11007,6 +11154,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -11059,6 +11207,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -11128,6 +11277,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -11233,6 +11383,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -11280,6 +11431,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -11327,6 +11479,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -11375,6 +11528,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -11423,6 +11577,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -11487,6 +11642,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -11687,6 +11843,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -11757,6 +11914,7 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -11801,6 +11959,7 @@
         "packages/database/src/bot-policy.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -11922,6 +12081,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -11957,6 +12117,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -12106,6 +12267,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -12135,6 +12297,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -12164,6 +12327,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -12246,6 +12410,7 @@
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-admin-role.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -12277,6 +12442,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -12313,6 +12479,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -12400,6 +12567,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -12433,6 +12601,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -12495,6 +12664,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -12559,6 +12729,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -12623,6 +12794,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -12686,6 +12858,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -12749,6 +12922,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -12816,6 +12990,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -12883,6 +13058,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -12950,6 +13126,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13017,6 +13194,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13085,6 +13263,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13145,6 +13324,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13205,6 +13385,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13267,6 +13448,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13329,6 +13511,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13393,6 +13576,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13454,6 +13638,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13516,6 +13701,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13579,6 +13765,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13720,6 +13907,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13777,6 +13965,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13836,6 +14025,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13898,6 +14088,7 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -13958,6 +14149,7 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -14018,6 +14210,7 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -14076,6 +14269,7 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -14133,6 +14327,7 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -14193,6 +14388,7 @@
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -14323,6 +14519,7 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14369,6 +14566,7 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14415,6 +14613,7 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14461,6 +14660,7 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14509,6 +14709,7 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14557,6 +14758,7 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14605,6 +14807,7 @@
         "packages/contracts/src/groups.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14654,6 +14857,7 @@
         "packages/contracts/src/activity-invitations.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14701,6 +14905,7 @@
         "packages/contracts/src/activity-invitations.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14748,6 +14953,7 @@
         "packages/contracts/src/activity-invitations.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14797,6 +15003,7 @@
         "packages/contracts/src/activity-invitations.ts",
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14847,6 +15054,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14895,6 +15103,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14943,6 +15152,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -14991,6 +15201,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15041,6 +15252,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15091,6 +15303,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15149,6 +15362,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15205,6 +15419,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15261,6 +15476,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15319,6 +15535,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15377,6 +15594,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15442,6 +15660,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15505,6 +15724,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15568,6 +15788,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15631,6 +15852,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15694,6 +15916,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15757,6 +15980,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15822,6 +16046,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15884,6 +16109,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -15944,6 +16170,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -16004,6 +16231,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -16064,6 +16292,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -16124,6 +16353,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -16184,6 +16414,7 @@
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -16240,6 +16471,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16297,6 +16529,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16354,6 +16587,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16412,6 +16646,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16469,6 +16704,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16528,6 +16764,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16587,6 +16824,7 @@
         "packages/contracts/src/time-polls.ts",
         "packages/database/src/group-bot.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16636,6 +16874,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16683,6 +16922,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16730,6 +16970,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16777,6 +17018,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16826,6 +17068,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -16875,6 +17118,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -17042,6 +17286,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17085,6 +17330,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17128,6 +17374,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17173,6 +17420,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17219,6 +17467,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17516,6 +17765,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17564,6 +17814,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17612,6 +17863,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17660,6 +17912,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17836,6 +18089,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17882,6 +18136,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17928,6 +18183,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -17973,6 +18229,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18021,6 +18278,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18067,6 +18325,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18113,6 +18372,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18161,6 +18421,7 @@
         "packages/contracts/src/profile-fields.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18202,6 +18463,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18244,6 +18506,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18287,6 +18550,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18331,6 +18595,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18375,6 +18640,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18418,6 +18684,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18461,6 +18728,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18504,6 +18772,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18546,6 +18815,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18589,6 +18859,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18632,6 +18903,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18675,6 +18947,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18720,6 +18993,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18765,6 +19039,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18804,6 +19079,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18840,6 +19116,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18877,6 +19154,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18914,6 +19192,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18953,6 +19232,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -18992,6 +19272,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -19028,6 +19309,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -19064,6 +19346,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -19100,6 +19383,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -19147,6 +19431,7 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -19194,6 +19479,7 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -19241,6 +19527,7 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -19290,6 +19577,7 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -19339,6 +19627,7 @@
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-claims.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -19378,6 +19667,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/wallpapers.ts"
@@ -19416,6 +19706,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/wallpapers.ts"
@@ -19455,6 +19746,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/wallpapers.ts"
@@ -19495,6 +19787,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/wallpapers.ts"
@@ -19533,6 +19826,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/wallpapers.ts"
@@ -19571,6 +19865,7 @@
         "packages/contracts/src/http/responses.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/wallpapers.ts"
@@ -19613,6 +19908,7 @@
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -19655,6 +19951,7 @@
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -19699,6 +19996,7 @@
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
         "packages/database/src/group-original-login.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/domain/src/group-navigation.ts"
@@ -19746,6 +20044,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -19791,6 +20090,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -19839,6 +20139,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -19884,6 +20185,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -19930,6 +20232,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -19977,6 +20280,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -20023,6 +20327,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -20072,6 +20377,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -20109,6 +20415,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -20145,6 +20452,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -20181,6 +20489,7 @@
         "packages/contracts/src/privacy.ts",
         "packages/database/src/group-migration.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-original-privacy-source.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
@@ -20291,6 +20600,7 @@
         "apps/api/src/group-security.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/security.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ]
@@ -20319,6 +20629,7 @@
         "apps/api/src/group-security.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/security.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ]
@@ -20347,6 +20658,7 @@
         "apps/api/src/group-security.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/security.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ]
@@ -20378,6 +20690,7 @@
         "apps/api/src/group-security.ts",
         "apps/api/src/http-application.ts",
         "apps/api/src/security.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ]
@@ -20412,6 +20725,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -20447,6 +20761,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -20484,6 +20799,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -20521,6 +20837,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -20560,6 +20877,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -20600,6 +20919,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -20641,6 +20962,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -20682,6 +21005,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -20723,6 +21048,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -20766,6 +21093,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -20807,6 +21136,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -20848,6 +21179,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -20890,6 +21223,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/database/src/group-bot.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
+        "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -21168,6 +21503,7 @@
         "packages/contracts/src/http-paths.ts",
         "packages/database/src/group-management.ts",
         "packages/database/src/group-original-erasure-receipt-source.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts"
       ],
@@ -21200,6 +21536,7 @@
         "packages/contracts/src/legacy-local.ts",
         "packages/contracts/src/onboarding.ts",
         "packages/database/src/group-migration.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
@@ -21261,6 +21598,7 @@
         "packages/contracts/src/onboarding.ts",
         "packages/contracts/src/settlements.ts",
         "packages/database/src/group-migration.ts",
+        "packages/database/src/group-original-outbox-schema.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
         "packages/database/src/legacy-request-source.ts"
