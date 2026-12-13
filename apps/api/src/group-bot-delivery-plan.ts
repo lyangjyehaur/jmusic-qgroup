@@ -11,16 +11,14 @@ import {pollAvailable} from './time-poll-context';
 import {groupBotPollURL} from './group-time-poll-bot';
 import {deliveryContext} from './bot-delivery-plan';
 import {outboxPayload,reminderKinds,type DeliveryIntent} from './bot-delivery-rules';
-import {readGroupBotBinding} from '@qgroup/database';
+import {readGroupBotBinding,readVerifiedDeliveryContract,originalDeliveryAdopted,originalDeliveryFallback} from '@qgroup/database';
 export type GroupDeliveryIntent=DeliveryIntent&{id:string|number;group_id:string;dedupe_key:string};
 const object=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
 export function groupDeliveryContract(db:DB,context:GroupContext,row:GroupDeliveryIntent){
  return withGroupTransaction(db,context,()=>{
   if(!['member','resource','bot'].includes(context.authority)||context.groupId!==row.group_id)throw Error('Group delivery authority mismatch');
-  const contract=db.prepare('SELECT app_id AS appId,platform_group_id AS platformGroupId,binding_revision AS bindingRevision,payload_version AS payloadVersion FROM group_delivery_contracts WHERE group_id=? AND outbox_id=?').get(context.groupId,row.id) as {appId:string;platformGroupId:string;bindingRevision:number;payloadVersion:number}|undefined;
-  const binding=readGroupBotBinding(db,context),payload=outboxPayload(row),metadata=payload._group_delivery;
+  const contract=readVerifiedDeliveryContract(db,row),binding=readGroupBotBinding(db,context);
   if(!contract||!binding||contract.appId!==binding.appId||contract.platformGroupId!==binding.platformGroupId||contract.bindingRevision!==binding.revision||contract.payloadVersion!==1)throw Error('Verified current group delivery contract required');
-  if(!object(metadata)||Object.keys(metadata).length!==4||metadata.groupId!==context.groupId||metadata.appId!==contract.appId||metadata.bindingRevision!==contract.bindingRevision||metadata.payloadVersion!==1||row.channel==='group'&&row.target!==contract.platformGroupId)throw Error('Group delivery contract mismatch');
   return contract;
  });
 }
@@ -30,9 +28,9 @@ export function groupDeliverySkipReason(db:DB,context:GroupContext,row:GroupDeli
   groupDeliveryContract(db,context,row);
   if(row.channel==='private')return 'no binding: 个人通知尚未启用，不能改发到群';
   if(row.channel!=='group')return '不支持的通知渠道';
-  const target=botBroadcastTarget(policy);
+  const original=originalDeliveryAdopted(db,row),target=botBroadcastTarget(policy,originalDeliveryFallback(db,row));
   if(!target)return '后台未设置主动通知目标群';
-  if(row.target!==target)return '目标群不在允许范围内';
+  if(original?!!row.target&&row.target!==target:row.target!==target)return '目标群不在允许范围内';
   if(!policy.enabled||!policy.broadcast_kinds.includes(row.kind as keyof typeof import('@qgroup/contracts').BOT_KINDS))return '后台已关闭此类通知';
   if(row.poll_id){
    let poll;try{poll=requireGroupPoll(db,context,row.poll_id);}catch{return '投票已截止、定案、取消或关闭群同步';}
@@ -62,7 +60,7 @@ export function groupDeliverySkipReason(db:DB,context:GroupContext,row:GroupDeli
   if(reminderKinds.has(row.kind)){
    if(event!.archived_at||['ended','cancelled'].includes(event!.lifecycle))return '活动已结束／取消／归档，排程提醒过期';
    const plan=activityReminderPlan(event!,row.kind as 'deadline_reminder'|'estimated_over_reminder',policy);
-   if(!plan||payload._schedule_key!==plan.key||Date.parse(row.due_at??'')!==Date.parse(plan.due))return '活动安排已变更，旧提醒作废';
+   if(!plan||payload._schedule_key!==plan.key||(original?row.due_at!==plan.due:Date.parse(row.due_at??'')!==Date.parse(plan.due)))return '活动安排已变更，旧提醒作废';
    if(row.kind==='deadline_reminder'&&(botMoment(event!.deadline,event!.timezone)<=now.getTime()||!event!.registration_open||event!.lifecycle!=='scheduled'))return '报名已截止或暂停，提醒作废';
   }
   return null;

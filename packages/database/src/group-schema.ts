@@ -1,3 +1,4 @@
+import {originalOutboxSchema,originalOutboxAppendOnlyTables} from './group-original-outbox-schema';
 /** Installed only by the explicit offline isolation migration. */
 export const GROUP_SCHEMA_VERSION = 20;
 const revisionTables = {
@@ -641,7 +642,7 @@ CREATE TRIGGER group_membership_account_erasure AFTER INSERT ON privacy_requests
   DELETE FROM group_member_profiles WHERE user_id=NEW.user_id;
   UPDATE platform_roles SET active=0,revision=revision+1,updated_at=NEW.created_at WHERE user_id=NEW.user_id AND active=1;
 END;
-` + revisionGuards;
+` + revisionGuards + originalOutboxSchema;
 
 export const groupDeliveryGuards = `
 CREATE TRIGGER bot_outbox_destination_immutable BEFORE UPDATE OF target,channel,recipient_user_id ON bot_outbox
@@ -702,6 +703,7 @@ END;
 `;
 
 export const groupAppendOnlyTables = [
+  ...originalOutboxAppendOnlyTables,
   'group_legacy_browser_sources', 'group_legacy_request_sources', 'group_original_import_sources', 'group_original_privacy_sources', 'group_original_erasure_receipt_sources', 'group_original_music_map_sources', 'group_original_privacy_reviews',
   'group_history', 'group_membership_history', 'group_settings_history', 'group_bot_binding_history', 'group_delivery_contracts',
   'group_migration_sources', 'group_music_document_sources', 'group_music_identity_sources', 'group_music_profile_sources', 'group_operation_security', 'group_wallpaper_legacy_sources', 'account_erasure_authorities', 'group_erasure_authorities', 'group_erasure_resources', 'group_erasure_results', 'group_resource_ownership', 'music_shout_deletions', 'group_isolation_migration',

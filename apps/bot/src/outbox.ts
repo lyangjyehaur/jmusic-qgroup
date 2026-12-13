@@ -4,6 +4,7 @@ import {
   recordBotDeployment,
   reserveBotSend,
   readGroupBotPolicy,readGroupBotBinding,withGroupTransaction,reserveGroupBotSend,
+  originalDeliveryAdopted,originalDeliveryFallback,readOriginalGroupBotPolicy,recordOriginalBotPoll,
   type DB,
 } from '@qgroup/database';
 import type {BotPolicy} from '@qgroup/contracts';
@@ -86,6 +87,10 @@ export class BotOutboxWorker {
     return this.#grouped?claimGroupOutbox(this.db,this.config.appId,this.#now(),this.config.batch):claimOutbox(this.db, this.#now(), this.config.claimTimeout, this.config.batch);
   }
   #guard(){if(groupedDispatchDatabase(this.db)!==this.#grouped)throw Error('Bot storage mode changed');}
+  #original(row:OutboxRow){return this.#grouped&&originalDeliveryAdopted(this.db,row as GroupOutboxRow);}
+  #destination(row:OutboxRow,policy:BotPolicy){return this.#grouped
+    ?this.#original(row)?botBroadcastTarget(policy,originalDeliveryFallback(this.db,row as GroupOutboxRow)):row.target
+    :botBroadcastTarget(policy,this.config.group);}
   #context(row:OutboxRow){
     try{return groupOutboxContext(this.db,this.config.appId,row as GroupOutboxRow);}
     catch{throw new GroupDeliveryUnavailable('群綁定已變更或停用，原目的地通知不能改送');}
@@ -96,9 +101,10 @@ export class BotOutboxWorker {
       if(!row)throw Error('Group policy requires a claimed job');
       const context=this.#context(row);
       return withGroupTransaction(this.db,context,()=>{
-        const settings=readGroupBotPolicy(this.db,context),binding=readGroupBotBinding(this.db,context);
+        const original=this.#original(row),settings=original?readOriginalGroupBotPolicy(this.db,context,this.options.policyDefaults):readGroupBotPolicy(this.db,context),binding=readGroupBotBinding(this.db,context);
         if(!binding)throw new GroupDeliveryUnavailable('群綁定已停用');
         this.db.prepare('UPDATE group_bot_runtime SET applied_revision=?,checked_at=? WHERE group_id=?').run(settings.revision,outboxStamp(this.#now()),context.groupId);
+        if(original)markBotPolicyApplied(this.db,settings.revision,outboxStamp(this.#now()));
         return {revision:settings.revision,config:settings.config,authority:groupDispatchSource(this.db,this.config,binding.platformGroupId).authority};
       },true);
     }
@@ -159,7 +165,7 @@ export class BotOutboxWorker {
     const quiet=enforceQuiet?botQuietUntil(settings.config,this.#now()):null;
     if(quiet){this.#mark(row,'pending','等待允许发送的时间',{retryAt:outboxStamp(quiet)});return 'deferred';}
     if(this.#grouped&&enforceQuiet){
-      const block=readBotAuthorizationBlock(this.config.logDirectory,row.target,'');if(block)return this.#skip(row,block);
+      const block=readBotAuthorizationBlock(this.config.logDirectory,this.#destination(row,settings.config),'');if(block)return this.#skip(row,block);
       if(reserve){const due=reserveGroupBotSend(this.db,this.#context(row),this.#now());if(due){this.#mark(row,'pending','等待允许发送的时间',{retryAt:due});return 'deferred';}}
     }
     return null;
@@ -257,7 +263,7 @@ export class BotOutboxWorker {
     if (this.#lost(row)) return 'skipped';
     const settings = this.db.transaction(() => this.#policy(row)).immediate(),
       policy = settings.config;
-    const group = this.#grouped?row.target:botBroadcastTarget(policy, this.config.group);
+    const original=this.#original(row),group = this.#destination(row,policy);
     this.#observer.event('outbox_destination', { group_ref: reference(group) });
     if (!this.#blocks.has(group))
       this.#blocks.set(group, readBotAuthorizationBlock(this.config.logDirectory, group, this.#grouped?'':this.config.group));
@@ -299,7 +305,7 @@ export class BotOutboxWorker {
         const latest = this.#policy(row);
         return latest.revision !== settings.revision
           ? outboxStamp(this.#now())
-          : this.#grouped?null:reserveBotSend(this.db, policy, this.#now());
+          : this.#grouped&&!original?null:reserveBotSend(this.db, policy, this.#now());
       })
       .immediate();
     if (reserved === 'lost') return 'skipped';
@@ -308,7 +314,7 @@ export class BotOutboxWorker {
       return 'deferred';
     }
     let pacingReserved=false;
-    const beforeSend = () => {const changed=this.#refresh(row,settings,true,this.#grouped&&!pacingReserved);if(changed)throw new OutboxSendSuppressed(changed);pacingReserved=true;if(this.#grouped)starting();};
+    const beforeSend = () => {const changed=this.#refresh(row,settings,true,this.#grouped&&!original&&!pacingReserved);if(changed)throw new OutboxSendSuppressed(changed);pacingReserved=true;if(this.#grouped&&!original)starting();};
     let result: BotAPIResult;
     if (object(payload._settlement_image)) {
       const image = payload._settlement_image;
@@ -335,7 +341,7 @@ export class BotOutboxWorker {
       const refreshed = this.#refresh(row, settings);
       if (refreshed) return refreshed;
       checkAbort(signal);
-      if(!this.#grouped)starting();
+      if(!this.#grouped||original)starting();
       result = await this.#request(
         row,
         '/v2/groups/' + group + '/files',
@@ -361,7 +367,7 @@ export class BotOutboxWorker {
       const refreshed = this.#refresh(row, settings);
       if (refreshed) return refreshed;
       checkAbort(signal);
-      if(!this.#grouped)starting();
+      if(!this.#grouped||original)starting();
       result = await this.#request(row, '/v2/groups/' + group + '/messages', body, signal, beforeSend);
     }
     if (result.ok) confirmed(recorded);
@@ -419,6 +425,7 @@ export class BotOutboxWorker {
         .transaction(() => {
           this.#guard();
           if(!this.#grouped){recordBotDeployment(this.db, this.config.group);this.#policy();}
+          else recordOriginalBotPoll(this.db,this.config.appId,this.#now(),this.options.policyDefaults);
         })
         .immediate();
       this.#blocks.clear(); // Snapshot persisted refusals once for this batch; a refusal never drops its other rows.

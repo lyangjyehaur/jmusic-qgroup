@@ -141,6 +141,8 @@ export * from './groups';
 export * from './group-management';
 export * from './group-original-login';
 export * from './group-bot';
+export * from './group-original-outbox';
+export {originalOutboxIdentitySQL} from './group-original-outbox-schema';
 export { migrateGroupIsolation, GroupMigrationInput } from './group-migration';
 export { GROUP_SCHEMA_VERSION } from './group-schema';
 export {openRuntimeStorage,RuntimeStorageSchemaError,type RuntimeStorage} from './runtime-storage';

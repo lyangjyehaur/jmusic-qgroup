@@ -9,6 +9,7 @@ import {retainOriginalMusicClaimAuthorities} from './group-original-claims';
 import {retainOriginalLogins} from './group-original-login';
 import {originalPrivacyIdentityDigest,type OriginalPrivacyIdentity} from './group-original-privacy-source';
 import {retainMigratedOriginalErasureReceipts} from './group-original-erasure-receipt-source';
+import {originalOutboxIdentitySQL,originalOutboxSourceTrigger,originalOutboxAppendOnlyTables} from './group-original-outbox-schema';
 
 export const GroupMigrationInput = z.object({
   sourceId: z.string().min(1).max(128), groupId: GroupId,
@@ -451,6 +452,15 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       db.prepare('INSERT INTO group_original_import_sources SELECT ?,?,source_digest,manifest_json FROM migration_runs').run(input.groupId,input.sourceId);
       for(const namespace of ['rebuild_v2','python_board_v1'])db.prepare('INSERT INTO group_legacy_browser_sources VALUES(?,?,?)').run(namespace,input.sourceId,input.groupId);
+      db.prepare(`INSERT INTO group_original_bot_sources SELECT ?,?,?,s.config_json,r.deployment_group
+       FROM bot_settings s JOIN group_bot_runtime r ON r.group_id=s.group_id WHERE s.group_id=? AND s.id=1`)
+       .run(input.groupId,input.sourceId,sourceDigest,input.groupId);
+      db.prepare(`INSERT INTO group_original_outbox_sources SELECT group_id,id,?,${originalOutboxIdentitySQL('o')}
+       FROM bot_outbox o WHERE group_id=?`).run(input.sourceId,input.groupId);
+      db.exec(originalOutboxSourceTrigger);
+      for(const table of originalOutboxAppendOnlyTables)db.exec(`CREATE TRIGGER "${table}_no_replace" BEFORE INSERT ON "${table}"
+       WHEN EXISTS(SELECT 1 FROM "${table}" WHERE group_id=NEW.group_id${table.endsWith('sources')&&table!=='group_original_bot_sources'||table==='group_original_delivery_adoptions'?' AND outbox_id=NEW.outbox_id':''})
+       BEGIN SELECT RAISE(ABORT,'Original outbox proof is append-only'); END`);
       db.prepare("INSERT INTO group_original_music_map_sources SELECT ?,?,entity_type,source_id,target_id,payload_digest FROM migration_map WHERE source='music' AND entity_type IN ('shouts','shoutHistory','trend')").run(input.groupId,input.sourceId);
       retainOriginalLogins(db,input.groupId,now);
       retainOriginalMusicClaimAuthorities(db,input.groupId,now);

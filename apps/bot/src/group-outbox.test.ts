@@ -1,4 +1,4 @@
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {afterEach,expect,it} from 'vitest';
@@ -26,7 +26,9 @@ const ok:BotAPIResult={ok:true,code:0,status:200,data:{id:'synthetic-sent'},kind
 const cleanup:(()=>void|Promise<void>)[]=[];afterEach(async()=>{for(const close of cleanup.splice(0).reverse())await close();});
 function setup(){
  const folder=mkdtempSync(join(tmpdir(),'group-outbox-')),path=join(folder,'candidate.sqlite3'),db=openDatabase(path);fixture(db);let now=initial;
- cleanup.push(()=>{db.close();rmSync(folder,{recursive:true,force:true});});
+ // The bounded runner removes successful temporaries and preserves failed
+ // inputs. Closing this connection must not erase a failed fixture first.
+ cleanup.push(()=>{db.close();});
  db.exec("UPDATE events SET bot_enabled=1,starts_at='2099-12-12T08:00:00Z',deadline='2099-12-11T08:00:00Z',duration_hours=3 WHERE id='listen'");
  const policy=defaultBotPolicy({enabled:true,dry_run:false,groups:null});db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify(policy));
  const raw=testPNG(),image={kind:'wechat' as const,name:'image',digest:imageDigest(raw)};
