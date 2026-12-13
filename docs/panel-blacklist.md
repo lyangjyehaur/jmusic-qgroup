@@ -1,6 +1,6 @@
 # 面板拉黑
 
-發布範圍：`both`（web frontend＋API，bot 更新共用資料庫版本支援）。基於 `origin/main` 的 `a20ca9ff1479a2008de23fa5bcb14d55f9859663` 開發；本文是功能及發布要求，尚未正式發布。
+發布範圍：`both`（web frontend＋API，bot 更新共用資料庫版本支援）。基於 `origin/main` 的 `a20ca9ff1479a2008de23fa5bcb14d55f9859663` 開發；2026-12-14 已正式發布，實際版本、遷移、驗收與恢復限制見[發布紀錄](releases/2026-12-14-panel-blacklist.md)。
 
 管理員在「使用者管理 → 帳號管理 → 面板存取」確認後拉黑或解除拉黑。列表顯示已拉黑標記。不能拉黑目前登入的管理帳號；操作有版本檢查、持久原稿與冪等重試，變更記錄保存在 `panel_blacklist_history`。
 
@@ -21,3 +21,5 @@
 完整回歸的原報告為 4463 通過、70 失敗、1 未驗證，並非全綠。其中 20 個權限失敗已在上述固定 main 獨立重現相同結果，本輪保留既有管理員行為；其餘 50 個失敗修正並重驗通過。未驗證項目是匯入測試建立 mode-000 無關目錄後，被 bounded runner 的磁碟盤點中止；單獨重試仍被中止，保留原中止結果及原目錄權限，不記成通過。這些結果不構成正式切換完成。
 
 私人證據保存在主工作目錄的 `artifacts/private/`，不提交或推送：完整回歸 `bounded-stage-72owqs5i`、原 main 對照 `bounded-stage-8wehkgdy`、86 項重驗 `bounded-stage-2nhrokdi`、最終建置／四項瀏覽器／正式副本驗證 `bounded-stage-zzf5z4ts`，以及匯入中止 `bounded-stage-knl5rh0p`。較早失敗結果保持原樣；資料樹按相鄰 `.packed.json` 還原後才能重用，使用結束再次退役展開副本。
+
+最新發布驗收使用 2026-12-14 00:16:51（Asia/Taipei）的正式副本（41 活動、217 名冊、85 帳號），並另以真正 Linux 原生包完成 production HTTP 拉黑／解除、schema 20、前端 pin、bot poll／ACK、獨占與停止演練；正式 both 版本、健康、成套備份及設定／終態 outbox 保全已核對。原回歸限制仍如上文記錄。

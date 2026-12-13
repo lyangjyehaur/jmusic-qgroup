@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-09 13:17:10（Asia/Taipei），以實際 systemd 程序、固定版本包、健康／版本 API、備份與 release manifest 核對；公開 HTTPS 於 2026-12-09 13:21:22 核對。本輪發布活動發起與報名流程簡化，並恢復備份仍引用的固定 Python 工具。其他直接依賴版本沿用既有快照；本文涵蓋群聚看板及其直接依賴，私人清單保存於忽略版控目錄。
+網站／官方 bot 最後核對：2026-12-14 00:52:17（Asia/Taipei），以實際 systemd exe／cwd、固定原生包、schema 20、健康／版本 API、成套備份核對；公開 HTTPS 另於 2026-12-14 00:50:36 核對。本輪發布面板帳號拉黑；其他直接依賴沿用既有版本，私人清單與原失敗／恢復紀錄保存在忽略版控目錄。
 
-本次文件變更範圍為 `none`，記錄已完成的[活動發起與報名流程簡化](releases/2026-12-09-activity-authoring-signup.md)，實際發布範圍為 `both`（web API／frontend／官方 bot）。原活動管理權限、通知按鈕、空白回呼、排行與日期星期功能保留。服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
+本次文件同步範圍 `none`；記錄已完成的[面板拉黑發布](releases/2026-12-14-panel-blacklist.md)，實際發布範圍 `both`（web API／frontend／官方 bot）。原活動、成分資料、權限與 bot 指令／投遞保留，服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
 
 2026-12-08 20:05 完成[舊版本清理](releases/2026-12-08-old-release-cleanup.md)，範圍 `none`；移除過早的 Docker／原生／前端版本與重複部署包，保留目前及上一套已驗證的原生回退組合。網站與 bot 未重啟，磁碟可用約 15.7 GiB，使用率 58%。
 
@@ -91,9 +91,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `4563395fff44e62e88a6292f73377dd904b68328`；schema 19；個人報名狀態與待確認安排 | `releases/web-4563395fff44e62e88a6292f73377dd904b68328-9f5adf1857094ecf` |
-| server2 官方 bot | `4563395fff44e62e88a6292f73377dd904b68328`；注意事項規則回覆；保留既有指令與投遞 | `releases/bot-4563395fff44e62e88a6292f73377dd904b68328-66748ca39cd9eb15` |
-| server2 前端 | source／API pin `4563395fff44e62e88a6292f73377dd904b68328`；簡化發起表單、直接名單與報名狀態 | `releases/4563395fff44e62e88a6292f73377dd904b68328-b0af0e16ef6e04e2` |
+| server2 web API | `c46ffac16c0c7596a20eefd07bf2fa2fdef53f57`；schema 20；全 API 帳號拉黑限制 | `releases/web-c46ffac16c0c7596a20eefd07bf2fa2fdef53f57-253e701e5ca2679c` |
+| server2 官方 bot | `c46ffac16c0c7596a20eefd07bf2fa2fdef53f57`；schema 20 相容；保留既有指令與投遞 | `releases/bot-c46ffac16c0c7596a20eefd07bf2fa2fdef53f57-c1e7e6288f9062a0` |
+| server2 前端 | source／API pin `c46ffac16c0c7596a20eefd07bf2fa2fdef53f57`；拉黑後卸載面板功能 | `releases/c46ffac16c0c7596a20eefd07bf2fa2fdef53f57-186fddbb249c96f3` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
