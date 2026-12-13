@@ -1,4 +1,5 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {ServerResponse,type IncomingMessage} from 'node:http';
 import type {InjectOptions} from 'fastify';
 import {migrateGroupIsolation,openDatabase,provisionGroup} from '@qgroup/database';
 import {fixture} from '../testsupport/fixture';
@@ -12,8 +13,18 @@ const groupId='g_'+'a'.repeat(32),origin='https://original-check.invalid',stamp=
 const input={requestKey:'a'.repeat(64),method:'POST' as const,path:'/api/events',data:{title:'原操作',fields:['原文',false,null,0.000001]}};
 type DB=ReturnType<typeof openDatabase>;
 const closes:(()=>Promise<void>)[]=[];
-beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(stamp));});
-afterEach(async()=>{try{for(const close of closes.splice(0).reverse())await close();}finally{vi.useRealTimers();}});
+const nativeWriteHead=ServerResponse.prototype.writeHead;
+beforeEach(()=>{
+ vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(stamp));
+ // Node generates its default HTTP Date using its internal real clock.
+ // Bind that transport default to the same fixture time on both sides;
+ // explicit application headers remain subject to the complete comparison.
+ vi.spyOn(ServerResponse.prototype,'writeHead').mockImplementation(function(this:ServerResponse,...args){
+  if(this.sendDate&&!this.hasHeader('date'))this.setHeader('Date',new Date(stamp).toUTCString());
+  return Reflect.apply(nativeWriteHead,this,args) as ServerResponse;
+ });
+});
+afterEach(async()=>{try{for(const close of closes.splice(0).reverse())await close();}finally{vi.restoreAllMocks();vi.useRealTimers();}});
 async function setup(before?:(db:DB)=>void){
  const old=openDatabase(':memory:');fixture(old);timePollFixture(old);before?.(old);
  const {default:SQLite}=await import('better-sqlite3'),db=new SQLite(old.serialize());db.pragma('foreign_keys=ON');
@@ -34,6 +45,13 @@ async function setup(before?:(db:DB)=>void){
 function receipt(db:DB,value:unknown,status=200,user='alice',signature=originalRequestSignature(input.method,input.path,input.data)){
  db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(user,input.requestKey,signature,JSON.stringify(value),status,'before');
 }
+
+it('uses the same native HTTP default clock while retaining explicit Date headers and disabled defaults',()=>{
+ const response=()=>new ServerResponse({method:'GET',httpVersionMajor:1,httpVersionMinor:1} as IncomingMessage);
+ const automatic=response();automatic.writeHead(200);expect(automatic.getHeader('date')).toBe(new Date(stamp).toUTCString());
+ const explicit=response(),different='Mon, 01 Jan 2024 00:00:00 GMT';explicit.setHeader('Date',different);explicit.writeHead(200);expect(explicit.getHeader('date')).toBe(different);
+ const disabled=response();disabled.sendDate=false;disabled.writeHead(200);expect(disabled.getHeader('date')).toBeUndefined();
+});
 
 it.each([undefined,null,{},false,{nickname:'私人稱呼',token:'不能回傳'},{id:'listen'},{id:'listen',starts_at:null,time_poll:true},{id:'poll-date',time_poll:false}])('retains the original exact receipt projection for %j',async value=>{
  const s=await setup(db=>{if(value!==undefined)receipt(db,value);}),before=s.db.serialize(),old=s.old.serialize(),r=await s.pair();
