@@ -3,7 +3,7 @@
   "method": "manual-boundary-review-with-exact-source-pins",
   "permissionBindingsComplete": false,
   "sourcePins": {
-    "apps/api/src/account-devices.ts": "782382e464384e71eb38c1f5223b4ffeb89066e803589987109bb3e73ed793ee",
+    "apps/api/src/account-devices.ts": "fd4bcbc58bddac2d86827f08d8891496c395730df077a5528f7556dbc472b732",
     "apps/api/src/account-nickname.ts": "b0cfebdd3b250d801c65a7d231066f5e2628fd4d8e772bac249f73865eddb1ba",
     "apps/api/src/account-profile.ts": "0e36f9136ebfe97c82ef703f454132e3c71f7aaa3f593b449aafeddaa2bdbedc",
     "apps/api/src/activity-access.ts": "7dd3c764511b498d1582979e2dd96d0be2608966b6a07679a8cd85dd22799094",
@@ -35,13 +35,13 @@
     "apps/api/src/admin-operations.ts": "dbf3517c6a403b460a3dfaa5eda01a13c123312f5f87fd222fff55ec3edd1eb2",
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
-    "apps/api/src/admin-users.ts": "7b7f2567326ecd37f0a66a3ddedaf6abd1386dbdb518c39ea2a3773b17833e16",
+    "apps/api/src/admin-users.ts": "8e6203ddd0d14e0a4c6644905e7bc148380acf691fa60bbd489d2003e817d162",
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "40ddb4347a846e10ad54dbe68bc2e13172f7b8c978906f08aca20745acb5f41f",
+    "apps/api/src/app.ts": "a3271fc017266aaf2f4c47f6e86e93d769091a562aa0c0817239776cde2a3f64",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
-    "apps/api/src/auth.ts": "824082e8149b35753adac7b4b9dddf23e21649daf5bc8da08ba466550d222aec",
+    "apps/api/src/auth.ts": "0ff5fc22c658f13fb65f940c6db1b5334f1597bd2fbda71d28bff995760f9d92",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
     "apps/api/src/create-intents.ts": "87a0eebeccfeee1c9b8c2350f1824b92676e44c8c058d99ed14d0b5b7d6b767a",
@@ -96,7 +96,7 @@
     "apps/api/src/repositories.ts": "d5b55e1e2ce33d95ad9cc36278d20f611b65f20c6f3c81dd5b5a647a9fe41200",
     "apps/api/src/room-plan-command.ts": "68c8eb5e16c4193d426e99a1c85a4e9c2977afa9700cf316896bdbb97c8624c6",
     "apps/api/src/search.ts": "855ba0bbee2f73f6fa76b639fc1ec76b056fa5ab321843b70023ae1518a52770",
-    "apps/api/src/security.ts": "c932d7b550e85a0cd10e6a43f7f15b30d37786ca9fb5a4e618688cd25dd3e088",
+    "apps/api/src/security.ts": "da040375110aeb80c3718f53052bfd165749631e08b8ce1ead9d251b72b6a9e2",
     "apps/api/src/settlement-calculation.ts": "7d433300eddc8f43c0b53873d61d009c8927ecce195f8d4e4d31a580e489fd9f",
     "apps/api/src/settlement-command.ts": "b58a88734b4c1fa4a1726f56d5c775372045f5a516ba6aab926d35961c4d9613",
     "apps/api/src/settlement-context.ts": "50fa9525f375fef49fefe9743c5b1062f0e49fb15f275d7997ffbac1787e7701",
@@ -114,7 +114,7 @@
     "packages/contracts/src/activity-roster.ts": "82b43e7a494e17f5605c164eac83e47ff671cf7ea2fc0d211d9ae1463e95f07f",
     "packages/contracts/src/admin-music.ts": "a5e060016d2f7807b5e56e8b2ca59072969662c20b5ecb991e40ebb23c6e5a6b",
     "packages/contracts/src/admin-privacy.ts": "1950a0158fdeae5ce17be15efa7cdc801b6cfee3a9e0fa71d97570cddc97c234",
-    "packages/contracts/src/admin-users.ts": "b97e59e827bd5bbe471ddd42673ceaa1377d44738dbeae685855942a1a36cabe",
+    "packages/contracts/src/admin-users.ts": "dec938f4b14cc2ac324f387a718af57fbe117c0460186c09dc0f588084b92700",
     "packages/contracts/src/anime.ts": "02bd0f87917f95f674d6d200b02f4949ab4fc0acfb73193dcc3ae68a0898e686",
     "packages/contracts/src/api-failure.ts": "e4418cb9f041f77bee220ff174496ce46161f488a6f7a6232d482042eb35ce0a",
     "packages/contracts/src/auth.ts": "52da360db6d3df5b239714ba84f4e18165d0e37d137a369c692ddf9e690371e8",
@@ -125,9 +125,9 @@
     "packages/contracts/src/http-queries.ts": "cde2cdc6db2bf64b803516d7541161cf9124891d6601c9a6672ed551619558e3",
     "packages/contracts/src/http/client.ts": "0b0463c688d759e7dd0ad01c6384cc0664818d123dd23aeeab6553e4ba64039a",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "e2d7dc9af548bf5bff0ba2aa59675d0a704d0cfb5f2671385c9cc657d19c7c06",
+    "packages/contracts/src/http/operations.generated.ts": "7bea1206678945b38b0ad38eca53eae8a3847412a6eb02900f877b4a177f3750",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "e16e7c6544108e0bdca8979ee02143d981bb4b54c75fa8e5ec0de1c2111dce79",
+    "packages/contracts/src/http/responses.ts": "44dbb90f94413b19e1dfd903868d3af430996d285a51ee66888309d346a9c64b",
     "packages/contracts/src/http/transport.ts": "1960f69f17e10cf2502a700c377a50fbcaefebd9af9e9e2cd7363b5b1e0a4c20",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "6fd3ecd3c3ac5f42f764615c62dde7657c623ee9ac74a522619c796b827c49c4",
@@ -154,7 +154,7 @@
     "packages/contracts/src/profile.ts": "84f85d43b3ec689acd1be5a107118732a94bf6edef4a02bf342562f86323653f",
     "packages/contracts/src/search-query.ts": "a400b540524a34e30e3723f7642850a8e9bb7ba4e7a4aab454465165dd3f715f",
     "packages/contracts/src/search.ts": "dc79d7926056d7b8c95d0531e2d92bca30d3488c3ce34327547370782e3857a1",
-    "packages/contracts/src/session.ts": "e2076eb0a18cab6bc1b8b1a407fcf9d23bc03a71c6588f1515b8ee8add3976da",
+    "packages/contracts/src/session.ts": "56c4e2face7e154feab2a3c11429d7d8114ec06c015ba04231075a527c882097",
     "packages/contracts/src/settlements.ts": "76ae1443fc3559f60ab4be3b49e415f62b169977ca57ac338c673a8339840a34",
     "packages/contracts/src/time-polls.ts": "1d3456b0fc74d9a74eb7320af98b8e4114a289dc6f065b23080fa4c8fce89ec4",
     "packages/database/src/music-retirements.ts": "f4ae47d2ab943ab7bafd376f9c1f461121b4a0fe580284fd76fcf0526d89af62",
@@ -166,7 +166,8 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "apps/api/src/panel-blacklist.ts": "bf560c9bb130089b39a4459ce81a740b475e0554551bac6e0bc14d02c9659820"
   },
   "operations": [
     {
@@ -213,7 +214,8 @@
         "apps/api/src/activity-access.ts",
         "apps/api/src/finance-context.ts",
         "packages/contracts/src/http-queries.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -246,7 +248,8 @@
         "apps/api/src/activity-management.ts",
         "apps/api/src/settlement-context.ts",
         "packages/contracts/src/activity-capabilities.ts",
-        "apps/api/src/activity-attendance.ts"
+        "apps/api/src/activity-attendance.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1466,7 +1469,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1528,7 +1532,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1546,7 +1551,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1564,7 +1570,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1630,7 +1637,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1666,7 +1674,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1679,7 +1688,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1692,7 +1702,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1718,7 +1729,8 @@
         "apps/api/src/activity-access.ts",
         "apps/api/src/finance-context.ts",
         "packages/contracts/src/http-queries.ts",
-        "apps/api/src/music-access.ts"
+        "apps/api/src/music-access.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1753,7 +1765,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -1769,7 +1782,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -2109,7 +2123,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -2381,7 +2396,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/music-access.ts",
-        "packages/contracts/src/index.ts"
+        "packages/contracts/src/index.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -2518,7 +2534,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3172,7 +3189,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3192,7 +3210,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3431,7 +3450,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3451,7 +3471,8 @@
         "packages/contracts/src/http-paths.ts",
         "packages/contracts/src/index.ts",
         "packages/contracts/src/payment-assets.ts",
-        "packages/contracts/src/legacy-values.ts"
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3462,7 +3483,8 @@
       "conditions": [],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3473,7 +3495,8 @@
       "conditions": [],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3487,7 +3510,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3502,7 +3526,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3515,7 +3540,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3528,7 +3554,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3541,7 +3568,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3554,7 +3582,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3580,7 +3609,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3593,7 +3623,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -3606,7 +3637,8 @@
       ],
       "dependencies": [
         "apps/api/src/app.ts",
-        "apps/api/src/security.ts"
+        "apps/api/src/security.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -4536,7 +4568,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-entry-locks.ts",
-        "apps/api/src/repositories.ts"
+        "apps/api/src/repositories.ts",
+        "apps/api/src/panel-blacklist.ts"
       ],
       "additionalHeaders": []
     },
@@ -4996,6 +5029,28 @@
         "apps/api/src/security.ts",
         "apps/api/src/admin-security.ts"
       ]
+    },
+    {
+      "id": "POST /api/v2/admin/users/:id/blacklist",
+      "file": "apps/api/src/admin-users.ts",
+      "mode": "administrator-write",
+      "conditions": [
+        "Revalidate current revision; prohibit self-revocation; scope operation receipts to current administrator authority.",
+        "Current administrator cannot block their own account; revision and idempotency receipt checked."
+      ],
+      "dependencies": [
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "packages/contracts/package.json",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts"
+      ],
+      "additionalHeaders": []
     }
   ],
   "requireAllOperations": true,

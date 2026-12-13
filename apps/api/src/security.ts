@@ -1,3 +1,4 @@
+import { assertPanelAccess } from './panel-blacklist';
 import { withApiError } from './error-display';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -41,8 +42,10 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
   function member(request: FastifyRequest): Extract<Device, { kind: 'member' }> {
     const device = read(request);
     if (device?.kind !== 'member') throw withApiError(new DomainError('LOGIN_REQUIRED', '請先登入', 401));
+    assertPanelAccess(db, device.id);
     return device;
   }
+  function assertAllowed(userId: string) { assertPanelAccess(db, userId); }
   function scoped(request: FastifyRequest): Device {
     const device = requireDevice(request);
     if (request.headers['x-account-scope'] !== device.scope) throw withApiError(new DomainError('ACCOUNT_CHANGED', '目前帳號已變更；請重新整理並確認帳號', 409));
@@ -58,6 +61,6 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
   }
   function memberWrite(request: FastifyRequest) { member(request); return write(request) as Extract<Device, { kind: 'member' }>; }
   function scopedMember(request: FastifyRequest) { member(request); return scoped(request) as Extract<Device, { kind: 'member' }>; }
-  return { read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie };
+  return { assertAllowed, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie };
 }
 export type Security = ReturnType<typeof createSecurity>;

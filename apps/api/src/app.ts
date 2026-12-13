@@ -142,6 +142,33 @@ export function createApp(options: AppOptions) {
     if(options.staticRoot&&typeof config?.rootPath==='string'&&resolve(config.rootPath)===resolve(options.staticRoot)&&typeof config.file==='string'&&methods.every(method=>method==='GET'||method==='HEAD'))config.rateLimit=false;
   });
   app.register(rateLimit, { max: 180, timeWindow: '1 minute',keyGenerator:clientAddress });
+  app.addHook('onRequest', async (request, reply) => {
+    const path = request.url.split('?')[0]!;
+    if (!path.startsWith('/api/') && !/^\/music\/api(?:\/|$)/.test(path) && !path.startsWith('/auth/')) return;
+    const device = security.read(request);
+    if (device?.kind !== 'member' || path === '/api/v2/session' || path === '/api/v2/auth/logout') return;
+    // Keep every existing session; deleting it would grant anonymous panel access.
+    try { security.assertAllowed(device.id); }
+    catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+      return reply.header('Cache-Control', 'no-store').header('Vary', 'Cookie').code(error.status).send(apiFailure(error));
+    }
+  });
+  app.addHook('onSend', async (request, reply, payload) => {
+    const path = request.url.split('?')[0]!;
+    if (reply.statusCode >= 400 || path === '/api/v2/session' || path === '/api/v2/auth/logout' ||
+      !path.startsWith('/api/') && !/^\/music\/api(?:\/|$)/.test(path) && !path.startsWith('/auth/')) return payload;
+    const device = security.read(request);
+    if (device?.kind !== 'member') return payload;
+    // A blacklist change during an async lookup must also fence its response.
+    try { security.assertAllowed(device.id); return payload; }
+    catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+      for (const header of ['Content-Length','Content-Disposition','Content-Encoding','ETag']) reply.removeHeader(header);
+      reply.header('Cache-Control', 'no-store').header('Vary', 'Cookie').type('application/json').code(error.status);
+      return JSON.stringify(apiFailure(error));
+    }
+  });
   const finalizeFormations = () => {
     privacy.guard();
     finalizeDueActivityFormations(db,now(),options.activityBot,id=>app.log.error({eventId:id},'Automatic cancellation bot hook failed; business write preserved'));

@@ -195,6 +195,7 @@ export const analyticsManifest = {
     "/api/v2/admin/shouts/:id/delete",
     "/api/v2/admin/users",
     "/api/v2/admin/users/:id",
+    "/api/v2/admin/users/:id/blacklist",
     "/api/v2/admin/users/:id/metadata",
     "/api/v2/admin/users/:id/role",
     "/api/v2/admin/users/:id/role-history",

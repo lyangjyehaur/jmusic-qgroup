@@ -31,6 +31,7 @@ export function registerAccountDevices(app: FastifyInstance, db: DB, security: S
     const row = db.prepare(`SELECT l.id,l.user_id,l.status,l.used_by,l.expires_at,u.nickname FROM device_links l JOIN users u ON u.id=l.user_id
       WHERE l.token IN (?,?) AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=l.user_id)`).get('sha256:' + hash(token), token) as DeviceLink | undefined;
     if (!row || Date.parse(row.expires_at) <= now().getTime() || !Number.isFinite(Date.parse(row.expires_at))) throw withApiError(new DomainError('LINK_UNAVAILABLE', '連結已過期、使用或撤銷，請重新產生', 404));
+    security.assertAllowed(row.user_id);
     return row;
   }
   app.get('/api/v2/me/devices', async request => {

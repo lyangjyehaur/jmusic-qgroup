@@ -200,6 +200,7 @@ export const HttpResponses = Object.freeze({
   "POST /api/v2/admin/privacy/:id/review": json("Ok", contracts.Ok),
   "POST /api/v2/admin/registration": json("RegistrationSettings", contracts.RegistrationSettings),
   "POST /api/v2/admin/shouts/:id/delete": json("Ok", contracts.Ok),
+  "POST /api/v2/admin/users/:id/blacklist": json("Ok", contracts.Ok),
   "POST /api/v2/admin/users/:id/metadata": json("Ok", contracts.Ok),
   "POST /api/v2/admin/users/:id/role": json("Ok", contracts.Ok),
   "POST /api/v2/auth/logout": json("Ok", contracts.Ok),

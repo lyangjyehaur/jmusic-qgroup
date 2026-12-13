@@ -1,0 +1,34 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useSession, sessionQuery, ErrorNotice, LoadingNotice } from './shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { Button } from './kimi-ui';
+import { createWebHttpClient } from './http';
+import { errorText } from './language';
+import { announceAccountChange } from './account-session';
+
+/** Unmount every route and its cached page as soon as access is restricted. */
+export function PanelAccessBoundary({ children }: { children: ReactNode }) {
+  const session = useSession(), client = useQueryClient();
+  const [denied, setDenied] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  useEffect(() => {
+    const block = () => { setDenied(true); void client.invalidateQueries({ queryKey: sessionQuery.queryKey }); };
+    window.addEventListener('qgroup:panel-blocked', block);
+    return () => window.removeEventListener('qgroup:panel-blocked', block);
+  }, [client]);
+  useEffect(() => { if (session.data && !session.data.blocked) setDenied(false); }, [session.data]);
+  const blocked = denied || !!session.data?.blocked;
+  useEffect(() => { if (blocked) client.removeQueries({ queryKey: ['private'] }); }, [blocked, client]);
+  if (session.isPending) return <main className="main"><LoadingNotice>正在確認帳號…</LoadingNotice></main>;
+  if (!blocked && session.isError) return <main className="main"><ErrorNotice>{errorText(session.error)}</ErrorNotice><Button onClick={() => void session.refetch()}>重新確認狀態</Button></main>;
+  if (!blocked) return children;
+  async function logout() {
+    if (!session.data || busy) return;
+    setBusy(true); setError('');
+    try {
+      await createWebHttpClient({ context: () => ({ scope: session.data!.scope, csrf: session.data!.csrf }) }).requestContract('POST /api/v2/auth/logout', { body: { confirm: true } });
+      announceAccountChange(true);
+      window.location.replace('/login');
+    } catch (failure) { setError(errorText(failure instanceof Error ? failure : Error('登出失敗，請重試'))); } finally { setBusy(false); }
+  }
+  return <main className="main"><h1>帳號已被拉黑</h1><ErrorNotice>無法使用面板及成分功能。請聯絡管理員。</ErrorNotice><Button disabled={busy} onClick={() => void session.refetch()}>重新確認狀態</Button><Button loading={busy} disabled={!session.data} onClick={() => void logout()}>登出</Button>{error && <ErrorNotice>{error}</ErrorNotice>}</main>;
+}
