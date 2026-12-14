@@ -8,6 +8,7 @@ import secrets
 import shutil
 import stat
 import tempfile
+import owned_empty_fixture
 
 KIND = 'qgroup-owned-short-stage-temporary-v1'
 REGISTRY = 'temporary-location.json'
@@ -114,7 +115,7 @@ def registered_roots(checkouts, temporary_roots=()):
         def walk_error(error):
             # Disposable fixture directories may disappear between samples.
             # Ownership/registry validation below remains strict.
-            if error.errno != errno.ENOENT:
+            if not owned_empty_fixture.accounts_for(error) and error.errno != errno.ENOENT:
                 errors.append(str(error))
         for base, dirs, _ in os.walk(root, followlinks=False,
                                      onerror=walk_error):

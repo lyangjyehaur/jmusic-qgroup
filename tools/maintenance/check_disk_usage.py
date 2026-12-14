@@ -6,6 +6,7 @@ import json
 import os
 import re
 import retired_compile_caches
+import owned_empty_fixture
 from pathlib import Path
 import shutil
 import stat
@@ -118,6 +119,9 @@ def inspect(root):
             # Owned test temporaries change during sampling. A directory that
             # has already been removed consumes no remaining capacity; other
             # roots and all non-ENOENT errors still make inventory incomplete.
+            if external_artifact and owned_empty_fixture.accounts_for(error):
+                totals['verifiedEmptyOwnedFixtureDirectories'] = totals.get('verifiedEmptyOwnedFixtureDirectories', 0) + 1
+                return
             if external_artifact and error.errno == errno.ENOENT:
                 totals['transientTemporaryDirectoriesSkipped'] = totals.get('transientTemporaryDirectoriesSkipped', 0) + 1
                 return

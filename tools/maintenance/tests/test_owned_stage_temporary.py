@@ -13,6 +13,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check_disk_usage
 import owned_stage_temporary as owned
+import owned_empty_fixture
 import compact_fixture_archives
 
 
@@ -42,6 +43,24 @@ class OwnedStageTemporaryTest(unittest.TestCase):
         roots, errors = owned.registered_roots([self.root])
         self.assertEqual(roots, [self.temporary])
         self.assertEqual(errors, [])
+
+    def test_owned000_empty_directory_keeps_complete_total_and_artifact_accounting(self):
+        fixture = owned_empty_fixture.create(self.temporary)
+        before = check_disk_usage.inspect(self.root)
+        payload = self.temporary / 'still-accounted-payload'
+        payload.write_bytes(b'actual private capacity' * 4096)
+        unreadable = fixture / 'unrelated'
+        unreadable.chmod(0)
+        try:
+            after = check_disk_usage.inspect(self.root)
+            self.assertEqual(after['errors'], [])
+            self.assertEqual(after['verifiedEmptyOwnedFixtureDirectories'], 1)
+            size = payload.stat().st_blocks * 512
+            self.assertEqual(after['allocatedBytes'] - before['allocatedBytes'], size)
+            self.assertEqual(after['artifactBytes'] - before['artifactBytes'], size)
+            self.assertEqual(unreadable.lstat().st_mode & 0o777, 0)
+        finally:
+            owned_empty_fixture.finish(fixture)
 
     def test_external_files_count_in_total_artifact_and_cache_even_after_a_root_hard_link(self):
         before = check_disk_usage.inspect(self.root)

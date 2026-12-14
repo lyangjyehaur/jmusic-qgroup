@@ -58,3 +58,11 @@ c7完整serial回歸於15:15結束：**405檔／6,541案例；6,531 PASS／10 FA
 3失敗均為 `rollback-bot-restore.test.ts` 的symlink／replaced file／manifest pin案例超過原5秒。來源凍結結束後，fixture原16次Python逐檔設定時間改為一次批次，全部原檔bytes／600權限與每個奈秒mtime明確核對；實際產品restore時間helper／fencing與全部原案例斷言保持。修正整檔 **46／46通過**，rebuild及runtime兩套型別與diff核對通過，候選 `bounded-stage-vtwd07xy/validation-result.json`。本次僅測試／文件改動，發布範圍 `none`；995的API／frontend／bot產品來源與原證據不變，995產物仍按995標識，不冒用為後續提交產物。後續完整回歸仍須在新乾淨固定提交重新執行，不能用46項專項把995全套改記成功。
 
 尚未完成的全部帳號瀏覽器／其他草稿、全部最新副本原操作、完整B01–B15及實際版本組合、正式在途授權與待送／重試／不確定投遞交接、後續寫入回退仍阻擋切換，`releaseEligible:false` 保持。容量控制與功能證據分開：退役舊456兩份完整原生payload，保留原manifest／成功／失敗及所需固定模組；重複不可變物件逐byte／SHA／mode及引用核對後去重。歷史內容全部長期必要性仍未證明，不以低於5GiB上限為保留理由。
+
+## 新固定來源的盤點中止與專屬空目錄計量
+
+本機測試／文件提交 `ae69889e271b8e51f7836db7f45cf22304a11497` 的兩次完整回歸，分別於16:47及17:05在 `import-snapshot.test.ts` 刻意000的空目錄中止。原根stage／temporary的nonce及inode身份保持；当時不能讀取該目錄，nested盤點不完整，原結果均為中止，沒有完整JSON或全套成功。原結果／log及全部展開資料17,113,088／19,464,192 bytes保留在原inode，程序停止後只按原test finally恢復该空目錄0700，再原子搬回原stage。因原000下xattrs未能讀取，不冒稱全部原metadata已獨立壓縮保全，原展開現場保持。候選 `bounded-stage-vxw7o61m`／`bounded-stage-vkgvfds5` 的相鄰relocation紀錄保存原mode／mtime、用途及退役條件。
+
+修正僅測試／容量維護，發布範圍 `none`，產品import/API/frontend/bot來源保持995。runner預先建立專屬空目錄、保留自己的唯讀directory descriptor；原匯入测试仍在原source／destination同一父目錄下將該目錄設為000，保留四種UTF-8拒絕與原成功assert、全部原5秒期限及finally。nested盤點、實際配置區塊計量與預算檢查僅在原device／inode／uid、mode及descriptor即時列出的空內容完全符合時完成。未知、替換、symlink、非空、其他權限仍拒絕，沒有一律忽略EACCES；程序結束後才恢復该原inode0700以保全／清理。APFS已刪除但仍開啟的directory可能有正link count，因此以實際F_GETPATH與空內容辨別删除／移動，兩者分別測試，不假報刪除。
+
+第一輪75項維護測試及原匯入整檔99項、兩套型別與diff全通過，私人 `bounded-stage-etotpi4n/validation-result.json`。原74項前置結果包含1項APFS link-count假設失敗，`bounded-stage-xzikwld8` 保持，後續依實際kernel path修正並重驗。另補一項真000目錄下的全專案／artifacts實際區塊整合檢查，來源固定後再完整回歸，不能用專項把較早中止或995三失敗改記成功。[容量規則](../AGENTS.md)同步明示此descriptor限定與未知目錄拒絕，沒有放寬5GiB／3GiB／128MiB或階段512MiB上限。

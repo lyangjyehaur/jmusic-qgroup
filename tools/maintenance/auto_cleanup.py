@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 import retired_compile_caches
+import owned_empty_fixture
 
 from check_disk_usage import inspect, python_cache_roots
 from compact_fixture_archives import pack
@@ -28,7 +29,10 @@ CACHE_DIRS = {'.vitest-cache', '.vite', '.vite-temp', '__pycache__',
 def allocated(path, additional_paths=()):
     total, seen = 0, set()
     for root in (path, *additional_paths):
-        for base, dirs, names in os.walk(root, followlinks=False):
+        def walk_error(error):
+            if error.errno != 2 and not owned_empty_fixture.accounts_for(error):
+                raise ValueError('stage allocation inventory incomplete: ' + str(error))
+        for base, dirs, names in os.walk(root, followlinks=False, onerror=walk_error):
             dirs[:] = [d for d in dirs if not Path(base, d).is_symlink()]
             for name in names:
                 try:
@@ -177,6 +181,7 @@ def run_stage(root, growth, command, timeout=None):
     private.mkdir(parents=True, exist_ok=True, mode=0o700)
     stage = Path(tempfile.mkdtemp(prefix='bounded-stage-', dir=private))
     temporary = create_owned_temporary(stage)
+    empty_fixture = owned_empty_fixture.create(temporary)
     record = {'startedAt': datetime.now(timezone.utc).isoformat(),
               'expectedGrowthBytes': growth, 'cleanupBefore': before,
               'stage': str(stage), 'temporary': str(temporary),
@@ -184,6 +189,7 @@ def run_stage(root, growth, command, timeout=None):
               'passed': False, 'peakAllocatedBytes': 0}
     write_record(stage / 'result.json', record)
     env = {**os.environ, 'TMPDIR': str(temporary), 'TMP': str(temporary), 'TEMP': str(temporary),
+           'QGROUP_UNREADABLE_FIXTURE_ROOT': str(empty_fixture),
            'QGROUP_STAGE_DIR': str(stage),
            'PYTHONDONTWRITEBYTECODE': '1', 'TSX_DISABLE_CACHE': '1', 'NODE_DISABLE_COMPILE_CACHE': '1'}
     process, reason, start = None, None, time.monotonic()
@@ -224,6 +230,11 @@ def run_stage(root, growth, command, timeout=None):
     finally:
         if process is not None:
             stop_process(process)
+        try:
+            record['ownedEmptyFixtureFinalization'] = owned_empty_fixture.finish(empty_fixture)
+        except (ValueError, OSError) as error:
+            reason = 'owned-empty-fixture-invalid'
+            record['ownedEmptyFixtureError'] = str(error)
         record['terminationReason'] = reason
         record['passed'] = reason is None and record.get('exitCode') == 0
         if record['passed']:
