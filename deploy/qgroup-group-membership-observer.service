@@ -1,6 +1,7 @@
 [Unit]
 Description=Passive QQ group membership observation
-After=network-online.target docker.service
+After=network-online.target docker.service qgroup-group-membership-observer-access.service
+Requires=qgroup-group-membership-observer-access.service
 Wants=network-online.target
 
 [Service]

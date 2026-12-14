@@ -67,6 +67,7 @@ flowchart LR
 | server4 | `qgroup-anime-metadata-access.service` | 只放行網站主機到番劇私人端口 |
 | server4 | `qgroup-spotify-relay-access.service` | 只放行 server5 經 ZeroTier 到 Spotify 私人端口 |
 | server5 | `qgroup-group-name-webhook-access.service` | 限制群名刷新接收埠的來源 |
+| server5 | `qgroup-group-membership-observer-access.service`（待部署） | 只放行指定 Docker bridge／QQ runtime 到私人 TCP 3003；1Panel 規則重載或 Docker 網路變更後須核對 |
 
 ## 程式、配置與資料在哪裡
 
