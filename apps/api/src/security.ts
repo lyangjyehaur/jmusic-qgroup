@@ -1,3 +1,4 @@
+import { assertPanelAccess } from './panel-blacklist';
 import { withApiError } from './error-display';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -41,8 +42,10 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
   function member(request: FastifyRequest): Extract<Device, { kind: 'member' }> {
     const device = read(request);
     if (device?.kind !== 'member') throw withApiError(new DomainError('LOGIN_REQUIRED', '請先登入', 401));
+    assertPanelAccess(db, device.id);
     return device;
   }
+  function assertAllowed(userId: string) { assertPanelAccess(db, userId); }
   function scoped(request: FastifyRequest): Device {
     const device = requireDevice(request);
     if (request.headers['x-account-scope'] !== device.scope) throw withApiError(new DomainError('ACCOUNT_CHANGED', '目前帳號已變更；請重新整理並確認帳號', 409));
@@ -64,6 +67,6 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
     if (!key) throw Error('Missing operation security key');
     return createHmac('sha256', key).update('qgroup-private-operation:' + value).digest('hex');
   };
-  return { origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, privateSignature };
+  return { assertAllowed, origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, privateSignature };
 }
 export type Security = ReturnType<typeof createSecurity>;

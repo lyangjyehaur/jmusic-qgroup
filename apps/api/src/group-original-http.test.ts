@@ -70,7 +70,7 @@ it('preserves original profile response bytes while scoped reads keep their own 
  expect(s.db.serialize()).toEqual(before);
 });
 
-it('keeps schema 19 and its existing routes unchanged and blocks production schema 20',async()=>{
+it('keeps single-group schema 20 and its existing routes unchanged and blocks production group schema 21',async()=>{
  const db=openDatabase(':memory:');fixture(db);const app=Fastify();registerOriginalGroupHttp(app,db);
  app.get('/api/v2/groups/:groupId/me/music',async()=>null);await app.ready();
  expect(originalGroupSource(db)).toBeUndefined();expect(app.hasRoute({method:'GET',url:'/api/v2/me/music'})).toBe(false);

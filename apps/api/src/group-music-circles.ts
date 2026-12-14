@@ -7,7 +7,7 @@ import {DomainError,type MatchEntry} from '@qgroup/domain';
 import {withApiError} from './error-display';
 import {groupMemberRead,groupAuthorityScope} from './group-security';
 import {groupQueryReadOptions,requireGroupOperationAccess} from './group-operation-access';
-import {groupMusicProfileActiveSQL,groupMusicNameSQL,groupMusicNameJoins} from './group-music-profile-data';
+import {groupMusicProfileVisibleSQL,groupMusicNameSQL,groupMusicNameJoins} from './group-music-profile-data';
 import {groupMusicSourceOrderSQL,requireGroupMusicProfile,groupMusicAvatars} from './group-music-match-data';
 import {getGroupProfile,groupMusicEpoch} from './group-music-repository';
 import {withMusicAvatar} from './music-identity';
@@ -25,8 +25,8 @@ function requireCircleProfile(db:DB,context:GroupContext){
 /** This projection never reads contact, note, gender or external identity fields. */
 export function groupCircleSource(db:DB,context:GroupContext,minLink:number){
  return withGroupTransaction(db,context,()=>{const profile=requireGroupMusicProfile(db,context),entries=db.prepare(`SELECT e.id,e.name,e.kind,0 AS count FROM music_entries e WHERE e.group_id=? ORDER BY ${groupMusicSourceOrderSQL('entry','e')}`).all(context.groupId) as MatchEntry[],picks=new Map<string,{entryId:string;level:number}[]>();
-  for(const row of db.prepare(`SELECT s.profile_id,s.entry_id,s.level FROM music_selections s JOIN music_profiles p ON p.group_id=s.group_id AND p.id=s.profile_id WHERE s.group_id=? AND ${groupMusicProfileActiveSQL()} ORDER BY ${groupMusicSourceOrderSQL('profile','p')},s.position`).all(context.groupId) as {profile_id:string;entry_id:string;level:number}[]){const list=picks.get(row.profile_id)??[];list.push({entryId:row.entry_id,level:row.level});picks.set(row.profile_id,list);}
-  const members=(db.prepare(`SELECT p.id,${groupMusicNameSQL} AS name FROM music_profiles p ${groupMusicNameJoins} WHERE p.group_id=? AND ${groupMusicProfileActiveSQL()} ORDER BY ${groupMusicSourceOrderSQL('profile','p')}`).all(context.groupId) as {id:string;name:string}[]).map(member=>({...member,selections:picks.get(member.id)??[]}));
+  for(const row of db.prepare(`SELECT s.profile_id,s.entry_id,s.level FROM music_selections s JOIN music_profiles p ON p.group_id=s.group_id AND p.id=s.profile_id WHERE s.group_id=? AND ${groupMusicProfileVisibleSQL()} ORDER BY ${groupMusicSourceOrderSQL('profile','p')},s.position`).all(context.groupId) as {profile_id:string;entry_id:string;level:number}[]){const list=picks.get(row.profile_id)??[];list.push({entryId:row.entry_id,level:row.level});picks.set(row.profile_id,list);}
+  const members=(db.prepare(`SELECT p.id,${groupMusicNameSQL} AS name FROM music_profiles p ${groupMusicNameJoins} WHERE p.group_id=? AND ${groupMusicProfileVisibleSQL()} ORDER BY ${groupMusicSourceOrderSQL('profile','p')}`).all(context.groupId) as {id:string;name:string}[]).map(member=>({...member,selections:picks.get(member.id)??[]}));
   const task:CircleTask={members,entries,minLink},musicEpoch=groupMusicEpoch(db,context),version=createHash('sha256').update(JSON.stringify([context.groupId,profile.id,musicEpoch,task])).digest('hex');return {task,profileId:profile.id,musicEpoch,version};
  });
 }

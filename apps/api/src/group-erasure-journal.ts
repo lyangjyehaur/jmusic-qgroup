@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {GroupId} from '@qgroup/contracts';
 import type {DB} from '@qgroup/database';
-import {assertGroupSchema} from '@qgroup/database';
+import {assertGroupSchema,GROUP_SCHEMA_VERSION} from '@qgroup/database';
 import {GroupMusicErasureResult,ErasureResult} from '@qgroup/contracts';
 import {decodeErasureJournal,erasureRequestId,openErasureJournal,type StoredIntent} from './erasure-journal';
 import {assertVerifiedGroupBackupImage} from './paired-backups';
@@ -68,7 +68,7 @@ export function readVerifiedGroupBackupErasureJournal(db:DB,journal:Pick<GroupEr
 export function readVerifiedGroupRecoveryErasureJournal(db:DB,journal:Pick<GroupErasureJournal,'read'|'assertReadable'>){
  const schema=db.prepare('SELECT version,baseline FROM rebuild_schema').all() as {version:number;baseline:string}[];
  const storage=db.prepare('SELECT id,recovery_required,lineage_id FROM rebuild_storage').all() as {id:number;recovery_required:number;lineage_id:string}[];
- if(schema.length!==1||schema[0]?.version!==20||schema[0].baseline!=='8da877857f163853c449474e168534e2e493121b'||storage.length!==1||storage[0]?.id!==1||storage[0].recovery_required!==1||!/^[a-f0-9]{32}$/.test(storage[0].lineage_id))throw Error('Blocked group recovery storage required');
+ if(schema.length!==1||schema[0]?.version!==GROUP_SCHEMA_VERSION||schema[0].baseline!=='8da877857f163853c449474e168534e2e493121b'||storage.length!==1||storage[0]?.id!==1||storage[0].recovery_required!==1||!/^[a-f0-9]{32}$/.test(storage[0].lineage_id))throw Error('Blocked group recovery storage required');
  return verifiedGroupErasureJournal(db,journal);
 }
 function verifiedGroupErasureJournal(db:DB,journal:Pick<GroupErasureJournal,'read'|'assertReadable'>,history=false){

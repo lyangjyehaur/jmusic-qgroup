@@ -4,6 +4,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
     "此装置没有该帐号的授权",
     "此裝置沒有該帳號的授權"
   ],
+  "[\"ACCOUNT_BLOCKED\",\"此帳號已被拉黑，無法使用面板及成分功能。請聯絡管理員。\"]": [
+    "此帐号已被拉黑，无法使用面板及成分功能。请联络管理员。",
+    "此帳號已被拉黑，無法使用面板及成分功能。請聯絡管理員。"
+  ],
   "[\"ACCOUNT_CHANGED\",\"帳號已變更\"]": [
     "帐号已变更",
     "帳號已變更"
@@ -279,6 +283,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
   "[\"BACKUP_UNAVAILABLE\",\"目前未啟用持久配對備份\"]": [
     "目前未启用持久配对备份",
     "目前未啟用持久配對備份"
+  ],
+  "[\"BLACKLIST_CHANGED\",\"拉黑狀態已被修改，請核對目前版本\"]": [
+    "拉黑状态已被修改，请核对目前版本",
+    "拉黑狀態已被修改，請核對目前版本"
   ],
   "[\"BOT_DELIVERY_CHANGED\",\"通知、設定或權限已有變更，請重新核對\"]": [
     "通知、设定或权限已有变更，请重新核对",
@@ -1815,6 +1823,10 @@ export const apiErrorPairs:Readonly<Record<string,readonly [string,string]>> = {
   "[\"ROSTER_REASON\",\"請填寫退出審核原因\"]": [
     "请填写退出审核原因",
     "請填寫退出審核原因"
+  ],
+  "[\"SELF_BLOCK\",\"不能拉黑目前登入的管理帳號，請由其他管理員操作\"]": [
+    "不能拉黑目前登入的管理帐号，请由其他管理员操作",
+    "不能拉黑目前登入的管理帳號，請由其他管理員操作"
   ],
   "[\"SELF_REVOCATION\",\"不能撤銷目前登入帳號的管理權，請由其他管理員操作\"]": [
     "不能撤销目前登入帐号的管理权，请由其他管理员操作",

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { DB } from '@qgroup/database';
+import { REBUILD_SCHEMA_VERSION,type DB } from '@qgroup/database';
 import { LegacyRequestCheck,LegacyPersonalRetry,decodeLegacyPersonal } from '@qgroup/contracts';
 import { DomainError,musicText } from '@qgroup/domain';
 import { withApiError } from './error-display';
@@ -30,7 +30,7 @@ export function registerLegacyPersonal(app:FastifyInstance,db:DB,security:Securi
     valid=valid&&old.response_status===201&&typeof result!.id==='string'&&result!.kind===command.code.kind&&result!.name===command.code.name&&typeof result!.created_at==='string';
     if(valid){
      const owned=ownedPaymentCode(db,user.id,result!.id as string,true),code=command.code;
-     const originalResult=!!scoped||(db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version===19;
+     const originalResult=!!scoped||[19,REBUILD_SCHEMA_VERSION].includes((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version);
      const raw=originalResult?'image' in code?paymentImage(code.image):scoped?scoped.frozenSourceRaw(code.source):existingPaymentCodes(db,code.source.event_id,code.source.version).find(c=>c.meta.kind===code.source.kind)?.raw:preparePaymentCode(db,user.id,code,source).raw;
      valid=!!raw&&owned.kind===code.kind&&owned.name===code.name&&owned.digest===imageDigest(raw)&&result!.url==='/api/payment-codes/'+owned.id+'/image';
     }

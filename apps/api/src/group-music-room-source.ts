@@ -7,8 +7,9 @@ import { withApiError } from './error-display';
 import { getGroupProfile } from './group-music-repository';
 import { groupActivityRoster } from './group-activity-roster';
 import { requireGroupActivityAccess } from './group-activities-repository';
+import { groupMusicProfileVisibleSQL } from './group-music-profile-data';
 
-const active=`p.erased_at IS NULL AND NOT EXISTS(SELECT 1 FROM music_documents mr WHERE mr.group_id=p.group_id AND mr.kind='profile_retirement' AND json_extract(mr.payload_json,'$.profileId')=p.id)`;
+const active=groupMusicProfileVisibleSQL();
 const order=(kind:'profile'|'entry',alias:'p'|'e')=>`CASE WHEN EXISTS(SELECT 1 FROM music_documents d WHERE d.group_id=${alias}.group_id AND d.kind='source_rebase')
   THEN COALESCE((SELECT d.position FROM music_documents d WHERE d.group_id=${alias}.group_id AND d.kind='${kind}_source' AND json_extract(d.payload_json,'$.${kind}Id')=${alias}.id),9223372036854775807)
   ELSE ${alias}.rowid END,${alias}.rowid`;

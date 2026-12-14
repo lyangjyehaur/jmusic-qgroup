@@ -10,11 +10,12 @@ import {requireOriginalActivityAccess} from './group-original-activity-access';
 import {createOriginalRoomPlan} from './group-original-room-plan';
 import {safeAvatar} from './qq-provider';
 import {musicNameSQL} from './music-fields';
+import {groupMusicProfileVisibleSQL} from './group-music-profile-data';
 
 /** Preserve the original calculation fingerprint; all shared music inputs belong to the immutable original group. */
-export function originalRoomMusicSource(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,userId:string,eventId:string|null){
+export function originalRoomMusicSource(db:DB,binding:OriginalAdministrationBinding,request:FastifyRequest,userId:string,eventId:string|null,admit?:()=>void){
  const group=()=>originalAdministrationGroup(db,binding,request),rooms=createOriginalRoomPlan(db,binding,request);
- const active=(alias:string)=>`${alias}.erased_at IS NULL AND NOT EXISTS(SELECT 1 FROM music_documents mr WHERE mr.group_id=${alias}.group_id AND mr.kind='profile_retirement' AND json_extract(mr.payload_json,'$.profileId')=${alias}.id)`;
+ const active=groupMusicProfileVisibleSQL;
  const order=(kind:'profile'|'entry',alias:'p'|'e')=>`CASE WHEN EXISTS(SELECT 1 FROM music_documents d WHERE d.group_id=${alias}.group_id AND d.kind='source_rebase')
   THEN COALESCE((SELECT d.position FROM music_documents d WHERE d.group_id=${alias}.group_id AND d.kind='${kind}_source' AND json_extract(d.payload_json,'$.${kind}Id')=${alias}.id),9223372036854775807)
   ELSE ${alias}.rowid END,${alias}.rowid`;
@@ -47,6 +48,7 @@ function originalRoster(id:string,viewerId:string|null): z.infer<typeof Activity
   // Validate event visibility before admission, and reject saturated calculation
   // requests before loading the full music projection. Reads need no CPU slot.
   const context = eventId ? { roster: originalRoster(eventId,userId), event: rooms.current(eventId) } : null;
+  admit?.();
   const entries = db
     .prepare(
       `SELECT e.id,e.name,e.kind,count(p.id) count FROM music_entries e LEFT JOIN music_selections s ON s.group_id=e.group_id AND s.entry_id=e.id

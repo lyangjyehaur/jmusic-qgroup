@@ -6,7 +6,7 @@ import {createMusicSearch,createMusicSearchRank,DomainError,musicEntryKey} from 
 import {getGroupActivity,requireGroupActivityAccess} from './group-activities-repository';
 import {getGroupProfile} from './group-music-repository';
 import {groupMusicCatalogRows} from './group-music-catalog-data';
-import {groupMusicNameJoins,groupMusicNameSQL,groupMusicProfileActiveSQL} from './group-music-profile-data';
+import {groupMusicNameJoins,groupMusicNameSQL,groupMusicProfileVisibleSQL} from './group-music-profile-data';
 import {serializeMusicCatalogEntry,musicTextOrder} from './music-catalog-model';
 import {requireGroupReady} from './group-security';
 import {withApiError} from './error-display';
@@ -42,7 +42,7 @@ export function groupSearch(db:DB,groupId:string,userId:string|null,query:z.infe
   const music=entries.filter(entry=>Number.isFinite(rank(entry.id,query.q))).sort((a,b)=>rank(a.id,query.q)-rank(b.id,query.q)).map(({id,name,kind,category,names,translations})=>({id,name,kind,category,...names?{names,translations}:{}}));
   const access=!member?userId?'group_required':'login_required':!permitted||!own?'music_required':'ready';
   const profiles=access==='ready'?withGroupTransaction(db,member!,()=>db.prepare(`SELECT p.id,${groupMusicNameSQL} AS name FROM music_profiles p ${groupMusicNameJoins}
-   WHERE p.group_id=? AND ${groupMusicProfileActiveSQL()} ORDER BY name,p.id`).all(groupId) as {id:string;name:string}[]):[];
+   WHERE p.group_id=? AND ${groupMusicProfileVisibleSQL()} ORDER BY name,p.id`).all(groupId) as {id:string;name:string}[]):[];
   const matchPeople=createMusicSearch(profiles),people=profiles.filter(profile=>matchPeople(profile.id,query.q));
   return SearchResults.parse({...query,activities:{...activityPage,items:activityPage.items.map(({id})=>{
    const {title,category,location,startsAt,timezone,phase,archived}=getGroupActivity(db,activity!,id,time);return {id,title,category,location,startsAt,timezone,phase,archived};

@@ -14,7 +14,7 @@ function rows(db:DB){return db.prepare('SELECT * FROM bot_outbox ORDER BY id').a
 
 it('preserves every original table while recording all original jobs, including terminal and uncertain states',()=>{
  const s=setup(db=>{for(const status of ['pending','sending','sent','failed','skipped'])originalJob(db,status,{status});});
- expect(s.schemaVersions()).toEqual({old:{version:19,baseline:'8da877857f163853c449474e168534e2e493121b'},candidate:{version:20,baseline:'8da877857f163853c449474e168534e2e493121b'}});
+ expect(s.schemaVersions()).toEqual({old:{version:20,baseline:'8da877857f163853c449474e168534e2e493121b'},candidate:{version:21,baseline:'8da877857f163853c449474e168534e2e493121b'}});
  expect(s.compareTables().filter(row=>JSON.stringify(row.old)!==JSON.stringify(row.candidate))).toEqual([]);
  expect(s.db.prepare('SELECT COUNT(*) AS n FROM group_original_outbox_sources').get()).toEqual({n:5});
  const before=rows(s.db);s.bind();expect(adoptOriginalGroupOutbox(s.db,'app',time)).toBe(0);expect(claimGroupOutbox(s.db,'app',time,100)).toEqual([]);expect(rows(s.db)).toEqual(before);

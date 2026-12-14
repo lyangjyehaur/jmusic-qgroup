@@ -129,7 +129,7 @@ describe('offline group isolation migration', () => {
       const original = db.serialize();
       expect(() => migrateGroupIsolation(db, input)).toThrow();
       expect(db.serialize()).toEqual(original);
-      expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 19 });
+      expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 20 });
       expect(db.prepare("SELECT 1 FROM sqlite_master WHERE name='groups'").get()).toBeUndefined();
     } finally { db.close(); }
   });
@@ -228,7 +228,7 @@ describe('candidate copy tool', () => {
       const entry={version:1 as const,kind:'music' as const,userId:'member',profileId:'profile-a',requestId:randomUUID(),createdAt:stamp,secretHash:'a'.repeat(64),signature:'b'.repeat(64)},raw=Buffer.from(JSON.stringify(entry)+'\n');
       createPrivacy(db,{read:()=>[entry],append(){throw Error('Read-only unit ledger');}});
       const snapshot=join(directory,'source.sqlite3'),mapping=join(directory,'mapping.json'),destination=join(directory,'candidate');await db.backup(snapshot);writeFileSync(erasureJournalPath(snapshot),raw,{mode:0o600});writeFileSync(mapping,JSON.stringify(input));const before=readFileSync(snapshot);
-      expect(await createGroupMigrationCandidate(snapshot,destination,mapping)).toMatchObject({schema:20,releaseEligible:false});const candidate=new Database(join(destination,'candidate.sqlite3'));
+      expect(await createGroupMigrationCandidate(snapshot,destination,mapping)).toMatchObject({schema:21,releaseEligible:false});const candidate=new Database(join(destination,'candidate.sqlite3'));
       try{expect(readVerifiedGroupErasureJournal(candidate,groupErasureJournal(candidate))).toEqual(decodeErasureJournal(raw.toString()));expect(candidate.prepare('SELECT erased_at FROM music_profiles WHERE id=?').get('profile-a')).toEqual({erased_at:stamp});expect(candidate.pragma('foreign_key_check')).toEqual([]);}finally{candidate.close();}
       expect(readFileSync(erasureJournalPath(join(destination,'candidate.sqlite3')))).toEqual(raw);expect(readFileSync(snapshot)).toEqual(before);expect(readFileSync(erasureJournalPath(snapshot))).toEqual(raw);expect(existsSync(join(destination,'.incomplete'))).toBe(false);
     }finally{db.close();rmSync(directory,{recursive:true,force:true});}
@@ -248,7 +248,7 @@ describe('candidate copy tool', () => {
       const snapshot = join(directory, 'source.sqlite3'), mapping = join(directory, 'mapping.json'), destination = join(directory, 'candidate');
       await db.backup(snapshot); writeFileSync(mapping, JSON.stringify(input));
       const before = readFileSync(snapshot);
-      expect(await createGroupMigrationCandidate(snapshot, destination, mapping)).toEqual({ schema: 20, migratedTables: 72, releaseEligible: false });
+      expect(await createGroupMigrationCandidate(snapshot, destination, mapping)).toEqual({ schema: 21, migratedTables: 72, releaseEligible: false });
       expect(readFileSync(snapshot)).toEqual(before);
       await expect(createGroupMigrationCandidate(snapshot, destination, mapping)).rejects.toThrow('new destination');
     } finally { db.close(); rmSync(directory, { recursive: true, force: true }); }

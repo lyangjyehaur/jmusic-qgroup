@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const sessionSecurity = { scope: z.string(), csrf: z.string(), qqEnabled: z.boolean(), privacyVersion: z.string(), privacyAccepted: z.boolean(), nameRegistrationEnabled: z.boolean(), navigationMode:z.enum(['single_group','group_isolated']).optional() };
+const sessionSecurity = { blocked: z.boolean().optional(), scope: z.string(), csrf: z.string(), qqEnabled: z.boolean(), privacyVersion: z.string(), privacyAccepted: z.boolean(), nameRegistrationEnabled: z.boolean(), navigationMode:z.enum(['single_group','group_isolated']).optional() };
 export const MusicAccess = z.object({ enabled: z.boolean(), revision: z.number().int().min(0), ready: z.boolean() }).strict();
 const sessionMusicAccess = { musicAccess: MusicAccess.optional() };
 export const QQSummary = z.object({ bound: z.boolean(), nickname: z.string(), avatarUrl: z.string(), unionidBound: z.boolean(), needsReauth: z.boolean() });

@@ -1,7 +1,7 @@
 import { ActivityPath, PaymentHistoryKindPath, PaymentHistoryPath, PaymentHistoryReceiptPath, PaymentLibraryPath } from '@qgroup/contracts/http-paths';
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { DB } from '@qgroup/database';
+import { REBUILD_SCHEMA_VERSION,type DB } from '@qgroup/database';
 import { MinVersionQuery, ArchivePaymentCode, CreatePaymentCode, PaymentCode, PaymentCodeId, PaymentKind, PaymentCodeSource, SettlementPaymentChoices, SettlementReceiptChoice } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
@@ -69,7 +69,7 @@ function sourceAuthority(db: DB, userId: string, source: z.infer<typeof PaymentC
 }
 export type PaymentCodeSourceReader=(db:DB,userId:string,source:z.infer<typeof PaymentCodeSource>)=>{raw:Buffer;authorityScope?:string};
 export const legacyPaymentCodeSource:PaymentCodeSourceReader=(db,userId,source)=>{
- if((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version!==19)throw Error('Legacy payment source reader requires schema 19');
+ if(![19,REBUILD_SCHEMA_VERSION].includes((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version))throw Error('Legacy payment source reader requires schema 19');
  sourceAuthority(db,userId,source);
  const raw=existingPaymentCodes(db,source.event_id,source.version).find(code=>code.meta.kind===source.kind)?.raw;
  if(!raw)fail('原版收款碼不存在，請重新選擇');return {raw};

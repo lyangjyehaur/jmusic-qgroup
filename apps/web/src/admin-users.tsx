@@ -9,7 +9,7 @@ import { Heading, Surface, Text } from 'yahha-ui';
 import { Avatar, Badge, Button, Field, Select, Disclosure, Checkbox } from './kimi-ui';
 import { ActionLink } from './action-link';
 import { z } from 'zod';
-import { AdminUser, AdminUsersQuery, SaveAdminMetadata, SaveAdminRole, type Viewer } from '@qgroup/contracts';
+import { AdminUser, AdminUsersQuery, SaveAdminMetadata, SaveAdminRole, SavePanelBlacklist, type Viewer } from '@qgroup/contracts';
 import { AdminGate, adminHttp, adminReadHttp, type Access } from './admin';
 import { ApiError } from './api';
 import { useDurableRecord } from './durable-record';
@@ -34,7 +34,7 @@ export function Directory({ viewer, access }: { viewer: Viewer; access: Access }
     go({ search: next.toString(), hash: location.hash });
   }
   return <><form className="directory-search admin-directory-search" onSubmit={event=>{event.preventDefault();navigate();}}><Field label="搜尋使用者"><input type="search" value={input} onChange={event=>setInput(event.target.value)}/></Field><Field label="QQ／UnionID 狀態"><Select id="admin-union-status" value={unionid} onChange={event=>navigate(0,search,event.target.value)}>{[['all',uiText('全部')],['bound',uiText('已取得 UnionID')],['missing',uiText('QQ 已綁定、缺少 UnionID')],['unbound',uiText('未綁定 QQ')]].map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select></Field><Button type="submit" disabled={Array.from(input.trim()).length>100}>搜尋</Button></form>
-    {users.isPending?<LoadingNotice>正在讀取使用者…</LoadingNotice>:users.error?<Failure error={users.error} retry={()=>void users.refetch()}/>:<><p className="settings-help" role="status">共 {users.data.total} 個帳號</p><div className="table-scroll" role="region" aria-label="成員列表，可橫向捲動" tabIndex={0}><table className="data-table admin-members-table"><thead><tr><th>成員</th><th>帳號 ID</th><th>角色</th><th>QQ／UnionID</th><th>建立時間</th><th>操作</th></tr></thead><tbody>{users.data.users.map(user=><tr key={user.id}><td><Link className="admin-member-name" aria-label={user.nickname||uiText('未設定稱呼')} to={'/admin/users/'+encodeURIComponent(user.id)}><Avatar size="sm" user={{name:user.nickname||uiText('未設定稱呼'),avatar:(user.nickname||'未').slice(0,1),color:'var(--moss)'}}/><strong>{user.nickname||uiText('未設定稱呼')}</strong></Link></td><td>{user.id}</td><td><Badge tone={user.isAdmin?'green':'neutral'}>{user.isAdmin?'管理員':'一般會員'}</Badge></td><td>{user.identities.map((identity,index)=><div key={index}>{identity.provider}：{identity.displayName} · {identity.unionidBound?uiText('已取得 UnionID'):'缺少 UnionID'}</div>)}{!user.identities.length&&'未綁定'}{user.manualQQ&&<div>人工 QQ（未認證）：{user.manualQQ}</div>}{user.note&&<Disclosure   title={<>內部備註</>}><p className="preserve-lines">{user.note}</p></Disclosure>}</td><td>{user.createdAt}</td><td><ActionLink size="sm" to={'/admin/users/'+encodeURIComponent(user.id)}>管理</ActionLink></td></tr>)}</tbody></table></div>{!users.data.users.length&&<EmptyNotice>沒有符合條件的帳號。</EmptyNotice>}<div className="pagination"><Button variant="secondary" disabled={offset<=0} onClick={()=>navigate(Math.max(0,offset-20),search)}>上一頁</Button><Button variant="secondary" disabled={offset+20>=users.data.total} onClick={()=>navigate(offset+20,search)}>下一頁</Button></div></>}
+    {users.isPending?<LoadingNotice>正在讀取使用者…</LoadingNotice>:users.error?<Failure error={users.error} retry={()=>void users.refetch()}/>:<><p className="settings-help" role="status">共 {users.data.total} 個帳號</p><div className="table-scroll" role="region" aria-label="成員列表，可橫向捲動" tabIndex={0}><table className="data-table admin-members-table"><thead><tr><th>成員</th><th>帳號 ID</th><th>角色</th><th>QQ／UnionID</th><th>建立時間</th><th>操作</th></tr></thead><tbody>{users.data.users.map(user=><tr key={user.id}><td><Link className="admin-member-name" aria-label={user.nickname||uiText('未設定稱呼')} to={'/admin/users/'+encodeURIComponent(user.id)}><Avatar size="sm" user={{name:user.nickname||uiText('未設定稱呼'),avatar:(user.nickname||'未').slice(0,1),color:'var(--moss)'}}/><strong>{user.nickname||uiText('未設定稱呼')}</strong></Link></td><td>{user.id}</td><td><Badge tone={user.isAdmin?'green':'neutral'}>{user.isAdmin?'管理員':'一般會員'}</Badge>{user.blocked&&<Badge tone="neutral">已拉黑</Badge>}</td><td>{user.identities.map((identity,index)=><div key={index}>{identity.provider}：{identity.displayName} · {identity.unionidBound?uiText('已取得 UnionID'):'缺少 UnionID'}</div>)}{!user.identities.length&&'未綁定'}{user.manualQQ&&<div>人工 QQ（未認證）：{user.manualQQ}</div>}{user.note&&<Disclosure   title={<>內部備註</>}><p className="preserve-lines">{user.note}</p></Disclosure>}</td><td>{user.createdAt}</td><td><ActionLink size="sm" to={'/admin/users/'+encodeURIComponent(user.id)}>管理</ActionLink></td></tr>)}</tbody></table></div>{!users.data.users.length&&<EmptyNotice>沒有符合條件的帳號。</EmptyNotice>}<div className="pagination"><Button variant="secondary" disabled={offset<=0} onClick={()=>navigate(Math.max(0,offset-20),search)}>上一頁</Button><Button variant="secondary" disabled={offset+20>=users.data.total} onClick={()=>navigate(offset+20,search)}>下一頁</Button></div></>}
   </>;
 }
 export function AdminUserPage() {
@@ -45,12 +45,12 @@ function UserLoader({ id, viewer, access }: { id: string; viewer: Viewer; access
   const user = useQuery({ queryKey: ['private', viewer.scope, 'admin-user', access.scope, id], queryFn: () => adminReadHttp(viewer).requestContract('GET /api/v2/admin/users/:id', { params: { id } }), refetchOnWindowFocus: false });
   return user.isPending ? <LoadingNotice>正在讀取帳號…</LoadingNotice> : user.error ? <Failure error={user.error} retry={() => void user.refetch()} /> : <UserEditor viewer={viewer} access={access} initial={user.data} />;
 }
-const Pending = z.discriminatedUnion('kind', [z.object({ kind: z.literal('role'), input: SaveAdminRole, key: z.string().uuid() }).strict(), z.object({ kind: z.literal('metadata'), input: SaveAdminMetadata, key: z.string().uuid() }).strict()]);
+const Pending = z.discriminatedUnion('kind', [z.object({ kind: z.literal('role'), input: SaveAdminRole, key: z.string().uuid() }).strict(), z.object({ kind: z.literal('metadata'), input: SaveAdminMetadata, key: z.string().uuid() }).strict(), z.object({ kind: z.literal('blacklist'), input: SavePanelBlacklist, key: z.string().uuid() }).strict()]);
 const Draft = z.object({ note: z.string(), manualQQ: z.string(), revision: z.number().int().min(0), pending: Pending.optional() }).strict();
 function UserEditor({ viewer, access, initial }: { viewer: Viewer; access: Access; initial: User }) {
   const client = useQueryClient();
   const storageKey = 'qgroup:rebuild:admin-user:v1:' + viewer.scope + ':' + access.scope + ':' + initial.id;
-  const [user,setUser]=useState(initial),[confirmed,setConfirmed]=useState(false),[,setMessage]=useOperationMessage();
+  const [user,setUser]=useState(initial),[confirmed,setConfirmed]=useState(false),[blockConfirmed,setBlockConfirmed]=useState(false),[,setMessage]=useOperationMessage();
   const record=useDurableRecord<z.infer<typeof Draft>>({key:storageKey,scope:viewer.scope,
     seed:()=>({note:user.note,manualQQ:user.manualQQ,revision:user.metadataRevision}),parse:raw=>{const value=Draft.parse(JSON.parse(raw));return !value.pending&&value.note===user.note&&value.manualQQ===user.manualQQ?{...value,revision:user.metadataRevision}:value;},
     dirty:value=>value.note!==user.note||value.manualQQ!==user.manualQQ,pending:value=>!!value.pending});
@@ -58,26 +58,28 @@ function UserEditor({ viewer, access, initial }: { viewer: Viewer; access: Acces
   useEffect(()=>setConfirmed(false),[record.epoch]);
   const history = useInfiniteQuery({ queryKey: ['private', viewer.scope, 'admin-role-history', access.scope, initial.id], initialPageParam: null as number | null,
     queryFn: ({ pageParam }) => adminReadHttp(viewer).requestContract('GET /api/v2/admin/users/:id/role-history', { params: { id: initial.id }, query: { before: pageParam || undefined } }), getNextPageParam: page => page.nextCursor ?? undefined });
-  async function save(kind:'role'|'metadata'){
+  async function save(kind:'role'|'metadata'|'blacklist'){
     if(busy||unavailable)return;
     if(!draft.pending&&kind==='role'&&(!confirmed||access.currentUserId===user.id))return;
+    if(!draft.pending&&kind==='blacklist'&&(!blockConfirmed||!user.blocked&&access.currentUserId===user.id))return;
     const metadata=SaveAdminMetadata.safeParse({note:draft.note,manualQQ:draft.manualQQ,revision:draft.revision,confirm:true});
     if(!draft.pending&&kind==='metadata'&&!metadata.success)return;
-    const operation=draft.pending??(kind==='role'?{kind,key:crypto.randomUUID(),input:{isAdmin:!user.isAdmin,revision:user.revision,confirm:true as const}}:{kind,key:crypto.randomUUID(),input:metadata.data!});
+    const operation=draft.pending??(kind==='blacklist'?{kind,key:crypto.randomUUID(),input:{blocked:!user.blocked,revision:user.blockRevision,confirm:true as const}}:kind==='role'?{kind,key:crypto.randomUUID(),input:{isAdmin:!user.isAdmin,revision:user.revision,confirm:true as const}}:{kind,key:crypto.randomUUID(),input:metadata.data!});
     const pending={...draft,pending:operation};
     if(!begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}
     setDraft(pending);setMessage('');let accepted=false;
     try{
       if(operation.kind==='role')await adminHttp(viewer,access).requestContract('POST /api/v2/admin/users/:id/role',{params:{id:initial.id},body:operation.input,requestId:operation.key,requestScope:viewer.scope});
+      else if(operation.kind==='blacklist')await adminHttp(viewer,access).requestContract('POST /api/v2/admin/users/:id/blacklist',{params:{id:initial.id},body:operation.input,requestId:operation.key,requestScope:viewer.scope});
       else await adminHttp(viewer,access).requestContract('POST /api/v2/admin/users/:id/metadata',{params:{id:initial.id},body:operation.input,requestId:operation.key,requestScope:viewer.scope});
       accepted=true;
       const latest=await adminReadHttp(viewer).requestContract('GET /api/v2/admin/users/:id',{params:{id:initial.id}});
       const updated=operation.kind==='metadata'?{note:latest.note,manualQQ:latest.manualQQ,revision:latest.metadataRevision}:{...draft,pending:undefined};
       if(!active.current)return;if(!await persist(updated,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');
-      setDraft(updated);setUser(latest);setConfirmed(false);
+      setDraft(updated);setUser(latest);setConfirmed(false);setBlockConfirmed(false);
       client.setQueryData(['private',viewer.scope,'admin-user',access.scope,initial.id],latest);
       void history.refetch();announceAccountChange();void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-users']});
-      setMessage(operation.kind==='role'?uiText("管理權限已保存，請核對目前狀態。"):uiText("備註已保存，請核對目前資料。"));
+      setMessage(operation.kind==='blacklist'?uiText("拉黑狀態已保存，請核對目前狀態。"):operation.kind==='role'?uiText("管理權限已保存，請核對目前狀態。"):uiText("備註已保存，請核對目前資料。"));
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');}
@@ -94,6 +96,7 @@ function UserEditor({ viewer, access, initial }: { viewer: Viewer; access: Acces
   return <>
     <Surface className="detail auth-panel"><Heading level={2}>{user.nickname || uiText('未設定稱呼')}</Heading><Text>帳號 ID：{user.id}</Text><Text>建立時間：{user.createdAt}</Text><Text role="status">管理權限：{user.isAdmin ? '管理員' : '一般會員'} · 版本 {user.revision}</Text>{user.identities.map((identity, index) => <Text key={index}>{identity.provider}：{identity.displayName} · {identity.unionidBound ? uiText('已取得 UnionID') : '缺少 UnionID'}</Text>)}
     <Checkbox className="consent" disabled={locked || access.currentUserId === user.id} checked={confirmed} onChange={event => setConfirmed(event.target.checked)} label={<><span>確認{user.isAdmin ? '撤銷' : '授予'}此帳號的管理權</span></>} />{access.currentUserId === user.id && <Text>不能撤銷目前登入帳號的管理權，請由其他管理員操作。</Text>}<Button disabled={!confirmed || locked} loading={busy} onClick={() => void save('role')}>{user.isAdmin ? '撤銷管理權' : '授予管理權'}</Button></Surface>
+    <Surface className="detail auth-panel"><Heading level={2}>面板存取</Heading><Text role="status">{user.blocked?'已拉黑':'正常'} · 版本 {user.blockRevision}</Text><Text>拉黑後禁止此帳號使用所有面板及成分功能，所有裝置立即生效；解除後恢復存取，原資料保留。</Text><Checkbox className="consent" disabled={locked||!user.blocked&&access.currentUserId===user.id} checked={blockConfirmed} onChange={event=>setBlockConfirmed(event.target.checked)} label={<span>確認{user.blocked?'解除拉黑':'拉黑'}此帳號</span>}/><Button disabled={locked||!blockConfirmed} loading={busy} onClick={()=>void save('blacklist')}>{user.blocked?'解除拉黑':'拉黑帳號'}</Button></Surface>
     <Surface className="detail auth-panel"><Heading level={2}>內部備註與人工 QQ</Heading><Text>僅供後台核對；人工 QQ 未經認證，不能用於登入或成分認領。</Text><form className="form-layout" onSubmit={event => { event.preventDefault(); void save('metadata'); }}><Field className="account-field" label={<>人工 QQ</>}><input value={draft.manualQQ} disabled={locked} onChange={event => record.change({ ...draft, manualQQ: event.target.value })} inputMode="numeric" /></Field><Field className="form-span-full" label="內部備註"><textarea id="admin-user-note" value={draft.note} disabled={locked} onChange={event => record.change({ ...draft, note: event.target.value })} rows={5} /></Field><Text>備註最多 1000 字；QQ 可留空，或填 5–12 位數字。</Text><div className="form-actions"><Button type="submit" loading={busy} disabled={locked || !dirty || !SaveAdminMetadata.safeParse({ note: draft.note, manualQQ: draft.manualQQ, revision: draft.revision, confirm: true }).success}>保存備註</Button></div></form></Surface>
     {draft.pending ? <Button disabled={busy || unavailable} onClick={() => void save(draft.pending!.kind)}>確認修改結果</Button> : <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前資料，保留輸入</Button>}
     <DraftFeedback form={record}/>

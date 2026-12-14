@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { DB } from '@qgroup/database';
+import { REBUILD_SCHEMA_VERSION,type DB } from '@qgroup/database';
 import { ActivityPlaylist, PlaylistCommand, PlaylistResult, PlaylistSearchQuery, PlaylistSongInput, SongArtworkURL, PlaylistParseInput } from '@qgroup/contracts';
 import { ActivityPath } from '@qgroup/contracts/http-paths';
 import { DomainError } from '@qgroup/domain';
@@ -13,7 +13,7 @@ import { eventRow, eventScopes } from './activity-arrangements';
 import { createPlaylistParser } from './playlist-parser';
 
 import {normalizedSongText as normalized,projectActivityPlaylist,applyPlaylistCommand,authorizePlaylistCommand,type PlaylistStore,type PlaylistSettings as Settings,type PlaylistPerson as Person,type PlaylistSong as Song,type PlaylistReply as Reply} from './playlist-model';
-function legacySchema(db:DB){if((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version!==19)throw Error('Legacy playlist adapter requires schema 19');}
+function legacySchema(db:DB){if(![19,REBUILD_SCHEMA_VERSION].includes((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version))throw Error('Legacy playlist adapter requires schema 19');}
 function settings(db: DB,id: string): Settings { legacySchema(db);return db.prepare('SELECT enabled,locked,revision FROM activity_playlists WHERE event_id=?').get(id) as Settings|undefined ?? {enabled:0,locked:0,revision:0}; }
 function people(db: DB,id: string): Person[] {
   return db.prepare("SELECT a.id,COALESCE(u.nickname,a.name) name,a.status,a.user_id,a.manager_id FROM attendees a LEFT JOIN users u ON u.id=a.user_id WHERE a.event_id=? AND a.status IN('confirmed','waiting','tentative') ORDER BY a.seq").all(id) as Person[];

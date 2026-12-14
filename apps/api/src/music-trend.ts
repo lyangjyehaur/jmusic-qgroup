@@ -1,5 +1,5 @@
 import { musicAvatars, withMusicAvatar } from './music-identity';
-import {musicProfileActiveSQL,musicSourceOrderSQL} from '@qgroup/database';
+import {musicProfileVisibleSQL,musicSourceOrderSQL} from '@qgroup/database';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '@qgroup/database';
@@ -15,7 +15,7 @@ function countsNow(db: DB): Record<string, number> {
   // retains that order for equal gains, so GROUP BY's implicit key order is wrong.
   const counts = new Map<string, number>();
   for (const row of db.prepare(`SELECT s.entry_id FROM music_selections s JOIN music_profiles p ON p.id=s.profile_id
-    WHERE ${musicProfileActiveSQL('p')} ORDER BY ${musicSourceOrderSQL('profile','p')},s.position`).all() as { entry_id: string }[]) counts.set(row.entry_id, (counts.get(row.entry_id) ?? 0) + 1);
+    WHERE ${musicProfileVisibleSQL('p')} ORDER BY ${musicSourceOrderSQL('profile','p')},s.position`).all() as { entry_id: string }[]) counts.set(row.entry_id, (counts.get(row.entry_id) ?? 0) + 1);
   return Object.fromEntries(counts);
 }
 function history(db: DB): TrendPoint[] {
@@ -32,7 +32,7 @@ function history(db: DB): TrendPoint[] {
 }
 function profiles(db: DB) {
   return (db.prepare(`SELECT p.id,${musicNameSQL} name,l.fields_json,c.created_at FROM music_profiles p ${musicNameJoins}
-    LEFT JOIN music_profile_creation c ON c.profile_id=p.id WHERE ${musicProfileActiveSQL('p')} ORDER BY ${musicSourceOrderSQL('profile','p')}`).all() as { id: string; name: string; fields_json: string | null; created_at: string | null }[])
+    LEFT JOIN music_profile_creation c ON c.profile_id=p.id WHERE ${musicProfileVisibleSQL('p')} ORDER BY ${musicSourceOrderSQL('profile','p')}`).all() as { id: string; name: string; fields_json: string | null; created_at: string | null }[])
     .map(row => ({ id: row.id, name: row.name, createdAt: row.fields_json !== null ? integerTime((JSON.parse(row.fields_json) as { createdAt?: unknown }).createdAt)
       : row.created_at && Number.isFinite(Date.parse(row.created_at)) ? Math.trunc(Date.parse(row.created_at) / 1000) : null }));
 }

@@ -1,3 +1,4 @@
+import {registerPanelAccessHooks} from './panel-blacklist';
 import {createApplicationHost,registerApplicationRequests,registerApplicationHealth,registerApplicationFrontend} from './http-application';
 import {registerGroupApplicationRoutes} from './group-routes';
 import { registerOnboarding } from './onboarding';
@@ -123,6 +124,7 @@ export function createApp(options: AppOptions) {
     app.addHook('onResponse', async request => { if (['POST','PUT','PATCH','DELETE'].includes(request.method)) for(const notifier of nameWebhooks)notifier.observe(); });
     app.addHook('onClose', async () => { for(const notifier of nameWebhooks)notifier.close(); });
   }
+  registerPanelAccessHooks(app,security);
   const finalizeFormations = () => {
     privacy.guard();
     finalizeDueActivityFormations(db,now(),options.activityBot,id=>app.log.error({eventId:id},'Automatic cancellation bot hook failed; business write preserved'));

@@ -2,7 +2,7 @@ import {assertOriginalPersonalErasureSource} from './group-original-personal-era
 import {constants,closeSync,fstatSync,fsyncSync,openSync,renameSync,writeSync} from 'node:fs';
 import {basename,dirname,join,resolve} from 'node:path';
 import {randomBytes} from 'node:crypto';
-import {assertDatabaseUsable,assertGroupSchema,REBUILD_SCHEMA_VERSION,type DB} from '@qgroup/database';
+import {assertDatabaseUsable,assertGroupSchema,REBUILD_SCHEMA_VERSION,GROUP_SCHEMA_VERSION,type DB} from '@qgroup/database';
 import Database from 'better-sqlite3';
 import type {z} from 'zod';
 import {decodeErasureJournal,erasureJournalPath,type ErasureIntent,type ErasureJournal,type StoredIntent} from './erasure-journal';
@@ -72,8 +72,8 @@ async function retainedJournalFactory<Stored extends object,Intent extends Store
     let saved=snapshot(true);
     const checkpoint=privateFile(config.sourceCheckpoint,512*1024*1024,protect);if(!checkpoint.bytes||checkpoint.sha256!==saved.manifest.checkpointSha256)throw Error('Retained checkpoint source pin differs');
     heldCheckpoint=checkpoint;
-    const fixed=new Database(checkpoint.bytes);try{const versions=fixed.prepare('SELECT version FROM rebuild_schema').all() as {version:number}[],rows=fixed.prepare('SELECT lineage_id,recovery_required FROM rebuild_storage WHERE id=1').all() as {lineage_id:string;recovery_required:number}[];if(versions.length!==1||![15,16,17,18,REBUILD_SCHEMA_VERSION,...(grouped?[20]:[])].includes(versions[0]?.version??0)||rows.length!==1||!rows[0]||!/^[a-f0-9]{32}$/.test(rows[0].lineage_id)||![0,1].includes(rows[0].recovery_required))throw Error('Retained checkpoint lineage requires review');lineage=rows[0].lineage_id;
-      if(versions[0]!.version===20&&(fixed.prepare('SELECT source_digest FROM group_isolation_migration WHERE id=1').get() as {source_digest:string}|undefined)?.source_digest!==(db.prepare('SELECT source_digest FROM group_isolation_migration WHERE id=1').get() as {source_digest:string}|undefined)?.source_digest)throw Error('Retained isolation source differs');
+    const fixed=new Database(checkpoint.bytes);try{const versions=fixed.prepare('SELECT version FROM rebuild_schema').all() as {version:number}[],rows=fixed.prepare('SELECT lineage_id,recovery_required FROM rebuild_storage WHERE id=1').all() as {lineage_id:string;recovery_required:number}[];if(versions.length!==1||![15,16,17,18,19,REBUILD_SCHEMA_VERSION,...(grouped?[GROUP_SCHEMA_VERSION]:[])].includes(versions[0]?.version??0)||rows.length!==1||!rows[0]||!/^[a-f0-9]{32}$/.test(rows[0].lineage_id)||![0,1].includes(rows[0].recovery_required))throw Error('Retained checkpoint lineage requires review');lineage=rows[0].lineage_id;
+      if(versions[0]!.version===GROUP_SCHEMA_VERSION&&(fixed.prepare('SELECT source_digest FROM group_isolation_migration WHERE id=1').get() as {source_digest:string}|undefined)?.source_digest!==(db.prepare('SELECT source_digest FROM group_isolation_migration WHERE id=1').get() as {source_digest:string}|undefined)?.source_digest)throw Error('Retained isolation source differs');
       if(rows[0].recovery_required===1){if(!config.recoveryActivation)throw Error('Retained checkpoint lineage requires review');activation=readRecoveryActivation(config.recoveryActivation.root,config.recoveryActivation.manifestSha256,checkpoint.bytes,saved,protect);if(activation.manifest.lineageId!==lineage)throw Error('Recovery activation lineage differs');}
       else if(config.recoveryActivation){if(!grouped)throw Error('Recovery activation requires the original blocked checkpoint');activation=readRecoveryActivation(config.recoveryActivation.root,config.recoveryActivation.manifestSha256,checkpoint.bytes,saved,protect);if(activation.manifest.lineageId!==lineage)throw Error('Recovery activation lineage differs');activation.assertGroupContinuation(db);}
     }finally{fixed.close();}

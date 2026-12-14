@@ -1,3 +1,4 @@
+import { panelAccess } from './panel-blacklist';
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance,FastifyRequest,FastifyReply } from 'fastify';
@@ -63,7 +64,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
     const device = security.ensure(request, reply);
     return db.transaction((): Viewer => {
       const original=originalAuth.metadata(device);
-      const base = { scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), ...groupStorage&&!original?{navigationMode:'group_isolated' as const}:{},nameRegistrationEnabled: original?.nameRegistrationEnabled??(groupStorage?false:nameRegistration(db).enabled), musicAccess: original?.musicAccess??(groupStorage?{enabled:false,revision:0,ready:false}:readMusicAccess(db, uid(device))) };
+      const base = { blocked: device.kind === 'member' && panelAccess(db, device.id).blocked, scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), ...groupStorage&&!original?{navigationMode:'group_isolated' as const}:{},nameRegistrationEnabled: original?.nameRegistrationEnabled??(groupStorage?false:nameRegistration(db).enabled), musicAccess: original?.musicAccess??(groupStorage?{enabled:false,revision:0,ready:false}:readMusicAccess(db, uid(device))) };
       if (device.kind === 'visitor') return { authenticated: false, ...base };
       const bound = provider ? db.prepare(`SELECT e.display_name,p.avatar_url,EXISTS(SELECT 1 FROM external_unionids x WHERE x.provider=e.provider AND x.client_id=e.client_id AND x.subject=e.subject) AS unionid_bound
         FROM external_identities e LEFT JOIN external_profiles p ON p.provider=e.provider AND p.client_id=e.client_id AND p.user_id=e.user_id
@@ -167,7 +168,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
         db.prepare('INSERT INTO users VALUES(?,?,?,?)').run(userId, randomBytes(32).toString('hex'), Array.from(row.nickname).slice(0, 24).join(''), stamp());
       }
       if (!userId) throw new Error('Missing authenticated user');
-      const claim = musicClaims.forAttempt(device, row.id, userId);
+      const claim = panelAccess(db, userId).blocked ? undefined : musicClaims.forAttempt(device, row.id, userId);
       if(groupStorage)groupRegistration.complete(row.id,device,userId,row.mode==='bind'?userId:linked?.user_id??null);
       originalAuth.complete(row.id,device,userId);
       if (!linked) db.prepare("INSERT INTO external_identities VALUES('qq',?,?,?,?,?)").run(row.app_id, row.openid, userId, row.nickname, stamp());
@@ -204,6 +205,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
       AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id)`).all(device.id, device.tokenHash) as { id: string }[];
     const selected = rows.find(row => accountScope(row.id) === data.scope);
     if (!selected) throw withApiError(new DomainError('ACCESS_DENIED', '此裝置沒有該帳號的授權', 403));
+    security.assertAllowed(selected.id);
     db.prepare('INSERT OR IGNORE INTO browser_accounts VALUES(?,?,?)').run(device.tokenHash, device.id, stamp());
     db.prepare('UPDATE browser_sessions SET user_id=? WHERE token_hash=?').run(selected.id, device.tokenHash);
     invalidate(device.tokenHash); clearMusicClaims(db, device.tokenHash); audit(device.id, 'account_switched', { target_scope: data.scope });

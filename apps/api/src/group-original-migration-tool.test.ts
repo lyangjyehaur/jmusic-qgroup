@@ -49,7 +49,7 @@ manifest,_=module.inventory(pathlib.Path(sys.argv[2]));pathlib.Path(sys.argv[3])
 }
 it('preserves original sessions, uncertain work, external files and the next IDs through the real offline tool',()=>{
  const f=fixture(),result=createOriginalGroupCandidate(f.input,now);
- expect(result).toMatchObject({schema:20,allExternalFilesPreserved:true,authorizationPreserved:true,outboxPreserved:true,releaseEligible:false,deploymentPerformed:false});
+ expect(result).toMatchObject({schema:21,allExternalFilesPreserved:true,authorizationPreserved:true,outboxPreserved:true,releaseEligible:false,deploymentPerformed:false});
  const candidate=new Database(join(f.input.destination,'candidate.sqlite3'));
  try{
   expect(candidate.prepare('SELECT * FROM browser_sessions ORDER BY rowid').all()).toEqual(f.sessions);
@@ -85,7 +85,7 @@ it('runs the actual CLI with a reviewed input and rejects an external input-pin 
  assert.throws(()=>execFileSync(process.execPath,[tsx,cli,input,'a'.repeat(64)],{stdio:['ignore','pipe','pipe']}));
  expect(existsSync(f.input.destination)).toBe(false);
  const result=JSON.parse(execFileSync(process.execPath,[tsx,cli,input,sha(readFileSync(input))],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
- expect(result).toMatchObject({schema:20,allExternalFilesPreserved:true,authorizationPreserved:true,outboxPreserved:true,releaseEligible:false,deploymentPerformed:false});
+ expect(result).toMatchObject({schema:21,allExternalFilesPreserved:true,authorizationPreserved:true,outboxPreserved:true,releaseEligible:false,deploymentPerformed:false});
  expect(sha(readFileSync(f.source))).toBe(f.input.source.sha256);
 },15000);
 

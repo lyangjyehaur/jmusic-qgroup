@@ -1,4 +1,4 @@
-import {musicProfileActiveSQL,musicSourceOrderSQL} from '@qgroup/database';
+import {musicProfileVisibleSQL,musicSourceOrderSQL} from '@qgroup/database';
 import { withApiError } from './error-display';
 import { createHash } from 'node:crypto';
 import type { DB } from '@qgroup/database';
@@ -11,7 +11,7 @@ import { eventRow, eventScopes } from './activity-arrangements';
 import { roomPlan, settlementRoomDetail, settlementVersion } from './settlement-context';
 /** Minimal projection: private notes/contact/credentials never enter room work. */
 export function musicRoomSource(db: DB, userId: string, eventId: string | null, admit?: () => void) {
-  const own = db.prepare(`SELECT id FROM music_profiles WHERE user_id=? AND ${musicProfileActiveSQL('music_profiles')}`).get(userId) as { id: string } | undefined;
+  const own = db.prepare(`SELECT id FROM music_profiles WHERE user_id=? AND ${musicProfileVisibleSQL('music_profiles')}`).get(userId) as { id: string } | undefined;
   if (!own) throw withApiError(new DomainError('MUSIC_PROFILE_REQUIRED', '請先保存成分，再使用分房試算', 403));
   // Validate event visibility before admission, and reject saturated calculation
   // requests before loading the full music projection. Reads need no CPU slot.
@@ -20,12 +20,12 @@ export function musicRoomSource(db: DB, userId: string, eventId: string | null, 
   const entries = db
     .prepare(
       `SELECT e.id,e.name,e.kind,count(p.id) count FROM music_entries e LEFT JOIN music_selections s ON s.entry_id=e.id
-    LEFT JOIN music_profiles p ON p.id=s.profile_id AND ${musicProfileActiveSQL('p')} GROUP BY e.id ORDER BY ${musicSourceOrderSQL('entry','e')}`,
+    LEFT JOIN music_profiles p ON p.id=s.profile_id AND ${musicProfileVisibleSQL('p')} GROUP BY e.id ORDER BY ${musicSourceOrderSQL('entry','e')}`,
     )
     .all() as MatchEntry[];
   const profiles = db
     .prepare(
-      `SELECT p.id,p.user_id,${musicNameSQL} name,f.gender,f.gender_public,l.fields_json,l.legacy_key FROM music_profiles p ${musicNameJoins} WHERE ${musicProfileActiveSQL('p')} ORDER BY ${musicSourceOrderSQL('profile','p')}`,
+      `SELECT p.id,p.user_id,${musicNameSQL} name,f.gender,f.gender_public,l.fields_json,l.legacy_key FROM music_profiles p ${musicNameJoins} WHERE ${musicProfileVisibleSQL('p')} ORDER BY ${musicSourceOrderSQL('profile','p')}`,
     )
     .all() as {
     id: string;

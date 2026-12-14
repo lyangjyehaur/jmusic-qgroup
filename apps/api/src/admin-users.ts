@@ -1,9 +1,10 @@
+import { panelAccess } from './panel-blacklist';
 import { Identifier128Path } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
 import { z } from 'zod';
-import { AdminUsersQuery,PositiveCursorQuery, AdminLogin, Confirm, SaveAdminMetadata, SaveAdminRole } from '@qgroup/contracts';
+import { AdminUsersQuery,PositiveCursorQuery, AdminLogin, Confirm, SaveAdminMetadata, SaveAdminRole, SavePanelBlacklist } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import { hash } from './security';
 import type { AdminSecurity } from './admin-security';
@@ -22,7 +23,7 @@ function serialize(db: DB, row: UserRow) {
   const identities = db.prepare(`SELECT e.provider,e.display_name AS displayName,EXISTS(SELECT 1 FROM external_unionids x
     WHERE x.provider=e.provider AND x.client_id=e.client_id AND x.subject=e.subject) AS unionidBound
     FROM external_identities e WHERE e.user_id=? ORDER BY e.provider,e.client_id,e.subject`).all(row.id) as { provider: string; displayName: string; unionidBound: number }[];
-  return { id: row.id, nickname: row.nickname, createdAt: row.created_at, isAdmin: !!row.is_admin, revision: row.revision,
+  return { ...panelAccess(db, row.id), id: row.id, nickname: row.nickname, createdAt: row.created_at, isAdmin: !!row.is_admin, revision: row.revision,
     note: row.note, manualQQ: row.manual_qq, metadataRevision: row.metadata_revision, metadataUpdatedAt: row.metadata_updated_at,
     identities: identities.map(identity => ({ ...identity, unionidBound: !!identity.unionidBound })) };
 }
@@ -102,6 +103,18 @@ export function registerAdminDirectory(app:FastifyInstance,db:DB,admin:AdminSecu
       const stamp = now().toISOString();
       db.prepare(`INSERT INTO user_admin_roles VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET is_admin=excluded.is_admin,revision=excluded.revision,updated_at=excluded.updated_at`).run(id, Number(input.isAdmin), input.revision + 1, stamp);
       db.prepare('INSERT INTO admin_role_history(user_id,actor_ref,before_value,after_value,revision,created_at) VALUES(?,?,?,?,?,?)').run(id, access.actorRef, Number(current.isAdmin), Number(input.isAdmin), input.revision + 1, stamp);
+    });
+  });
+  app.post('/api/v2/admin/users/:id/blacklist', hook, async request => {
+    const input = SavePanelBlacklist.parse(request.body);
+    return mutate(request, 'blacklist', input, (access, id,groupId) => {
+      const current = user(db, id,groupId);
+      if (input.blocked && access.userId === id) throw withApiError(new DomainError('SELF_BLOCK', '不能拉黑目前登入的管理帳號，請由其他管理員操作', 403));
+      if (current.blockRevision !== input.revision) throw withApiError(new DomainError('BLACKLIST_CHANGED', '拉黑狀態已被修改，請核對目前版本', 409));
+      if (current.blocked === input.blocked) return;
+      const stamp = now().toISOString();
+      db.prepare('INSERT INTO panel_blacklist VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET blocked=excluded.blocked,revision=excluded.revision,updated_at=excluded.updated_at').run(id, Number(input.blocked), input.revision + 1, stamp);
+      db.prepare('INSERT INTO panel_blacklist_history(user_id,actor_ref,blocked,revision,created_at) VALUES(?,?,?,?,?)').run(id, access.actorRef, Number(input.blocked), input.revision + 1, stamp);
     });
   });
   app.post('/api/v2/admin/users/:id/metadata', hook, async request => {

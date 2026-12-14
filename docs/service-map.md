@@ -1,5 +1,6 @@
 # 服務分布與維護入口
 
+網站／官方 bot 最後核對：2026-12-14 07:02:19（Asia/Taipei），以實際 systemd exe／cwd、固定原生包與完整摘要、schema 20、健康／版本 API、成套備份及公開 HTTPS 核對。本輪完成面板拉黑的公開成分可見性與受限畫面修正；其他直接依賴沿用既有版本，私人清單與原失敗／恢復紀錄保存在忽略版控目錄。
 多群候選目前僅本機驗證，尚未正式發布。原群 webhook 與 `/api/public/v1` 延續、正常網站／bot 入口的 schema20 接線、指定啟動測試及剩餘原待送交接／成套 production／回退門檻見[本輪 runtime 進度](multi-group-runtime-continuation-progress-20261213.md)；線上仍以以下實際核對版本為準，文件範圍 `none`。
 
 最新原生來源唯讀核對：2026-12-13 04:27:45.889588（Asia/Taipei），web／bot 各 8,442 個完整 native manifest 檔案、bytes／SHA／mode／內部 links、來源 `4563395fff44e62e88a6292f73377dd904b68328`、固定 Node v22.22.3、current 及程序 exe／cwd 核對一致，期間 PID 不變；SQLite 仍為 schema19（81 帳號／39 活動／211 報名／4 投票）。前端與外部服務未重新遍驗，沒有部署或重啟。見[財務／結算恢復階段證據](multi-group-original-financial-progress-20261213.md)。本文件範圍 `none`.
@@ -12,7 +13,7 @@
 
 網站／官方 bot 版本與程序最後核對：2026-12-10 08:22:36（Asia/Taipei），固定版本包、逐檔摘要、實際 exe／cwd 與既有健康紀錄一致；前端 current／version／API pin 同步唯讀核對。完整配置／備份核對沿用 2026-12-09 13:17:10，公開 HTTPS 沿用 2026-12-09 13:21:22；本輪未重新核對這些項目。2026-12-09 正式發布活動發起與報名流程簡化，並恢復備份仍引用的固定 Python 工具。其他直接依賴版本沿用既有快照；本文涵蓋群聚看板及其直接依賴，私人清單保存於忽略版控目錄。
 
-本次文件變更範圍為 `none`，記錄已完成的[活動發起與報名流程簡化](releases/2026-12-09-activity-authoring-signup.md)，實際發布範圍為 `both`（web API／frontend／官方 bot）。原活動管理權限、通知按鈕、空白回呼、排行與日期星期功能保留。服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
+本次文件同步範圍 `none`；記錄已完成的[面板拉黑發布](releases/2026-12-14-panel-blacklist.md)，實際發布範圍 `both`（web API／frontend／官方 bot）。原活動、成分資料、權限與 bot 指令／投遞保留，服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
 
 2026-12-08 20:05 完成[舊版本清理](releases/2026-12-08-old-release-cleanup.md)，範圍 `none`；移除過早的 Docker／原生／前端版本與重複部署包，保留目前及上一套已驗證的原生回退組合。網站與 bot 未重啟，磁碟可用約 15.7 GiB，使用率 58%。
 
@@ -101,9 +102,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `4563395fff44e62e88a6292f73377dd904b68328`；schema 19；個人報名狀態與待確認安排 | `releases/web-4563395fff44e62e88a6292f73377dd904b68328-9f5adf1857094ecf` |
-| server2 官方 bot | `4563395fff44e62e88a6292f73377dd904b68328`；注意事項規則回覆；保留既有指令與投遞 | `releases/bot-4563395fff44e62e88a6292f73377dd904b68328-66748ca39cd9eb15` |
-| server2 前端 | source／API pin `4563395fff44e62e88a6292f73377dd904b68328`；簡化發起表單、直接名單與報名狀態 | `releases/4563395fff44e62e88a6292f73377dd904b68328-b0af0e16ef6e04e2` |
+| server2 web API | `658f448db47a5e22fcca4b48e16dda5d754e37b2`；schema 20；全 API 帳號拉黑及公開成分可見性限制 | `releases/web-658f448db47a5e22fcca4b48e16dda5d754e37b2-768429c0516083bd` |
+| server2 官方 bot | `658f448db47a5e22fcca4b48e16dda5d754e37b2`；schema 20 相容；排行排除已拉黑人員，保留既有指令與投遞 | `releases/bot-658f448db47a5e22fcca4b48e16dda5d754e37b2-4192fd5e6331be18` |
+| server2 前端 | source／API pin `658f448db47a5e22fcca4b48e16dda5d754e37b2`；拉黑後卸載面板功能及受限畫面調整 | `releases/658f448db47a5e22fcca4b48e16dda5d754e37b2-251354855e02029e` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -111,7 +112,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次 web／官方 bot 均 active／healthy，PID 2219738／2220110，restart 0；實際 exe／cwd、固定包 manifest、私人環境與設定摘要、前端 API pin 和四份發布備份 marker 核對通過。部署工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`，schema 19 維持。備份引用的 20 份固定 Python 工具已恢復，備份 service success、每日 timer active；完整根因及保全見本輪發布紀錄。其他依賴版本沿用原核對快照。
+本次 web／官方 bot 均 active／healthy，PID 369607／369922，restart 0；實際 exe／cwd、固定包完整 manifest／逐檔摘要、設定／終態 outbox 保全、前端 API pin、公開 HTTPS 和新版成套備份 marker 核對通過。部署工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`，schema 20 維持。備份引用的 20 份固定 Python 工具沿用首次發布的恢復保全；本次最終備份成功，完整結果及回退限制見本輪發布紀錄。其他依賴版本沿用原核對快照。
 
 ## 先查什麼
 

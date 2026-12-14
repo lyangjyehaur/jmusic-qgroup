@@ -1,7 +1,7 @@
 import { withApiError } from './error-display';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import {
-  assertGroupSchema, requireGroupMember, requireActivityGrantGroup, requireClaimRequestGroup, withGroupTransaction,
+  assertGroupSchema, GROUP_SCHEMA_VERSION, requireGroupMember, requireActivityGrantGroup, requireClaimRequestGroup, withGroupTransaction,
   type DB, type GroupContext,
 } from '@qgroup/database';
 import { DomainError } from '@qgroup/domain';
@@ -12,7 +12,7 @@ import {originalGroupRequestMatches} from './group-original-request';
 
 export function requireGroupReady(db: DB) {
   const schema = db.prepare('SELECT version FROM rebuild_schema').get() as { version: number } | undefined;
-  if (schema?.version !== 20) throw withApiError(new DomainError('GROUP_MIGRATION_REQUIRED', '群空間尚未完成遷移', 503));
+  if (schema?.version !== GROUP_SCHEMA_VERSION) throw withApiError(new DomainError('GROUP_MIGRATION_REQUIRED', '群空間尚未完成遷移', 503));
   assertGroupSchema(db);
 }
 

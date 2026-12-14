@@ -137,7 +137,7 @@ it('exports newly captured native 20 history and preserves post-RESET data with 
  const old=s.oldBackups.capture(),current=s.services.backups!.capture(),archives=inventory(join(dirname(s.db.name),'paired-backups')),before=s.db.serialize();
  const expected=await s.read(old.id,s.headers(),s.reference),actual=await s.read(current.id);
  expect(actual.statusCode,actual.body).toBe(200);expect(actual.rawPayload).toEqual(expected.rawPayload);expect(actual.json().entries['after-reset'].text).toBe('新詞條');
- const list=(await s.get('/admin/backups')).json();expect(list.backups.find((r:{id:string})=>r.id===current.id)).toMatchObject({schema:20,size:current.size});
+ const list=(await s.get('/admin/backups')).json();expect(list.backups.find((r:{id:string})=>r.id===current.id)).toMatchObject({schema:21,size:current.size});
  // Native 20 schema/size are real, so new-capture metadata parity remains a cutover gate.
  expect(s.db.serialize()).toEqual(before);expect(inventory(join(dirname(s.db.name),'paired-backups'))).toEqual(archives);
 });

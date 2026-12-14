@@ -69,7 +69,7 @@ it('uses shared HTTP protections and binds original URLs only to their migration
  expect((await s.app.inject({...request,url:request.url.replace(s.b,a)})).statusCode).toBe(409);
  const saved=await s.app.inject(request);expect(saved.statusCode,saved.body).toBe(200);
  expect((await s.app.inject(request)).json()).toEqual(saved.json());expect(snapshot(s.db,a)).toEqual(before);
- const health=await s.app.inject('/api/v2/health');expect(health.json()).toEqual({ok:true,project:'qgroup-unified-rebuild',schema:20});expect(health.headers['set-cookie']).toBeUndefined();expect(health.headers['content-security-policy']).toContain("default-src 'self'");
+ const health=await s.app.inject('/api/v2/health');expect(health.json()).toEqual({ok:true,project:'qgroup-unified-rebuild',schema:21});expect(health.headers['set-cookie']).toBeUndefined();expect(health.headers['content-security-policy']).toContain("default-src 'self'");
  expect(s.db.pragma('foreign_key_check')).toEqual([]);
 });
 it('enrolls future formations at readiness and decides both groups before request handlers without replaying decisions',async()=>{
@@ -87,7 +87,7 @@ it('shares the durable privacy ledger with HTTP deletion, current and historical
  const erased=await s.app.inject({method:'POST',url:'/api/v2/groups/'+s.b+'/me/privacy/erase',headers:h,payload:input});expect(erased.statusCode,erased.body).toBe(200);
  expect(s.services.journal.read()).toHaveLength(1);s.services.guard();expect(snapshot(s.db,a)).toEqual(before);
  const receipt=await s.app.inject({method:'POST',url:'/api/v2/groups/'+s.b+'/privacy/receipt',payload:{requestId:input.requestId,secret:input.secret}});expect(receipt.json()).toEqual(erased.json());
- expect(s.services.backups!.capture().schema).toBe(20);
+ expect(s.services.backups!.capture().schema).toBe(21);
  const exported=await s.app.inject({url:'/api/v2/groups/'+s.b+'/admin/music-export?backup='+old.id,headers:s.headers('alice')});expect(exported.statusCode,exported.body).toBe(200);expect(exported.body).not.toContain(pb);expect(exported.body).not.toContain('sub-0');
 });
 it('captures startup/hourly checkpoints, stops timers and blocks every request and checkpoint on corrupt privacy evidence',async()=>{

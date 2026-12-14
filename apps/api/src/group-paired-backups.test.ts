@@ -30,7 +30,7 @@ function source(){
  const erase=(entry:GroupCurrentIntent=intent())=>{db.transaction(()=>privacy.submit(entry)).immediate();privacy.guard();};
  return {root,db,b,old,journal,privacy,backups,intent,erase,clock:(value:string)=>{clock=new Date(value);},base:(id:string)=>join(root,'paired-backups',id),path:erasureJournalPath(db.name)};
 }
-it('captures schema20 WAL, all bot states, shared bytes and private files without changing live rows',()=>{
+it('captures schema21 WAL, all bot states, shared bytes and private files without changing live rows',()=>{
  const s=source(),raw=Buffer.from('shared-private-bytes'),digest=s.db.transaction(()=>putPaymentImage(s.db,raw,new Date(stamp))).immediate();
  s.db.prepare("INSERT INTO user_payment_codes VALUES('unit','alice','wechat','unit',?,?,NULL)").run(digest,stamp);
  const wall=Buffer.from('shared-wallpaper'),wallHash=hash(wall.toString());s.db.prepare("INSERT INTO wallpaper_assets VALUES(?,'image/png',?,?)").run(wallHash,wall,wall.length);
@@ -38,7 +38,7 @@ it('captures schema20 WAL, all bot states, shared bytes and private files withou
  const poster=putStoredPoster(s.db,'https://lain.bgm.tv/pic/cover/unit.jpg',Buffer.from('shared-poster'),'image/jpeg')!;
  for(const [index,status] of ['pending','sending','sent','failed','skipped'].entries())s.db.prepare("INSERT INTO bot_outbox(group_id,event_id,kind,dedupe_key,target,payload_json,status,attempts,last_error,claim_token,retry_at,simulated_at,created_at) VALUES(?,'listen','unit',?,'fixed-target','{}',?,2,'unit','fixed-claim','retry',?,'before')").run(a,'job-'+index,status,index===0?'simulation':null);
  const before=s.db.serialize(),record=s.backups.capture(),base=s.base(record.id),opened=openGroupPairedBackup(base);
- try{expect(opened.manifest).toMatchObject({version:3,schema:20,lineageId:groupErasureLineage(s.db),restoreEligible:false});expect(opened.db.prepare('SELECT * FROM bot_outbox').all()).toEqual(s.db.prepare('SELECT * FROM bot_outbox').all());expect(opened.readImage(digest)).toEqual(raw);expect(opened.readPoster(poster.digest)).toEqual(Buffer.from('shared-poster'));expect(opened.db.prepare('SELECT data FROM wallpaper_assets').get()).toEqual({data:wall});opened.assertUnchanged();}finally{opened.db.close();}
+ try{expect(opened.manifest).toMatchObject({version:3,schema:21,lineageId:groupErasureLineage(s.db),restoreEligible:false});expect(opened.db.prepare('SELECT * FROM bot_outbox').all()).toEqual(s.db.prepare('SELECT * FROM bot_outbox').all());expect(opened.readImage(digest)).toEqual(raw);expect(opened.readPoster(poster.digest)).toEqual(Buffer.from('shared-poster'));expect(opened.db.prepare('SELECT data FROM wallpaper_assets').get()).toEqual({data:wall});opened.assertUnchanged();}finally{opened.db.close();}
  expect(s.db.serialize()).toEqual(before);expect(statSync(base).mode&0o777).toBe(0o700);const m=JSON.parse(readFileSync(join(base,'manifest.json'),'utf8'));for(const file of m.files)expect(statSync(join(base,file.path)).mode&0o777).toBe(0o600);
 });
 it('uses matching schema readers and preserves schema19 archives during group retention',()=>{
@@ -55,7 +55,7 @@ it('pairs a global both closure with its two group children and verifies all thr
 });
 it('blocks pending intents without replay or new archive, then permits capture after explicit recovery',()=>{
  const s=source(),record=s.backups.capture(),before=s.db.serialize();s.journal.append(sealGroupErasureIntent(s.db,s.intent()));expect(()=>s.backups.capture()).toThrow('authority differs');expect(s.db.serialize()).toEqual(before);expect(s.backups.list().map(x=>x.id)).toEqual([record.id]);expect(readdirSync(join(s.root,'paired-backups')).some(name=>name.endsWith('.tmp'))).toBe(false);
- s.privacy.guard();expect(s.backups.capture().schema).toBe(20);
+ s.privacy.guard();expect(s.backups.capture().schema).toBe(21);
 });
 it('refuses lost or modified latest intents and never removes the prior archive',()=>{
  const s=source();s.erase();const record=s.backups.capture(),raw=readFileSync(s.path);rmSync(s.path);expect(()=>s.backups.capture()).toThrow('markers differ');

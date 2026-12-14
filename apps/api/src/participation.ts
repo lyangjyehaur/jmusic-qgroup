@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { DB } from '@qgroup/database';
+import { REBUILD_SCHEMA_VERSION,type DB } from '@qgroup/database';
 import { ParticipationQuery } from '@qgroup/contracts';
 import { ActivityPath } from '@qgroup/contracts/http-paths';
 import { DomainError } from '@qgroup/domain';
@@ -9,7 +9,7 @@ import {projectParticipationCollection,projectParticipationMembers,filterPartici
 
 export const legacyParticipationMemberKey = (id: string) => hash('qgroup-participation-member:' + id);
 const memberKey=legacyParticipationMemberKey;
-function legacySchema(db:DB){if((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version!==19)throw Error('Legacy participation adapter requires schema 19');}
+function legacySchema(db:DB){if(![19,REBUILD_SCHEMA_VERSION].includes((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version))throw Error('Legacy participation adapter requires schema 19');}
 export function legacyParticipationCollection(db: DB, now: Date, viewerId?: string) {
   legacySchema(db);
   // Personal results require actual user_id and the same invitation access as the activity.

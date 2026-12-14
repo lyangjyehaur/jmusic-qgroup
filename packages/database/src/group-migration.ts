@@ -4,6 +4,7 @@ import { assertDatabaseUsable, type DB } from './index';
 import { GroupId, GroupPolicy, StoredOnboarding } from '@qgroup/contracts';
 import { groupSchema, groupDeliveryGuards, groupActivityAuthoritySchema, groupAppendOnlyTables, groupMusicShoutsErasureTrigger, groupMusicCatalogGuards,groupMusicErasureGuards,groupAppearanceGuards, GROUP_SCHEMA_VERSION } from './group-schema';
 import { globalTables, groupOwnedTables } from './group-tables';
+import {assertPanelBlacklistSchema,panelBlacklistSchemaSQL} from './schema-v20';
 import {legacyReceiptDigest} from './legacy-request-source';
 import {retainOriginalMusicClaimAuthorities} from './group-original-claims';
 import {retainOriginalLogins} from './group-original-login';
@@ -93,15 +94,18 @@ function rebuildTable(db: DB, table: SchemaRow, groupId: string) {
   db.exec('ALTER TABLE ' + ident(next) + ' RENAME TO ' + ident(table.name));
 }
 
-/** Explicit offline operation. The v19 runtime is deliberately not upgraded here. */
+/** Explicit offline isolation from reviewed single-group schema 19/20.
+ * Existing unscoped runtimes never migrate an isolation candidate in place. */
 export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigrationInput>, now = new Date()) {
   const input = GroupMigrationInput.parse(rawInput), stamp = now.toISOString();
   if (db.inTransaction) throw Error('Group migration requires its own offline transaction');
   const version = db.prepare('SELECT version FROM rebuild_schema').get() as { version: number } | undefined;
-  if (version?.version !== 19) throw Error('Group migration requires reviewed schema 19');
+  if (!version || ![19,20].includes(version.version)) throw Error('Group migration requires reviewed single-group schema 19 or 20');
   const schema = db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL ORDER BY type,name").all() as SchemaRow[];
   const tables = schema.filter(row => row.type === 'table');
-  const classified = new Set<string>([...globalTables, ...groupOwnedTables]);
+  const hasBlacklist=tables.some(table=>table.name==='panel_blacklist');
+  if(version.version===20||hasBlacklist)assertPanelBlacklistSchema(db);
+  const classified = new Set<string>([...globalTables.filter(table=>version.version===20||hasBlacklist||!table.startsWith('panel_blacklist')), ...groupOwnedTables]);
   if (tables.some(table => !classified.has(table.name)) || classified.size !== tables.length)
     throw Error('Unclassified or missing source table; migration refused');
   assertDatabaseUsable(db);
@@ -114,7 +118,9 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
   });
   const rowidDigests=new Map(before.map(table=>[table.table,projectionDigest(db,table.table,table.columns,true)]));
   const sourceDigest = digest(db.serialize());
-  const sequences = db.prepare('SELECT name,seq FROM sqlite_sequence').all() as { name: string; seq: number }[];
+  // sqlite_sequence has no INTEGER affinity: binding a JS number changes an
+  // integer to REAL and can round large historical counters. Keep the exact storage value.
+  const sequences = db.prepare('SELECT name,seq FROM sqlite_sequence').safeIntegers(true).all() as { name: string; seq: bigint | number | string | null }[];
   const foreignKeysEnabled = db.pragma('foreign_keys', { simple: true });
   const legacyAlter = db.pragma('legacy_alter_table', { simple: true });
   db.pragma('foreign_keys = OFF'); db.pragma('legacy_alter_table = ON');
@@ -122,6 +128,9 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
     return db.transaction(() => {
       // Remove triggers only inside the transaction so copying never fires erasure or notification effects.
       for (const trigger of schema.filter(row => row.type === 'trigger')) db.exec('DROP TRIGGER ' + ident(trigger.name));
+      // A historical schema 19 source gets only the additive restriction tables.
+      // Its original marker is retained until the final isolation update.
+      if(!hasBlacklist)db.exec(panelBlacklistSchemaSQL);
       db.exec(groupSchema);
       db.prepare('INSERT INTO group_operation_security VALUES(1,?)').run(randomBytes(32).toString('hex'));
       db.prepare("INSERT INTO groups VALUES(?,?,'active',1,?,?)").run(input.groupId, input.name, stamp, stamp);

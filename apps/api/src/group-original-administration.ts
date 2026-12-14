@@ -53,6 +53,8 @@ import {registerLegacyDetailedSettlement} from './legacy-detailed-settlement';
 import {registerTimePolls} from './time-polls';
 import {registerLegacyRooms} from './legacy-rooms';
 import {registerRoomPlans} from './settlements';
+import {registerMusicShoutModeration} from './music-shouts';
+import {createOriginalShoutModerationSource} from './group-original-shout-moderation';
 
 /** The retained credential grants only the immutable original namespace.
  * It is never a platform role or a credential for an explicit group route. */
@@ -102,9 +104,10 @@ export function createOriginalGroupAdministration(db:DB,security:Security,origin
  return {admin,source,binding};
 }
 
-export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={},journal:GroupErasureJournal=groupErasureJournal(db),legacy?:z.infer<typeof LegacyHistoryConfig>,privacy?:GroupMusicPrivacy){
+export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={},journal:GroupErasureJournal=groupErasureJournal(db),legacy?:z.infer<typeof LegacyHistoryConfig>,privacy?:GroupMusicPrivacy,musicQQClient?:string){
  const original=createOriginalGroupAdministration(db,security,origin,now,configured,backups);if(!original)return;
  const erasure=privacy??createGroupMusicPrivacy(db,journal);
+ registerMusicShoutModeration(app,db,original.admin,now,request=>createOriginalShoutModerationSource(db,original.binding,request,musicQQClient),original.binding.onRequest);
  registerLegacyLocal(app,db,security,original.binding);
  registerLegacyRegistration(app,db,security,now,botDefaults,original.binding);
  registerLegacyTimePoll(app,db,security,now,botDefaults,original.binding);
@@ -149,4 +152,5 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerAdminMusicErasurePreviews(app,db,original.admin,original.binding);
  registerAdminMusicErasureSubmissions(app,db,original.admin,now,{guard:erasure.guard,receipt,submit:entry=>erasure.submit(captureOriginalAdminMusicErasure(db,original.binding,entry))},original.binding);
  registerAdminBackups(app,db,original.admin,undefined,undefined,now,undefined,{binding:original.binding,storage:request=>originalBackupStorage(db,original.binding,request,journal,now,legacy)});
+ return original.binding;
 }

@@ -23,13 +23,17 @@ function snapshot(db: ReturnType<typeof openDatabase>) {
   return (db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[])
     .map(({ name }) => [name, db.prepare('SELECT * FROM "' + name + '"').all()]);
 }
-for (const [change, status] of [['selection', 409], ['name', 409], ['entry', 409], ['target erasure', 409], ['qualification', 403], ['device', 401], ['account', 409]] as const) it(change + ': rejects an analysis whose source or authority changed during computation', async () => {
-  const s = await setup(), result = s.app.inject({ url: '/api/v2/music/circles', headers: s.headers });
+for (const [change, status] of [['selection', 409], ['name', 409], ['entry', 409], ['target erasure', 409], ['target block', 409], ['target unblock', 409], ['qualification', 403], ['device', 401], ['account', 409]] as const) it(change + ': rejects an analysis whose source or authority changed during computation', async () => {
+  const s = await setup();
+  if (change === 'target unblock') s.db.prepare("INSERT INTO panel_blacklist VALUES('bob',1,1,'before')").run();
+  const result = s.app.inject({ url: '/api/v2/music/circles', headers: s.headers });
   await s.started;
   if (change === 'selection') s.db.prepare('DELETE FROM music_selections WHERE profile_id=?').run(circleId(3));
   if (change === 'name') s.db.prepare("UPDATE music_profile_fields SET name='晚到稱呼' WHERE profile_id=?").run(circleId(3));
   if (change === 'entry') s.db.prepare("UPDATE music_entries SET name='晚到詞條' WHERE id=(SELECT entry_id FROM music_selections LIMIT 1)").run();
   if (change === 'target erasure') s.db.prepare("UPDATE music_profiles SET erased_at='erased',user_id=NULL WHERE id=?").run(circleId(3));
+  if (change === 'target block') s.db.prepare("INSERT INTO panel_blacklist VALUES('bob',1,1,'now')").run();
+  if (change === 'target unblock') s.db.prepare("UPDATE panel_blacklist SET blocked=0,revision=2 WHERE user_id='bob'").run();
   if (change === 'qualification') s.db.prepare("UPDATE music_profiles SET user_id=NULL WHERE user_id='alice'").run();
   const token = createHash('sha256').update('fixture-alice').digest('hex');
   if (change === 'device') s.db.prepare('DELETE FROM browser_sessions WHERE token_hash=?').run(token);

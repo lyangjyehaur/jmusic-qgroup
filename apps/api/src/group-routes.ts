@@ -60,7 +60,7 @@ export interface GroupRouteServices {privacy:GroupMusicPrivacy;journal:GroupEras
 export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,security:Security,now:()=>Date,options:GroupRouteOptions={},services?:GroupRouteServices){
  const musicQQClient=options.musicQQClient,playlistParser=options.playlistParser,groupMusicComputeBudget=createGroupMusicComputeBudget(options.musicComputeBudget??createMusicComputeBudget());
  const originalProfile=createOriginalAccountProfileBinding(db,security);if(originalProfile)registerAccountProfile(app,db,security,now,options.botEnabledDefault,originalProfile);
- registerOriginalAdministration(app,db,security,security.origin,now,options.adminCredentialHash,()=>services?services.backups:createGroupPairedBackups(db,groupErasureJournal(db),now),{enabled:options.botEnabledDefault,...options.activityBot},services?.journal??groupErasureJournal(db),options.legacyHistory,services?.privacy);
+ const originalAdministration=registerOriginalAdministration(app,db,security,security.origin,now,options.adminCredentialHash,()=>services?services.backups:createGroupPairedBackups(db,groupErasureJournal(db),now),{enabled:options.botEnabledDefault,...options.activityBot},services?.journal??groupErasureJournal(db),options.legacyHistory,services?.privacy,musicQQClient);
  registerGroupPublicAPI(app,db,now);
  registerGroups(app, db, security, now);
  registerGroupLegacyRecovery(app,db,security);
@@ -90,7 +90,7 @@ export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,securit
  registerGroupTimePolls(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
  registerGroupAdminBot(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
  registerGroupBotDeliveries(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});
- registerGroupMusicRooms(app, db, security, groupMusicComputeBudget);
+ registerGroupMusicRooms(app, db, security, groupMusicComputeBudget, originalAdministration);
  registerGroupMusicCircles(app, db, security, groupMusicComputeBudget, musicQQClient);
  registerGroupMusicTrend(app, db, security, now, musicQQClient);
  registerGroupActivityAccess(app, db, security, now);

@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { musicProfileActiveSQL, assertDatabaseUsable, type DB } from '@qgroup/database';
+import { musicProfileVisibleSQL, assertDatabaseUsable, type DB } from '@qgroup/database';
 import { SearchQuery, SearchResults } from '@qgroup/contracts';
 import { createMusicSearch, createMusicSearchRank, DomainError, musicEntryKey } from '@qgroup/domain';
 import { requireActivityAccess } from './activity-access';
@@ -32,7 +32,7 @@ export function registerSearch(app: FastifyInstance, db: DB, security: Security,
     const access = device.kind !== 'member' ? 'login_required' : !permitted || !getProfile(db, device.id) ? 'music_required' : 'ready';
     // Check the viewer's music qualification before reading any member names.
     const profiles = access === 'ready' ? db.prepare(`SELECT p.id,${musicNameSQL} name FROM music_profiles p ${musicNameJoins}
-      WHERE ${musicProfileActiveSQL('p')} ORDER BY name,p.id`).all() as { id: string; name: string }[] : [];
+      WHERE ${musicProfileVisibleSQL('p')} ORDER BY name,p.id`).all() as { id: string; name: string }[] : [];
     const matchPeople = createMusicSearch(profiles), people = profiles.filter(profile => matchPeople(profile.id, query.q));
     return SearchResults.parse({ ...query,
       activities: { ...activityPage, items: activityPage.items.map(({ id }) => {

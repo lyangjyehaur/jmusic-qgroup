@@ -13,6 +13,7 @@ import {requireGroupActivityMusicAccess} from './group-operation-access';
 
 type Row={group_id:string;id:string;profile_id:string|null;legacy_key:string;name:string;body:string;created_at:number;archived_at:number|null;ordinal:number};
 const missing=()=>withApiError(new DomainError('SHOUT_NOT_FOUND','這則找搭子內容不存在或已移除',404));
+const unblocked=`NOT EXISTS(SELECT 1 FROM music_profiles bp JOIN panel_blacklist mb ON mb.user_id=bp.user_id AND mb.blocked=1 WHERE bp.group_id=s.group_id AND bp.id=s.profile_id)`;
 const current=`NOT EXISTS(SELECT 1 FROM music_profiles p WHERE p.group_id=s.group_id AND p.id=s.profile_id AND NOT (${groupMusicProfileActiveSQL()}))`;
 export function requireGroupShoutProfile(db:DB,context:GroupContext){
  if(context.authority!=='member')throw missing();const profile=getGroupProfile(db,context);
@@ -42,8 +43,8 @@ function view(db:DB,context:GroupContext,row:Row,viewer:string,avatars:Map<strin
   WHERE p.group_id=? AND p.id=? AND ${groupMusicProfileActiveSQL()}`).get(context.groupId,row.profile_id) as {id:string;name:string;contactQQ:string;contactSource:'legacy'|'self_reported'|''}|undefined:undefined;
  return MusicShout.parse({id:row.id,text:row.body,name:author?.name||row.name,author:author?withMusicAvatar(author,avatars):null,createdAt:Math.trunc(row.created_at),expiresAt:Math.trunc(row.created_at)+shoutTTL,archivedAt:row.archived_at===null?null:Math.trunc(row.archived_at),mine:!!viewer&&row.profile_id===viewer});
 }
-function listing(db:DB,context:GroupContext,viewer:string,history:boolean,offset:number,limit:number,time:number,clientId?:string){
- const where=history?'s.archived_at IS NOT NULL':`s.archived_at IS NULL AND ${current}`,avatars=groupMusicAvatars(db,context,clientId);
+function listing(db:DB,context:GroupContext,viewer:string,history:boolean,offset:number,limit:number,time:number,clientId?:string,moderation=false){
+ const period=history?'s.archived_at IS NOT NULL':`s.archived_at IS NULL AND ${current}`,where=period+(moderation?'':` AND ${unblocked}`),avatars=groupMusicAvatars(db,context,clientId);
  const myRow=db.prepare('SELECT * FROM music_shouts WHERE group_id=? AND profile_id=? AND archived_at IS NULL ORDER BY ordinal LIMIT 1').get(context.groupId,viewer) as Row|undefined;
  const rows=db.prepare('SELECT s.* FROM music_shouts s WHERE s.group_id=? AND '+where+' ORDER BY created_at DESC,ordinal LIMIT ? OFFSET ?').all(context.groupId,limit,offset) as Row[];
  const result=MusicShouts.parse({items:rows.map(row=>view(db,context,row,viewer,avatars)),total:(db.prepare('SELECT count(*) AS n FROM music_shouts s WHERE s.group_id=? AND '+where).get(context.groupId) as {n:number}).n,offset,limit,now:Math.trunc(time),mine:myRow?view(db,context,myRow,viewer,avatars):null,nextAllowedAt:myRow?Math.trunc(myRow.created_at+shoutCooldown):0});return {result,rows};
@@ -53,7 +54,7 @@ export function groupMusicShouts(db:DB,context:GroupContext,history:boolean,offs
 }
 export function groupMusicShout(db:DB,context:GroupContext,id:string,time:Date,clientId?:string){
  return withGroupTransaction(db,context,()=>{const profile=requireGroupShoutProfile(db,context);requireGroupActivityMusicAccess(db,context);archive(db,context,time.getTime()/1000);
-  const row=db.prepare(`SELECT s.* FROM music_shouts s WHERE s.group_id=? AND s.id=? AND (s.archived_at IS NOT NULL OR ${current})`).get(context.groupId,id) as Row|undefined;if(!row)throw missing();return view(db,context,row,profile.id,groupMusicAvatars(db,context,clientId));},true);
+  const row=db.prepare(`SELECT s.* FROM music_shouts s WHERE s.group_id=? AND s.id=? AND ${unblocked} AND (s.archived_at IS NOT NULL OR ${current})`).get(context.groupId,id) as Row|undefined;if(!row)throw missing();return view(db,context,row,profile.id,groupMusicAvatars(db,context,clientId));},true);
 }
 export function publishGroupMusicShout(db:DB,context:GroupContext,input:{profileId:string;musicEpoch:number;text:string},time:Date){
  return withGroupTransaction(db,context,()=>{const profile=requireGroupShoutProfile(db,context);if(profile.id!==input.profileId||groupMusicEpoch(db,context)!==input.musicEpoch)throw withApiError(new DomainError('PROFILE_ERASED','成分已刪除、重建或移交，請核對目前成分',409));
@@ -65,7 +66,7 @@ export function publishGroupMusicShout(db:DB,context:GroupContext,input:{profile
  },true);
 }
 export function adminGroupMusicShouts(db:DB,context:GroupContext,history:boolean,offset:number,limit:number,time:Date,clientId?:string){
- return withGroupTransaction(db,context,()=>{requireContextAdmin(context);const stamp=time.getTime()/1000;archive(db,context,stamp);const {result,rows}=listing(db,context,'',history,offset,limit,stamp,clientId);return AdminMusicShouts.parse({...result,items:result.items.map((item,i)=>({...item,revision:hash(JSON.stringify(rows[i]))}))});},true);
+ return withGroupTransaction(db,context,()=>{requireContextAdmin(context);const stamp=time.getTime()/1000;archive(db,context,stamp);const {result,rows}=listing(db,context,'',history,offset,limit,stamp,clientId,true);return AdminMusicShouts.parse({...result,items:result.items.map((item,i)=>({...item,revision:hash(JSON.stringify(rows[i]))}))});},true);
 }
 export function adminGroupMusicShout(db:DB,context:GroupContext,id:string,time:Date,clientId?:string){
  return withGroupTransaction(db,context,()=>{requireContextAdmin(context);archive(db,context,time.getTime()/1000);const row=db.prepare('SELECT * FROM music_shouts WHERE group_id=? AND id=?').get(context.groupId,id) as Row|undefined;if(!row)throw missing();return {...view(db,context,row,'',groupMusicAvatars(db,context,clientId)),revision:hash(JSON.stringify(row))};},true);

@@ -1,6 +1,6 @@
 import {timingSafeEqual} from 'node:crypto';
 import type {FastifyInstance,FastifyRequest} from 'fastify';
-import {withGroupTransaction,requireGroupAdmission,completeGroupAdmission,type DB,type GroupContext} from '@qgroup/database';
+import {GROUP_SCHEMA_VERSION,withGroupTransaction,requireGroupAdmission,completeGroupAdmission,type DB,type GroupContext} from '@qgroup/database';
 import {StartMusicClaim,ConfirmMusicClaim,MusicClaimQuery,EmptyHttpQuery,type MusicClaimStatus} from '@qgroup/contracts';
 import {GroupPath} from '@qgroup/contracts/http-paths';
 import {groupPagePath,DomainError} from '@qgroup/domain';
@@ -150,7 +150,7 @@ export function createGroupMusicClaims(db:DB,now:()=>Date,security:Security){
 export function registerGroupMusicClaims(app:FastifyInstance,db:DB,security:Security,claims:ReturnType<typeof createGroupMusicClaims>){
  // Reuse only the original HTTP protocol. Every database operation still enters
  // the scoped service with current admission and the immutable source mapping.
- if((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version===20)registerMusicClaims(app,db,security,{
+ if((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version===GROUP_SCHEMA_VERSION)registerMusicClaims(app,db,security,{
   charge:(qq,ip,device)=>claims.charge(claims.originalContext(device),qq,ip),
   status:(device,id)=>claims.status(device,claims.originalContext(device).groupId,id),
   start:(device,input)=>claims.start(device,claims.originalContext(device),input),

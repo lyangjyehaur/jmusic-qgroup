@@ -1,4 +1,4 @@
-/** Exhaustive classification of schema 19. Unknown tables block migration. */
+/** Exhaustive classification of single-group schemas 19/20. Unknown tables block migration. */
 export const groupOwnedTables = [
   'activity_playlists', 'activity_song_replies', 'activity_songs', 'admin_audit', 'admin_role_history',
   'admin_user_metadata', 'anime_entries', 'anime_preferences', 'anime_related', 'anime_sharing',
@@ -22,7 +22,7 @@ export const globalTables = [
   'account_audit', 'admin_sessions', 'anime_poster_assets', 'anime_poster_sources', 'auth_requests',
   'bot_group_ignores', 'bot_groups', 'bot_runtime', 'browser_accounts', 'browser_sessions', 'device_links',
   'erasure_applied', 'external_identities', 'external_profiles', 'external_unionids', 'image_assets',
-  'login_attempts', 'migration_map', 'migration_runs', 'music_claim_attempts', 'personal_song_libraries',
+  'login_attempts', 'migration_map', 'migration_runs', 'music_claim_attempts', 'panel_blacklist', 'panel_blacklist_history', 'personal_song_libraries',
   'personal_songs', 'privacy_consents', 'privacy_receipts', 'privacy_requests', 'qq_accounts', 'qq_attempts',
   'rebuild_schema', 'rebuild_storage', 'request_results', 'schema_migrations', 'unified_privacy_consents',
   'unified_privacy_receipts', 'user_admin_roles', 'user_payment_codes', 'users', 'visitor_sessions', 'wallpaper_assets',

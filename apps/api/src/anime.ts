@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { DB } from '@qgroup/database';
+import { REBUILD_SCHEMA_VERSION,type DB } from '@qgroup/database';
 import { DomainError } from '@qgroup/domain';
 import { AnimeCatalog, AnimeCreate, AnimeDetail, AnimeEdit, AnimeMatches, AnimeMetadata, AnimeResult, AnimeSearch, AnimeSearchQuery, AnimeThemePreview, AnimeThemeQuery, AnimeThemeSearch, MyAnime, SaveMyAnime } from '@qgroup/contracts';
 import { AnimePath } from '@qgroup/contracts/http-paths';
@@ -11,7 +11,7 @@ import { administratorRevision } from './admin-security';
 import { id, identity, entry, assertRevision, checkThemeSource, themeSourceUrl, themeSelectionKey, type EntryRow, type ThemeData } from './anime-model';
 
 function legacySchema(db: DB) {
-  if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version !== 19) throw Error('Legacy anime adapter requires schema 19');
+  if (![19,REBUILD_SCHEMA_VERSION].includes((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version)) throw Error('Legacy anime adapter requires schema 19');
 }
 function row(db: DB, entryId: string) {
   legacySchema(db);

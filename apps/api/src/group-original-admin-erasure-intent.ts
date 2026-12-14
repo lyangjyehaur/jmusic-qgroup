@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {GroupId} from '@qgroup/contracts';
-import type {DB} from '@qgroup/database';
+import {GROUP_SCHEMA_VERSION,type DB} from '@qgroup/database';
 import {originalGroupSource} from './group-original-source';
 import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
 import type {ErasureIntent} from './erasure-journal';
@@ -23,7 +23,7 @@ export function assertOriginalAdminErasureSource(db:DB,entry:Pick<OriginalAdminM
  // Data-only provenance verification is also used on explicitly blocked
  // recovery images. It never creates a context or changes the activation fence.
  const schema=db.prepare('SELECT version,baseline FROM rebuild_schema').all() as {version:number;baseline:string}[];
- if(schema.length!==1||schema[0]?.version!==20||schema[0].baseline!=='8da877857f163853c449474e168534e2e493121b')throw Error('Original erasure schema differs');
+ if(schema.length!==1||schema[0]?.version!==GROUP_SCHEMA_VERSION||schema[0].baseline!=='8da877857f163853c449474e168534e2e493121b')throw Error('Original erasure schema differs');
  const source=db.prepare("SELECT s.source_id AS sourceId,s.group_id AS groupId,s.source_digest AS sourceDigest FROM group_legacy_browser_sources b JOIN group_migration_sources s ON s.source_id=b.source_id AND s.group_id=b.group_id WHERE b.namespace='rebuild_v2'").get() as NonNullable<ReturnType<typeof originalGroupSource>>|undefined;
  if(!source||source.groupId!==entry.groupId||source.sourceId!==entry.sourceId||source.sourceDigest!==entry.sourceDigest)throw Error('Original erasure namespace differs');
  return source;

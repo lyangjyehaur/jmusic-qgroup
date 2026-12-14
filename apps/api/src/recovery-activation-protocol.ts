@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { openDatabase, migrateGroupIsolation, REBUILD_SCHEMA_VERSION, type DB } from '@qgroup/database';
+import { openDatabase, migrateGroupIsolation, REBUILD_SCHEMA_VERSION,GROUP_SCHEMA_VERSION, type DB } from '@qgroup/database';
 import { decodeErasureJournal, readVerifiedErasureJournal } from './erasure-journal';
 import {decodeGroupErasureJournal,readVerifiedGroupErasureJournal,readVerifiedGroupRecoveryErasureJournal} from './group-erasure-journal';
 import { authorityDomains, ErasureAuthorityHead, encode, privateDirectory, privateFile, type AuthorityFileGuard, type readRollbackErasureAuthority } from './erasure-authority-protocol';
@@ -21,7 +21,7 @@ const legacyReview = z.object({
     .refine(rows => new Set(rows.map(row=>row.id)).size===rows.length),
 }).strict();
 const groupService=z.object({runtime:z.literal('typescript'),manager:z.literal('systemd'),commit:z.string().regex(/^[a-f0-9]{40}$/),tree:z.string().regex(/^[a-f0-9]{40}$/),manifestSha256:sha,nodeSha256:sha}).strict();
-const groupReview=legacyReview.extend({version:z.literal(2),schema:z.literal(20),isolationSourceDigest:sha,authorityCheckpointSha256:sha,services:z.object({web:groupService,bot:groupService}).strict()}).strict();
+const groupReview=legacyReview.extend({version:z.literal(2),schema:z.literal(GROUP_SCHEMA_VERSION),isolationSourceDigest:sha,authorityCheckpointSha256:sha,services:z.object({web:groupService,bot:groupService}).strict()}).strict();
 export const RecoveryActivationReview=z.discriminatedUnion('version',[legacyReview,groupReview]);
 export type RecoveryReview = z.infer<typeof RecoveryActivationReview>;
 const filePaths=['review.json','activated-checkpoint.sqlite3','unified.erasures.jsonl','source-review.json','capture-review.json','version-review.json','bot-review.json'] as const;
@@ -32,7 +32,7 @@ const legacyManifest = z.object({
   authorityHead:ErasureAuthorityHead,files:z.array(file).length(7),schema:z.literal(REBUILD_SCHEMA_VERSION),schemaSha256:sha,
   tables:z.record(z.string(),sha),deploymentPerformed:z.literal(false),releaseEligible:z.literal(false),
 }).strict();
-const groupManifest=legacyManifest.extend({version:z.literal(2),schema:z.literal(20),isolationSourceDigest:sha,authorityCheckpointSha256:sha,files:z.array(file.extend({path:z.enum([...filePaths,'source-checkpoint.sqlite3'])})).length(8)}).strict();
+const groupManifest=legacyManifest.extend({version:z.literal(2),schema:z.literal(GROUP_SCHEMA_VERSION),isolationSourceDigest:sha,authorityCheckpointSha256:sha,files:z.array(file.extend({path:z.enum([...filePaths,'source-checkpoint.sqlite3'])})).length(8)}).strict();
 export const RecoveryActivationManifest=z.discriminatedUnion('version',[legacyManifest,groupManifest]).refine(row=>new Set(row.files.map(f=>f.path)).size===(row.version===2?8:7));
 
 const quote=(name:string)=>'"'+name.replaceAll('"','""')+'"';
@@ -50,7 +50,7 @@ function canonical(value:unknown):string {
 function ddl(db:DB){return db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").all();}
 const referenceSchemas=new Map<number,string>();
 function referenceSchema(grouped:boolean){
- const version=grouped?20:REBUILD_SCHEMA_VERSION,cached=referenceSchemas.get(version);if(cached!==undefined)return cached;
+ const version=grouped?GROUP_SCHEMA_VERSION:REBUILD_SCHEMA_VERSION,cached=referenceSchemas.get(version);if(cached!==undefined)return cached;
  const reference=openDatabase(':memory:');try{
   if(grouped)migrateGroupIsolation(reference,{sourceId:'schema-reference',groupId:'g_'+'f'.repeat(32),name:'Schema reference',membershipBasis:'existing_site_accounts',actorRef:'offline:schema-reference'});
   const value=canonical(ddl(reference));referenceSchemas.set(version,value);return value;
@@ -118,7 +118,7 @@ export function verifyRecoveryActivationImage(checkpoint:Buffer,activated:Buffer
       if(name==='rebuild_storage')continue;
       const expected=tableHash(before,name);if(expected!==tableHash(after,name))throw Error('Recovery activation changed a data table');tables[name]=expected;
     }
-    return {schema:review.version===2?20:REBUILD_SCHEMA_VERSION,schemaSha256:digest(canonical(ddl(before))),tables};
+    return {schema:review.version===2?GROUP_SCHEMA_VERSION:REBUILD_SCHEMA_VERSION,schemaSha256:digest(canonical(ddl(before))),tables};
   }finally{before.close();after?.close();}
 }
 type Authority=ReturnType<typeof readRollbackErasureAuthority>;

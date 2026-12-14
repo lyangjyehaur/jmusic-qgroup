@@ -1,6 +1,6 @@
 import { musicAvatars, withMusicAvatar } from './music-identity';
 import { ActivityPath } from '@qgroup/contracts/http-paths';
-import {musicProfileActiveSQL,musicSourceOrderSQL} from '@qgroup/database';
+import {musicProfileVisibleSQL,musicSourceOrderSQL} from '@qgroup/database';
 import { withApiError } from './error-display';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
@@ -23,7 +23,7 @@ const rows = (db: DB) => {
       `SELECT e.*,COALESCE(d.category,CASE WHEN e.kind='main' THEN '领域' ELSE '其他' END) AS category,COALESCE(d.aliases_json,'[]') AS aliases_json,COALESCE(d.created_by,'') AS created_by,COALESCE(d.created_at_json,'0') AS created_at_json,COALESCE(d.updated_at_json,'null') AS updated_at_json,
  COALESCE(c.n,0) AS count
  FROM music_entries e LEFT JOIN music_entry_details d ON d.entry_id=e.id
- LEFT JOIN (SELECT s.entry_id,count(*) AS n FROM music_selections s JOIN music_profiles p ON p.id=s.profile_id WHERE ${musicProfileActiveSQL('p')} GROUP BY s.entry_id) c ON c.entry_id=e.id ORDER BY ${musicSourceOrderSQL('entry','e')}`,
+ LEFT JOIN (SELECT s.entry_id,count(*) AS n FROM music_selections s JOIN music_profiles p ON p.id=s.profile_id WHERE ${musicProfileVisibleSQL('p')} GROUP BY s.entry_id) c ON c.entry_id=e.id ORDER BY ${musicSourceOrderSQL('entry','e')}`,
     )
     .all() as Row[]).map(row=>({...row,...names.has(row.id)?{names:names.get(row.id)}:{}}));
 };
@@ -31,7 +31,7 @@ function labels(db: DB) {
   const result = new Map<string, string>([['admin', '管理員']]);
   for (const row of db
     .prepare(
-      `SELECT p.id,l.legacy_key,${musicNameSQL} AS name FROM music_profiles p ${musicNameJoins} WHERE ${musicProfileActiveSQL('p')}`,
+      `SELECT p.id,l.legacy_key,${musicNameSQL} AS name FROM music_profiles p ${musicNameJoins} WHERE ${musicProfileVisibleSQL('p')}`,
     )
     .all() as { id: string; legacy_key: string | null; name: string }[]) {
     result.set(row.id, row.name);
@@ -120,7 +120,7 @@ export function registerMusicCatalog(app: FastifyInstance, db: DB, security: Sec
       FROM music_profiles p ${musicNameJoins}
       JOIN music_selections s ON s.profile_id=p.id
       LEFT JOIN music_profile_contacts c ON c.profile_id=p.id
-      WHERE ${musicProfileActiveSQL('p')} AND s.entry_id=? ORDER BY ${musicSourceOrderSQL('profile','p')}`).all(id) as z.infer<typeof MusicEntryMembers>['members'];
+      WHERE ${musicProfileVisibleSQL('p')} AND s.entry_id=? ORDER BY ${musicSourceOrderSQL('profile','p')}`).all(id) as z.infer<typeof MusicEntryMembers>['members'];
     // Stable sort retains profile insertion order for equal names, as in the source list.
     members.sort((a, b) => textOrder(a.name, b.name));
     const avatars = musicAvatars(db, clientId);

@@ -1,3 +1,4 @@
+import {REBUILD_SCHEMA_VERSION} from '@qgroup/database';
 import type {FastifyRequest} from 'fastify';
 import {createHash} from 'node:crypto';
 import {migrateGroupIsolation,type DB} from '@qgroup/database';
@@ -72,7 +73,7 @@ export function originalBackupStorage(db:DB,binding:OriginalAdministrationBindin
    try{
     if(!paired.list().some(item=>item.id===backup))throw withApiError(new DomainError('BACKUP_NOT_FOUND','備份不存在或已超出保留期限，請更新清單',404));
     copy=paired.open(backup,entries);
-    if((copy.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version===19){
+    if([19,REBUILD_SCHEMA_VERSION].includes((copy.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version)){
      createPrivacy(copy,{read:()=>original,append(){throw Error('Read-only original history journal');}});
      // Only a verified disposable historical image is projected. No runtime,
      // source file, current credential or real outbox is imported or activated.

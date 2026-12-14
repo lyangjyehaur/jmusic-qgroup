@@ -1,3 +1,4 @@
+import {GROUP_SCHEMA_VERSION,REBUILD_SCHEMA_VERSION} from '@qgroup/database';
 import {requireGroupMember,requireActivityGrantGroup,withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
 import {DomainError} from '@qgroup/domain';
 import {withApiError} from './error-display';
@@ -35,11 +36,11 @@ export const groupPaymentCodeSource:PaymentCodeSourceReader=(db,userId,source)=>
  })();
 };
 
-/** Explicit schema adapter while schema 20 remains guarded by the application runtime. */
+/** Explicit schema adapter while group storage remains guarded by the application runtime. */
 export function paymentCodeSourceForSchema(db:DB):PaymentCodeSourceReader{
  const row=db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}|undefined;
- if(row?.version===19)return legacyPaymentCodeSource;
- if(row?.version===20){
+ if(row&&[19,REBUILD_SCHEMA_VERSION].includes(row.version))return legacyPaymentCodeSource;
+ if(row?.version===GROUP_SCHEMA_VERSION){
   const original=createOriginalPaymentSource(db);if(!original)return groupPaymentCodeSource;
   return (_db,userId,input)=>{
    if(_db!==db)throw Error('Payment source database changed');

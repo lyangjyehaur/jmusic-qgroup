@@ -1,6 +1,6 @@
 import {originalOutboxSchema,originalOutboxAppendOnlyTables} from './group-original-outbox-schema';
 /** Installed only by the explicit offline isolation migration. */
-export const GROUP_SCHEMA_VERSION = 20;
+export const GROUP_SCHEMA_VERSION = 21;
 const revisionTables = {
   groups: ['id'], group_memberships: ['group_id','user_id'], group_member_profiles: ['group_id','user_id'],
   group_settings: ['group_id'], group_bot_bindings: ['group_id','provider'],

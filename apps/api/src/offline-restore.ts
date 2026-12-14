@@ -2,7 +2,7 @@ import { posterExtension } from './anime-poster-storage';
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, closeSync, existsSync, fstatSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
-import { openDatabase, migrateGroupIsolation, REBUILD_SCHEMA_VERSION, type DB } from '@qgroup/database';
+import { openDatabase, migrateGroupIsolation, REBUILD_SCHEMA_VERSION, GROUP_SCHEMA_VERSION, type DB } from '@qgroup/database';
 import { decodeErasureJournal, readVerifiedErasureJournal, type StoredIntent } from './erasure-journal';
 import { openPairedBackup, openGroupPairedBackup } from './paired-backups';
 import { createPrivacy } from './privacy';
@@ -175,7 +175,7 @@ function restoreArchive(input:RecoveryInput,now:Date,grouped:boolean){
     }
     sync(join(stage,'bot-evidence')); sync(join(stage,'bot-logs'));
     const review = latest.db.prepare("SELECT id,status,attempts,simulated_at FROM bot_outbox WHERE status IN ('sending','failed') OR (status='skipped' AND simulated_at IS NULL) ORDER BY id").all();
-    const report = {version:grouped?2:1,schema:grouped?20:REBUILD_SCHEMA_VERSION,createdAt:now.toISOString(),lineageId:latest.manifest.lineageId,...(latest.manifest.version===3?{isolationSourceDigest:latest.manifest.isolationSourceDigest}:{}),backup:before.fingerprint,checkpoint:latest.fingerprint,ledger:digest(rawLedger),
+    const report = {version:grouped?2:1,schema:grouped?GROUP_SCHEMA_VERSION:REBUILD_SCHEMA_VERSION,createdAt:now.toISOString(),lineageId:latest.manifest.lineageId,...(latest.manifest.version===3?{isolationSourceDigest:latest.manifest.isolationSourceDigest}:{}),backup:before.fingerprint,checkpoint:latest.fingerprint,ledger:digest(rawLedger),
       domain,files,authenticationRevoked:true,recoveryRequired:true,releaseEligible:false,botDeliveryReview:review,
       remaining:['verify_actual_web_bot_versions','verify_quiescent_complete_sources','review_platform_delivery_uncertainty','verify_group_authorization_and_external_config','verify_database_and_runtime_compatibility','offline_activation_procedure']};
     write(join(stage,'recovery-manifest.json'), JSON.stringify(report,null,2) + '\n'); sync(stage);
