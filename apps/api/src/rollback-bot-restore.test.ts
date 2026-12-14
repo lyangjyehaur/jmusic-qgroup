@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import {dirname,join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {tmpdir} from 'node:os';
 import {afterEach,expect,it} from 'vitest';
 import {legacyHistoryFixture} from '../testsupport/legacy-history-fixture';
 import {erasureJournal} from './erasure-journal';
@@ -26,6 +27,22 @@ import {GROUP_PUSH_BLOCK,readBotAuthorizationBlock} from '../../bot/src/group-st
 
 const cleanup:(()=>void)[]=[];afterEach(()=>{for(const close of cleanup.splice(0).reverse())close();});
 const stamp=new Date('2026-11-19T09:00:00Z'),token='a'.repeat(24),expired='b'.repeat(24),group='synthetic-group',groupHash=createHash('sha256').update(group).digest('hex'),body='已讀🙂續讀正文',revision='c'.repeat(12);
+function timestampBatchFixture(){
+  const root=fs.realpathSync(fs.mkdtempSync(join(tmpdir(),'qgroup-bot-times-')));cleanup.push(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const paths=['first','last'].map(name=>join(root,name));for(const path of paths)fs.writeFileSync(path,'original-'+path.slice(path.lastIndexOf('/')+1),{mode:0o600});
+  const before=paths.map(path=>fs.lstatSync(path,{bigint:true})),rows=paths.map((path,i)=>[path,before[i]!.dev.toString(),before[i]!.ino.toString(),String(1001000000123+i)]);
+  const run=(input=rows)=>execFileSync('python3',['-I','tools/migration/restore-bot-file-times.py','--batch'],{input:JSON.stringify(input),stdio:['pipe','pipe','pipe'],timeout:5000});
+  return {root,paths,before,rows,run};
+}
+it('restores a complete timestamp batch with exact original nanoseconds, independent inodes and unchanged bytes',()=>{
+  const s=timestampBatchFixture(),bytes=s.paths.map(path=>fs.readFileSync(path));s.run();
+  for(const [i,path]of s.paths.entries()){const after=fs.lstatSync(path,{bigint:true});expect(after.mtimeNs.toString()).toBe(s.rows[i]![3]);expect(after.ino).toBe(s.before[i]!.ino);expect(after.nlink).toBe(1n);expect(after.mode&0o777n).toBe(0o600n);expect(fs.readFileSync(path)).toEqual(bytes[i]);}
+});
+it.each(['wrong inode','symlink','hardlink','public file','duplicate','invalid timestamp','invalid row'])('rejects a batch with a later %s before changing any earlier timestamp',change=>{
+  const s=timestampBatchFixture(),last=s.paths[1]!;
+  if(change==='wrong inode')s.rows[1]![2]='0';if(change==='symlink'){fs.renameSync(last,last+'-original');fs.symlinkSync(last+'-original',last);}if(change==='hardlink')fs.linkSync(last,last+'-alias');if(change==='public file')fs.chmodSync(last,0o644);if(change==='duplicate')s.rows[1]=[...s.rows[0]!];if(change==='invalid timestamp')s.rows[1]![3]='invalid';if(change==='invalid row')s.rows[1]!.pop();
+  expect(()=>s.run()).toThrow();expect(fs.lstatSync(s.paths[0]!,{bigint:true}).mtimeNs).toBe(s.before[0]!.mtimeNs);expect(fs.readFileSync(s.paths[0]!,'utf8')).toBe('original-first');
+});
 async function setup(options:{version?:1|2|3;absent?:boolean;empty?:boolean}={}){
   const s=await legacyHistoryFixture();cleanup.push(()=>s.close());const data=dirname(s.db.name),logs=join(data,'bot-logs'),results=join(data,'bot-abbreviation-results'),words=join(data,'sensitive-words.json'),packageRoot=join(s.root,'private-package'),destination=join(s.root,'restored-bot');
   const savedTimes:[string,string][]=[];
