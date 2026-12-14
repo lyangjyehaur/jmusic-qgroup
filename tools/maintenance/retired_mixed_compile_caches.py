@@ -82,7 +82,7 @@ def retired_members(reference):
 
 def clean(roots, busy):
     from compact_fixture_archives import verify
-    owners, eligible, pins, candidates, proofs = {}, set(), {}, [], []
+    owners, eligible, pins, candidates, proofs, tracked_roots = {}, set(), {}, [], [], {}
     report = {'removed': [], 'skipped': [], 'allocatedBytesRemoved': 0}
     private = [root / 'artifacts/private' for root in roots]
     commands = subprocess.check_output(['ps', '-axo', 'command='], text=True)
@@ -91,6 +91,7 @@ def clean(roots, busy):
             continue
         ignored = subprocess.run(['git', 'check-ignore', '-q', '--', 'artifacts/private'], cwd=checkout).returncode == 0
         tracked = set(subprocess.check_output(['git', 'ls-files', '-z', '--', 'artifacts/private'], cwd=checkout).decode().split('\0'))
+        tracked_roots[checkout] = tracked
         for reference in directory.rglob('*.packed.json'):
             if reference.is_symlink():
                 continue
@@ -162,12 +163,15 @@ def clean(roots, busy):
         if not references <= eligible or not path.exists():
             continue
         info = path.lstat()
-        if path.is_symlink() or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        if path.is_symlink() or not stat.S_ISREG(info.st_mode):
             raise ValueError('aliased mixed compiler-cache object')
+        if info.st_nlink != 1:
+            report['skipped'].append({'path': str(path), 'reason': 'additional inode aliases; object and members retained'})
+            continue
         if path.resolve() != path or any(info.st_uid != reference.stat().st_uid for reference, _ in references):
             raise ValueError('mixed compiler object ownership differs')
         checkout = next(r for r in roots if path.is_relative_to(r))
-        if subprocess.check_output(['git', 'ls-files', '--', str(path)], cwd=checkout):
+        if path.relative_to(checkout).as_posix() in tracked_roots[checkout]:
             raise ValueError('tracked compiler object')
         encoding, expected, length = pins[path]
         if encoding not in {'gzip', 'raw'} or path.name != expected + ('.gz' if encoding == 'gzip' else '.raw'):
@@ -188,9 +192,19 @@ def clean(roots, busy):
     for reference, pin, marker, proof in proofs:
         if hashlib.sha256(reference.read_bytes()).hexdigest() != pin or marker.read_bytes() != proof:
             raise ValueError('mixed retirement proof changed')
+    for checkout, tracked in tracked_roots.items():
+        current = set(subprocess.check_output(['git', 'ls-files', '-z', '--', 'artifacts/private'], cwd=checkout).decode().split('\0'))
+        if current != tracked:
+            raise ValueError('private Git tracking changed during inspection')
+    planned = set(payload)
     for reference, selected, pin, result in candidates:
         if hashlib.sha256(reference.read_bytes()).hexdigest() != pin:
             raise ValueError('mixed fixture changed')
+        record = json.loads(reference.read_text())
+        selected = {r['path'] for r in record['files'] if r['path'] in selected
+                    and Path(record['store']) / r['content']['object'] in planned}
+        if not selected:
+            continue
         marker = {'kind': KIND, 'manifestSha256': pin, 'members': sorted(selected),
                   'originalResultSha256': hashlib.sha256(result.read_bytes()).hexdigest(),
                   'resultHashIsSnapshotAtRetirement': True,

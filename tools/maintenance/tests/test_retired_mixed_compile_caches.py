@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -157,6 +158,20 @@ class MixedCompileCacheTest(unittest.TestCase):
         self.assertEqual(result.read_bytes(), original)
         self.assertFalse(log.exists())
         fixtures.restore(ref, True)
+
+    def test_additional_inode_alias_keeps_its_member_and_allows_other_cache_cleanup(self):
+        ref, _ = self.packed_cache('bounded-stage-aliased-cache', database=True)
+        record = json.loads(ref.read_text())
+        cache = next(r for r in record['files'] if mixed.compile_path(r['path']))
+        path = Path(record['store']) / cache['content']['object']
+        os.link(path, self.root / 'unknown-alias')
+        report = self.clean()
+        self.assertEqual(report['allocatedBytesRemoved'], 0)
+        self.assertTrue(report['skipped'])
+        self.assertTrue(path.exists())
+        self.assertFalse(mixed.marker_path(ref).exists())
+        fixtures.restore(ref)
+        self.assertEqual((Path(record['originalRoot']) / cache['path']).read_bytes(), self.compiled)
 
 
 if __name__ == '__main__':
