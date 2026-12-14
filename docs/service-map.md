@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-14 07:02:19（Asia/Taipei），以實際 systemd exe／cwd、固定原生包與完整摘要、schema 20、健康／版本 API、成套備份及公開 HTTPS 核對。本輪完成面板拉黑的公開成分可見性與受限畫面修正；其他直接依賴沿用既有版本，私人清單與原失敗／恢復紀錄保存在忽略版控目錄。
+網站／官方 bot 最後核對：2026-12-14 16:28:38（Asia/Taipei），以實際 systemd exe／cwd、固定原生包與完整摘要、schema 21、健康／版本 API、成套備份及公開 HTTPS 核對。本輪完成拉黑帳號訪問記錄、管理員查詢與永久保留，保留公開成分可見性與受限畫面；其他直接依賴沿用既有版本，私人清單與原失敗／恢復紀錄保存在忽略版控目錄。
 
 本次文件同步範圍 `none`；記錄已完成的[面板拉黑發布](releases/2026-12-14-panel-blacklist.md)，實際發布範圍 `both`（web API／frontend／官方 bot）。原活動、成分資料、權限與 bot 指令／投遞保留，服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
 
@@ -91,9 +91,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `658f448db47a5e22fcca4b48e16dda5d754e37b2`；schema 20；全 API 帳號拉黑及公開成分可見性限制 | `releases/web-658f448db47a5e22fcca4b48e16dda5d754e37b2-768429c0516083bd` |
-| server2 官方 bot | `658f448db47a5e22fcca4b48e16dda5d754e37b2`；schema 20 相容；排行排除已拉黑人員，保留既有指令與投遞 | `releases/bot-658f448db47a5e22fcca4b48e16dda5d754e37b2-4192fd5e6331be18` |
-| server2 前端 | source／API pin `658f448db47a5e22fcca4b48e16dda5d754e37b2`；拉黑後卸載面板功能及受限畫面調整 | `releases/658f448db47a5e22fcca4b48e16dda5d754e37b2-251354855e02029e` |
+| server2 web API | `276a29cc34b1c3621c55b67d34385ea1d46e1e15`；schema 21；全 API 帳號拉黑、永久訪問紀錄與管理員查詢 | `releases/web-276a29cc34b1c3621c55b67d34385ea1d46e1e15-235dc5aacb07822f` |
+| server2 官方 bot | `276a29cc34b1c3621c55b67d34385ea1d46e1e15`；schema 21 相容；排行排除已拉黑人員，保留既有指令與投遞 | `releases/bot-276a29cc34b1c3621c55b67d34385ea1d46e1e15-75a04ed9905675bd` |
+| server2 前端 | source／API pin `276a29cc34b1c3621c55b67d34385ea1d46e1e15`；拉黑後卸載面板功能，後台查詢永久保留的訪問歷史 | `releases/276a29cc34b1c3621c55b67d34385ea1d46e1e15-030891ec65338835` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -101,7 +101,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次 web／官方 bot 均 active／healthy，PID 369607／369922，restart 0；實際 exe／cwd、固定包完整 manifest／逐檔摘要、設定／終態 outbox 保全、前端 API pin、公開 HTTPS 和新版成套備份 marker 核對通過。部署工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`，schema 20 維持。備份引用的 20 份固定 Python 工具沿用首次發布的恢復保全；本次最終備份成功，完整結果及回退限制見本輪發布紀錄。其他依賴版本沿用原核對快照。
+本次 web／官方 bot 均 active／healthy，PID 692168／692359，restart 0；實際 exe／cwd、固定包完整 manifest／逐檔摘要、設定／終態 outbox 保全、前端 API pin、公開 HTTPS 和新版成套備份 marker 核對通過。部署工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`，schema 20 → 21 離線遷移已完成，全部 111 個原表保持不變。備份引用的 20 份固定 Python 工具沿用首次發布的恢復保全；本次最終備份成功，完整結果及回退限制見本輪發布紀錄。其他依賴版本沿用原核對快照。
 
 ## 先查什麼
 
