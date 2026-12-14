@@ -17,6 +17,22 @@ systemctl status qgroup-group-membership-observer.service
 python3 /opt/qgroup-group-membership-observer/current/deploy/qq_group_membership_observer.py --state-directory /var/lib/qgroup-group-membership-observer --status
 ```
 
+在 server5 以 root 唯讀查詢最近的成員事件；沒有結果表示尚未收到入退群通知，不能以群消息計數代替：
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+import json, sqlite3
+db = sqlite3.connect('file:/var/lib/qgroup-group-membership-observer/observations.sqlite3?mode=ro', uri=True)
+db.row_factory = sqlite3.Row
+rows = db.execute("SELECT received_at, platform_time, kind, subtype, user_ref, operator_ref FROM events WHERE kind IN ('group_increase', 'group_decrease') ORDER BY id DESC LIMIT 100")
+print(json.dumps([dict(row) for row in rows], ensure_ascii=False, indent=2))
+PY
+```
+
+成員事件沒有按天自動清除，SQLite 與 salt 一同保留；目前查詢入口是私人伺服器，尚未加入網站管理後台。
+
 上報連通、自然入群、主動退群、被踢、重新入群及中斷補償分別記錄；未發生的項目保留待驗證，不能因 heartbeat 或一般消息已收到而記成退群驗收成功。完整資格功能還需要可靠身份綁定、最新完整名單、撤銷及網站入口保護。
 
 停用先恢復保全的 QQ runtime 配置並重新連線，確認既有 HTTP 查詢與群名提醒恢復，再停止觀測服務；保留 SQLite、salt、原成功／失敗結果及版本 manifest。原 QQ 登入資料與網站資料不回退、不覆蓋。
+
+2026-12-14 的實際版本、連通結果與未完成項目見[正式群觀測發布紀錄](releases/2026-12-14-group-membership-observation.md)。

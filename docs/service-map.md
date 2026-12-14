@@ -4,6 +4,8 @@
 
 本次文件同步範圍 `none`；記錄已完成的[拉黑訪問紀錄統一查詢](releases/2026-12-14-unified-blocked-visits.md)，實際發布範圍 `web`（API／frontend），bot 未重啟。原活動、成分資料、權限與 bot 指令／投遞保留，服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
 
+2026-12-14 20:24:43（Asia/Taipei）唯讀核對 [server5 群成員被動觀測](releases/2026-12-14-group-membership-observation.md) 已運行，實際發布範圍 `bot`。只監控既有正式群的自然事件，已收到群消息與心跳；入群、退群、被踢仍待自然事件驗證。網站／官方 bot PID 746156／692359、群名提醒 PID 4024456 及原版本均保持，觀測不接入網站資格；本次文件同步範圍 `none`。
+
 2026-12-08 20:05 完成[舊版本清理](releases/2026-12-08-old-release-cleanup.md)，範圍 `none`；移除過早的 Docker／原生／前端版本與重複部署包，保留目前及上一套已驗證的原生回退組合。網站與 bot 未重啟，磁碟可用約 15.7 GiB，使用率 58%。
 
 另於 2026-12-08 改為 [server2 舊版本每週清理 cron](releases/2026-12-08-server-release-cleanup.md)，範圍 `none`（維護工具），每週日台北時間 04:00 執行；只刪除超過 14 天、完整驗證且無引用的原生／前端版本包，保留核准回退組合。20:54:21 正式 dry-run 通過六份保留包且無候選，20:56:46 同一條排程命令首次人工執行完成、零刪除、程序及 runtime manifest 不變；本機 Codex 排程於 20:56:21 停用，不再依賴管理者電腦。
@@ -14,9 +16,9 @@
 | --- | --- | --- |
 | server2 | 統一網站 API、官方 QQ bot、番劇海報 imgproxy；HTTPS 入口由既有 1Panel／OpenResty 提供 | 本站唯一正式業務 SQLite、使用者圖片、番劇原圖、刪除權威與檢查點；前端靜態產物與成套備份 |
 | server4 | 番劇公開 metadata 快取轉送、Spotify 歌單 GET 轉送 | 番劇公開資料快取；Spotify 沒有資料庫或持久快取 |
-| server5 | QQ 帳號 runtime、群名提醒、公開歌單解析 API | QQ 登入資料與群名持有／人工暫停狀態；歌單解析僅有記憶體快取 |
+| server5 | QQ 帳號 runtime、群名提醒、群成員被動觀測、公開歌單解析 API | QQ 登入資料、群名持有／人工暫停狀態及私人觀測紀錄；歌單解析僅有記憶體快取 |
 
-下方功能清單共 8 個常駐服務，HTTPS 入口另沿用既有 OpenResty。另有 3 個防火牆設定單元，以及 server2 的備份／健康 timer 與一次性備份工作。server4 另有無常駐程序的私人建置環境，只供發布建置。防火牆單元的 `active (exited)` 表示規則已設定，沒有常駐處理程序；備份 service 平時 `inactive`、timer `active (waiting)` 是正常狀態。
+下方功能清單共 9 個常駐服務，HTTPS 入口另沿用既有 OpenResty。另有 4 個防火牆設定單元，以及 server2 的備份／健康 timer 與一次性備份工作。server4 另有無常駐程序的私人建置環境，只供發布建置。防火牆單元的 `active (exited)` 表示規則已設定，沒有常駐處理程序；備份 service 平時 `inactive`、timer `active (waiting)` 是正常狀態。
 
 ## 呼叫關係
 
@@ -34,6 +36,8 @@ flowchart LR
   reminder -->|公開活動唯讀 API| web
   reminder --> account[server5 QQ 帳號 runtime]
   account --> groups[QQ 群名]
+  account -->|OneBot 自然事件| observer[server5 群成員觀測]
+  observer --> observations[(私人觀測 SQLite)]
   web -->|公開歌單解析| parser[server5 歌單解析]
   parser --> music[網易雲／QQ 音樂／Apple Music]
   parser --> spotify[server4 Spotify 轉送]
@@ -53,7 +57,7 @@ flowchart LR
 | server4 Spotify 轉送 | systemd `qgroup-spotify-relay.service` | 私人 `192.168.192.136:8797`；僅供 server5 讀取固定 Spotify playlist GET，獨立金鑰 | 128 MiB |
 | server5 QQ 帳號連線 | Docker `qq-account-bot` | OneBot `127.0.0.1:3001`；私人登入資料、QQ 帳號連線 | 1 GiB |
 | server5 群名提醒 | systemd `qgroup-group-name-reminder.service` | 私人刷新接收埠 `3002`；server2 公開活動 API、HMAC 刷新、OneBot；另有定期輪詢 | 128 MiB |
-| server5 群成員觀測（待部署） | systemd `qgroup-group-membership-observer.service` | Docker bridge 私人 `3003`；普通帳號 OneBot 上報與本機唯讀名單；不控制網站權限 | 96 MiB |
+| server5 群成員觀測 | systemd `qgroup-group-membership-observer.service` | Docker bridge 私人 `3003`；普通帳號 OneBot 上報與本機唯讀名單；不控制網站權限 | 96 MiB |
 | server5 歌單解析 | Docker `qgroup-playlist-parser-parser-1` | `127.0.0.1:8796`、私人 `192.168.192.31:8796`；服務金鑰、三平台直連與 server4 Spotify 轉送 | 512 MiB |
 
 上述數字是設定上限，不是實際常駐用量。最近一次解析驗收量測見[穩定性發布紀錄](releases/2026-12-03-playlist-resilience.md)。私人接收端的允許來源與金鑰保存在各自私人配置；不對公網提供通用代理。
@@ -67,7 +71,7 @@ flowchart LR
 | server4 | `qgroup-anime-metadata-access.service` | 只放行網站主機到番劇私人端口 |
 | server4 | `qgroup-spotify-relay-access.service` | 只放行 server5 經 ZeroTier 到 Spotify 私人端口 |
 | server5 | `qgroup-group-name-webhook-access.service` | 限制群名刷新接收埠的來源 |
-| server5 | `qgroup-group-membership-observer-access.service`（待部署） | 只放行指定 Docker bridge／QQ runtime 到私人 TCP 3003；1Panel 規則重載或 Docker 網路變更後須核對 |
+| server5 | `qgroup-group-membership-observer-access.service` | 只放行指定 Docker bridge／QQ runtime 到私人 TCP 3003；1Panel 規則重載或 Docker 網路變更後須核對 |
 
 ## 程式、配置與資料在哪裡
 
@@ -83,10 +87,10 @@ flowchart LR
 | server4 Spotify 轉送 | `/opt/qgroup-spotify-relay/release-manifest.json`；`current` 指向 `releases/<SHA>/source` | `/etc/qgroup-spotify-relay/runtime.env`、`relay-token`；systemd LoadCredential 讀取金鑰 | 沒有資料庫；保全 releases、unit 與配置 |
 | server5 QQ runtime | `/data/data1/qq-account-bot/compose.yaml` | 同目錄 `napuketto.toml`，只掛給此容器 | `/data/data1/qq-account-bot/data` 掛到 `/app/.napuketto`；含私人 QQ 登入資料 |
 | server5 群名提醒 | `/opt/qgroup-group-name-reminder/current` 指向 `releases/<SHA>` | `/etc/qgroup-group-name-reminder/config.json`；systemd LoadCredential | `/var/lib/qgroup-group-name-reminder`，含持有／人工暫停、檢查與 webhook 去重狀態 |
-| server5 群成員觀測（待部署） | `/opt/qgroup-group-membership-observer/current` 指向 `releases/<SHA>` | `/etc/qgroup-group-membership-observer/config.json`；systemd LoadCredential；QQ runtime 的私人 OneBot 上報配置 | `/var/lib/qgroup-group-membership-observer`，包含私人 HMAC salt、SQLite 成員事件／名單差異與 `status.json` |
+| server5 群成員觀測 | `/opt/qgroup-group-membership-observer/current` 指向 `releases/<SHA>`；access unit 只設定精確規則 | `/etc/qgroup-group-membership-observer/config.json`；systemd LoadCredential；同目錄 `access.env`；QQ runtime 的私人 OneBot 上報配置 | `/var/lib/qgroup-group-membership-observer`，包含私人 HMAC salt、SQLite 成員事件／名單差異與 `status.json` |
 | server5 歌單解析 | `/opt/qgroup-playlist-parser/release-manifest.json`；`current` 指向 `releases/<SHA>`，Compose 在其 `source/deploy/playlist_parser/`，編排環境 `runtime.env` | `/etc/qgroup-playlist-parser/parser.env`，包含 parser 與 Spotify relay 的獨立金鑰 | 無業務資料庫；記憶體快取重啟清除，releases 保存固定映像與回退配置 |
 
-早期日期的編排目錄仍沿用，但內容與映像引用已更新；目錄日期不是目前運行版號。系統 `current` 的指向規則也不同：server4 兩個轉送指向 `source`，server5 兩個服務指向 release 本身。配置與憑證原文不得加入倉庫或貼到日誌；本站資料副本只放忽略版控的私人目錄。
+早期日期的編排目錄仍沿用，但內容與映像引用已更新；目錄日期不是目前運行版號。系統 `current` 的指向規則也不同：server4 兩個轉送指向 `source`，server5 提醒、觀測及解析服務指向 release 本身。配置與憑證原文不得加入倉庫或貼到日誌；本站資料副本只放忽略版控的私人目錄。
 
 ## 目前已核對版本
 
@@ -101,10 +105,11 @@ flowchart LR
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
 | server5 群名提醒 | `9f5981e40e6eedcd99fab03b5405735bf4017478` | `current → releases/<上述SHA>` |
+| server5 群成員觀測／access | `8c74d0ee56455807d929bb3dad8fe54e8b21febe` | `current → releases/<上述SHA>`；Python 標準庫及 systemd unit，逐檔 manifest |
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次 web／官方 bot 均 active／healthy，PID 692168／692359，restart 0；實際 exe／cwd、固定包完整 manifest／逐檔摘要、設定／終態 outbox 保全、前端 API pin、公開 HTTPS 和新版成套備份 marker 核對通過。部署工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`，schema 20 → 21 離線遷移已完成，全部 111 個原表保持不變。備份引用的 20 份固定 Python 工具沿用首次發布的恢復保全；本次最終備份成功，完整結果及回退限制見本輪發布紀錄。其他依賴版本沿用原核對快照。
+本次 web／官方 bot 均 active／healthy，PID 746156／692359，restart 0；實際 exe／cwd、固定包完整 manifest／逐檔摘要、設定／終態 outbox 保全、前端 API pin、公開 HTTPS 和新版成套備份 marker 核對通過。部署工具來源 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`，schema 20 → 21 離線遷移已完成，全部 111 個原表保持不變。備份引用的 20 份固定 Python 工具沿用首次發布的恢復保全；本次最終備份成功，完整結果及回退限制見本輪發布紀錄。20:24:43 觀測服務 PID 3066202、restart 0、約 12 MiB，access active (exited)，SQLite integrity_check 為 ok；強制名單為異常空結果，保留的 86 人基線不作最新資格依據。其他依賴版本沿用原核對快照。
 
 ## 先查什麼
 
@@ -127,6 +132,8 @@ ssh server4 'curl --noproxy "*" -fsS http://192.168.192.136:8797/health'
 ssh server5 'docker ps --filter name=qq-account-bot --format "{{.Names}} {{.Status}}"'
 ssh server5 'systemctl is-active qgroup-group-name-reminder.service qgroup-group-name-webhook-access.service'
 ssh server5 'readlink -f /opt/qgroup-group-name-reminder/current'
+ssh server5 'systemctl is-active qgroup-group-membership-observer.service qgroup-group-membership-observer-access.service'
+ssh server5 'python3 /opt/qgroup-group-membership-observer/current/deploy/qq_group_membership_observer.py --state-directory /var/lib/qgroup-group-membership-observer --status'
 ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 ```
 
@@ -154,6 +161,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | server4 番劇轉送 | [番劇模組資料出口](anime-module.md#私人網路資料出口)、[快取轉送紀錄](releases/2026-11-29-anime-cached-proxy.md) | 原 unit／current、金鑰、access；公開快取不等同本站業務資料 |
 | server4 Spotify／server5 parser | [解析服務指南](playlist-parser.md)、[實際發布與回退](releases/2026-12-03-playlist-resilience.md)、[故障排查](playlist-parser-troubleshooting.md) | 兩個 manifest、固定來源／映像、私人金鑰與網路規則；舊 parser 的 Spotify 直連仍有已知出網問題，不能稱為四平台完整回退 |
 | server5 群名提醒 | [群名提醒指南](bot-group-name-reminder.md)、[即時刷新紀錄](releases/2026-12-01-group-name-webhook.md) | 持有／人工暫停與去重狀態、私人群配置；停用不自動恢復或覆蓋群名，不重播舊改名 |
+| server5 群成員觀測 | [觀測指南](group-membership-observation.md)、[實際發布與待驗證項目](releases/2026-12-14-group-membership-observation.md) | 私人 SQLite／salt、原成功及失敗結果、QQ 配置原件；停用恢復上報配置及精確 access 規則，不回退網站資料 |
 | server5 QQ runtime | 原 `/data/data1/qq-account-bot` 私人 Compose／部署紀錄 | QQ 登入資料、固定映像、本機端口；帳號連線切換須另行安排，不跟著 parser 或提醒程式更新 |
 
 server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qgroup-music`、`qgroup-bot` 及舊映像已於 2026-12-08 退役移除；舊 Python systemd 服務仍停用。舊 `/var/lib/qgroup`、`/var/lib/qgroup-music` 資料保留；目前回退只使用已保存的原生組合，不可拿舊 Compose 或舊 systemd 指令啟動正式站。`127.0.0.1:5098/me/songs` 是本機隔離預覽，不是第四個正式服務入口。
