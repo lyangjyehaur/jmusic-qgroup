@@ -9,6 +9,8 @@ import {loadBotConfig} from './config';
 import {createMaintenanceState} from './maintenance-state';
 import {openMaintenanceStorage} from './maintenance-startup';
 import {originalMaintenanceGroup} from './maintenance-original';
+import {BotOutboxWorker} from './outbox';
+import {outboxStamp} from './outbox-store';
 
 const group='g_'+'a'.repeat(32),moment=new Date('2026-12-06T08:00:00Z'),databases:DB[]=[];
 afterEach(()=>{for(const db of databases.splice(0))db.close();});
@@ -87,4 +89,25 @@ it('does not use original state after group disablement and rolls back failed po
  s.db.prepare("UPDATE groups SET status='disabled',revision=revision+1 WHERE id=?").run(group);
  expect(s.service.refresh()).toMatchObject({groups:[],dryRun:true});
  expect(s.db.prepare('SELECT * FROM bot_runtime').all()).toEqual(before);
+});
+
+it.each([false,true])('preserves original policy tracking on an empty outbox poll without a binding (missing=%s)',async missing=>{
+ const s=setup(missing);s.service.refresh();
+ const consumer=new BotOutboxWorker(s.db,s.config,{async post(){throw Error('No external delivery expected');}},{now:()=>moment});
+ expect(await consumer.pollOnce()).toEqual({claimed:0,sent:0,simulated:0,skipped:0,failed:0,deferred:0});
+ const expected=missing?undefined:{applied_revision:7,checked_at:outboxStamp(moment)};
+ expect(s.db.prepare('SELECT applied_revision,checked_at FROM bot_runtime WHERE id=1').get()).toEqual(expected);
+ expect(s.db.prepare('SELECT applied_revision,checked_at FROM group_bot_runtime WHERE group_id=?').get(group)).toEqual(expected);
+ expect(s.db.prepare('SELECT group_id FROM bot_groups').all()).toContainEqual({group_id:'original-target'});
+ expect(s.db.prepare('SELECT * FROM group_bot_bindings').all()).toEqual([]);
+});
+
+it('keeps original and foreign runtime unchanged on an empty poll after another group exists',async()=>{
+ const s=setup();s.service.refresh();
+ const other=provisionGroup(s.db,{name:'Other',adminUserIds:['alice']},'offline:unit',moment).id;
+ const original=s.db.prepare('SELECT * FROM bot_runtime').all(),foreign=s.db.prepare('SELECT * FROM group_bot_runtime WHERE group_id=?').get(other);
+ const consumer=new BotOutboxWorker(s.db,s.config,{async post(){throw Error('No external delivery expected');}},{now:()=>moment});
+ expect((await consumer.pollOnce()).claimed).toBe(0);
+ expect(s.db.prepare('SELECT * FROM bot_runtime').all()).toEqual(original);
+ expect(s.db.prepare('SELECT * FROM group_bot_runtime WHERE group_id=?').get(other)).toEqual(foreign);
 });

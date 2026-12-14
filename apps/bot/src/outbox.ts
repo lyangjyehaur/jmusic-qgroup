@@ -37,6 +37,7 @@ import {groupedDispatchDatabase,groupDispatchSource} from './dispatch-source';
 import type {GroupDispatchAuthority} from './dispatch-types';
 import {claimGroupOutbox,groupOutboxContext,markGroupOutbox,ownsGroupOutbox,renewGroupOutbox,type GroupOutboxRow} from './group-outbox-store';
 import {groupOutboxSkipReason,prepareGroupOutboxPayload} from './group-outbox-planning';
+import {originalMaintenanceGroup,readOriginalMaintenancePolicy,recordOriginalMaintenanceDeployment,markOriginalMaintenancePolicy} from './maintenance-original';
 type OutboxPolicySnapshot={revision:number;config:BotPolicy;authority?:GroupDispatchAuthority};
 class GroupDeliveryUnavailable extends Error {}
 
@@ -425,7 +426,14 @@ export class BotOutboxWorker {
         .transaction(() => {
           this.#guard();
           if(!this.#grouped){recordBotDeployment(this.db, this.config.group);this.#policy();}
-          else recordOriginalBotPoll(this.db,this.config.appId,this.#now(),this.options.policyDefaults);
+          else {
+            const original=originalMaintenanceGroup(this.db,this.config);
+            if(original){
+              recordOriginalMaintenanceDeployment(this.db,original,this.config.group);
+              const settings=readOriginalMaintenancePolicy(this.db,original,this.options.policyDefaults);
+              markOriginalMaintenancePolicy(this.db,original,settings.revision,outboxStamp(this.#now()));
+            }else recordOriginalBotPoll(this.db,this.config.appId,this.#now(),this.options.policyDefaults);
+          }
         })
         .immediate();
       this.#blocks.clear(); // Snapshot persisted refusals once for this batch; a refusal never drops its other rows.
