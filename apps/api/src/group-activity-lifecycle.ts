@@ -37,13 +37,17 @@ export function groupActivityLifecycle(db: DB, context: GroupContext, id: string
   });
 }
 export function changeGroupActivityLifecycle(db: DB, context: GroupContext, id: string, input: z.infer<typeof ChangeActivityLifecycle>, time: Date,
-  defaults: ActivityBotDefaults = {}, hookError: (id: string) => void = () => {}, options: {skipSendingOnRemove?:boolean;executionClock?:()=>Date} = {}) {
+  defaults: ActivityBotDefaults = {}, hookError: (id: string) => void = () => {}, options: {skipSendingOnRemove?:boolean;executionClock?:()=>Date;
+   bot?:(context:GroupContext,clock:()=>Date)=>ReturnType<typeof createGroupActivityBot>} = {}) {
   return withGroupTransaction(db, context, () => {
     const { action, reason } = input, event = authorizeGroupLifecycle(db, context, id, action); requireEventRevision(event, input.revision);
     const blocked = lifecycleBlocker(event, action, time, facts(db, context, id, action)); if (blocked) throw new DomainError('LIFECYCLE_BLOCKED', blocked, 409);
     if (lifecycleRequiresReason(event, action, confirmed(db, context, id)) && !reason)
       throw withApiError(new DomainError('LIFECYCLE_REASON', action === 'cancel' ? '請填寫取消原因；原名單和帳務將保留' : '尚未達到最低人數，請填寫仍決定成團的原因', 400));
     const executionTime=options.executionClock?.()??time;
+    // Construct the privately bound original notifier inside each optional
+    // savepoint, including the refreshed authority after removal.
+    const bot=(current:GroupContext)=>options.bot?.(current,()=>executionTime)??createGroupActivityBot(db,current,()=>executionTime,defaults);
     const stamp = legacyStamp(executionTime), before = eventSnapshot(event), peopleBefore = groupActivityPeopleSnapshot(db, context, id);
     const noOp = (action === 'start' && event.lifecycle === 'ongoing' && !!event.actual_started_at) || (action === 'finish' && event.lifecycle === 'ended')
       || (action === 'cancel' && event.lifecycle === 'cancelled' && event.cancellation_reason === reason) || (action === 'formation' && event.formation_state === 'confirmed');
@@ -53,7 +57,7 @@ export function changeGroupActivityLifecycle(db: DB, context: GroupContext, id: 
     },current=>{
       const delta=rosterDelta(peopleBefore,groupActivityPeopleSnapshot(db,current,id));
       const changed=appendGroupEventAudit(db,current,id,'event_remove',{event:before,participants:delta.prior},{event:eventSnapshot(readGroupEvent(db,current,id)),participants:delta.current},reason,stamp);
-      if(changed)try{db.transaction(()=>createGroupActivityBot(db,current,()=>executionTime,defaults).lifecycleUpdated(id,action,[]))();}catch{hookError(id);}
+      if(changed)try{db.transaction(()=>bot(current).lifecycleUpdated(id,action,[]))();}catch{hookError(id);}
       return {id,revision:readGroupEvent(db,current,id).revision,removed:true};
     },true);
     if (!noOp) {
@@ -81,10 +85,11 @@ export function changeGroupActivityLifecycle(db: DB, context: GroupContext, id: 
           UNION SELECT user_id AS id FROM event_roles WHERE group_id=? AND event_id=? ORDER BY id`).all(context.groupId, id, context.groupId, id) as { id: string }[];
         for (const target of targets) addGroupNotification(db, context, id, target.id, notice.kind, notice.message, stamp);
       }
-      const promoted = rebalanceGroupActivity(db, context, id, executionTime, defaults, hookError), delta = rosterDelta(peopleBefore, groupActivityPeopleSnapshot(db, context, id));
+      const promoted = rebalanceGroupActivity(db, context, id, executionTime, defaults, hookError,()=>executionTime,
+       options.bot?{promoted:(eventId,userId)=>bot(context).promoted(eventId,userId)}:undefined), delta = rosterDelta(peopleBefore, groupActivityPeopleSnapshot(db, context, id));
       const changed = appendGroupEventAudit(db, context, id, 'event_' + action, { event: before, participants: delta.prior },
         { event: eventSnapshot(readGroupEvent(db, context, id)), participants: delta.current }, reason, stamp);
-      if (changed) try { db.transaction(() => createGroupActivityBot(db, context, () => executionTime, defaults).lifecycleUpdated(id, action, promoted))(); } catch { hookError(id); }
+      if (changed) try { db.transaction(() => bot(context).lifecycleUpdated(id, action, promoted))(); } catch { hookError(id); }
     }
     return { id, revision: readGroupEvent(db, context, id).revision, removed: false };
   }, true);

@@ -198,6 +198,11 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       for (const sequence of sequences.filter(sequence => owned.has(sequence.name))) {
         db.prepare('UPDATE sqlite_sequence SET seq=? WHERE name=?').run(sequence.seq, sequence.name);
       }
+      // An empty INSERT SELECT can create a zero counter while rebuilding an
+      // unused AUTOINCREMENT table. Preserve absence as well as existing values.
+      const originalSequenceNames=new Set(sequences.map(sequence=>sequence.name));
+      for(const table of groupOwnedTables)if(!originalSequenceNames.has(table))
+        db.prepare('DELETE FROM sqlite_sequence WHERE name=?').run(table);
       const nameRegistration = db.prepare('SELECT allow_name_registration FROM site_settings WHERE group_id=? AND id=1').get(input.groupId) as { allow_name_registration: number };
       const musicGate = db.prepare("SELECT after_value FROM admin_audit WHERE group_id=? AND action='music_access_required' ORDER BY id DESC LIMIT 1").get(input.groupId) as { after_value: number } | undefined;
       const policy = GroupPolicy.parse({ admission: 'self_join', publicActivities: true, publicMusicCatalog: true, publicAnimeCatalog: true,publicAppearance:true,

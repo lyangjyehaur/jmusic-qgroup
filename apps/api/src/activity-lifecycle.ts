@@ -1,6 +1,7 @@
 import type {OriginalAdministrationBinding} from './group-original-admin-binding';
 import {originalActivityResultOptions,readOriginalActivityResult} from './group-original-activity-results';
 import {originalAdministrationGroup} from './group-original-admin-binding';
+import {createOriginalActivityBot} from './group-original-activity-bot';
 import {originalActivityAccessEvent,originalActivityAccessScopes,requireOriginalActivityAccess} from './group-original-activity-access';
 import {readOriginalActivityCommandReceipt,adoptOriginalActivityCommandReceipt,recordOriginalActivityCommandReceipt} from './group-original-activity-command-receipts';
 import {groupActivityRead} from './group-security';
@@ -132,7 +133,8 @@ export function registerActivityLifecycleCommands(app:FastifyInstance,db:DB,secu
         }
         requireEventRevision(event,input.revision);
         const groupId=originalAdministrationGroup(db,original,request),context=groupActivityRead(db,security,request,groupId,id,input.action==='remove').context;
-        const result=changeGroupActivityLifecycle(db,context,id,input,now(),defaults,hookError,{skipSendingOnRemove:true,executionClock:now});
+        const result=changeGroupActivityLifecycle(db,context,id,input,now(),defaults,hookError,{skipSendingOnRemove:true,executionClock:now,
+         bot:(current,clock)=>createOriginalActivityBot(db,original,request,current,clock,defaults)});
         recordOriginalActivityCommandReceipt(db,original,request,user.id,key,signature,result,legacyStamp(now()),id,'lifecycle',{action:input.action});return result;
       }
       const old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;

@@ -89,7 +89,7 @@ export function addGroupNotification(db: DB, context: GroupContext, eventId: str
 }
 
 /** Preserve the original promotion, notification and bot savepoint behavior. */
-export function rebalanceGroupActivity(db: DB, context: GroupContext, id: string, time: Date, defaults: ActivityBotDefaults, hookError: (id: string) => void, clock:()=>Date=()=>time,bot?:ReturnType<typeof createGroupActivityBot>,originalPeople?:()=>ReturnType<typeof groupActivityPeople>) {
+export function rebalanceGroupActivity(db: DB, context: GroupContext, id: string, time: Date, defaults: ActivityBotDefaults, hookError: (id: string) => void, clock:()=>Date=()=>time,bot?:Pick<ReturnType<typeof createGroupActivityBot>,'promoted'>,originalPeople?:()=>ReturnType<typeof groupActivityPeople>) {
   return withGroupTransaction(db, context, () => {
     const event = readGroupEvent(db, context, id); if (!activityState(event, time).registrationOpen) return [];
     const people = originalPeople?originalPeople():groupActivityPeople(db, context, id), assignments = allocateActivity(people, event.capacity), promoted: string[] = [];
