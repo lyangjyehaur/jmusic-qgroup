@@ -1,0 +1,35 @@
+[Unit]
+Description=Passive QQ group membership observation
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=qgroup-group-membership-observer
+StateDirectoryMode=0700
+LoadCredential=config.json:/etc/qgroup-group-membership-observer/config.json
+ExecStart=/usr/bin/python3 /opt/qgroup-group-membership-observer/current/deploy/qq_group_membership_observer.py --config %d/config.json --state-directory /var/lib/qgroup-group-membership-observer
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=35
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET
+MemoryMax=96M
+MemorySwapMax=0
+CPUQuota=10%
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target
