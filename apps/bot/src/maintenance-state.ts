@@ -4,6 +4,7 @@ import {botDryRun,botReplyAllowed,type BotPolicyDefaults} from '@qgroup/domain';
 import {assertDispatchAuthority,groupDispatchSource,groupedDispatchDatabase} from './dispatch-source';
 import {readBotAuthorizationBlock} from './group-state';
 import type {MaintenanceConfig,RuntimePolicy,RuntimeGroupPolicy,PanelTarget} from './maintenance-types';
+import {originalMaintenanceGroup,readOriginalMaintenancePolicy,markOriginalMaintenancePolicy} from './maintenance-original';
 
 /** Owned maintenance state after the reviewed single/group storage startup.
  * Group policies come from current app bindings, never the fallback group. */
@@ -16,6 +17,12 @@ export function createMaintenanceState(db:DB,config:MaintenanceConfig,defaults:B
   guard();
   if(!grouped){
    const settings=readBotPolicy(db,defaults);markBotPolicyApplied(db,settings.revision,stamp());
+   return {revision:settings.revision,dryRun:botDryRun(settings.config,config.dryRun),group:config.group};
+  }
+  const original=originalMaintenanceGroup(db,config);
+  if(original){
+   const settings=readOriginalMaintenancePolicy(db,original,defaults);
+   markOriginalMaintenancePolicy(db,original,settings.revision,stamp());panels.clear();
    return {revision:settings.revision,dryRun:botDryRun(settings.config,config.dryRun),group:config.group};
   }
   const sources=db.prepare(`SELECT b.group_id,b.platform_group_id FROM group_bot_bindings b JOIN groups g ON g.id=b.group_id
@@ -48,13 +55,15 @@ export function createMaintenanceState(db:DB,config:MaintenanceConfig,defaults:B
   const revision=createHash('sha256').update(JSON.stringify(groups)).digest('hex');
   return {revision,dryRun:!groups.some(group=>group.state==='live'),groups};
  }).immediate();
- const panelsGuard=(target:PanelTarget)=>db.transaction(()=>{
+ const panelsGuard=(target?:PanelTarget)=>db.transaction(()=>{
   guard();
-  if(!grouped){
+  if(!grouped||originalMaintenanceGroup(db,config)){
    const current=refresh();
-   if(current.dryRun||target.group!==current.group||target.key!==String(current.revision))throw Error('Panels policy changed');
+   if(current.dryRun)throw Error('Panels suppressed by current policy');
+   if(target&&(target.group!==current.group||target.key!==String(current.revision)))throw Error('Panels policy changed');
    return;
   }
+  if(!target)throw Error('Panels authority required');
   const captured=panels.get(target.key);
   if(!captured||captured.target.group!==target.group)throw Error('Expired panels authority');
   const source=groupDispatchSource(db,config,captured.target.group);

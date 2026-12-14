@@ -42,7 +42,7 @@ export async function runBot(config:BotConfig,parent:AbortSignal,options:BotRunt
   let failure:unknown,maintenance:BotMaintenance|undefined,dispatcher:BotDispatcher|undefined,api:QQBotAPI|undefined;
   let lastPoll:number|null=null;
   let state:RuntimeState='starting',policy:RuntimePolicy|undefined,gatewayState:GatewayState={connected:false,last_ack:null,last_ready:null,reconnects:0,sequence:null};
-  let healthDirty=false,healthTask:Promise<void>|undefined,panelTask:Promise<void>|undefined,registeredPanels=new Set<string>();
+  let healthDirty=false,healthTask:Promise<void>|undefined,panelTask:Promise<void>|undefined,registeredPanels=new Set<string>(),panelsRevision:number|undefined;
   const tasks:Promise<unknown>[]=[];
   const fail=(error:unknown)=>{failure??=error;stop.abort();};
   const health=()=>{
@@ -52,7 +52,21 @@ export async function runBot(config:BotConfig,parent:AbortSignal,options:BotRunt
     })().catch(error=>{if(!signal.aborted)observer.event('health_state_unavailable',safeError(error));}).finally(()=>{healthTask=undefined;});
   };
   const syncPanels=(current:RuntimePolicy)=>{
-    const targets:PanelTarget[]=current.groups?current.groups.flatMap(group=>group.panel?[group.panel]:[]):current.dryRun?[]:[{key:String(current.revision),group:current.group}];
+    if(!current.groups){
+      if(current.dryRun){panelsRevision=undefined;return;}
+      if(!config.setupPanels||panelsRevision===current.revision||panelTask)return;
+      panelTask=(async()=>{
+        const done=await api!.setupPanels([...BOT_COMMANDS],config.group,signal,async()=>{owner.assert();await maintenance!.panelsGuard(undefined,signal);checkAbort(signal);});
+        if(done){
+          const latest=await maintenance!.policy(signal);
+          panelsRevision=!latest.dryRun&&latest.revision===current.revision?current.revision:undefined;
+          observer.event(panelsRevision!==undefined?'panels_registered':'panels_registration_superseded');
+        }else observer.event('panels_failed');
+      })().catch(error=>{if(!signal.aborted)observer.event('panels_failed',safeError(error));}).finally(()=>{panelTask=undefined;});
+      return;
+    }
+    panelsRevision=undefined;
+    const targets:PanelTarget[]=current.groups.flatMap(group=>group.panel?[group.panel]:[]);
     const active=new Set(targets.map(target=>target.key));
     for(const key of registeredPanels)if(!active.has(key))registeredPanels.delete(key);
     if(!config.setupPanels||panelTask)return;

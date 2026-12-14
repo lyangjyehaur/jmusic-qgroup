@@ -27,7 +27,7 @@ def retired(reference):
 
 def clean(roots, busy):
     from compact_fixture_archives import verify
-    owners, candidates = {}, []
+    owners, candidates, already_retired, pins, reference_pins = {}, [], set(), {}, {}
     report = {'removed': [], 'skipped': [], 'allocatedBytesRemoved': 0}
     private = [root / 'artifacts/private' for root in roots]
     for checkout, directory in zip(roots, private):
@@ -36,9 +36,25 @@ def clean(roots, busy):
         tracked = set(subprocess.check_output(['git', 'ls-files', '-z', '--', 'artifacts/private'], cwd=checkout).decode().split('\0'))
         ignored = subprocess.run(['git', 'check-ignore', '-q', '--', 'artifacts/private'], cwd=checkout).returncode == 0
         for reference in directory.rglob('*.packed.json'):
-            if reference.is_symlink() or Path(str(reference) + '.retired.json').exists():
+            if reference.is_symlink():
                 continue
             record = json.loads(reference.read_text())
+            marker = Path(str(reference) + '.retired.json')
+            previously_retired = False
+            if marker.exists():
+                retirement = json.loads(marker.read_text())
+                if retirement.get('kind') == KIND:
+                    previously_retired = retired(reference)
+                    files = record.get('files', [])
+                    compiler_only = bool(files) and all(
+                        r['path'] == '.qgroup-stage-owner.json' or compile_path(r['path']) or
+                        re.fullmatch(r'(?:api|bot)/[A-Za-z0-9_./-]+\.mjs', r['path'])
+                        for r in files)
+                    if (not compiler_only or not retirement.get('allOriginalBytesVerifiedBeforeRetirement')
+                            or retirement.get('payloadLocallyRestorable') is not False):
+                        raise ValueError('retired payload lacks compiler-only preservation proof')
+                    reference_pins[reference] = (hashlib.sha256(reference.read_bytes()).hexdigest(),
+                                                 hashlib.sha256(marker.read_bytes()).hexdigest())
             if record.get('kind') == 'exact-private-tar-v1':
                 manifest = Path(record['manifest'])
                 if hashlib.sha256(manifest.read_bytes()).hexdigest() != record['manifestSha256']:
@@ -59,6 +75,16 @@ def clean(roots, busy):
                     raise ValueError('unsafe content-store owner')
                 owners.setdefault(path, set()).add(reference)
                 objects.add(path)
+                if all(key in entry for key in ['encoding', 'sha256', 'bytes']):
+                    pin = (entry['encoding'], entry['sha256'], entry['bytes'])
+                    if path in pins and pins[path] != pin:
+                        raise ValueError('conflicting content-store owner')
+                    pins[path] = pin
+            if previously_retired:
+                already_retired.add(reference)
+                continue
+            if marker.exists():
+                continue  # Other retirement kinds remain owning references.
             if record.get('kind') != 'content-addressed-test-fixtures-v1' or reference.name != 'temp-evidence-v1.packed.json' or not reference.parent.name.startswith('bounded-stage-'):
                 continue
             files = record['files']
@@ -79,13 +105,37 @@ def clean(roots, busy):
                     raise ValueError('cache object is tracked')
             verify(record)  # Complete bytes/SHA preservation was verified before retirement.
             candidates.append((reference, result, objects))
-    selected = {reference for reference, _, _ in candidates}
-    payload = [path for path, refs in owners.items() if refs and refs <= selected]
+    selected = {reference for reference, _, _ in candidates} | already_retired
+    payload = []
+    for path, refs in owners.items():
+        if not refs or not refs <= selected or not path.exists():
+            continue
+        info = path.lstat()
+        if path.is_symlink() or not stat.S_ISREG(info.st_mode):
+            raise ValueError('retired compiler object is not a regular file')
+        if info.st_nlink != 1:
+            report['skipped'].append({'path': str(path), 'reason': 'additional inode aliases'})
+            continue
+        encoding, pin, expected_bytes = pins[path]
+        if encoding not in {'gzip', 'raw'} or path.name != pin + ('.gz' if encoding == 'gzip' else '.raw'):
+            raise ValueError('retired compiler object encoding differs')
+        checksum, size = hashlib.sha256(), 0
+        with (gzip.open if encoding == 'gzip' else open)(path, 'rb') as stream:
+            for data in iter(lambda: stream.read(1024 * 1024), b''):
+                checksum.update(data)
+                size += len(data)
+        if (checksum.hexdigest(), size) != (pin, expected_bytes):
+            raise ValueError('retired compiler object content differs')
+        payload.append(path)
     for offset in range(0, len(payload), 64):
         probe = subprocess.run(['lsof', '-t', '--', *map(str, payload[offset:offset + 64])], capture_output=True, timeout=30)
         if probe.returncode != 1 or probe.stdout or probe.stderr:
             report['skipped'].append({'reason': 'packed compiler cache in use or incomplete open-file inspection'})
             return report
+    for reference, (pin, marker_pin) in reference_pins.items():
+        if (hashlib.sha256(reference.read_bytes()).hexdigest() != pin or
+                hashlib.sha256(Path(str(reference) + '.retired.json').read_bytes()).hexdigest() != marker_pin):
+            raise ValueError('retired compiler reference changed during inspection')
     for reference, result, objects in candidates:
         marker = {'kind': KIND, 'manifestSha256': hashlib.sha256(reference.read_bytes()).hexdigest(),
                   'originalResultSha256': hashlib.sha256(result.read_bytes()).hexdigest(),

@@ -56,7 +56,7 @@ export class BotMaintenance {
   async init(signal:AbortSignal){return await this.#work({kind:'init'},signal) as RuntimePolicy;}
   async policy(signal:AbortSignal){return await this.#work({kind:'policy'},signal) as RuntimePolicy;}
   async poll(signal:AbortSignal){return await this.#work({kind:'poll'},signal);}
-  async panelsGuard(target:PanelTarget,signal:AbortSignal){await this.#work({kind:'panels-guard',target:{...target}},signal);}
+  async panelsGuard(target:PanelTarget|undefined,signal:AbortSignal){await this.#work({kind:'panels-guard',...target?{target:{...target}}:{}},signal);}
   async health(work:Extract<MaintenanceWork,{kind:'health'}>,signal:AbortSignal){await this.#work(work,signal);}
   async close(timeoutMs=10000){
     if(this.#closed)return true;this.#closing=true;this.#stop.abort();

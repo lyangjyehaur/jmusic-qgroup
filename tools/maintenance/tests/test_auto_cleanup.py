@@ -156,6 +156,68 @@ class AutoCleanupTest(unittest.TestCase):
         self.assertEqual((other / 'unique-input').read_bytes(), b'compiled temporary module' * 1024)
         self.assertTrue(Path(str(ref) + '.retired.json').is_file())
 
+    def mark_retired(self, reference):
+        import hashlib
+        fixtures.verify(json.loads(reference.read_text()))
+        marker = {'kind': 'retired-regenerable-compile-cache-v1',
+                  'manifestSha256': hashlib.sha256(reference.read_bytes()).hexdigest(),
+                  'allOriginalBytesVerifiedBeforeRetirement': True,
+                  'payloadLocallyRestorable': False}
+        Path(str(reference) + '.retired.json').write_text(json.dumps(marker))
+
+    def test_later_cleanup_removes_shared_objects_after_all_owners_retire(self):
+        first, first_result = self.packed_cache('bounded-stage-old-first')
+        second, second_result = self.packed_cache('bounded-stage-old-second')
+        results = [p.read_bytes() for p in [first_result, second_result]]
+        objects = list((self.root / 'artifacts/private/content').iterdir())
+        self.mark_retired(first)
+        self.mark_retired(second)
+        # Other active work in the checkout does not own these retired objects.
+        with patch.object(auto_cleanup, 'runtime_cwds', return_value=[self.root]):
+            report = auto_cleanup.clean(self.root)
+        self.assertGreater(report['allocatedBytesRemoved'], 0)
+        self.assertTrue(all(not p.exists() for p in objects))
+        self.assertEqual([p.read_bytes() for p in [first_result, second_result]], results)
+
+    def test_retired_shared_object_with_a_live_owner_remains(self):
+        first, _ = self.packed_cache('bounded-stage-retired-first')
+        second, _ = self.packed_cache('bounded-stage-active-second')
+        self.mark_retired(first)
+        with patch.object(auto_cleanup, 'runtime_cwds', return_value=[self.root]):
+            auto_cleanup.clean(self.root)
+        self.assertFalse(Path(str(second) + '.retired.json').exists())
+        fixtures.restore(second)
+        self.assertEqual((second.with_suffix('').with_suffix('') / ('A' * 21) / 'ssr' / ('a' * 40)).read_bytes(),
+                         b'compiled temporary module' * 1024)
+
+    def test_invalid_retirement_proof_blocks_cleanup(self):
+        reference, result = self.packed_cache('bounded-stage-invalid-retirement')
+        self.mark_retired(reference)
+        marker = Path(str(reference) + '.retired.json')
+        state = json.loads(marker.read_text())
+        state['manifestSha256'] = '0' * 64
+        marker.write_text(json.dumps(state))
+        original = result.read_bytes()
+        report = auto_cleanup.clean(self.root)
+        self.assertEqual(report['allocatedBytesRemoved'], 0)
+        self.assertTrue(any('invalid retired compiler-cache manifest' in row.get('reason', '')
+                            for row in report['skipped']))
+        self.assertEqual(result.read_bytes(), original)
+        self.assertTrue(list((self.root / 'artifacts/private/content').iterdir()))
+
+    def test_live_opaque_content_owner_still_blocks_retired_object_deletion(self):
+        reference, _ = self.packed_cache('bounded-stage-opaque-owner')
+        record = json.loads(reference.read_text())
+        self.mark_retired(reference)
+        other = self.root / 'artifacts/private/opaque-owner.packed.json'
+        other.write_text(json.dumps({'store': record['store'],
+                                     'segments': [{'object': row['content']['object']}
+                                                  for row in record['files']]}))
+        report = auto_cleanup.clean(self.root)
+        self.assertEqual(report['allocatedBytesRemoved'], 0)
+        self.assertFalse(report['skipped'])
+        self.assertTrue(list((self.root / 'artifacts/private/content').iterdir()))
+
 
 if __name__ == '__main__':
     unittest.main()

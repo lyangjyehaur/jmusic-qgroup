@@ -1,5 +1,6 @@
 import {openRuntimeStorage,RuntimeStorageSchemaError,assertDatabaseUsable,assertGroupSchema,recordBotDeployment,recordGroupBotDeployment,requireBotGroup} from '@qgroup/database';
 import type {MaintenanceConfig,StartupRefusalReason} from './maintenance-types';
+import {originalMaintenanceGroup,recordOriginalMaintenanceDeployment} from './maintenance-original';
 
 export class MaintenanceStartupRefusal extends Error {
  constructor(readonly reason:StartupRefusalReason){super('Native bot startup refused');}
@@ -15,6 +16,8 @@ export function openMaintenanceStorage(config:MaintenanceConfig) {
    if(kind==='group')assertGroupSchema(db);else assertDatabaseUsable(db);
    if(db.prepare("SELECT 1 FROM bot_outbox WHERE status='sending' LIMIT 1").get())throw new MaintenanceStartupRefusal('unreviewed_sending');
    if(kind==='single'){recordBotDeployment(db,config.group);return;}
+   const original=originalMaintenanceGroup(db,config);
+   if(original){recordOriginalMaintenanceDeployment(db,original,config.group);return;}
    const sources=db.prepare(`SELECT b.platform_group_id FROM group_bot_bindings b JOIN groups g ON g.id=b.group_id
     WHERE b.provider='qq' AND b.app_id=? AND b.status='active' AND g.status='active' ORDER BY b.group_id`).all(config.appId) as {platform_group_id:string}[];
    for(const row of sources)recordGroupBotDeployment(db,requireBotGroup(db,config.appId,row.platform_group_id));
