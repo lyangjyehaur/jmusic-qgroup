@@ -12,8 +12,9 @@ import { activityDate, appendEventAudit, arrangementSnapshot, eventRow, eventSco
 import { activityPeople, activityPeopleSnapshot, rosterDelta } from './activity-publish';
 import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
 type User={id:string;nickname:string};
-function observationBlocker(event:EventRow,now:Date){return !['ongoing','ended','cancelled'].includes(activityState(event,now).phase)||event.archived_at?'活動開始後才能核對出席；歸檔後請先取消歸檔':'';}
-function onsiteBlocker(db:DB,event:EventRow,now:Date){if(!['ongoing','ended'].includes(activityState(event,now).phase)||event.archived_at)return '只有進行中或已結束待核對的活動可以現場補錄';return db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id)?'已有結算，不能補錄正式名額；請先按結算流程核對':'';}
+export function observationBlocker(event:EventRow,now:Date){return !['ongoing','ended','cancelled'].includes(activityState(event,now).phase)||event.archived_at?'活動開始後才能核對出席；歸檔後請先取消歸檔':'';}
+export function attendanceOnsiteBlocker(event:EventRow,now:Date,hasSettlement:boolean){if(!['ongoing','ended'].includes(activityState(event,now).phase)||event.archived_at)return '只有進行中或已結束待核對的活動可以現場補錄';return hasSettlement?'已有結算，不能補錄正式名額；請先按結算流程核對':'';}
+function onsiteBlocker(db:DB,event:EventRow,now:Date){return attendanceOnsiteBlocker(event,now,!!db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id));}
 export function attendanceEntryCapabilities(db:DB,event:EventRow,userId:string,now:Date){
   const scopes=eventScopes(db,event,userId),manages=scopes.has('attendance');
   return {canObserve:manages&&!observationBlocker(event,now),canAdd:manages&&scopes.has('roster')&&!onsiteBlocker(db,event,now)};

@@ -1,3 +1,4 @@
+import {vi} from 'vitest';
 import Database from 'better-sqlite3';
 import {afterEach,expect,it} from 'vitest';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
@@ -14,6 +15,8 @@ import {forwardRows,forwardEqual} from '../../../tools/migration/forward-board-s
 import {projectRollbackStateFromCheckpoint} from '../../../tools/migration/rollback-state';
 import {decodeErasureJournal,readVerifiedErasureJournal} from './erasure-journal';
 
+// Full Python closure, source reconstruction and independent row verification exceed the unit-test default.
+vi.setConfig({testTimeout:60000});
 const cleanup:(()=>void)[]=[];afterEach(()=>{for(const close of cleanup.splice(0).reverse())close();});
 const rows=(db:DB,table:string)=>[...forwardRows(db,table)];
 function open(bytes:Buffer){const db=new Database(bytes);db.pragma('foreign_keys=ON');cleanup.push(()=>db.close());return db;}

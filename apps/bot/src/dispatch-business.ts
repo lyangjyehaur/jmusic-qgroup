@@ -1,12 +1,13 @@
 import Database from 'better-sqlite3';
 import { assertDatabaseUsable, observeBotGroup, readBotPolicy, recordBotIgnore, reserveBotSend, type DB } from '@qgroup/database';
 import { botContentProblem, botDryRun, botHasUnapprovedLink, botReplaceButtonLinks, botReplyAllowed, botWelcomeAllowed, renderBotWelcome, renderBotWelcomeText, renderBotWelcomeKeyboard, type BotPolicyDefaults } from '@qgroup/domain';
-import type { QQBotAPI } from './api';
 import { AbbreviationSendBlocked } from './send-policy';
 import type { AbbreviationRequest } from './abbreviations';
 import type { BotAbbreviationService } from './dispatch-abbreviations';
 import type { BotDispatchReply, BotWelcomeRequest } from './dispatch';
-import type { DispatchConfig, DispatchWork } from './dispatch-types';
+import type { DispatchConfig, DispatchWork, DispatchReplyAPI } from './dispatch-types';
+import {groupedDispatchDatabase} from './dispatch-source';
+import {GroupBotDispatchService} from './group-dispatch-business';
 import { abortable, checkAbort } from './lifecycle';
 import { createBotObserver, type BotObserver } from './observability';
 import { reference, validPlatformId, validReplyToken } from './protocol';
@@ -16,12 +17,24 @@ import { readBotAuthorizationBlock, recordBotAuthorizationRejection } from './gr
 /** Worker-thread business service. Never migrate/create a database or infer site identity. */
 export class BotDispatchService {
   readonly #observer:BotObserver;readonly #abbreviationRequest?:AbbreviationRequest;
+  readonly #now?:()=>Date;
   #abbreviations?:BotAbbreviationService;#loading?:Promise<BotAbbreviationService>;#closed=false;
-  constructor(readonly config:DispatchConfig,readonly defaults:BotPolicyDefaults={},options:{observer?:BotObserver;abbreviationRequest?:AbbreviationRequest}={}){
+  #groupService?:GroupBotDispatchService;
+  constructor(readonly config:DispatchConfig,readonly defaults:BotPolicyDefaults={},options:{observer?:BotObserver;abbreviationRequest?:AbbreviationRequest;now?:()=>Date}={}){
     this.#observer=options.observer??createBotObserver();
     this.#abbreviationRequest=options.abbreviationRequest;
+    this.#now=options.now;
   }
-  close(){this.#closed=true;this.#abbreviations?.close();}
+  close(){this.#closed=true;this.#abbreviations?.close();this.#groupService?.close();}
+  #grouped(){
+    if(this.#closed)throw Error('Business service closed');
+    const db=new Database(this.config.database,{readonly:true,fileMustExist:true});
+    try{
+      db.pragma('busy_timeout=5000');db.pragma('query_only=ON');
+      if(!db.transaction(()=>groupedDispatchDatabase(db))())return null;
+      return this.#groupService??=new GroupBotDispatchService(this.config,{observer:this.#observer,abbreviationRequest:this.#abbreviationRequest,now:this.#now});
+    }finally{db.close();}
+  }
   async #abbreviationService(signal:AbortSignal){
     checkAbort(signal);if(this.#closed)throw Error('Business service closed');
     // Keep dictionaries and masking code out of the public-query isolate.
@@ -49,6 +62,7 @@ export class BotDispatchService {
   }
   observe(group:string,event:string,reason:string|undefined,signal:AbortSignal) {
     checkAbort(signal);if(!validPlatformId(group))return;
+    const grouped=this.#grouped();if(grouped){grouped.observe(group,event,reason,signal);return;}
     this.#database(false,db=>{const stamp=new Date().toISOString();if(event)observeBotGroup(db,group,event,stamp);if(reason)recordBotIgnore(db,group,reason,stamp);});
   }
   #policy(){return this.#database(true,db=>readBotPolicy(db,this.defaults).config);}
@@ -64,9 +78,10 @@ export class BotDispatchService {
     if(reason){this.#observer.event('welcome_skipped',{reason,group_ref:reference(group)});return null;}
     return policy;
   }
-  async welcome(request:BotWelcomeRequest,api:Pick<QQBotAPI,'replyGroup'>,signal:AbortSignal) {
+  async welcome(request:BotWelcomeRequest,api:DispatchReplyAPI,signal:AbortSignal) {
     const {group,member,timestamp}=request;
     if(!validPlatformId(group)||!validPlatformId(member)||!Number.isSafeInteger(timestamp)||timestamp<1)return;
+    const grouped=this.#grouped();if(grouped){await grouped.welcome(request,api,signal);return;}
     const policy=this.#welcomePolicy(group,signal);if(!policy)return;
     if(botDryRun(policy,this.config.dryRun)){this.#observer.event('welcome_simulated',{group_ref:reference(group)});return;}
     try{const block=readBotAuthorizationBlock(this.config.logDirectory,group,this.config.group);if(block){this.#observer.event('welcome_skipped',{reason:'push_not_authorized',group_ref:reference(group)});return;}}
@@ -91,9 +106,10 @@ export class BotDispatchService {
       if(result.kind==='authorization')recordBotAuthorizationRejection(this.config.logDirectory,group,result.code,new Date(),this.#observer);
     }catch(error){if(error instanceof AbbreviationSendBlocked)return;throw error;}
   }
-  async reply(request:BotDispatchReply,api:Pick<QQBotAPI,'replyGroup'>,signal:AbortSignal) {
+  async reply(request:BotDispatchReply,api:DispatchReplyAPI,signal:AbortSignal) {
     const {group,command,argument,msgId,eventId}=request;
     if(!validPlatformId(group)||!(msgId!==undefined?validReplyToken(msgId):validReplyToken(eventId)))return;
+    const grouped=this.#grouped();if(grouped){await grouped.reply(request,api,signal);return;}
     if(!this.#allowed(group,signal))return;
     const beforeSend=()=>{if(!this.#allowed(group,signal,true))throw new AbbreviationSendBlocked();};
     try {
@@ -113,7 +129,11 @@ export class BotDispatchService {
       }
     }catch(error){if(error instanceof AbbreviationSendBlocked)return;throw error;}
   }
-  async execute(work:DispatchWork,api:Pick<QQBotAPI,'replyGroup'>,signal:AbortSignal) {
+  async execute(work:DispatchWork,api:DispatchReplyAPI,signal:AbortSignal) {
+    if(work.kind==='authorize'||work.kind==='authorize-welcome'){
+      const grouped=this.#grouped();if(grouped){grouped.authorize(work.group,work.authority,work.kind==='authorize-welcome',signal);return;}
+      if(work.authority)throw new AbbreviationSendBlocked();
+    }
     if(work.kind==='diagnose')this.diagnose(work.observation,signal);
     else if(work.kind==='observe')this.observe(work.group,work.event,work.reason,signal);
     else if(work.kind==='authorize'){if(!this.#allowed(work.group,signal,true))throw new AbbreviationSendBlocked();}

@@ -71,6 +71,10 @@ export const TimePollResult = z.object({
   event_id: id.nullable(),
   removed: z.boolean(),
 });
+export const TimePollOperationResult=z.discriminatedUnion('state',[
+ z.object({state:z.literal('completed'),result:TimePollResult}).strict(),
+ z.object({state:z.literal('not_found')}).strict(),
+]);
 export const PollOption = PollCounts.extend({
   id,
   date: z.string(),

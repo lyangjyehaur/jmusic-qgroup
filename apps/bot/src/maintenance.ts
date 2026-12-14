@@ -5,7 +5,7 @@ import type { QQBotAPI } from './api';
 import { abortable, checkAbort } from './lifecycle';
 import { createBotObserver, safeError, type BotObserver } from './observability';
 import { OutboxSendSuppressed } from './outbox';
-import type { MaintenanceConfig, MaintenanceFromWorker, MaintenanceInput, MaintenanceToWorker, MaintenanceWork, RuntimePolicy, StartupRefusalReason } from './maintenance-types';
+import type { MaintenanceConfig, MaintenanceFromWorker, MaintenanceInput, MaintenanceToWorker, MaintenanceWork, RuntimePolicy, PanelTarget, StartupRefusalReason } from './maintenance-types';
 export class BotMaintenanceError extends Error {constructor(readonly busy=false,readonly reason?:StartupRefusalReason){super('Bot maintenance work failed');}}
 type Pending={signal:AbortSignal;resolve:(value:unknown)=>void;reject:(error:Error)=>void;abort:()=>void};
 /** One isolated outbox/policy/health owner. No work starts until init is explicit. */
@@ -14,7 +14,7 @@ export class BotMaintenance {
   #next=0;#closed=false;#failed=false;#closing=false;readonly #exited:Promise<number>;#didClose!:()=>void;readonly #drained=new Promise<void>(resolve=>{this.#didClose=resolve;});
   constructor(config:MaintenanceConfig,readonly options:{api:Pick<QQBotAPI,'post'>;observer?:BotObserver;defaults?:BotPolicyDefaults;composition?:ActivityBotDefaults;workerURL?:URL;onFailure?:(error:Error)=>void}){
     this.#observer=options.observer??createBotObserver();
-    const isolated:MaintenanceConfig={database:config.database,group:config.group,dryRun:config.dryRun,markdownReplies:config.markdownReplies,keyboard:config.keyboard,allowedLinkHosts:[...config.allowedLinkHosts],baseURL:config.baseURL,pollInterval:config.pollInterval,maxAttempts:config.maxAttempts,batch:config.batch,claimTimeout:config.claimTimeout,logDirectory:config.logDirectory,logContent:config.logContent,logContentLimit:config.logContentLimit};
+    const isolated:MaintenanceConfig={appId:config.appId,database:config.database,group:config.group,dryRun:config.dryRun,markdownReplies:config.markdownReplies,keyboard:config.keyboard,allowedLinkHosts:[...config.allowedLinkHosts],baseURL:config.baseURL,pollInterval:config.pollInterval,maxAttempts:config.maxAttempts,batch:config.batch,claimTimeout:config.claimTimeout,logDirectory:config.logDirectory,logContent:config.logContent,logContentLimit:config.logContentLimit};
     const data:MaintenanceInput={qgroupMaintenance:true,config:isolated,defaults:options.defaults??{},composition:options.composition??{baseURL:config.baseURL}};
     this.#worker=new Worker(options.workerURL??new URL('./maintenance-task.mjs',import.meta.url),{workerData:data,env:{},execArgv:[],resourceLimits:{maxOldGenerationSizeMb:256}});
     this.#worker.on('message',(message:MaintenanceFromWorker)=>{void this.#message(message);});
@@ -56,7 +56,7 @@ export class BotMaintenance {
   async init(signal:AbortSignal){return await this.#work({kind:'init'},signal) as RuntimePolicy;}
   async policy(signal:AbortSignal){return await this.#work({kind:'policy'},signal) as RuntimePolicy;}
   async poll(signal:AbortSignal){return await this.#work({kind:'poll'},signal);}
-  async panelsGuard(signal:AbortSignal){await this.#work({kind:'panels-guard'},signal);}
+  async panelsGuard(target:PanelTarget,signal:AbortSignal){await this.#work({kind:'panels-guard',target:{...target}},signal);}
   async health(work:Extract<MaintenanceWork,{kind:'health'}>,signal:AbortSignal){await this.#work(work,signal);}
   async close(timeoutMs=10000){
     if(this.#closed)return true;this.#closing=true;this.#stop.abort();

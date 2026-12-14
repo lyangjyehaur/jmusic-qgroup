@@ -1,5 +1,5 @@
 import { uiText } from './language';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { WarningNotice } from './shared';
 export function legacyAuthorizationDestination(input:{method:string;path:string}){
  if(input.method!=='POST')return null;

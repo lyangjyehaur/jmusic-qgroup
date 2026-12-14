@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import {execFileSync} from 'node:child_process';
+import {withPrivateStdin} from '../../packages/runtime/src/private-stdin';
 import {fileURLToPath} from 'node:url';
 import {z} from 'zod';
 import {readRollbackErasureAuthority} from '../../apps/api/src/erasure-authority-protocol';
@@ -46,7 +47,7 @@ function references(bytes:Buffer){
   });
 }
 function call(payload:unknown,limit:number){
-  try{return JSON.parse(execFileSync('python3',['-I','-c',script,fileURLToPath(new URL('../../',import.meta.url))],{input:JSON.stringify(payload),encoding:'utf8',timeout:30000,maxBuffer:limit,stdio:['pipe','pipe','pipe']}));}
+  try{return withPrivateStdin(JSON.stringify(payload),fd=>JSON.parse(execFileSync('python3',['-I','-c',script,fileURLToPath(new URL('../../',import.meta.url))],{encoding:'utf8',timeout:30000,maxBuffer:limit,stdio:[fd,'pipe','pipe']})));}
   catch{throw Error('Original reset generation relation failed; retain all source bytes');}
 }
 function heldInput(input:LegacyResetGenerationInput){

@@ -20,7 +20,7 @@ export class BotDispatchWorkers implements BotDispatchBusiness {
     this.#workers=[];
     try{for(const lane of ['public','abbreviation'] as const){
       // Pick at runtime too: a structurally compatible BotConfig may carry secrets.
-      const isolated:DispatchConfig={database:config.database,group:config.group,dryRun:config.dryRun,markdownReplies:config.markdownReplies,keyboard:config.keyboard,allowedLinkHosts:[...config.allowedLinkHosts],baseURL:config.baseURL,sensitiveWordsFile:config.sensitiveWordsFile,abbreviationPageBytes:config.abbreviationPageBytes,logDirectory:config.logDirectory};
+      const isolated:DispatchConfig={appId:config.appId,database:config.database,group:config.group,dryRun:config.dryRun,markdownReplies:config.markdownReplies,keyboard:config.keyboard,allowedLinkHosts:[...config.allowedLinkHosts],baseURL:config.baseURL,sensitiveWordsFile:config.sensitiveWordsFile,abbreviationPageBytes:config.abbreviationPageBytes,logDirectory:config.logDirectory};
       const data:DispatchWorkerInput={qgroupDispatch:true,config:isolated,defaults:options.defaults??{},lane};
       const worker=new Worker(options.workerURL??new URL('./dispatch-task.mjs',import.meta.url),{workerData:data,env:{},execArgv:[],resourceLimits:{maxOldGenerationSizeMb:256}});
       this.#workers.push(worker);
@@ -51,7 +51,7 @@ export class BotDispatchWorkers implements BotDispatchBusiness {
       // Main-thread cancellation gates every actual request, even if worker CPU
       // or a SQLite lock delays processing its cancellation message.
       const result=await this.options.api.replyGroup(message.group,message.text,{...message.options,signal:pending.signal,beforeSend:async()=>{
-        try{await this.#work({kind:welcome?'authorize-welcome':'authorize',group:message.group},pending.signal);}
+        try{await this.#work({kind:welcome?'authorize-welcome':'authorize',group:message.group,authority:message.authority},pending.signal);}
         catch{throw new AbbreviationSendBlocked();}
       }});
       if(!this.#closed&&!this.#failed)this.#send(worker,{type:'send-result',id:message.id,call:message.call,result});

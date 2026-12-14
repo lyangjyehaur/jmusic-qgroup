@@ -6,8 +6,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {afterEach,expect,it} from 'vitest';
-import {createPrivacy} from './privacy';
-import {musicErasureScope} from './admin-music-erasure';
+import {createPrivacy,replayOfflinePrivacy} from './privacy';
+import {inspectOfflineMusicErasureScope} from './admin-music-erasure';
 import {hash} from './security';
 import type {ErasureIntent,ErasureJournal} from './erasure-journal';
 import {forwardHash,forwardRows} from '../../../tools/migration/forward-board-storage';
@@ -122,8 +122,9 @@ it('verifies every serialized SQLite row and storage class with an independent P
 });
 
 it('rejects an identical original ID and body reused after a genuinely completed later reset',()=>{
-  const s=setup(),scope=musicErasureScope(s.candidate),later:ErasureIntent={...s.intent,requestId:randomUUID(),profiles:scope.profiles,entries:scope.entries,createdAt:'2026-11-21T02:00:00.000Z',signature:hash('genuine-later-reset')};
-  s.journal.append(later);createPrivacy(s.candidate,s.journal);
+  const s=setup(),scope=inspectOfflineMusicErasureScope(s.candidate),later:ErasureIntent={...s.intent,requestId:randomUUID(),profiles:scope.profiles,entries:scope.entries,createdAt:'2026-11-21T02:00:00.000Z',signature:hash('genuine-later-reset')};
+  expect(()=>createPrivacy(s.candidate,s.journal)).toThrow('offline review');
+  s.journal.append(later);replayOfflinePrivacy(s.candidate,s.journal);
   s.candidate.exec("INSERT INTO music_shouts(rowid,id,profile_id,legacy_key,name,body,created_at,archived_at,ordinal) VALUES(1,'original-active',NULL,'anon','匿名','原活躍留言',1000.25,NULL,0)");
   const original=s.candidate.serialize();expect(()=>s.repair()).toThrow('later reset requires generation ancestry');expect(s.candidate.serialize()).toEqual(original);
 });

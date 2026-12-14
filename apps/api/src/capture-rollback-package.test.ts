@@ -1,4 +1,5 @@
-import {execFileSync} from 'node:child_process';
+import {execFile,execFileSync} from 'node:child_process';
+import {promisify} from 'node:util';
 import {createServer} from 'node:net';
 import * as fs from 'node:fs';
 import {dirname,join} from 'node:path';
@@ -18,6 +19,7 @@ import {pinRollbackTree,snapshotRollbackFile} from '../../../tools/migration/rol
 import {digest} from '../../../tools/migration/music-codec';
 const cleanup:(()=>void|Promise<void>)[]=[];afterEach(async()=>{vi.restoreAllMocks();for(const close of cleanup.splice(0).reverse())await close();});
 const stamp=new Date('2026-11-19T09:00:00Z');
+const executeCLI=promisify(execFile);
 async function setup(options:{emptyJournal?:boolean;python?:boolean}={}){
   const s=await legacyHistoryFixture();cleanup.push(()=>s.close());const data=dirname(s.db.name),logs=join(data,'bot-logs'),words=join(data,'sensitive-words.json'),results=join(data,'bot-abbreviation-results'),journal=rollbackJournalPath(s.db.name);
   const ledger=options.emptyJournal?'':'\n  {"user_id": "already-deleted", "request_id": "synthetic-applied", "created_at": "before"}\n\n';fs.writeFileSync(journal,ledger,{mode:0o600});if(!options.emptyJournal)s.db.prepare("INSERT INTO erasure_applied VALUES('synthetic-applied')").run();
@@ -97,12 +99,17 @@ it('runs the pinned private CLI with a local socket and narrow Docker fixture, w
   const bin=join(s.root,'bin'),evidence=join(s.root,'inspect.json'),calls=join(s.root,'calls.jsonl'),config=join(s.root,'capture-input.json');fs.mkdirSync(bin,{mode:0o700});fs.writeFileSync(evidence,JSON.stringify(s.actual),{mode:0o600});
   fs.writeFileSync(join(bin,'docker'),'#!'+process.execPath+'\n'+`const fs=require('fs'),args=process.argv.slice(2);if(args[0]!=='--host'||!args[1].startsWith('unix://')||args[2]!=='inspect'||args[3]!=='--type'||args[4]!=='container'||args[5]!=='--format'||args.length!==8||process.env.DOCKER_HOST||process.env.DOCKER_CONTEXT||process.env.NODE_OPTIONS)process.exit(2);fs.appendFileSync(process.env.MOCK_QGROUP_CALLS,JSON.stringify(args)+'\\n');const rows=JSON.parse(fs.readFileSync(process.env.MOCK_QGROUP_INSPECT));process.stdout.write(JSON.stringify(rows.find(row=>row.Id===args[7])));`,{mode:0o700});
   const raw=s.encode();fs.writeFileSync(config,raw,{mode:0o600});const env={...process.env,PATH:bin+':'+process.env.PATH,MOCK_QGROUP_INSPECT:evidence,MOCK_QGROUP_CALLS:calls,DOCKER_HOST:'tcp://forbidden.invalid',DOCKER_CONTEXT:'forbidden'};
-  const stdout=execFileSync(process.execPath,['--import','tsx','tools/migration/capture-rollback-package.ts',config,digest(raw)],{encoding:'utf8',env});const result=JSON.parse(stdout);expect(result).toMatchObject({status:'captured_private_package',rollbackEligible:false});expect(stdout).not.toMatch(/private-claim|frozen-private-body|合成屏蔽詞|push_authorized|\/tmp|\/Users/);
+  const {stdout}=await executeCLI(process.execPath,['--import','tsx','tools/migration/capture-rollback-package.ts',config,digest(raw)],{encoding:'utf8',env});const result=JSON.parse(stdout);expect(result).toMatchObject({status:'captured_private_package',rollbackEligible:false});expect(stdout).not.toMatch(/private-claim|frozen-private-body|合成屏蔽詞|push_authorized|\/tmp|\/Users/);
   const argv=fs.readFileSync(calls,'utf8').trim().split('\n').map(line=>JSON.parse(line));expect(argv).toHaveLength(12);expect(argv.every(row=>row[2]==='inspect')).toBe(true);expect(argv[0][6]).not.toContain('json .Config.Env');expect(argv[0][6]).toContain('NODE_OPTIONS');expect(argv[0][6]).not.toContain('QQBOT_APP_SECRET');
   const predicates=[...String(argv[0][6]).matchAll(/eq \(json \.Config\.Cmd\) ("(?:[^"\\]|\\.)*")/g)].map(match=>JSON.parse(JSON.parse(match[1]!)));expect(predicates).toEqual([['node','.rebuild-dist/api/start.mjs'],['node','.rebuild-dist/bot/start.mjs'],['python3','-m','qgroup_bot.main']]);
   expect(readRollbackPackage(s.input.destination,result.manifestSha256).version).toBe(3);
-  for(const service of s.input.services){const output=execFileSync(process.execPath,['--import','tsx','tools/migration/rollback-service-evidence.ts',service.containerId,socket],{encoding:'utf8',env});expect(JSON.parse(output)).toMatchObject({role:service.role,evidenceSha256:service.evidenceSha256,releaseSourceCertified:false});expect(output).not.toMatch(/\/tmp|\/Users|sensitive-words|QQBOT/);}
-  const wrong=join(s.root,'wrong-input.json');fs.writeFileSync(wrong,raw,{mode:0o600});try{execFileSync(process.execPath,['--import','tsx','tools/migration/capture-rollback-package.ts',wrong,'0'.repeat(64)],{encoding:'utf8',env,stdio:['ignore','pipe','pipe']});throw Error('Expected rejection');}catch(error){expect(error).toHaveProperty('status',1);expect(String((error as {stderr?:string}).stderr)).toContain('Rollback capture rejected');expect(String((error as {stderr?:string}).stderr)).not.toContain(s.root);}
+  const wrong=join(s.root,'wrong-input.json');fs.writeFileSync(wrong,raw,{mode:0o600});
+  // These three CLI reads are independent after capture. Keep all real subprocesses,
+  // exact evidence checks, the twelve capture inspections and the final fourteen calls.
+  await Promise.all([
+    ...s.input.services.map(async service=>{const {stdout:output}=await executeCLI(process.execPath,['--import','tsx','tools/migration/rollback-service-evidence.ts',service.containerId,socket],{encoding:'utf8',env});expect(JSON.parse(output)).toMatchObject({role:service.role,evidenceSha256:service.evidenceSha256,releaseSourceCertified:false});expect(output).not.toMatch(/\/tmp|\/Users|sensitive-words|QQBOT/);}),
+    executeCLI(process.execPath,['--import','tsx','tools/migration/capture-rollback-package.ts',wrong,'0'.repeat(64)],{encoding:'utf8',env}).then(()=>{throw Error('Expected rejection');},error=>{expect(error).toHaveProperty('code',1);expect(String(error.stderr)).toContain('Rollback capture rejected');expect(String(error.stderr)).not.toContain(s.root);}),
+  ]);
   expect(fs.readFileSync(calls,'utf8').trim().split('\n')).toHaveLength(14);
 });
 it('requires a complete container ID and local canonical Unix socket before any Docker subprocess',()=>{expect(()=>inspectRollbackService('short','/missing')).toThrow('complete');expect(()=>inspectRollbackService('a'.repeat(64),'tcp://forbidden.invalid')).toThrow('local');});

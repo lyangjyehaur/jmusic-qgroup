@@ -2,14 +2,15 @@ import './kimi/generated/music.css';
 import { InactivePageContext } from './inactive-page';
 import { useContext } from 'react';
 import { uiText, displayLocale } from './language';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from './router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { MusicTrend } from '@qgroup/contracts';
 import { musicTrendSeries } from '@qgroup/domain';
 import type { z } from 'zod';
-import { createWebHttpClient, scopedHttp } from './http';
+import {usePageHttp} from './group-page-context';
+import { scopedHttp } from './http';
 import { Failure, EmptyNotice, LoadingNotice } from './shared';
 import { MusicMemberAccess, type Member } from './member-access';
 import { useMusicWorkspace } from './music-selection';
@@ -28,8 +29,9 @@ function Created({ time }: { time: number | null }) {
   return time && validDate(time) ? <time dateTime={new Date(time * 1000).toISOString()}>{date(time)}</time> : <>時間未記錄</>;
 }
 export function MusicTrendPage() {
+  const http=usePageHttp();
   const inactive = useContext(InactivePageContext);
-  const query = useQuery({ queryKey: ['music-trend'], queryFn: ({ signal }) => createWebHttpClient().requestContract('GET /api/v2/music/trend', { signal }), enabled: !inactive, staleTime: 60000, refetchInterval: inactive ? false : 60000 });
+  const query = useQuery({ queryKey: ['music-trend'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/music/trend', { signal }), enabled: !inactive, staleTime: 60000, refetchInterval: inactive ? false : 60000 });
   const workspace = useMusicWorkspace(), selection = workspace.state === 'ready' ? workspace.selection : null, location = useLocation();
   const back = '/music' + location.search, from = new URLSearchParams(location.search); from.set('from', '/music/trends' + location.search);
   const entryPath = (id: string) => musicEntryPath(id, from.toString());
@@ -54,7 +56,7 @@ function RecentMembers({ viewer }: { viewer: Member }) {
   const inactive = useContext(InactivePageContext);
   const location = useLocation();
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-trend-members', viewer.musicEpoch],
-    queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/trend/members', { signal }), enabled: !inactive, refetchOnMount: 'always', refetchInterval: inactive ? false : 60000 });
+    queryFn: ({ signal }) => scopedHttp(viewer).requestContract('GET /api/v2/music/trend/members', { signal }), enabled: !inactive, refetchOnMount: 'always', refetchInterval: inactive ? false : 60000 });
   if (query.isPending || !query.isFetchedAfterMount) return <LoadingNotice>正在讀取新增同好…</LoadingNotice>;
   if (query.error) return <Failure error={query.error} retry={() => void query.refetch()} />;
   return query.data.members.length ? <ul className="trend-member-list">{query.data.members.map(member => <li key={member.id}>

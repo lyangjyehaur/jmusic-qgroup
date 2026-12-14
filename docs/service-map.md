@@ -2,6 +2,9 @@
 
 網站／官方 bot 最後核對：2026-12-14 16:28:38（Asia/Taipei），以實際 systemd exe／cwd、固定原生包與完整摘要、schema 21、健康／版本 API、成套備份及公開 HTTPS 核對。本輪完成拉黑帳號訪問記錄、管理員查詢與永久保留，保留公開成分可見性與受限畫面；其他直接依賴沿用既有版本，私人清單與原失敗／恢復紀錄保存在忽略版控目錄。
 
+多群候選仍只在本機驗證，未正式發布。2026-12-14 18:38:21.440（Asia/Taipei）唯讀核對web／bot與前端實際來源276a29cc34b1c3621c55b67d34385ea1d46e1e15、單群schema21及程序／manifest保持；main的新全帳號訪問查詢不等於正式已上線。單群21與候選群21碰撞阻擋切換，後續整合群22及原群完整對照，文件範圍none。
+
+
 本次文件同步範圍 `none`；記錄已完成的[面板拉黑發布](releases/2026-12-14-panel-blacklist.md)，實際發布範圍 `both`（web API／frontend／官方 bot）。原活動、成分資料、權限與 bot 指令／投遞保留，服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
 
 2026-12-08 20:05 完成[舊版本清理](releases/2026-12-08-old-release-cleanup.md)，範圍 `none`；移除過早的 Docker／原生／前端版本與重複部署包，保留目前及上一套已驗證的原生回退組合。網站與 bot 未重啟，磁碟可用約 15.7 GiB，使用率 58%。
@@ -154,6 +157,12 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 
 server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qgroup-music`、`qgroup-bot` 及舊映像已於 2026-12-08 退役移除；舊 Python systemd 服務仍停用。舊 `/var/lib/qgroup`、`/var/lib/qgroup-music` 資料保留；目前回退只使用已保存的原生組合，不可拿舊 Compose 或舊 systemd 指令啟動正式站。`127.0.0.1:5098/me/songs` 是本機隔離預覽，不是第四個正式服務入口。
 
+2026-12-09 15:43:00–15:43:09（Asia/Taipei）追加唯讀核對：server2 web／bot 仍為上方 `4563395fff44e62e88a6292f73377dd904b68328` 固定版本包。兩邊各 8,442 檔 inventory／摘要／mode、實際程序 exe digest／cwd、active/running 及既有健康 timer 紀錄一致，Node v22.22.3。發布工具來源仍獨立記為 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`。此輪沒有觸發健康服務、重啟、發布或 QQ 投遞，其他依賴核對時間沿用上方紀錄。隔離開發與核對證據見[隔離進展](multi-group-isolation-progress.md#p4p5-接入進展舊操作原稿與自動成團)。
+
+2026-12-09 22:44–22:45（Asia/Taipei）再次唯讀核對：web／bot 仍為上述固定來源，兩邊各 8,442 檔 inventory／摘要／mode、實際 exe／cwd、Node 與既有健康紀錄一致。前端 current／version／API pin 仍為 `4563395fff44e62e88a6292f73377dd904b68328`；本輪未另遍驗其全部靜態檔。沒有新增、移動、重啟或部署服務。22:45:13 取得新的清理一致性副本，僅供本機單群對照，詳見[本輪驗證](multi-group-single-group-parity-20261209.md)。其餘外部依賴核對時間沿用原紀錄，不能當成本輪重新核對。
+
+2026-12-10 08:22:36（Asia/Taipei）唯讀核對，web／bot 仍為上述 `4563395` 固定來源，各 8,442 檔 inventory／摘要／mode、Node v22.22.3、實際 exe／cwd 及既有健康紀錄一致。前端 current／version／API pin 一致，未另遍驗全部前端靜態檔。08:22:37 取得新的清理一致性副本，完成本機記憶體單群 API 對照，沒有新增監聽服務或改動正式版本；詳見[最新原群驗證](multi-group-single-group-parity-20261210.md)。其他依賴核對時間沿用原紀錄，文件範圍 `none`。
+
 ## 本機互動預覽
 
 2026-12-07 活動核心流程的隔離預覽在開發者本機運行，入口為 `http://127.0.0.1:5217/activities`，管理入口為此工作樹的 `artifacts/private/activity-core-20261207/preview.ts`。使用同目錄 `runtime/` 的正式資料副本及僅本機生效的登入；私人資料與憑證留在忽略版控目錄。對外 TCP、群通知、排程與投遞均停用，不能作為正式 bot 的投遞者。
@@ -162,6 +171,36 @@ server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qg
 
 本項文件同步範圍為 `none`；正式服務、依賴及核對版本沿用上方紀錄。
 
+2026-12-09 多群組裝驗收使用本機 `127.0.0.1:5098`；私人入口 `artifacts/private/group-legacy-20261209-7h9nfrb9/serve-composition-copy-v7.ts`，資料、媒體與驗收報告在同目錄 `candidate-browser-v7/`。使用 14:38:48（Asia/Taipei）的正式唯讀清理副本、僅本機登入與共用 HTTP／群服務演練組裝；外部 fetch、群通知、投遞及背景業務排程停用，HTTP 限流保持。42 頁、切群、單群進入、自行降權及實際舊活動原稿的唯讀恢復驗收通過。完成後已核對 PID、端口與 v7 入口，SIGINT 正常停止（退出 0）；私人副本及報告保留、忽略版控。完整正式入口仍拒絕 schema 20，預覽不作為發布模式。此文件變更範圍為 `none`，沒有正式服務或版本變更。
+
+2026-12-09 舊活動查看邀請的副本頁面驗收入口為本機 `127.0.0.1:5099`，私人腳本 `artifacts/private/group-legacy-20261209-7h9nfrb9/serve-access-copy-v1.ts`、候選與報告目錄 `candidate-access-browser-v1/`。沿用 14:38:48 清理來源，在隔離 schema 19 副本由原 API 產生本機接受回執，再遷移群 schema 20；這不是正式待確認操作。僅本機新登入，保留 HTTP 限流，停用外部 fetch、bot 投遞、通知與背景排程；完整正式入口的群 schema 守衛保持。建置後頁面的導入、唯讀核對、canonical 連結及確認封存已通過，業務表不變、無外部請求或接受邀請重播。已核對端口及入口後 SIGINT 正常停止（退出 0），私人證據保留。本段文件範圍 `none`，不更動正式服務。
+
+2026-12-09 未分群原稿恢復的隔離驗收使用本機 `127.0.0.1:5100`，私人入口 `artifacts/private/group-legacy-20261209-7h9nfrb9/serve-inventory-copy-v1.ts`、副本與報告 `candidate-inventory-browser-v1/`。沿用 14:38:48 清理副本及隔離原 API 產生的接受回執；只在新副本輪換活動 token，驗證無須原邀請頁的收件匣入口。前端為 `50a715871675f8c242f9afab4b30a0ca8161161e` 的獨立工作目錄建置，API 使用保存的 `6de25c5524a03b6aa3830829d01591cdab501939` 演練組裝；本機登入、外部 fetch／通知／投遞與背景業務排程停用，HTTP 限流保持。建置後頁面驗收通過，沒有 token 頁請求或業務表變更；已核對 PID 及端口後 SIGINT 正常停止（退出 0）。不代表正式服務新增或正式版本變更；文件範圍 `none`。
+
+同日原稿清單 v2 沿用 `127.0.0.1:5100`，入口 `serve-inventory-copy-v2.ts`、候選 `candidate-inventory-browser-v2/`（同一私人目錄）；前端與演練 API 均固定 `68155a66b9534cfeaf5469644f39e922a0be33e5`。最新保存清理來源、入口保全／唯讀核對／歷史封存及來源 outage 驗收通過，服務已核對 PID 後正常停止。v1 原證據保留，兩者不是正式入口。
+
+同日分群成分找回副本使用 `127.0.0.1:5101`，私人入口 `serve-music-recovery-copy-v1.ts` 至 `serve-music-recovery-copy-v7.ts`，各自建立新的 `candidate-music-recovery-v*/`，不覆寫舊候選。v4 前端與演練 API 固定 `c9c8c7bd06f737f2978c3f47dc361e83684eb5df`，沿用 14:38:48 清理來源；僅在副本設定 synthetic PIN／QQ provider，停用外部 fetch、bot 通知／投遞與背景排程，HTTP 限流保持。v4 的遺失關聯回應、reload／唯讀恢復及原 bytes 歷史保存通過，B 群與無關業務不變；v1–v3 及 v5 失敗紀錄保留，不計成功。各程序停止前核對端口、PID 與完整入口，SIGTERM 正常停止（退出 0）。v6／v7 前端與演練 API 均固定 `3eb23fd762126a4ccc616307fb06095c89b181f4`，分別補驗正常成功後立即編輯及遺失回應後精確原稿封存，均通過；兩輪服務均正常停止，唯讀核對 5101 已無 listener。另有新的私人離線 `candidate-legacy-claim-gap-v1/`，只重現 synthetic 舊 pending claim 缺少群 authority 而 unavailable，不啟動任何服務，不能作正式授權承接證明。範圍 `none`；正式服務、憑證、群配置與運行版本不變，詳見[找回驗收](multi-group-isolation-progress.md#原稿恢復完整回歸與分群成分找回)。
+
 ## 文件維護
 
+2026-12-11 **22:34:05.982657（Asia/Taipei）** 唯讀核對 server2 web／bot：各實際 native manifest 的 `commit`、發布 manifest、active狀態、程序 exe／cwd 及固定 Node v22.22.3摘要皆對應 `4563395fff44e62e88a6292f73377dd904b68328`。此輪未重驗兩包全部檔案、前端全部靜態檔或其他外部依賴。22:36:35.376350取得新一致性清理副本，僅在本機記憶體注入請求；沒有新listener／端口、正式服務／配置變動、重啟或部署。文件範圍 `none`，詳見[原時間投票建立階段](multi-group-original-time-poll-create-20261211.md)。
+
 新增、移動、停用服務，或變更端口、依賴、資料／憑證位置時，同步更新本文相應列與呼叫圖。發布後更新核對日期、實際運行版本及發布紀錄連結；歷史完整 SHA、摘要與驗證結果保留在 `docs/releases/`。主機唯讀清單與私人配置原文留在忽略版控目錄。main 提交、health 成功、政策文件存在，均不能代替實際部署或相容性驗證。
+
+## 尚未發布的多群服務變更
+
+2026-12-07 本機實作，變更範圍 `both`；不改上方運行快照，也未新增／移動／重啟正式服務。詳見[多群群名服務契約](bot-group-name-reminder.md#多群版本本機實作尚未發布)與[隔離進展](multi-group-isolation-progress.md)。完整 schema 20 runtime 和正式發布限制保持。
+
+| 主機／管理名稱 | 規劃中的依賴或資料變更 | 維護影響 |
+| --- | --- | --- |
+| server2 `qgroup-native@web.service` | 群服務 `/api/public/v2/groups/{groupId}`；`partner_read`／`group_name` grant；私人 `REBUILD_GROUP_NAME_SCOPED_CONFIG` 指定配置檔及每群 stateFile | grant 與 HMAC 分群核准，配置檔 0600、state 目錄 0700；範例 `/etc/qgroup-native/group-name-scoped.json`、`/var/lib/qgroup-unified/group-name-notifications/` 尚未建立於正式機。原 v1 共用 webhook 配置不能與新配置混用 |
+| server5 `qgroup-group-name-reminder.service` | 每 source_group_id 綁定唯一 numeric QQ group_id、窄快照 URL 與本群憑證；同 StateDirectory 新增 scoped-state／scoped-status／scoped-webhook-state JSON | 原 v1 持有、可能改名與 dedupe 檔案保留，不自動採用；換綁、來源／帳號改動與回退須先保全對帳。範例配置為未發布 v2，不能直接套用正式群 |
+| server5 `qgroup-group-name-webhook-access.service` | 私人 3002 入口保持，body／HMAC secret 依來源群驗證 | 原 IP allowlist 與 loopback OneBot 依賴保持；需驗證 v2 發送者／接收端的實際版本組合，不因文件更新重載防火牆 |
+
+2026-12-10 後續原群拒絕回應驗證使用獨立工作樹 `codex/multi-group-parity-denials` 的固定 `f568db671f40811cd50b3bb615843501d82fedda`。API 僅以記憶體副本注入請求，沒有新增監聽服務、端口、正式資料／憑證位置或變更正式運行版本。活動原始讀取 1,260 個及門檻開／關 240 個觀測一致；此階段完整回歸有逾時，後续原期限單檔重驗已通過；整輪失敗與未完成驗收仍阻擋發布。本機驗證與建置產物保存於私人目錄，範圍 `none`；正式版本及核對時間仍以上述唯讀紀錄為準。
+
+同日後續原群驗證固定 `0d567a66608a3dd6d193417651279de2dbfe0ace`：一般讀取 100／100、活動讀取 1,260／1,260、公開 query 240／240、投票延續與 72 張群表投影 95／95 一致。僅記憶體副本注入請求，未新增 listener／端口／正式資料位置。較早完整回歸兩個 timeout 的原期限單檔重驗通過，最新版全套及其他發布阻擋仍待驗。正式來源與核對時間仍沿用 08:22:36 紀錄；文件範圍 `none`，詳見[最新原群驗證](multi-group-single-group-parity-20261210.md)。
+
+同日主工作樹整合固定 `a758c3b77a478d37ec9bea08349ab2067b9c0181`，标准設定 205 項及相同實際副本直接對照通過；僅本機記憶體驗證，沒有新 listener 或正式服務變更。API／bot 驗證產物依全部建置入口與引用核對，排除本機歷史分塊，不視為正式原生發布包。正式版本仍以上述 08:22:36 唯讀紀錄為準；文件範圍 `none`。
+
+2026-12-13 財務／結算恢復候選 `949943b24a2a30003db5b79e67ace8003d9a7420`，最新 04:23:30 清理副本的指定範圍完成 25,622／0 偏差，三個獨立檔案 34 項及相關 171 項通過，原 245 個入口 metadata 無缺失／偏差。沒有新增 listener、端口、服務或正式資料／憑證位置；只以上述唯讀核對更新正式快照，未改版本。應用 `both`、文件／清理 `none`，未推送或部署，完整發布門檻保持。詳見[財務／結算恢復進度](multi-group-original-financial-progress-20261213.md)。

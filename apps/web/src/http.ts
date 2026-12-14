@@ -1,25 +1,28 @@
 import type { z } from 'zod';
 import type { HttpContext, HttpInput, HttpJsonKey, HttpResult } from '@qgroup/contracts/http';
-import { createBoundHttpClient, HttpApiError, HttpProtocolError, HttpScopeChangedError } from '@qgroup/contracts/http-transport';
+import { createBoundHttpClient, HttpApiError, HttpProtocolError, HttpScopeChangedError, HttpGroupScopeChangedError } from '@qgroup/contracts/http-transport';
 import { HttpRoutes, loadHttpBindings } from './http-bindings/index.generated';
 import { ApiError, apiFailureError } from './api-errors';
 import { analyticsRequest } from './analytics';
 import { displayError } from './language';
 import { isModuleLoadError, markModuleLoadError } from './module-load-error';
+import type {Viewer} from '@qgroup/contracts';
+import {pageBinding} from './page-binding';
 
 type Key = keyof typeof HttpRoutes;
 type Client = ReturnType<typeof createBoundHttpClient>;
 
-export const scopedHttp = (scope: string) => createWebHttpClient({ context: () => ({ scope }) });
+export const scopedHttp = (identity: string|Viewer) => typeof identity==='string'?createWebHttpClient({context:()=>({scope:identity})}):pageBinding(identity)?.http??createWebHttpClient({context:()=>({scope:identity.scope})});
 
 /** Keep the UI's error and analytics boundaries around the shared transport.
  * Drafts, request identity, permission checks and recovery stay with the caller. */
-export function createWebHttpClient(options: { fetch?: typeof fetch; context?: () => HttpContext } = {}) {
+export function createWebHttpClient(options: { fetch?: typeof fetch; context?: () => HttpContext; assertCurrent?: () => void } = {}) {
   async function run<K extends Key,T>(key: K, input:HttpInput<K>, job: (client: Client, input:HttpInput<K>) => Promise<T>): Promise<T> {
     // Each request owns its observation, including concurrent list/review reads.
     let started = false, response: Response | undefined;
     const operation = HttpRoutes[key];
     try {
+      options.assertCurrent?.();
       const loading = loadHttpBindings(key);
       let values = input;
       let bindings;
@@ -29,18 +32,23 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
         values = {...input, ...('body' in input ? {body:structuredClone(input.body)} : {}),
           ...('params' in input ? {params:structuredClone(input.params)} : {}),
           ...('query' in input ? {query:structuredClone(input.query)} : {})} as HttpInput<K>;
-        const before = options.context?.() ?? {};
+        const observed = options.context?.() ?? {};
+        const before = {...observed, group:observed.group && {...observed.group}};
         bindings = await loading.catch(error=>{throw markModuleLoadError(error);});
         values.signal?.throwIfAborted();
         const after = options.context?.() ?? {};
         if (before.scope !== after.scope || before.receiptScope !== after.receiptScope || before.csrf !== after.csrf || before.adminScope !== after.adminScope || before.adminCsrf !== after.adminCsrf) throw new HttpScopeChangedError();
+        if (operation.path.startsWith('/api/v2/groups/') && (before.group?.id !== after.group?.id || before.group?.scope !== after.group?.scope)) throw new HttpGroupScopeChangedError();
       } else bindings = loading;
+      options.assertCurrent?.();
       const client = createBoundHttpClient(bindings, { context: options.context, fetch: async (url, init) => {
+        options.assertCurrent?.();
         started = true;
         response = await (options.fetch ?? globalThis.fetch)(url, init);
         return response;
       } });
       const value = await job(client, values);
+      options.assertCurrent?.();
       analyticsRequest(operation.path, operation.method, response!.status, 'success');
       return value;
     } catch (error) {
@@ -50,6 +58,7 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
         if (error.code === 'ACCOUNT_BLOCKED' && typeof window !== 'undefined') window.dispatchEvent(new Event('qgroup:panel-blocked'));
         throw apiFailureError(error.status, error, error.diagnosticId);
       }
+      if (error instanceof HttpGroupScopeChangedError) throw displayError(new ApiError(409, error.code, error.message), '群資格或設定已變更，請核對原操作結果再繼續。');
       if (error instanceof HttpScopeChangedError) throw displayError(new ApiError(409, error.code, error.message), '操作身分已變更，請核對原操作結果再繼續。');
       if (error instanceof Error) {
         if (isModuleLoadError(error)) throw displayError(error, '操作元件未能載入，請連線後重新載入；已保存的草稿會保留。');

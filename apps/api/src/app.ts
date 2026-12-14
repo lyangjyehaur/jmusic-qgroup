@@ -1,10 +1,12 @@
+import {registerPanelAccessHooks} from './panel-blacklist';
+import {createApplicationHost,registerApplicationRequests,registerApplicationHealth,registerApplicationFrontend} from './http-application';
+import {registerGroupApplicationRoutes} from './group-routes';
 import { registerOnboarding } from './onboarding';
 import { registerBlockedVisits } from './blocked-visits';
 import { registerAnimePosters } from './anime-poster';
 import { registerAnime } from './anime';
 import type { AnimeProvider } from './anime-provider';
 import { registerActivityPlaylist } from './activity-playlist';
-import { playlistDiagnosticId } from './playlist-parser';
 import { MyActivitiesQuery } from '@qgroup/contracts';
 import { registerLegacyPersonal } from './legacy-personal';
 import { registerLegacyParticipants } from './legacy-participants';
@@ -15,9 +17,7 @@ import { registerLegacyActivityCreation } from './legacy-activity-create';
 import { registerLegacyPollCreation } from './legacy-time-poll-create';
 import { ActivityPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
-import { registerHttpResponseValidation } from './http-responses';
 import { runtimeInfo } from '@qgroup/runtime';
-import { clientAddress } from './client-address';
 import { registerActivityAccess } from './activity-access';
 import { registerAdminBot } from './admin-bot';
 import { registerAdminOperations } from './admin-operations';
@@ -36,20 +36,11 @@ import { createPairedBackups } from './paired-backups';
 import { createLegacyMusicHistory, type LegacyHistoryConfig } from './legacy-music-history';
 import { erasureJournal as defaultErasureJournal } from './erasure-journal';
 import { registerAdminMusicErasure } from './admin-music-erasure';
-import Fastify from 'fastify';
-import cookie from '@fastify/cookie';
-import helmet from '@fastify/helmet';
-import { ActivitiesQuery, ANALYTICS_HOST, ANALYTICS_ORIGIN, displayLanguage } from '@qgroup/contracts';
-import { readFileSync } from 'node:fs';
-import { join,resolve } from 'node:path';
-import rateLimit from '@fastify/rate-limit';
-import staticFiles from '@fastify/static';
-import { staticCacheControl } from './static-cache';
+import { ActivitiesQuery } from '@qgroup/contracts';
 import { z } from 'zod';
 import { assertDatabaseUsable, REBUILD_SCHEMA_VERSION, type DB } from '@qgroup/database';
 import { SaveProfile } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
-import { apiFailure } from './error-response';
 import { catalog, getActivity, getProfile, listActivities, listMyActivities, saveProfile } from './repositories';
 
 import { createSecurity, hash } from './security';
@@ -90,6 +81,7 @@ import { registerAdminMusicCatalog } from './admin-music-catalog';
 import { registerTimePolls } from './time-polls';
 import { registerSettlements } from './settlements';
 import { registerPaymentAssets } from './payment-codes';
+import {paymentCodeSourceForSchema} from './group-payment-library';
 import { registerInbox } from './inbox';
 import { registerActivityHistory } from './activity-history';
 import { registerActivityAttendance } from './activity-attendance';
@@ -98,13 +90,12 @@ import { registerActivityDelegation } from './activity-delegation';
 import type { ActivityBotDefaults } from './activity-bot';
 import { createMusicClaims, registerMusicClaims } from './music-claim';
 import type { QQProvider } from './qq-provider';
-import { redactRequestURL } from './request-log';
 import { registerPublicAPI } from './public-api';
-import {registerFrontendRelease} from './frontend-release';
+import { ScopedGroupNameWebhook, type ScopedGroupNameWebhookConfig } from './scoped-group-name-webhook';
 import { finalizeDueActivityFormations } from './activity-formation';
 import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
-export interface AppOptions { playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+export interface AppOptions { playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; groupNameWebhooks?: ScopedGroupNameWebhookConfig[]; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
@@ -123,58 +114,23 @@ export function createApp(options: AppOptions) {
   });
   const musicClaims = createMusicClaims(db, now);
   const playlistParser = options.playlistParser ?? createPlaylistParser();
-  const app = Fastify({ logger: options.logger ? { serializers: { req(request) { return { method: request.method, url: redactRequestURL(request.url), remoteAddress: clientAddress(request) }; } }, redact: ['req.headers.cookie', 'req.headers.authorization'] } : false, bodyLimit: 32768, trustProxy: false });
-  app.register(cookie);
+  const app = createApplicationHost(options);
   const groupNameWebhook = options.groupNameWebhook && new GroupNameWebhook(db, options.groupNameWebhook,
     event => app.log.info({ event: 'group_name_webhook', outcome: event }, 'Group name refresh notification'));
-  if (groupNameWebhook) {
-    app.addHook('onReady', async () => { groupNameWebhook.observe(true); });
+  const scopedNameWebhooks=(options.groupNameWebhooks??[]).map(config=>new ScopedGroupNameWebhook(db,config,event=>app.log.info({event:'group_name_webhook',groupId:config.groupId,outcome:event},'Group name refresh notification')));
+  const nameWebhooks=[...(groupNameWebhook?[groupNameWebhook]:[]),...scopedNameWebhooks];
+  if (nameWebhooks.length) {
+    app.addHook('onReady', async () => { for(const notifier of nameWebhooks)notifier.observe(true); });
     // Inspect committed data even if a response later failed to serialize.
-    app.addHook('onResponse', async request => { if (['POST','PUT','PATCH','DELETE'].includes(request.method)) groupNameWebhook.observe(); });
-    app.addHook('onClose', async () => { groupNameWebhook.close(); });
+    app.addHook('onResponse', async request => { if (['POST','PUT','PATCH','DELETE'].includes(request.method)) for(const notifier of nameWebhooks)notifier.observe(); });
+    app.addHook('onClose', async () => { for(const notifier of nameWebhooks)notifier.close(); });
   }
-  const analyticsHosts=origin===ANALYTICS_ORIGIN?[ANALYTICS_HOST]:[];
-  app.register(helmet, { contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'",...analyticsHosts], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:', 'https://qlogo.cn', 'https://*.qlogo.cn', 'https://*.mzstatic.com', 'https://lain.bgm.tv'], connectSrc: ["'self'",...analyticsHosts], objectSrc: ["'none'"], frameAncestors: ["'none'"], upgradeInsecureRequests: null } } });
-  // Only routes registered by the static plugin get this exemption. A URL
-  // prefix or client header cannot exempt an API, shell or auth operation.
-  app.addHook('onRoute',route=>{
-    const config=route.config as typeof route.config & {rootPath?:unknown;file?:unknown};
-    const methods=Array.isArray(route.method)?route.method:[route.method];
-    if(options.staticRoot&&typeof config?.rootPath==='string'&&resolve(config.rootPath)===resolve(options.staticRoot)&&typeof config.file==='string'&&methods.every(method=>method==='GET'||method==='HEAD'))config.rateLimit=false;
-  });
-  app.register(rateLimit, { max: 180, timeWindow: '1 minute',keyGenerator:clientAddress });
   const recordBlockedLogin = registerBlockedVisits(app, db, security, now);
-  app.addHook('onRequest', async (request, reply) => {
-    const path = request.url.split('?')[0]!;
-    if (!path.startsWith('/api/') && !/^\/music\/api(?:\/|$)/.test(path) && !path.startsWith('/auth/')) return;
-    const device = security.read(request);
-    if (device?.kind !== 'member' || path === '/api/v2/session' || path === '/api/v2/auth/logout') return;
-    // Keep every existing session; deleting it would grant anonymous panel access.
-    try { security.assertAllowed(device.id); }
-    catch (error) {
-      if (!(error instanceof DomainError)) throw error;
-      return reply.header('Cache-Control', 'no-store').header('Vary', 'Cookie').code(error.status).send(apiFailure(error));
-    }
-  });
-  app.addHook('onSend', async (request, reply, payload) => {
-    const path = request.url.split('?')[0]!;
-    if (reply.statusCode >= 400 || path === '/api/v2/session' || path === '/api/v2/auth/logout' ||
-      !path.startsWith('/api/') && !/^\/music\/api(?:\/|$)/.test(path) && !path.startsWith('/auth/')) return payload;
-    const device = security.read(request);
-    if (device?.kind !== 'member') return payload;
-    // A blacklist change during an async lookup must also fence its response.
-    try { security.assertAllowed(device.id); return payload; }
-    catch (error) {
-      if (!(error instanceof DomainError)) throw error;
-      for (const header of ['Content-Length','Content-Disposition','Content-Encoding','ETag']) reply.removeHeader(header);
-      reply.header('Cache-Control', 'no-store').header('Vary', 'Cookie').type('application/json').code(error.status);
-      return JSON.stringify(apiFailure(error));
-    }
-  });
+  registerPanelAccessHooks(app,security);
   const finalizeFormations = () => {
     privacy.guard();
     finalizeDueActivityFormations(db,now(),options.activityBot,id=>app.log.error({eventId:id},'Automatic cancellation bot hook failed; business write preserved'));
-    groupNameWebhook?.observe();
+    for(const notifier of nameWebhooks)notifier.observe();
   };
   if (options.activityFormationScheduling) {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -202,23 +158,8 @@ export function createApp(options: AppOptions) {
   }
   // Register routes after plugins so their onRoute hooks enforce per-route limits.
   app.register(async function routes(app) {
-    registerHttpResponseValidation(app);
-    app.addHook('onRequest', async (request, reply) => {
-      if (request.url.startsWith('/api/') || /^\/music\/api(?:[/?]|$)/.test(request.url) || request.url.startsWith('/auth/')) reply.header('Cache-Control', 'no-store').header('Vary', 'Cookie');
-      privacy.guard();
-    });
-    app.setErrorHandler((error, request, reply) => {
-      const diagnosticId = error instanceof Error ? playlistDiagnosticId(error) : undefined;
-      if (diagnosticId) reply.header('X-Playlist-Diagnostic-Id', diagnosticId);
-      if (error instanceof DomainError) return reply.code(error.status).send(apiFailure(error));
-      if (error instanceof z.ZodError) return reply.code(400).send(apiFailure(withApiError(new DomainError('INVALID_INPUT','輸入格式不符，請檢查欄位與確認項目'))));
-      if (error instanceof Error && 'statusCode' in error && typeof error.statusCode === 'number' && error.statusCode < 500) return reply.code(error.statusCode).send(apiFailure(withApiError(new DomainError('INVALID_REQUEST',error.statusCode === 429 ? '操作太頻繁，請稍後再試' : '請求格式不符'))));
-      request.log.error(error);
-      return reply.code(500).send(apiFailure(withApiError(new DomainError('INTERNAL_ERROR','暫時無法完成操作，請保留選擇後重試'))));
-    });
-    const health=async()=>{try{if(!(db.prepare('SELECT 1 AS alive').get() as {alive:number}).alive)throw Error();return {ok:true,project:'qgroup-unified-rebuild',schema:REBUILD_SCHEMA_VERSION};}catch{throw withApiError(new DomainError('HEALTH_UNAVAILABLE','資料庫無法讀取',503));}};
-    app.get('/api/v2/health',health);app.get('/api/health',health);
-    app.get('/api/v2/version',async()=>options.runtimeInfo??runtimeInfo('web',{}));
+    registerApplicationRequests(app,privacy.guard);
+    registerApplicationHealth(app,options,REBUILD_SCHEMA_VERSION);
     registerAuth(app, db, security, now, options.qq, musicClaims, recordBlockedLogin);
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
@@ -242,6 +183,7 @@ export function createApp(options: AppOptions) {
     registerMusicContact(app, db, security, now, musicQQClient);
     registerMusicMatches(app, db, security, musicQQClient);
     const musicComputeBudget = createMusicComputeBudget();
+    registerGroupApplicationRoutes(app,db,security,now,{...options,playlistParser,musicQQClient,musicComputeBudget});
     registerMusicRooms(app, db, security, musicComputeBudget);
     registerMusicCircles(app, db, security, musicComputeBudget, musicQQClient);
     registerMusicShouts(app, db, security, admin, now, musicQQClient);
@@ -258,7 +200,8 @@ export function createApp(options: AppOptions) {
     registerActivityClaims(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerActivityDelegation(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerFinance(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
-    registerPaymentAssets(app, db, security, now);
+    const paymentCodeSource=paymentCodeSourceForSchema(db);
+    registerPaymentAssets(app, db, security, now,paymentCodeSource);
     registerSettlements(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerTimePolls(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerActivityRooms(app, db, security);
@@ -279,7 +222,7 @@ export function createApp(options: AppOptions) {
     registerLegacyRegistration(app, db, security, now, legacyBotDefaults);
     registerLegacyInvitations(app, db, security, now, legacyBotDefaults);
     registerLegacyParticipants(app, db, security, now, legacyBotDefaults);
-    registerLegacyPersonal(app,db,security,now,options.botEnabledDefault);
+    registerLegacyPersonal(app,db,security,now,options.botEnabledDefault,paymentCodeSource);
     registerLegacyDetailedSettlement(app, db, security, now, legacyBotDefaults);
     registerLegacyFinance(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerCreateIntents(app, db, security);
@@ -324,24 +267,7 @@ export function createApp(options: AppOptions) {
         return result;
       }).immediate();
     });
-    if(options.frontendRoot){
-      if(options.staticRoot||!options.runtimeInfo?.commit)throw Error('Independent frontend requires one root and a versioned API');
-      await registerFrontendRelease(app,options.frontendRoot,options.runtimeInfo.commit);
-    } else if (options.staticRoot) {
-      const shell=readFileSync(join(options.staticRoot,'index.html'),'utf8');
-      const sendShell=(request:import('fastify').FastifyRequest,reply:import('fastify').FastifyReply)=>{
-        const language=displayLanguage(request.headers['accept-language']);
-        return reply.header('Content-Language',language).header('Vary','Accept-Language').header('Cache-Control','no-store').type('text/html').send(shell.replace(/<html lang="[^"]*"/,`<html lang="${language}"`));
-      };
-      app.get('/',sendShell);app.get('/index.html',sendShell);
-      app.register(staticFiles, { root: options.staticRoot, wildcard: false, preCompressed:true, cacheControl:false, etag:true, dotfiles:'deny', globIgnore:['index.html','**/*.br','**/*.gz','**/*.deflate'], setHeaders(response,path) {
-        response.header('Cache-Control',staticCacheControl(options.staticRoot!,path));
-      } });
-      app.setNotFoundHandler((request, reply) => {
-        if (!['GET','HEAD'].includes(request.method) || request.url.startsWith('/api/') || /^\/music\/api(?:[/?]|$)/.test(request.url) || (request.url.split('?')[0]!.includes('.')&&!['/music/index.html','/music/admin.html','/privacy.html','/music/privacy.html','/contact.html','/guide.html'].includes(request.url.split('?')[0]!))) return reply.code(404).send({ code: 'NOT_FOUND', message: '找不到此入口' });
-        return sendShell(request,reply);
-      });
-    }
+    await registerApplicationFrontend(app,options);
   });
   return app;
 }

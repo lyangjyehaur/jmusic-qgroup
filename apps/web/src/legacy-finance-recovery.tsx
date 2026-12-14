@@ -2,7 +2,7 @@ import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { FinanceDetails,financeMoney as money } from './finance-details';
 import { useEffect,useRef,useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { Text } from 'yahha-ui';
 import { Button, Checkbox } from './kimi-ui';
 import { LegacyFinanceInspection,LegacyRequestReceipt,decodeLegacyFinance,type LegacyRequestCheck } from '@qgroup/contracts';

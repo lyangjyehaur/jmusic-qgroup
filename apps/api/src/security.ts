@@ -61,6 +61,12 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
   }
   function memberWrite(request: FastifyRequest) { member(request); return write(request) as Extract<Device, { kind: 'member' }>; }
   function scopedMember(request: FastifyRequest) { member(request); return scoped(request) as Extract<Device, { kind: 'member' }>; }
-  return { assertAllowed, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie };
+  const privateSignature = (value: string) => {
+    const groupStorage = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").get();
+    const key = groupStorage ? (db.prepare('SELECT secret FROM group_operation_security WHERE id=1').get() as {secret:string}|undefined)?.secret : secret;
+    if (!key) throw Error('Missing operation security key');
+    return createHmac('sha256', key).update('qgroup-private-operation:' + value).digest('hex');
+  };
+  return { assertAllowed, origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, privateSignature };
 }
 export type Security = ReturnType<typeof createSecurity>;

@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "groups": [
+    {
+      "groupId": "g_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "credential": "REPLACE_WITH_GROUP_A_GROUP_NAME_SERVICE_KEY",
+      "url": "http://127.0.0.1:3002/activity-changed",
+      "secret": "REPLACE_WITH_GROUP_A_RANDOM_64_HEX_SECRET",
+      "stateFile": "/var/lib/qgroup-unified/group-name-notifications/g_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json"
+    },
+    {
+      "groupId": "g_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "credential": "REPLACE_WITH_GROUP_B_GROUP_NAME_SERVICE_KEY",
+      "url": "http://127.0.0.1:3002/activity-changed",
+      "secret": "REPLACE_WITH_GROUP_B_RANDOM_64_HEX_SECRET",
+      "stateFile": "/var/lib/qgroup-unified/group-name-notifications/g_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json"
+    }
+  ]
+}

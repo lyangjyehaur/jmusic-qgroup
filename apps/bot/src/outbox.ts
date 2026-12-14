@@ -1,11 +1,13 @@
 import {
-  assertDatabaseUsable,
   markBotPolicyApplied,
   readBotPolicy,
   recordBotDeployment,
   reserveBotSend,
+  readGroupBotPolicy,readGroupBotBinding,withGroupTransaction,reserveGroupBotSend,
+  originalDeliveryAdopted,originalDeliveryFallback,readOriginalGroupBotPolicy,recordOriginalBotPoll,
   type DB,
 } from '@qgroup/database';
+import type {BotPolicy} from '@qgroup/contracts';
 import { botBroadcastTarget, botDryRun, botQuietUntil, type BotPolicyDefaults } from '@qgroup/domain';
 import type { ActivityBotDefaults } from '../../api/src/activity-bot';
 import { readPaymentImage } from '../../api/src/payment-media';
@@ -31,6 +33,12 @@ import {
 } from './outbox-store';
 import { outboxBody, outboxSkipReason, prepareOutboxPayload, reminderKinds, withNotificationButtons } from './outbox-planning';
 import { checkAbort, within } from './lifecycle';
+import {groupedDispatchDatabase,groupDispatchSource} from './dispatch-source';
+import type {GroupDispatchAuthority} from './dispatch-types';
+import {claimGroupOutbox,groupOutboxContext,markGroupOutbox,ownsGroupOutbox,renewGroupOutbox,type GroupOutboxRow} from './group-outbox-store';
+import {groupOutboxSkipReason,prepareGroupOutboxPayload} from './group-outbox-planning';
+type OutboxPolicySnapshot={revision:number;config:BotPolicy;authority?:GroupDispatchAuthority};
+class GroupDeliveryUnavailable extends Error {}
 
 export type DeliveryResult = 'sent' | 'simulated' | 'skipped' | 'failed' | 'deferred' | 'pending';
 export interface OutboxAPI {
@@ -52,6 +60,7 @@ export class BotOutboxWorker {
   readonly #observer: BotObserver;
   readonly #blocks = new Map<string, string | null>();
   #polling = false;
+  readonly #grouped:boolean;
   constructor(
     readonly db: DB,
     readonly config: BotConfig,
@@ -60,6 +69,7 @@ export class BotOutboxWorker {
   ) {
     this.#now = options.now ?? (() => new Date());
     this.#observer = options.observer ?? createBotObserver();
+    this.#grouped=groupedDispatchDatabase(db);
     if (
       ![config.batch, config.maxAttempts, config.claimTimeout].every(
         (value) => Number.isSafeInteger(value) && value > 0,
@@ -73,16 +83,37 @@ export class BotOutboxWorker {
       throw Error('Invalid outbox request timeout');
   }
   claim() {
-    return claimOutbox(this.db, this.#now(), this.config.claimTimeout, this.config.batch);
+    this.#guard();
+    return this.#grouped?claimGroupOutbox(this.db,this.config.appId,this.#now(),this.config.batch,this.config.claimTimeout):claimOutbox(this.db, this.#now(), this.config.claimTimeout, this.config.batch);
   }
-  #policy() {
-    assertDatabaseUsable(this.db);
+  #guard(){if(groupedDispatchDatabase(this.db)!==this.#grouped)throw Error('Bot storage mode changed');}
+  #original(row:OutboxRow){return this.#grouped&&originalDeliveryAdopted(this.db,row as GroupOutboxRow);}
+  #destination(row:OutboxRow,policy:BotPolicy){return this.#grouped
+    ?this.#original(row)?botBroadcastTarget(policy,originalDeliveryFallback(this.db,row as GroupOutboxRow)):row.target
+    :botBroadcastTarget(policy,this.config.group);}
+  #context(row:OutboxRow){
+    try{return groupOutboxContext(this.db,this.config.appId,row as GroupOutboxRow);}
+    catch{throw new GroupDeliveryUnavailable('群綁定已變更或停用，原目的地通知不能改送');}
+  }
+  #policy(row?:OutboxRow):OutboxPolicySnapshot {
+    this.#guard();
+    if(this.#grouped){
+      if(!row)throw Error('Group policy requires a claimed job');
+      const context=this.#context(row);
+      return withGroupTransaction(this.db,context,()=>{
+        const original=this.#original(row),settings=original?readOriginalGroupBotPolicy(this.db,context,this.options.policyDefaults):readGroupBotPolicy(this.db,context),binding=readGroupBotBinding(this.db,context);
+        if(!binding)throw new GroupDeliveryUnavailable('群綁定已停用');
+        this.db.prepare('UPDATE group_bot_runtime SET applied_revision=?,checked_at=? WHERE group_id=?').run(settings.revision,outboxStamp(this.#now()),context.groupId);
+        if(original)markBotPolicyApplied(this.db,settings.revision,outboxStamp(this.#now()));
+        return {revision:settings.revision,config:settings.config,authority:groupDispatchSource(this.db,this.config,binding.platformGroupId).authority};
+      },true);
+    }
     const settings = readBotPolicy(this.db, this.options.policyDefaults);
     markBotPolicyApplied(this.db, settings.revision, outboxStamp(this.#now()));
     return settings;
   }
   #mark(row: OutboxRow, status: string, error = '', options: Parameters<typeof markOutbox>[5] = {}) {
-    const persisted = markOutbox(this.db, row, this.#now(), status, error, options);
+    const persisted = this.#grouped?markGroupOutbox(this.db,row as GroupOutboxRow,this.#now(),status,error,options):markOutbox(this.db, row, this.#now(), status, error, options);
     this.#observer.event('outbox_state', {
       status,
       state_persisted: persisted,
@@ -114,34 +145,40 @@ export class BotOutboxWorker {
     return 'skipped';
   }
   #lost(row: OutboxRow) {
-    if (ownsOutbox(this.db, row)) return false;
+    if (this.#grouped?ownsGroupOutbox(this.db,row as GroupOutboxRow):ownsOutbox(this.db, row)) return false;
     this.#observer.event('outbox_skipped', { reason: 'claim_lost' });
     return true;
   }
-  #refresh(row: OutboxRow, revision: number, enforceQuiet = false): DeliveryResult | null {
-    return this.db.transaction(() => this.#refreshLocked(row, revision, enforceQuiet)).immediate();
+  #skipReason(row:OutboxRow,policy:BotPolicy){return this.#grouped?groupOutboxSkipReason(this.db,this.#context(row),row as GroupOutboxRow,policy,this.#now()):outboxSkipReason(this.db,row,policy,this.config.group,this.#now());}
+  #refresh(row: OutboxRow, snapshot: OutboxPolicySnapshot, enforceQuiet = false,reserve=false): DeliveryResult | null {
+    return this.db.transaction(() => this.#refreshLocked(row, snapshot, enforceQuiet,reserve)).immediate();
   }
-  #refreshLocked(row: OutboxRow, revision: number, enforceQuiet: boolean): DeliveryResult | null {
+  #refreshLocked(row: OutboxRow, snapshot: OutboxPolicySnapshot, enforceQuiet: boolean,reserve:boolean): DeliveryResult | null {
     if (this.#lost(row)) return 'skipped';
-    const settings = this.#policy();
-    if (settings.revision !== revision) {
+    const settings = this.#policy(row);
+    if (settings.revision !== snapshot.revision||this.#grouped&&JSON.stringify(settings.authority)!==JSON.stringify(snapshot.authority)) {
       this.#mark(row, 'pending', '群通知设置已变更，重新核对后发送', { retryAt: outboxStamp(this.#now()) });
       return 'deferred';
     }
-    const reason = outboxSkipReason(this.db, row, settings.config, this.config.group, this.#now());
+    const reason = this.#skipReason(row,settings.config);
     if(reason)return this.#skip(row,reason);
     const quiet=enforceQuiet?botQuietUntil(settings.config,this.#now()):null;
     if(quiet){this.#mark(row,'pending','等待允许发送的时间',{retryAt:outboxStamp(quiet)});return 'deferred';}
+    if(this.#grouped&&enforceQuiet){
+      const block=readBotAuthorizationBlock(this.config.logDirectory,this.#destination(row,settings.config),'');if(block)return this.#skip(row,block);
+      if(reserve){const due=reserveGroupBotSend(this.db,this.#context(row),this.#now());if(due){this.#mark(row,'pending','等待允许发送的时间',{retryAt:due});return 'deferred';}}
+    }
     return null;
   }
   async #request(row: OutboxRow, path: string, body: APIObject, signal?: AbortSignal, beforeSend?: () => void) {
     checkAbort(signal);
-    if (!renewOutbox(this.db, row, this.#now())) throw new DOMException('Claim lost', 'AbortError');
+    const renew=()=>this.#grouped?renewGroupOutbox(this.db,row as GroupOutboxRow,this.#now()):renewOutbox(this.db,row,this.#now());
+    if (!renew()) throw new DOMException('Claim lost', 'AbortError');
     const lease = new AbortController();
     const timer = setInterval(
       () => {
         try {
-          if (!renewOutbox(this.db, row, this.#now())) lease.abort();
+          if (!renew()) lease.abort();
         } catch {
           lease.abort();
         }
@@ -160,7 +197,7 @@ export class BotOutboxWorker {
     }
   }
   async deliver(row: OutboxRow, signal?: AbortSignal): Promise<DeliveryResult> {
-    assertDatabaseUsable(this.db);
+    this.#guard();
     return this.#observer.scope(
       {
         trace_id: this.#observer.traceId(),
@@ -202,6 +239,7 @@ export class BotOutboxWorker {
             });
             return 'skipped';
           }
+          if(error instanceof GroupDeliveryUnavailable)return this.#skip(row,error.message);
           if (
             (error instanceof DOMException && ['AbortError', 'TimeoutError'].includes(error.name)) ||
             signal?.aborted
@@ -223,18 +261,18 @@ export class BotOutboxWorker {
   ): Promise<DeliveryResult> {
     checkAbort(signal);
     if (this.#lost(row)) return 'skipped';
-    const settings = this.db.transaction(() => this.#policy()).immediate(),
+    const settings = this.db.transaction(() => this.#policy(row)).immediate(),
       policy = settings.config;
-    const group = botBroadcastTarget(policy, this.config.group);
+    const original=this.#original(row),group = this.#destination(row,policy);
     this.#observer.event('outbox_destination', { group_ref: reference(group) });
     if (!this.#blocks.has(group))
-      this.#blocks.set(group, readBotAuthorizationBlock(this.config.logDirectory, group, this.config.group));
+      this.#blocks.set(group, readBotAuthorizationBlock(this.config.logDirectory, group, this.#grouped?'':this.config.group));
     const block = this.#blocks.get(group);
     if (block) return this.#skip(row, block);
-    const reason = outboxSkipReason(this.db, row, policy, this.config.group, this.#now());
+    const reason = this.#skipReason(row,policy);
     if (reason) return this.#skip(row, reason);
     const composition={baseURL:this.config.baseURL,keyboard:this.config.keyboard,...this.options.composition};
-    const planned = prepareOutboxPayload(this.db, row, policy, this.#now(), composition);
+    const planned = this.#grouped?prepareGroupOutboxPayload(this.db,this.#context(row),row as GroupOutboxRow,policy,this.#now(),composition):prepareOutboxPayload(this.db,row,policy,this.#now(),composition);
     if (!planned) return this.#skip(row, row.poll_id ? '投票已不适用' : '提醒已不适用');
     const payload=withNotificationButtons(planned,row.kind,!!composition.keyboard&&this.config.markdownReplies);
     // Unknown frozen bodies may be custom-authored; only deduplicate known built-in cards.
@@ -264,10 +302,10 @@ export class BotOutboxWorker {
     const reserved = this.db
       .transaction(() => {
         if (this.#lost(row)) return 'lost';
-        const latest = this.#policy();
+        const latest = this.#policy(row);
         return latest.revision !== settings.revision
           ? outboxStamp(this.#now())
-          : reserveBotSend(this.db, policy, this.#now());
+          : this.#grouped&&!original?null:reserveBotSend(this.db, policy, this.#now());
       })
       .immediate();
     if (reserved === 'lost') return 'skipped';
@@ -275,15 +313,16 @@ export class BotOutboxWorker {
       this.#mark(row, 'pending', '等待允许发送的时间', { retryAt: reserved });
       return 'deferred';
     }
-    const beforeSend = () => {const changed=this.#refresh(row,settings.revision,true);if(changed)throw new OutboxSendSuppressed(changed);};
+    let pacingReserved=false;
+    const beforeSend = () => {const changed=this.#refresh(row,settings,true,this.#grouped&&!original&&!pacingReserved);if(changed)throw new OutboxSendSuppressed(changed);pacingReserved=true;if(this.#grouped&&!original)starting();};
     let result: BotAPIResult;
     if (object(payload._settlement_image)) {
       const image = payload._settlement_image;
       const parents = this.db
         .prepare(
-          "SELECT status,payload_json FROM bot_outbox WHERE event_id=? AND kind='settlement_updated' ORDER BY id DESC",
+          "SELECT status,payload_json FROM bot_outbox WHERE "+(this.#grouped?'group_id=? AND ':'')+"event_id=? AND kind='settlement_updated' ORDER BY id DESC",
         )
-        .all(row.event_id) as { status: string; payload_json: string }[];
+        .all(...(this.#grouped?[(row as GroupOutboxRow).group_id]:[]),row.event_id) as { status: string; payload_json: string }[];
       const parent = parents.find((parent) => {
         const p: unknown = JSON.parse(parent.payload_json);
         return object(p) && p._settlement_version === payload._settlement_version && !p._settlement_image;
@@ -299,10 +338,10 @@ export class BotOutboxWorker {
         return 'deferred';
       }
       const raw = readPaymentImage(this.db, String(image.digest));
-      const refreshed = this.#refresh(row, settings.revision);
+      const refreshed = this.#refresh(row, settings);
       if (refreshed) return refreshed;
       checkAbort(signal);
-      starting();
+      if(!this.#grouped||original)starting();
       result = await this.#request(
         row,
         '/v2/groups/' + group + '/files',
@@ -319,16 +358,16 @@ export class BotOutboxWorker {
         if (typeof result.data.file_info !== 'string' || !result.data.file_info)
           return this.#failed(row, '平台上传响应缺少 file_info，未发送图片');
         body = { msg_type: 7, media: { file_info: result.data.file_info } };
-        const refreshed = this.#refresh(row, settings.revision);
+        const refreshed = this.#refresh(row, settings);
         if (refreshed) return refreshed;
         checkAbort(signal);
         result = await this.#request(row, '/v2/groups/' + group + '/messages', body, signal, beforeSend);
       }
     } else {
-      const refreshed = this.#refresh(row, settings.revision);
+      const refreshed = this.#refresh(row, settings);
       if (refreshed) return refreshed;
       checkAbort(signal);
-      starting();
+      if(!this.#grouped||original)starting();
       result = await this.#request(row, '/v2/groups/' + group + '/messages', body, signal, beforeSend);
     }
     if (result.ok) confirmed(recorded);
@@ -384,8 +423,9 @@ export class BotOutboxWorker {
     try {
       this.db
         .transaction(() => {
-          recordBotDeployment(this.db, this.config.group);
-          this.#policy();
+          this.#guard();
+          if(!this.#grouped){recordBotDeployment(this.db, this.config.group);this.#policy();}
+          else recordOriginalBotPoll(this.db,this.config.appId,this.#now(),this.options.policyDefaults);
         })
         .immediate();
       this.#blocks.clear(); // Snapshot persisted refusals once for this batch; a refusal never drops its other rows.

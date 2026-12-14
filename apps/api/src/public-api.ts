@@ -5,6 +5,7 @@ import { assertDatabaseUsable, type DB } from '@qgroup/database';
 import { z } from 'zod';
 import type { EventRow } from './activity-arrangements';
 import { legacyStamp } from './activity-arrangements';
+import {originalPublicGroup,type OriginalPublicSource} from './group-original-public-source';
 
 const prefix = '/api/public/v1';
 const visible = "visibility='public' AND lifecycle!='draft' AND status!='deleted'";
@@ -44,9 +45,11 @@ function number(query: Map<string, string>, key: string, fallback: number, minim
     throw new PartnerError('Invalid ' + key, 400);
   return Number(value);
 }
-function summary(db: DB, event: EventRow, now: Date) {
+const scopeArgs=(groupId?:string)=>groupId?[groupId]:[];
+const scopeWhere=(groupId?:string)=>groupId?'group_id=? AND ':'';
+function summary(db: DB, event: EventRow, now: Date,groupId?:string) {
   const counts = { confirmed: 0, waiting: 0, tentative: 0 };
-  for (const row of db.prepare('SELECT status,count(*) AS n FROM attendees WHERE event_id=? GROUP BY status').all(event.id) as {status: string; n: number}[])
+  for (const row of db.prepare('SELECT status,count(*) AS n FROM attendees WHERE '+scopeWhere(groupId)+'event_id=? GROUP BY status').all(...scopeArgs(groupId),event.id) as {status: string; n: number}[])
     if (active.includes(row.status as typeof active[number])) counts[row.status as typeof active[number]] = row.n;
   const fields = ['id', 'title', 'category', 'location', 'starts_at', 'duration_hours', 'timezone', 'deadline', 'capacity', 'minimum_participants', 'status', 'lifecycle', 'formation_state', 'actual_started_at', 'actual_ended_at', 'archived_at', 'revision', 'conditions_version', 'created_at'] as const;
   const stamp = legacyStamp(now);
@@ -68,16 +71,16 @@ function summary(db: DB, event: EventRow, now: Date) {
     url: '/?event=' + event.id,
   };
 }
-function identities(db: DB, eventId: string) {
+function identities(db: DB, eventId: string,groupId?:string) {
   return db.prepare(`SELECT a.id,a.status,a.confirmation_state,COALESCE(u.nickname,a.name) AS name,
     CASE WHEN EXISTS(SELECT 1 FROM privacy_requests r WHERE r.user_id=a.user_id) THEN NULL ELSE a.user_id END AS user_id
     FROM attendees a JOIN users m ON m.id=a.manager_id LEFT JOIN users u ON u.id=a.user_id
-    LEFT JOIN roster_parties p ON p.id=a.party_id WHERE a.event_id=? ORDER BY p.seq,a.seq`).all(eventId) as {
+    LEFT JOIN roster_parties p ON p.id=a.party_id${groupId?' AND p.group_id=a.group_id':''} WHERE ${groupId?'a.group_id=? AND ':''}a.event_id=? ORDER BY p.seq,a.seq`).all(...scopeArgs(groupId),eventId) as {
       id: string; status: string; confirmation_state: string; name: string; user_id: string | null;
     }[];
 }
-function participants(db: DB, event: EventRow) {
-  return identities(db, event.id).filter(p => active.includes(p.status as typeof active[number]))
+function participants(db: DB, event: EventRow,groupId?:string) {
+  return identities(db, event.id,groupId).filter(p => active.includes(p.status as typeof active[number]))
     .sort((a, b) => active.indexOf(a.status as typeof active[number]) - active.indexOf(b.status as typeof active[number]))
     .map(p => ({ attendee_id: p.id, user_id: p.user_id, name: p.name, status: p.status, confirmation_state: p.confirmation_state }));
 }
@@ -85,8 +88,8 @@ function participants(db: DB, event: EventRow) {
 // through a browser serializer or a spread of a stored settlement snapshot.
 const Rooms = z.array(z.object({ id: z.string(), name: z.string(), person_ids: z.array(z.string()) }));
 const Detail = z.object({ people: z.array(z.object({ id: z.string(), name: z.string() })), rooms: Rooms.optional() });
-function roomAssignments(db: DB, event: EventRow) {
-  const people = identities(db, event.id), accounts = new Map(people.map(p => [p.id, p.user_id]));
+function roomAssignments(db: DB, event: EventRow,groupId?:string) {
+  const people = identities(db, event.id,groupId), accounts = new Map(people.map(p => [p.id, p.user_id]));
   const current = new Map(people.filter(p => active.includes(p.status as typeof active[number])).map(p => [p.id, p.name]));
   function project(source: z.infer<typeof Rooms>, members: Map<string, string>) {
     const assigned = new Set<string>();
@@ -97,9 +100,9 @@ function roomAssignments(db: DB, event: EventRow) {
     });
     return { rooms, unassigned_attendee_ids: [...members.keys()].filter(id => !assigned.has(id)) };
   }
-  const plan = db.prepare('SELECT version,snapshot_json FROM event_room_plans WHERE event_id=? ORDER BY version DESC LIMIT 1').get(event.id) as {version: number; snapshot_json: string} | undefined;
-  const version = (db.prepare('SELECT COALESCE(MAX(version),0) AS version FROM settlement_history WHERE event_id=?').get(event.id) as {version: number}).version;
-  const stored = db.prepare('SELECT snapshot_json FROM settlement_details WHERE event_id=? AND version=?').get(event.id, version) as {snapshot_json: string} | undefined;
+  const plan = db.prepare('SELECT version,snapshot_json FROM event_room_plans WHERE '+scopeWhere(groupId)+'event_id=? ORDER BY version DESC LIMIT 1').get(...scopeArgs(groupId),event.id) as {version: number; snapshot_json: string} | undefined;
+  const version = (db.prepare('SELECT COALESCE(MAX(version),0) AS version FROM settlement_history WHERE '+scopeWhere(groupId)+'event_id=?').get(...scopeArgs(groupId),event.id) as {version: number}).version;
+  const stored = db.prepare('SELECT snapshot_json FROM settlement_details WHERE '+scopeWhere(groupId)+'event_id=? AND version=?').get(...scopeArgs(groupId),event.id, version) as {snapshot_json: string} | undefined;
   const detail = stored ? Detail.parse(JSON.parse(stored.snapshot_json)) : null;
   return {
     planned: { version: plan?.version ?? 0, ...project(plan ? Rooms.parse(JSON.parse(plan.snapshot_json)) : [], current) },
@@ -107,6 +110,10 @@ function roomAssignments(db: DB, event: EventRow) {
   };
 }
 export function readPublicAPI(db: DB, path: string, rawQuery: string, now: Date): object {
+  assertDatabaseUsable(db);
+  return readPublicProjection(db,path,rawQuery,now);
+}
+function readPublicProjection(db: DB, path: string, rawQuery: string, now: Date,groupId?:string):object{
   if (path === prefix) {
     queryValues(rawQuery, []);
     return { api_version: 1, endpoints: { events: prefix + '/events', event: prefix + '/events/{event_id}', participants: prefix + '/events/{event_id}/participants', rooms: prefix + '/events/{event_id}/rooms' }, identity: { account: 'user_id', registration: 'attendee_id', unclaimed_guest_user_id: null }, pagination: { default_limit: 20, maximum_limit: 100 } };
@@ -114,8 +121,8 @@ export function readPublicAPI(db: DB, path: string, rawQuery: string, now: Date)
   if (path === prefix + '/events') {
     const query = queryValues(rawQuery, ['limit', 'offset', 'lifecycle', 'status']);
     const limit = number(query, 'limit', 20, 1, 100), offset = number(query, 'offset', 0, 0, 100000000);
-    let where = visible;
-    const args: string[] = [];
+    let where = scopeWhere(groupId)+visible;
+    const args: string[] = scopeArgs(groupId);
     for (const [key, allowed] of [['lifecycle', ['scheduled', 'ongoing', 'ended', 'cancelled']], ['status', ['open', 'closed', 'cancelled']]] as const) {
       if (query.has(key)) {
         const value = query.get(key)!;
@@ -125,32 +132,33 @@ export function readPublicAPI(db: DB, path: string, rawQuery: string, now: Date)
     }
     const total = (db.prepare('SELECT count(*) AS n FROM events WHERE ' + where).get(...args) as {n: number}).n;
     const found = db.prepare('SELECT * FROM events WHERE ' + where + ' ORDER BY starts_at,id LIMIT ? OFFSET ?').all(...args, limit, offset) as EventRow[];
-    return { api_version: 1, events: found.map(event => summary(db, event, now)), total, limit, offset, next_offset: offset + limit < total ? offset + limit : null };
+    return { api_version: 1, events: found.map(event => summary(db, event, now,groupId)), total, limit, offset, next_offset: offset + limit < total ? offset + limit : null };
   }
   const match = /^\/api\/public\/v1\/events\/([a-f0-9]{16})(\/participants|\/rooms)?$/.exec(path);
   if (!match) throw new PartnerError('Public API endpoint not found', 404);
   queryValues(rawQuery, []);
-  const event = db.prepare('SELECT * FROM events WHERE id=? AND ' + visible).get(match[1]!) as EventRow | undefined;
+  const event = db.prepare('SELECT * FROM events WHERE '+scopeWhere(groupId)+'id=? AND ' + visible).get(...scopeArgs(groupId),match[1]!) as EventRow | undefined;
   if (!event) throw new PartnerError('Public event not found', 404);
   const base = { api_version: 1, event_id: event.id, revision: event.revision };
-  if (match[2] === '/participants') return { ...base, participants: participants(db, event) };
-  if (match[2] === '/rooms') return { ...base, ...roomAssignments(db, event) };
-  return { ...base, event: { ...summary(db, event, now), description: event.description, fee_policy: event.fee_policy, cancellation_reason: event.cancellation_reason }, participants: participants(db, event), room_assignments: roomAssignments(db, event) };
+  if (match[2] === '/participants') return { ...base, participants: participants(db, event,groupId) };
+  if (match[2] === '/rooms') return { ...base, ...roomAssignments(db, event,groupId) };
+  return { ...base, event: { ...summary(db, event, now,groupId), description: event.description, fee_policy: event.fee_policy, cancellation_reason: event.cancellation_reason }, participants: participants(db, event,groupId), room_assignments: roomAssignments(db, event,groupId) };
 }
-function readSnapshot<T>(source: DB, read: (db: DB) => T): T {
+function readSnapshot<T>(source: DB, read: (db: DB,groupId?:string) => T,binding?:OriginalPublicSource): T {
   const owned = source.name !== ':memory:' && source.name !== '';
   const db = owned ? new Database(source.name, { readonly: true, fileMustExist: true, timeout: 100 }) : source;
   const previous = db.pragma('query_only', { simple: true });
   try {
     db.pragma('query_only = ON');
     // All reads are synchronous; no request can interleave on an in-memory DB.
-    return db.transaction(() => { assertDatabaseUsable(db); return read(db); })();
+    return db.transaction(() => { const groupId=binding?originalPublicGroup(db,binding):undefined;if(!binding)assertDatabaseUsable(db);return read(db,groupId); })();
   } finally {
     if (owned) db.close();
     else db.pragma('query_only = ' + (previous ? 'ON' : 'OFF'));
   }
 }
-export function registerPublicAPI(app: FastifyInstance, db: DB, now: () => Date, keys: () => string, assertReadable: () => void) {
+export function registerPublicAPI(app: FastifyInstance, db: DB, now: () => Date, keys: () => string, assertReadable: () => void,binding?:OriginalPublicSource) {
+  if(binding)originalPublicGroup(db,binding);
   app.register(async function partnerRoutes(app) {
     app.setErrorHandler((error, _request, reply) => {
       if (error instanceof PartnerError) {
@@ -173,7 +181,7 @@ export function registerPublicAPI(app: FastifyInstance, db: DB, now: () => Date,
         const target = request.raw.url!, separator = target.indexOf('?');
         const path = separator < 0 ? target : target.slice(0, separator);
         const query = separator < 0 ? '' : target.slice(separator + 1);
-        return readSnapshot(db, snapshot => readPublicAPI(snapshot, path, query, now()));
+        return readSnapshot(db, (snapshot,groupId) => readPublicProjection(snapshot,path,query,now(),groupId),binding);
       });
   });
 }

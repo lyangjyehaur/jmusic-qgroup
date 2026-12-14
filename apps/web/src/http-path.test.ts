@@ -98,3 +98,11 @@ it('retains successful binary streams, no-store and abort cancellation through t
   const response=await apiRaw('/appearance/walls/w_'+'a'.repeat(24)+'/image',{signal:controller.signal,cache:'no-store'});
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);expect(captured!.signal).toBe(controller.signal);expect(captured!.cache).toBe('no-store');
 });
+it('captures an explicit canonical group route and authority header while keeping the original account UUID',async()=>{
+ const groupId='g_'+'b'.repeat(32),groupScope='c'.repeat(64),headers={'x-account-scope':scope,'x-group-scope':groupScope,'idempotency-key':key};
+ const resolved=resolveApiRequest('/groups/'+groupId+'/me/profile',{method:'PUT',headers,body:'{"nickname":"群名稱","revision":1}'});
+ expect(resolved.context).toEqual({scope,group:{id:groupId,scope:groupScope}});
+ expect(resolved.input).toMatchObject({params:{groupId},requestId:key,requestScope:scope,groupScope,body:{nickname:'群名稱',revision:1}});
+ expect(()=>resolveApiRequest('/me/profile',{method:'PUT',headers})).toThrow(TypeError);
+ expect(()=>resolveApiRequest('/groups/'+groupId+'/me/profile',{method:'PUT',headers:{...headers,'x-group-scope':'invalid'}})).toThrow(TypeError);
+});

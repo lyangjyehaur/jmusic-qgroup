@@ -1,6 +1,6 @@
 import { uiText } from './language';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { Heading } from 'yahha-ui';
 import { Button } from './kimi-ui';
 import type { z } from 'zod';

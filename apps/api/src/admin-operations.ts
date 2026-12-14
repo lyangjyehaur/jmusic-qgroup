@@ -6,9 +6,11 @@ import type { DB } from '@qgroup/database';
 import { z } from 'zod';
 import { DomainError } from '@qgroup/domain';
 import type { AdminSecurity } from './admin-security';
+import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
 
-export function registerAdminOperations(app: FastifyInstance, db: DB, admin: AdminSecurity) {
-  app.get('/api/v2/admin/operations/:key', async request => db.transaction(() => {
+export function registerAdminOperations(app: FastifyInstance, db: DB, admin: AdminSecurity, original?:OriginalAdministrationBinding) {
+  if(original)originalAdministrationGroup(db,original);
+  app.get('/api/v2/admin/operations/:key', original?{onRequest:original.onRequest}:{}, async request => db.transaction(() => {
     const access = admin.authority(request);
     const { key } = StrictRequestKeyPath.parse(request.params);
     EmptyHttpQuery.parse(request.query);

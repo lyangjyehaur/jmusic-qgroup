@@ -1,3 +1,8 @@
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityResultOptions,readOriginalActivityResult} from './group-original-activity-results';
+import {requireOriginalActivityAccess,originalActivityAccessScopes,originalActivityAccessEvent} from './group-original-activity-access';
+import {readOriginalActivityCommandReceipt,adoptOriginalActivityCommandReceipt,recordOriginalActivityCommandReceipt} from './group-original-activity-command-receipts';
+import {prepareOriginalRegistration,originalRegistrationPerson,originalRegistrationContext,createOriginalRegistrationBusiness} from './group-original-activity-registration';
 import { ActivityPath, ActivityPersonPath, RequestIdPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
@@ -13,10 +18,11 @@ import { activityPeople, activityPeopleSnapshot, allocateActivity, rebalanceActi
 import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
 export type RegistrationUser={id:string;nickname:string};
 type Person=ReturnType<typeof activityPeople>[number];
-export function mutableBlocker(db:DB,event:EventRow){
-  if(db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id))return '活動已有結算，不能改動報名名單';
+export function registrationMutableBlocker(event:EventRow,hasSettlement:boolean){
+  if(hasSettlement)return '活動已有結算，不能改動報名名單';
   return ['draft','ended','cancelled'].includes(event.lifecycle)||event.archived_at||event.status==='deleted'?'這個活動已結束、取消、歸檔或尚未發布':'';
 }
+export function mutableBlocker(db:DB,event:EventRow){return registrationMutableBlocker(event,!!db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id));}
 export function ensureMutable(db:DB,event:EventRow){const message=mutableBlocker(db,event);if(message)throw new DomainError('ROSTER_LOCKED',message,409);}
 export function registrationPerson(db:DB,event:EventRow,id:string){const person=activityPeople(db,event.id).find(row=>row.id===id);if(!person)throw withApiError(new DomainError('ATTENDEE_NOT_FOUND','這條報名不存在或已退出',404));return person;}
 export function canManageRegistration(db:DB,event:EventRow,person:Person,userId:string){return person.manager_id===userId||eventScopes(db,event,userId).has('roster');}
@@ -32,13 +38,19 @@ function pythonJSON(value:unknown):string{
   return JSON.stringify(value);
 }
 export function prepareRegistration(db:DB,event:EventRow,user:RegistrationUser,input:Pick<z.infer<typeof PreviewRegistration>,'people'|'queueMode'|'intent'>,now:Date){
+  return planRegistration(event,user,input,now,{
+    alreadyRegistered:!!db.prepare("SELECT 1 FROM attendees WHERE event_id=? AND user_id=? AND status!='withdrawn'").get(event.id,user.id),
+    people:activityPeople(db,event.id),
+  });
+}
+export function planRegistration(event:EventRow,user:RegistrationUser,input:Pick<z.infer<typeof PreviewRegistration>,'people'|'queueMode'|'intent'>,now:Date,facts:{alreadyRegistered:boolean;people:readonly Person[]}){
   if(!activityState(event,now).registrationOpen)throw withApiError(new DomainError('SIGNUP_CLOSED','這個活動已停止報名',409));
   const people=input.people.map(person=>{
-    if(person.isSelf&&db.prepare("SELECT 1 FROM attendees WHERE event_id=? AND user_id=? AND status!='withdrawn'").get(event.id,user.id))throw withApiError(new DomainError('ALREADY_REGISTERED','你已報名或待確認，請管理現有報名',409));
+    if(person.isSelf&&facts.alreadyRegistered)throw withApiError(new DomainError('ALREADY_REGISTERED','你已報名或待確認，請管理現有報名',409));
     if((!person.isSelf&&!person.name)||(person.isSelf&&person.payerKind!=='self'))throw withApiError(new DomainError('INVALID_REGISTRATION','請填寫同行稱呼及正確的付款歸屬',400));
     return {is_self:person.isSelf,name:person.isSelf?user.nickname:person.name,note:person.note,payer_kind:person.payerKind};
   });
-  const ids=people.map((_,index)=>String(index)),assignment=allocateActivity(activityPeople(db,event.id),event.capacity,ids,input.queueMode);
+  const ids=people.map((_,index)=>String(index)),assignment=allocateActivity(facts.people,event.capacity,ids,input.queueMode);
   const statuses=ids.map(id=>input.intent==='tentative'?'tentative' as const:assignment.get(id)!);
   const token=hash(pythonJSON([event.id,event.revision,people,input.queueMode,input.intent,statuses]));
   return {people,statuses,preview:{revision:event.revision,conditionsVersion:event.conditions_version,token,allocation:people.map((person,index)=>({name:person.name,status:statuses[index]!}))}};
@@ -51,12 +63,18 @@ export function registrationContext(db:DB,id:string,user:RegistrationUser,now:Da
     return {id:person.id,name:person.nickname,isGuest:!person.user_id,isMe:person.user_id===user.id,managedByMe:!other,note:person.note,payerKind:person.payer_kind,payerName:origin?.payer_name??(person.payer_kind==='self'?person.nickname:person.manager_name),paymentLocked:!!origin,status:person.status,queueMode:person.queue_mode,withdrawalRequested:!!person.withdrawal_requested,withdrawalReason:person.withdrawal_reason,needsWithdrawalRequest:person.status==='confirmed'&&!(rosterScope&&other)&&botMoment(event.withdrawal_deadline||event.deadline,event.timezone)<=now.getTime(),canChange:!blocked&&open,canWithdraw:!blocked,canDecide:!blocked&&rosterScope&&!!person.withdrawal_requested,requiresReason:other};
   })};
 }
-type SignupInput=Pick<z.infer<typeof SubmitRegistration>,'people'|'queueMode'|'intent'|'acceptPartial'>&{previewToken?:string;conditionsVersion?:number};
-type ChangeInput=Pick<z.infer<typeof ChangeRegistration>,'action'|'name'|'note'|'payerKind'|'reason'>;
+export type SignupInput=Pick<z.infer<typeof SubmitRegistration>,'people'|'queueMode'|'intent'|'acceptPartial'>&{previewToken?:string;conditionsVersion?:number};
+export type ChangeInput=Pick<z.infer<typeof ChangeRegistration>,'action'|'name'|'note'|'payerKind'|'reason'>;
 export function prepareRegistrationSignup(db:DB,event:EventRow,user:RegistrationUser,input:SignupInput,time:Date,requirePreview=true,requireAgreement=true){
-      ensureMutable(db,event);
+  return planRegistrationSignup(event,input,requirePreview,requireAgreement,{
+    mutable:()=>ensureMutable(db,event),prepare:()=>prepareRegistration(db,event,user,input,time),
+  });
+}
+/** Read through the selected repository only when the original validation order reaches it. */
+export function planRegistrationSignup(event:EventRow,input:SignupInput,requirePreview:boolean,requireAgreement:boolean,read:{mutable:()=>void;prepare:()=>ReturnType<typeof prepareRegistration>}){
+      read.mutable();
       if(requireAgreement&&input.conditionsVersion!==event.conditions_version)throw withApiError(new DomainError('CONDITIONS_CHANGED','安排已有變更，請重新預覽並確認',409));
-      const prepared=prepareRegistration(db,event,user,input,time);
+      const prepared=read.prepare();
       if(requirePreview&&input.previewToken!==prepared.preview.token)throw withApiError(new DomainError('PREVIEW_CHANGED','報名預覽已有變化，請重新預覽並確認',409));
       if(prepared.statuses.includes('confirmed')&&prepared.statuses.includes('waiting')&&!input.acceptPartial)throw withApiError(new DomainError('PARTIAL_CONFIRM','部分人需要候補，請明確接受部分候補或改為整組排隊',409));
 
@@ -84,8 +102,15 @@ export function executeRegistrationSignup(db:DB,plan:ReturnType<typeof prepareRe
       db.prepare('INSERT OR IGNORE INTO event_access VALUES(?,?,?)').run(id,user.id,stamp);rebalanceActivity(db,event,now,defaults,hookError);record(event,user,'signup',before,'',stamp);
 }
 export function prepareRegistrationChange(db:DB,event:EventRow,user:RegistrationUser,personId:string,input:ChangeInput,time:Date){
- ensureMutable(db,event);const person=registrationPerson(db,event,personId),rosterScope=eventScopes(db,event,user.id).has('roster'),{action,reason}=input;
- if(!canManageRegistration(db,event,person,user.id))throw withApiError(new DomainError('ROSTER_PERMISSION','只能管理本人或由你代報的人員',403));
+  ensureMutable(db,event);const person=registrationPerson(db,event,personId);
+  return planRegistrationChange(event,user,person,input,time,{
+    rosterScope:eventScopes(db,event,user.id).has('roster'),
+    hasPaymentOrigin:!!db.prepare('SELECT 1 FROM attendee_payment_origins WHERE attendee_id=?').get(personId),
+  });
+}
+export function planRegistrationChange(event:EventRow,user:RegistrationUser,person:Person,input:ChangeInput,time:Date,facts:{rosterScope:boolean;hasPaymentOrigin:boolean}){
+ const rosterScope=facts.rosterScope,{action,reason}=input;
+ if(person.manager_id!==user.id&&!rosterScope)throw withApiError(new DomainError('ROSTER_PERMISSION','只能管理本人或由你代報的人員',403));
  if(person.status==='withdrawn')throw withApiError(new DomainError('ATTENDEE_NOT_FOUND','這條報名不存在或已退出',404));
  const now=()=>time;
  if(['edit','confirm','split'].includes(action)){
@@ -96,7 +121,7 @@ export function prepareRegistrationChange(db:DB,event:EventRow,user:Registration
   }else if(action==='split'){
           if(person.status!=='waiting'||person.queue_mode!=='together')throw withApiError(new DomainError('NOT_TOGETHER_WAITING','只有整組候補可以改為分開排隊',409));
   }else{
- const origin=!!db.prepare('SELECT 1 FROM attendee_payment_origins WHERE attendee_id=?').get(personId),name=person.user_id?person.name:input.name;
+ const origin=facts.hasPaymentOrigin,name=person.user_id?person.name:input.name;
           if(!name||(person.user_id&&input.payerKind!=='self'&&!origin))throw withApiError(new DomainError('INVALID_PAYER','請填寫同行稱呼及正確的付款歸屬',400));
           if(origin&&input.payerKind!==person.payer_kind)throw withApiError(new DomainError('PAYMENT_LOCKED','認領保留原付款責任；更改請在結算中核對並留版本',409));
   }
@@ -142,35 +167,48 @@ export function executeRegistrationChange(db:DB,plan:ReturnType<typeof prepareRe
       db.prepare("UPDATE attendees SET status='withdrawn',withdrawal_requested=0,invitation_token=NULL,updated_at=? WHERE id=?").run(stamp,personId);rebalanceActivity(db,event,now,defaults,hookError);record(event,user,'withdraw',before,reason,stamp);
 }
 export function registerActivityRegistration(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
+  registerActivityRegistrationResults(app,db,security);
+  registerActivityRegistrationCommands(app,db,security,now,defaults);
+}
+export function registerActivityRegistrationCommands(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={},original?:OriginalAdministrationBinding){
   const hookError=(eventId:string)=>app.log.error({eventId},'Registration bot hook failed; business write preserved');
+  function access(request:FastifyRequest,id:string,userId:string,personId?:string){
+    if(!original)return authorizeRegistration(db,id,userId,personId);
+    const event=requireOriginalActivityAccess(db,original,request,id,userId);
+    if(personId){const person=originalRegistrationPerson(db,original,request,id,personId);if(person.manager_id!==userId&&!originalActivityAccessScopes(db,original,request,event,userId).has('roster'))throw withApiError(new DomainError('ROSTER_PERMISSION','只能管理本人或由你代報的人員',403));}
+    return event;
+  }
   function write(request:FastifyRequest,id:string,action:string,input:unknown,run:(event:EventRow,user:RegistrationUser,stamp:string)=>void,personId?:string){
     return db.transaction(()=>{
-      const user=security.memberWrite(request),event=authorizeRegistration(db,id,user.id,personId),key=z.string().uuid().parse(request.headers['idempotency-key']);
+      const user=security.memberWrite(request),event=access(request,id,user.id,personId),key=z.string().uuid().parse(request.headers['idempotency-key']);
       const signature='activity-registration:'+encodeURIComponent(id)+':'+(personId?encodeURIComponent(personId):'')+':'+action+':'+hash(JSON.stringify(input));
-      if((action==='approve'||action==='reject')&&!eventScopes(db,event,user.id).has('roster'))throw withApiError(new DomainError('ROSTER_PERMISSION','沒有退出審核權限',403));
-      const old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
-      if(old){if(old.signature!==signature)throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));return ActivityDraftResult.parse(JSON.parse(old.response_json));}
-      run(event,user,legacyStamp(now()));const result={id,revision:eventRow(db,id)!.revision,removed:false};
-      db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(user.id,key,signature,JSON.stringify(result),200,legacyStamp(now()));return result;
+      if((action==='approve'||action==='reject')&&!(original?originalActivityAccessScopes(db,original,request,event,user.id):eventScopes(db,event,user.id)).has('roster'))throw withApiError(new DomainError('ROSTER_PERMISSION','沒有退出審核權限',403));
+      const old=original?readOriginalActivityCommandReceipt(db,original,request,user.id,key,signature):db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
+      if(old){
+        if(old.signature!==signature)throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));
+        const result=ActivityDraftResult.parse(JSON.parse(old.response_json));
+        if(original)adoptOriginalActivityCommandReceipt(db,original,request,readOriginalActivityCommandReceipt(db,original,request,user.id,key,signature)!,id,'registration',{personId,action});
+        return result;
+      }
+      run(event,user,legacyStamp(now()));const result={id,revision:(original?originalActivityAccessEvent(db,original,request,id):eventRow(db,id))!.revision,removed:false};
+      if(original)recordOriginalActivityCommandReceipt(db,original,request,user.id,key,signature,result,legacyStamp(now()),id,'registration',{personId,action});
+      else db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(user.id,key,signature,JSON.stringify(result),200,legacyStamp(now()));return result;
     }).immediate();
   }
-  app.get('/api/v2/activities/:id/registration',async request=>db.transaction(()=>registrationContext(db,ActivityPath.parse(request.params).id,security.scopedMember(request),now()))());
-  app.get('/api/v2/activities/registration-results/:requestId',async request=>db.transaction(()=>{
-    const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId,row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
-    if(!row||!row.signature.startsWith('activity-registration:'))return {state:'not_found' as const};
-    const [,id,personId,action]=row.signature.split(':'),result=ActivityDraftResult.parse(JSON.parse(row.response_json));if(decodeURIComponent(id!)!==result.id)throw Error('Invalid registration receipt');
-    const event=authorizeRegistration(db,result.id,user.id,personId?decodeURIComponent(personId):undefined);
-    if((action==='approve'||action==='reject')&&!eventScopes(db,event,user.id).has('roster'))throw withApiError(new DomainError('ROSTER_PERMISSION','沒有退出審核權限',403));
-    return {state:'completed' as const,result};
+  const readOptions=original?originalActivityResultOptions(db,security,original):{};
+  app.get('/api/v2/activities/:id/registration',readOptions,async request=>db.transaction(()=>{
+    const id=ActivityPath.parse(request.params).id,user=security.scopedMember(request);
+    return original?originalRegistrationContext(db,original,request,access(request,id,user.id),user,now()):registrationContext(db,id,user,now());
   })());
-  const routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
+  const routeOptions={...readOptions,config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
   app.post('/api/v2/activities/:id/registration/preview',routeOptions,async request=>db.transaction(()=>{
-    const user=security.memberWrite(request),id=ActivityPath.parse(request.params).id,event=authorizeRegistration(db,id,user.id),input=PreviewRegistration.parse(request.body);requireEventRevision(event,input.revision);return prepareRegistration(db,event,user,input,now()).preview;
+    const user=security.memberWrite(request),id=ActivityPath.parse(request.params).id,event=access(request,id,user.id),input=PreviewRegistration.parse(request.body);requireEventRevision(event,input.revision);return (original?prepareOriginalRegistration(db,original,request,event,user,input,now()):prepareRegistration(db,event,user,input,now())).preview;
   })());
   app.post('/api/v2/activities/:id/registration',routeOptions,async request=>{
     const id=ActivityPath.parse(request.params).id,input=SubmitRegistration.parse(request.body);
     return write(request,id,'signup',input,(event,user)=>{
       requireEventRevision(event,input.revision);
+      if(original){createOriginalRegistrationBusiness(db,original,request,user,now(),defaults,hookError).signup(event,input);return;}
       const time=now();executeRegistrationSignup(db,prepareRegistrationSignup(db,event,user,input,time),user,time,defaults,hookError);
     });
   });
@@ -179,7 +217,21 @@ export function registerActivityRegistration(app:FastifyInstance,db:DB,security:
     // Decision scope must precede receipt replay as well as the actual write.
     return write(request,id,input.action,input,(event,user)=>{
       requireEventRevision(event,input.revision);
+      if(original){createOriginalRegistrationBusiness(db,original,request,user,now(),defaults,hookError).change(event,personId,input);return;}
       const time=now();executeRegistrationChange(db,prepareRegistrationChange(db,event,user,personId,input,time),user,time,defaults,hookError);
     },personId);
   });
+}
+
+export function registerActivityRegistrationResults(app:FastifyInstance,db:DB,security:Security,original?:OriginalAdministrationBinding){
+  app.get('/api/v2/activities/registration-results/:requestId',original?originalActivityResultOptions(db,security,original):{},async request=>db.transaction(()=>{
+    const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId;
+    if(original)return readOriginalActivityResult(db,original,request,'registration',user.id,key);
+    const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
+    if(!row||!row.signature.startsWith('activity-registration:'))return {state:'not_found' as const};
+    const [,id,personId,action]=row.signature.split(':'),result=ActivityDraftResult.parse(JSON.parse(row.response_json));if(decodeURIComponent(id!)!==result.id)throw Error('Invalid registration receipt');
+    const event=authorizeRegistration(db,result.id,user.id,personId?decodeURIComponent(personId):undefined);
+    if((action==='approve'||action==='reject')&&!eventScopes(db,event,user.id).has('roster'))throw withApiError(new DomainError('ROSTER_PERMISSION','沒有退出審核權限',403));
+    return {state:'completed' as const,result};
+  })());
 }

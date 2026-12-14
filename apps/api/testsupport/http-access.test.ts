@@ -148,7 +148,10 @@ it('keeps all optional financial reads distinct from the anonymous activity proj
   for (const row of rows.filter(row => row.access?.mode === 'optional-scoped-device')) {
     expect(op(row.id).security).toEqual([{}, { BrowserSession: [], AccountScope: [] }]);
   }
-  expect(rows.filter(row => row.access?.mode === 'optional-scoped-device')).toHaveLength(10);
+  expect(rows.filter(row => row.access?.mode === 'optional-scoped-device' && !row.path.startsWith('/api/v2/groups/'))).toHaveLength(10);
+  expect(rows.filter(row => row.access?.mode === 'optional-scoped-device' && row.path.startsWith('/api/v2/groups/')).map(row => row.id).sort()).toEqual([
+    'GET /api/v2/groups/:groupId/time-polls', 'GET /api/v2/groups/:groupId/time-polls/:id',
+  ]);
 });
 it('keeps rescue administrator delivery inspection separate from member authority to retry activity or poll notifications', async () => {
   const key = 'synthetic-boundary-rescue-' + 'x'.repeat(32);

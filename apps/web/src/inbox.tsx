@@ -1,10 +1,13 @@
+import {administrationArchiveResolved} from './group-administration-record';
+import {legacyArchiveResolved} from './group-legacy-drafts';
+import {pageBinding} from './page-binding';
 import './kimi/generated/inbox.css';
 import { useOperationMessage } from './operation-message';
 import { Badge, Disclosure, PageHeader, Tabs } from './kimi-ui';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from './router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button } from './kimi-ui';
@@ -22,7 +25,7 @@ import { useDurableValue } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { notificationDate, notificationLabel } from './notification-display';
 const ReadOperation=z.object({key:z.string().uuid(),input:MarkNotificationsRead}).strict();
-const scopedHttp=(viewer:Member)=>createWebHttpClient({context:()=>({scope:viewer.scope})});
+const scopedHttp=(viewer:Member)=>(pageBinding(viewer)?.http??createWebHttpClient({context:()=>({scope:viewer.scope})}));
 const labels:Record<z.infer<typeof InboxTodos>['todos'][number]['kind'],string>={conditions:uiText("確認變更後的安排"),claims:uiText("核對報名認領"),withdrawal:uiText("處理退出申請"),formation:uiText("決定是否成團"),finish:uiText("確認活動結束／延長"),settlement:uiText("核對並發布結算"),reports:uiText("款項申報待核對"),payment:uiText("我的款項待補"),refund:uiText("我的退款／墊付待收回"),reconcile:uiText("核對收退款與結清")};
 const destinations:Record<keyof typeof labels,string>={conditions:'conditions',claims:'claims',withdrawal:'?view=members#participants',formation:'lifecycle?preset=formation',finish:'lifecycle',settlement:'?view=settlement',reports:'finance',payment:'finance',refund:'finance',reconcile:'finance'};
 function TodoList({todos}:{todos:z.infer<typeof InboxTodos>['todos']}){
@@ -33,14 +36,17 @@ function usePendingOperations(viewer:Member){
   const [inventory,setInventory]=useState<{rows:PendingOperation[];error:string}>({rows:[],error:''}),[results,setResults]=useState<Record<string,string>>({}),[busy,setBusy]=useState('');const active=useRef(true);
   async function read(){
     try {
-      const [saved,versions,erasures]=await Promise.all([listDurableDrafts(viewer.scope),listDurableVersions(viewer.scope),erasureInventory(viewer.scope)]), values=new Map(saved.map(row=>[row.key,row.raw]));
-      const keys=[...values.keys()], durable=pendingOperations({length:keys.length,key:i=>keys[i]??null,getItem:key=>values.get(key)??null},viewer.scope);
+      const groupId=pageBinding(viewer)?.client.id;
+      const [groupSaved,groupVersions,sharedSaved,sharedVersions,erasures]=await Promise.all([listDurableDrafts(viewer.scope,groupId),listDurableVersions(viewer.scope,groupId),groupId?listDurableDrafts(viewer.scope):[],groupId?listDurableVersions(viewer.scope):[],erasureInventory(viewer.scope,groupId)]), saved=[...groupSaved,...sharedSaved],versions=[...groupVersions,...sharedVersions],values=new Map(saved.map(row=>[row.key,row.raw]));
+      const keys=[...values.keys()], durable=pendingOperations({length:keys.length,key:i=>keys[i]??null,getItem:key=>values.get(key)??null},viewer.scope,pageBinding(viewer)?.client.id);
       for(const version of versions){
-        const recovered=pendingOperations({length:1,key:()=>version.key,getItem:()=>version.raw},viewer.scope)[0];
+        if(legacyArchiveResolved(version.key,version.raw,versions))continue;
+        if(administrationArchiveResolved(version.key,version.raw,values.get(version.key),viewer.scope))continue;
+        const recovered=pendingOperations({length:1,key:()=>version.key,getItem:()=>version.raw},viewer.scope,pageBinding(viewer)?.client.id)[0];
         if(recovered&&!durable.some(row=>row.to===recovered.to&&row.requestKey&&row.requestKey===recovered.requestKey))
           durable.push({...recovered,id:version.id,label:recovered.label+uiText('（保全版本）')});
       }
-      const session=pendingOperations(sessionStorage,viewer.scope).filter(row=>!values.has(row.id));
+      const session=pendingOperations(sessionStorage,viewer.scope,pageBinding(viewer)?.client.id).filter(row=>!values.has(row.id));
       if(active.current)setInventory({rows:[...session,...durable,...erasures],error:''});
     }catch{if(active.current)setInventory({rows:[],error:uiText('無法讀取本機保存的操作，請檢查瀏覽器儲存設定後重試。')});}
   }
@@ -48,13 +54,15 @@ function usePendingOperations(viewer:Member){
   async function check(row:PendingOperation){
     if(!row.requestKey||busy)return;setBusy(row.id);setResults(prior=>({...prior,[row.id]:''}));
     try{
-      const receipt=await createWebHttpClient({context:()=>({scope:viewer.scope,adminScope:row.adminScope||undefined})}).requestContract(row.adminScope?'GET /api/v2/admin/operations/:key':'GET /api/v2/me/operations/:key',{params:{key:row.requestKey}});
+      const captured=pageBinding(viewer);if(row.groupId&&row.groupId!==captured?.client.id)throw Error('原操作的群權限已變更，請回原頁核對');
+      const receipt=await (row.groupId?captured!.http:createWebHttpClient({context:()=>({scope:viewer.scope,adminScope:row.adminScope||undefined})})).requestContract(!row.groupId&&row.adminScope?'GET /api/v2/admin/operations/:key':'GET /api/v2/me/operations/:key',{params:{key:row.requestKey}});
       if(active.current)setResults(prior=>({...prior,[row.id]:receipt.committed?uiText('此操作編號已有回執，請回原頁核對內容及目前權限。'):uiText('尚未查到此操作編號的回執，請回原頁確認原操作結果。')}));
     }catch(error){if(active.current)setResults(prior=>({...prior,[row.id]:error instanceof ApiError?errorText(error):uiText('無法讀取操作回執，請稍後重試。')}));}
     finally{if(active.current)setBusy('');}
   }
-  if(!inventory.error&&!inventory.rows.length)return {hasPending:false,content:<Disclosure title="本機操作與恢復" className="inbox-recovery"><Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button><Link to="/me/local-history">舊看板本機紀錄</Link></Disclosure>};
-  return {hasPending:true,content:<Surface role="region" className="detail inbox-section" aria-label="未完成操作"><Heading level={2}>未完成操作</Heading>{inventory.error?<ErrorNotice>{inventory.error}</ErrorNotice>:inventory.rows.length?<><InfoNotice>此清單包含目前帳號的本機操作及本分頁紀錄。回原頁核對結果後，才可重試。</InfoNotice><ul className="inbox-list">{inventory.rows.map(row=><li key={row.id}><Link to={row.to}>{row.label}</Link>{row.damaged?<Text role="alert">原稿格式損壞，請回原頁保全原稿。</Text>:row.requestKey&&<Button variant="ghost" disabled={!!busy} onClick={()=>void check(row)}>核對結果</Button>}{results[row.id]&&<Text role="status">{results[row.id]}</Text>}</li>)}</ul></>:null}<Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button></Surface>};
+  const originalLink=pageBinding(viewer)&&<Link to="/me/legacy-operation-results">舊操作原稿與結果</Link>;
+  if(!inventory.error&&!inventory.rows.length)return {hasPending:false,content:<Disclosure title="本機操作與恢復" className="inbox-recovery"><Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button>{originalLink}<Link to="/me/local-history">舊看板本機紀錄</Link></Disclosure>};
+  return {hasPending:true,content:<Surface role="region" className="detail inbox-section" aria-label="未完成操作"><Heading level={2}>未完成操作</Heading>{inventory.error?<ErrorNotice>{inventory.error}</ErrorNotice>:inventory.rows.length?<><InfoNotice>此清單包含目前帳號的本機操作及本分頁紀錄。回原頁核對結果後，才可重試。</InfoNotice><ul className="inbox-list">{inventory.rows.map(row=><li key={row.id}><Link to={row.to}>{row.label}</Link>{row.damaged?<Text role="alert">原稿格式損壞，請回原頁保全原稿。</Text>:row.requestKey&&!row.recoveryOnly&&<Button variant="ghost" disabled={!!busy} onClick={()=>void check(row)}>核對結果</Button>}{results[row.id]&&<Text role="status">{results[row.id]}</Text>}</li>)}</ul></>:null}<Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button>{originalLink}</Surface>};
 }
 function Inbox({viewer}:{viewer:Member}){
   const [search,setSearch]=useSearchParams(),event=search.get('event'),client=useQueryClient(),storageKey='qgroup:rebuild:notifications-read:v1:'+viewer.scope;

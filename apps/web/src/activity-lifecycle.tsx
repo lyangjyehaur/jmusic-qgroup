@@ -5,7 +5,7 @@ import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Disclosure, Select, Checkbox } from './kimi-ui';
@@ -32,7 +32,7 @@ export function ActivityLifecyclePage(){
   return <><PageIntro title={activityLifecycleTitle(search.get('preset'),search.get('next'))}/>{!embedded&&<div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to="/activities">所有活動</Link></div>}<MemberAccess>{viewer=><Loader key={viewer.scope+':'+id+':'+(search.get('preset')??'')+':'+(search.get('next')??'')} viewer={viewer} id={id}/>}</MemberAccess></>;
 }
 function Loader({viewer,id}:{viewer:Member;id:string}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-lifecycle',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/lifecycle', { params: { id: id } }),refetchOnWindowFocus:false});
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-lifecycle',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/lifecycle', { params: { id: id } }),refetchOnWindowFocus:false});
   return query.isPending?<LoadingNotice>正在讀取活動狀態…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
 }
 function time(value:string|null){return value?new Intl.DateTimeFormat(displayLocale(),{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Taipei'}).format(new Date(value))+'（台北）':uiText('尚未記錄');}
@@ -59,7 +59,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
   const direct=!!preset&&draft.action===preset;
   const finishThenSettle=draft.finishThenSettle??(follow&&draft.action==='finish');
   const directLabel=draft.action==='finish'&&finishThenSettle?uiText('確認結束並前往結算'):draft.action==='formation'?labels.formation:draft.action?uiText('確認')+labels[draft.action]:uiText('提交狀態變更');
-  const settlement=useQuery({queryKey:['private',viewer.scope,'settlement',data.id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement',{params:{id:data.id}}),enabled:continuing,staleTime:0});
+  const settlement=useQuery({queryKey:['private',viewer.scope,'settlement',data.id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement',{params:{id:data.id}}),enabled:continuing,staleTime:0});
   useEffect(()=>{
     if(continuing&&settlement.data?.can_manage&&!settlement.isFetching&&!busy&&!record.saving&&!record.unavailable&&record.blocker.state==='unblocked')
       void navigate('/activities/'+encodeURIComponent(data.id)+'/settlement/edit',{replace:true});
@@ -72,7 +72,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
   const choice=data.actions.find(item=>item.action===draft.action),available=!!choice&&!choice.blockedReason&&!data.removed;
   useEffect(()=>{setConfirm(false);},[record.epoch]);
   function edit(patch:Partial<DraftValue>){record.change({...draft,...patch});setConfirm(false);setMessage('');}
-  async function latest(){return scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/lifecycle', { params: { id: data.id } });}
+  async function latest(){return scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/lifecycle', { params: { id: data.id } });}
   function update(fresh:State){setData(fresh);client.setQueryData(['private',viewer.scope,'activity-lifecycle',data.id],fresh);}
   async function rebase(){
     if(locked||!record.begin())return;

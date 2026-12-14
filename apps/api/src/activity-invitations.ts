@@ -12,6 +12,15 @@ import { appendEventAudit, arrangementSnapshot, eventRow, eventScopes, legacySta
 import { activityPeople, activityPeopleSnapshot, allocateActivity, rosterDelta } from './activity-publish';
 import { ensureMutable, mutableBlocker } from './activity-registration';
 import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityTokenPreview,originalActivityTokenPreviewOptions} from './group-original-activity-token-previews';
+
+export function registerActivityInvitationPreview(app:FastifyInstance,db:DB,security:Security,now:()=>Date,original?:OriginalAdministrationBinding){
+  app.get('/api/v2/activities/:id/invitations/:token',originalActivityTokenPreviewOptions(db,security,original),async request=>db.transaction(()=>{
+    const {id,token}=ActivityTokenPath.parse(request.params),facts=original?originalActivityTokenPreview(db,original,request):undefined,event=facts?facts.event(id):invitationEvent(db,id),person=facts?facts.invitation(id,token):rosterInvitation(db,id,token);
+    return {id,title:event.title,name:person.nickname,revision:event.revision,conditionsVersion:event.conditions_version,arrangement:arrangementSnapshot(event),status:facts?facts.allocation(event,now()):allocation(db,event,now()),blocker:facts?facts.blocker(event):mutableBlocker(db,event)};
+  })());
+}
 
 export function invitationEvent(db:DB,id:string){
   const event=eventRow(db,id);if(!event||event.status==='deleted')throw withApiError(new DomainError('NOT_FOUND','找不到活動或尚未公開',404));return event;
@@ -94,10 +103,7 @@ export function registerActivityInvitations(app:FastifyInstance,db:DB,security:S
     const {id}=ActivityPath.parse(request.params),user=security.scopedMember(request),event=invitationEvent(db,id);requireActivityAccess(db,id,user.id);const canIssue=eventScopes(db,event,user.id).has('roster');
     return {id,title:event.title,revision:event.revision,blocker:mutableBlocker(db,event),canIssue,people:activityPeople(db,id).filter(person=>person.status==='invited'&&(canIssue||person.manager_id===user.id)).map(person=>({id:person.id,name:person.nickname,note:person.note,token:person.invitation_token}))};
   })());
-  app.get('/api/v2/activities/:id/invitations/:token',routeOptions,async request=>db.transaction(()=>{
-    const {id,token}=ActivityTokenPath.parse(request.params),event=invitationEvent(db,id),person=rosterInvitation(db,id,token);
-    return {id,title:event.title,name:person.nickname,revision:event.revision,conditionsVersion:event.conditions_version,arrangement:arrangementSnapshot(event),status:allocation(db,event,now()),blocker:mutableBlocker(db,event)};
-  })());
+  registerActivityInvitationPreview(app,db,security,now);
   app.post('/api/v2/activities/:id/invitations',routeOptions,async request=>{
     const {id}=ActivityPath.parse(request.params),input=IssueActivityInvitations.parse(request.body);
     return write(request,id,'issue','',input,(event,user,stamp)=>{

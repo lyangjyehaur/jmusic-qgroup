@@ -126,6 +126,8 @@ def room_assignments(db, event):
 
 
 def read(db, path, raw_query):
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").fetchone():
+        raise APIError('Group storage requires a scoped partner API', 503)
     if path == PREFIX:
         query_values(raw_query, ())
         return dict(api_version=1, endpoints=dict(events=PREFIX + '/events',

@@ -1,6 +1,6 @@
 import { uiText } from './language';
 import { useEffect, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from './router';
 import { Surface } from 'yahha-ui';
 import { Button, Select } from './kimi-ui';
 import { createMusicSearchRank, type MusicNames } from '@qgroup/domain';

@@ -1,7 +1,7 @@
 import { MusicProfilePath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
-import type { DB } from '@qgroup/database';
+import {assertDatabaseUsable,type DB} from '@qgroup/database';
 import { PositiveCursorQuery, MusicPinResultRequest, ResetMusicPin } from '@qgroup/contracts';
 import { z } from 'zod';
 import { DomainError } from '@qgroup/domain';
@@ -11,6 +11,7 @@ import { invalidateMusicClaimProofs } from './music-ownership';
 import { hash } from './security';
 
 export function registerAdminMusicPins(app: FastifyInstance, db: DB, admin: AdminSecurity, now: () => Date) {
+  assertDatabaseUsable(db);
   app.post('/api/v2/admin/music/:id/pin', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async request => db.transaction(() => {
     const access = admin.authority(request, true); const id = MusicProfilePath.parse(request.params).id; const input = ResetMusicPin.parse(request.body);
     const key = z.string().uuid().parse(request.headers['idempotency-key']);

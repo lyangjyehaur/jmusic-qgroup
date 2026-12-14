@@ -1,10 +1,10 @@
 import { SiteFooter } from './site-footer';
 import { PWAUpdateNotice } from './pwa';
 import { useEffect, useRef } from 'react';
-import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate, useOutlet } from './router';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { WallpaperLayer, appearanceQuery } from './appearance';
+import { WallpaperLayer, useAppearanceQuery } from './appearance';
 import { InfoNotice } from './shared';
 import { analyticsPage, startAnalytics } from './analytics';
 import { uiText } from './language';
@@ -22,6 +22,7 @@ const KimiMusicFrame = lazyPage(() => import('./kimi-page-frames').then(module =
 const KimiPeopleFrame = lazyPage(() => import('./kimi-page-frames').then(module => ({default:module.KimiPeopleFrame})));
 const navItems = [['/activities', uiText('活動'), 'activities'], ['/music', uiText('音樂'), 'music'], ['/anime', uiText('番劇'), 'anime'], ['/people', uiText('同好'), 'people'], ['/me', uiText('我的'), 'me']] as const;
 export function Layout() {
+  const appearanceQuery=useAppearanceQuery();
   const appearance = useQuery(appearanceQuery);
   const siteTitle = appearance.data?.siteTitle ?? '群聚';
   useEffect(() => { document.title = siteTitle; }, [siteTitle]);

@@ -12,7 +12,7 @@
 .panel-access p { margin: 0 0 var(--app-space-3); overflow-wrap: anywhere; }
 .panel-access-help { color: var(--app-muted); }
 .panel-access-actions { display: flex; flex-wrap: wrap; gap: var(--app-space-3); margin-top: var(--app-space-6); }
-@media (max-width: 480px) {
+@media (--app-panel-phone) {
   :root .panel-access { padding: var(--app-space-6) var(--app-space-5); }
   .panel-access-actions { flex-direction: column; align-items: stretch; }
 }

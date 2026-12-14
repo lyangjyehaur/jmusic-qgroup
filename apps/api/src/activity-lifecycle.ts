@@ -1,3 +1,10 @@
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityResultOptions,readOriginalActivityResult} from './group-original-activity-results';
+import {originalAdministrationGroup} from './group-original-admin-binding';
+import {originalActivityAccessEvent,originalActivityAccessScopes,requireOriginalActivityAccess} from './group-original-activity-access';
+import {readOriginalActivityCommandReceipt,adoptOriginalActivityCommandReceipt,recordOriginalActivityCommandReceipt} from './group-original-activity-command-receipts';
+import {groupActivityRead} from './group-security';
+import {changeGroupActivityLifecycle} from './group-activity-lifecycle';
 import { ActivityPath, RequestIdPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
@@ -14,34 +21,39 @@ import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
 
 type Action=z.infer<typeof ActivityLifecycleAction>;
 const actions=ActivityLifecycleAction.options;
-const ownerActions=new Set<Action>(['cancel','archive','unarchive','formation','remove']);
+export const lifecycleOwnerActions=new Set<Action>(['cancel','archive','unarchive','formation','remove']);
 function authorize(db:DB,id:string,userId:string,action?:Action){
   const event=eventRow(db,id);
   // A removed activity is visible only to organizer authorities for recovering the removal receipt.
   if(event?.status==='deleted'&&eventScopes(db,event,userId).has('owner')&&(!action||action==='remove'))return event;
   requireActivityAccess(db,id,userId);
-  if(action&&!eventScopes(db,event!,userId).has(ownerActions.has(action)?'owner':'schedule'))throw withApiError(new DomainError('ACTIVITY_PERMISSION','沒有這項活動管理權限',403));
+  if(action&&!eventScopes(db,event!,userId).has(lifecycleOwnerActions.has(action)?'owner':'schedule'))throw withApiError(new DomainError('ACTIVITY_PERMISSION','沒有這項活動管理權限',403));
   return event!;
 }
-function blocker(db:DB,event:EventRow,action:Action,now:Date){
+function blocker(db:DB,event:EventRow,action:Action,now:Date){return lifecycleBlocker(event,action,now,{
+  hasSettlement:['pause','resume'].includes(action)&&!!db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id),
+  removalBlocker:action==='remove'?removalBlocker(db,event):'',
+});}
+export function lifecycleBlocker(event:EventRow,action:Action,now:Date,facts:{hasSettlement:boolean;removalBlocker:string}){
   const terminal=['ended','cancelled'].includes(event.lifecycle),draft=event.lifecycle==='draft';
   if(event.status==='deleted')return '活動已移除';
   if(event.archived_at&&!['unarchive','remove'].includes(action))return '請先取消歸檔再修改活動';
-  if(action==='remove')return removalBlocker(db,event);
+  if(action==='remove')return facts.removalBlocker;
   if(['archive','unarchive'].includes(action))return terminal?'':'只有實際結束或取消的活動可以歸檔';
   if(action==='cancel')return draft?'草稿尚未發布，請從活動草稿編輯':'';
   if(action==='formation'&&event.formation_state==='confirmed')return '';
   if(action==='finish')return draft||event.lifecycle==='cancelled'?'草稿或已取消活動不能標記為結束；取消活動可直接填寫結算':'';
   if(terminal||draft)return '這個活動不能執行這項狀態操作';
-  if(['pause','resume'].includes(action)&&db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(event.id))return '已有結算，不能切換報名狀態';
+  if(['pause','resume'].includes(action)&&facts.hasSettlement)return '已有結算，不能切換報名狀態';
   const end=botMoment(event.starts_at,event.timezone)+(event.duration_hours??0)*3600000;
   if(action==='resume'&&(botMoment(event.deadline,event.timezone)<=now.getTime()||end<=now.getTime()))return '報名截止或活動結束時間已過，請先調整安排或使用邀請補報名';
   return '';
 }
-function needsReason(db:DB,event:EventRow,action:Action){return action==='cancel'||(action==='formation'&&!['confirmed','formed'].includes(event.formation_state)&&(db.prepare("SELECT count(*) AS n FROM attendees WHERE event_id=? AND status='confirmed'").get(event.id) as {n:number}).n<event.minimum_participants);}
+export function lifecycleRequiresReason(event:EventRow,action:Action,confirmed:number){return action==='cancel'||(action==='formation'&&!['confirmed','formed'].includes(event.formation_state)&&confirmed<event.minimum_participants);}
+function needsReason(db:DB,event:EventRow,action:Action){return lifecycleRequiresReason(event,action,(db.prepare("SELECT count(*) AS n FROM attendees WHERE event_id=? AND status='confirmed'").get(event.id) as {n:number}).n);}
 export function activityLifecycle(db:DB,id:string,userId:string,now:Date){
   const event=authorize(db,id,userId),scopes=eventScopes(db,event,userId);
-  return {id,title:event.title,revision:event.revision,lifecycle:event.lifecycle,registrationOpen:!!event.registration_open,formationState:event.formation_state,actualStartedAt:event.actual_started_at,actualEndedAt:event.actual_ended_at,archivedAt:event.archived_at,cancellationReason:event.cancellation_reason,removed:event.status==='deleted',actions:actions.filter(action=>scopes.has(ownerActions.has(action)?'owner':'schedule')).map(action=>({action,blockedReason:blocker(db,event,action,now),requiresReason:needsReason(db,event,action)}))};
+  return {id,title:event.title,revision:event.revision,lifecycle:event.lifecycle,registrationOpen:!!event.registration_open,formationState:event.formation_state,actualStartedAt:event.actual_started_at,actualEndedAt:event.actual_ended_at,archivedAt:event.archived_at,cancellationReason:event.cancellation_reason,removed:event.status==='deleted',actions:actions.filter(action=>scopes.has(lifecycleOwnerActions.has(action)?'owner':'schedule')).map(action=>({action,blockedReason:blocker(db,event,action,now),requiresReason:needsReason(db,event,action)}))};
 }
 
 export function prepareActivityLifecycle(db:DB,event:EventRow,userId:string,action:Action,reason:string,time:Date){
@@ -92,21 +104,37 @@ export function executeActivityLifecycle(db:DB,plan:ReturnType<typeof prepareAct
 }
 
 export function registerActivityLifecycle(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
-  const hookError=(id:string)=>app.log.error({eventId:id},'Activity lifecycle bot hook failed; business write preserved');
   app.get('/api/v2/activities/:id/lifecycle',async request=>db.transaction(()=>activityLifecycle(db,ActivityPath.parse(request.params).id,security.scopedMember(request).id,now()))());
-  app.get('/api/v2/activities/lifecycle-results/:requestId',async request=>db.transaction(()=>{
-    const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId;
-    const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
-    if(!row||!row.signature.startsWith('activity-lifecycle:'))return {state:'not_found' as const};
-    const [,id,action]=row.signature.split(':'),result=ActivityDraftResult.parse(JSON.parse(row.response_json));
-    if(decodeURIComponent(id!)!==result.id)throw Error('Invalid lifecycle receipt');
-    authorize(db,result.id,user.id,ActivityLifecycleAction.parse(action));return {state:'completed' as const,result};
-  })());
-  app.post('/api/v2/activities/:id/lifecycle',{config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async request=>{
+  registerActivityLifecycleResults(app,db,security);
+  registerActivityLifecycleCommands(app,db,security,now,defaults);
+}
+
+export function registerActivityLifecycleCommands(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={},original?:OriginalAdministrationBinding){
+  const hookError=(id:string)=>app.log.error({eventId:id},'Activity lifecycle bot hook failed; business write preserved');
+  app.post('/api/v2/activities/:id/lifecycle',{...(original?originalActivityResultOptions(db,security,original):{}),config:{rateLimit:{max:30,timeWindow:'1 minute'}}},async request=>{
     const id=ActivityPath.parse(request.params).id,input=ChangeActivityLifecycle.parse(request.body);
     return db.transaction(()=>{
-      const user=security.memberWrite(request),event=authorize(db,id,user.id,input.action),key=z.string().uuid().parse(request.headers['idempotency-key']);
+      const user=security.memberWrite(request);
+      const event=original?(()=>{
+        const event=originalActivityAccessEvent(db,original,request,id),scopes=event?originalActivityAccessScopes(db,original,request,event,user.id):new Set<string>();
+        if(event?.status==='deleted'&&scopes.has('owner')&&input.action==='remove')return event;
+        const accessible=requireOriginalActivityAccess(db,original,request,id,user.id);
+        if(!scopes.has(lifecycleOwnerActions.has(input.action)?'owner':'schedule'))throw withApiError(new DomainError('ACTIVITY_PERMISSION','沒有這項活動管理權限',403));
+        return accessible;
+      })():authorize(db,id,user.id,input.action);
+      const key=z.string().uuid().parse(request.headers['idempotency-key']);
       const signature='activity-lifecycle:'+encodeURIComponent(id)+':'+input.action+':'+hash(JSON.stringify(input));
+      if(original){
+        const old=readOriginalActivityCommandReceipt(db,original,request,user.id,key,signature);
+        if(old){
+          const result=ActivityDraftResult.parse(JSON.parse(old.response_json));
+          adoptOriginalActivityCommandReceipt(db,original,request,old,id,'lifecycle',{action:input.action});return result;
+        }
+        requireEventRevision(event,input.revision);
+        const groupId=originalAdministrationGroup(db,original,request),context=groupActivityRead(db,security,request,groupId,id,input.action==='remove').context;
+        const result=changeGroupActivityLifecycle(db,context,id,input,now(),defaults,hookError,{skipSendingOnRemove:true,executionClock:now});
+        recordOriginalActivityCommandReceipt(db,original,request,user.id,key,signature,result,legacyStamp(now()),id,'lifecycle',{action:input.action});return result;
+      }
       const old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
       if(old){if(old.signature!==signature)throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));return ActivityDraftResult.parse(JSON.parse(old.response_json));}
       requireEventRevision(event,input.revision);
@@ -116,4 +144,16 @@ export function registerActivityLifecycle(app:FastifyInstance,db:DB,security:Sec
       db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(user.id,key,signature,JSON.stringify(result),200,stamp);return result;
     }).immediate();
   });
+}
+
+export function registerActivityLifecycleResults(app:FastifyInstance,db:DB,security:Security,original?:OriginalAdministrationBinding){
+  app.get('/api/v2/activities/lifecycle-results/:requestId',original?originalActivityResultOptions(db,security,original):{},async request=>db.transaction(()=>{
+    const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId;
+    if(original)return readOriginalActivityResult(db,original,request,'lifecycle',user.id,key);
+    const row=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;
+    if(!row||!row.signature.startsWith('activity-lifecycle:'))return {state:'not_found' as const};
+    const [,id,action]=row.signature.split(':'),result=ActivityDraftResult.parse(JSON.parse(row.response_json));
+    if(decodeURIComponent(id!)!==result.id)throw Error('Invalid lifecycle receipt');
+    authorize(db,result.id,user.id,ActivityLifecycleAction.parse(action));return {state:'completed' as const,result};
+  })());
 }

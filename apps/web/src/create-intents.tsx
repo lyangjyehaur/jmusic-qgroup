@@ -1,17 +1,18 @@
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from './kimi-ui';
 import { CreateIntentResult } from '@qgroup/contracts';
 import { authHttp } from './auth-session';
 import type { Member } from './member-access';
-import { sessionQuery } from './shared';
+import { usePageSessionQuery } from './shared';
 import { deviceDraftEpoch } from './draft-store';
 
 /** Read the current target without retiring the local draft or replaying a create. */
 export function CreateIntentLookup({viewer,kind,intent,disabled=false,validate,onExisting}:{viewer:Member;kind:'activity'|'poll';intent:string;disabled?:boolean;validate?:()=>Promise<void>;onExisting?:(id:string)=>void}) {
+  const sessionQuery=usePageSessionQuery();
   const client=useQueryClient(),active=useRef(false);
   const [epoch]=useState(()=>validate?Promise.resolve(undefined):deviceDraftEpoch().catch(()=>undefined));
   const [busy,setBusy]=useState(false),[,setMessage]=useOperationMessage(),[result,setResult]=useState<ReturnType<typeof CreateIntentResult.parse>|null>(null);

@@ -1,9 +1,10 @@
+import {pageBinding} from './page-binding';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { botKindLabels } from './bot-kind-labels';
 import { displayError, errorText, uiText } from './language';
 import { useEffect,useRef,useState } from 'react';
-import { Link,useParams,useSearchParams } from 'react-router-dom';
+import { Link,useParams,useSearchParams } from './router';
 import { useQuery,useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Select, Disclosure, Checkbox } from './kimi-ui';
@@ -42,7 +43,7 @@ function DeliveryList({viewer,context,access,record}:{viewer:Viewer;context?:Con
   const active=useRef(true),cancel=useRef(new AbortController());
   useEffect(()=>{active.current=true;cancel.current=new AbortController();return()=>{active.current=false;cancel.current.abort();};},[]);
   const before=search.get('before')??'',status=search.get('status')??'',kind=search.get('kind')??'',selected=pending?.id??search.get('delivery')??'';
-  const http=createWebHttpClient({context:()=>({scope:viewer.scope,csrf:viewer.csrf})});
+  const http=(pageBinding(viewer)?.http??createWebHttpClient({context:()=>({scope:viewer.scope,csrf:viewer.csrf})}));
   // Search parameters are untrusted. Parse inside the query, so an invalid
   // bookmarked filter uses the existing failure/recovery UI instead of crashing.
   const filters=()=>{

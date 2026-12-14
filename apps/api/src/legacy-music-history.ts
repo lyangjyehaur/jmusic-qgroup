@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { digest, musicErasures, parseJson, readIdentity } from '../../../packages/database/src/legacy-music-codec';
 import { decodeErasureJournal, erasureRequestId, type StoredIntent } from './erasure-journal';
 import { exportLegacyMusic } from './legacy-music-export';
+import type {FastifyRequest} from 'fastify';
+import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
 
 export const LegacyHistoryConfig = z.object({ root:z.string().min(1), manifestSha256:z.string().regex(/^[a-f0-9]{64}$/) }).strict();
 type Config = z.infer<typeof LegacyHistoryConfig>;
@@ -22,7 +24,7 @@ function read(path:string,limit=512*1024*1024) {
 const decode=(raw:Buffer)=>new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw);
 /** Explicit immutable capture mount + externally pinned manifest. No retention,
  * source database opening, credentials import, activation or bot operations. */
-export function createLegacyMusicHistory(db:DB,input:Config) {
+export function createLegacyMusicHistory(db:DB,input:Config,original?:{binding:OriginalAdministrationBinding;request:FastifyRequest}) {
   const config=LegacyHistoryConfig.parse(input),root=resolve(config.root);
   if(config.root!==root)throw Error('History root must be an absolute canonical path');
   function catalog() {
@@ -35,7 +37,10 @@ export function createLegacyMusicHistory(db:DB,input:Config) {
     for(const file of manifest.files){if(file.path.startsWith('/')||file.path.split('/').some(part=>!part||part==='.'||part==='..')||file.path.includes('\\')||all.has(file.path))throw Error('Unsafe capture path');all.set(file.path,file);}
     const current=manifest.files.filter(file=>file.path.startsWith('current/')).map(file=>({path:file.path.slice(8),digest:file.sha256,size:file.size})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
     const fingerprint=digest(JSON.stringify(current));
-    const run=db.prepare('SELECT manifest_json FROM migration_runs WHERE source_digest=?').get(fingerprint) as {manifest_json:string}|undefined;
+    const groupId=original?originalAdministrationGroup(db,original.binding,original.request):undefined;
+    const run=groupId?db.prepare(`SELECT p.manifest_json FROM group_original_import_sources p JOIN group_legacy_browser_sources b
+      ON b.group_id=p.group_id AND b.source_id=p.source_id WHERE b.namespace='rebuild_v2' AND p.group_id=? AND p.source_digest=?`).get(groupId,fingerprint) as {manifest_json:string}|undefined
+      :db.prepare('SELECT manifest_json FROM migration_runs WHERE source_digest=?').get(fingerprint) as {manifest_json:string}|undefined;
     if(!run||run.manifest_json!==JSON.stringify(current))throw Error('History does not belong to this imported source');
     const verified=(path:string)=>{
       const file=all.get(path);if(!file)throw Error('Missing captured history file');
@@ -75,7 +80,8 @@ export function createLegacyMusicHistory(db:DB,input:Config) {
       const latest=new Map(intents.map(entry=>[erasureRequestId(entry),JSON.stringify(entry)]));
       if(source.capturedIntents.some(entry=>latest.get(erasureRequestId(entry))!==JSON.stringify(entry)))throw Error('Captured erasure intent was lost');
       let data:Buffer|undefined;
-      const erased=new Set([...source.erased,...(db.prepare('SELECT legacy_key FROM music_legacy_erasures').all() as {legacy_key:string}[]).map(row=>row.legacy_key)]);
+      const groupId=original?originalAdministrationGroup(db,original.binding,original.request):undefined;
+      const erased=new Set([...source.erased,...(db.prepare('SELECT legacy_key FROM music_legacy_erasures'+(groupId?' WHERE group_id=?':'')).all(...groupId?[groupId]:[]) as {legacy_key:string}[]).map(row=>row.legacy_key)]);
       for(const path of group.paths){
         const bytes=source.verified(path);
         if(path.endsWith('/identity.sqlite3')){
@@ -89,7 +95,7 @@ export function createLegacyMusicHistory(db:DB,input:Config) {
           for(const item of walls.items){if(!/^\/walls\/[^/]+\.(?:png|jpg|jpeg|webp)$/.test(item.src)||item.src.includes('..'))throw Error('Invalid historical wall reference');source.verified('history/music/paired-backups/'+group.sourceStamp+item.src);}
         }
       }
-      const result=exportLegacyMusic(parseJson(decode(data!)),db,intents,source.erased);
+      const result=exportLegacyMusic(parseJson(decode(data!)),db,intents,source.erased,original);
       for(const path of group.paths)source.verified(path);source.assertPinned();return result;
     },
   };
