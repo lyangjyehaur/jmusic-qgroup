@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Heading, Surface, Text } from 'yahha-ui';
+import { Surface, Text } from 'yahha-ui';
 import { AllBlockedVisitsQuery, type Viewer } from '@qgroup/contracts';
 import { Button, Field, Select } from './kimi-ui';
 import { AdminGate, adminReadHttp, type Access } from './admin';
@@ -38,7 +38,7 @@ export function AdminBlockedVisits({ viewer, access }: { viewer: Viewer; access:
   }
   const rows = visits.data?.pages.flatMap(page => page.visits) ?? [];
   const time = (value: string) => new Date(value).toLocaleString();
-  return <Surface className="detail auth-panel" id="blocked-visits"><Heading level={2}>訪問紀錄</Heading>
+  return <Surface className="detail auth-panel" id="blocked-visits">
     <Text>集中顯示拉黑、未綁定與群資格受限的訪問，永久保留；同一分鐘的相同入口與 IP 合併計數。解除拉黑後仍可查詢，帳號關閉時清除。</Text>
     <form className="directory-search" onSubmit={event => { event.preventDefault(); apply(); }}>
       <Field label="搜尋帳號"><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="帳號 ID、稱呼或人工 QQ" /></Field>
@@ -51,7 +51,7 @@ export function AdminBlockedVisits({ viewer, access }: { viewer: Viewer; access:
     {userId && <Text>篩選帳號：{userId}</Text>}
     {invalid && <p role="alert">請核對帳號、訪問類型與開始／結束日期。</p>}
     {visits.isPending ? <LoadingNotice>正在讀取訪問紀錄…</LoadingNotice> : visits.error ? <Failure error={visits.error} retry={() => void visits.refetch()} /> : rows.length ?
-      <div className="table-scroll" role="region" aria-label="拉黑帳號訪問紀錄，可橫向捲動" tabIndex={0}><table className="data-table"><thead><tr><th>帳號</th><th>首次／最後訪問</th><th>類型</th><th>入口</th><th>來源 IP</th><th>次數</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td>{row.userId ? <Link to={'/admin/users/' + encodeURIComponent(row.userId)}>{row.nickname || '未設定稱呼'}</Link> : '未登入'}<br />{row.userId}<br />{!row.reason || row.reason === 'blacklist' ? (row.blocked ? '已拉黑' : '已解除拉黑') : ({login_required:'未登入',binding_required:'未綁定',left:'已退群',revoked:'已撤銷',unconfirmed:'資格待確認'} as Record<string,string>)[row.reason]}</td><td>{time(row.firstAt)}{row.lastAt !== row.firstAt && <><br />{time(row.lastAt)}</>}</td><td>{kinds[row.kind]}</td><td>{row.method} {row.path}</td><td>{row.address}</td><td>{row.count}</td></tr>)}</tbody></table></div> : <Text>沒有符合條件的訪問紀錄。此功能啟用前的訪問不會補記。</Text>}
+      <div className="table-scroll" role="region" aria-label="訪問紀錄，可橫向捲動" tabIndex={0}><table className="data-table"><thead><tr><th>帳號</th><th>首次／最後訪問</th><th>類型</th><th>入口</th><th>來源 IP</th><th>次數</th></tr></thead><tbody>{rows.map(row => <tr key={row.id}><td>{row.userId ? <Link to={'/admin/users/' + encodeURIComponent(row.userId)}>{row.nickname || '未設定稱呼'}</Link> : '未登入'}<br />{row.userId}<br />{!row.reason || row.reason === 'blacklist' ? (row.blocked ? '已拉黑' : '已解除拉黑') : ({login_required:'未登入',binding_required:'未綁定',left:'已退群',revoked:'已撤銷',unconfirmed:'資格待確認'} as Record<string,string>)[row.reason]}</td><td>{time(row.firstAt)}{row.lastAt !== row.firstAt && <><br />{time(row.lastAt)}</>}</td><td>{kinds[row.kind]}</td><td>{row.method} {row.path}</td><td>{row.address}</td><td>{row.count}</td></tr>)}</tbody></table></div> : <Text>沒有符合條件的訪問紀錄。此功能啟用前的訪問不會補記。</Text>}
     {visits.hasNextPage && <Button variant="secondary" loading={visits.isFetchingNextPage} onClick={() => void visits.fetchNextPage()}>較早訪問紀錄</Button>}
   </Surface>;
 }

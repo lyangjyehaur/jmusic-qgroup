@@ -8,6 +8,8 @@
 
 [群資格綁定](group-access.md) 正在功能分支開發，尚未發布。預計在 server2 現有 API 加入獨立憑證的 `/api/v2/internal/group-access/sync` 接收端，server5 觀測器可選擇以持久 queue 轉送；不新增監聽端口。網站配置由 `QGROUP_GROUP_ACCESS_CONFIG` 指向私人 0600 檔，server5 的可選 relay 憑證沿用觀測配置的私人位置；兩者均不使用官方 bot 或 OneBot 登入憑證。schema 22、web／官方 bot 的版本組合及真實成員事件須先驗證；目前正式 API、schema 21、普通 QQ runtime、群名提醒及被動觀測的運行版本維持上表／發布紀錄。此段為規劃，文件範圍 `none`，功能預計範圍 `both`。
 
+2026-12-14 22:32（Asia/Taipei）再次唯讀核對上述正式 web／官方 bot、群名提醒與觀測程序 PID、restart 及固定版本均保持，QQ runtime 映像相同。觀測器在線，累計 425 次上報（296 次群消息、129 次 meta），尚無成員事件，正式資格限制關閉；未部署功能分支。最新本機驗證及未完成條件見[群資格實作紀錄](group-access.md#本輪驗證與未完成條件)，私人唯讀結果由該輪 verification index 引用。本次文件同步範圍 `none`。
+
 2026-12-08 20:05 完成[舊版本清理](releases/2026-12-08-old-release-cleanup.md)，範圍 `none`；移除過早的 Docker／原生／前端版本與重複部署包，保留目前及上一套已驗證的原生回退組合。網站與 bot 未重啟，磁碟可用約 15.7 GiB，使用率 58%。
 
 另於 2026-12-08 改為 [server2 舊版本每週清理 cron](releases/2026-12-08-server-release-cleanup.md)，範圍 `none`（維護工具），每週日台北時間 04:00 執行；只刪除超過 14 天、完整驗證且無引用的原生／前端版本包，保留核准回退組合。20:54:21 正式 dry-run 通過六份保留包且無候選，20:56:46 同一條排程命令首次人工執行完成、零刪除、程序及 runtime manifest 不變；本機 Codex 排程於 20:56:21 停用，不再依賴管理者電腦。

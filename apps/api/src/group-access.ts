@@ -10,6 +10,7 @@ import type { AdminSecurity } from './admin-security';
 import { apiFailure } from './error-response';
 import { withApiError } from './error-display';
 import { clientAddress } from './client-address';
+import { redactRequestURL } from './request-log';
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const Config = z.object({ mode: z.enum(['off','observe','enforce']), sourceId: z.string().uuid(), token: z.string().regex(/^[A-Za-z0-9_-]{32,256}$/), groups: z.array(z.object({ ref: z.string().regex(/^[a-f0-9]{24}$/), label: z.string().min(1).max(80) }).strict()).min(1).max(20), maxAgeSeconds: z.number().int().min(60).max(3600).default(900), enforcementVerified: z.boolean().default(false) }).strict();
@@ -144,16 +145,30 @@ export function createGroupAccess(db: DB, security: Security, admin: AdminSecuri
   }
   function guard(app: FastifyInstance) {
     const recorded=new WeakSet<FastifyRequest>();
+    function record(request: FastifyRequest, value:{userId?:string;reason:string}, kind:'denied'|'status'|'page') {
+      if(value.userId&&db.prepare('SELECT 1 FROM panel_blacklist WHERE user_id=? AND blocked=1').get(value.userId))return;
+      if (!recorded.has(request) && (!value.userId || !db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(value.userId))) {
+        const stamp=now().toISOString(),route=request.routeOptions.url,rawPath=request.url.split('?')[0]!;
+        const pagePath=redactRequestURL(rawPath)?.replace(/\/(device-links|privacy\/receipts|reset|join)\/.*$/, '/$1/[redacted]')??'/[unknown]';
+        const path=kind==='page'?pagePath:route&&!route.includes('*')?route:'/[unknown]';
+        db.prepare('INSERT INTO group_access_visits(user_id,subject,minute,kind,method,path,address,reason,first_at,last_at,count) VALUES(?,?,?,?,?,?,?,?,?,?,1) ON CONFLICT(subject,minute,kind,method,path,address,reason) DO UPDATE SET last_at=excluded.last_at,count=min(count+1,1000000000)').run(value.userId??null,value.userId??'anonymous',stamp.slice(0,16),kind,request.method.slice(0,16),path.slice(0,256),clientAddress(request).slice(0,64),value.reason,stamp,stamp);recorded.add(request);
+      }
+    }
+    function observe(request: FastifyRequest) {
+      if(mode!=='enforce')return;
+      const path=request.url.split('?')[0]!,isStatus=path==='/api/v2/session'&&request.routeOptions.url===path;
+      const isPage=request.method==='GET'&&(request.headers['sec-fetch-dest']==='document'||request.headers.accept?.includes('text/html'))&&(path==='/'||/^\/(?:activities|admin|music|me|people|inbox|account|settings)(?:\/|$)/.test(path));
+      if(!isStatus&&!isPage)return;
+      const d=security.read(request),s=status(d?.kind==='member'?d.id:undefined);
+      if(!s.allowed)record(request,{userId:d?.kind==='member'?d.id:undefined,reason:s.reason},isStatus?'status':'page');
+    }
     function reject(request: FastifyRequest) {
       const value=denied(request);if (!value) return undefined;
-      if (!recorded.has(request) && (!value.userId || !db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(value.userId))) {
-        const stamp=now().toISOString(),path=(request.routeOptions.url&&!request.routeOptions.url.includes('*')?request.routeOptions.url:'/[unknown]')??'/[unknown]';
-        db.prepare('INSERT INTO group_access_visits(user_id,subject,minute,method,path,address,reason,first_at,last_at,count) VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(subject,minute,method,path,address,reason) DO UPDATE SET last_at=excluded.last_at,count=min(count+1,1000000000)').run(value.userId??null,value.userId??'anonymous',stamp.slice(0,16),request.method.slice(0,16),path.slice(0,256),clientAddress(request).slice(0,64),value.reason,stamp,stamp);recorded.add(request);
-      }
+      record(request,value,'denied');
       return withApiError(new DomainError('GROUP_ACCESS_REQUIRED',value.reason==='revoked'?'管理員已撤銷放行，請聯絡管理員。':value.reason==='left'?'已離群，請重新入群後確認資格。':value.reason==='unconfirmed'?'群資格同步待確認，請稍後重試。':'請先使用 QQ 登入並完成群資格綁定。',403));
     }
-    app.addHook('onRequest',async(request,reply)=>{const error=reject(request);if(error)return reply.header('Cache-Control','no-store').header('Vary','Cookie').code(403).send(apiFailure(error));});
-    app.addHook('onSend',async(request,reply,payload)=>{if(reply.statusCode>=400)return payload;const error=reject(request);if(!error)return payload;for(const key of ['Content-Length','Content-Encoding','Content-Disposition','ETag'])reply.removeHeader(key);reply.code(403).type('application/json').header('Cache-Control','no-store').header('Vary','Cookie');return JSON.stringify(apiFailure(error));});
+    app.addHook('onRequest',async(request,reply)=>{const error=reject(request);if(error)return reply.header('Cache-Control','no-store').header('Vary','Cookie').code(403).send(apiFailure(error));observe(request);});
+    app.addHook('onSend',async(request,reply,payload)=>{observe(request);if(reply.statusCode>=400)return payload;const error=reject(request);if(!error)return payload;for(const key of ['Content-Length','Content-Encoding','Content-Disposition','ETag'])reply.removeHeader(key);reply.code(403).type('application/json').header('Cache-Control','no-store').header('Vary','Cookie');return JSON.stringify(apiFailure(error));});
   }
   return {status,register,guard};
 }

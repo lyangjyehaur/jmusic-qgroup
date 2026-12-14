@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { afterEach, expect, it } from 'vitest';
-import { openDatabase } from '@qgroup/database';
+import { REBUILD_SCHEMA_VERSION, openDatabase } from '@qgroup/database';
 import { createRetainedErasureJournal } from './retained-erasure-journal';
 import { acquireInheritedAuthorityLock } from './erasure-authority-lock';
 const roots:string[]=[];
@@ -22,6 +22,6 @@ it.each([16,15,14])('keeps the immutable v%s checkpoint while validating the pla
     const dependencies={acquireLock:(path:string)=>acquireInheritedAuthorityLock(path,'python3',['-c',"import fcntl,sys\nfcntl.flock(3,fcntl.LOCK_EX|fcntl.LOCK_NB)\nprint('locked',flush=True)\nsys.stdin.read()"])};
     if(version>=15){const journal=await createRetainedErasureJournal(db,config,dependencies);try{expect(journal.read()).toEqual([]);journal.assertReadable!();}finally{await journal.close();}}
     else await expect(createRetainedErasureJournal(db,config,dependencies)).rejects.toThrow('Retained checkpoint lineage requires review');
-    expect(readFileSync(checkpoint)).toEqual(bytes);expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:20});
+    expect(readFileSync(checkpoint)).toEqual(bytes);expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:REBUILD_SCHEMA_VERSION});
   } finally {db.close();}
 });

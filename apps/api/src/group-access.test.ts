@@ -24,6 +24,15 @@ async function setup(mode:'off'|'observe'|'enforce'='enforce',extra?:(app:Return
   return {db,app,get,post,alice,bob,guest,browser,sync,tick,bind};
 }
 describe('group qualification',()=>{
+  it('records restricted document and session visits even when the browser stops before requesting private APIs',async()=>{
+    const s=await setup('enforce',app=>app.get('/activities',async(_request,reply)=>reply.type('text/html').send('<main>shell</main>')));
+    for(let i=0;i<2;i++)expect((await s.app.inject({url:'/activities?private=must-not-be-stored',headers:{cookie:s.bob.cookie,accept:'text/html','sec-fetch-dest':'document'}})).statusCode).toBe(200);
+    expect((await s.get(s.bob,'/api/v2/session')).statusCode).toBe(200);
+    const rows=s.db.prepare("SELECT kind,path,count,reason FROM group_access_visits WHERE user_id='bob' ORDER BY kind").all();
+    expect(rows).toEqual([{kind:'page',path:'/activities',count:2,reason:'binding_required'},{kind:'status',path:'/api/v2/session',count:2,reason:'binding_required'}]);
+    const before=JSON.stringify(rows);s.db.prepare("INSERT INTO panel_blacklist VALUES('bob',1,1,'now')").run();await s.get(s.bob,'/api/v2/session');
+    expect(JSON.stringify(s.db.prepare("SELECT kind,path,count,reason FROM group_access_visits WHERE user_id='bob' ORDER BY kind").all())).toBe(before);
+  });
   it('keeps open mode compatible; staged observation does not close public access',async()=>{
     for(const mode of ['off','observe'] as const){const s=await setup(mode);expect((await s.get(s.guest,'/api/v2/activities')).statusCode).toBe(200);expect((await s.get(s.bob,'/api/v2/music/catalog')).statusCode).toBe(200);}
   });

@@ -7,7 +7,7 @@ describe('panel blacklist storage', () => {
       db.exec("INSERT INTO users VALUES('u','synthetic-token','member','before'); DROP TABLE panel_blacklist_history; DROP TABLE panel_blacklist; UPDATE rebuild_schema SET version=19;");
       const before = db.prepare('SELECT * FROM users').all();
       migrateDatabase(db);
-      expect(REBUILD_SCHEMA_VERSION).toBe(21); expect(db.prepare('SELECT * FROM users').all()).toEqual(before);
+      expect(REBUILD_SCHEMA_VERSION).toBe(22); expect(db.prepare('SELECT * FROM users').all()).toEqual(before);
       db.exec("INSERT INTO panel_blacklist VALUES('u',1,1,'now'); UPDATE rebuild_schema SET version=19;");
       migrateDatabase(db);
       expect(db.prepare('SELECT * FROM panel_blacklist').get()).toMatchObject({ user_id: 'u', blocked: 1, revision: 1 });

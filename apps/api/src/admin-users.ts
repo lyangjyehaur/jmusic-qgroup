@@ -61,7 +61,7 @@ export function registerAdminUsers(app: FastifyInstance, db: DB, admin: AdminSec
     const from = query.from ? new Date(query.from).toISOString() : '', to = query.to ? new Date(query.to).toISOString() : '';
     const rows = db.prepare(`WITH v AS (
       SELECT i.id,p.user_id,p.kind,p.method,p.path,p.address,p.first_at,p.last_at,p.count,'blacklist' AS reason FROM group_access_visit_index i JOIN panel_blocked_visits p ON i.source='blacklist' AND i.source_id=p.id
-      UNION ALL SELECT i.id,g.user_id,'denied',g.method,g.path,g.address,g.first_at,g.last_at,g.count,g.reason FROM group_access_visit_index i JOIN group_access_visits g ON i.source='group' AND i.source_id=g.id)
+      UNION ALL SELECT i.id,g.user_id,g.kind,g.method,g.path,g.address,g.first_at,g.last_at,g.count,g.reason FROM group_access_visit_index i JOIN group_access_visits g ON i.source='group' AND i.source_id=g.id)
       SELECT v.id,COALESCE(v.user_id,'') AS userId,COALESCE(u.nickname,'未登入') AS nickname,COALESCE(b.blocked,0) AS blocked,
       v.kind,v.method,v.path,v.address,v.first_at AS firstAt,v.last_at AS lastAt,v.count,v.reason
       FROM v LEFT JOIN users u ON u.id=v.user_id LEFT JOIN panel_blacklist b ON b.user_id=u.id
