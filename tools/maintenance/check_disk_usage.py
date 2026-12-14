@@ -6,6 +6,7 @@ import json
 import os
 import re
 import retired_compile_caches
+import retired_mixed_compile_caches
 import owned_empty_fixture
 from pathlib import Path
 import shutil
@@ -47,6 +48,7 @@ def packed_fixture_cache_objects(roots):
                 try:
                     marker = Path(str(reference) + '.retired.json')
                     cache_retired = bool(marker.exists() and json.loads(marker.read_text()).get('kind') == retired_compile_caches.KIND and retired_compile_caches.retired(reference))
+                    mixed_retired = retired_mixed_compile_caches.retired_members(reference)
                     record = json.loads(reference.read_text())
                     if record.get('kind') != 'content-addressed-test-fixtures-v1':
                         continue
@@ -63,7 +65,7 @@ def packed_fixture_cache_objects(roots):
                         if not path.is_absolute() or not any(path.is_relative_to(root) for root in private_roots):
                             raise ValueError('packed cache object is outside project private storage')
                         if not path.is_file() or path.is_symlink():
-                            if cache_retired and not path.exists() and not path.is_symlink():
+                            if (cache_retired or row['path'] in mixed_retired) and not path.exists() and not path.is_symlink():
                                 continue
                             raise ValueError('packed cache object is missing or aliased')
                         objects.add(path)

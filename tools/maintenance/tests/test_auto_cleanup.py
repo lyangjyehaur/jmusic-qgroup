@@ -142,7 +142,7 @@ class AutoCleanupTest(unittest.TestCase):
         ref, result = self.packed_cache('bounded-stage-failed-data', database=True)
         auto_cleanup.clean(self.root)
         self.assertFalse(Path(str(ref) + '.retired.json').exists())
-        fixtures.restore(ref)
+        fixtures.restore(ref, without_retired_caches=True)
         self.assertEqual((ref.with_suffix('').with_suffix('') / 'failed.sqlite3').read_bytes(), b'unique failed database')
 
     def test_shared_input_object_survives_compiler_cache_retirement(self):

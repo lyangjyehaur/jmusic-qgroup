@@ -213,12 +213,18 @@ def pack(root, store, remove_original, inactive_test_tree=False):
             'originalRemoved': remove_original}
 
 
-def restore(reference):
+def restore(reference, without_retired_caches=False):
     from retired_compile_caches import retired
     marker = Path(str(reference) + '.retired.json')
     if marker.exists() and retired(reference):
         raise ValueError('regenerable compiler cache was retired; original payload is not locally restorable')
     record = json.loads(reference.read_text())
+    from retired_mixed_compile_caches import retired_members
+    excluded = retired_members(reference)
+    if excluded and not without_retired_caches:
+        raise ValueError('compiler members retired; explicitly use --without-retired-caches for the retained evidence')
+    if excluded:
+        record = {**record, 'files': [r for r in record['files'] if r['path'] not in excluded]}
     verify(record)  # Validate every member and object before creating any output.
     root = Path(record['originalRoot'])
     if not fixture_root_allowed(root, record.get('inactiveTestTreeExplicitlySelected', False)):
@@ -251,7 +257,8 @@ def restore(reference):
     except Exception:
         shutil.rmtree(root)
         raise
-    return {'restoredRoot': str(root), 'filesVerified': len(record['files']), 'writableHardLinksUsed': False}
+    return {'restoredRoot': str(root), 'filesVerified': len(record['files']), 'writableHardLinksUsed': False,
+            'regenerableCompilerMembersExcluded': len(excluded), 'originalCompleteTemporaryRestored': not excluded}
 
 
 def main():
@@ -267,13 +274,14 @@ def main():
                               'never use for source checkouts, dependencies or production packages')
     restoring = sub.add_parser('restore')
     restoring.add_argument('--reference', type=Path, required=True)
+    restoring.add_argument('--without-retired-caches', action='store_true')
     checking = sub.add_parser('verify')
     checking.add_argument('--reference', type=Path, required=True)
     args = parser.parse_args()
     if args.command == 'pack':
         result = pack(args.source.resolve(), args.store.resolve(), args.remove_original, args.inactive_test_tree)
     elif args.command == 'restore':
-        result = restore(args.reference)
+        result = restore(args.reference, args.without_retired_caches)
     else:
         result = {'contentObjectsVerified': verify(json.loads(args.reference.read_text()))}
     print(json.dumps(result))

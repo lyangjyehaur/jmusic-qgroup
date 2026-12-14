@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 import retired_compile_caches
+import retired_mixed_compile_caches
 import owned_empty_fixture
 
 from check_disk_usage import inspect, python_cache_roots
@@ -138,6 +139,13 @@ def clean(root):
         report['allocatedBytesRemoved'] += packed['allocatedBytesRemoved']
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         report['skipped'].append({'kind': 'packed-compiler-cache', 'reason': str(error)})
+    try:
+        mixed = retired_mixed_compile_caches.clean(roots, busy)
+        report['removed'].extend(mixed['removed'])
+        report['skipped'].extend(mixed['skipped'])
+        report['allocatedBytesRemoved'] += mixed['allocatedBytesRemoved']
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        report['skipped'].append({'kind': 'packed-mixed-compiler-cache', 'reason': str(error)})
     return report
 
 
