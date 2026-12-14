@@ -39,6 +39,28 @@ async function setupV2(){
   const pins=codec.pinRollbackPackageSourceV2(s.media,{captureManifestSha256:s.config.manifestSha256,native:s.pkg.sourcePins.native},bot.state),pkg=codec.assembleRollbackPackageV2(s.state,s.media,s.history,bot.state,pins);
   return {...s,bot,pkg,save:()=>writeRollbackPackage(pkg,s.destination,s.sourceRoots,new Date('2026-11-19T08:00:00Z'))};
 }
+it('revalidates public encoding after a previously decoded projection changes, despite its retained report',async()=>{
+  const s=await setup(),files=codec.encodeRollbackPackage(s.pkg),manifest=codec.PackageManifest.parse({version:1,kind:'qgroup-private-rollback-package',createdAt:'2026-11-19T08:00:00Z',sourcePins:s.pkg.sourcePins,files:files.map(file=>({path:file.path,size:file.bytes.length,sha256:digest(file.bytes)})),rollbackEligible:false});
+  const decoded=codec.decodeRollbackPackage(manifest,files);
+  expect(codec.encodeRollbackPackage(decoded)).toEqual(files);
+  const original=decoded.state.boardImage,db=new Database(original);
+  try{db.prepare("UPDATE users SET nickname='changed-after-verification' WHERE id='alice'").run();decoded.state.boardImage=db.serialize();}finally{db.close();}
+  expect(()=>codec.encodeRollbackPackage(decoded)).toThrow();
+  expect(files.find(file=>file.path==='projection/board/board.sqlite3')!.bytes).toEqual(original);
+});
+it('rejects state projection mutation during media verification despite retained complete reports',async()=>{
+  const s=await setup(),originalFiles=s.pkg.media.originalFiles,original=Buffer.from(s.pkg.state.boardImage),db=new Database(original);
+  let changed:Buffer;try{db.prepare("UPDATE users SET nickname='changed-during-media-verification' WHERE id='alice'").run();changed=db.serialize();}finally{db.close();}
+  let reads=0;Object.defineProperty(s.pkg.media,'originalFiles',{enumerable:true,get(){if(++reads===2)s.pkg.state.boardImage=changed;return originalFiles;}});
+  expect(()=>codec.encodeRollbackPackage(s.pkg)).toThrow();
+  expect(reads).toBeGreaterThanOrEqual(2);expect(s.pkg.state.boardImage).toEqual(changed);expect(original).not.toEqual(changed);
+});
+it('rejects semantically equal noncanonical projection bytes even when every supplied checksum is updated',async()=>{
+  const s=await setup(),files=codec.encodeRollbackPackage(s.pkg),file=files.find(file=>file.path==='projection/music/data.json')!;
+  file.bytes=Buffer.from(JSON.stringify(JSON.parse(file.bytes.toString()),null,2)+'\n');
+  const manifest=codec.PackageManifest.parse({version:1,kind:'qgroup-private-rollback-package',createdAt:'2026-11-19T08:00:00Z',sourcePins:s.pkg.sourcePins,files:files.map(file=>({path:file.path,size:file.bytes.length,sha256:digest(file.bytes)})),rollbackEligible:false});
+  expect(()=>codec.decodeRollbackPackage(manifest,files)).toThrow('Noncanonical rollback package component');
+});
 it('round trips version2 latest external bot bytes and original mtime pins, retains version1 compatibility and never advertises eligibility',async()=>{
   const s=await setupV2(),before=s.db.serialize(),saved=s.save(),read=readRollbackPackage(s.destination,saved.manifestSha256);expect(read.version).toBe(2);expect(read.manifest.version).toBe(2);expect(read.report.bot?.pin).toBe(s.bot.pin);expect(read.report.remaining).toContain('quiescent_capture_boundary');expect(read.report.remaining).toContain('fixed_bot_external_state_restore');expect(read.report.remaining).not.toContain('latest_external_bot_state');
   if(read.version!==2)throw Error('Expected version2');expect(read.bot).toEqual(s.bot.state);

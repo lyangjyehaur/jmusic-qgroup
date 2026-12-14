@@ -1,5 +1,9 @@
 # 原群單群一致性驗收
 
+2026-12-15 **00:30:31（Asia/Taipei）**：基於 e248 的 rollback 組合驗證修正，六檔完整專項 **361 PASS／0 FAIL／0 pending**，357 原案例加四项新拒絕測試、全部原60失敗均已逐項涵蓋並通過；標準設定、原5秒期限、既有斷言、来源及全部原失敗報告保持。保留 mutation red 的原失敗與補 guard 後 smoke／兩套 TypeScript 證據；runner 高峰25,587,712 bytes，成功暫存已清除。此為提交前專項，固定新提交完整回歸、最新同一清理副本全部操作、PWA／在途授權／B01–B15／投遞與Linux交接仍未完成，`releaseEligible:false`、`fullOriginalAcceptanceComplete:false`。未推送、合入main或部署。見[目前進度與證據範圍](multi-group-current-schema-progress-20261214.md)。
+
+2026-12-14 **23:50:43（Asia/Taipei）**：本機已整合 main369954 的 HEAD 為 `e2485345333da9ab7e3c0f770fcc0bd2c419ac39`，另有未提交 codec 草稿。五檔完整專項 294 項為 **284 PASS／10 FAIL**，全部原 60 失敗均涵蓋（本輪52 PASS／8 FAIL）；10 失敗仍為原 5,000ms 逾時，來源與原案例／斷言保持。不是新固定提交完整回歸，也不能取代同一最新清理副本的全部原操作對照。23:40:44 正式唯讀基準為 web／frontend `f88bd09f7cb2c5af45a55f287e91380816a6ac7d`、bot `276a29cc34b1c3621c55b67d34385ea1d46e1e15`、單群schema21。原完整回歸與全部失敗保持；`releaseEligible:false`、`fullOriginalAcceptanceComplete:false`，未推送、合入main或部署。見[目前進度與原證據範圍](multi-group-current-schema-progress-20261214.md)。以下較早的「最新」僅指當時。
+
 2026-12-14 19:27本機目前格式整合：新群22候選保全單群21訪問功能，20檔／217項與113表實際副本遷移通過。ed8完整6,546項全綠不適用新来源。正式web／bot版本已由另一輪發布更新，須以最新實際版本組合與最新清理副本重做全部原操作對照；`releaseEligible:false`保持。見[目前資料格式進度](multi-group-current-schema-progress-20261214.md)。以下較早的「最新」只代表當時。
 
 2026-12-14 最新正式基準 `658f448db47a5e22fcca4b48e16dda5d754e37b2`／單群schema20，候選 `c7ffffd4b7be910f2ce104ac0f590ecffd3a5cf9`／群schema21。同一 **14:10:29.533（Asia/Taipei）** 最新清理副本（41活動／220報名／86帳號）：原32瀏覽器入口、時間投票草稿4檢查點、原PWA＋候選API4檢查點、36個本機授權情境44,092比較及server草稿6情境4,138比較均有指定對照通過；不等於新PWA更新／離線、全部原操作或真在途交接完成。c7完整serial回歸 **405檔／6,541項，6,531 PASS／10 FAIL／0 pending**；原結果保持，修正後7檔77項通過不能取代新來源完整回歸。最新正式唯讀15:13:51核對web／bot仍為658。`releaseEligible:false`、`fullOriginalAcceptanceComplete:false`保持，未推送、合入main或部署。詳見[本日候選證據與限制](multi-group-original-candidate-progress-20261214.md)。以下較早的「最新」屬該階段歷史紀錄。
