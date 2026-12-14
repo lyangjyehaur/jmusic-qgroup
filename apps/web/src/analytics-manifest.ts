@@ -87,6 +87,7 @@ export const analyticsManifest = {
     "/g/:groupId/admin",
     "/g/:groupId/admin/appearance",
     "/g/:groupId/admin/backups",
+    "/g/:groupId/admin/blocked-visits",
     "/g/:groupId/admin/bot",
     "/g/:groupId/admin/bot/deliveries",
     "/g/:groupId/admin/music",

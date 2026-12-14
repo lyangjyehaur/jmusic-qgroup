@@ -26,7 +26,7 @@ function setup(prepare:Parameters<typeof originalOutboxFixture>[0],groups:'inher
  const api=(target:typeof calls,result=ok):OutboxAPI=>({post:async(path,body,_signal,beforeSend)=>{beforeSend?.();target.push({path,body});return result;}});
  const options={now:()=>now};
  const oldWorker=new BotOutboxWorker(s.old,config,api(oldCalls),options),worker=new BotOutboxWorker(s.db,config,api(calls),options);
- const compare=()=>{expect(s.schemaVersions()).toEqual({old:{version:20,baseline:'8da877857f163853c449474e168534e2e493121b'},candidate:{version:21,baseline:'8da877857f163853c449474e168534e2e493121b'}});
+ const compare=()=>{expect(s.schemaVersions()).toEqual({old:{version:21,baseline:'8da877857f163853c449474e168534e2e493121b'},candidate:{version:22,baseline:'8da877857f163853c449474e168534e2e493121b'}});
   expect(calls).toEqual(oldCalls);expect(s.compareTables().filter(row=>JSON.stringify(row.old)!==JSON.stringify(row.candidate))).toEqual([]);};
  return {...s,config,calls,oldCalls,api,options,oldWorker,worker,compare,clock:(value:Date)=>{now=value;}};
 }
