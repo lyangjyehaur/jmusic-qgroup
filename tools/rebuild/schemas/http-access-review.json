@@ -35,14 +35,14 @@
     "apps/api/src/admin-operations.ts": "dbf3517c6a403b460a3dfaa5eda01a13c123312f5f87fd222fff55ec3edd1eb2",
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
-    "apps/api/src/admin-users.ts": "eb932610769cde6e530b0fff08c6e6ed8589bf59c291efa1c8ac0c7bf83555d3",
+    "apps/api/src/admin-users.ts": "6a7cde29541cacccc6406b4d81b78b38a1c2cbf2db9995f561d329c955082658",
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
     "apps/api/src/app.ts": "4cc87309b40cc2d1e5efd2d30493084c84d4971fcd6f2681286553099da68139",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "dc0c4400dcae863e77b553ffdf1f471b421936eca21211121e1c00ba310c6c87",
-    "apps/api/src/blocked-visits.ts": "12d042041b2e47c23af7f590178bb7aa1e280221a958e774ed89cfcc6ca8099e",
+    "apps/api/src/blocked-visits.ts": "296d9212188dc4cb10165d490d5f81c81d1d0637d29bb2a75f3ec512859d9a0a",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
     "apps/api/src/client-address.ts": "d4e4dab610f7f09c0cf66fe976eccc1a4201678cc695a7a2721949db30229517",
@@ -118,7 +118,7 @@
     "packages/contracts/src/activity-roster.ts": "82b43e7a494e17f5605c164eac83e47ff671cf7ea2fc0d211d9ae1463e95f07f",
     "packages/contracts/src/admin-music.ts": "a5e060016d2f7807b5e56e8b2ca59072969662c20b5ecb991e40ebb23c6e5a6b",
     "packages/contracts/src/admin-privacy.ts": "1950a0158fdeae5ce17be15efa7cdc801b6cfee3a9e0fa71d97570cddc97c234",
-    "packages/contracts/src/admin-users.ts": "dc445589647301b50b334e01727c3d82e51324e157b3f8cdb6688c9a3a351944",
+    "packages/contracts/src/admin-users.ts": "132791aedfb573623b33d42bf239f224060fb61f7544ec101f70c9d2f8a8fcc8",
     "packages/contracts/src/anime.ts": "02bd0f87917f95f674d6d200b02f4949ab4fc0acfb73193dcc3ae68a0898e686",
     "packages/contracts/src/api-failure.ts": "e4418cb9f041f77bee220ff174496ce46161f488a6f7a6232d482042eb35ce0a",
     "packages/contracts/src/auth.ts": "52da360db6d3df5b239714ba84f4e18165d0e37d137a369c692ddf9e690371e8",
@@ -5063,7 +5063,7 @@
       "conditions": [
         "Current account administrator or authenticated rescue authority; current device scope is required.",
         "Target account must exist and remain outside account closure; records are scoped to its immutable account ID.",
-        "Strict cursor, visit type and UTC time range filters; responses contain at most 50 retained records. No cookies, OAuth codes, request bodies, query strings or client-supplied forwarded addresses are stored."
+        "Strict cursor, visit type and UTC time range filters; responses contain at most 50 records per page. Records are permanently retained without age or row-count pruning; account closure still erases its records. No cookies, OAuth codes, request bodies, query strings or client-supplied forwarded addresses are stored."
       ],
       "dependencies": [
         "apps/api/src/admin-security.ts",

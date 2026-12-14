@@ -27,7 +27,7 @@ export function AdminBlockedVisits({ id, viewer, access }: { id: string; viewer:
   const rows = visits.data?.pages.flatMap(page => page.visits) ?? [];
   const time = (value: string) => new Date(value).toLocaleString();
   return <Surface className="detail auth-panel" id="blocked-visits"><Heading level={2}>訪問紀錄</Heading>
-    <Text>只記錄已辨識的拉黑帳號訪問。保留最近 90 天、全站最多 10000 筆；同一分鐘的相同入口與 IP 合併計數，解除拉黑後仍可查詢保留紀錄。</Text>
+    <Text>只記錄已辨識的拉黑帳號訪問。紀錄持續保留，不按期限或筆數淘汰；同一分鐘的相同入口與 IP 合併計數，解除拉黑後仍可查詢，帳號關閉時清除。</Text>
     <form className="directory-search" onSubmit={event => { event.preventDefault(); search(); }}>
       <Field label="訪問類型"><Select value={kind} onChange={event => setKind(event.target.value)}><option value="">全部</option>{Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Field>
       <Field label="開始日期"><input type="date" value={from} onChange={event => setFrom(event.target.value)} /></Field>

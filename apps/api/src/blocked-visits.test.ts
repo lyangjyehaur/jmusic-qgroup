@@ -3,13 +3,13 @@ import { openDatabase } from '@qgroup/database';
 import { PRIVACY_VERSION } from '@qgroup/contracts';
 import { createApp } from './app';
 import { fixture } from '../testsupport/fixture';
-import { BLOCKED_VISIT_MAX_RECORDS, pruneBlockedVisits } from './blocked-visits';
 const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanups.splice(0).reverse()) await close(); });
-async function setup(route?: (app: ReturnType<typeof createApp>) => void) {
+async function setup(route?: (app: ReturnType<typeof createApp>) => void, seed?: (db: ReturnType<typeof openDatabase>) => void) {
   const db = openDatabase(':memory:'); fixture(db);
   db.prepare("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')").run();
   db.prepare("INSERT INTO external_identities VALUES('qq','12345',?,'bob','QQ member','before')").run('A'.repeat(32));
+  seed?.(db);
   let time = new Date('2026-12-14T00:00:00.000Z'); const origin = 'https://rebuild.example';
   const app = createApp({ db, origin, now: () => time, pairedBackupScheduling: false, qq: { clientId: '12345', authorize: state => 'https://qq.test/?state=' + state, exchange: async () => ({ subject: 'A'.repeat(32), nickname: 'QQ member', avatarUrl: '', unionId: '' }) } });
   route?.(app); await app.ready(); cleanups.push(async () => { await app.close(); db.close(); });
@@ -52,7 +52,7 @@ describe('blocked account visits', () => {
     const status = (await s.get(guest, '/api/v2/auth/qq/status')).json(); expect((await s.post(guest, '/api/v2/auth/qq/finish', { attemptId: status.attemptId, confirm: true })).statusCode).toBe(200);
     expect(s.db.prepare('SELECT user_id,kind,path,count FROM panel_blocked_visits').all()).toEqual([{ user_id: 'bob', kind: 'login', path: '/api/v2/auth/qq/finish', count: 1 }]);
   });
-  it('filters and paginates only the target account and bounds age and total storage', async () => {
+  it('filters and paginates only the target account', async () => {
     const s = await setup(); s.block(); for (let i = 0; i < 60; i++) { s.advance(new Date(Date.UTC(2026,11,14,0,i)).toISOString()); await s.get(s.bob, '/api/v2/me/music'); }
     const first = (await s.get(s.alice, '/api/v2/admin/users/bob/blocked-visits?kind=denied')).json(); expect(first.visits).toHaveLength(50);
     const second = (await s.get(s.alice, '/api/v2/admin/users/bob/blocked-visits?kind=denied&before=' + first.nextCursor)).json(); expect(second.visits).toHaveLength(10); expect(second.nextCursor).toBeNull();
@@ -61,9 +61,17 @@ describe('blocked account visits', () => {
     const shortRange = new URLSearchParams({ from: '2026-12-14T00:10:00Z', to: '2026-12-14T00:20:00Z' }); expect((await s.get(s.alice, '/api/v2/admin/users/bob/blocked-visits?' + shortRange)).json().visits).toHaveLength(10);
     const equalRange = new URLSearchParams({ from: '2026-12-14T00:10:00.000Z', to: '2026-12-14T00:10:00Z' }); expect((await s.get(s.alice, '/api/v2/admin/users/bob/blocked-visits?' + equalRange)).statusCode).toBe(400);
     expect((await s.get(s.alice, '/api/v2/admin/users/alice/blocked-visits')).json().visits).toEqual([]); expect((await s.get(s.alice, '/api/v2/admin/users/bob/blocked-visits?kind=bad')).statusCode).toBe(400);
-    const insert = s.db.prepare("INSERT INTO panel_blocked_visits(user_id,minute,kind,method,path,address,first_at,last_at,count) VALUES('bob',?,'denied','GET','/api/test','198.51.100.1',?,?,1)");
-    s.db.transaction(() => { for (let i = 0; i < BLOCKED_VISIT_MAX_RECORDS + 5; i++) insert.run('capacity-' + i, '2026-12-14T01:00:00.000Z', '2026-12-14T01:00:00.000Z'); })();
-    pruneBlockedVisits(s.db, new Date('2026-12-14T01:00:00.000Z')); expect(s.db.prepare('SELECT count(*) n FROM panel_blocked_visits').get()).toEqual({ n: BLOCKED_VISIT_MAX_RECORDS });
-    pruneBlockedVisits(s.db, new Date('2027-04-01T00:00:00.000Z')); expect(s.db.prepare('SELECT count(*) n FROM panel_blocked_visits').get()).toEqual({ n: 0 });
+  });
+  it('retains and queries old records beyond the former row limit across startup and new writes', async () => {
+    const s = await setup(undefined, db => {
+      db.prepare("INSERT INTO panel_blacklist VALUES('bob',1,1,'before')").run();
+      const insert = db.prepare("INSERT INTO panel_blocked_visits(user_id,minute,kind,method,path,address,first_at,last_at,count) VALUES('bob',?,'denied','GET','/api/test','198.51.100.1','2010-01-01T00:00:00.000Z','2010-01-01T00:00:00.000Z',1)");
+      db.transaction(() => { for (let i = 0; i < 10005; i++) insert.run('historical-' + i); })();
+    });
+    expect((await s.get(s.bob, '/api/v2/me/music')).statusCode).toBe(403);
+    expect(s.db.prepare('SELECT count(*) n FROM panel_blocked_visits').get()).toEqual({ n: 10007 });
+    const oldest = await s.get(s.alice, '/api/v2/admin/users/bob/blocked-visits?before=2&to=2011-01-01T00:00:00.000Z');
+    expect(oldest.statusCode).toBe(200);
+    expect(oldest.json()).toMatchObject({ retention: 'permanent', nextCursor: null, visits: [{ id: 1, firstAt: '2010-01-01T00:00:00.000Z', count: 1 }] });
   });
 });

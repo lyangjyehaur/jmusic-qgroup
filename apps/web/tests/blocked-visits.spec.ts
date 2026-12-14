@@ -13,6 +13,7 @@ test('administrator queries blocked visits, filters types and keeps history afte
     expect((await member.request.get('/api/v2/me/music?code=another-secret')).status()).toBe(403);
     expect((await member.request.get('/api/v2/session')).status()).toBe(200);
     const panel = page.locator('#blocked-visits');
+    await expect(panel).toContainText('紀錄持續保留，不按期限或筆數淘汰');
     await panel.getByRole('button', { name: '重新整理紀錄', exact: true }).click();
     await expect(panel.getByText('功能訪問被拒絕', { exact: true }).last()).toBeVisible();
     await expect(panel.getByText('GET /api/v2/me/music', { exact: true })).toBeVisible();
