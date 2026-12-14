@@ -2,6 +2,7 @@
 import gzip
 import hashlib
 import json
+import lzma
 from pathlib import Path
 import re
 import stat
@@ -10,6 +11,24 @@ import subprocess
 from retired_compile_caches import compile_path, retired
 
 KIND = 'retired-regenerable-compile-members-v1'
+
+
+def original_log_digest(repository, path):
+    from compact_fixture_archives import digest
+    if path.exists():
+        return digest(path)
+    from compact_result_archives import load
+    record = load(repository, Path(str(path) + '.packed.json'))
+    if record['originalPath'] != str(path) or digest(Path(record['payload'])) != record['payloadSha256']:
+        raise ValueError('retired command log reference differs')
+    h, size = hashlib.sha256(), 0
+    with lzma.open(record['payload'], 'rb') as stream:
+        for data in iter(lambda: stream.read(1024 * 1024), b''):
+            h.update(data)
+            size += len(data)
+    if (h.hexdigest(), size) != (record['original']['sha256'], record['original']['bytes']):
+        raise ValueError('retired command log content differs')
+    return h.hexdigest()
 
 
 def compiler_content(record, row):
@@ -175,7 +194,7 @@ def clean(roots, busy):
         marker = {'kind': KIND, 'manifestSha256': pin, 'members': sorted(selected),
                   'originalResultSha256': hashlib.sha256(result.read_bytes()).hexdigest(),
                   'resultHashIsSnapshotAtRetirement': True,
-                  'originalCommandLogSha256': hashlib.sha256((reference.parent / 'command.log').read_bytes()).hexdigest(),
+                  'originalCommandLogSha256': original_log_digest(roots[0], reference.parent / 'command.log'),
                   'allOriginalBytesVerifiedBeforeRetirement': True, 'compilerPayloadLocallyRestorable': False,
                   'compilerContentVerifiedBeforeRetirement': True,
                   'nonCompilerPayloadRetained': True,

@@ -139,6 +139,25 @@ class MixedCompileCacheTest(unittest.TestCase):
         fixtures.restore(ref)
         self.assertEqual((cache / ('a' * 40)).read_bytes(), b'SQLite format 3\x00unique database')
 
+    def test_exactly_retired_original_command_log_is_verified_without_expansion(self):
+        import hashlib
+        import compact_result_archives as results
+        ref, result = self.packed_cache('bounded-stage-packed-log', database=True)
+        log = ref.parent / 'command.log'
+        raw = b'Original failed test observation\n' * 32768
+        log.write_bytes(raw)
+        with patch.object(results, 'runtime_cwds', return_value=[]):
+            packed = results.pack(self.root, log, self.root / 'artifacts/private/results', 'Ended original failed command log', True)
+        self.assertTrue(packed['packed'])
+        self.assertFalse(log.exists())
+        original = result.read_bytes()
+        self.assertGreater(self.clean()['allocatedBytesRemoved'], 0)
+        proof = json.loads(mixed.marker_path(ref).read_text())
+        self.assertEqual(proof['originalCommandLogSha256'], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(result.read_bytes(), original)
+        self.assertFalse(log.exists())
+        fixtures.restore(ref, True)
+
 
 if __name__ == '__main__':
     unittest.main()
