@@ -4,6 +4,8 @@ import {isOriginalSiteGroup} from '../../api/src/group-legacy-identity';
 import {groupMusicProfileVisibleSQL} from '../../api/src/group-music-profile-data';
 import {createHash} from 'node:crypto';
 import type { PublicBotReply } from './replies';
+import {originalMaintenanceGroup} from './maintenance-original';
+import type {DispatchConfig} from './dispatch-types';
 
 type Kind = 'main' | 'sub';
 type RankedEntry = { id: string; name: string; kind: Kind; count: number };
@@ -19,6 +21,9 @@ export const BOT_RANKING_HELP = '/排行 查看全站成分前 10 名；可用 /
 /** The public catalog's active-profile counts, without loading member data. */
 export function readBotMusicRanking(db: DB) {
   assertDatabaseUsable(db);
+  return readOriginalRankingFacts(db);
+}
+function readOriginalRankingFacts(db:DB) {
   const rows = db.prepare(`SELECT e.id,e.name,e.kind,COALESCE(c.n,0) AS count
     FROM music_entries e LEFT JOIN (
       SELECT s.entry_id,count(*) AS n FROM music_selections s
@@ -67,6 +72,10 @@ function name(raw: string) {
 
 export function answerBotMusicRanking(db: DB, argument: string, site: string): PublicBotReply {
   return composeBotMusicRanking(readBotMusicRanking(db),argument,site,'全站成分排行');
+}
+export function answerOriginalBotMusicRanking(db:DB,config:Pick<DispatchConfig,'appId'|'group'>,argument:string,site:string):PublicBotReply {
+ if(!db.inTransaction||!originalMaintenanceGroup(db,config))throw Error('Original ranking transaction required');
+ return composeBotMusicRanking(readOriginalRankingFacts(db),argument,site,'全站成分排行');
 }
 function composeBotMusicRanking(ranked:ReturnType<typeof boundedRanking>,argument:string,site:string,title:string):PublicBotReply {
   const key = botStrip(argument).toLowerCase();

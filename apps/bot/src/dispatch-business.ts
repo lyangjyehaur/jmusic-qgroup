@@ -12,8 +12,10 @@ import { abortable, checkAbort } from './lifecycle';
 import { createBotObserver, type BotObserver } from './observability';
 import { reference, validPlatformId, validReplyToken } from './protocol';
 import { identityDiagnosticFields,type MessageObservation } from './identity-diagnostics';
-import { readPublicBotReply } from './replies';
+import { answerPublicBotCommand,answerOriginalPublicBotCommand } from './replies';
 import { readBotAuthorizationBlock, recordBotAuthorizationRejection } from './group-state';
+import {originalMaintenanceGroup} from './maintenance-original';
+import {mirrorOriginalDispatchObservation} from './dispatch-original';
 /** Worker-thread business service. Never migrate/create a database or infer site identity. */
 export class BotDispatchService {
   readonly #observer:BotObserver;readonly #abbreviationRequest?:AbbreviationRequest;
@@ -31,7 +33,7 @@ export class BotDispatchService {
     const db=new Database(this.config.database,{readonly:true,fileMustExist:true});
     try{
       db.pragma('busy_timeout=5000');db.pragma('query_only=ON');
-      if(!db.transaction(()=>groupedDispatchDatabase(db))())return null;
+      if(!db.transaction(()=>groupedDispatchDatabase(db)&&!originalMaintenanceGroup(db,this.config))())return null;
       return this.#groupService??=new GroupBotDispatchService(this.config,{observer:this.#observer,abbreviationRequest:this.#abbreviationRequest,now:this.#now});
     }finally{db.close();}
   }
@@ -53,7 +55,12 @@ export class BotDispatchService {
     const db=new Database(this.config.database,{readonly,fileMustExist:true});
     try{
       db.pragma('busy_timeout = 5000');if(readonly)db.pragma('query_only = ON');
-      const transaction=db.transaction(()=>{assertDatabaseUsable(db);return work(db);});
+      const transaction=db.transaction(()=>{
+        if(groupedDispatchDatabase(db)){
+          if(!originalMaintenanceGroup(db,this.config))throw Error('Original dispatch scope changed');
+        }else assertDatabaseUsable(db);
+        return work(db);
+      });
       // Acquire the writer before taking a read snapshot. A deferred upgrade
       // can fail with SQLITE_BUSY_SNAPSHOT despite the configured busy timeout.
       return readonly?transaction():transaction.immediate();
@@ -63,7 +70,7 @@ export class BotDispatchService {
   observe(group:string,event:string,reason:string|undefined,signal:AbortSignal) {
     checkAbort(signal);if(!validPlatformId(group))return;
     const grouped=this.#grouped();if(grouped){grouped.observe(group,event,reason,signal);return;}
-    this.#database(false,db=>{const stamp=new Date().toISOString();if(event)observeBotGroup(db,group,event,stamp);if(reason)recordBotIgnore(db,group,reason,stamp);});
+    this.#database(false,db=>{const stamp=new Date().toISOString();if(event)observeBotGroup(db,group,event,stamp);if(reason)recordBotIgnore(db,group,reason,stamp);mirrorOriginalDispatchObservation(db,this.config,group,event,reason,stamp);});
   }
   #policy(){return this.#database(true,db=>readBotPolicy(db,this.defaults).config);}
   #allowed(group:string,signal:AbortSignal,realSend=false) {
@@ -117,7 +124,9 @@ export class BotDispatchService {
         const service=await this.#abbreviationService(signal);
         await service.reply(request,api,signal,beforeSend);
       }else {
-        const reply=readPublicBotReply(this.config.database,command,argument,{baseURL:this.config.baseURL});checkAbort(signal);
+        const reply=this.#database(true,db=>groupedDispatchDatabase(db)
+          ?answerOriginalPublicBotCommand(db,this.config,command,argument,{baseURL:this.config.baseURL})
+          :answerPublicBotCommand(db,command,argument,{baseURL:this.config.baseURL}));checkAbort(signal);
         let markdown=this.config.markdownReplies&&reply.markdown&&!botContentProblem(reply.markdown,this.config.allowedLinkHosts)?reply.markdown:undefined;
         if(!markdown&&botHasUnapprovedLink(reply.text,this.config.allowedLinkHosts)){this.#observer.event('reply_skipped',{reason:'unreported_link_host'});return;}
         const keyboard=this.config.keyboard&&markdown?reply.keyboard??undefined:undefined;

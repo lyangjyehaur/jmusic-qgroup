@@ -6,7 +6,9 @@ import { botActivityURL, botRegistrationLabel, botRosterLines } from '../../api/
 import type { EventRow } from '../../api/src/activity-arrangements';
 import { BOT_ALIASES, BOT_COMMANDS, BOT_HELP, BOT_LINK_ACTIONS, BOT_QUICK_COMMANDS, type PublicBotCommand } from './commands';
 import { botCandidates, botFinanceClosed, botPublicCounts, botPublicTasks, BotSelectionError, currentBotEvent } from './public-queries';
-import { answerBotMusicRanking, BOT_RANKING_HELP } from './music-ranking';
+import { answerBotMusicRanking, answerOriginalBotMusicRanking, BOT_RANKING_HELP } from './music-ranking';
+import {originalMaintenanceGroup} from './maintenance-original';
+import type {DispatchConfig} from './dispatch-types';
 export interface BotReplyOptions { baseURL?: string; now?: Date }
 export interface PublicBotReply { text: string; markdown: string | null; keyboard: BotKeyboard|null }
 export interface PublicBotReplySource {
@@ -37,9 +39,23 @@ export function botHelpText(site:string,rankingHelp=BOT_RANKING_HELP) {
 export function answerPublicBotCommand(db:DB, command:PublicBotCommand|null, argument='', options:BotReplyOptions={}):PublicBotReply {
   return db.transaction(() => {
     assertDatabaseUsable(db);
+    return answerPublicFacts(db,command,argument,options,(argument,site)=>answerBotMusicRanking(db,argument,site));
+  })();
+}
+/** Only the retained single original namespace can use the original facts.
+ * General unscoped entry points keep rejecting all group storage. */
+export function answerOriginalPublicBotCommand(db:DB,config:Pick<DispatchConfig,'appId'|'group'>,
+ command:PublicBotCommand|null,argument='',options:BotReplyOptions={}):PublicBotReply {
+ return db.transaction(()=>{
+  if(!originalMaintenanceGroup(db,config))throw Error('Original dispatch scope changed');
+  return answerPublicFacts(db,command,argument,options,(argument,site)=>answerOriginalBotMusicRanking(db,config,argument,site));
+ })();
+}
+function answerPublicFacts(db:DB,command:PublicBotCommand|null,argument:string,options:BotReplyOptions,
+ ranking:PublicBotReplySource['ranking']):PublicBotReply {
     return composePublicBotReply({
       navigation:(site,kind)=>site+(kind==='activities'?'/activities':'/music?explorer=popular'),
-      ranking:(argument,site)=>answerBotMusicRanking(db,argument,site),
+      ranking,
       current:(argument,command,now)=>currentBotEvent(db,argument,command,now),
       candidates:(command,now)=>botCandidates(db,command,now),counts:id=>botPublicCounts(db,id),
       roster:event=>botRosterLines(db,event),tasks:(event,now)=>botPublicTasks(db,event,now),
@@ -53,7 +69,6 @@ export function answerPublicBotCommand(db:DB, command:PublicBotCommand|null, arg
       activityURL:(site,event,action)=>botActivityURL(event.id,action,{baseURL:site}),
       homeURL:(site,action)=>site+'/'+(action?'?action='+action:''),
     },command,argument,options);
-  })();
 }
 /** Shared templates consume only facts supplied by an authorized source. */
 export function composePublicBotReply(source:PublicBotReplySource,command:PublicBotCommand|null,argument='',options:BotReplyOptions={}):PublicBotReply {
