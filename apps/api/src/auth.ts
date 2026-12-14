@@ -1,7 +1,7 @@
 import { panelAccess } from './panel-blacklist';
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
 import { AccountList, Confirm, PRIVACY_VERSION, QQFinish, QQStart, RegisterName, SwitchAccount, type Viewer } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
@@ -26,7 +26,7 @@ export function safeReturnTo(value: string): string {
   if (url.origin !== 'https://local.invalid' || decodedUrl.origin !== url.origin || /%[a-f0-9]{2}/i.test(decodedUrl.pathname) || /^\/(?:api|auth|login)(?:\/|$)/i.test(decodedUrl.pathname)) throw withApiError(new DomainError('INVALID_RETURN', '返回地址不正確'));
   return url.pathname + url.search + url.hash;
 }
-export function registerAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: QQProvider | undefined, musicClaims: MusicClaims) {
+export function registerAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: QQProvider | undefined, musicClaims: MusicClaims, recordBlockedLogin?: (request: FastifyRequest, userId: string) => void) {
   const stamp = () => now().toISOString();
   const uid = (device: Device) => device.kind === 'member' ? device.id : null;
   function requiredProvider() { if (!provider) throw withApiError(new DomainError('QQ_NOT_CONFIGURED', 'QQ 登入尚未配置', 503)); return provider; }
@@ -156,6 +156,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
       if (unionId) db.prepare("INSERT OR IGNORE INTO external_unionids VALUES('qq',?,?,?,?)").run(row.app_id, row.openid, unionId, stamp());
       recordConsent(db, userId, stamp(), 'qq');
       const token = rotate(device, userId, claim?.id);
+      recordBlockedLogin?.(request, userId);
       if (claim) musicClaims.authorize(claim, hash(token), userId, row.app_id, row.openid);
       db.prepare("UPDATE login_attempts SET status='used',union_id='' WHERE id=?").run(row.id);
       audit(userId, row.mode === 'bind' ? 'qq_bound' : 'qq_login', { previous_scope: device.kind === 'member' ? device.scope : null });

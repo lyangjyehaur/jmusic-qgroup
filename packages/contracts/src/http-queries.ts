@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { BackupId } from './backups';
 import { BotDeliveryId } from './bot-deliveries';
 import { NotificationId } from './inbox';
+import { BlockedVisitKind } from './admin-users';
 
 // Preserve each existing query's coercion, defaults, strictness and refinements.
 // Query values arrive as strings; parsed values remain server domain inputs.
@@ -13,6 +14,7 @@ export const PositiveVersionQuery = /* @__PURE__ */ (() => z.object({before:z.co
 export const MinVersionQuery = /* @__PURE__ */ (() => z.object({before:z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional()}).strict())();
 export const MusicBackupQuery = /* @__PURE__ */ (() => z.object({backup:BackupId.optional()}).strict())();
 export const PositiveCursorQuery = /* @__PURE__ */ (() => z.object({before:z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).default(Number.MAX_SAFE_INTEGER)}).strict())();
+export const BlockedVisitsQuery = /* @__PURE__ */ (() => PositiveCursorQuery.extend({kind:BlockedVisitKind.optional(),from:z.iso.datetime().optional(),to:z.iso.datetime().optional()}).strict().refine(query=>!query.from||!query.to||Date.parse(query.from)<Date.parse(query.to),{message:'開始時間須早於結束時間'}))();
 export const SignedCursorQuery = /* @__PURE__ */ (() => z.object({before:z.coerce.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER).default(Number.MAX_SAFE_INTEGER)}).strict())();
 export const OffsetQuery = /* @__PURE__ */ (() => z.object({offset:z.coerce.number().int().min(0).max(1000000).default(0)}).strict())();
 export const AdminUsersQuery = /* @__PURE__ */ (() => z.object({search:z.string().trim().refine(value=>Array.from(value).length<=100).default(''),offset:z.coerce.number().int().min(0).max(1000000).default(0),unionid:z.enum(['all','bound','missing','unbound']).default('all')}).strict())();

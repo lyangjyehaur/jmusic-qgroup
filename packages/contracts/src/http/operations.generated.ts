@@ -72,6 +72,7 @@ export const HttpOperations = Object.freeze({
   "GET /api/v2/admin/shouts/:id": Object.freeze({ method: "GET", path: "/api/v2/admin/shouts/:id", query: contracts.EmptyHttpQuery, params: Object.freeze([pathContracts.Identifier128Path] as const) } as const),
   "GET /api/v2/admin/users": Object.freeze({ method: "GET", path: "/api/v2/admin/users", query: contracts.AdminUsersQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/admin/users/:id": Object.freeze({ method: "GET", path: "/api/v2/admin/users/:id", query: null, params: Object.freeze([pathContracts.Identifier128Path] as const) } as const),
+  "GET /api/v2/admin/users/:id/blocked-visits": Object.freeze({ method: "GET", path: "/api/v2/admin/users/:id/blocked-visits", query: contracts.BlockedVisitsQuery, params: Object.freeze([pathContracts.Identifier128Path] as const) } as const),
   "GET /api/v2/admin/users/:id/role-history": Object.freeze({ method: "GET", path: "/api/v2/admin/users/:id/role-history", query: contracts.PositiveCursorQuery, params: Object.freeze([pathContracts.Identifier128Path] as const) } as const),
   "GET /api/v2/anime": Object.freeze({ method: "GET", path: "/api/v2/anime", query: null, params: Object.freeze([] as const) } as const),
   "GET /api/v2/anime/:id": Object.freeze({ method: "GET", path: "/api/v2/anime/:id", query: null, params: Object.freeze([pathContracts.AnimePath] as const) } as const),

@@ -1,4 +1,5 @@
 import { registerOnboarding } from './onboarding';
+import { registerBlockedVisits } from './blocked-visits';
 import { registerAnimePosters } from './anime-poster';
 import { registerAnime } from './anime';
 import type { AnimeProvider } from './anime-provider';
@@ -142,6 +143,7 @@ export function createApp(options: AppOptions) {
     if(options.staticRoot&&typeof config?.rootPath==='string'&&resolve(config.rootPath)===resolve(options.staticRoot)&&typeof config.file==='string'&&methods.every(method=>method==='GET'||method==='HEAD'))config.rateLimit=false;
   });
   app.register(rateLimit, { max: 180, timeWindow: '1 minute',keyGenerator:clientAddress });
+  const recordBlockedLogin = registerBlockedVisits(app, db, security, now);
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0]!;
     if (!path.startsWith('/api/') && !/^\/music\/api(?:\/|$)/.test(path) && !path.startsWith('/auth/')) return;
@@ -217,7 +219,7 @@ export function createApp(options: AppOptions) {
     const health=async()=>{try{if(!(db.prepare('SELECT 1 AS alive').get() as {alive:number}).alive)throw Error();return {ok:true,project:'qgroup-unified-rebuild',schema:REBUILD_SCHEMA_VERSION};}catch{throw withApiError(new DomainError('HEALTH_UNAVAILABLE','資料庫無法讀取',503));}};
     app.get('/api/v2/health',health);app.get('/api/health',health);
     app.get('/api/v2/version',async()=>options.runtimeInfo??runtimeInfo('web',{}));
-    registerAuth(app, db, security, now, options.qq, musicClaims);
+    registerAuth(app, db, security, now, options.qq, musicClaims, recordBlockedLogin);
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     registerRegistrationSettings(app, db, admin, now);

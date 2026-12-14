@@ -1,4 +1,5 @@
 import './kimi/generated/admin.css';
+import { AdminBlockedVisits } from './admin-blocked-visits';
 import { useOperationMessage } from './operation-message';
 import { displayError, errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
@@ -99,6 +100,7 @@ function UserEditor({ viewer, access, initial }: { viewer: Viewer; access: Acces
     <Surface className="detail auth-panel"><Heading level={2}>內部備註與人工 QQ</Heading><Text>僅供後台核對；人工 QQ 未經認證，不能用於登入或成分認領。</Text><form className="form-layout" onSubmit={event => { event.preventDefault(); void save('metadata'); }}><Field className="account-field" label={<>人工 QQ</>}><input value={draft.manualQQ} disabled={locked} onChange={event => record.change({ ...draft, manualQQ: event.target.value })} inputMode="numeric" /></Field><Field className="form-span-full" label="內部備註"><textarea id="admin-user-note" value={draft.note} disabled={locked} onChange={event => record.change({ ...draft, note: event.target.value })} rows={5} /></Field><Text>備註最多 1000 字；QQ 可留空，或填 5–12 位數字。</Text><div className="form-actions"><Button type="submit" loading={busy} disabled={locked || !dirty || !SaveAdminMetadata.safeParse({ note: draft.note, manualQQ: draft.manualQQ, revision: draft.revision, confirm: true }).success}>保存備註</Button></div></form></Surface>
     {draft.pending ? <Button disabled={busy || unavailable} onClick={() => void save(draft.pending!.kind)}>確認修改結果</Button> : <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前資料，保留輸入</Button>}
     <DraftFeedback form={record}/>
+    <AdminBlockedVisits id={initial.id} viewer={viewer} access={access} />
     <Surface className="detail auth-panel"><Heading level={2}>管理角色歷史</Heading>{history.isPending ? <LoadingNotice>正在讀取歷史…</LoadingNotice> : history.error ? <Failure error={history.error} retry={() => void history.refetch()} /> : history.data.pages[0]!.history.length ? <ol>{history.data.pages.flatMap(page => page.history).map(row => <li key={row.id}>{row.createdAt} · {row.actor} · {row.before ? '管理員' : '一般會員'} → {row.after ? '管理員' : '一般會員'} · 版本 {row.revision}</li>)}</ol> : <Text>尚無角色變更紀錄。</Text>}{history.hasNextPage && <Button variant="secondary" loading={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>較早角色紀錄</Button>}</Surface>
   </>;
 }

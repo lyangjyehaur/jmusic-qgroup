@@ -1,10 +1,11 @@
 import { panelAccess } from './panel-blacklist';
+import { BLOCKED_VISIT_RETENTION_DAYS, BLOCKED_VISIT_MAX_RECORDS } from './blocked-visits';
 import { Identifier128Path } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
 import { z } from 'zod';
-import { AdminUsersQuery,PositiveCursorQuery, AdminLogin, Confirm, SaveAdminMetadata, SaveAdminRole, SavePanelBlacklist } from '@qgroup/contracts';
+import { AdminUsersQuery,PositiveCursorQuery, BlockedVisitsQuery, AdminLogin, Confirm, SaveAdminMetadata, SaveAdminRole, SavePanelBlacklist } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import { hash } from './security';
 import type { AdminSecurity } from './admin-security';
@@ -54,6 +55,16 @@ export function registerAdminUsers(app: FastifyInstance, db: DB, admin: AdminSec
     return { users: rows.map(row => serialize(db, row)), total, offset: query.offset, limit: 20 };
   });
   app.get('/api/v2/admin/users/:id', async request => { admin.authority(request); return user(db, Identifier128Path.parse(request.params).id); });
+  app.get('/api/v2/admin/users/:id/blocked-visits', async request => {
+    admin.authority(request); const id = Identifier128Path.parse(request.params).id; user(db, id);
+    const query = BlockedVisitsQuery.parse(request.query);
+    const cutoff = new Date(now().getTime() - BLOCKED_VISIT_RETENTION_DAYS * 86400000).toISOString();
+    const from = query.from ? new Date(query.from).toISOString() : '', to = query.to ? new Date(query.to).toISOString() : '';
+    const rows = db.prepare(`SELECT id,kind,method,path,address,first_at AS firstAt,last_at AS lastAt,count FROM panel_blocked_visits
+      WHERE user_id=? AND id<? AND last_at>=? AND (?='' OR kind=?) AND (?='' OR last_at>=?) AND (?='' OR first_at<?) ORDER BY id DESC LIMIT 51`)
+      .all(id, query.before, cutoff, query.kind ?? '', query.kind ?? '', from, from, to, to) as {id:number;kind:string;method:string;path:string;address:string;firstAt:string;lastAt:string;count:number}[];
+    return { visits: rows.slice(0, 50), nextCursor: rows.length > 50 ? rows[49]!.id : null, retentionDays: BLOCKED_VISIT_RETENTION_DAYS, maxRecords: BLOCKED_VISIT_MAX_RECORDS };
+  });
   app.get('/api/v2/admin/users/:id/role-history', async request => {
     admin.authority(request); const id = Identifier128Path.parse(request.params).id; user(db, id);
     const { before } = PositiveCursorQuery.parse(request.query);

@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import { schemaV20, assertPanelBlacklistSchema } from './schema-v20';
+import { schemaV21, assertBlockedVisitsSchema } from './schema-v21';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { legacySchema } from './legacy-schema';
@@ -27,7 +28,7 @@ import { seedMusicFields } from './music-fields';
 import {readMusicRetirements} from './music-retirements';
 
 export type DB = Database.Database;
-export const REBUILD_SCHEMA_VERSION = 20;
+export const REBUILD_SCHEMA_VERSION = 21;
 function migratePrivacy(db: DB) {
   // Rebuild only our own table. Child foreign keys retain the stable table name.
   db.pragma('foreign_keys = OFF');
@@ -58,7 +59,7 @@ function migratePrivacy(db: DB) {
 export function assertDatabaseUsable(db: DB) {
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rebuild_storage'").get()) {
     if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rebuild_schema'").get() &&
-      [14, 15, 16, 17, 18, 19, REBUILD_SCHEMA_VERSION].includes((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}|undefined)?.version ?? 0)) throw new Error('Missing storage lineage');
+      [14, 15, 16, 17, 18, 19, 20, REBUILD_SCHEMA_VERSION].includes((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}|undefined)?.version ?? 0)) throw new Error('Missing storage lineage');
     return;
   }
   const storage = db.prepare('SELECT lineage_id,recovery_required FROM rebuild_storage WHERE id=1').get() as {lineage_id:string;recovery_required:number}|undefined;
@@ -75,7 +76,7 @@ export function migrateDatabase(db: DB): DB {
   if (tables.length && !tables.some(t => t.name === 'rebuild_schema')) throw new Error('Refusing legacy database: use an explicit isolated migration copy');
   if (tables.length) {
     const versions = db.prepare('SELECT version,baseline FROM rebuild_schema').all() as { version: number; baseline: string }[];
-    if (versions.length !== 1 || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, REBUILD_SCHEMA_VERSION].includes(versions[0]?.version ?? 0) || versions[0]?.baseline !== '8da877857f163853c449474e168534e2e493121b') throw new Error('Unsupported rebuild schema');
+    if (versions.length !== 1 || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, REBUILD_SCHEMA_VERSION].includes(versions[0]?.version ?? 0) || versions[0]?.baseline !== '8da877857f163853c449474e168534e2e493121b') throw new Error('Unsupported rebuild schema');
   }
   db.pragma('foreign_keys = ON');
   db.pragma('busy_timeout = 5000');
@@ -100,6 +101,7 @@ export function migrateDatabase(db: DB): DB {
   if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version === 17) db.transaction(() => { const retainedVersion = assertAnimeSchema(db); if (retainedVersion === 17) db.exec(schemaV18); else db.exec('UPDATE rebuild_schema SET version=18'); if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Anime music migration foreign key check failed'); }).immediate();
   if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version === 18) db.transaction(() => { if (db.prepare("SELECT 1 FROM sqlite_master WHERE name LIKE 'personal_song%'").get()) { assertPersonalSongsSchema(db); db.exec('UPDATE rebuild_schema SET version=19'); } else db.exec(schemaV19); if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Personal songs migration foreign key check failed'); }).immediate();
   if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version === 19) db.transaction(() => { if (db.prepare("SELECT 1 FROM sqlite_master WHERE name LIKE 'panel_blacklist%'").get()) { assertPanelBlacklistSchema(db); db.exec('UPDATE rebuild_schema SET version=20'); } else db.exec(schemaV20); if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Panel blacklist migration foreign key check failed'); }).immediate();
+  if ((db.prepare('SELECT version FROM rebuild_schema').get() as { version: number }).version === 20) db.transaction(() => { if (db.prepare("SELECT 1 FROM sqlite_master WHERE name LIKE 'panel_blocked_visits%'").get()) { assertBlockedVisitsSchema(db); db.exec('UPDATE rebuild_schema SET version=21'); } else db.exec(schemaV21); if ((db.pragma('foreign_key_check') as unknown[]).length) throw new Error('Blocked visits migration foreign key check failed'); }).immediate();
   // The frozen export contains structure only; supply the legacy secure default.
   db.prepare('INSERT OR IGNORE INTO site_settings(id) VALUES(1)').run();
   return db;
