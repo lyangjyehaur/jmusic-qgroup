@@ -1,0 +1,25 @@
+[Unit]
+Description=Allow QQ membership observation from the local runtime
+After=network-online.target docker.service 1panel.service 1panel-core.service 1panel-agent.service
+Before=qgroup-group-membership-observer.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/etc/qgroup-group-membership-observer/access.env
+ExecStartPre=-/usr/sbin/iptables -w 5 -D INPUT -i ${QGROUP_OBSERVATION_INTERFACE} -s ${QGROUP_OBSERVATION_SOURCE}/32 -d ${QGROUP_OBSERVATION_BIND}/32 -p tcp --dport ${QGROUP_OBSERVATION_PORT} -m comment --comment qgroup-membership-observer -j ACCEPT
+ExecStart=/usr/sbin/iptables -w 5 -I INPUT 1 -i ${QGROUP_OBSERVATION_INTERFACE} -s ${QGROUP_OBSERVATION_SOURCE}/32 -d ${QGROUP_OBSERVATION_BIND}/32 -p tcp --dport ${QGROUP_OBSERVATION_PORT} -m comment --comment qgroup-membership-observer -j ACCEPT
+ExecStop=-/usr/sbin/iptables -w 5 -D INPUT -i ${QGROUP_OBSERVATION_INTERFACE} -s ${QGROUP_OBSERVATION_SOURCE}/32 -d ${QGROUP_OBSERVATION_BIND}/32 -p tcp --dport ${QGROUP_OBSERVATION_PORT} -m comment --comment qgroup-membership-observer -j ACCEPT
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
+MemoryMax=32M
+MemorySwapMax=0
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target
