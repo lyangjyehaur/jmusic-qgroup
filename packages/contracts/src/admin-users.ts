@@ -10,4 +10,6 @@ export const AdminRoleHistory = z.object({ history: z.array(z.object({ id: z.num
 
 export const SavePanelBlacklist = z.object({ blocked: z.boolean(), revision: z.number().int().min(0), confirm: z.literal(true) }).strict();
 export const BlockedVisitKind = z.enum(['denied', 'status', 'login', 'page']);
-export const BlockedVisits = z.object({ visits: z.array(z.object({ id: z.number().int().positive(), kind: BlockedVisitKind, method: z.string(), path: z.string(), address: z.string(), firstAt: z.string(), lastAt: z.string(), count: z.number().int().positive() })), nextCursor: z.number().int().nullable(), retention: z.literal('permanent') });
+const BlockedVisit = z.object({ id: z.number().int().positive(), kind: BlockedVisitKind, method: z.string(), path: z.string(), address: z.string(), firstAt: z.string(), lastAt: z.string(), count: z.number().int().positive() });
+export const BlockedVisits = z.object({ visits: z.array(BlockedVisit), nextCursor: z.number().int().nullable(), retention: z.literal('permanent') });
+export const AllBlockedVisits = BlockedVisits.extend({ visits: z.array(BlockedVisit.extend({ userId: z.string(), nickname: z.string(), blocked: z.boolean() })) });

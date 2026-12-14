@@ -47,12 +47,15 @@ describe('administrator authority, directory, roles and private metadata', () =>
     expect(response.statusCode).toBe(200); expect(String(response.headers['set-cookie'])).toMatch(/HttpOnly/); expect(String(response.headers['set-cookie'])).toMatch(/Secure/); expect(String(response.headers['set-cookie'])).toMatch(/Max-Age=3600/);
     s.guest.cookie += '; ' + String(response.headers['set-cookie']).split(';')[0];
     const access = (await s.get(s.guest, '/admin/session')).json(); expect(access).toMatchObject({ authMethod: 'credential', currentUserId: null });
+    expect((await s.get(s.guest, '/admin/blocked-visits')).statusCode).toBe(200);
     expect(s.db.prepare('SELECT count(*) n FROM users').get()).toEqual(beforeUsers); expect((await s.get(s.guest, '/session')).json().authenticated).toBe(false);
     expect((await s.post(s.guest, '/admin/registration', { enabled: true, revision: 0, confirm: true }, { 'x-admin-csrf': access.adminCsrf })).statusCode).toBe(200);
     const other = await s.browser(); other.cookie += '; ' + s.guest.cookie.split('; ')[1];
     expect((await s.command(other, '/admin/users/bob/role', { isAdmin: true, revision: 0, confirm: true }, randomUUID(), { 'x-admin-csrf': access.adminCsrf })).statusCode).toBe(403);
     s.rotate(hash(key + '-rotated')); expect((await s.get(s.guest, '/admin/users')).statusCode).toBe(401);
+    expect((await s.get(s.guest, '/admin/blocked-visits')).statusCode).toBe(401);
     s.rotate(hash(key)); s.tick('2026-11-17T09:00:00.000Z'); expect((await s.get(s.guest, '/admin/session')).statusCode).toBe(401);
+    expect((await s.get(s.guest, '/admin/blocked-visits')).statusCode).toBe(401);
   });
   it('limits credential guesses and rejects missing confirmation before creating any rescue session', async () => {
     const s = await setup();

@@ -1,5 +1,7 @@
 # 面板拉黑
 
+訪問歷史集中於「管理後台 → 拉黑訪問紀錄」，預設涵蓋全部被拉黑帳號及已解除拉黑帳號；個別帳號頁可套用帳號篩選。查詢與永久保留規則見[訪問紀錄](blocked-account-visits.md)，正式版本見[統一查詢發布紀錄](releases/2026-12-14-unified-blocked-visits.md)。
+
 發布範圍：`both`（web frontend＋API，bot 更新共用資料庫版本支援）。基於 `origin/main` 的 `a20ca9ff1479a2008de23fa5bcb14d55f9859663` 開發；2026-12-14 已正式發布，實際版本、遷移、驗收與恢復限制見[發布紀錄](releases/2026-12-14-panel-blacklist.md)。
 
 管理員在「使用者管理 → 帳號管理 → 面板存取」確認後拉黑或解除拉黑。列表顯示已拉黑標記。不能拉黑目前登入的管理帳號；操作有版本檢查、持久原稿與冪等重試，變更記錄保存在 `panel_blacklist_history`。

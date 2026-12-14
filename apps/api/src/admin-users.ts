@@ -4,7 +4,7 @@ import { withApiError } from './error-display';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
 import { z } from 'zod';
-import { AdminUsersQuery,PositiveCursorQuery, BlockedVisitsQuery, AdminLogin, Confirm, SaveAdminMetadata, SaveAdminRole, SavePanelBlacklist } from '@qgroup/contracts';
+import { AdminUsersQuery,PositiveCursorQuery, BlockedVisitsQuery, AllBlockedVisitsQuery, AdminLogin, Confirm, SaveAdminMetadata, SaveAdminRole, SavePanelBlacklist } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import { hash } from './security';
 import type { AdminSecurity } from './admin-security';
@@ -54,6 +54,23 @@ export function registerAdminUsers(app: FastifyInstance, db: DB, admin: AdminSec
     return { users: rows.map(row => serialize(db, row)), total, offset: query.offset, limit: 20 };
   });
   app.get('/api/v2/admin/users/:id', async request => { admin.authority(request); return user(db, Identifier128Path.parse(request.params).id); });
+  app.get('/api/v2/admin/blocked-visits', async request => {
+    admin.authority(request);
+    const query = AllBlockedVisitsQuery.parse(request.query);
+    if (query.userId) user(db, query.userId);
+    const from = query.from ? new Date(query.from).toISOString() : '', to = query.to ? new Date(query.to).toISOString() : '';
+    const rows = db.prepare(`SELECT v.id,v.user_id AS userId,u.nickname,COALESCE(b.blocked,0) AS blocked,
+      v.kind,v.method,v.path,v.address,v.first_at AS firstAt,v.last_at AS lastAt,v.count
+      FROM panel_blocked_visits v JOIN users u ON u.id=v.user_id LEFT JOIN panel_blacklist b ON b.user_id=u.id
+      WHERE ${active} AND v.id<? AND (?='' OR v.user_id=?) AND (?='' OR v.kind=?) AND (?='' OR v.last_at>=?) AND (?='' OR v.first_at<?)
+        AND (?='' OR instr(lower(u.id),lower(?))>0 OR instr(lower(u.nickname),lower(?))>0
+          OR EXISTS(SELECT 1 FROM admin_user_metadata m WHERE m.user_id=u.id AND instr(m.manual_qq,?)>0)
+          OR EXISTS(SELECT 1 FROM external_identities e WHERE e.user_id=u.id AND instr(lower(e.display_name),lower(?))>0))
+      ORDER BY v.id DESC LIMIT 51`)
+      .all(query.before, query.userId ?? '', query.userId ?? '', query.kind ?? '', query.kind ?? '', from, from, to, to,
+        query.search, query.search, query.search, query.search, query.search) as {id:number;userId:string;nickname:string;blocked:number;kind:string;method:string;path:string;address:string;firstAt:string;lastAt:string;count:number}[];
+    return { visits: rows.slice(0, 50).map(row => ({ ...row, blocked: !!row.blocked })), nextCursor: rows.length > 50 ? rows[49]!.id : null, retention: 'permanent' };
+  });
   app.get('/api/v2/admin/users/:id/blocked-visits', async request => {
     admin.authority(request); const id = Identifier128Path.parse(request.params).id; user(db, id);
     const query = BlockedVisitsQuery.parse(request.query);

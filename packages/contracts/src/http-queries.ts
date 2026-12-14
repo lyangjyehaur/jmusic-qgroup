@@ -15,6 +15,7 @@ export const MinVersionQuery = /* @__PURE__ */ (() => z.object({before:z.coerce.
 export const MusicBackupQuery = /* @__PURE__ */ (() => z.object({backup:BackupId.optional()}).strict())();
 export const PositiveCursorQuery = /* @__PURE__ */ (() => z.object({before:z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).default(Number.MAX_SAFE_INTEGER)}).strict())();
 export const BlockedVisitsQuery = /* @__PURE__ */ (() => PositiveCursorQuery.extend({kind:BlockedVisitKind.optional(),from:z.iso.datetime().optional(),to:z.iso.datetime().optional()}).strict().refine(query=>!query.from||!query.to||Date.parse(query.from)<Date.parse(query.to),{message:'開始時間須早於結束時間'}))();
+export const AllBlockedVisitsQuery = /* @__PURE__ */ (() => BlockedVisitsQuery.safeExtend({userId:z.string().min(1).max(128).optional(),search:z.string().trim().refine(value=>Array.from(value).length<=100).default('')}))();
 export const SignedCursorQuery = /* @__PURE__ */ (() => z.object({before:z.coerce.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER).default(Number.MAX_SAFE_INTEGER)}).strict())();
 export const OffsetQuery = /* @__PURE__ */ (() => z.object({offset:z.coerce.number().int().min(0).max(1000000).default(0)}).strict())();
 export const AdminUsersQuery = /* @__PURE__ */ (() => z.object({search:z.string().trim().refine(value=>Array.from(value).length<=100).default(''),offset:z.coerce.number().int().min(0).max(1000000).default(0),unionid:z.enum(['all','bound','missing','unbound']).default('all')}).strict())();

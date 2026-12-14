@@ -104,6 +104,7 @@ export const HttpResponses = Object.freeze({
   "GET /api/v2/admin/users": json("AdminUsers", contracts.AdminUsers),
   "GET /api/v2/admin/users/:id": json("AdminUser", contracts.AdminUser),
   "GET /api/v2/admin/users/:id/blocked-visits": json("BlockedVisits", contracts.BlockedVisits),
+  "GET /api/v2/admin/blocked-visits": json("AllBlockedVisits", contracts.AllBlockedVisits),
   "GET /api/v2/admin/users/:id/role-history": json("AdminRoleHistory", contracts.AdminRoleHistory),
   "GET /api/v2/appearance": json("Appearance", contracts.Appearance),
   "GET /api/v2/appearance/walls/:id/image": image(['image/png', 'image/jpeg', 'image/webp']),

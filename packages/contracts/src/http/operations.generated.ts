@@ -52,6 +52,7 @@ export const HttpOperations = Object.freeze({
   "GET /api/v2/activities/registration-results/:requestId": Object.freeze({ method: "GET", path: "/api/v2/activities/registration-results/:requestId", query: null, params: Object.freeze([pathContracts.RequestIdPath] as const) } as const),
   "GET /api/v2/admin/appearance": Object.freeze({ method: "GET", path: "/api/v2/admin/appearance", query: contracts.EmptyHttpQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/admin/backups": Object.freeze({ method: "GET", path: "/api/v2/admin/backups", query: contracts.EmptyHttpQuery, params: Object.freeze([] as const) } as const),
+  "GET /api/v2/admin/blocked-visits": Object.freeze({ method: "GET", path: "/api/v2/admin/blocked-visits", query: contracts.AllBlockedVisitsQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/admin/bot": Object.freeze({ method: "GET", path: "/api/v2/admin/bot", query: contracts.EmptyHttpQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/admin/bot/deliveries": Object.freeze({ method: "GET", path: "/api/v2/admin/bot/deliveries", query: contracts.BotDeliveriesQuery, params: Object.freeze([] as const) } as const),
   "GET /api/v2/admin/bot/deliveries/:deliveryId": Object.freeze({ method: "GET", path: "/api/v2/admin/bot/deliveries/:deliveryId", query: contracts.EmptyHttpQuery, params: Object.freeze([pathContracts.BotDeliveryPath] as const) } as const),

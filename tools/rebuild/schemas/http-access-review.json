@@ -35,7 +35,7 @@
     "apps/api/src/admin-operations.ts": "dbf3517c6a403b460a3dfaa5eda01a13c123312f5f87fd222fff55ec3edd1eb2",
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
-    "apps/api/src/admin-users.ts": "6a7cde29541cacccc6406b4d81b78b38a1c2cbf2db9995f561d329c955082658",
+    "apps/api/src/admin-users.ts": "4b378b28b1a308dd33510750b9bdadcaec7c3efc56f660c88f58ba359177c7f3",
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
@@ -118,7 +118,7 @@
     "packages/contracts/src/activity-roster.ts": "82b43e7a494e17f5605c164eac83e47ff671cf7ea2fc0d211d9ae1463e95f07f",
     "packages/contracts/src/admin-music.ts": "a5e060016d2f7807b5e56e8b2ca59072969662c20b5ecb991e40ebb23c6e5a6b",
     "packages/contracts/src/admin-privacy.ts": "1950a0158fdeae5ce17be15efa7cdc801b6cfee3a9e0fa71d97570cddc97c234",
-    "packages/contracts/src/admin-users.ts": "132791aedfb573623b33d42bf239f224060fb61f7544ec101f70c9d2f8a8fcc8",
+    "packages/contracts/src/admin-users.ts": "0bcc6b06a5050e0cbf949b9da23d115b05e1ad3ea1b95ef6148e029fe85bb18e",
     "packages/contracts/src/anime.ts": "02bd0f87917f95f674d6d200b02f4949ab4fc0acfb73193dcc3ae68a0898e686",
     "packages/contracts/src/api-failure.ts": "e4418cb9f041f77bee220ff174496ce46161f488a6f7a6232d482042eb35ce0a",
     "packages/contracts/src/auth.ts": "52da360db6d3df5b239714ba84f4e18165d0e37d137a369c692ddf9e690371e8",
@@ -126,12 +126,12 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
     "packages/contracts/src/http-paths.ts": "9f65c1f9b4868e14bbf1009fb48a8d8798bcf37ee65c23aed5bf7f98ed421aa5",
-    "packages/contracts/src/http-queries.ts": "74b99df8ac33d8a3f7a27f35c97501bb022c3739b3f3b40be9f99524208c5104",
+    "packages/contracts/src/http-queries.ts": "3baa44301416bf3f5d3e0cd87c3966202268080eb3bdbc5d6bbe45a627d4cf35",
     "packages/contracts/src/http/client.ts": "0b0463c688d759e7dd0ad01c6384cc0664818d123dd23aeeab6553e4ba64039a",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "77a494ad6e32980c320d1969d356983898cde481ff69a99740b3f978fb07bdf3",
+    "packages/contracts/src/http/operations.generated.ts": "c194bbd5a13f3e390999a2375f3d90f80dcbded2b7e660e2087e32917463a0fa",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "d4d6fc363cdba965cb3bda4ff8b2d3436e9bfb9194fa10c30a84a1023a83c69e",
+    "packages/contracts/src/http/responses.ts": "287123c8b46250586b368c505b7441f55cf262e5e05a888ad7ce761cb763b7f9",
     "packages/contracts/src/http/transport.ts": "1960f69f17e10cf2502a700c377a50fbcaefebd9af9e9e2cd7363b5b1e0a4c20",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
     "packages/contracts/src/index.ts": "6fd3ecd3c3ac5f42f764615c62dde7657c623ee9ac74a522619c796b827c49c4",
@@ -5063,6 +5063,33 @@
       "conditions": [
         "Current account administrator or authenticated rescue authority; current device scope is required.",
         "Target account must exist and remain outside account closure; records are scoped to its immutable account ID.",
+        "Strict cursor, visit type and UTC time range filters; responses contain at most 50 records per page. Records are permanently retained without age or row-count pruning; account closure still erases its records. No cookies, OAuth codes, request bodies, query strings or client-supplied forwarded addresses are stored."
+      ],
+      "dependencies": [
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/app.ts",
+        "apps/api/src/security.ts",
+        "packages/contracts/package.json",
+        "packages/contracts/src/bot-deliveries.ts",
+        "packages/contracts/src/http-paths.ts",
+        "packages/contracts/src/index.ts",
+        "packages/contracts/src/payment-assets.ts",
+        "packages/contracts/src/legacy-values.ts",
+        "apps/api/src/panel-blacklist.ts",
+        "apps/api/src/blocked-visits.ts",
+        "apps/api/src/client-address.ts",
+        "apps/api/src/request-log.ts",
+        "packages/database/src/schema-v21.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/admin/blocked-visits",
+      "file": "apps/api/src/admin-users.ts",
+      "mode": "administrator-read",
+      "conditions": [
+        "Current account administrator or authenticated rescue authority; current device scope is required.",
+        "All active accounts with historical blocked visits, including accounts now unblocked; optional immutable account ID and bounded account/name/manual QQ/display-name search. Closed accounts and their visits remain erased.",
         "Strict cursor, visit type and UTC time range filters; responses contain at most 50 records per page. Records are permanently retained without age or row-count pruning; account closure still erases its records. No cookies, OAuth codes, request bodies, query strings or client-supplied forwarded addresses are stored."
       ],
       "dependencies": [
