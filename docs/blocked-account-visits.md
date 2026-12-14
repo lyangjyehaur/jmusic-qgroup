@@ -23,3 +23,5 @@ schema 20 → 21 加法新增 `panel_blocked_visits`、查詢索引及帳號關�
 依使用者要求，保留策略已改為永久保留。本次相對已整合訪問功能的變更範圍為 `web`（API／frontend），schema 21、bot 與 outbox 不變；整個訪問功能首次上線已按 `both` 成套驗證與發布。此變更不新增自動封存、刪除功能或清理程序。
 
 永久保留調整的 9 項核心／遷移測試與 1 項瀏覽器測試通過，包含服務啟動及新訪問後保留超過 10000 筆、2010 年紀錄仍能查詢，以及原合併計數、權限、篩選、分頁和帳號關閉清除。前端建置、rebuild／runtime 型別及 HTTP／瀏覽器生成檔檢查通過。另按既有還原引用暫時恢復上述 15:12:24 的正式資料副本（本次沒有重新擷取），核對 124 個還原檔案與 metadata，在隔離記憶體資料庫及 Chrome 1280／390 寬度驗證永久保留契約、管理員查詢及原資料／bot 排行保全；完成後立即退役展開副本。私人證據為 `bounded-stage-_6w348cl` 與 `bounded-stage-pxrysk1y`，原失敗結果及共用副本引用保持原樣。本調整已包含在本次成套正式部署中。
+
+統一查詢已於 2026-12-14 18:53 以 `web`（API／frontend）發布，完整應用來源 `f88bd09f7cb2c5af45a55f287e91380816a6ac7d`，bot 保持 `276a29cc34b1c3621c55b67d34385ea1d46e1e15` 與原程序。新 API `/api/v2/admin/blocked-visits`、前端 `/admin/blocked-visits` 保留舊個別帳號 API 相容；schema 21、永久記錄與 outbox 不變。版本、混合相容驗證及回退見[統一查詢發布紀錄](releases/2026-12-14-unified-blocked-visits.md)。
