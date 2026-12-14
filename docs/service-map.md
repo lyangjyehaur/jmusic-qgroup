@@ -1,8 +1,8 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-14 16:28:38（Asia/Taipei），以實際 systemd exe／cwd、固定原生包與完整摘要、schema 21、健康／版本 API、成套備份及公開 HTTPS 核對。本輪完成拉黑帳號訪問記錄、管理員查詢與永久保留，保留公開成分可見性與受限畫面；其他直接依賴沿用既有版本，私人清單與原失敗／恢復紀錄保存在忽略版控目錄。
+網站／官方 bot 最後核對：2026-12-14 18:54:00（Asia/Taipei），以實際 systemd exe／cwd、固定原生包與完整摘要、schema 21、健康／版本 API、成套備份及公開 HTTPS 核對。本輪完成拉黑訪問紀錄統一查詢，API／frontend 更新而 bot 保留原程序與版本，保留公開成分可見性與受限畫面；其他直接依賴沿用既有版本，私人清單與原失敗／恢復紀錄保存在忽略版控目錄。
 
-本次文件同步範圍 `none`；記錄已完成的[面板拉黑發布](releases/2026-12-14-panel-blacklist.md)，實際發布範圍 `both`（web API／frontend／官方 bot）。原活動、成分資料、權限與 bot 指令／投遞保留，服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
+本次文件同步範圍 `none`；記錄已完成的[拉黑訪問紀錄統一查詢](releases/2026-12-14-unified-blocked-visits.md)，實際發布範圍 `web`（API／frontend），bot 未重啟。原活動、成分資料、權限與 bot 指令／投遞保留，服務位置、端口、限額與健康 timer 維持；文件同步不再次部署。
 
 2026-12-08 20:05 完成[舊版本清理](releases/2026-12-08-old-release-cleanup.md)，範圍 `none`；移除過早的 Docker／原生／前端版本與重複部署包，保留目前及上一套已驗證的原生回退組合。網站與 bot 未重啟，磁碟可用約 15.7 GiB，使用率 58%。
 
@@ -91,9 +91,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `276a29cc34b1c3621c55b67d34385ea1d46e1e15`；schema 21；全 API 帳號拉黑、永久訪問紀錄與管理員查詢 | `releases/web-276a29cc34b1c3621c55b67d34385ea1d46e1e15-235dc5aacb07822f` |
+| server2 web API | `f88bd09f7cb2c5af45a55f287e91380816a6ac7d`；schema 21；永久訪問紀錄與全帳號管理員查詢 | `releases/web-f88bd09f7cb2c5af45a55f287e91380816a6ac7d-73d3fdc949706c74` |
 | server2 官方 bot | `276a29cc34b1c3621c55b67d34385ea1d46e1e15`；schema 21 相容；排行排除已拉黑人員，保留既有指令與投遞 | `releases/bot-276a29cc34b1c3621c55b67d34385ea1d46e1e15-75a04ed9905675bd` |
-| server2 前端 | source／API pin `276a29cc34b1c3621c55b67d34385ea1d46e1e15`；拉黑後卸載面板功能，後台查詢永久保留的訪問歷史 | `releases/276a29cc34b1c3621c55b67d34385ea1d46e1e15-030891ec65338835` |
+| server2 前端 | source／API pin `f88bd09f7cb2c5af45a55f287e91380816a6ac7d`；管理後台統一查詢拉黑訪問歷史 | `releases/f88bd09f7cb2c5af45a55f287e91380816a6ac7d-a4ded70cdb9955e5` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -145,7 +145,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | 對象 | 操作依據 | 必須保全／核對 |
 | --- | --- | --- |
 | server2 API／官方 bot | [發布政策](deployment-policy.md)、[server2 保全流程](../README.md#server2-部署与保全) | 先確定 web／bot／both，固定來源與版本包 manifest／Node 摘要，驗證 schema／outbox、前端綁定及實際未更新服務的組合；不並行啟動兩個投遞者 |
-| server2 前端 | [前端獨立發布](frontend-release.md) | immutable 靜態包、manifest、activation receipt 與相容 API；純前端切換不重啟 API／bot |
+| server2 前端 | source／API pin `f88bd09f7cb2c5af45a55f287e91380816a6ac7d`；管理後台統一查詢拉黑訪問歷史 | `releases/f88bd09f7cb2c5af45a55f287e91380816a6ac7d-a4ded70cdb9955e5` |
 | server2 imgproxy | [海報指南](anime-music-posters.md)、[基礎發布紀錄](releases/2026-11-29-server2-anime-imgproxy.md) | 原圖目錄、私人簽名配置、固定上游映像；僅操作其獨立 Compose |
 | server4 番劇轉送 | [番劇模組資料出口](anime-module.md#私人網路資料出口)、[快取轉送紀錄](releases/2026-11-29-anime-cached-proxy.md) | 原 unit／current、金鑰、access；公開快取不等同本站業務資料 |
 | server4 Spotify／server5 parser | [解析服務指南](playlist-parser.md)、[實際發布與回退](releases/2026-12-03-playlist-resilience.md)、[故障排查](playlist-parser-troubleshooting.md) | 兩個 manifest、固定來源／映像、私人金鑰與網路規則；舊 parser 的 Spotify 直連仍有已知出網問題，不能稱為四平台完整回退 |
