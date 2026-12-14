@@ -5,7 +5,7 @@ import reviewed from './schemas/http-access-review.json';
 import type { HttpOperationSource } from './build-http-contracts';
 
 export type HttpBoundaryMode = 'public' | 'bootstrap' | 'optional-scoped-member' | 'optional-scoped-device' | 'scoped-device' | 'scoped-member'
-  | 'device-write' | 'member-write' | 'administrator-read' | 'administrator-write' | 'administrator-login' | 'erasure-proof';
+  | 'device-write' | 'member-write' | 'administrator-read' | 'administrator-write' | 'administrator-login' | 'erasure-proof' | 'service-token';
 export interface HttpAccessSource {
   mode: HttpBoundaryMode;
   conditions: readonly string[];
@@ -14,7 +14,7 @@ export interface HttpAccessSource {
   boundaryReviewed: true;
   domainAuthorizationComplete: false;
 }
-const modes = new Set<HttpBoundaryMode>(['public', 'bootstrap', 'optional-scoped-member', 'optional-scoped-device', 'scoped-device', 'scoped-member', 'device-write', 'member-write', 'administrator-read', 'administrator-write', 'administrator-login', 'erasure-proof']);
+const modes = new Set<HttpBoundaryMode>(['public', 'bootstrap', 'optional-scoped-member', 'optional-scoped-device', 'scoped-device', 'scoped-member', 'device-write', 'member-write', 'administrator-read', 'administrator-write', 'administrator-login', 'erasure-proof', 'service-token']);
 
 /** These are reviewed boundary descriptions, not inferred call-graph policies.
  * Source drift requires review; ownership, role and state acceptance stays separate. */
@@ -39,6 +39,7 @@ export function readHttpAccessBindings(root: string, rows: readonly HttpOperatio
 const cookie = (name: string, description: string) => ({ type: 'apiKey', in: 'cookie', name, description });
 const header = (name: string, description: string) => ({ type: 'apiKey', in: 'header', name, description });
 export const httpSecuritySchemes = {
+  MembershipRelay: {type:'http',scheme:'bearer',description:'Independent membership relay credential; never a browser or official bot token.'},
   BrowserSession: cookie('kanban_session', 'Unexpired member or visitor device session.'),
   MemberSession: cookie('kanban_session', 'Active member session; a visitor session is insufficient.'),
   AccountAdministrator: cookie('kanban_session', 'Active member session with the current administrator role.'),
@@ -56,6 +57,7 @@ const deviceWrite = () => requirement('BrowserSession', 'AccountScope', 'WriteOr
 export function httpAccessDescription(access: HttpAccessSource) {
   let security: Requirement[] | undefined;
   switch (access.mode) {
+    case 'service-token': security = [requirement('MembershipRelay')]; break;
     case 'public': case 'bootstrap': security = [{}]; break;
     case 'optional-scoped-member': case 'optional-scoped-device': security = [{}, deviceRead()]; break;
     case 'scoped-device': security = [deviceRead()]; break;

@@ -59,16 +59,19 @@ export function registerAdminUsers(app: FastifyInstance, db: DB, admin: AdminSec
     const query = AllBlockedVisitsQuery.parse(request.query);
     if (query.userId) user(db, query.userId);
     const from = query.from ? new Date(query.from).toISOString() : '', to = query.to ? new Date(query.to).toISOString() : '';
-    const rows = db.prepare(`SELECT v.id,v.user_id AS userId,u.nickname,COALESCE(b.blocked,0) AS blocked,
-      v.kind,v.method,v.path,v.address,v.first_at AS firstAt,v.last_at AS lastAt,v.count
-      FROM panel_blocked_visits v JOIN users u ON u.id=v.user_id LEFT JOIN panel_blacklist b ON b.user_id=u.id
-      WHERE ${active} AND v.id<? AND (?='' OR v.user_id=?) AND (?='' OR v.kind=?) AND (?='' OR v.last_at>=?) AND (?='' OR v.first_at<?)
+    const rows = db.prepare(`WITH v AS (
+      SELECT i.id,p.user_id,p.kind,p.method,p.path,p.address,p.first_at,p.last_at,p.count,'blacklist' AS reason FROM group_access_visit_index i JOIN panel_blocked_visits p ON i.source='blacklist' AND i.source_id=p.id
+      UNION ALL SELECT i.id,g.user_id,'denied',g.method,g.path,g.address,g.first_at,g.last_at,g.count,g.reason FROM group_access_visit_index i JOIN group_access_visits g ON i.source='group' AND i.source_id=g.id)
+      SELECT v.id,COALESCE(v.user_id,'') AS userId,COALESCE(u.nickname,'未登入') AS nickname,COALESCE(b.blocked,0) AS blocked,
+      v.kind,v.method,v.path,v.address,v.first_at AS firstAt,v.last_at AS lastAt,v.count,v.reason
+      FROM v LEFT JOIN users u ON u.id=v.user_id LEFT JOIN panel_blacklist b ON b.user_id=u.id
+      WHERE ${active} AND v.id<? AND (?='' OR v.user_id=?) AND (?='' OR v.kind=?) AND (?='' OR v.reason=?) AND (?='' OR v.last_at>=?) AND (?='' OR v.first_at<?)
         AND (?='' OR instr(lower(u.id),lower(?))>0 OR instr(lower(u.nickname),lower(?))>0
           OR EXISTS(SELECT 1 FROM admin_user_metadata m WHERE m.user_id=u.id AND instr(m.manual_qq,?)>0)
           OR EXISTS(SELECT 1 FROM external_identities e WHERE e.user_id=u.id AND instr(lower(e.display_name),lower(?))>0))
       ORDER BY v.id DESC LIMIT 51`)
-      .all(query.before, query.userId ?? '', query.userId ?? '', query.kind ?? '', query.kind ?? '', from, from, to, to,
-        query.search, query.search, query.search, query.search, query.search) as {id:number;userId:string;nickname:string;blocked:number;kind:string;method:string;path:string;address:string;firstAt:string;lastAt:string;count:number}[];
+      .all(query.before, query.userId ?? '', query.userId ?? '', query.kind ?? '', query.kind ?? '', query.reason ?? '', query.reason ?? '', from, from, to, to,
+        query.search, query.search, query.search, query.search, query.search) as {id:number;userId:string;nickname:string;blocked:number;kind:string;method:string;path:string;address:string;firstAt:string;lastAt:string;count:number;reason:string}[];
     return { visits: rows.slice(0, 50).map(row => ({ ...row, blocked: !!row.blocked })), nextCursor: rows.length > 50 ? rows[49]!.id : null, retention: 'permanent' };
   });
   app.get('/api/v2/admin/users/:id/blocked-visits', async request => {

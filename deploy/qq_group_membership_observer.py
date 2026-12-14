@@ -6,6 +6,7 @@ import hmac
 import ipaddress
 import json
 import os
+import re
 import secrets
 import signal
 import sqlite3
@@ -73,6 +74,22 @@ def load_config(path):
     if type(interval) is not int or interval < 30:
         raise ValueError('config_interval')
     config['poll_seconds'] = interval
+    relay = config.get('relay')
+    if relay is not None:
+        if not isinstance(relay, dict):
+            raise ValueError('config_relay')
+        target = urllib.parse.urlsplit(relay.get('url', ''))
+        private = False
+        try:
+            private = ipaddress.ip_address(target.hostname).is_private
+        except ValueError:
+            pass
+        if target.scheme not in ('https', 'http') or target.scheme == 'http' and not private or target.username or target.password or target.query or target.fragment or target.path != '/api/v2/internal/group-access/sync':
+            raise ValueError('config_relay_url')
+        if not isinstance(relay.get('token'), str) or len(relay['token']) < 32 or any(c.isspace() for c in relay['token']):
+            raise ValueError('config_relay_token')
+        if type(relay.get('authoritative_roster', False)) is not bool:
+            raise ValueError('config_relay_roster')
     return config
 
 
@@ -106,11 +123,21 @@ class Store:
           CREATE TABLE IF NOT EXISTS rosters(
             group_ref TEXT PRIMARY KEY,members TEXT NOT NULL,checked_at TEXT NOT NULL,
             forced_count INTEGER,forced_outcome TEXT NOT NULL,cached_outcome TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS relay_queue(sequence INTEGER PRIMARY KEY AUTOINCREMENT,payload TEXT NOT NULL,source_key TEXT NOT NULL UNIQUE);
         ''')
         self.db.commit()
 
     def reference(self, value):
         return hmac.new(self.salt, str(value).encode(), hashlib.sha256).hexdigest()[:24]
+
+    def enqueue(self, payload, key=None):
+        # A rejected AUTOINCREMENT insert still consumes a sequence. Check
+        # under the same lock as ingress so duplicate receipts create no gap.
+        key = key or secrets.token_hex(24)
+        with self.lock:
+            if self.db.execute('SELECT 1 FROM relay_queue WHERE source_key=?', (key,)).fetchone():
+                return
+            self.db.execute('INSERT INTO relay_queue(payload,source_key) VALUES(?,?)', (json.dumps(payload, separators=(',', ':')), key))
 
     def _count(self, name):
         self.db.execute('INSERT INTO counters VALUES(?,1) ON CONFLICT(name) DO UPDATE SET value=value+1', (name,))
@@ -138,6 +165,17 @@ class Store:
             if post == 'message':
                 self._count('group_message_total')
                 self._state('last_group_message_at', now)
+                # Only the exact new command is inspected. Never retain the
+                # code, message body, QQ number or unrelated message segments.
+                text = payload.get('raw_message')
+                if text is None and isinstance(payload.get('message'), list) and all(isinstance(s, dict) and s.get('type') == 'text' and isinstance(s.get('data'), dict) and isinstance(s['data'].get('text'), str) for s in payload['message']):
+                    text = ''.join(s['data']['text'] for s in payload['message'])
+                match = re.fullmatch(r'(?:綁定|绑定) ([A-Za-z0-9_-]{32})', text.strip()) if isinstance(text, str) and len(text) <= 64 else None
+                user, event_time = identifier(payload.get('user_id')), payload.get('time')
+                if config.get('relay') and match and user and type(event_time) is int and 0 < event_time < 253402300799:
+                    code_hash = hashlib.sha256(match[1].encode()).hexdigest()
+                    key = hashlib.sha256(json.dumps([group, user, code_hash, event_time]).encode()).hexdigest()
+                    self.enqueue({'kind': 'binding', 'groupRef': self.reference(group), 'memberRef': self.reference(user), 'codeHash': code_hash, 'qqTail': user[-4:], 'eventAt': datetime.fromtimestamp(event_time, timezone.utc).isoformat(), 'online': True}, key)
                 return 'message_metadata'
             kind = payload.get('notice_type')
             if post != 'notice' or kind not in ('group_increase', 'group_decrease'):
@@ -148,7 +186,7 @@ class Store:
             subtype = payload.get('sub_type')
             allowed = ('approve', 'invite') if kind == 'group_increase' else ('leave', 'kick', 'kick_me')
             platform_time = payload.get('time')
-            if not user or subtype not in allowed or type(platform_time) is not int or not 0 < platform_time < 2 ** 63:
+            if not user or subtype not in allowed or type(platform_time) is not int or not 0 < platform_time < 253402300799:
                 self._count('invalid_membership_total')
                 return 'invalid_membership'
             refs = [self.reference(group), self.reference(user), self.reference(operator) if operator else '']
@@ -159,6 +197,8 @@ class Store:
             if cursor.rowcount:
                 self._count('membership_event_total')
                 self._state('last_membership_at', now)
+                if config.get('relay'):
+                    self.enqueue({'kind': 'join' if kind == 'group_increase' else 'leave', 'groupRef': refs[0], 'memberRef': refs[1], 'eventAt': datetime.fromtimestamp(platform_time, timezone.utc).isoformat(), 'online': True}, key)
             else:
                 self._count('duplicate_membership_total')
             return 'membership' if cursor.rowcount else 'duplicate'
@@ -257,10 +297,48 @@ def poll(config, store, stopped):
                 cached, _, cached_outcome = roster_result(api.read('get_group_member_list', {'group_id': int(group)}), config['account_id'])
                 if stopped.is_set():
                     return
-                _, count, outcome = roster_result(api.read('get_group_member_list', {'group_id': int(group), 'no_cache': True}), config['account_id'])
+                forced, count, outcome = roster_result(api.read('get_group_member_list', {'group_id': int(group), 'no_cache': True}), config['account_id'])
                 store.roster(group, cached, cached_outcome, count, outcome)
+                if config.get('relay'):
+                    with store.lock, store.db:
+                        if config['relay'].get('authoritative_roster') and forced and forced == cached:
+                            store.enqueue({'kind': 'snapshot', 'groupRef': store.reference(group), 'members': sorted(store.reference(member) for member in forced), 'authoritative': True, 'eventAt': stamp(), 'online': True})
+        if config.get('relay'):
+            with store.lock, store.db:
+                store.enqueue({'kind': 'heartbeat', 'groupRef': store.reference(config['groups'][0]), 'eventAt': stamp(), 'online': bool(online)})
         store.write_status(runtime_online=bool(online), account_matches=bool(correct), source_commit=os.environ.get('QGROUP_OBSERVER_COMMIT', ''))
         stopped.wait(config['poll_seconds'])
+
+
+def deliver_one(config, store):
+    with store.lock:
+        row = store.db.execute('SELECT sequence,payload FROM relay_queue ORDER BY sequence LIMIT 1').fetchone()
+    if not row:
+        return False
+    sequence, raw = row
+    event = json.loads(raw)
+    event['sequence'] = sequence
+    relay = config['relay']
+    request = urllib.request.Request(relay['url'], data=json.dumps(event).encode(), headers={'Authorization': 'Bearer '+relay['token'], 'Content-Type': 'application/json'}, method='POST')
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    try:
+        with opener.open(request, timeout=5) as response:
+            result = json.loads(response.read(65537))
+            if response.status != 200 or not isinstance(result, dict) or type(result.get('sequence')) is not int or result.get('sequence') != sequence or type(result.get('duplicate')) is not bool:
+                raise ValueError('relay_ack')
+    except (OSError, ValueError, urllib.error.URLError):
+        store.write_status(relay_outcome='retry_pending')
+        return False
+    with store.lock, store.db:
+        store.db.execute('DELETE FROM relay_queue WHERE sequence=?', (sequence,))
+    store.write_status(relay_outcome='acknowledged', last_relay_sequence=sequence, last_relay_at=stamp())
+    return True
+
+
+def run_relay(config, store, stopped):
+    while not stopped.is_set():
+        if not deliver_one(config, store):
+            stopped.wait(5)
 
 
 def make_server(config, store):
@@ -341,6 +419,17 @@ def main():
                 stopped.set()
                 server.shutdown()
     worker = threading.Thread(target=run_poll, daemon=True)
+    def run_forward():
+        try:
+            run_relay(config, store, stopped)
+        except Exception as error:
+            failures.append(type(error).__name__)
+            try:
+                store.write_status(relay_failed=True, failure_category=type(error).__name__)
+            finally:
+                stopped.set()
+                server.shutdown()
+    relay_worker = threading.Thread(target=run_forward, daemon=True) if config.get('relay') else None
     def shutdown(*_):
         stopped.set()
         threading.Thread(target=server.shutdown, daemon=True).start()
@@ -348,12 +437,18 @@ def main():
     signal.signal(signal.SIGINT, shutdown)
     store.write_status(source_commit=os.environ.get('QGROUP_OBSERVER_COMMIT', ''), started_at=stamp())
     worker.start()
+    if relay_worker:
+        relay_worker.start()
     try:
         server.serve_forever(poll_interval=.5)
     finally:
         stopped.set()
         server.server_close()
         worker.join(20)
+        if relay_worker:
+            relay_worker.join(6)
+            if relay_worker.is_alive():
+                raise RuntimeError('relay_did_not_stop')
         if worker.is_alive():
             raise RuntimeError('poll_did_not_stop')
         store.close()

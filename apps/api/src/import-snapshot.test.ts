@@ -25,8 +25,9 @@ const native = 'm_' + 'b'.repeat(24); const stamp = new Date('2026-11-17T08:00:0
 function allFiles(root: string, prefix = ''): Record<string, string> {
   return Object.fromEntries(readdirSync(join(root, prefix)).sort().flatMap(name => { const path = prefix ? prefix + '/' + name : name; return lstatSync(join(root, path)).isDirectory() ? Object.entries(allFiles(root, path)) : [[path, digest(readFileSync(join(root, path)))]]; }));
 }
-function setup() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'qgroup-import-'))); const source = join(root, 'snapshot'); const destination = join(root, 'candidate');
+function setup(rootOverride?:string) {
+  const root = rootOverride??realpathSync(mkdtempSync(join(tmpdir(), 'qgroup-import-'))); const source = join(root, 'snapshot'); const destination = join(root, 'candidate');
+  if(rootOverride)expect(readdirSync(root)).toEqual(['unrelated']);
   mkdirSync(join(source, 'music/walls'), { recursive: true }); mkdirSync(join(source, 'images'));
   const write = (path: string, value: unknown) => writeFileSync(join(source, path), typeof value === 'string' ? value : JSON.stringify(value), { mode: 0o600 });
   const board = new Database(join(source, 'board.sqlite3')); board.pragma('foreign_keys = ON'); board.exec(legacySchema);
@@ -579,7 +580,8 @@ describe('offline paired snapshot import', () => {
       const s = setup(); writeFileSync(join(s.source, path), Buffer.concat([Buffer.from('{"invalid":"'), Buffer.from([0xc3, 0x28]), Buffer.from('"}\n')]));
       const before = allFiles(s.source); await expect(importSnapshot(s.source, s.destination, stamp)).rejects.toThrow(); expect(existsSync(s.destination)).toBe(false); expect(allFiles(s.source)).toEqual(before);
     }
-    const s = setup(); const unrelated = join(s.root, 'unrelated'); mkdirSync(unrelated, { mode: 0o000 });
+    const s = setup(process.env.QGROUP_UNREADABLE_FIXTURE_ROOT); const unrelated = join(s.root, 'unrelated');
+    if(process.env.QGROUP_UNREADABLE_FIXTURE_ROOT){expect(readdirSync(unrelated)).toEqual([]);chmodSync(unrelated,0o000);}else mkdirSync(unrelated, { mode: 0o000 });
     try { expect((await importSnapshot(s.source, s.destination, stamp)).status).toBe('imported'); }
     finally { chmodSync(unrelated, 0o700); }
   });

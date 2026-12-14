@@ -50,6 +50,69 @@ class ObservationTests(unittest.TestCase):
         self.assertEqual(self.store.ingest(self.notice, self.config), 'duplicate')
         self.assertEqual(len(self.rows()), 1)
 
+    def test_optional_relay_retains_hash_only_and_deduplicates_notices(self):
+        import hashlib
+        self.config['relay'] = {'url': 'http://127.0.0.1:1/api/v2/internal/group-access/sync', 'token': 'r'*32}
+        code = 'A'*32
+        message = {'self_id': 42, 'group_id': 100, 'post_type': 'message', 'user_id': 1111111111, 'time': 1234, 'raw_message': '綁定 '+code}
+        self.store.ingest(message, self.config)
+        self.store.ingest(message, self.config)
+        self.store.ingest({**message, 'raw_message': '  绑定 '+code+'  '}, self.config)
+        self.store.ingest({**message, 'group_id': 101}, self.config)
+        self.store.ingest({**message, 'raw_message': 'unrelated private text'}, self.config)
+        self.store.ingest(self.notice, self.config)
+        self.store.ingest(self.notice, self.config)
+        rows = self.store.db.execute('SELECT sequence,payload FROM relay_queue ORDER BY sequence').fetchall()
+        self.assertEqual(len(rows), 2)
+        self.assertEqual([row[0] for row in rows], [1, 2])
+        event = json.loads(rows[0][1])
+        self.assertEqual(event['codeHash'], hashlib.sha256(code.encode()).hexdigest())
+        self.assertEqual(event['qqTail'], '1111')
+        self.assertEqual(json.loads(rows[1][1])['kind'], 'leave')
+        self.store.db.commit()
+        raw = (self.directory/'observations.sqlite3').read_bytes()
+        for secret in [code.encode(), b'1111111111', b'unrelated private text', b'r'*32]:
+            self.assertNotIn(secret, raw)
+
+    def test_relay_survives_restart_and_lost_ack_without_losing_sequence(self):
+        received = []
+        class Receiver(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+            def do_POST(self):
+                event = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                received.append(event)
+                body = json.dumps({'sequence': event['sequence'], 'duplicate': len(received)>1}).encode()
+                self.send_response(503 if len(received)==1 else 200)
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+        server = HTTPServer(('127.0.0.1', 0), Receiver)
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        self.config['relay'] = {'url': 'http://127.0.0.1:'+str(server.server_port)+'/api/v2/internal/group-access/sync', 'token': 'r'*32}
+        try:
+            with self.store.lock, self.store.db:
+                self.store.enqueue({'kind':'heartbeat','eventAt':observer.stamp(),'groupRef':self.store.reference('100'),'online':True})
+            self.assertFalse(observer.deliver_one(self.config, self.store))
+            self.store.close()
+            self.store = observer.Store(self.directory)
+            self.assertTrue(observer.deliver_one(self.config, self.store))
+            self.assertEqual(received[0], received[1])
+            self.assertEqual(self.store.db.execute('SELECT count(*) FROM relay_queue').fetchone()[0], 0)
+            with self.store.lock, self.store.db:
+                self.store.enqueue({'kind':'heartbeat','eventAt':observer.stamp(),'groupRef':self.store.reference('100'),'online':True})
+            self.assertEqual(self.store.db.execute('SELECT sequence FROM relay_queue').fetchone()[0], received[0]['sequence']+1)
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join()
+
+    def test_relay_disabled_keeps_the_existing_passive_behavior(self):
+        self.store.ingest(self.notice, self.config)
+        self.store.ingest({'self_id':42,'group_id':100,'post_type':'message','user_id':111,'time':1234,'raw_message':'綁定 '+'A'*32}, self.config)
+        self.assertEqual(self.store.db.execute('SELECT count(*) FROM relay_queue').fetchone()[0], 0)
+
     def test_other_group_or_account_cannot_write_membership(self):
         for change in [{'group_id': 101}, {'self_id': 43}, {'self_id': True}]:
             self.store.ingest({**self.notice, **change}, self.config)

@@ -26,7 +26,7 @@ export function safeReturnTo(value: string): string {
   if (url.origin !== 'https://local.invalid' || decodedUrl.origin !== url.origin || /%[a-f0-9]{2}/i.test(decodedUrl.pathname) || /^\/(?:api|auth|login)(?:\/|$)/i.test(decodedUrl.pathname)) throw withApiError(new DomainError('INVALID_RETURN', '返回地址不正確'));
   return url.pathname + url.search + url.hash;
 }
-export function registerAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: QQProvider | undefined, musicClaims: MusicClaims, recordBlockedLogin?: (request: FastifyRequest, userId: string) => void) {
+export function registerAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: QQProvider | undefined, musicClaims: MusicClaims, recordBlockedLogin?: (request: FastifyRequest, userId: string) => void, groupStatus?: (userId?: string) => import('zod').infer<typeof import('@qgroup/contracts').GroupAccessStatus>) {
   const stamp = () => now().toISOString();
   const uid = (device: Device) => device.kind === 'member' ? device.id : null;
   function requiredProvider() { if (!provider) throw withApiError(new DomainError('QQ_NOT_CONFIGURED', 'QQ 登入尚未配置', 503)); return provider; }
@@ -56,7 +56,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
   app.get('/api/v2/session', async (request, reply): Promise<Viewer> => {
     const device = security.ensure(request, reply);
     return db.transaction((): Viewer => {
-      const base = { blocked: device.kind === 'member' && panelAccess(db, device.id).blocked, scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), nameRegistrationEnabled: nameRegistration(db).enabled, musicAccess: readMusicAccess(db, uid(device)) };
+      const base = { ...(groupStatus ? { groupAccess: groupStatus(device.kind === 'member' ? device.id : undefined) } : {}), blocked: device.kind === 'member' && panelAccess(db, device.id).blocked, scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), nameRegistrationEnabled: nameRegistration(db).enabled, musicAccess: readMusicAccess(db, uid(device)) };
       if (device.kind === 'visitor') return { authenticated: false, ...base };
       const bound = provider ? db.prepare(`SELECT e.display_name,p.avatar_url,EXISTS(SELECT 1 FROM external_unionids x WHERE x.provider=e.provider AND x.client_id=e.client_id AND x.subject=e.subject) AS unionid_bound
         FROM external_identities e LEFT JOIN external_profiles p ON p.provider=e.provider AND p.client_id=e.client_id AND p.user_id=e.user_id

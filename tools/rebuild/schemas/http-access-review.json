@@ -35,13 +35,13 @@
     "apps/api/src/admin-operations.ts": "dbf3517c6a403b460a3dfaa5eda01a13c123312f5f87fd222fff55ec3edd1eb2",
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
-    "apps/api/src/admin-users.ts": "4b378b28b1a308dd33510750b9bdadcaec7c3efc56f660c88f58ba359177c7f3",
+    "apps/api/src/admin-users.ts": "f8c1f809d3b5a1c220b0d0fc3c55ed30cf037c664a210e22e793931fb25eced6",
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "4cc87309b40cc2d1e5efd2d30493084c84d4971fcd6f2681286553099da68139",
+    "apps/api/src/app.ts": "d39563404e0f677d171cb7ca4b24254fe65f0b02b221eea61b804da77ed27f4e",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
-    "apps/api/src/auth.ts": "dc0c4400dcae863e77b553ffdf1f471b421936eca21211121e1c00ba310c6c87",
+    "apps/api/src/auth.ts": "b2d99de82c16020b1bac2192befee393a7a6f6adbce4129ddcfd9f361e00e293",
     "apps/api/src/blocked-visits.ts": "296d9212188dc4cb10165d490d5f81c81d1d0637d29bb2a75f3ec512859d9a0a",
     "apps/api/src/bot-deliveries.ts": "3f5b1f18456774577368a13dfc8e970119c617953e691b31822cf99110ddb37e",
     "apps/api/src/bot-delivery-command.ts": "ba4ab71fe0d06e54ac030c64b91b4ad630a9c1c4f96df61da68ebbcb1c7dd87a",
@@ -118,7 +118,7 @@
     "packages/contracts/src/activity-roster.ts": "82b43e7a494e17f5605c164eac83e47ff671cf7ea2fc0d211d9ae1463e95f07f",
     "packages/contracts/src/admin-music.ts": "a5e060016d2f7807b5e56e8b2ca59072969662c20b5ecb991e40ebb23c6e5a6b",
     "packages/contracts/src/admin-privacy.ts": "1950a0158fdeae5ce17be15efa7cdc801b6cfee3a9e0fa71d97570cddc97c234",
-    "packages/contracts/src/admin-users.ts": "0bcc6b06a5050e0cbf949b9da23d115b05e1ad3ea1b95ef6148e029fe85bb18e",
+    "packages/contracts/src/admin-users.ts": "43bdb49a0b26ceb3671a1e8a5b16dfaa330ffd24629d94c7c697bf1076e7a2fa",
     "packages/contracts/src/anime.ts": "02bd0f87917f95f674d6d200b02f4949ab4fc0acfb73193dcc3ae68a0898e686",
     "packages/contracts/src/api-failure.ts": "e4418cb9f041f77bee220ff174496ce46161f488a6f7a6232d482042eb35ce0a",
     "packages/contracts/src/auth.ts": "52da360db6d3df5b239714ba84f4e18165d0e37d137a369c692ddf9e690371e8",
@@ -126,15 +126,15 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
     "packages/contracts/src/http-paths.ts": "9f65c1f9b4868e14bbf1009fb48a8d8798bcf37ee65c23aed5bf7f98ed421aa5",
-    "packages/contracts/src/http-queries.ts": "3baa44301416bf3f5d3e0cd87c3966202268080eb3bdbc5d6bbe45a627d4cf35",
+    "packages/contracts/src/http-queries.ts": "c1fc51d5c94f239c19a34e7aae88b48d7c74ced8f39a9abe9af6104f4581ea3d",
     "packages/contracts/src/http/client.ts": "0b0463c688d759e7dd0ad01c6384cc0664818d123dd23aeeab6553e4ba64039a",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "c194bbd5a13f3e390999a2375f3d90f80dcbded2b7e660e2087e32917463a0fa",
+    "packages/contracts/src/http/operations.generated.ts": "83b2ca8d5056a03a43a2bcf27ee8a4383ff01393d8405f16e839fbe1d003ecd0",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
-    "packages/contracts/src/http/responses.ts": "287123c8b46250586b368c505b7441f55cf262e5e05a888ad7ce761cb763b7f9",
+    "packages/contracts/src/http/responses.ts": "a6c4df7d3220b91e7c6c3e40bf3bbee2a0de538b84be9cb25c31c93ec97a1b93",
     "packages/contracts/src/http/transport.ts": "1960f69f17e10cf2502a700c377a50fbcaefebd9af9e9e2cd7363b5b1e0a4c20",
     "packages/contracts/src/http/validation.ts": "65853e6393354d387443640c7c3131d8f2f26a10ab9cdb07269392ce4d88d04f",
-    "packages/contracts/src/index.ts": "6fd3ecd3c3ac5f42f764615c62dde7657c623ee9ac74a522619c796b827c49c4",
+    "packages/contracts/src/index.ts": "0297878564c0c1afb688d8a61237d5763b9938b7c6d74dddb22c513e0bb3bfa0",
     "packages/contracts/src/legacy-activity-create.ts": "ec3709a24140be8c33a2f119c9d653c5ce0b6a9c16ee5e78b73db3f965993dc7",
     "packages/contracts/src/legacy-activity-patch.ts": "c9431c02e9ddc9d95510b9808c4e8e11deabcd67ea4a598714d088fd7d697f25",
     "packages/contracts/src/legacy-detailed-settlement.ts": "b2f20b1f9b1eae0b2d44d90b2e6b668381d134db68be8546cc467d4b33576d21",
@@ -158,7 +158,7 @@
     "packages/contracts/src/profile.ts": "84f85d43b3ec689acd1be5a107118732a94bf6edef4a02bf342562f86323653f",
     "packages/contracts/src/search-query.ts": "a400b540524a34e30e3723f7642850a8e9bb7ba4e7a4aab454465165dd3f715f",
     "packages/contracts/src/search.ts": "dc79d7926056d7b8c95d0531e2d92bca30d3488c3ce34327547370782e3857a1",
-    "packages/contracts/src/session.ts": "56c4e2face7e154feab2a3c11429d7d8114ec06c015ba04231075a527c882097",
+    "packages/contracts/src/session.ts": "d97d128b3195d1a9e41568d2db11e48f50250dea2a5ac9e649018b6566fcda8d",
     "packages/contracts/src/settlements.ts": "76ae1443fc3559f60ab4be3b49e415f62b169977ca57ac338c673a8339840a34",
     "packages/contracts/src/time-polls.ts": "1d3456b0fc74d9a74eb7320af98b8e4114a289dc6f065b23080fa4c8fce89ec4",
     "packages/database/src/music-retirements.ts": "3a5b607190401ef3f79741aeb1222b4cd9522f5de2b74bfe117a3819afe8b4e5",
@@ -171,7 +171,10 @@
     "packages/domain/src/music-matching.ts": "079a8418710d9127f4f2e114c2212e2299a658e7036411af845ba9fd34fe1ced",
     "packages/domain/src/music-rooms.ts": "29959a2db2d288851b629f1d46bfcedc45ed4128461f5cb95a4dfdd684c4ed8b",
     "packages/domain/src/music-search.ts": "3ac492c34d87da202f3b7529c56b86a58ecd6ddff5cfdb1c5d53000ae56be46a",
-    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc"
+    "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
+    "apps/api/src/group-access.ts": "0415b813304cfd71622c0648d62fb6828673fcc49e829496455d1a6292aa8b2b",
+    "packages/contracts/src/group-access.ts": "ea7a4491b88ef83c0b3991f73019b70c906e052fef3a68e6a6ff7b30879a271e",
+    "packages/database/src/schema-v22.ts": "c51b50caa11d34ff6c6d1f68999c347cb2a9e6146594d01a1e5472a2cd37fa9e"
   },
   "operations": [
     {
@@ -5107,6 +5110,132 @@
         "apps/api/src/client-address.ts",
         "apps/api/src/request-log.ts",
         "packages/database/src/schema-v21.ts"
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/group-access",
+      "file": "apps/api/src/group-access.ts",
+      "mode": "bootstrap",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/panel-blacklist.ts",
+        "packages/contracts/src/group-access.ts",
+        "packages/database/src/schema-v22.ts"
+      ],
+      "conditions": [
+        "Group access defaults off; enforcement requires audited transport and complete-roster reconciliation.",
+        "Blacklist takes precedence. Browser mutations require current account scope, same-origin CSRF and explicit confirmation.",
+        "Relay ingress uses its independent bearer credential, configured group references, durable monotonic sequence and commit-before-ACK; it grants no browser or administrator authority."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/group-access/challenge",
+      "file": "apps/api/src/group-access.ts",
+      "mode": "scoped-member",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/panel-blacklist.ts",
+        "packages/contracts/src/group-access.ts",
+        "packages/database/src/schema-v22.ts"
+      ],
+      "conditions": [
+        "Group access defaults off; enforcement requires audited transport and complete-roster reconciliation.",
+        "Blacklist takes precedence. Browser mutations require current account scope, same-origin CSRF and explicit confirmation.",
+        "Relay ingress uses its independent bearer credential, configured group references, durable monotonic sequence and commit-before-ACK; it grants no browser or administrator authority."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/group-access/challenge",
+      "file": "apps/api/src/group-access.ts",
+      "mode": "member-write",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/panel-blacklist.ts",
+        "packages/contracts/src/group-access.ts",
+        "packages/database/src/schema-v22.ts"
+      ],
+      "conditions": [
+        "Group access defaults off; enforcement requires audited transport and complete-roster reconciliation.",
+        "Blacklist takes precedence. Browser mutations require current account scope, same-origin CSRF and explicit confirmation.",
+        "Relay ingress uses its independent bearer credential, configured group references, durable monotonic sequence and commit-before-ACK; it grants no browser or administrator authority."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/group-access/confirm",
+      "file": "apps/api/src/group-access.ts",
+      "mode": "member-write",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/panel-blacklist.ts",
+        "packages/contracts/src/group-access.ts",
+        "packages/database/src/schema-v22.ts"
+      ],
+      "conditions": [
+        "Group access defaults off; enforcement requires audited transport and complete-roster reconciliation.",
+        "Blacklist takes precedence. Browser mutations require current account scope, same-origin CSRF and explicit confirmation.",
+        "Relay ingress uses its independent bearer credential, configured group references, durable monotonic sequence and commit-before-ACK; it grants no browser or administrator authority."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "GET /api/v2/admin/group-access",
+      "file": "apps/api/src/group-access.ts",
+      "mode": "administrator-read",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/panel-blacklist.ts",
+        "packages/contracts/src/group-access.ts",
+        "packages/database/src/schema-v22.ts"
+      ],
+      "conditions": [
+        "Group access defaults off; enforcement requires audited transport and complete-roster reconciliation.",
+        "Blacklist takes precedence. Browser mutations require current account scope, same-origin CSRF and explicit confirmation.",
+        "Relay ingress uses its independent bearer credential, configured group references, durable monotonic sequence and commit-before-ACK; it grants no browser or administrator authority."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/admin/group-access/revoke",
+      "file": "apps/api/src/group-access.ts",
+      "mode": "administrator-write",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/panel-blacklist.ts",
+        "packages/contracts/src/group-access.ts",
+        "packages/database/src/schema-v22.ts"
+      ],
+      "conditions": [
+        "Group access defaults off; enforcement requires audited transport and complete-roster reconciliation.",
+        "Blacklist takes precedence. Browser mutations require current account scope, same-origin CSRF and explicit confirmation.",
+        "Relay ingress uses its independent bearer credential, configured group references, durable monotonic sequence and commit-before-ACK; it grants no browser or administrator authority."
+      ],
+      "additionalHeaders": []
+    },
+    {
+      "id": "POST /api/v2/internal/group-access/sync",
+      "file": "apps/api/src/group-access.ts",
+      "mode": "service-token",
+      "dependencies": [
+        "apps/api/src/security.ts",
+        "apps/api/src/admin-security.ts",
+        "apps/api/src/panel-blacklist.ts",
+        "packages/contracts/src/group-access.ts",
+        "packages/database/src/schema-v22.ts"
+      ],
+      "conditions": [
+        "Group access defaults off; enforcement requires audited transport and complete-roster reconciliation.",
+        "Blacklist takes precedence. Browser mutations require current account scope, same-origin CSRF and explicit confirmation.",
+        "Relay ingress uses its independent bearer credential, configured group references, durable monotonic sequence and commit-before-ACK; it grants no browser or administrator authority."
       ],
       "additionalHeaders": []
     }

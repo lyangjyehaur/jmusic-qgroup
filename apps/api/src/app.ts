@@ -104,7 +104,8 @@ import {registerFrontendRelease} from './frontend-release';
 import { finalizeDueActivityFormations } from './activity-formation';
 import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
-export interface AppOptions { playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+import { createGroupAccess, type GroupAccessConfig } from './group-access';
+export interface AppOptions { groupAccess?: GroupAccessConfig; playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
@@ -171,6 +172,8 @@ export function createApp(options: AppOptions) {
       return JSON.stringify(apiFailure(error));
     }
   });
+  const groupAccess = createGroupAccess(db, security, admin, now, options.groupAccess);
+  groupAccess.guard(app);
   const finalizeFormations = () => {
     privacy.guard();
     finalizeDueActivityFormations(db,now(),options.activityBot,id=>app.log.error({eventId:id},'Automatic cancellation bot hook failed; business write preserved'));
@@ -219,7 +222,8 @@ export function createApp(options: AppOptions) {
     const health=async()=>{try{if(!(db.prepare('SELECT 1 AS alive').get() as {alive:number}).alive)throw Error();return {ok:true,project:'qgroup-unified-rebuild',schema:REBUILD_SCHEMA_VERSION};}catch{throw withApiError(new DomainError('HEALTH_UNAVAILABLE','資料庫無法讀取',503));}};
     app.get('/api/v2/health',health);app.get('/api/health',health);
     app.get('/api/v2/version',async()=>options.runtimeInfo??runtimeInfo('web',{}));
-    registerAuth(app, db, security, now, options.qq, musicClaims, recordBlockedLogin);
+    groupAccess.register(app);
+    registerAuth(app, db, security, now, options.qq, musicClaims, recordBlockedLogin, options.groupAccess && options.groupAccess.mode !== 'off' ? groupAccess.status : undefined);
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
     registerRegistrationSettings(app, db, admin, now);

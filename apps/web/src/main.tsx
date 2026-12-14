@@ -84,6 +84,8 @@ const AdminHome = lazyPage(() => import('./admin').then(module => ({ default: mo
 const AdminPrivacy = lazyPage(() => import('./admin-privacy').then(module => ({ default: module.AdminPrivacy })));
 const AdminPrivacyReview = lazyPage(() => import('./admin-privacy').then(module => ({ default: module.AdminPrivacyReview })));
 const AdminDirectory = lazyPage(() => import('./admin-users').then(module => ({ default: module.AdminDirectory })));
+const GroupAccessPage = lazyPage(() => import('./group-access'));
+const AdminGroupAccessPage = lazyPage(() => import('./admin-group-access').then(m=>({default:m.AdminGroupAccessPage})));
 const AdminBlockedVisitsPage = lazyPage(() => import('./admin-blocked-visits').then(module => ({ default: module.AdminBlockedVisitsPage })));
 const AdminUserPage = lazyPage(() => import('./admin-users').then(module => ({ default: module.AdminUserPage })));
 const MyPrivacy = lazyPage(() => import('./my-privacy').then(module => ({ default: module.MyPrivacy })));
@@ -161,6 +163,7 @@ function createAppRouter() { return createBrowserRouter([{ element: <LegacyEntry
   { path: 'welcome', element: <WelcomePage/> },
   { path: 'login', element: <Login /> }, { path: 'auth/confirm', element: <AuthConfirm /> }, { path: 'me/accounts', element: <Accounts /> }, { path: 'privacy', element: <Privacy /> }, { path: 'me/devices', element: <Devices /> }, { path: 'me/devices/accept', element: <AcceptDevice /> },
   { path: 'register', element: <Registration /> }, { path: 'admin/registration', element: <RegistrationAdmin /> },
+  { path: 'group-access', element: <GroupAccessPage /> }, { path: 'admin/group-access', element: <AdminGroupAccessPage /> },
   { path: 'admin/music-access', element: <AdminMusicAccess /> },
   { path: 'me/songs', element: <PersonalSongsPage /> },
   { path: 'me/profile', element: <AccountProfilePage /> },

@@ -5,22 +5,28 @@ import { Button } from './kimi-ui';
 import { createWebHttpClient } from './http';
 import { errorText } from './language';
 import { announceAccountChange } from './account-session';
+const GroupRestriction = lazy(() => import('./group-access'));
 const PanelRestriction = lazy(() => import('./panel-restriction'));
 
 /** Unmount every route and its cached page as soon as access is restricted. */
 export function PanelAccessBoundary({ children }: { children: ReactNode }) {
   const session = useSession(), client = useQueryClient();
+  const [groupDenied,setGroupDenied] = useState(false);
   const [denied, setDenied] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   useEffect(() => {
     const block = () => { setDenied(true); void client.invalidateQueries({ queryKey: sessionQuery.queryKey }); };
+    const refresh = () => { setGroupDenied(true); void client.invalidateQueries({queryKey:sessionQuery.queryKey}); client.removeQueries({queryKey:['private']}); };
+    window.addEventListener('qgroup:group-restricted', refresh);
     window.addEventListener('qgroup:panel-blocked', block);
-    return () => window.removeEventListener('qgroup:panel-blocked', block);
+    return () => { window.removeEventListener('qgroup:panel-blocked', block); window.removeEventListener('qgroup:group-restricted', refresh); };
   }, [client]);
   useEffect(() => { if (session.data && !session.data.blocked) setDenied(false); }, [session.data]);
+  useEffect(()=>{ if(session.data?.groupAccess?.allowed) setGroupDenied(false); },[session.data]);
   const blocked = denied || !!session.data?.blocked;
   useEffect(() => { if (blocked) client.removeQueries({ queryKey: ['private'] }); }, [blocked, client]);
   if (session.isPending) return <main className="main"><LoadingNotice>正在確認帳號…</LoadingNotice></main>;
   if (!blocked && session.isError) return <main className="main"><ErrorNotice>{errorText(session.error)}</ErrorNotice><Button onClick={() => void session.refetch()}>重新確認狀態</Button></main>;
+  if (!blocked && (groupDenied || session.data?.groupAccess?.allowed === false) && !/^\/(?:login|auth\/confirm|me\/accounts|group-access|admin)(?:\/|$)/.test(window.location.pathname)) return <Suspense fallback={<main className="main"><LoadingNotice>正在讀取群資格…</LoadingNotice></main>}><GroupRestriction /></Suspense>;
   if (!blocked) return children;
   async function logout() {
     if (!session.data || busy) return;
