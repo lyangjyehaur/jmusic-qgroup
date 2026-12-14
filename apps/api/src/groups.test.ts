@@ -112,12 +112,13 @@ describe('group membership HTTP boundary', () => {
 
   it('cannot operate on candidate routes before explicit migration and leaves original routes usable', async () => {
     const { app, db, headers } = await setup(false);
+    expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 20 });
     expect((await app.inject({ url: '/api/v2/me/groups', headers: headers('alice') })).statusCode).toBe(503);
     const original = createApp({ db, origin, now, pairedBackupScheduling: false });
     cleanups.push(() => original.close());
     expect((await original.inject('/api/v2/activities')).statusCode).toBe(200);
     expect((await original.inject({ url: '/api/v2/me/groups', headers: headers('alice') })).statusCode).toBe(503);
-    expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 19 });
+    expect(db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({ version: 20 });
   });
 });
 

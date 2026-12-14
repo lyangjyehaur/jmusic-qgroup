@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import {afterEach,expect,it} from 'vitest';
+import {afterAll,describe,expect,it} from 'vitest';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -19,9 +19,11 @@ import {projectRollbackIdentity} from '../../../tools/migration/rollback-identit
 import {erasureJournal,erasureJournalPath,decodeErasureJournal} from './erasure-journal';
 import {forwardHash,forwardRows} from '../../../tools/migration/forward-board-storage';
 
-const cleanup:(()=>void)[]=[];afterEach(()=>{for(const close of cleanup.splice(0).reverse())close();});
+const cleanup:(()=>void)[]=[];afterAll(()=>{for(const close of cleanup.splice(0).reverse())close();});
 function open(bytes:Buffer){const db=new Database(bytes);db.pragma('foreign_keys=ON');cleanup.push(()=>db.close());return db;}
-it.each(['claimant','fresh-native'])('applies actual original Python closure after full business/proof/source rebase for %s, repairs mixed private restore, and retains original source IDs, frozen audits and raw authority',async userId=>{
+// Keep the original full protocol and assertions, with explicit stateful phases.
+// A failed phase closes its generator and makes every dependent phase fail.
+async function* closureScenario(userId:string){
  const s=await forwardSourceRebaseFixture();cleanup.push(()=>s.close());
  for(const [i,status] of ['pending','sending','sent','failed','skipped'].entries())s.db.prepare("INSERT INTO bot_outbox(event_id,kind,dedupe_key,target,payload_json,status,claim_token,retry_at,simulated_at,delivered_payload_json,created_at,recipient_user_id) VALUES('listen','rebase-close',?,'synthetic','{\"original\":true}',?,?,?,?,?,'original',?)").run('rebase-close-'+i,status,status==='sending'?'uncertain':'',status==='failed'?'retry':null,status==='skipped'?'simulation':null,status==='sent'?'saved-original-payload':null,userId);
  const rebased=rebaseForwardSources(s.rebaseInput()),data=join(s.fixtureRoot,'rebased-private');mkdirSync(data,{mode:0o700});mkdirSync(join(data,'paired-backups'),{mode:0o700});const database=join(data,'unified.sqlite3');writeFileSync(database,rebased.nativeImage,{mode:0o600});writeFileSync(erasureJournalPath(database),rebased.nativeJournal,{mode:0o600});const latest=new Database(database);cleanup.push(()=>latest.close());latest.pragma('foreign_keys=ON');
@@ -45,6 +47,7 @@ finally:undo();a.close()`,authorityRoot,pin,JSON.stringify(bindings),oldDatabase
  const input={authorityRoot,manifestSha256:pin,checkpoint:media.checkpointImage,nativeImage:closureImage,nativeImageSha256:forwardHash(closureImage),nativeJournal:rebased.nativeJournal,nativeJournalSha256:forwardHash(rebased.nativeJournal)},first=projectNativeForwardErasures(input),mixed=open(first.nativeImage),id=userId==='claimant'?s.id:s.native.id,key=state.music.keys.find(row=>row.profileId===id)!;
  expect(mixed.prepare('SELECT id,status FROM privacy_requests WHERE user_id=?').get(userId)).toEqual({id:oldClosure.request_id,status:oldClosure.status});expect(mixed.prepare('SELECT 1 FROM privacy_receipts WHERE request_id=?').get(oldClosure.request_id)).toBeUndefined();
  const originalClosure=accountRows(mixed,'privacy_requests');expect(originalClosure).toEqual(accountRows(oldCompleted,'privacy_requests'));
+ yield 'original-close';
  for(const table of ['external_identities','browser_sessions','request_results','music_profile_receipts','music_claim_intents','music_legacy_identity','music_documents']){
   const columns=(original.prepare(`PRAGMA table_info(${table})`).all() as {name:string}[]).map(row=>row.name);for(const row of forwardRows(original,table))mixed.prepare(`INSERT OR IGNORE INTO ${table}(rowid,${columns.join(',')}) VALUES(${Array(columns.length+1).fill('?').join(',')})`).run(row.__forward_rowid__,...columns.map(name=>row[name]));
  }
@@ -54,6 +57,7 @@ finally:undo();a.close()`,authorityRoot,pin,JSON.stringify(bindings),oldDatabase
  for(const table of ['music_profile_audit','music_ownership_history','music_profile_creation','bot_outbox','bot_settings','bot_settings_history','bot_runtime','events','settlement_history','finance_entries','migration_runs'])expect(accountRows(db,table),table).toEqual(accountRows(original,table));
  for(const table of ['external_identities','browser_sessions','request_results','music_profile_receipts'])expect(db.prepare('SELECT 1 FROM '+table+' WHERE user_id=?').get(userId),table).toBeUndefined();expect(db.prepare('SELECT user_id,erased_at FROM music_profiles WHERE id=?').get(id)).toEqual({user_id:null,erased_at:null});
  const music=projectRollbackMusic(db,nativeJournal),identity=projectRollbackIdentity(db,nativeJournal,music);cleanup.push(()=>identity.db.close());expect(music.keys.find(row=>row.profileId===id)).toEqual(key);expect(identity.report.auditMappings).toEqual(state.identityAuditMappings);expect(identity.db.prepare('SELECT 1 FROM links WHERE qq=?').get(key.legacyKey)).toBeUndefined();expect(identity.db.prepare('SELECT 1 FROM prelinks WHERE qq=?').get(key.legacyKey)).toBeUndefined();
+ yield 'mixed-restore-repaired';
  const third=projectNativeForwardErasures({...input,nativeImage:second.nativeImage,nativeImageSha256:forwardHash(second.nativeImage)}),again=open(third.nativeImage);for(const table of db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as {name:string}[])expect(accountRows(again,table.name),table.name).toEqual(accountRows(db,table.name));
  const oracle=join(s.fixtureRoot,'python-account-oracle');mkdirSync(oracle,{mode:0o700});for(const [name,bytes] of [['source.sqlite3',before],['candidate.sqlite3',second.nativeImage],['repeat.sqlite3',third.nativeImage],['baseline.sqlite3',rebased.nativeImage],['journal.jsonl',second.nativeJournal]] as const)writeFileSync(join(oracle,name),bytes,{mode:0o600});
  const verified=execFileSync('python3',['-c',`import hashlib,json,sqlite3,sys
@@ -75,4 +79,25 @@ with ExitStack() as stack:
  assert candidate.execute('SELECT user_id,erased_at FROM music_profiles WHERE id=?',(profile,)).fetchone()==(None,None)
  for table in ['browser_sessions','browser_accounts','external_identities','request_results','music_profile_receipts']:assert not candidate.execute('SELECT 1 FROM '+table+' WHERE user_id=?',(uid,)).fetchall(),table
  print(json.dumps(dict(allTablesRepeatExact=len(tables),rows=count,originalClosureMatched=True,credentialOracle=True,frozenHistoryAndBotExact=True)))`,oracle,userId,id],{encoding:'utf8',timeout:10000});expect(JSON.parse(verified)).toMatchObject({originalClosureMatched:true,credentialOracle:true,frozenHistoryAndBotExact:true});
+}
+
+describe.each(['claimant','fresh-native'])('original Python closure and rebase for %s',userId=>{
+ const scenario=closureScenario(userId);
+ let passedPhases=0;
+ afterAll(async()=>{await scenario.return(undefined);});
+ it('applies the original Python closure with exact source authority and no receipt replay',async()=>{
+  expect(passedPhases).toBe(0);
+  const result=await scenario.next();expect(result.done).toBe(false);expect(result.value).toBe('original-close');
+  passedPhases=1;
+ });
+ it('repairs the mixed private restore while retaining exact history, identity and all bot states',async()=>{
+  expect(passedPhases).toBe(1);
+  const result=await scenario.next();expect(result.done).toBe(false);expect(result.value).toBe('mixed-restore-repaired');
+  passedPhases=2;
+ });
+ it('repeats the repair without changes and verifies every SQLite row and type with an independent Python oracle',async()=>{
+  expect(passedPhases).toBe(2);
+  const result=await scenario.next();expect(result.done).toBe(true);
+  passedPhases=3;
+ });
 });

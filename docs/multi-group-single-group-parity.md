@@ -1,5 +1,8 @@
 # 原群單群一致性驗收
 
+2026-12-14 最新正式基準 `658f448db47a5e22fcca4b48e16dda5d754e37b2`／單群schema20，候選 `c7ffffd4b7be910f2ce104ac0f590ecffd3a5cf9`／群schema21。同一 **14:10:29.533（Asia/Taipei）** 最新清理副本（41活動／220報名／86帳號）：原32瀏覽器入口、時間投票草稿4檢查點、原PWA＋候選API4檢查點、36個本機授權情境44,092比較及server草稿6情境4,138比較均有指定對照通過；不等於新PWA更新／離線、全部原操作或真在途交接完成。c7完整serial回歸 **405檔／6,541項，6,531 PASS／10 FAIL／0 pending**；原結果保持，修正後7檔77項通過不能取代新來源完整回歸。最新正式唯讀15:13:51核對web／bot仍為658。`releaseEligible:false`、`fullOriginalAcceptanceComplete:false`保持，未推送、合入main或部署。詳見[本日候選證據與限制](multi-group-original-candidate-progress-20261214.md)。以下較早的「最新」屬該階段歷史紀錄。
+
+
 2026-12-13 最新固定候選 `9abc1ac03f65dbee299e2b1ef73abdbe46f7d150`：原 outbox 29 場景／69 步、28,581 scalar 比較無偏差；同一最新清理副本的帳號／QQ 授權 15 項、26,275 比較與 PIN／QQ 在途 21 項、15,929 比較均無偏差，bot 回覆／通知及 481 完整模擬投遞也一致。這些是指定對照，不是全部原群操作或真在途切換的完成證明。最新完整回歸為 399 檔／6,483 項、7 個失敗，原結果保持；修正審核摘要及過期啟動預期後指定 151 項通過，不能取代新完整回歸。正常 schema20 接線已在前階段完成，未知 sending／recovery 等防護保持；歷史段落的 blanket startup refusal 是當時狀態。`releaseEligible:false`、`fullOriginalAcceptanceComplete:false`，未推送或部署。詳見[最新 runtime／授權／回歸證據](multi-group-runtime-continuation-progress-20261213.md)及[outbox 固定正式對照](multi-group-original-outbox-progress-20261213.md)。
 
 

@@ -37,11 +37,12 @@ it('does not create, initialize or migrate service storage when initialization w
  }
 }));
 
-it.each(['wrong baseline','duplicate schema','missing groups','wrong group version'] as const)('rejects %s without modifying its stored bytes',shape=>withStorage((root,source)=>{
- if(shape!=='missing groups')migrate(source);else source.prepare('UPDATE rebuild_schema SET version=20').run();
+it.each(['wrong baseline','duplicate schema','missing groups','wrong group version','single-group version with groups'] as const)('rejects %s without modifying its stored bytes',shape=>withStorage((root,source)=>{
+ if(shape!=='missing groups')migrate(source);else source.prepare('UPDATE rebuild_schema SET version=21').run();
  if(shape==='wrong baseline')source.prepare('UPDATE rebuild_schema SET baseline=?').run('a'.repeat(40));
  if(shape==='duplicate schema')source.exec('ALTER TABLE rebuild_schema RENAME TO held_schema;CREATE TABLE rebuild_schema(version INTEGER,baseline TEXT);INSERT INTO rebuild_schema SELECT * FROM held_schema;INSERT INTO rebuild_schema SELECT * FROM held_schema');
  if(shape==='wrong group version')source.prepare('UPDATE rebuild_schema SET version=19').run();
+ if(shape==='single-group version with groups')source.prepare('UPDATE rebuild_schema SET version=20').run();
  const path=join(root,'rejected.db'),bytes=save(source,path);
  expect(()=>openRuntimeStorage(path,{initialize:true})).toThrow(RuntimeStorageSchemaError);expect(readFileSync(path)).toEqual(bytes);
 }));
@@ -53,7 +54,7 @@ it.each([false,true])('refuses recovery storage before starting either compositi
 }));
 
 it('retains explicit local initialization without implicitly creating group storage',()=>withStorage((root,source)=>{
- const fresh=openRuntimeStorage(join(root,'new/local.db'),{initialize:true});try{expect(fresh.kind).toBe('single');expect(fresh.db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:19});}finally{fresh.db.close();}
+ const fresh=openRuntimeStorage(join(root,'new/local.db'),{initialize:true});try{expect(fresh.kind).toBe('single');expect(fresh.db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:20});}finally{fresh.db.close();}
  source.prepare('UPDATE rebuild_schema SET version=18').run();const path=join(root,'old.db');save(source,path);
- const upgraded=openRuntimeStorage(path,{initialize:true});try{expect(upgraded.kind).toBe('single');expect(upgraded.db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:19});expect(upgraded.db.prepare("SELECT 1 FROM sqlite_master WHERE name='groups'").get()).toBeUndefined();}finally{upgraded.db.close();}
+ const upgraded=openRuntimeStorage(path,{initialize:true});try{expect(upgraded.kind).toBe('single');expect(upgraded.db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:20});expect(upgraded.db.prepare("SELECT 1 FROM sqlite_master WHERE name='groups'").get()).toBeUndefined();}finally{upgraded.db.close();}
 }));

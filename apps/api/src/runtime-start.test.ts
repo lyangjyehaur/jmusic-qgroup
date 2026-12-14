@@ -35,7 +35,7 @@ it.each([false,true])('starts the built normal web entry with existing URLs and 
   for(let attempt=0;attempt<100;attempt++){
    if(child.exitCode!==null||child.signalCode!==null)throw Error(logs||'Web exited before readiness');
    let response:Response|undefined;try{response=await fetch(origin+'/api/v2/health');}catch{/* Wait only for a live child. */}
-   if(response?.ok){expect(await response.json()).toEqual({ok:true,project:'qgroup-unified-rebuild',schema:grouped?20:19});healthy=true;break;}
+   if(response?.ok){expect(await response.json()).toEqual({ok:true,project:'qgroup-unified-rebuild',schema:grouped?21:20});healthy=true;break;}
    await response?.arrayBuffer();
    await new Promise(resolve=>setTimeout(resolve,100));
   }

@@ -20,6 +20,11 @@ type DB=ReturnType<typeof openDatabase>;
 const cleanup:(()=>Promise<void>)[]=[];
 beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(stamp));});
 afterEach(async()=>{try{for(const close of cleanup.splice(0).reverse())await close();}finally{vi.useRealTimers();}});
+// Node caches its native HTTP Date separately from the fake JavaScript Date.
+// Set both response headers at generation time; retain the complete header comparison.
+function sameClock<T extends ReturnType<typeof createApp>>(app:T):T {
+ app.addHook('onRequest',async(_request,reply)=>{reply.raw.setHeader('Date',new Date(stamp).toUTCString());});return app;
+}
 function input(patch:Record<string,unknown>={},key?:string){
  const data={title:' 原活動 ',category:'约K',location:' 原場地 ',capacity:8,starts_at:'2099-12-12T10:00:00Z',deadline:'2099-12-10T00:00:00Z',client_intent:intent,...patch};
  return {method:'POST' as const,path:'/api/events',data,requestKey:key??hash('create '+data.client_intent)};
@@ -36,7 +41,7 @@ async function setup(before?:(db:DB)=>void,after?:(db:DB)=>void){
  migrateGroupIsolation(db,{sourceId:'original-activity-create-unit',groupId,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},new Date(stamp));
  db.prepare("UPDATE group_member_profiles SET nickname='不同群內稱呼',revision=revision+1 WHERE group_id=?").run(groupId);after?.(db);
  const options=(database:DB)=>({db:database,origin,now:()=>new Date(stamp),csrfSecret:'original-activity-create-unit',activityFormationScheduling:false,pairedBackupScheduling:false,musicTrendSampling:false,activityBot:{enabled:true,baseURL:origin,keyboard:true}});
- let reference=createApp(options(old)),app=createGroupRehearsalApp(options(db)).app;await reference.ready();await app.ready();
+ let reference=sameClock(createApp(options(old))),app=sameClock(createGroupRehearsalApp(options(db)).app);await reference.ready();await app.ready();
  cleanup.push(async()=>{await app.close();await reference.close();db.close();old.close();});
  const headers=(actor='alice')=>{const token='fixture-'+actor,scope=accountScope(actor),security=createSecurity(db,origin,()=>new Date(stamp),'original-activity-create-unit');return {cookie:'kanban_session='+token,origin,'x-account-scope':scope,'x-csrf-token':security.csrf({kind:'member',id:actor,nickname:actor,tokenHash:hash(token),scope})};};
  const request=(body:Record<string,unknown>,mode='inspect',h:Record<string,string>=headers()):InjectOptions=>({method:'POST',url:'/api/v2/me/legacy-requests/activity-create/'+mode,headers:h,payload:body});
@@ -49,7 +54,7 @@ async function setup(before?:(db:DB)=>void,after?:(db:DB)=>void){
  }};
  const prepare=async(body:ReturnType<typeof input>)=>{const before=db.serialize(),r=await pair(body);expect(r.statusCode,r.body).toBe(200);expect(r.json().state).toBe('retryable');expect(db.serialize()).toEqual(before);tables();return {...body,confirm:true,recovery_token:r.json().recovery_token};};
  const complete=async(body:ReturnType<typeof input>)=>{const retry=await prepare(body),r=await pair(retry,'retry');expect(r.statusCode,r.body).toBe(200);tables();const saved=db.serialize();await pair(retry,'retry');expect(db.serialize()).toEqual(saved);return {id:r.json().receipt.target.id as string,retry};};
- const restart=async()=>{await app.close();await reference.close();reference=createApp(options(old));app=createGroupRehearsalApp(options(db)).app;await reference.ready();await app.ready();};
+ const restart=async()=>{await app.close();await reference.close();reference=sameClock(createApp(options(old)));app=sameClock(createGroupRehearsalApp(options(db)).app);await reference.ready();await app.ready();};
  const canonical=(body:Record<string,unknown>,target=groupId)=>app.inject({method:'POST',url:'/api/v2/groups/'+target+'/activities/drafts',headers:{...headers(),'x-group-scope':groupAuthorityScope(accountScope('alice'),requireGroupMember(db,target,'alice')),'idempotency-key':nativeKey},payload:body});
  return {old,db,app,headers,pair,native,compare,tables,prepare,complete,restart,canonical,only:(body:Record<string,unknown>,mode='retry')=>app.inject(request(body,mode))};
 }
