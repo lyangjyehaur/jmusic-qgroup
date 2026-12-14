@@ -1,4 +1,5 @@
-import {afterEach,expect,it} from 'vitest';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {ServerResponse,type IncomingMessage} from 'node:http';
 import crypto from 'node:crypto';
 import {syncBuiltinESMExports} from 'node:module';
 import type {InjectOptions} from 'fastify';
@@ -13,7 +14,17 @@ import {fixture} from '../testsupport/fixture';
 
 const origin='https://original-lifecycle.invalid',groupId='g_'+'a'.repeat(32),stamp='2026-12-10T03:37:10.000Z',key='aaaaaaaa-aaaa-4aaa-8aaa-000000000001';
 const closes:(()=>Promise<void>)[]=[];
-afterEach(async()=>{for(const close of closes.splice(0).reverse())await close();});
+const nativeWriteHead=ServerResponse.prototype.writeHead;
+beforeEach(()=>{
+ vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(stamp));
+ // Compare Node's automatically generated HTTP Date at the same fixture time.
+ // Keep explicit application Date headers and disabled defaults unchanged.
+ vi.spyOn(ServerResponse.prototype,'writeHead').mockImplementation(function(this:ServerResponse,...args){
+  if(this.sendDate&&!this.hasHeader('date'))this.setHeader('Date',new Date(stamp).toUTCString());
+  return Reflect.apply(nativeWriteHead,this,args) as ServerResponse;
+ });
+});
+afterEach(async()=>{try{for(const close of closes.splice(0).reverse())await close();}finally{vi.restoreAllMocks();vi.useRealTimers();}});
 type Database=ReturnType<typeof openDatabase>;
 const values=()=>({title:'草稿',category:'其他',location:'台北',startsAt:'2099-12-12T06:00:00+00:00',deadline:'2099-12-11T06:00:00+00:00',capacity:12,description:'注意事項',durationHours:3,withdrawalDeadline:null,visibility:'public',timezone:'Asia/Taipei',minimumParticipants:2,feePolicy:'',botEnabled:false,joinOwner:false});
 const intent='bbbbbbbb-bbbb-4bbb-8bbb-000000000001',nextKey='aaaaaaaa-aaaa-4aaa-8aaa-000000000002';
@@ -22,6 +33,12 @@ const path=(action:string,id='draft')=>action==='create'?'/api/v2/activities/dra
 const method=(action:string)=>action==='save'?'PUT' as const:'POST' as const;
 const signature=(action:string,id:string,payload:unknown)=>'activity-draft:'+hash('v2:'+method(action)+':'+path(action,id)+':'+JSON.stringify(payload));
 const receipt=(db:Database,action='save',json='{"id":"draft","revision":2,"removed":false}',actor='alice')=>db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(actor,key,signature(action,'draft',input(action)),json,200,'before');
+it('uses the same native HTTP default clock while retaining explicit Date headers and disabled defaults',()=>{
+ const response=()=>new ServerResponse({method:'GET',httpVersionMajor:1,httpVersionMinor:1} as IncomingMessage);
+ const automatic=response();automatic.writeHead(200);expect(automatic.getHeader('date')).toBe(new Date(stamp).toUTCString());
+ const explicit=response(),different='Mon, 01 Jan 2024 00:00:00 GMT';explicit.setHeader('Date',different);explicit.writeHead(200);expect(explicit.getHeader('date')).toBe(different);
+ const disabled=response();disabled.sendDate=false;disabled.writeHead(200);expect(disabled.getHeader('date')).toBeUndefined();
+});
 async function setup(before?:(db:Database)=>void,botEnabled=false){
  const old=openDatabase(':memory:');fixture(old);old.prepare('UPDATE events SET revision=1').run();old.prepare('INSERT INTO visitor_sessions VALUES(?,?,?)').run(hash('lifecycle-visitor'),'2026-12-11T03:37:10.000Z',stamp);before?.(old);
  const {default:SQLite}=await import('better-sqlite3');const db=new SQLite(old.serialize());db.pragma('foreign_keys=ON');migrateGroupIsolation(db,{sourceId:'original-lifecycle-unit',groupId,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},new Date(stamp));
