@@ -192,3 +192,13 @@ metadata233／245、12缺失仍只屬盤點。其他legacy入口、完整活動�
 ## 2026-12-13 財務恢復前置測試與磁碟引用複核
 
 前置財務草稿 45 項與原失敗保持；後續已固定提交並完成上述最新副本／正式版的指定財務及 settlement 對照，沒有把前置單元 reference 改稱固定正式驗收。原群全部操作、瀏覽器／授權／草稿、bot 交接、schema 20 startup、版本組合與切換／回退仍阻擋發布，`releaseEligible:false` 保持。詳見[財務前置進度](multi-group-original-financial-progress-20261213.md)。另 8 棵測試副本／48 檔實際還原核對後退役，原成功／失敗和必要回退包保持；容量與未證明用途見[引用複核](project-disk-reference-audit-20261213.md)，不把清理當功能驗收。
+
+## 2026-12-14目前正式658與固定995候選
+
+目前正式基準為 `658f448db47a5e22fcca4b48e16dda5d754e37b2`／單群schema20；固定多群候選995使用schema21，沒有正式切換。14:10:29.533最新清理副本41活動／220報名／86帳號，同初始資料對照固定正式API／frontend。新995乾淨前端包、32原瀏覽器入口、時間投票草稿4檢查點、真實PWA更新／離線／同一Chrome profile重啟9檢查點及31完整API headers＋body對均通過獨立原內容重算。瀏覽器範圍仍是一個副本帳號與一種時間投票草稿，不宣稱全部帳號、其他草稿或正式在途授權通過。
+
+16:03:15唯讀核對正式bot實際固定原生模組及exe／cwd／PID／manifest保持；目前658固定outbox／transport對照995的受控29情境／69步、7,659原表對與28,581 scalar無差異，完整69步／API calls及58個最終SQLite獨立核對通過。這不是最新實際副本、完整B01–B15、真QQ或正式Linux交接。全部原bytes、摘要／manifest、成功／失敗及資料還原引用保留，已結束展開副本退役。
+
+995完整回歸於16:38:53結束：405檔／6,546項，6,543 PASS／3 FAIL／0 pending，全部2,806 Git blobs／mode及來源前後不變；原JSON SHA `7cdf4ffe2f39935a783c95588c9aab5918003d8d699ca10ff32d3f03bc13776c`。3項bot回退測試超过原5秒，原失敗保持。僅fixture時間戳建立改成一次Python批次，產品restore／fencing、原期限、全部案例與每個奈秒time斷言保持，整檔46項與兩套型別通過；新固定提交仍需完整回歸，專項不能替代。
+
+全部最新副本原操作、全部帳號／其他草稿、正式在途授權與pending／retry／uncertain交接、完整B01–B15與實際版本組合、升級回退保全新寫入仍阻擋，`releaseEligible:false` 保持。沒有推送、合入main、部署、正式寫入或真QQ投遞。詳見[固定新前端／bot證據、完整回歸與限制](multi-group-original-candidate-progress-20261214.md)。

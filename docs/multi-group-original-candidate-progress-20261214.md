@@ -42,3 +42,19 @@ c7完整serial回歸於15:15結束：**405檔／6,541案例；6,531 PASS／10 FA
 修正後原7個失敗檔合計 **77項全部通過**，私人 `bounded-stage-4mjk3khv`及 `original-regression-fixes-20261214-v1/tracked-targeted-v1.json`；修正草稿專項68項另保留，不與這77項相加當全套。第一輪runner的PATH漏帶/usr/sbin，cleanup明確記錄找不到lsof；測試本身通過，後續用完整PATH補做清理與型別／契約核對。新來源完整回歸仍須重跑，舊c7結果不改記成功。此次執行來源變更僅frontend命名斷點，範圍 `web`（frontend）；測試／文件範圍 `none`，整體多群候選仍按 `both`。
 
 兩套型別、452 HTTP契約、227瀏覽器綁定與diff核對全部通過，私人 `bounded-stage-rlh_74l2/validation-result.json`。HTTP來源保護仍明確 `permissionBindingsComplete:false`，不能將契約通過當成所有權限／業務完成。後續固定提交後，以該完整SHA乾淨archive建置新前端及重新執行完整serial回歸；c7前端包不冒用為新版本。
+
+## 固定995新前端、PWA與目前原生bot對照
+
+固定候選 `995a48e3a3d35bdbddf28da189ba0f21b7bc670c` 的乾淨Git archive新前端建置通過，產物SHA `f8060ddeb4e5531979c27d0707b31ad4cfe0463db0e3dbe059b912e4bf91f43e`，PWA build `4169df2af846a2264d7eb88fbeda6a74eddd5c793219dea8af2bae856aae57b7`。沿用同一14:10:29.533清理副本、固定正式658 API／frontend與原資料，32個瀏覽器入口及時間投票草稿4檢查點重驗無差異，全部原controls／labels／values／states／links、PNG bytes、完整IDB與local/sessionStorage保持；各自獨立重核對通過。私人主工作目錄 `bounded-stage-xp9_ng_o`、`bounded-stage-t2a68i50`、`bounded-stage-s1bxfphw`，獨立 `bounded-stage-ffh9ni88`／`bounded-stage-2_hvj0g6` 位於主工作目錄。來源、前端及資料展開副本已實際還原後退役，原658相關包不冒用為候選新包。
+
+實際安裝正式原worker→等待候選worker→明確啟用、保留原編輯分頁與草稿、離線舊asset完整bytes、離線API、恢復online、全部分頁確認新build後才刪舊cache，以及真正關閉／重開同一Chrome profile，共9檢查點／31完整API headers＋body對無差異。原build `828453f6463f0939564283cb13fb033efcceb11d106ca9c8bc6136a65a5d2bc0` 與上述候選build均按原包核對；全部IDB／cookie／local/sessionStorage、API對及原assetbytes獨立重算通過。主工作目錄 `bounded-stage-71uwwxmn`，獨立 `bounded-stage-nf90t8k7`，獨立結果SHA `f614b5e48be5e8ae0fe717b4a44eb21000e060f49d7e6ed4c4322f44bb74147f`。第一輪比較器累積不同API流量導致限流header差，以及第二輪Playwright routing停用cache造成離線asset失敗，原失敗保持；後續使用相同隔離CSP及實際API鏡像逐次比較，不改產品worker或放寬原headers／storage斷言。Chrome profile已清除。**僅一個副本帳號、一種時間投票草稿；不是全部帳號／草稿或正式pending憑證驗收。**
+
+2026-12-14 16:03:15正式唯讀擷取目前658原生bot的實際outbox／transport兩個模組，按完整manifest、固定Node、exe／cwd、PID與runtime manifest核對保持，只保留約434KiB所需模組，沒有再下載完整原生包。以其實際固定編譯模組對照995，在受控synthetic intents下29情境／69步、7,659組原111表、28,581 scalar及完整API calls無差異。原schema20與候選21另明確核對，原5秒期限保持。候選 `bounded-stage-t7ibpyum` 的完整原內容SHA `2d99f40a626769b040abafb3d15e77d20d1cf184ab0def4ac406ef063a748b09`；主工作目錄 `bounded-stage-x77dzo_1` 獨立重算全部69步及58個最終SQLite的完整性／schema／原欄位與rowid投影通過。60檔完整bytes及mode／owner／奈秒時間／xattrs實際獨立還原後退役，原結果與 `.packed.json` 保持。**不是最新實際副本、全部B01–B15、真QQ或Linux正式投遞交接。**
+
+## 16:38完整回歸與回退fixture專項
+
+995固定來源serial完整回歸於 **2026-12-14 16:38:53（Asia/Taipei）** 結束：**405檔／6,546項，6,543 PASS／3 FAIL／0 pending**。原timeout與全部斷言保持；開始／結束核對全部2,806 Git blobs、mode、HEAD及乾淨工作目錄，來源不變。原JSON SHA `7cdf4ffe2f39935a783c95588c9aab5918003d8d699ca10ff32d3f03bc13776c`，候選 `bounded-stage-xuhfbk3l` 保存原結果／log及569檔失敗暫存的還原引用。高峰新增198,488,064 bytes，低於320MiB階段預算，失敗沒有刪除或改記成功。
+
+3失敗均為 `rollback-bot-restore.test.ts` 的symlink／replaced file／manifest pin案例超過原5秒。來源凍結結束後，fixture原16次Python逐檔設定時間改為一次批次，全部原檔bytes／600權限與每個奈秒mtime明確核對；實際產品restore時間helper／fencing與全部原案例斷言保持。修正整檔 **46／46通過**，rebuild及runtime兩套型別與diff核對通過，候選 `bounded-stage-vtwd07xy/validation-result.json`。本次僅測試／文件改動，發布範圍 `none`；995的API／frontend／bot產品來源與原證據不變，995產物仍按995標識，不冒用為後續提交產物。後續完整回歸仍須在新乾淨固定提交重新執行，不能用46項專項把995全套改記成功。
+
+尚未完成的全部帳號瀏覽器／其他草稿、全部最新副本原操作、完整B01–B15及實際版本組合、正式在途授權與待送／重試／不確定投遞交接、後續寫入回退仍阻擋切換，`releaseEligible:false` 保持。容量控制與功能證據分開：退役舊456兩份完整原生payload，保留原manifest／成功／失敗及所需固定模組；重複不可變物件逐byte／SHA／mode及引用核對後去重。歷史內容全部長期必要性仍未證明，不以低於5GiB上限為保留理由。

@@ -28,12 +28,15 @@ const cleanup:(()=>void)[]=[];afterEach(()=>{for(const close of cleanup.splice(0
 const stamp=new Date('2026-11-19T09:00:00Z'),token='a'.repeat(24),expired='b'.repeat(24),group='synthetic-group',groupHash=createHash('sha256').update(group).digest('hex'),body='已讀🙂續讀正文',revision='c'.repeat(12);
 async function setup(options:{version?:1|2|3;absent?:boolean;empty?:boolean}={}){
   const s=await legacyHistoryFixture();cleanup.push(()=>s.close());const data=dirname(s.db.name),logs=join(data,'bot-logs'),results=join(data,'bot-abbreviation-results'),words=join(data,'sensitive-words.json'),packageRoot=join(s.root,'private-package'),destination=join(s.root,'restored-bot');
-  function save(folder:string,name:string,text:string,time='1001000000123') {const path=join(folder,name);fs.writeFileSync(path,text,{mode:0o600});execFileSync('python3',['-I','-c','import os,sys; os.utime(sys.argv[1], ns=(int(sys.argv[2]),int(sys.argv[2])))',path,time]);}
+  const savedTimes:[string,string][]=[];
+  function save(folder:string,name:string,text:string,time='1001000000123') {const path=join(folder,name);fs.writeFileSync(path,text,{mode:0o600});savedTimes.push([path,time]);}
   if(!options.absent){fs.mkdirSync(logs,{mode:0o700});fs.mkdirSync(results,{mode:0o700});if(!options.empty){
     save(logs,'bot-group-state.json','{"push_authorized":false,"code":40034105}');save(logs,'bot-group-state-'+'e'.repeat(20)+'.json','{"push_authorized":false}');save(logs,'bot-health.json','{"last_ack":1000,"runtime_state":"stopped"}');
     for(const suffix of ['','.1','.2','.3','.4'])save(logs,'bot-events.jsonl'+suffix,'{"private":"synthetic-history"}\n');save(logs,'.bot-health-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa.tmp','{"incomplete":');
     save(results,token+'.json',JSON.stringify({group:groupHash,created:1000,offset:Buffer.byteLength('已讀🙂'),budget:2000,uncertain:true,body:token+'.'+revision+'.txt',section_ends:[Buffer.byteLength(body)]}));save(results,token+'.'+revision+'.txt',body);save(results,token+'.txt','inactive original body');save(results,token+'.json.'+'d'.repeat(12)+'.tmp','{"incomplete":');save(results,expired+'.json',JSON.stringify({group:groupHash,created:0,offset:0,budget:2000,uncertain:true}),'1000000001');save(results,expired+'.txt','expired body','1000000001');save(data,'sensitive-words.json','["合成屏蔽詞"]');
   }}
+  if(savedTimes.length)execFileSync('python3',['-I','-c','import json,os,sys\nfor path,time in json.loads(sys.argv[1]):\n value=int(time);os.utime(path, ns=(value,value))',JSON.stringify(savedTimes)]);
+  for(const [path,time] of savedTimes)expect(fs.lstatSync(path,{bigint:true}).mtimeNs).toBe(BigInt(time));
   const input={database:s.db.name,logDirectory:logs,sensitiveWordsFile:options.absent||options.empty?null:words},bot=captureRollbackBotState(input,stamp),native={root:join(data,'paired-backups'),manifests:[]},historyConfig={capture:s.config,native};let packageSha256:string;
   if(options.version===3){
     fs.writeFileSync(rollbackJournalPath(s.db.name),'',{mode:0o600});const owner=new BotOwnership(s.db.name);owner.close();
