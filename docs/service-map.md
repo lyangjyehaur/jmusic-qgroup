@@ -1,10 +1,10 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-16 06:45:00（Asia/Taipei），公開 HTTPS 06:45:45。[准入名單查詢](releases/2026-12-16-group-admission-roster.md)已發布，範圍 `web`（API 與 frontend）；兩者來源 `9995e01e9df8de9dad69f9f6f1d3518483a5faf3`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`、PID 1391792，固定 Node v22.22.3、來源 manifest／實際 exe／cwd／current 與健康核對一致。
+網站／官方 bot 最後核對：2026-12-16 07:19:24（Asia/Taipei），公開 HTTPS 07:19:06。[長期放行資格](releases/2026-12-16-group-admission-persistent.md)已發布，範圍 `web`（API、frontend），兩者來源 `de164f7e892df9c1932ecb89c9a445020d1bf6e3`；bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`、PID 1391792。固定 Node v22.22.3、schema 21、完整 manifest／exe／cwd／current 與健康核對一致。
 
-前次 2026-12-16 05:28:33 核對：[官方群組自動准入](releases/2026-12-16-group-admission.md)已發布，模式 `enforce`；初次範圍 `both`，歷史備份相容性修正為 `web`（API 與配套 frontend），bot 保持。schema 21、拉黑及同一個「受限訪問紀錄」永久保留。
+沿用 server2 官方 bot、網站與私人觀測 SQLite，沒有新端口或常駐服務。放行依據長期保存，重啟／重連／READY／序號缺口不清除，REMOVE 回收、拉黑仍優先。bot 離線暫停受保護功能核對，後台仍顯示已保存名單；恢復後無須重新發消息。線上當前世代沒有新放行證據，18 個網站帳號資格仍保存。完整名單 API 仍為 `11253`，離線漏收的退出事件尚無補漏保證。
 
-沿用 server2 官方 bot 與網站服務，API 新增對私人觀測 SQLite／`status.json` 的唯讀資格核對，網站每小時配對備份 v3 納入獨立群事件副本；沒有新端口或常駐服務。普通成員 bot 已收到真實 ADD 與被踢 REMOVE，但完整名單 API 仍返回 `11253`，重啟或連線缺口後需新可信群消息／ADD 確認資格，尚無完整補漏保證。
+准入名單及同一個「受限訪問紀錄」保持，訪問紀錄永久保存；網站每小時配對備份 v3 納入獨立群事件副本，不自動覆蓋正式觀測庫。歷史切換及當時版本見[准入名單查詢](releases/2026-12-16-group-admission-roster.md)與[原始自動准入](releases/2026-12-16-group-admission.md)。
 
 本次文件同步範圍 `none`。server5 QQ runtime、觀測及群名提醒保持；已確認的實際退群未被 server5 鏈路捕捉，該鏈路驗收失敗，不作網站准入權威。其他服務版本沿用各自原核對快照。
 
