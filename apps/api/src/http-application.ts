@@ -1,4 +1,4 @@
-import Fastify, {type FastifyInstance} from 'fastify';
+import Fastify, {type FastifyInstance,type FastifyRequest} from 'fastify';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
@@ -22,13 +22,14 @@ import {registerOriginalGroupHttp} from './group-original-http';
 
 export interface HttpApplicationOptions {
  db:DB;origin:string;logger?:boolean;staticRoot?:string;frontendRoot?:string;runtimeInfo?:ReturnType<typeof runtimeInfo>;
+ originalMusicAccess?:(request:FastifyRequest)=>void;
 }
 /** Both storage compositions use the same transport, errors and static shell. */
 export function createApplicationHost(options:HttpApplicationOptions){
  const origin=new URL(options.origin).origin;
  const app=Fastify({logger:options.logger?{serializers:{req(request){return {method:request.method,url:redactRequestURL(request.url),remoteAddress:clientAddress(request)};}},redact:['req.headers.cookie','req.headers.authorization']}:false,bodyLimit:32768,trustProxy:false,routerOptions:{maxParamLength:256}});
  // Capture handler options before plugin onRoute hooks attach rate limiters.
- registerOriginalGroupHttp(app,options.db);
+ registerOriginalGroupHttp(app,options.db,options.originalMusicAccess);
  app.register(cookie);
  const analyticsHosts=origin===ANALYTICS_ORIGIN?[ANALYTICS_HOST]:[];
  app.register(helmet,{contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'",...analyticsHosts],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'",'data:','blob:','https://qlogo.cn','https://*.qlogo.cn','https://*.mzstatic.com','https://lain.bgm.tv'],connectSrc:["'self'",...analyticsHosts],objectSrc:["'none'"],frameAncestors:["'none'"],upgradeInsecureRequests:null}}});

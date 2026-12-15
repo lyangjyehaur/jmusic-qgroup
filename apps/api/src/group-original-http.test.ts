@@ -4,6 +4,7 @@ import cookie from '@fastify/cookie';
 import {afterEach,expect,it} from 'vitest';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
+import Database from 'better-sqlite3';
 import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,changeGroupMemberships} from '@qgroup/database';
 import {DomainError} from '@qgroup/domain';
 import {fixture} from '../testsupport/fixture';
@@ -16,10 +17,44 @@ import {registerGroupBusiness} from './group-business';
 import {registerHttpResponseValidation} from './http-responses';
 import {createApp} from './app';
 import {getProfile} from './repositories';
+import {createGroupApplication} from './group-application';
 
 const original='g_'+'a'.repeat(32),origin='https://original.invalid',time=new Date('2026-12-10T04:00:00Z');
 const cleanups:(()=>Promise<void>)[]=[];
 afterEach(async()=>{for(const work of cleanups.splice(0).reverse())await work();});
+
+it.each([true,false])('retains native activity read authentication order when the music gate is %s',async enabled=>{
+ const old=openDatabase(':memory:');fixture(old);
+ old.prepare("INSERT INTO admin_audit(action,before_value,after_value,created_at) VALUES('music_access_required',0,?,?)").run(Number(enabled),time.toISOString());
+ old.prepare("INSERT INTO music_profiles(id,user_id,revision,updated_at) VALUES('gate-profile','alice',1,?)").run(time.toISOString());
+ old.prepare("INSERT INTO music_selections VALUES('gate-profile','main-0',3,0)").run();
+ old.prepare('INSERT INTO visitor_sessions VALUES(?,?,?)').run(hash('gate-visitor'),new Date(time.getTime()+86400000).toISOString(),time.toISOString());
+ const db=new Database(old.serialize());db.pragma('foreign_keys=ON');
+ migrateGroupIsolation(db,{sourceId:'original-http-gate',groupId:original,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},time);
+ const other=provisionGroup(db,{name:'其他群',adminUserIds:['alice']},'offline:unit',time).id;
+ const options={origin,now:()=>time,csrfSecret:'gate-secret',pairedBackupScheduling:false,activityFormationScheduling:false,musicTrendSampling:false,botEnabledDefault:false};
+ const reference=createApp({...options,db:old}),app=createGroupApplication({...options,db}).app;
+ cleanups.push(async()=>{await app.close();await reference.close();db.close();old.close();});
+ await reference.ready();await app.ready();
+ const actors=[
+  {cookie:'kanban_session=fixture-alice','x-account-scope':accountScope('alice')},
+  {cookie:'kanban_session=fixture-alice'},
+  {cookie:'kanban_session=fixture-alice','x-account-scope':'stale'},
+  {cookie:'kanban_session=fixture-bob','x-account-scope':accountScope('bob')},
+  {cookie:'kanban_session=gate-visitor'},
+  {cookie:'kanban_session=expired'},
+  {},
+ ];
+ for(const suffix of ['', '/roster','/conditions','/settlement','/settlement/history/1','/rooms/overview','/finance','/playlist'])for(const headers of actors){
+  const url='/api/v2/activities/listen'+suffix,a=await reference.inject({url,headers}),b=await app.inject({url,headers});
+  expect(b.statusCode,url).toBe(a.statusCode);expect(b.rawPayload,url+' actual '+b.body+' baseline '+a.body).toEqual(a.rawPayload);
+ }
+ const missing=await app.inject({url:'/api/v2/activities/listen',headers:actors[1]});
+ if(enabled)expect(missing.json().code).toBe('ACCOUNT_CHANGED');
+ const foreign=await app.inject({url:'/api/v2/groups/'+other+'/activities/listen',headers:actors[1]});
+ expect(foreign.statusCode).toBe(404);
+ expect(db.prepare('SELECT count(*) n FROM groups').get()).toEqual({n:2});
+});
 async function setup(beforeMigration?: (db: ReturnType<typeof openDatabase>) => void){
  const db=openDatabase(':memory:');fixture(db);
  for(const user of ['alice','bob'])db.prepare('INSERT INTO user_admin_roles VALUES(?,1,1,?)').run(user,time.toISOString());

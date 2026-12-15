@@ -5,6 +5,7 @@ import {EmptyHttpQuery} from '@qgroup/contracts';
 import {OriginalHttpOptions} from './group-original-http-options.generated';
 import {originalGroupSource} from './group-original-source';
 import {bindOriginalGroupRequest} from './group-original-request';
+import {musicProtectedAPI} from './music-access';
 
 type Key=keyof typeof HttpOperations;
 // These handlers explicitly retain the original ignored-query behavior. Other
@@ -25,7 +26,7 @@ function sameProtocol(original:Key,scoped:Key){
  return y.kind==='image'&&JSON.stringify(x.mediaTypes)===JSON.stringify(y.mediaTypes);
 }
 /** Reuse the scoped handler once, with the original wire options and no redirect. */
-export function registerOriginalGroupHttp(app:FastifyInstance,db:DB){
+export function registerOriginalGroupHttp(app:FastifyInstance,db:DB,musicGate?:(request:FastifyRequest)=>void){
  const source=originalGroupSource(db);if(!source)return;
  app.addHook('onRoute',function(options){
   const prefix='/api/v2/groups/:groupId';
@@ -39,10 +40,15 @@ export function registerOriginalGroupHttp(app:FastifyInstance,db:DB){
    const wire=OriginalHttpOptions[original]!,config={...options.config} as Record<string,unknown>;
    delete config.rateLimit;if(wire.rateLimit)config.rateLimit={...wire.rateLimit};
    const hooks=options.onRequest===undefined?[]:Array.isArray(options.onRequest)?options.onRequest:[options.onRequest];
+   const checks=options.preHandler===undefined?[]:Array.isArray(options.preHandler)?options.preHandler:[options.preHandler];
+   // The native music gate checks the current account scope before a scoped
+   // handler can choose a public context. Preserve that order only for aliases.
+   const preHandler=musicGate&&musicProtectedAPI(url)
+    ? [async(request:FastifyRequest)=>musicGate(request),...checks]:options.preHandler;
    // The alias has no group prefix, so it cannot re-enter this registration.
    // Plugin hooks may append to arrays; keep the two route definitions separate.
    const arrays=Object.fromEntries(Object.entries(options).filter(([,value])=>Array.isArray(value)).map(([key,value])=>[key,[...value as unknown[]]]));
-   this.route({...options,...arrays,method,url,config,bodyLimit:wire.bodyLimit,exposeHeadRoute:wire.exposeHeadRoute,
+   this.route({...options,...arrays,method,url,config,preHandler,bodyLimit:wire.bodyLimit,exposeHeadRoute:wire.exposeHeadRoute,
     onRequest:[async(request:FastifyRequest)=>{
      bindOriginalGroupRequest(request,db,source.groupId);
      request.params={...(request.params as Record<string,unknown>),groupId:source.groupId};

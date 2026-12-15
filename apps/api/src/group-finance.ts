@@ -10,7 +10,7 @@ import {groupActivityRead,groupActivityWrite,groupActivityResultRead,groupMutati
 import {requireGroupActivityAccess,groupEventScopes} from './group-activities-repository';
 import {groupActivityReadOptions,requireGroupOperationAccess} from './group-operation-access';
 import {activityGroupContext} from './group-business';
-import {activityViewer} from './activity-roster';
+import {groupAccountActivityViewer} from './group-original-activity-viewer';
 import {groupFinanceView,groupFinanceSummary} from './group-finance-context';
 import {groupPreviewFinance,groupExecuteFinance,groupRequireFinanceAuthority} from './group-finance-command';
 import {recordGroupFinanceOperation,readGroupFinanceResult} from './group-finance-results';
@@ -22,7 +22,7 @@ import {originalGroupFormReceipt} from './group-original-form-protocol';
 export function registerGroupFinance(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
  const options={config:{groupMusicAccess:'required' as const,rateLimit:{max:30,timeWindow:'1 minute'}}};
  app.get('/api/v2/groups/:groupId/activities/:id/finance',groupActivityReadOptions,async request=>{
-  const {groupId,id}=GroupActivityPath.parse(request.params),query=FinanceHistoryQuery.parse(request.query),context=activityGroupContext(db,groupId,activityViewer(security,request),id);
+  const {groupId,id}=GroupActivityPath.parse(request.params),query=FinanceHistoryQuery.parse(request.query),context=activityGroupContext(db,groupId,groupAccountActivityViewer(db,security,request,groupId),id);
   requireGroupOperationAccess(db,context,request);return groupFinanceView(db,context,id,query.before,query.before_report);
  });
  app.get('/api/v2/groups/:groupId/activities/finance-results/:requestId',groupActivityReadOptions,async request=>{
