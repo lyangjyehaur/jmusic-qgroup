@@ -16,6 +16,6 @@ bot 保存獨立事件及身份，不建立網站帳號。網站以綁定 QQ APP
 
 `REBUILD_GROUP_ACCESS_DIRECTORY` 指向 bot 的私人觀測目錄；`REBUILD_GROUP_ACCESS_BOT_APP_ID`、`REBUILD_GROUP_ACCESS_QQ_APP_ID`、`REBUILD_GROUP_ACCESS_GROUP` 必須與觀測 metadata 及實際 QQ 登入應用一致。原生發布 `--web-group-access-mode enforce` 從正在運行的 bot 推導範圍，只在停止 web 後更新五個受管欄位，保全原環境 bytes。bot 與 web 必須有相同資料目錄讀取權限；保持 0700／0600、相同服務 owner。
 
-啟用配置時，網站配對備份增加獨立 `membership.sqlite3`，manifest v3 標記 `independent_non_authoritative`。以唯讀 SQLite transaction serialize 保存已提交 WAL 頁，驗證範圍、16 MiB 上限及完整性。此檔是獨立群事件歷史，不自動覆蓋正在運行的觀測庫，也不構成可直接恢復的放行資格；bot 重啟仍須新證據。v1／v2 備份讀取保留。帳號關閉仍清除網站 QQ 身份、工作階段與受限訪問紀錄；群事件身份屬獨立 bot 觀測資料，網站 erasure 不宣稱已清除該資料庫。
+啟用配置時，網站配對備份增加獨立 `membership.sqlite3`，manifest v3 標記 `independent_non_authoritative`。以唯讀 SQLite transaction serialize 保存已提交 WAL 頁，驗證範圍、16 MiB 上限及完整性。此檔是獨立群事件歷史，不自動覆蓋正在運行的觀測庫，也不構成可直接恢復的放行資格；bot 重啟仍須新證據。v1／v2 備份讀取保留，包括拉黑功能產生的 schema 20 歷史備份；歷史備份只在獨立記憶體副本升級，不改寫原包。帳號關閉仍清除網站 QQ 身份、工作階段與受限訪問紀錄；群事件身份屬獨立 bot 觀測資料，網站 erasure 不宣稱已清除該資料庫。
 
 回退使用保全的固定 web／frontend／bot 版本及原環境，不覆蓋業務資料庫、訪問歷史、outbox、刪除權威或觀測 SQLite。啟用准入時先更新 bot，再發布配套 API／frontend；舊 web 與新 bot 相容。回退舊 bot 前須先停用准入或回退 web，避免對沒有 status 契約的 bot 繼續採信資格。
