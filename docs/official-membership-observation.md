@@ -1,6 +1,6 @@
 # 官方群成員事件觀測
 
-狀態：2026-12-15 功能分支實作，尚未發布。發布範圍 `bot`；網站 API、前端、schema 21、拉黑與永久訪問紀錄沿用正式版本。
+狀態：2026-12-15 20:54 已[發布](releases/2026-12-15-official-member-observation.md)，最後核對 2026-12-15 21:04:47（Asia/Taipei）。發布範圍 `bot`；網站 API、前端、schema 21、拉黑與永久訪問紀錄沿用正式版本。群組准入仍關閉。
 
 ## 配置與資料
 
@@ -33,3 +33,15 @@ PYTHONDONTWRITEBYTECODE=1 python3 deploy/inspect_official_group_events.py \
 隔離測試涵蓋身份作用域、新人註冊前後、申請與入群區別、退群後註冊、晚到消息、重新入群、重複／衝突、重啟、斷線及保存失敗，並核對原指令／按鈕與 outbox。正式驗收仍須用真實群變動核對收到的事件；程序重啟與缺口始終標示需要對帳，心跳不會自行清除。未完成完整名單或可靠補漏之前，不啟用網站群資格限制。
 
 2026-12-15 本輪 9 檔／132 項 bot 測試、14 項原生發布測試及完整 TypeScript 檢查通過。使用 20:16:25（Asia/Taipei）擷取、清除憑證與待送工作的最新正式一致性副本，驗證既有 QQ OpenID、待註冊身份、申請不放行、退群及重複消息；原 113 個資料表與 SQLite bytes 不變。前兩次擴大回歸因暫存預算中止，另一次工具匯入因縮排錯誤失敗，原結果與必要暫存／來源保留，後續成功不覆寫原失敗。這些結果不代表官方已實際投遞入退群事件。
+
+原生服務的唯讀查詢須進入 bot 的 mount namespace；直接使用 `/proc/PID/root` 別名會被 SQLite canonicalize，不能替代 namespace。以主機管理者執行：
+
+```sh
+nsenter --target "$(systemctl show qgroup-native@bot.service -p MainPID --value)" \
+  --mount --setuid 994 --setgid 992 python3 \
+  /opt/qgroup-native/tool-releases/394406a9225caffd8de4c74f470b401f3576fa4c/deploy/inspect_official_group_events.py \
+  --database /var/lib/qgroup/bot-logs/membership-observation/events.sqlite3 \
+  --site-database /var/lib/qgroup/kanban.sqlite3 --limit 100
+```
+
+啟動時角色接口確認為普通成員，名單接口回傳 `11253`。正式群消息與網站身份已匹配，真實入退群及完整名單／補漏尚未驗收；不能據此啟用准入。私人初始觀測副本已保全，每日成套備份尚未納入此獨立資料庫。
