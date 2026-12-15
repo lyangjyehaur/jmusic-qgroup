@@ -18,7 +18,7 @@ import { eventRow } from '../../api/src/activity-arrangements';
 let root:string,dispatchWorkerURL:URL,maintenanceWorkerURL:URL;
 const cleanup:(()=>void|Promise<void>)[]=[];
 beforeAll(async()=>{
-  root=mkdtempSync(resolve('.runtime-test-'));
+  root=mkdtempSync(resolve(process.env.QGROUP_STAGE_DIR ?? '.', '.runtime-test-'));
   for(const name of ['dispatch-task','maintenance-task'])await build({entryPoints:[`apps/bot/src/${name}.ts`],outfile:join(root,name+'.mjs'),bundle:true,platform:'node',format:'esm',external:['better-sqlite3'],logLevel:'silent'});
   dispatchWorkerURL=pathToFileURL(join(root,'dispatch-task.mjs'));maintenanceWorkerURL=pathToFileURL(join(root,'maintenance-task.mjs'));
 });
@@ -63,6 +63,28 @@ async function setup(options:{dryRun?:boolean;panels?:boolean;holdToken?:boolean
   return {path,folder,db,config,policy,setPolicy,rows,posts,timeline,queue,health,platform,start,stop,ready,held,get tokenRequested(){return tokenRequested;},get panels(){return panels;},get requests(){return requests;}};
 }
 describe('native bot runtime lifecycle',()=>{
+  it('keeps existing replies/outbox running when observation startup storage is unavailable',async()=>{
+    const s=await setup();s.config.memberObservation=true;s.config.boundQQAppId='12345';
+    writeFileSync(join(s.folder,'logs-blocked'),'not-a-directory');s.config.logDirectory=join(s.folder,'logs-blocked');
+    s.queue('observer-storage-failure');const work=s.start(),peer=await s.ready();
+    peer.send({op:0,t:'GROUP_AT_MESSAGE_CREATE',s:2,d:{id:'ordinary-command',group_openid:'group',content:'<@BOT> /帮助'}});
+    await until(()=>s.posts.length===2,5000);
+    expect(s.rows.some(row=>row.event==='membership_observation_unavailable'&&row.operation==='startup')).toBe(true);
+    expect(s.posts.some(body=>body.msg_id==='ordinary-command')).toBe(true);s.stop.abort();await work;
+  },10000);
+  it('persists official membership events before filtering while replies and outbox keep working',async()=>{
+    const s=await setup();s.config.memberObservation=true;s.config.boundQQAppId='12345';s.config.group='group';
+    s.queue('membership-observer');const work=s.start(),peer=await s.ready(),at=Math.floor(Date.now()/1000);
+    peer.send({op:0,t:'GROUP_MEMBER_REMOVE',s:2,id:'remove-event',d:{group_openid:'group',member_openid:'member',timestamp:at}});
+    peer.send({op:0,t:'GROUP_JOIN_REQUEST',s:3,id:'request-event',d:{group_openid:'group',member_openid:'new-member',union_openid:'PRIVATE-UNREGISTERED',apply_at:new Date().toISOString()}});
+    peer.send({op:0,t:'GROUP_AT_MESSAGE_CREATE',s:4,d:{id:'ordinary-command',group_openid:'group',content:'<@BOT> /帮助'}});
+    await until(()=>s.rows.filter(row=>row.event==='membership_event_recorded').length===2&&s.posts.length===2,5000);
+    expect(s.rows.filter(row=>row.event==='membership_event_recorded').map(row=>row.event_type)).toEqual(['GROUP_MEMBER_REMOVE','GROUP_JOIN_REQUEST']);
+    expect(s.posts.some(body=>body.msg_id==='ordinary-command')).toBe(true);
+    expect(s.db.prepare('SELECT status FROM bot_outbox').get()).toEqual({status:'sent'});
+    s.stop.abort();await work;expect(s.health().runtime_state).toBe('stopped');
+    expect(JSON.stringify(s.rows)).not.toContain('PRIVATE-UNREGISTERED');
+  },10000);
   it('passes the configured keyboard switch to maintenance without a composition override',async()=>{
     const s=await setup();s.config.keyboard=true;s.config.markdownReplies=true;s.setPolicy({schedule_enabled:false});
     const producer=createActivityBot(s.db,()=>new Date('2026-11-17T00:00:00Z'),{baseURL:s.platform.base});

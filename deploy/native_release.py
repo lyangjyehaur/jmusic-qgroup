@@ -208,7 +208,8 @@ def build(commit, service, node, cache, output):
         shutil.copy2(node, output / "runtime/bin/node")
         sha = seal(output, service, commit, tree, {"kind": "native-build"})
         verify(output, sha, service, execute=True)
-        return pack(output, service, sha)
+    # Retire the disposable source/dependencies before allocating the final tar.
+    return pack(output, service, sha)
 
 
 def install(artifact, sha, service, root):

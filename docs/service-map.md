@@ -46,6 +46,8 @@ flowchart LR
 
 官方 bot 與 QQ 帳號 runtime 是不同的連線、身份與投遞方式。官方 bot 使用本站 outbox；群名提醒讀取公開活動並透過本機 OneBot 改群名。個人與活動歌單匯入已接入 server5 parser；server2 只轉送公開歌單網址，金鑰留在私人服務環境，不交給瀏覽器。
 
+待發布的[官方成員觀測](official-membership-observation.md)沿用 server2 `qgroup-native@bot.service`，不新增端口或常駐服務；私人事件／待關聯身份存於 bot 日誌目錄下的 `membership-observation/events.sqlite3`，新增兩次啟動時的官方唯讀權限查詢。網站 schema、放行政策與 server5 服務保持原狀；目前正式版本仍以下方實際核對表為準。
+
 ## 服務清單
 
 | 主機／服務 | 管理名稱 | 入口與依賴 | 記憶體限制 |
