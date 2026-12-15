@@ -26,6 +26,9 @@ export interface BotConfig {
   abbreviationPageBytes: number;
   baseURL: string;
   sensitiveWordsFile: string;
+  /** Observation only; an explicitly bound website APPID is mandatory. */
+  memberObservation?: boolean;
+  boundQQAppId?: string;
 }
 const expand = (path: string) =>
   path === '~' ? homedir() : path.startsWith('~/') ? resolve(homedir(), path.slice(2)) : resolve(path);
@@ -74,6 +77,8 @@ export function loadBotConfig(
     sensitiveWordsFile: text('KANBAN_BOT_SENSITIVE_WORDS_FILE') ? expand(text('KANBAN_BOT_SENSITIVE_WORDS_FILE')) : '',
     appId: text('QQBOT_APP_ID'),
     appSecret: text('QQBOT_APP_SECRET'),
+    memberObservation: env.KANBAN_BOT_MEMBER_OBSERVE === '1',
+    boundQQAppId: text('KANBAN_BOT_BOUND_QQ_APP_ID'),
     database: database ? expand(database) : '',
     group: text('KANBAN_BOT_GROUP'),
     sandbox,
@@ -106,6 +111,7 @@ export function loadBotConfig(
 export function validateBotConfig(config: BotConfig) {
   const errors: string[] = [];
   if (!config.appId || !config.appSecret) errors.push('QQBOT_APP_ID / QQBOT_APP_SECRET 未設定');
+  if (config.memberObservation && (!/^[A-Za-z0-9_-]{1,128}$/.test(config.group) || !/^\d+$/.test(config.boundQQAppId ?? ''))) errors.push('成員觀測需要指定群與已綁定的網站 QQ APPID');
   let fd: number | undefined;
   try {
     if (!config.database || !statSync(config.database).isFile()) throw Error();

@@ -198,17 +198,22 @@ def build(commit, service, node, cache, output):
         subprocess.run(["tar", "-xf", str(archive), "-C", str(stage)], check=True)
         archive.unlink()
         env = dict(os.environ, PATH=str(node.parent) + os.pathsep + os.environ.get("PATH", ""), npm_config_cache=str(cache), npm_config_fetch_retries="4", npm_config_fetch_timeout="30000")
-        for args in (["ci", "--no-audit", "--no-fund"], ["run", "build:runtime"], ["prune", "--omit=dev", "--no-audit", "--no-fund"]):
+        # Runtime builds omit the frontend workspace dependency tree. Keep
+        # root compiler/server dependencies and every core workspace binding.
+        # Prune with the same selection to avoid reinstalling frontend packages.
+        workspaces = ["--include-workspace-root", "--workspace=apps/api", "--workspace=apps/bot", "--workspace=packages"]
+        for args in (["ci", "--no-audit", "--no-fund", *workspaces], ["run", "build:runtime"], ["prune", "--omit=dev", "--no-audit", "--no-fund", *workspaces]):
             subprocess.run([str(npm), *args], cwd=stage, env=env, check=True)
         output.mkdir()
         for name in (".rebuild-dist", "node_modules"):
-            shutil.copytree(stage / name, output / name, symlinks=True)
+            shutil.move(str(stage / name), str(output / name))
         atomic_json(output / "release-source.json", dict(version=1, source="origin-main", commit=commit, tree=tree), 0o644)
         (output / "runtime/bin").mkdir(parents=True)
         shutil.copy2(node, output / "runtime/bin/node")
         sha = seal(output, service, commit, tree, {"kind": "native-build"})
         verify(output, sha, service, execute=True)
-        return pack(output, service, sha)
+    # Retire the disposable source/dependencies before allocating the final tar.
+    return pack(output, service, sha)
 
 
 def install(artifact, sha, service, root):

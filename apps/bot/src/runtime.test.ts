@@ -78,6 +78,28 @@ function confirmOriginal(s:Awaited<ReturnType<typeof setup>>,sourceId:string){
   return groupId;
 }
 describe('native bot runtime lifecycle',()=>{
+  it('keeps existing replies/outbox running when observation startup storage is unavailable',async()=>{
+    const s=await setup();s.config.memberObservation=true;s.config.boundQQAppId='12345';
+    writeFileSync(join(s.folder,'logs-blocked'),'not-a-directory');s.config.logDirectory=join(s.folder,'logs-blocked');
+    s.queue('observer-storage-failure');const work=s.start(),peer=await s.ready();
+    peer.send({op:0,t:'GROUP_AT_MESSAGE_CREATE',s:2,d:{id:'ordinary-command',group_openid:'group',content:'<@BOT> /帮助'}});
+    await until(()=>s.posts.length===2,5000);
+    expect(s.rows.some(row=>row.event==='membership_observation_unavailable'&&row.operation==='startup')).toBe(true);
+    expect(s.posts.some(body=>body.msg_id==='ordinary-command')).toBe(true);s.stop.abort();await work;
+  },10000);
+  it('persists official membership events before filtering while replies and outbox keep working',async()=>{
+    const s=await setup();s.config.memberObservation=true;s.config.boundQQAppId='12345';s.config.group='group';
+    s.queue('membership-observer');const work=s.start(),peer=await s.ready(),at=Math.floor(Date.now()/1000);
+    peer.send({op:0,t:'GROUP_MEMBER_REMOVE',s:2,id:'remove-event',d:{group_openid:'group',member_openid:'member',timestamp:at}});
+    peer.send({op:0,t:'GROUP_JOIN_REQUEST',s:3,id:'request-event',d:{group_openid:'group',member_openid:'new-member',union_openid:'PRIVATE-UNREGISTERED',apply_at:new Date().toISOString()}});
+    peer.send({op:0,t:'GROUP_AT_MESSAGE_CREATE',s:4,d:{id:'ordinary-command',group_openid:'group',content:'<@BOT> /帮助'}});
+    await until(()=>s.rows.filter(row=>row.event==='membership_event_recorded').length===2&&s.posts.length===2,5000);
+    expect(s.rows.filter(row=>row.event==='membership_event_recorded').map(row=>row.event_type)).toEqual(['GROUP_MEMBER_REMOVE','GROUP_JOIN_REQUEST']);
+    expect(s.posts.some(body=>body.msg_id==='ordinary-command')).toBe(true);
+    expect(s.db.prepare('SELECT status FROM bot_outbox').get()).toEqual({status:'sent'});
+    s.stop.abort();await work;expect(s.health().runtime_state).toBe('stopped');
+    expect(JSON.stringify(s.rows)).not.toContain('PRIVATE-UNREGISTERED');
+  },10000);
   it('starts the migrated group composition through the real maintenance worker and delivers only to its verified binding',async()=>{
     const s=await setup(),groupId='g_'+'a'.repeat(32),moment=new Date();
     migrateGroupIsolation(s.db,{sourceId:'native-start-unit',groupId,name:'Original',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},moment);

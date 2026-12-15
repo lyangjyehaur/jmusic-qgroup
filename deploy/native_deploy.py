@@ -48,6 +48,20 @@ def write_environment(path, values):
     os.replace(tmp, path)
 
 
+def activation_environment(saved, record, service, observe=False, client_id=''):
+    """Keep original configuration in preservation; opt-in changes happen stopped."""
+    if observe and (service != 'bot' or not re.fullmatch(r'[0-9]+', client_id)):
+        raise ValueError('Official member observation requires bot and a bound QQ APPID')
+    managed = {'QGROUP_BUILD_INFO': record['release'] + '/release-source.json',
+               'QGROUP_NATIVE_MANIFEST_SHA256': record['manifestSha256']}
+    if observe:
+        managed.update(KANBAN_BOT_MEMBER_OBSERVE='1', KANBAN_BOT_BOUND_QQ_APP_ID=client_id)
+    prefixes = tuple(key + '=' for key in managed)
+    lines = [line for line in saved.decode().splitlines() if not line.startswith(prefixes)]
+    lines.extend(environment_bytes(managed).decode().splitlines())
+    return ('\n'.join(lines) + '\n').encode()
+
+
 def point(path, target):
     path = Path(path)
     if path.exists() and not path.is_symlink():
@@ -236,6 +250,10 @@ def migrate(args):
 
 
 def activate(args):
+    observe = bool(getattr(args, 'bot_member_observe', False))
+    client_id = getattr(args, 'bot_bound_qq_app_id', '') or ''
+    if observe and (args.service != 'bot' or not re.fullmatch(r'[0-9]+', client_id)):
+        raise ValueError('Official member observation requires bot and a bound QQ APPID')
     old = json.loads(MANIFEST.read_text())
     if old.get('manager') != 'systemd':
         raise ValueError('Activate native releases only after the manager migration')
@@ -274,10 +292,7 @@ def activate(args):
         point(NATIVE / service / 'current', record['release'])
         # Preserve every credential/configuration byte, replacing only these
         # two managed entries; no shell evaluates the environment file.
-        lines = saved_env.decode().splitlines()
-        lines = [line for line in lines if not line.startswith(('QGROUP_BUILD_INFO=', 'QGROUP_NATIVE_MANIFEST_SHA256='))]
-        lines.extend(environment_bytes({'QGROUP_BUILD_INFO': record['release'] + '/release-source.json', 'QGROUP_NATIVE_MANIFEST_SHA256': record['manifestSha256']}).decode().splitlines())
-        envpath.write_text('\n'.join(lines) + '\n')
+        envpath.write_bytes(activation_environment(saved_env, record, service, observe, client_id))
         envpath.chmod(0o600)
         command(['systemctl', 'start', 'qgroup-native@' + service + '.service'])
         actual = confirm(service, record)
@@ -390,6 +405,8 @@ def main():
     p.add_argument('--manifest-sha256', required=True)
     p.add_argument('--frontend-artifact')
     p.add_argument('--frontend-manifest-sha256')
+    p.add_argument('--bot-member-observe', action='store_true')
+    p.add_argument('--bot-bound-qq-app-id')
     sub.add_parser('rollback')
     for p in sub.choices.values():
         p.add_argument('--preservation-directory', required=True)

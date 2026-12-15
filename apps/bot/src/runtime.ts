@@ -10,6 +10,7 @@ import { checkAbort, delay, within } from './lifecycle';
 import { persistentBotObserver, safeError, writeBotHealth, type BotObserver } from './observability';
 import { BotOwnership } from './ownership';
 import { BOT_COMMANDS } from './commands';
+import { MemberObservation } from './member-observation';
 import type { RuntimePolicy, RuntimeState, PanelTarget } from './maintenance-types';
 export interface BotRuntimeOptions {
   observer?:BotObserver;defaults?:BotPolicyDefaults;composition?:ActivityBotDefaults;
@@ -41,6 +42,7 @@ export async function runBot(config:BotConfig,parent:AbortSignal,options:BotRunt
   }};
   let failure:unknown,maintenance:BotMaintenance|undefined,dispatcher:BotDispatcher|undefined,api:QQBotAPI|undefined;
   let lastPoll:number|null=null;
+  let members:MemberObservation|undefined;
   let state:RuntimeState='starting',policy:RuntimePolicy|undefined,gatewayState:GatewayState={connected:false,last_ack:null,last_ready:null,reconnects:0,sequence:null};
   let healthDirty=false,healthTask:Promise<void>|undefined,panelTask:Promise<void>|undefined,registeredPanels=new Set<string>(),panelsRevision:number|undefined;
   const tasks:Promise<unknown>[]=[];
@@ -97,9 +99,11 @@ export async function runBot(config:BotConfig,parent:AbortSignal,options:BotRunt
     await maintenance.health({kind:'health',gateway:gatewayState,state},signal);
     const business=new BotDispatchWorkers({...config,database:owner.database},{api,observer,defaults:options.defaults,workerURL:options.dispatchWorkerURL,onFailure:fail});
     dispatcher=new BotDispatcher({api,business,observer,verboseEvents:config.verboseEvents});
+    if(config.memberObservation)try{members=new MemberObservation(config,observer);}catch{observer.event('membership_observation_unavailable',{operation:'startup'});}
     state='running';observer.event('bot_started',{dry_run:policy.dryRun,deployment_dry_run:config.dryRun});
-    const gateway=new QQGateway({api,intents:config.intents,observer,onDispatch:(event,lifetime)=>dispatcher!.onDispatch(event,lifetime),onState:next=>{gatewayState=next;health();},...options.gateway});
+    const gateway=new QQGateway({api,intents:config.intents,observer,onDispatch:(event,lifetime)=>{members?.record(event);return dispatcher!.onDispatch(event,lifetime);},onState:next=>{gatewayState=next;members?.state(next);health();},...options.gateway});
     tasks.push(gateway.run(signal).catch(error=>{if(!signal.aborted)fail(error);}));
+    if(members)tasks.push(members.probe(api,signal));
     tasks.push((async()=>{
       while(!signal.aborted){
         try{
@@ -120,6 +124,7 @@ export async function runBot(config:BotConfig,parent:AbortSignal,options:BotRunt
     await Promise.allSettled(tasks);
     await Promise.allSettled([...(healthTask?[healthTask]:[]),...(panelTask?[panelTask]:[])]);
     await dispatcher?.close();
+    try{members?.close();}catch{observer.event('membership_observation_unavailable',{operation:'close'});}
     let graceful=true,finalHealthPublished=false;
     if(maintenance){
       try{await within(shutdownMs,new AbortController().signal,child=>maintenance!.health({kind:'health',gateway:{...gatewayState,connected:false},state:failure?'failed':'stopped'},child));finalHealthPublished=true;}catch{/* A failed worker cannot publish health. */}

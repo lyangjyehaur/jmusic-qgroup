@@ -116,6 +116,18 @@ export class QQBotAPI {
   get base() {
     return this.#base;
   }
+  /** Two read-only capability probes; response identities never leave this API. */
+  async groupObservation(group: string, part: 'bot_state' | 'members', signal?: AbortSignal) {
+    if (!validPlatformId(group) || !['bot_state', 'members'].includes(part)) throw new BotTransportError();
+    const response = await this.#http('GET', this.#base + '/v2/groups/' + group + '/' + part, null, { Authorization: await this.auth(signal) }, signal);
+    const data = object(response.data) ? response.data : {}, code = apiCode(data);
+    const shape = part === 'members' ? Array.isArray(data.members) && typeof data.next_cursor === 'string' : ['member', 'admin', 'owner'].includes(String(data.member_role));
+    const ok = response.status === 200 && (code === null || code === 0) && object(response.data) && !('raw' in data) && !('error_type' in data) && shape;
+    const members = ok && Array.isArray(data.members) ? data.members.slice(0, 30) : [];
+    return { ok, code, status: response.status, role: ok && ['member', 'admin', 'owner'].includes(String(data.member_role)) ? String(data.member_role) : 'unknown',
+      members: members.length, identities: members.filter(row => object(row) && typeof row.union_openid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(row.union_openid)).length,
+      hasNextPage: ok && typeof data.next_cursor === 'string' && !!data.next_cursor };
+  }
   close() {
     this.#closed.abort();
     this.#token = '';
