@@ -50,6 +50,8 @@ systemd-run --wait --pipe --collect --unit=qgroup-native-build \
 
 傳輸包先核對 `archiveSha256`，只解到新的私人 staging，再用完整 `manifestSha256` 驗證。不得把工作目錄或移動中的分支當成正式產物。私人 staging 父目錄維持 0700，但解包後的程式包根目錄須為 0755；封裝不包含根目錄 mode，安裝會沿用其權限。切換前以正式服務帳號核對已安裝包的可進入性、來源與執行能力，避免 CHDIR 遭拒。
 
+原生 runtime 建置與 prune 只選取根套件、API、bot 及全部 `packages` workspace，不安裝 `apps/web` 的額外依賴；來源仍為完整固定 SHA，根套件的編譯器與 production dependencies 不變。前端發布沿用獨立流程。編譯產物與 production dependencies 移至輸出，不同時保存兩份；暫存來源先退役，再配置最終傳輸 tar，以降低同時佔用。
+
 ## 切換與回退
 
 工具不替代程式相容性驗收。先用最新清除憑證／待送的正式資料副本，驗證實際版本組合、功能矩陣及停止／恢復；保留刪除紀錄，不發 QQ 測試消息。

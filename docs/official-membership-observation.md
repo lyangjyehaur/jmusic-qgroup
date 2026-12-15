@@ -1,6 +1,6 @@
 # 官方群成員事件觀測
 
-狀態：2026-12-15 22:53:32（Asia/Taipei）唯讀核對，正式 bot 已為 `394406a9225caffd8de4c74f470b401f3576fa4c`，包含本頁的成員事件觀測。多群候選正在保全該功能，尚未發布；因身份查詢依賴遷移後共用 schema，按 `both` 評估。原群只有一個群時保留既有身份 lookup，包括離群／暫停 membership；其他群須有效的本群 QQ 綁定及 active membership。觀測不授予網站權限，TypeScript 與 Python 維運 CLI 使用相同作用域。
+狀態：2026-12-16 01:04:21（Asia/Taipei）最後唯讀核對，正式 web／bot 均為 `867e40008afbc4817bcfc62d06fa68cc080d096e`；原生檔案、完整 manifest、固定 Node、實際 exe／cwd 已核對。多群候選尚未發布，因共用 schema 與群資格語意按 `both` 評估。原成員 lookup 保全與網站群資格限制是不同機制；後者依有效配置逐次核對，不由 roster 推導。
 
 ## 配置與資料
 
@@ -35,3 +35,15 @@ PYTHONDONTWRITEBYTECODE=1 python3 deploy/inspect_official_group_events.py \
 2026-12-15 原功能實作階段 9 檔／132 項 bot 測試、14 項原生發布測試及完整 TypeScript 檢查通過。使用 20:16:25（Asia/Taipei）擷取、清除憑證與待送工作的最新正式一致性副本，驗證既有 QQ OpenID、待註冊身份、申請不放行、退群及重複消息；原 113 個資料表與 SQLite bytes 不變。前兩次擴大回歸因暫存預算中止，另一次工具匯入因縮排錯誤失敗，原結果與必要暫存／來源保留，後續成功不覆寫原失敗。這些結果不代表官方已實際投遞入退群事件。
 
 多群候選本次指定三檔 36 項、API／設定／ownership／maintenance 五檔 44 項、14 項原生發布保全與兩套 TypeScript 檢查全部通過。原正式 15 項成員案例及原生 opt-in 案例逐 byte 保留，runtime 只新增兩個正式案例；原失敗保持。這些是最小隔離資料與本機 runtime 的驗證，尚未完成最新正式清理副本的全部原群操作、B01–B15、Linux 唯一投遞者交接、在途狀態與含新寫入回退。未推送、合入 main 或部署，`releaseEligible:false`。
+
+原生服務的唯讀查詢須進入 bot 的 mount namespace；直接使用 `/proc/PID/root` 別名會被 SQLite canonicalize，不能替代 namespace。以主機管理者執行：
+
+```sh
+nsenter --target "$(systemctl show qgroup-native@bot.service -p MainPID --value)" \
+  --mount --setuid 994 --setgid 992 python3 \
+  /opt/qgroup-native/tool-releases/394406a9225caffd8de4c74f470b401f3576fa4c/deploy/inspect_official_group_events.py \
+  --database /var/lib/qgroup/bot-logs/membership-observation/events.sqlite3 \
+  --site-database /var/lib/qgroup/kanban.sqlite3 --limit 100
+```
+
+啟動時角色接口確認為普通成員，名單接口回傳 `11253`。正式群消息與網站身份已匹配，真實入退群及完整名單／補漏尚未驗收；不能據此啟用准入。私人初始觀測副本已保全，每日成套備份尚未納入此獨立資料庫。

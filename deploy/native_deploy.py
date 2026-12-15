@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import sqlite3
 import subprocess
@@ -59,6 +60,32 @@ def activation_environment(saved, record, service, observe=False, client_id=''):
     prefixes = tuple(key + '=' for key in managed)
     lines = [line for line in saved.decode().splitlines() if not line.startswith(prefixes)]
     lines.extend(environment_bytes(managed).decode().splitlines())
+    return ('\n'.join(lines) + '\n').encode()
+
+
+def group_admission_environment(saved, mode, bot):
+    if mode not in ('off', 'observe', 'enforce'):
+        raise ValueError('Invalid group admission mode')
+    values = {'REBUILD_GROUP_ACCESS_MODE': mode}
+    if mode != 'off':
+        client = bot.get('KANBAN_BOT_BOUND_QQ_APP_ID', '')
+        if bot.get('KANBAN_BOT_MEMBER_OBSERVE') != '1' or not re.fullmatch('[0-9]+', client):
+            raise ValueError('Running official bot is not observing the bound application')
+        for key in ('QQBOT_APP_ID', 'KANBAN_BOT_GROUP'):
+            if not re.fullmatch('[A-Za-z0-9_-]{1,128}', bot.get(key, '')):
+                raise ValueError('Invalid official group scope')
+        directory = bot.get('KANBAN_BOT_LOG_DIR', '/var/lib/qgroup/bot-logs')
+        if not directory.startswith('/') or any(c in directory for c in ('\n', '\r', '\x00', '"', "'", '\\')):
+            raise ValueError('Invalid observation directory')
+        original = dict(line.split('=', 1) for line in saved.decode().splitlines() if '=' in line and not line.startswith('#'))
+        configured = shlex.split(original.get('REBUILD_QQ_APP_ID', ''))
+        if configured != [client]:
+            raise ValueError('Website and bot bound QQ applications differ')
+        values.update(REBUILD_GROUP_ACCESS_DIRECTORY=directory.rstrip('/') + '/membership-observation',
+                      REBUILD_GROUP_ACCESS_BOT_APP_ID=bot['QQBOT_APP_ID'],
+                      REBUILD_GROUP_ACCESS_QQ_APP_ID=client, REBUILD_GROUP_ACCESS_GROUP=bot['KANBAN_BOT_GROUP'])
+    lines = [line for line in saved.decode().splitlines() if not line.startswith('REBUILD_GROUP_ACCESS_')]
+    lines.extend(environment_bytes(values).decode().splitlines())
     return ('\n'.join(lines) + '\n').encode()
 
 
@@ -254,6 +281,9 @@ def activate(args):
     client_id = getattr(args, 'bot_bound_qq_app_id', '') or ''
     if observe and (args.service != 'bot' or not re.fullmatch(r'[0-9]+', client_id)):
         raise ValueError('Official member observation requires bot and a bound QQ APPID')
+    access_mode = getattr(args, 'web_group_access_mode', None)
+    if access_mode is not None and args.service != 'web':
+        raise ValueError('Group admission configuration belongs to web')
     old = json.loads(MANIFEST.read_text())
     if old.get('manager') != 'systemd':
         raise ValueError('Activate native releases only after the manager migration')
@@ -280,6 +310,11 @@ def activate(args):
     atomic_json(preserve / 'release-manifest.before.json', old)
     envpath = ENV / (service + '.env')
     saved_env = envpath.read_bytes()
+    next_env = activation_environment(saved_env, record, service, observe, client_id)
+    if access_mode is not None:
+        pid = other_before['mainPID']
+        bot_env = dict(item.split('=', 1) for item in Path('/proc', str(pid), 'environ').read_bytes().decode().split('\0') if '=' in item)
+        next_env = group_admission_environment(next_env, access_mode, bot_env)
     (preserve / (service + '.env.before')).write_bytes(saved_env)
     (preserve / (service + '.env.before')).chmod(0o600)
     previous = (NATIVE / service / 'current').resolve()
@@ -292,7 +327,7 @@ def activate(args):
         point(NATIVE / service / 'current', record['release'])
         # Preserve every credential/configuration byte, replacing only these
         # two managed entries; no shell evaluates the environment file.
-        envpath.write_bytes(activation_environment(saved_env, record, service, observe, client_id))
+        envpath.write_bytes(next_env)
         envpath.chmod(0o600)
         command(['systemctl', 'start', 'qgroup-native@' + service + '.service'])
         actual = confirm(service, record)
@@ -407,6 +442,7 @@ def main():
     p.add_argument('--frontend-manifest-sha256')
     p.add_argument('--bot-member-observe', action='store_true')
     p.add_argument('--bot-bound-qq-app-id')
+    p.add_argument('--web-group-access-mode', choices=('off','observe','enforce'))
     sub.add_parser('rollback')
     for p in sub.choices.values():
         p.add_argument('--preservation-directory', required=True)

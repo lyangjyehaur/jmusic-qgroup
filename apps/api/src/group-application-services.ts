@@ -15,6 +15,7 @@ import type {ActivityBotDefaults} from './activity-bot';
 import type {Security} from './security';
 
 export interface GroupServiceOptions {
+ membershipSnapshot?:()=>Buffer|undefined;
  erasureJournal?:GroupErasureJournal;activityBot?:ActivityBotDefaults;botEnabledDefault?:boolean;
  activityFormationScheduling?:boolean;pairedBackupScheduling?:boolean;musicTrendSampling?:boolean;
  groupNameWebhook?:GroupNameWebhookConfig;groupNameWebhooks?:ScopedGroupNameWebhookConfig[];
@@ -23,7 +24,7 @@ export interface GroupServiceOptions {
  * work. Production startup remains blocked until the complete cutover passes. */
 export function createGroupApplicationServices(db:DB,security:Security,now:()=>Date,options:GroupServiceOptions={}){
  assertGroupSchema(db);
- const journal=options.erasureJournal??groupErasureJournal(db),privacy=createGroupMusicPrivacy(db,journal),backups=createGroupPairedBackups(db,journal,now),musicClaims=createGroupMusicClaims(db,now,security);
+ const journal=options.erasureJournal??groupErasureJournal(db),privacy=createGroupMusicPrivacy(db,journal),backups=createGroupPairedBackups(db,journal,now,options.membershipSnapshot),musicClaims=createGroupMusicClaims(db,now,security);
  const guard=()=>{try{assertGroupSchema(db);}catch{throw withApiError(new DomainError('ERASURE_RECOVERY_REQUIRED','資料刪除仍待恢復，暫停操作；請稍後重試',503));}privacy.guard();};
  let attached=false;
  function attach(app:FastifyInstance){

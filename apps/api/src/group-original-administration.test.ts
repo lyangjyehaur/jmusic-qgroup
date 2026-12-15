@@ -121,6 +121,19 @@ it('rejects forged bindings, another database and unbound requests; provenance r
  expect(originalAdministrationGroup(s.db,binding,request)).toBe(groupId);
 });
 
+it('shares only exact original request bindings between composition and route authorization',async()=>{
+ const s=await setup(),other=await setup();
+ const security=createSecurity(s.db,origin,()=>new Date(stamp),'original-admin-unit');
+ const first=createOriginalGroupAdministration(s.db,security,origin,()=>new Date(stamp))!;
+ const second=createOriginalGroupAdministration(s.db,security,origin,()=>new Date(stamp))!;
+ const request={cookies:{kanban_session:'fixture-alice'},headers:s.browser()} as unknown as FastifyRequest;
+ await first.binding.onRequest(request);await second.binding.onRequest(request);
+ expect(originalAdministrationGroup(s.db,second.binding,request)).toBe(groupId);
+ const foreign=createOriginalGroupAdministration(other.db,createSecurity(other.db,origin,()=>new Date(stamp),'original-admin-unit'),origin,()=>new Date(stamp))!;
+ await expect(foreign.binding.onRequest(request)).rejects.toThrow('target changed');
+ expect(originalAdministrationGroup(s.db,first.binding,request)).toBe(groupId);
+});
+
 it('rechecks original group activity and fails before preservation when authority is revoked',async()=>{
  const s=await setup();s.db.prepare("UPDATE groups SET status='disabled',revision=revision+1 WHERE id=?").run(groupId);
  for(const path of ['/admin/session','/admin/registration','/admin/music-access'])expect((await s.get(path)).statusCode).toBe(404);

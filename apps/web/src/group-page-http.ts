@@ -57,7 +57,7 @@ export function createGroupPageServices(options:Options) {
   if(current.authenticated!==account.authenticated||current.scope!==account.scope||current.csrf!==account.csrf){retire();throw new HttpScopeChangedError();}
   if(next.mode!==bootstrap.mode||next.entryKey!==bootstrap.entryKey||next.authorityScope!==bootstrap.authorityScope||next.session?.group.id!==session?.group.id||next.session?.scope!==session?.scope||next.session?.musicEpoch!==session?.musicEpoch){retire();throw new HttpGroupScopeChangedError();}
   const musicAccess=next.mode==='member'?next.session!.musicAccess:{enabled:false,ready:false,revision:0};
-  const viewer=current.authenticated?{...current,nickname:next.session?.profile.nickname??current.nickname,administrator:next.mode==='member'&&next.session?.group.role==='admin',musicEpoch:next.session?.musicEpoch??0,musicAccess,nameRegistrationEnabled:next.mode==='member'&&!!next.session?.policy.policy.nameRegistrationAllowed}:{...current,musicAccess,nameRegistrationEnabled:false};
+  const viewer=current.authenticated?{...current,groupAccess:next.session?.groupAccess,nickname:next.session?.profile.nickname??current.nickname,administrator:next.mode==='member'&&next.session?.group.role==='admin',musicEpoch:next.session?.musicEpoch??0,musicAccess,nameRegistrationEnabled:next.mode==='member'&&!!next.session?.policy.policy.nameRegistrationAllowed}:{...current,groupAccess:next.session?.groupAccess,musicAccess,nameRegistrationEnabled:false};
   return bindPageViewer(viewer,{client,http,assertCurrent:guard});
  };
  async function run(key:Key,input:object,method:keyof PageHttp,schema?:z.ZodType<unknown>):Promise<unknown>{

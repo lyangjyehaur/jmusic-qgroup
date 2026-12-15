@@ -14,6 +14,19 @@ it('projects only the captured group role, nickname and music state, keeping glo
  const page=services();expect(page.viewer).toMatchObject({scope,nickname:'A member',administrator:false,musicEpoch:2,musicAccess:{enabled:true,ready:false},nameRegistrationEnabled:false});expect(account).toMatchObject({nickname:'global',administrator:true,musicEpoch:99});expect(pageBinding(page.viewer)?.client.id).toBe(a);expect(Object.keys(page.viewer)).not.toContain('group');expect(pageBinding({...page.viewer})).toBeUndefined();
  const key='qgroup:rebuild:music:v1:'+scope;expect(pageDraftKey(page.viewer,key)).toBe('qgroup:rebuild:group:'+a+':music:v1:'+scope);expect(pageDraftKey(services(b).viewer,key)).not.toBe(pageDraftKey(page.viewer,key));
 });
+it('projects qualification from the captured group session across refreshes',async()=>{
+ const denied={mode:'enforce' as const,state:'removed' as const,allowed:false};
+ const global={...account,groupAccess:denied};
+ for(const qualification of [undefined,{mode:'enforce' as const,state:'allowed' as const,allowed:true}]){
+  const session={...group(b),groupAccess:qualification};
+  const page=createGroupPageServices({account:global,session,refresh:async()=>({account:global,session})});
+  try{
+   expect(page.viewer.groupAccess).toEqual(qualification);
+   const refreshed=await page.http.requestContract('GET /api/v2/session',{});
+   expect(refreshed.groupAccess).toEqual(qualification);expect(global.groupAccess).toEqual(denied);
+  }finally{page.close();}
+ }
+});
 it('makes all existing scoped and authenticated callers send only to their captured group',async()=>{
  const calls:{url:string;headers:Headers}[]=[],fetch:typeof globalThis.fetch=async(url,init)=>{calls.push({url:String(url),headers:new Headers(init?.headers)});return new Response('null');},first=services(a,fetch),second=services(b,fetch);
  expect(await Promise.all([scopedHttp(first.viewer).requestContract('GET /api/v2/me/music',{}),authHttp(second.viewer).requestContract('GET /api/v2/me/music',{})])).toEqual([null,null]);expect(calls.map(r=>r.url)).toEqual(['/api/v2/groups/'+a+'/me/music','/api/v2/groups/'+b+'/me/music']);for(const call of calls){expect(call.headers.get('x-account-scope')).toBe(scope);expect(call.headers.get('x-group-scope')).toBe(authority);}

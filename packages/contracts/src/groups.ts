@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import {MusicAccess} from './session';
+import {MusicAccess,GroupAccess} from './session';
 
 export const GroupId = z.string().regex(/^g_[a-f0-9]{32}$/);
 export const GroupRole = z.enum(['member', 'admin']);
@@ -54,6 +54,7 @@ export const GroupMembersQuery = z.object({
   q: z.string().trim().max(80).default(''),
 }).strict();
 export const GroupSession = z.object({
+  groupAccess:GroupAccess.optional(),
   group: GroupSummary, profile: GroupAccountProfile, policy: GroupPolicyView,
   musicEpoch: z.number().int().nonnegative(),
   musicAccess:MusicAccess,

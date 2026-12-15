@@ -55,7 +55,7 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
       if (started) analyticsRequest(operation.path, operation.method, response?.status ?? 0,
         error instanceof HttpApiError ? 'rejected' : response ? 'parse_error' : 'network_error');
       if (error instanceof HttpApiError) {
-        if (error.code === 'ACCOUNT_BLOCKED' && typeof window !== 'undefined') window.dispatchEvent(new Event('qgroup:panel-blocked'));
+        if (['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'].includes(error.code) && typeof window !== 'undefined') window.dispatchEvent(new Event('qgroup:panel-blocked'));
         throw apiFailureError(error.status, error, error.diagnosticId);
       }
       if (error instanceof HttpGroupScopeChangedError) throw displayError(new ApiError(409, error.code, error.message), '群資格或設定已變更，請核對原操作結果再繼續。');

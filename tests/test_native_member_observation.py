@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'deploy'))
-from native_deploy import activation_environment
+from native_deploy import activation_environment, group_admission_environment
 
 
 class NativeMemberObservationTests(unittest.TestCase):
@@ -25,6 +25,24 @@ class NativeMemberObservationTests(unittest.TestCase):
         self.assertIn(b'KANBAN_BOT_MEMBER_OBSERVE="1"\n', updated)
         self.assertIn(b'KANBAN_BOT_BOUND_QQ_APP_ID="12345"\n', updated)
         self.assertIn(b'KANBAN_BOT_BOUND_QQ_APP_ID="999"\n', original)
+
+    def test_group_admission_scope_is_derived_without_exposing_or_evaluating_secrets(self):
+        bot = {'QQBOT_APP_ID':'bot', 'KANBAN_BOT_GROUP':'group', 'KANBAN_BOT_MEMBER_OBSERVE':'1', 'KANBAN_BOT_BOUND_QQ_APP_ID':'12345'}
+        original = b'REBUILD_QQ_APP_ID="12345"\nSECRET="$(unchanged)"\nREBUILD_GROUP_ACCESS_MODE="off"\n'
+        updated = group_admission_environment(original, 'enforce', bot)
+        self.assertIn(b'SECRET="$(unchanged)"\n', updated)
+        self.assertEqual(updated.count(b'REBUILD_GROUP_ACCESS_MODE='), 1)
+        self.assertIn(b'REBUILD_GROUP_ACCESS_MODE="enforce"\n', updated)
+        self.assertIn(b'REBUILD_GROUP_ACCESS_QQ_APP_ID="12345"\n', updated)
+        self.assertIn(b'REBUILD_GROUP_ACCESS_DIRECTORY="/var/lib/qgroup/bot-logs/membership-observation"\n', updated)
+        for field in ['KANBAN_BOT_MEMBER_OBSERVE','KANBAN_BOT_BOUND_QQ_APP_ID','QQBOT_APP_ID','KANBAN_BOT_GROUP']:
+            with self.assertRaises(ValueError):
+                group_admission_environment(original, 'enforce', dict(bot, **{field:''}))
+        with self.assertRaises(ValueError):
+            group_admission_environment(b'REBUILD_QQ_APP_ID="999"\n', 'enforce', bot)
+        disabled = group_admission_environment(updated, 'off', {})
+        self.assertNotIn(b'REBUILD_GROUP_ACCESS_GROUP=', disabled)
+        self.assertIn(b'SECRET="$(unchanged)"\n', disabled)
 
     def test_rejects_web_or_unbound_application_before_configuration_change(self):
         for service, client in [('web', '123'), ('bot', ''), ('bot', 'abc'), ('bot', '123\nQQBOT_APP_SECRET=other')]:

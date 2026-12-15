@@ -122,7 +122,7 @@ function restoreArchive(input:RecoveryInput,now:Date,grouped:boolean){
   let latest: ReturnType<typeof open>|undefined, stage: string|undefined;
   try {
     latest = open(checkpointPath);
-    if(grouped){if(before.manifest.version!==3||latest.manifest.version!==3||before.manifest.lineageId!==latest.manifest.lineageId||before.manifest.isolationSourceDigest!==latest.manifest.isolationSourceDigest)throw Error('Recovery requires matching group storage lineage and isolation source');}
+    if(grouped){if(before.manifest.schema!==GROUP_SCHEMA_VERSION||latest.manifest.schema!==GROUP_SCHEMA_VERSION||!('isolationSourceDigest' in before.manifest)||!('isolationSourceDigest' in latest.manifest)||before.manifest.lineageId!==latest.manifest.lineageId||before.manifest.isolationSourceDigest!==latest.manifest.isolationSourceDigest)throw Error('Recovery requires matching group storage lineage and isolation source');}
     else if (before.manifest.version !== 2 || latest.manifest.version !== 2 || before.manifest.lineageId !== latest.manifest.lineageId) throw new Error('Recovery requires matching version 2 storage lineage');
     if (latest.manifest.sequence < before.manifest.sequence || Date.parse(latest.manifest.createdAt) < Date.parse(before.manifest.createdAt)) throw new Error('Checkpoint predates selected backup');
     const reference = openDatabase(':memory:');
@@ -175,7 +175,7 @@ function restoreArchive(input:RecoveryInput,now:Date,grouped:boolean){
     }
     sync(join(stage,'bot-evidence')); sync(join(stage,'bot-logs'));
     const review = latest.db.prepare("SELECT id,status,attempts,simulated_at FROM bot_outbox WHERE status IN ('sending','failed') OR (status='skipped' AND simulated_at IS NULL) ORDER BY id").all();
-    const report = {version:grouped?2:1,schema:grouped?GROUP_SCHEMA_VERSION:REBUILD_SCHEMA_VERSION,createdAt:now.toISOString(),lineageId:latest.manifest.lineageId,...(latest.manifest.version===3?{isolationSourceDigest:latest.manifest.isolationSourceDigest}:{}),backup:before.fingerprint,checkpoint:latest.fingerprint,ledger:digest(rawLedger),
+    const report = {version:grouped?2:1,schema:grouped?GROUP_SCHEMA_VERSION:REBUILD_SCHEMA_VERSION,createdAt:now.toISOString(),lineageId:latest.manifest.lineageId,...('isolationSourceDigest' in latest.manifest?{isolationSourceDigest:latest.manifest.isolationSourceDigest}:{}),backup:before.fingerprint,checkpoint:latest.fingerprint,ledger:digest(rawLedger),
       domain,files,authenticationRevoked:true,recoveryRequired:true,releaseEligible:false,botDeliveryReview:review,
       remaining:['verify_actual_web_bot_versions','verify_quiescent_complete_sources','review_platform_delivery_uncertainty','verify_group_authorization_and_external_config','verify_database_and_runtime_compatibility','offline_activation_procedure']};
     write(join(stage,'recovery-manifest.json'), JSON.stringify(report,null,2) + '\n'); sync(stage);

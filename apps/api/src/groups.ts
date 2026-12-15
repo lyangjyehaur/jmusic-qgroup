@@ -36,7 +36,7 @@ export function registerGroups(app: FastifyInstance, db: DB, security: Security,
     const { user, context } = groupMemberRead(db, security, request, groupId);
     return withGroupTransaction(db, context, () => {
       const group = listAccountGroups(db, user.id).groups.find(group => group.id === groupId);
-      return GroupSession.parse({ group, profile: readGroupAccountProfile(db, context),
+      return GroupSession.parse({ groupAccess:security.groupAccess(user.id,request), group, profile: readGroupAccountProfile(db, context),
         policy: readGroupPolicy(db, context), musicAccess:groupMusicAccess(db,context), musicEpoch: groupMusicEpoch(db, context), scope: groupAuthorityScope(user.scope, context) });
     });
   });

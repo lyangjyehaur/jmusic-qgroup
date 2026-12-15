@@ -1,6 +1,7 @@
-import {registerPanelAccessHooks} from './panel-blacklist';
+import {registerGroupAdmissionHooks} from './group-admission-hooks';
 import {createApplicationHost,registerApplicationRequests,registerApplicationHealth,registerApplicationFrontend} from './http-application';
 import {registerGroupApplicationRoutes} from './group-routes';
+import {createGroupAdmission,type GroupAdmissionOptions} from './group-admission';
 import { registerOnboarding } from './onboarding';
 import { registerBlockedVisits } from './blocked-visits';
 import { registerAnimePosters } from './anime-poster';
@@ -95,16 +96,18 @@ import { ScopedGroupNameWebhook, type ScopedGroupNameWebhookConfig } from './sco
 import { finalizeDueActivityFormations } from './activity-formation';
 import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
-export interface AppOptions { playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; groupNameWebhooks?: ScopedGroupNameWebhookConfig[]; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+export interface AppOptions { groupAdmission?:GroupAdmissionOptions; playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; groupNameWebhooks?: ScopedGroupNameWebhookConfig[]; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
   const now = options.now ?? (() => new Date());
   const origin = new URL(options.origin).origin;
-  const security = createSecurity(db, origin, now, options.csrfSecret);
+  const admission = createGroupAdmission(db, options.groupAdmission, now);
+  if (options.groupAdmission && options.qq?.clientId !== options.groupAdmission.clientId) throw Error('Group admission requires the bound QQ login application');
+  const security = createSecurity(db, origin, now, options.csrfSecret, admission);
   const journal = options.erasureJournal ?? defaultErasureJournal(db);
   const privacy = createPrivacy(db, journal);
-  const backups = createPairedBackups(db, journal, now);
+  const backups = createPairedBackups(db, journal, now, admission.snapshot);
   const history = options.legacyHistory && createLegacyMusicHistory(db, options.legacyHistory);
   const backedUp = new WeakSet<object>();
   const admin = createAdminSecurity(db, security, origin, now, options.adminCredentialHash, request => {
@@ -126,7 +129,7 @@ export function createApp(options: AppOptions) {
     app.addHook('onClose', async () => { for(const notifier of nameWebhooks)notifier.close(); });
   }
   const recordBlockedLogin = registerBlockedVisits(app, db, security, now);
-  registerPanelAccessHooks(app,security);
+  registerGroupAdmissionHooks(app,db,security,admission,{adminAuthority:request=>{admin.authority(request);},publicAPIKeys:options.publicAPIKeys??(()=>process.env.KANBAN_PUBLIC_API_KEYS??'')});
   const finalizeFormations = () => {
     privacy.guard();
     finalizeDueActivityFormations(db,now(),options.activityBot,id=>app.log.error({eventId:id},'Automatic cancellation bot hook failed; business write preserved'));

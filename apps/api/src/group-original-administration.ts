@@ -101,7 +101,7 @@ export function createOriginalGroupAdministration(db:DB,security:Security,origin
   db.prepare('UPDATE group_memberships SET role=?,revision=?,updated_at=? WHERE group_id=? AND user_id=? AND revision=?').run(role,revision,stamp,id,userId,before.revision);
   db.prepare('INSERT INTO group_membership_history(group_id,user_id,revision,actor_ref,before_json,after_json,created_at) VALUES(?,?,?,?,?,?,?)').run(id,userId,revision,actorRef,JSON.stringify(before),JSON.stringify({role,status:before.status,revision}),stamp);
   synchronizeOriginalAdministratorRole(db,id,userId,isAdmin,actorRef,stamp);
- });
+ },'verify');
  return {admin,source,binding};
 }
 

@@ -1,5 +1,9 @@
 import {registerBlockedVisits} from './blocked-visits';
-import {registerPanelAccessHooks} from './panel-blacklist';
+import {registerGroupAdmissionHooks} from './group-admission-hooks';
+import {createGroupAdmission,type GroupAdmissionOptions} from './group-admission';
+import {originalAdmissionScope} from './group-original-admission-scope';
+import {originalGroupSource} from './group-original-source';
+import {createOriginalGroupAdministration} from './group-original-administration';
 import {assertGroupSchema,GROUP_SCHEMA_VERSION} from '@qgroup/database';
 import {createApplicationHost,registerApplicationRequests,registerApplicationHealth,registerApplicationFrontend,type HttpApplicationOptions} from './http-application';
 import {createGroupApplicationServices,type GroupServiceOptions} from './group-application-services';
@@ -17,6 +21,7 @@ import {registerPublicAPI} from './public-api';
 import {createOriginalPublicSource} from './group-original-public-source';
 
 export interface GroupAppOptions extends HttpApplicationOptions,GroupRouteOptions,GroupServiceOptions {
+ groupAdmission?:GroupAdmissionOptions;
  now?:()=>Date;csrfSecret?:string;qq?:QQProvider;publicAPIKeys?:()=>string;animePosterFetcher?:typeof fetch;animePosterTransform?:(filename:string)=>Promise<Buffer>;
  songSearch?:Parameters<typeof registerPersonalSongs>[4];songArtwork?:Parameters<typeof registerPersonalSongs>[5];
 }
@@ -24,9 +29,12 @@ export interface GroupAppOptions extends HttpApplicationOptions,GroupRouteOption
  * construction never migrates it or starts a network listener. */
 export function createGroupApplication(options:GroupAppOptions){
  const {db}=options;assertGroupSchema(db);
- const now=options.now??(()=>new Date()),origin=new URL(options.origin).origin,security=createSecurity(db,origin,now,options.csrfSecret),services=createGroupApplicationServices(db,security,now,options),app=createApplicationHost(options);
+ const now=options.now??(()=>new Date()),origin=new URL(options.origin).origin,admission=createGroupAdmission(db,options.groupAdmission,now),applies=originalAdmissionScope(db);
+ if(options.groupAdmission&&(options.qq?.clientId!==options.groupAdmission.clientId||!originalGroupSource(db)))throw Error('Group admission requires the original source and bound QQ login application');
+ const security=createSecurity(db,origin,now,options.csrfSecret,admission,applies),services=createGroupApplicationServices(db,security,now,{...options,membershipSnapshot:admission.snapshot}),app=createApplicationHost(options);
+ const originalAdmin=createOriginalGroupAdministration(db,security,origin,now,options.adminCredentialHash,()=>services.backups);
  const recordBlockedLogin=registerBlockedVisits(app,db,security,now);
- registerPanelAccessHooks(app,security);
+ registerGroupAdmissionHooks(app,db,security,admission,{applies,adminAuthority:async request=>{if(!originalAdmin)throw Error('No original administration');await originalAdmin.binding.onRequest(request);originalAdmin.admin.authority(request);},publicAPIKeys:options.publicAPIKeys??(()=>process.env.KANBAN_PUBLIC_API_KEYS??'')});
  services.attach(app);
  const originalPublicSource=createOriginalPublicSource(db);
  if(originalPublicSource)registerPublicAPI(app,db,now,options.publicAPIKeys??(()=>process.env.KANBAN_PUBLIC_API_KEYS??''),services.guard,originalPublicSource);

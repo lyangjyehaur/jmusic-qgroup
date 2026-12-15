@@ -17,7 +17,7 @@ const cleanup:(()=>void|Promise<void>)[]=[];
 let root:string,workerURL:URL;
 beforeAll(async()=>{
   // Keep external native dependency resolution inside the repository.
-  root=mkdtempSync(resolve('.dispatch-test-'));
+  root=mkdtempSync(resolve(process.env.QGROUP_STAGE_DIR ?? '.', '.dispatch-test-'));
   await build({entryPoints:['apps/bot/testsupport/dispatch-worker.ts'],outfile:join(root,'fixture.mjs'),bundle:true,platform:'node',format:'esm',external:['better-sqlite3'],logLevel:'silent'});
   workerURL=pathToFileURL(join(root,'fixture.mjs'));
 });
