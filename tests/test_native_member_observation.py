@@ -29,7 +29,7 @@ class NativeMemberObservationTests(unittest.TestCase):
     def test_group_admission_scope_is_derived_without_exposing_or_evaluating_secrets(self):
         bot = {'QQBOT_APP_ID':'bot', 'KANBAN_BOT_GROUP':'group', 'KANBAN_BOT_MEMBER_OBSERVE':'1', 'KANBAN_BOT_BOUND_QQ_APP_ID':'12345'}
         original = b'REBUILD_QQ_APP_ID="12345"\nSECRET="$(unchanged)"\nREBUILD_GROUP_ACCESS_MODE="off"\n'
-        updated = group_admission_environment(original, 'enforce', bot)
+        updated = group_admission_environment(original, 'enforce', bot, '2026-12-15T16:01:11.168Z')
         self.assertIn(b'SECRET="$(unchanged)"\n', updated)
         self.assertEqual(updated.count(b'REBUILD_GROUP_ACCESS_MODE='), 1)
         self.assertIn(b'REBUILD_GROUP_ACCESS_MODE="enforce"\n', updated)
@@ -37,10 +37,18 @@ class NativeMemberObservationTests(unittest.TestCase):
         self.assertIn(b'REBUILD_GROUP_ACCESS_DIRECTORY="/var/lib/qgroup/bot-logs/membership-observation"\n', updated)
         for field in ['KANBAN_BOT_MEMBER_OBSERVE','KANBAN_BOT_BOUND_QQ_APP_ID','QQBOT_APP_ID','KANBAN_BOT_GROUP']:
             with self.assertRaises(ValueError):
-                group_admission_environment(original, 'enforce', dict(bot, **{field:''}))
+                group_admission_environment(original, 'enforce', dict(bot, **{field:''}), '2026-12-15T16:01:11.168Z')
         with self.assertRaises(ValueError):
-            group_admission_environment(b'REBUILD_QQ_APP_ID="999"\n', 'enforce', bot)
+            group_admission_environment(b'REBUILD_QQ_APP_ID="999"\n', 'enforce', bot, '2026-12-15T16:01:11.168Z')
+        retained = group_admission_environment(updated, 'enforce', bot)
+        self.assertIn(b'REBUILD_GROUP_ACCESS_SINCE="2026-12-15T16:01:11.168Z"', retained)
+        with self.assertRaises(ValueError):
+            group_admission_environment(updated, 'enforce', bot, '2026-12-16T00:00:00Z')
         disabled = group_admission_environment(updated, 'off', {})
+        self.assertIn(b'REBUILD_GROUP_ACCESS_SINCE="2026-12-15T16:01:11.168Z"', disabled)
+        for since in [None, '', 'invalid', '2026-02-30T00:00:00Z', '2026-12-15T16:01:11Z\nEVIL=1']:
+            with self.assertRaises(ValueError):
+                group_admission_environment(original, 'enforce', bot, since)
         self.assertNotIn(b'REBUILD_GROUP_ACCESS_GROUP=', disabled)
         self.assertIn(b'SECRET="$(unchanged)"\n', disabled)
 

@@ -71,7 +71,7 @@ export function GroupAccessBoundary({children}: {children: ReactNode}) {
   if (session.isPending) return <LoadingNotice>正在確認存取資格…</LoadingNotice>;
   if (session.error && !recovery) return <Failure error={session.error} retry={()=>void session.refetch()}/>;
   if (!restricted || recovery) return <>{children}</>;
-  const text = session.data?.blocked ? '此帳號已被拉黑，無法使用面板及成分功能。請聯絡管理員。' : access?.state === 'removed' ? '已離開群組，面板存取已取消。' : access?.state === 'unavailable' ? '暫時無法核對群組資格，請稍後重新整理。' : access?.state === 'login_required' || access?.state === 'qq_required' ? '請使用入群的 QQ 帳號登入。' : '群組資格尚未確認。入群後請重新整理；若 bot 曾斷線，可在群內向 bot 發送消息以重新核對。';
+  const text = session.data?.blocked ? '此帳號已被拉黑，無法使用面板及成分功能。請聯絡管理員。' : access?.state === 'removed' ? '已離開群組，面板存取已取消。' : access?.state === 'unavailable' ? '暫時無法核對群組資格，請稍後重新整理。' : access?.state === 'login_required' || access?.state === 'qq_required' ? '請使用入群的 QQ 帳號登入。' : '群組資格尚未確認。請在群內向 bot 發送消息，再重新整理。';
   return <main className="main"><WarningNotice>{text}</WarningNotice><Link className="button button-primary" to={loginLink(path)}>QQ 登入</Link><Button variant="secondary" onClick={()=>void session.refetch()}>重新核對</Button>{session.data?.authenticated && <Button variant="secondary" onClick={()=>{void authHttp(session.data!).requestContract('POST /api/v2/auth/logout',{body:{confirm:true}}).then(()=>{client.clear();window.location.reload();}).catch(failure=>setError(failure instanceof Error?failure.message:'登出失敗'));}}>登出</Button>}<Link className="back" to="/admin">管理員入口</Link>{error && <p role="alert">{error}</p>}</main>;
 }
 export function SidebarAccount() {

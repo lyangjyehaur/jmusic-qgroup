@@ -174,7 +174,7 @@
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "apps/api/src/paired-backups.ts": "976f54328c586125ff3d67a522ff4e89c4ce0936c726f63e51b531ebb816ad33",
     "apps/api/src/public-api.ts": "a953bf275142fc942530601ba6257e16b5d8a2043ee649c52f2070a4aceca7ab",
-    "apps/api/src/group-admission.ts": "c55624775347a9aac22503e7a7689b540ad47ed5be0a565b09787c7b4e6e64a9"
+    "apps/api/src/group-admission.ts": "d079a126f5b4f1203574eacb6cdaddc33eaf55baa6014918d853e2b3c50759c2"
   },
   "operations": [
     {
