@@ -24,7 +24,7 @@ export function PanelAccessBoundary({ children }: { children: ReactNode }) {
   const blocked = denied || !!session.data?.blocked;
   useEffect(() => { if (blocked) client.removeQueries({ queryKey: ['private'] }); }, [blocked, client]);
   if (session.isPending) return <main className="main"><LoadingNotice>正在確認帳號…</LoadingNotice></main>;
-  if (!blocked && session.isError) return <main className="main"><ErrorNotice>{errorText(session.error)}</ErrorNotice><Button onClick={() => void session.refetch()}>重新確認狀態</Button></main>;
+  if (!blocked && session.isError && !(session.data?.groupAccess?.mode === 'enforce' && !session.data.groupAccess.allowed)) return <main className="main"><ErrorNotice>{errorText(session.error)}</ErrorNotice><Button onClick={() => void session.refetch()}>重新確認狀態</Button></main>;
   if (!blocked) return children;
   async function logout() {
     if (!session.data || busy) return;

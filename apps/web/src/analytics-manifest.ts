@@ -360,6 +360,7 @@ export const analyticsManifest = {
     "finance-room",
     "finance-time",
     "finance-tx-reason",
+    "group-access-title",
     "info",
     "invite-reason",
     "lifecycle-action",

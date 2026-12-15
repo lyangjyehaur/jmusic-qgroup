@@ -13,7 +13,7 @@ test('keeps verified management readable after group denials while restricting o
   await page.route('**/api/v2/appearance',route=>route.fulfill({status:403,json:{code:'GROUP_ACCESS_REQUIRED',message:'群組資格尚未確認'}}));
   await page.goto('/admin/access');await expect(page.getByRole('columnheader',{name:'最近群內確認',exact:true})).toBeVisible();
   await page.getByRole('tab',{name:'已拉黑',exact:true}).click();await expect(page.getByRole('columnheader',{name:'拉黑時間',exact:true})).toBeVisible();
-  await page.goto('/activities');await expect(page.getByText('群組資格尚未確認。入群後請重新整理；若 bot 曾斷線，可在群內向 bot 發送消息以重新核對。',{exact:true})).toBeVisible();
+  await page.goto('/activities');await expect(page.getByRole('heading',{name:'群組資格尚未確認',exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:'週末一起聽日系音樂',exact:true})).toHaveCount(0);
 });
 test('queries blocked accounts after management changes and never presents disabled admission as a grant', async ({ page, context }) => {
