@@ -1,13 +1,11 @@
-import {writeFileSync} from 'node:fs';
-import {join} from 'node:path';
-import {tmpdir} from 'node:os';
+import {preserveOriginalOutboxTestState} from '../../../apps/bot/testsupport/original-outbox-evidence';
 import {afterEach,expect,it} from 'vitest';
 import {adoptOriginalGroupOutbox,confirmOriginalBotHandover,configureGroupBotBinding,readVerifiedDeliveryContract,originalDeliveryAdopted,provisionGroup,recordOriginalBotPoll,recordBotDeployment,readBotPolicy,markBotPolicyApplied,type DB} from './index';
 import {claimGroupOutbox} from '../../../apps/bot/src/group-outbox-store';
 import {originalOutboxFixture,originalJob,originalGroupId as group,originalTime as time,originalTarget} from '../../../apps/bot/testsupport/original-outbox';
 const databases:DB[]=[];let snapshot=0;
 afterEach(()=>{for(const [i,db] of databases.splice(0).entries()){
- writeFileSync(join(tmpdir(),'original-outbox-db-'+process.pid+'-'+snapshot+++'-'+i+'.sqlite3'),db.serialize(),{mode:0o600});db.close();
+ preserveOriginalOutboxTestState(db,'original-outbox-db-'+process.pid+'-'+snapshot+++'-'+i);db.close();
 }});
 function setup(prepare?:Parameters<typeof originalOutboxFixture>[0]){const s=originalOutboxFixture(prepare);databases.push(s.db,s.old);return s;}
 function rows(db:DB){return db.prepare('SELECT * FROM bot_outbox ORDER BY id').all();}

@@ -1,6 +1,4 @@
-import {writeFileSync} from 'node:fs';
-import {join} from 'node:path';
-import {tmpdir} from 'node:os';
+import {preserveOriginalOutboxTestState} from '../testsupport/original-outbox-evidence';
 import {afterEach,expect,it,vi} from 'vitest';
 // Regression against the current unscoped library. Fixed production evidence
 // is recorded separately by tools/rebuild/verify-original-outbox.ts.
@@ -15,7 +13,7 @@ import {claimGroupOutbox} from './group-outbox-store';
 vi.mock('node:crypto',async(importOriginal)=>({...await importOriginal<typeof import('node:crypto')>(),randomUUID:()=> 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'}));
 const databases:DB[]=[];let snapshot=0;
 afterEach(()=>{for(const db of databases.splice(0)){
- writeFileSync(join(tmpdir(),'original-worker-'+process.pid+'-'+(snapshot++)+'.sqlite3'),db.serialize(),{mode:0o600});db.close();
+ preserveOriginalOutboxTestState(db,'original-worker-'+process.pid+'-'+(snapshot++));db.close();
 }});
 const ok:BotAPIResult={ok:true,code:0,status:200,data:{id:'synthetic'},kind:'ok',platformTrace:null};
 function setup(prepare:Parameters<typeof originalOutboxFixture>[0],groups:'inherited'|'explicit'='inherited'){

@@ -106,7 +106,7 @@ export class BotOutboxWorker {
         if(!binding)throw new GroupDeliveryUnavailable('群綁定已停用');
         this.db.prepare('UPDATE group_bot_runtime SET applied_revision=?,checked_at=? WHERE group_id=?').run(settings.revision,outboxStamp(this.#now()),context.groupId);
         if(original)markBotPolicyApplied(this.db,settings.revision,outboxStamp(this.#now()));
-        return {revision:settings.revision,config:settings.config,authority:groupDispatchSource(this.db,this.config,binding.platformGroupId).authority};
+        return {revision:settings.revision,config:settings.config,authority:groupDispatchSource(this.db,this.config,binding.platformGroupId,original).authority};
       },true);
     }
     const settings = readBotPolicy(this.db, this.options.policyDefaults);

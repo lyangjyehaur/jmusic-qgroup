@@ -1,7 +1,7 @@
 import {groupBotMusicRankingDigest} from './music-ranking';
 import {DomainError} from '@qgroup/domain';
 import {createHash} from 'node:crypto';
-import {assertDatabaseUsable,assertGroupSchema,GROUP_SCHEMA_VERSION,requireBotGroup,readGroupBotPolicy,withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
+import {assertDatabaseUsable,assertGroupSchema,GROUP_SCHEMA_VERSION,requireBotGroup,readGroupBotPolicy,readOriginalGroupBotPolicy,readGroupBotBinding,withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
 import {requireGroupActivityAccess} from '../../api/src/group-activities-repository';
 import type {DispatchConfig,GroupDispatchAuthority} from './dispatch-types';
 
@@ -13,10 +13,10 @@ export function groupedDispatchDatabase(db:DB) {
  if(grouped||version===GROUP_SCHEMA_VERSION){assertGroupSchema(db);return true;}
  assertDatabaseUsable(db);return false;
 }
-export function groupDispatchSource(db:DB,config:Pick<DispatchConfig,'appId'>,platformGroup:string) {
+export function groupDispatchSource(db:DB,config:Pick<DispatchConfig,'appId'>,platformGroup:string,original=false) {
  const context=requireBotGroup(db,config.appId,platformGroup);
  return withGroupTransaction(db,context,()=>{
-  const state=readGroupBotPolicy(db,context);
+  const state=original?{...readOriginalGroupBotPolicy(db,context),binding:readGroupBotBinding(db,context)}:readGroupBotPolicy(db,context);
   if(state.binding?.appId!==config.appId||state.binding.platformGroupId!==platformGroup)throw Error('Dispatch binding changed');
   const authority:GroupDispatchAuthority=Object.freeze({groupId:context.groupId,groupRevision:context.groupRevision,
    bindingRevision:context.authorityRevision,policyRevision:context.policyRevision,botPolicyRevision:state.revision,

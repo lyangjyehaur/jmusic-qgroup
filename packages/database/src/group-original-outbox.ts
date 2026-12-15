@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
-import {defaultBotPolicy,validateBotPolicy,type BotPolicyDefaults} from '@qgroup/domain';
+import {defaultBotPolicy,validateBotPolicy,botBroadcastTarget,type BotPolicyDefaults} from '@qgroup/domain';
 import type {DB} from './index';
 import {assertGroupSchema,requireBotGroup,withGroupTransaction,type GroupContext} from './groups';
 import {withPlatformTransaction,type PlatformContext} from './group-management';
@@ -43,8 +43,11 @@ export function confirmOriginalBotHandover(db:DB,context:PlatformContext,raw:z.i
   const binding=db.prepare("SELECT * FROM group_bot_bindings WHERE group_id=? AND provider='qq' AND status='active'").get(input.groupId) as {app_id:string;platform_group_id:string;revision:number}|undefined;
   if(!binding||binding.app_id!==input.appId||binding.platform_group_id!==input.platformGroupId||binding.revision!==input.bindingRevision)throw Error('Reviewed original bot binding required');
   const config=validateBotPolicy({...defaultBotPolicy(),...JSON.parse(source.config_json)});
-  if(config.groups===null?source.deployment_group!==input.platformGroupId:
-   config.groups.some(group=>group.id!==input.platformGroupId))throw Error('Original destination differs from reviewed binding');
+  // Native delivery selects the first broadcast entry. Other configured reply
+  // destinations do not change that destination or grant delivery authority.
+  // With broadcasting disabled, retain the recorded original deployment scope.
+  const destination=botBroadcastTarget(config,source.deployment_group)||source.deployment_group;
+  if(!destination||destination!==input.platformGroupId)throw Error('Original destination differs from reviewed binding');
   const current=db.prepare('SELECT config_json FROM bot_settings WHERE group_id=? AND id=1').get(input.groupId) as {config_json:string};
   const runtime=db.prepare('SELECT deployment_group FROM group_bot_runtime WHERE group_id=?').get(input.groupId) as {deployment_group:string};
   if(current.config_json!==source.config_json||runtime.deployment_group!==source.deployment_group)throw Error('Original policy or deployment changed before handover');
@@ -113,11 +116,24 @@ export function readVerifiedDeliveryContract(db:DB,row:DeliveryContractRow):Veri
 export function readOriginalGroupBotPolicy(db:DB,context:GroupContext,defaults:BotPolicyDefaults={}){
  return withGroupTransaction(db,context,()=>{
   if(context.authority!=='bot')throw Error('Original bot authority required');
-  handover(db,context.groupId);
+  const proof=handover(db,context.groupId);
+  const binding=db.prepare("SELECT app_id,platform_group_id,revision FROM group_bot_bindings WHERE group_id=? AND provider='qq' AND status='active'")
+   .get(context.groupId) as {app_id:string;platform_group_id:string;revision:number}|undefined;
+  if(!binding||binding.app_id!==proof.app_id||binding.platform_group_id!==proof.platform_group_id
+   ||binding.revision!==proof.binding_revision||context.authorityRevision!==proof.binding_revision)throw Error('Reviewed original bot binding required');
   const row=db.prepare('SELECT revision,config_json,updated_at FROM bot_settings WHERE group_id=? AND id=1').get(context.groupId) as {revision:number;config_json:string;updated_at:string};
   const raw:unknown=JSON.parse(row.config_json);
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Bot policy document invalid');
-  return {revision:row.revision,config:validateBotPolicy({...defaultBotPolicy(defaults),...raw}),updated_at:row.updated_at};
+  const config=validateBotPolicy({...defaultBotPolicy(defaults),...raw});
+  // A sole retained namespace keeps the native policy-edit semantics. Once
+  // another application group exists, its QQ destination cannot consume the
+  // original group's intents under an older handover binding.
+  if((db.prepare('SELECT count(*) n FROM groups').get() as {n:number}).n>1){
+   const source=originalSource(db)!;
+   const destination=botBroadcastTarget(config,source.deployment_group);
+   if(destination&&destination!==proof.platform_group_id)throw Error('Original delivery destination changed after handover');
+  }
+  return {revision:row.revision,config,updated_at:row.updated_at};
  });
 }
 /** Original poll preflight also runs when there is no claimable work. Only the
