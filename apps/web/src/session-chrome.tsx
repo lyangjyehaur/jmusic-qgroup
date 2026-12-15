@@ -48,11 +48,21 @@ export function SessionMaintenance() {
   return null;
 }
 export function GroupAccessBoundary({children}: {children: ReactNode}) {
-  const session = useSession(), client = useQueryClient(), [error,setError] = useState('');
+  const session = useSession(), client = useQueryClient(), [error,setError] = useState(''), [denied,setDenied] = useState(false);
   const access = session.data?.groupAccess;
-  const restricted = !!session.data?.blocked || access?.mode === 'enforce' && !access.allowed;
+  const restricted = denied || !!session.data?.blocked || access?.mode === 'enforce' && !access.allowed;
   const path = window.location.pathname;
   const recovery = /^\/(?:login|auth|privacy|admin)(?:\/|$)/.test(path) || path === '/me/privacy';
+  useEffect(() => {
+    const block = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail?.code === 'GROUP_ACCESS_REQUIRED') setDenied(true);
+    };
+    window.addEventListener('qgroup:panel-blocked',block);
+    return () => window.removeEventListener('qgroup:panel-blocked',block);
+  },[]);
+  useEffect(() => {
+    if (session.data && !session.data.blocked && (!access || access.mode !== 'enforce' || access.allowed)) setDenied(false);
+  },[session.data,access]);
   useEffect(() => {
     if (!restricted) return;
     const predicate = (query: {queryKey: readonly unknown[]}) => query.queryKey[0] !== 'session' && !query.queryKey.some(key => typeof key === 'string' && /^(?:qq-|admin)/.test(key));

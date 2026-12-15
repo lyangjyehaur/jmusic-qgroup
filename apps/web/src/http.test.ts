@@ -15,6 +15,13 @@ import { analyticsRequest } from './analytics';
 vi.mock('./analytics', () => ({ analyticsRequest: vi.fn() }));
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.unstubAllGlobals());
+it.each(['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'])('announces %s distinctly while preserving the API rejection',async code=>{
+  const dispatchEvent=vi.fn();vi.stubGlobal('window',{dispatchEvent});
+  const http=createWebHttpClient({fetch:async()=>new Response(JSON.stringify({code,message:'受限'}),{status:403})});
+  await expect(http.requestContract('GET /api/v2/appearance',{})).rejects.toMatchObject({code,status:403});
+  expect(dispatchEvent).toHaveBeenCalledTimes(1);const event=dispatchEvent.mock.calls[0]![0] as CustomEvent;
+  expect(event.type).toBe('qgroup:panel-blocked');expect(event.detail).toEqual({code});
+});
 const key='11111111-1111-4111-8111-111111111111', scope='a'.repeat(64);
 const input={body:{nickname:'新的稱呼',revision:0},requestId:key,requestScope:scope};
 

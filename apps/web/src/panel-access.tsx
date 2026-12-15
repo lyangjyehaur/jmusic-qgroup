@@ -12,7 +12,11 @@ export function PanelAccessBoundary({ children }: { children: ReactNode }) {
   const session = useSession(), client = useQueryClient();
   const [denied, setDenied] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   useEffect(() => {
-    const block = () => { setDenied(true); void client.invalidateQueries({ queryKey: sessionQuery.queryKey }); };
+    const block = (event: Event) => {
+      // Group qualification has its own boundary and administrator recovery.
+      if (event instanceof CustomEvent && event.detail?.code === 'GROUP_ACCESS_REQUIRED') return;
+      setDenied(true); void client.invalidateQueries({ queryKey: sessionQuery.queryKey });
+    };
     window.addEventListener('qgroup:panel-blocked', block);
     return () => window.removeEventListener('qgroup:panel-blocked', block);
   }, [client]);

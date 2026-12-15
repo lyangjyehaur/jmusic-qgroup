@@ -47,7 +47,7 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
       if (started) analyticsRequest(operation.path, operation.method, response?.status ?? 0,
         error instanceof HttpApiError ? 'rejected' : response ? 'parse_error' : 'network_error');
       if (error instanceof HttpApiError) {
-        if (['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'].includes(error.code) && typeof window !== 'undefined') window.dispatchEvent(new Event('qgroup:panel-blocked'));
+        if (['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'].includes(error.code) && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('qgroup:panel-blocked', { detail: { code: error.code } }));
         throw apiFailureError(error.status, error, error.diagnosticId);
       }
       if (error instanceof HttpScopeChangedError) throw displayError(new ApiError(409, error.code, error.message), '操作身分已變更，請核對原操作結果再繼續。');
