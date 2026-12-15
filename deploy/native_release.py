@@ -206,7 +206,7 @@ def build(commit, service, node, cache, output):
             subprocess.run([str(npm), *args], cwd=stage, env=env, check=True)
         output.mkdir()
         for name in (".rebuild-dist", "node_modules"):
-            shutil.copytree(stage / name, output / name, symlinks=True)
+            shutil.move(str(stage / name), str(output / name))
         atomic_json(output / "release-source.json", dict(version=1, source="origin-main", commit=commit, tree=tree), 0o644)
         (output / "runtime/bin").mkdir(parents=True)
         shutil.copy2(node, output / "runtime/bin/node")
