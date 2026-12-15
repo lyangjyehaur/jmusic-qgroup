@@ -15,12 +15,13 @@ const cleanup:(()=>void)[]=[];
 beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(moment);});
 afterEach(context=>{const failed=context.task.result?.state==='fail';for(const close of cleanup.splice(0).reverse())close();if(!failed)for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});else roots.splice(0);vi.useRealTimers();});
 const roots:string[]=[];
-function setup(missing=false){
+function setup(missing=false,originalDeployment?:string){
  const root=mkdtempSync(join(tmpdir(),'original-dispatch-'));roots.push(root);
  const oldPath=join(root,'old.sqlite3'),path=join(root,'candidate.sqlite3'),old=openDatabase(oldPath),db=openDatabase(path);
  cleanup.push(()=>old.close(),()=>db.close());fixture(old);fixture(db);
  const policy=defaultBotPolicy({enabled:true,dry_run:false,groups:null});
  for(const source of [old,db]){source.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify(policy));if(missing)source.prepare('DELETE FROM bot_runtime').run();}
+ if(originalDeployment)for(const source of [old,db])source.prepare('UPDATE bot_runtime SET deployment_group=? WHERE id=1').run(originalDeployment);
  migrateGroupIsolation(db,{sourceId:'original-dispatch-unit',groupId:original,name:'Original',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},moment);
  const config=loadBotConfig({QQBOT_APP_ID:'app',KANBAN_BOT_GROUP:'original-target',KANBAN_DB:path,KANBAN_BOT_DRY_RUN:'0',KANBAN_BOT_BASE_URL:'https://example.test',KANBAN_BOT_MARKDOWN:'1',KANBAN_BOT_KEYBOARD:'1'});
  const oldService=new BotDispatchService({...config,database:oldPath}),service=new BotDispatchService(config);
@@ -87,4 +88,25 @@ it('preserves original suppression and does not synthesize dispatch or delivery 
  await s.oldService.reply(s.request,old.api,signal());await s.service.reply(s.request,candidate.api,signal());
  expect(candidate.calls).toEqual(old.calls);expect(candidate.calls).toEqual([]);
  for(const table of ['group_bot_bindings','group_original_bot_handovers','group_delivery_contracts'])expect(s.db.prepare('SELECT count(*) n FROM '+table).get()).toEqual({n:0});
+});
+
+it.each(['disabled','foreign-app','replaced'] as const)('keeps a retained original deployment from bypassing a changed binding (%s)',async change=>{
+ const s=setup(false,'original-target'),candidate=s.capture();
+ expect(s.db.prepare('SELECT deployment_group FROM group_original_bot_sources WHERE group_id=?').get(original)).toEqual({deployment_group:'original-target'});
+ s.db.prepare("INSERT INTO group_bot_bindings VALUES(?,'qq',?,?,NULL,?,1,'unit')").run(original,change==='foreign-app'?'other':'app',change==='replaced'?'replacement':'original-target',change==='disabled'?'disabled':'active');
+ await expect(s.service.execute({kind:'authorize',group:'original-target'},candidate.api,signal())).rejects.toThrow();
+ await expect(s.service.reply(s.request,candidate.api,signal())).rejects.toThrow();expect(candidate.calls).toEqual([]);
+});
+
+it('rechecks a retained original deployment when its binding changes after reply preparation',async()=>{
+ const s=setup(false,'original-target');let prepared=false,sent=0;
+ s.db.prepare("INSERT INTO group_bot_bindings VALUES(?,'qq','app','original-target',NULL,'active',1,'unit')").run(original);
+ const observer=createBotObserver(row=>{
+  if(row.event!=='reply_prepared')return;
+  prepared=true;s.db.prepare("UPDATE group_bot_bindings SET platform_group_id='replacement',revision=revision+1 WHERE group_id=?").run(original);
+ });
+ const service=new BotDispatchService(s.config,{}, {observer});cleanup.push(()=>service.close());
+ const api:DispatchReplyAPI={replyGroup:async()=>{sent++;throw Error('Unexpected send');}};
+ await expect(service.reply(s.request,api,signal())).rejects.toThrow('Original dispatch scope changed');
+ expect(prepared).toBe(true);expect(sent).toBe(0);
 });

@@ -16,8 +16,7 @@ export function originalMaintenanceGroup(db:DB,config?:Pick<MaintenanceConfig,'a
   {app_id:string;platform_group_id:string;status:string}|undefined;
  if(!binding)return original;
  if(binding.status!=='active'||binding.app_id!==config.appId)return undefined;
- const source=db.prepare('SELECT deployment_group FROM group_original_bot_sources WHERE group_id=?').get(original) as {deployment_group:string}|undefined;
- return binding.platform_group_id===config.group||source?.deployment_group===config.group?original:undefined;
+ return binding.platform_group_id===config.group?original:undefined;
 }
 
 export function readOriginalMaintenancePolicy(db:DB,groupId:string,defaults:BotPolicyDefaults={}) {
