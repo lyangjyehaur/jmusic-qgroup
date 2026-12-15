@@ -1,0 +1,130 @@
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, chmodSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import Database from 'better-sqlite3';
+import { afterEach, describe, expect, it } from 'vitest';
+import { openDatabase } from '@qgroup/database';
+import { PRIVACY_VERSION } from '@qgroup/contracts';
+import { fixture } from '../testsupport/fixture';
+import { createApp, hash } from './app';
+import { createGroupAdmission, groupAdmissionConfig } from './group-admission';
+import { MemberObservation } from '../../bot/src/member-observation';
+import { createPairedBackups, openPairedBackup } from './paired-backups';
+import { erasureJournal } from './erasure-journal';
+import { loadBotConfig } from '../../bot/src/config';
+import { createBotObserver } from '../../bot/src/observability';
+const cleanups: (()=>Promise<void>|void)[]=[];
+afterEach(async()=>{for(const close of cleanups.splice(0).reverse())await close();});
+async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: ReturnType<typeof createApp>)=>void) {
+  const root=mkdtempSync(join(tmpdir(),'group-access-')),site=openDatabase(join(root,'site.sqlite3'));fixture(site);
+  let time=new Date('2026-12-15T12:00:00.000Z'),seq=0;
+  const config=loadBotConfig({QQBOT_APP_ID:'synthetic-bot',QQBOT_APP_SECRET:'synthetic',KANBAN_DB:join(root,'site.sqlite3'),KANBAN_BOT_GROUP:'synthetic-group',KANBAN_BOT_LOG_DIR:join(root,'logs'),KANBAN_BOT_MEMBER_OBSERVE:'1',KANBAN_BOT_BOUND_QQ_APP_ID:'12345'});
+  const store=new MemberObservation(config,createBotObserver(()=>{}),()=>time);
+  store.state({connected:true,last_ack:null,last_ready:null,sequence:null,reconnects:0});
+  const settings={mode,directory:join(config.logDirectory,'membership-observation'),appId:config.appId,clientId:'12345',group:config.group};
+  const reader=createGroupAdmission(site,settings,()=>time);
+  const subject='A'.repeat(32),origin='https://test.example';
+  const provider={clientId:'12345',authorize:(state:string)=>'https://qq.test/?state='+state,exchange:async()=>({subject,nickname:'New QQ member',avatarUrl:'',unionId:''})};
+  const app=createApp({db:site,origin,now:()=>time,qq:provider,groupAdmission:settings,pairedBackupScheduling:false,adminCredentialHash:()=>hash('R'.repeat(32))});route?.(app);await app.ready();
+  cleanups.push(async()=>{await app.close();store.close();site.close();rmSync(root,{recursive:true,force:true});});
+  const advance=(n=1000)=>{time=new Date(time.getTime()+n);};
+  const event=(type:string,extra:Record<string,unknown>={},step=1)=>{seq+=step;store.record({op:0,t:type,s:seq,id:'event-'+seq,d:{group_openid:config.group,member_openid:'person',timestamp:Math.floor(time.getTime()/1000),union_openid:subject,...extra}});};
+  const message=()=>event('GROUP_MESSAGE_CREATE',{author:{member_openid:'person',union_openid:subject}});
+  const bind=()=>site.prepare("INSERT INTO external_identities VALUES('qq','12345',?,'bob','QQ','before')").run(subject);
+  async function browser(cookie='') { const response=await app.inject({url:'/api/v2/session',headers:{cookie}});expect(response.statusCode).toBe(200);return{cookie:String(response.headers['set-cookie']??cookie).split(';')[0]!,...response.json()}; }
+  const get=(b:{cookie:string;scope:string},url:string,extra={})=>app.inject({url,headers:{cookie:b.cookie,'x-account-scope':b.scope,...extra}});
+  const post=(b:{cookie:string;scope:string;csrf:string},url:string,payload:object,extra={})=>app.inject({method:'POST',url,payload,headers:{cookie:b.cookie,'x-account-scope':b.scope,'x-csrf-token':b.csrf,origin,...extra}});
+  return{now:()=>time,site,root,store,settings,reader,app,event,message,bind,advance,browser,get,post};
+}
+describe('official group admission and all-device revocation',()=>{
+  it('saves a newcomer before registration, then automatically admits the first QQ login',async()=>{
+    const s=await setup();s.event('GROUP_MEMBER_ADD');expect(s.site.prepare("SELECT count(*) n FROM external_identities").get()).toEqual({n:0});
+    const guest=await s.browser();expect((await s.get(guest,'/api/v2/activities')).statusCode).toBe(403);
+    const start=await s.post(guest,'/api/v2/auth/qq/start',{mode:'login',confirm:true,acceptPrivacy:true,privacyVersion:PRIVACY_VERSION,returnTo:'/me/music'});
+    expect(start.statusCode).toBe(200);const state=new URL(start.json().authorizeUrl).searchParams.get('state')!;
+    expect((await s.get(guest,'/auth/qq/callback?'+new URLSearchParams({state,code:'synthetic'}))).statusCode).toBe(303);
+    const status=(await s.get(guest,'/api/v2/auth/qq/status')).json();
+    const finish=await s.post(guest,'/api/v2/auth/qq/finish',{attemptId:status.attemptId,confirm:true});expect(finish.statusCode).toBe(200);
+    const member=await s.browser(String(finish.headers['set-cookie']).split(';')[0]);expect(member.groupAccess).toMatchObject({state:'allowed',allowed:true});
+    expect((await s.get(member,'/api/v2/me/music')).statusCode).toBe(200);
+  });
+  it('revokes every existing device and all legacy/public/music entrances; logout remains closed to data',async()=>{
+    const s=await setup();s.bind();s.event('GROUP_MEMBER_ADD');const first=await s.browser('kanban_session=fixture-bob');
+    s.site.prepare('INSERT INTO browser_sessions VALUES(?,?,?)').run(hash('second'),'bob','before');const second=await s.browser('kanban_session=second');
+    expect((await s.get(first,'/api/v2/me/music')).statusCode).toBe(200);s.advance();s.event('GROUP_MEMBER_REMOVE',{union_openid:undefined});
+    for(const b of[first,second])for(const url of['/api/v2/activities','/api/v2/music','/api/v2/me/music','/api/v2/search?q=x','/api/events','/music/api/state','/api/public/v1/activities','/api/v2/nonexistent'])expect((await s.get(b,url)).statusCode,url).toBe(403);
+    expect((await s.browser(first.cookie)).groupAccess.state).toBe('removed');expect((await s.post(first,'/music/api/save',{})).statusCode).toBe(403);
+    const logout=await s.post(second,'/api/v2/auth/logout',{confirm:true});expect(logout.statusCode).toBe(200);const guest=await s.browser();expect((await s.get(guest,'/api/v2/activities')).statusCode).toBe(403);
+    expect(s.site.prepare("SELECT count(*) n FROM panel_blocked_visits WHERE user_id='bob'").get()).toMatchObject({n:expect.any(Number)});
+  });
+  it('retains REMOVE before first registration and never accepts a late message as rejoining',async()=>{
+    const s=await setup();s.event('GROUP_MEMBER_ADD');s.advance();s.event('GROUP_MEMBER_REMOVE');s.advance();s.message();s.bind();expect(s.reader.check('bob')?.state).toBe('removed');
+    s.advance();s.event('GROUP_MEMBER_ADD');expect(s.reader.check('bob')?.allowed).toBe(true);
+  });
+  it('requires new evidence after a gap/reconnection without clearing global reconciliation',async()=>{
+    const s=await setup();s.bind();s.event('GROUP_MEMBER_ADD');s.advance();s.event('UNKNOWN',{},2);expect(s.reader.check('bob')?.state).toBe('pending');
+    s.advance();s.message();expect(s.reader.check('bob')?.allowed).toBe(true);
+    s.store.state({connected:false,last_ack:null,last_ready:null,sequence:null,reconnects:1});expect(s.reader.check('bob')?.state).toBe('unavailable');s.advance();s.store.state({connected:true,last_ack:null,last_ready:null,sequence:null,reconnects:1});expect(s.reader.check('bob')?.state).toBe('pending');
+    s.advance();s.message();expect(s.reader.check('bob')?.allowed).toBe(true);expect(s.store.snapshot()).toMatchObject({source:{gap:1,reconciliation_required:1}});
+  });
+  it('rejects stale, pending, replaced, wrong-scope and disconnected status',async()=>{
+    const s=await setup();s.bind();s.event('GROUP_MEMBER_ADD');const original=readFileSync(s.store.statusPath,'utf8');
+    s.advance(16000);expect(s.reader.check('bob')?.state).toBe('unavailable');s.store.heartbeat();expect(s.reader.check('bob')?.allowed).toBe(true);
+    writeFileSync(s.store.statusPath,JSON.stringify({...JSON.parse(original),healthy:false}));expect(s.reader.check('bob')?.state).toBe('unavailable');s.store.heartbeat();
+    const wrong=createGroupAdmission(s.site,{...s.settings,clientId:'54321'},()=>new Date());expect(wrong.check('bob')?.state).toBe('qq_required');
+    chmodSync(s.store.statusPath,0o644);expect(s.reader.check('bob')?.state).toBe('unavailable');chmodSync(s.store.statusPath,0o600);
+    const saved=s.store.statusPath+'.saved';writeFileSync(saved,original,{mode:0o600});rmSync(s.store.statusPath);symlinkSync(saved,s.store.statusPath);expect(s.reader.check('bob')?.state).toBe('unavailable');rmSync(s.store.statusPath);
+  });
+  it('fences a delayed response if REMOVE arrives while the request is in flight',async()=>{
+    let enter!:()=>void,release!:()=>void;const entered=new Promise<void>(r=>enter=r),wait=new Promise<void>(r=>release=r);
+    const s=await setup('enforce',app=>app.get('/api/v2/slow-group',async()=>{enter();await wait;return{privateResult:'hidden'};}));s.bind();s.event('GROUP_MEMBER_ADD');const b=await s.browser('kanban_session=fixture-bob');const request=s.get(b,'/api/v2/slow-group');await entered;s.advance();s.event('GROUP_MEMBER_REMOVE');release();const response=await request;expect(response.statusCode).toBe(403);expect(response.body).not.toContain('privateResult');
+  });
+  it('keeps blacklist priority over admission and administrator recovery',async()=>{
+    const s=await setup();s.bind();s.event('GROUP_MEMBER_ADD');s.site.exec("INSERT INTO panel_blacklist VALUES('bob',1,1,'before');INSERT INTO user_admin_roles VALUES('bob',1,1,'before')");const b=await s.browser('kanban_session=fixture-bob');expect((await s.get(b,'/api/v2/me/music')).json().code).toBe('ACCOUNT_BLOCKED');expect((await s.get(b,'/api/v2/admin/users')).json().code).toBe('ACCOUNT_BLOCKED');
+  });
+  it('preserves verified admin management without a URL/header bypass',async()=>{
+    const s=await setup();s.site.exec("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')");const admin=await s.browser('kanban_session=fixture-alice'),b=await s.browser('kanban_session=fixture-bob');
+    expect((await s.get(admin,'/api/v2/admin/users')).statusCode).toBe(200);expect((await s.get(b,'/api/v2/admin/users',{'x-admin':'1'})).statusCode).toBe(403);
+    const guest=await s.browser();expect((await s.post(guest,'/api/v2/admin/login',{key:'R'.repeat(32),confirm:true})).statusCode).toBe(200);
+    expect((await s.get(admin,'/api/v2/me/music')).statusCode).toBe(403);expect((await s.get(admin,'/api/v2/admin/blocked-visits')).statusCode).toBe(200);
+  });
+  it('does not enforce or log group denials in off/observe mode',async()=>{
+    for(const mode of['off','observe'] as const){const s=await setup(mode),b=await s.browser('kanban_session=fixture-bob');expect((await s.get(b,'/api/v2/me/music')).statusCode).toBe(200);expect(s.site.prepare('SELECT count(*) n FROM panel_blocked_visits').get()).toEqual({n:0});}
+  });
+  it('fails closed on identity conflicts, duplicate conflicts and unavailable storage',async()=>{
+    const s=await setup();s.bind();s.event('GROUP_MEMBER_ADD');s.advance();s.event('GROUP_MEMBER_ADD',{union_openid:'B'.repeat(32)});expect(s.reader.check('bob')?.state).toBe('conflict');
+    const db=new Database(s.store.path);db.exec('DROP TABLE observation_events');db.close();expect(s.reader.check('bob')?.allowed).toBe(false);
+  });
+  it('backs up independent observation history without restoring website authority',async()=>{
+    const s=await setup();s.bind();s.event('GROUP_MEMBER_ADD');
+    const backups=createPairedBackups(s.site,erasureJournal(s.site),()=>new Date('2026-12-15T12:01:00Z'),s.reader.snapshot)!;
+    const saved=backups.capture(), folder=join(s.root,'paired-backups',saved.id);
+    const opened=openPairedBackup(folder);try{expect(opened.manifest).toMatchObject({version:3,membership:'independent_non_authoritative'});expect(opened.manifest.files.some(f=>f.path==='membership.sqlite3')).toBe(true);}finally{opened.db.close();}
+    const copy=new Database(join(folder,'membership.sqlite3'),{readonly:true});try{expect(copy.pragma('integrity_check',{simple:true})).toBe('ok');expect(copy.prepare('SELECT count(*) n FROM observation_events').get()).toEqual({n:1});}finally{copy.close();}
+  });
+  it('waits for a trustworthy message when ADD has no application identity',async()=>{
+    const s=await setup();s.bind();s.event('GROUP_MEMBER_ADD',{union_openid:undefined});expect(s.reader.check('bob')?.state).toBe('pending');
+    s.advance();s.message();expect(s.reader.check('bob')?.allowed).toBe(true);
+  });
+  it('rejects conflicting duplicate receipts and resolves simultaneous departure before a later rejoin',async()=>{
+    const s=await setup();s.bind();s.event('GROUP_MEMBER_ADD');
+    s.store.record({op:0,t:'GROUP_MEMBER_ADD',s:2,id:'event-1',d:{group_openid:s.store.config.group,member_openid:'person',timestamp:Math.floor(new Date('2026-12-15T12:00:00.400Z').getTime()/1000),union_openid:'B'.repeat(32)}});
+    expect(s.reader.check('bob')?.state).toBe('conflict');
+    const other=await setup();other.bind();other.event('GROUP_MEMBER_ADD');other.event('GROUP_MEMBER_REMOVE');other.event('GROUP_MEMBER_ADD');expect(other.reader.check('bob')?.state).toBe('removed');
+    other.advance();other.event('GROUP_MEMBER_ADD');expect(other.reader.check('bob')?.allowed).toBe(true);
+  });
+  it('invalidates existing grants on process restart until fresh evidence arrives',async()=>{
+    const s=await setup();s.bind();s.event('GROUP_MEMBER_ADD');expect(s.reader.check('bob')?.allowed).toBe(true);s.advance();s.store.close();
+    const now=s.now(), restarted=new MemberObservation(s.store.config,createBotObserver(()=>{}),s.now);cleanups.push(()=>restarted.close());
+    restarted.state({connected:true,last_ack:null,last_ready:null,sequence:null,reconnects:0});expect(s.reader.check('bob')?.state).toBe('pending');
+    restarted.record({op:0,t:'GROUP_MESSAGE_CREATE',s:1,id:'post-restart',d:{group_openid:s.store.config.group,timestamp:Math.floor(now.getTime()/1000),author:{member_openid:'person',union_openid:'A'.repeat(32)}}});
+    expect(s.reader.check('bob')?.allowed).toBe(true);
+  });
+  it('does not admit second-precision events preceding a fractional recovery boundary',async()=>{
+    const s=await setup();s.bind();s.store.close();s.advance(400);
+    const restarted=new MemberObservation(s.store.config,createBotObserver(()=>{}),s.now);cleanups.push(()=>restarted.close());restarted.state({connected:true,sequence:null,last_ack:null,last_ready:null,reconnects:0});
+    const record=(sequence:number)=>restarted.record({op:0,t:'GROUP_MEMBER_ADD',s:sequence,id:'boundary-'+sequence,d:{group_openid:s.store.config.group,member_openid:'person',union_openid:'A'.repeat(32),timestamp:Math.floor(s.now().getTime()/1000)}});
+    record(1);expect(s.reader.check('bob')?.state).toBe('pending');s.advance();record(2);expect(s.reader.check('bob')?.allowed).toBe(true);
+  });
+  it('validates explicit startup scope and disabled defaults',()=>{expect(groupAdmissionConfig({})).toBeUndefined();expect(()=>groupAdmissionConfig({REBUILD_GROUP_ACCESS_MODE:'enforce'})).toThrow();});
+});

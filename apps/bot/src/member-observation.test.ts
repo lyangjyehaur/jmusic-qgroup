@@ -103,7 +103,7 @@ describe('official membership observation without panel enforcement', () => {
     const s = setup(); s.store.record({ op: 0, t: 'READY', s: 1, d: { session_id: 'PRIVATE-SESSION' } });
     s.store.record(s.message(2, { author: {} })); s.store.record(s.event('GROUP_MEMBER_ADD', 4));
     s.store.state({ connected: false, sequence: 4, last_ack: null, last_ready: null, reconnects: 1 });
-    expect(s.store.snapshot()).toMatchObject({ source: { sequence: 4, gap: 1, reconciliation_required: 1 }, events: [{ event_type: 'GROUP_MEMBER_ADD' }] });
+    expect(s.store.snapshot()).toMatchObject({ source: { sequence: null, gap: 1, reconciliation_required: 1 }, events: [{ event_type: 'GROUP_MEMBER_ADD' }] });
     const files = [s.store.path, s.store.path + '-wal'];
     for (const path of files) expect(readFileSync(path).includes(Buffer.from('PRIVATE BODY'))).toBe(false);
     expect(JSON.stringify(s.logs)).not.toContain('PRIVATE-SESSION');

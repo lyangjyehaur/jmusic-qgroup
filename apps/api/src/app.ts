@@ -1,3 +1,5 @@
+import { createGroupAdmission, type GroupAdmissionOptions } from './group-admission';
+import { assertPanelAccess } from './panel-blacklist';
 import { registerOnboarding } from './onboarding';
 import { registerBlockedVisits } from './blocked-visits';
 import { registerAnimePosters } from './anime-poster';
@@ -99,21 +101,23 @@ import type { ActivityBotDefaults } from './activity-bot';
 import { createMusicClaims, registerMusicClaims } from './music-claim';
 import type { QQProvider } from './qq-provider';
 import { redactRequestURL } from './request-log';
-import { registerPublicAPI } from './public-api';
+import { partnerAuthorized, registerPublicAPI } from './public-api';
 import {registerFrontendRelease} from './frontend-release';
 import { finalizeDueActivityFormations } from './activity-formation';
 import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
-export interface AppOptions { playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+export interface AppOptions { groupAdmission?: GroupAdmissionOptions; playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
   const now = options.now ?? (() => new Date());
   const origin = new URL(options.origin).origin;
-  const security = createSecurity(db, origin, now, options.csrfSecret);
+  const admission = createGroupAdmission(db, options.groupAdmission, now);
+  if (options.groupAdmission && options.qq?.clientId !== options.groupAdmission.clientId) throw Error('Group admission requires the bound QQ login application');
+  const security = createSecurity(db, origin, now, options.csrfSecret, admission);
   const journal = options.erasureJournal ?? defaultErasureJournal(db);
   const privacy = createPrivacy(db, journal);
-  const backups = createPairedBackups(db, journal, now);
+  const backups = createPairedBackups(db, journal, now, admission.snapshot);
   const history = options.legacyHistory && createLegacyMusicHistory(db, options.legacyHistory);
   const backedUp = new WeakSet<object>();
   const admin = createAdminSecurity(db, security, origin, now, options.adminCredentialHash, request => {
@@ -144,13 +148,24 @@ export function createApp(options: AppOptions) {
   });
   app.register(rateLimit, { max: 180, timeWindow: '1 minute',keyGenerator:clientAddress });
   const recordBlockedLogin = registerBlockedVisits(app, db, security, now);
+  function enforceAccess(request: import('fastify').FastifyRequest) {
+    const path = request.url.split('?')[0]!;
+    const device = security.read(request);
+    if (device?.kind === 'member') assertPanelAccess(db, device.id);
+    if (!admission.enabled) return;
+    const bootstrap = new Set(['/api/v2/session','/api/v2/health','/api/health','/api/v2/version','/api/v2/admin/session','/api/v2/admin/login','/api/v2/admin/logout','/api/v2/auth/logout','/api/v2/auth/qq/start','/api/v2/auth/qq/status','/api/v2/auth/qq/finish','/api/v2/auth/qq/cancel','/auth/qq/callback','/api/v2/privacy/receipt']);
+    if (bootstrap.has(path) || /^\/api\/v2\/me\/privacy(?:\/|$)/.test(path)) return;
+    if (path.startsWith('/api/v2/admin/')) { try { admin.authority(request); return; } catch { /* No URL-only bypass. */ } }
+    if (path.startsWith('/api/public/v1/') && partnerAuthorized(request,(options.publicAPIKeys ?? (() => process.env.KANBAN_PUBLIC_API_KEYS ?? ''))())) return;
+    admission.assert(device?.kind === 'member' ? device.id : undefined);
+  }
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0]!;
     if (!path.startsWith('/api/') && !/^\/music\/api(?:\/|$)/.test(path) && !path.startsWith('/auth/')) return;
     const device = security.read(request);
-    if (device?.kind !== 'member' || path === '/api/v2/session' || path === '/api/v2/auth/logout') return;
+    if ((!admission.enabled && device?.kind !== 'member') || path === '/api/v2/session' || path === '/api/v2/auth/logout') return;
     // Keep every existing session; deleting it would grant anonymous panel access.
-    try { security.assertAllowed(device.id); }
+    try { enforceAccess(request); }
     catch (error) {
       if (!(error instanceof DomainError)) throw error;
       return reply.header('Cache-Control', 'no-store').header('Vary', 'Cookie').code(error.status).send(apiFailure(error));
@@ -161,9 +176,9 @@ export function createApp(options: AppOptions) {
     if (reply.statusCode >= 400 || path === '/api/v2/session' || path === '/api/v2/auth/logout' ||
       !path.startsWith('/api/') && !/^\/music\/api(?:\/|$)/.test(path) && !path.startsWith('/auth/')) return payload;
     const device = security.read(request);
-    if (device?.kind !== 'member') return payload;
+    if (!admission.enabled && device?.kind !== 'member') return payload;
     // A blacklist change during an async lookup must also fence its response.
-    try { security.assertAllowed(device.id); return payload; }
+    try { enforceAccess(request); return payload; }
     catch (error) {
       if (!(error instanceof DomainError)) throw error;
       for (const header of ['Content-Length','Content-Disposition','Content-Encoding','ETag']) reply.removeHeader(header);

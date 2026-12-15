@@ -29,6 +29,9 @@ function authorize(request: FastifyRequest, configuration: string) {
   for (const key of keys) valid |= Number(timingSafeEqual(supplied, digest(key)));
   if (!valid) throw new PartnerError('Valid API key required', 401);
 }
+export function partnerAuthorized(request: FastifyRequest, configuration: string) {
+  try { authorize(request,configuration); return true; } catch { return false; }
+}
 function queryValues(raw: string, allowed: string[]) {
   if (raw && raw.split('&').length > 10) throw new PartnerError('Invalid query parameters', 400);
   const query = new URLSearchParams(raw), result = new Map<string, string>();

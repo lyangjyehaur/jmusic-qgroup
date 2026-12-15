@@ -86,7 +86,7 @@ export async function runBot(config:BotConfig,parent:AbortSignal,options:BotRunt
       while(!signal.aborted){
         try{
           owner.assert();policy=await maintenance!.policy(signal);syncPanels(policy);
-          const counts=await maintenance!.poll(signal);lastPoll=Date.now()/1000;observer.event('poll_completed',counts as Record<string,unknown>);health();
+          const counts=await maintenance!.poll(signal);lastPoll=Date.now()/1000;observer.event('poll_completed',counts as Record<string,unknown>);members?.heartbeat();health();
         }catch(error){
           if(signal.aborted)break;
           observer.event('poll_failed',safeError(error));

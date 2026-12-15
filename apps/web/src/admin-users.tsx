@@ -16,7 +16,7 @@ import { DraftFeedback } from './draft-feedback';
 import { announceAccountChange } from './account-session';
 import { Failure, EmptyNotice, LoadingNotice, PageIntro } from './shared';
 type User = z.infer<typeof AdminUser>;
-export function AdminDirectory() { return <><PageIntro title="使用者管理" /><Link className="back" to="/admin">管理後台</Link><ActionLink to="/admin/blocked-visits">拉黑訪問紀錄</ActionLink><AdminGate>{(viewer, access) => <Directory key={access.scope} viewer={viewer} access={access} />}</AdminGate></>; }
+export function AdminDirectory() { return <><PageIntro title="使用者管理" /><Link className="back" to="/admin">管理後台</Link><ActionLink to="/admin/blocked-visits">受限訪問紀錄</ActionLink><AdminGate>{(viewer, access) => <Directory key={access.scope} viewer={viewer} access={access} />}</AdminGate></>; }
 export function Directory({ viewer, access }: { viewer: Viewer; access: Access }) {
   const location = useLocation(), go = useNavigate();
   const [params] = useSearchParams(); const search = params.get('search') ?? ''; const unionid = params.get('unionid') ?? 'all'; const offset = Number(params.get('offset') ?? 0);

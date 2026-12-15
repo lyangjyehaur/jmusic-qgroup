@@ -2,6 +2,8 @@
 
 網站／官方 bot 最後核對：2026-12-15 21:04:47（Asia/Taipei）。[官方 bot 成員觀測](releases/2026-12-15-official-member-observation.md)已發布，實際範圍 `bot`；web／frontend 來源與 PID 保持，schema 21、拉黑及永久統一訪問紀錄保持。正式消息與網站身份匹配通過，真實入退群與完整名單／補漏仍未驗收，群組准入關閉。
 
+[群組自動准入候選](group-admission.md)已實作並通過隔離驗證，發布範圍 `both`（API、frontend、bot），尚未正式切換。沿用相同服務及資料位置，新增觀測 `status.json`、API 唯讀資格核對及網站配對備份 v3；沒有新端口。實际啟用後需另記錄版本、時間與備份引用。
+
 本次文件同步範圍 `none`。server2 沿用既有官方 bot 服務，新增私人觀測 SQLite 與維運查詢，沒有新增端口或常駐服務；server5 QQ runtime、觀測及群名提醒保持。已確認的實際退群未被 server5 鏈路捕捉，該鏈路驗收失敗，不能作資格依據。
 
 2026-12-08 20:05 完成[舊版本清理](releases/2026-12-08-old-release-cleanup.md)，範圍 `none`；移除過早的 Docker／原生／前端版本與重複部署包，保留目前及上一套已驗證的原生回退組合。網站與 bot 未重啟，磁碟可用約 15.7 GiB，使用率 58%。

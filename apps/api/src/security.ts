@@ -1,3 +1,4 @@
+import type { GroupAdmission } from './group-admission';
 import { assertPanelAccess } from './panel-blacklist';
 import { withApiError } from './error-display';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -8,7 +9,7 @@ import { DomainError } from '@qgroup/domain';
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 export const accountScope = (id: string) => hash('kanban-drafts-v1:' + id);
 export type Device = { tokenHash: string; scope: string } & ({ kind: 'member'; id: string; nickname: string } | { kind: 'visitor' });
-export function createSecurity(db: DB, origin: string, now: () => Date, secret = randomBytes(32).toString('hex')) {
+export function createSecurity(db: DB, origin: string, now: () => Date, secret = randomBytes(32).toString('hex'), admission?: GroupAdmission) {
   function read(request: FastifyRequest): Device | null {
     const token = request.cookies.kanban_session;
     if (!token || token.length > 512) return null;
@@ -43,9 +44,10 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
     const device = read(request);
     if (device?.kind !== 'member') throw withApiError(new DomainError('LOGIN_REQUIRED', '請先登入', 401));
     assertPanelAccess(db, device.id);
+    if (!/^\/api\/v2\/me\/privacy(?:\/|$)/.test(request.url.split('?')[0]!)) admission?.assert(device.id);
     return device;
   }
-  function assertAllowed(userId: string) { assertPanelAccess(db, userId); }
+  function assertAllowed(userId: string) { assertPanelAccess(db, userId); admission?.assert(userId); }
   function scoped(request: FastifyRequest): Device {
     const device = requireDevice(request);
     if (request.headers['x-account-scope'] !== device.scope) throw withApiError(new DomainError('ACCOUNT_CHANGED', '目前帳號已變更；請重新整理並確認帳號', 409));
@@ -61,6 +63,6 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
   }
   function memberWrite(request: FastifyRequest) { member(request); return write(request) as Extract<Device, { kind: 'member' }>; }
   function scopedMember(request: FastifyRequest) { member(request); return scoped(request) as Extract<Device, { kind: 'member' }>; }
-  return { assertAllowed, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie };
+  return { groupAccess: (userId?: string) => admission?.check(userId), assertAllowed, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie };
 }
 export type Security = ReturnType<typeof createSecurity>;

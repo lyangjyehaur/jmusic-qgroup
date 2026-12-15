@@ -1,3 +1,4 @@
+import { groupAdmissionConfig } from './group-admission';
 import { localImgproxy } from './anime-imgproxy';
 import { runtimeInfo,webRuntimeConfig } from '@qgroup/runtime';
 import { dirname, join, resolve } from 'node:path';
@@ -31,7 +32,7 @@ let retained:Awaited<ReturnType<typeof createRetainedErasureJournal>>|undefined;
 let app:ReturnType<typeof createApp>;
 try {
 retained=authorityConfig?await createRetainedErasureJournal(db,authorityConfig):undefined;
-app = createApp({ playlistParser: createPlaylistParser(process.env), db, origin, groupNameWebhook,runtimeInfo:version, legacyHistory, erasureJournal:retained, qq: qqProvider(origin), animeProvider: createAnimeProvider(animeRelayFetcher(process.env)), animePosterFetcher: animeRelayFetcher(process.env), animePosterTransform:posterTransform, logger: true, musicTrendSampling: true, activityFormationScheduling: true, adminCredentialHash: () => process.env.REBUILD_ADMIN_KEY_HASH ?? '', botEnabledDefault: process.env.REBUILD_BOT_ENABLED === '1',
+app = createApp({ groupAdmission: groupAdmissionConfig(process.env), playlistParser: createPlaylistParser(process.env), db, origin, groupNameWebhook,runtimeInfo:version, legacyHistory, erasureJournal:retained, qq: qqProvider(origin), animeProvider: createAnimeProvider(animeRelayFetcher(process.env)), animePosterFetcher: animeRelayFetcher(process.env), animePosterTransform:posterTransform, logger: true, musicTrendSampling: true, activityFormationScheduling: true, adminCredentialHash: () => process.env.REBUILD_ADMIN_KEY_HASH ?? '', botEnabledDefault: process.env.REBUILD_BOT_ENABLED === '1',
   activityBot:{enabled:process.env.REBUILD_BOT_ENABLED==='1',scheduleEnabled:process.env.REBUILD_BOT_SCHEDULE!=='0',keyboard:process.env.REBUILD_BOT_KEYBOARD==='1',personalQueue:process.env.REBUILD_BOT_PERSONAL_QUEUE==='1',baseURL:process.env.REBUILD_BOT_BASE_URL??origin,...(process.env.REBUILD_BOT_BROADCAST_KINDS?.trim()?{broadcastKinds:process.env.REBUILD_BOT_BROADCAST_KINDS.split(',').map(kind=>kind.trim()).filter(Boolean)}:{})},
   ...(frontendRoot?{frontendRoot}:existsSync(staticRoot)?{staticRoot}:{}) });
 } catch(error) {db.close();await retained?.close();throw error;}

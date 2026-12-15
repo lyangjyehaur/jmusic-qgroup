@@ -10,15 +10,16 @@ import { readPaymentImage } from './payment-media';
 import { decodeErasureJournal, erasureRequestId, readVerifiedErasureJournal, type ErasureJournal, type StoredIntent } from './erasure-journal';
 
 const idPattern = /^[0-9]{8}-[0-9]{6}-[a-f0-9]{32}$/;
-const filePattern = /^(?:state\.sqlite3|state\.erasures\.jsonl|(?:images\/[a-f0-9]{2}\/[a-f0-9]{64}\.png|anime-posters\/[a-f0-9]{2}\/[a-f0-9]{64}\.(?:jpg|png|webp)))$/;
+const filePattern = /^(?:membership\.sqlite3|state\.sqlite3|state\.erasures\.jsonl|(?:images\/[a-f0-9]{2}\/[a-f0-9]{64}\.png|anime-posters\/[a-f0-9]{2}\/[a-f0-9]{64}\.(?:jpg|png|webp)))$/;
 const File = z.object({ path: z.string().regex(filePattern), size: z.number().int().nonnegative().safe(), sha256: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
 const common = { id: z.string().regex(idPattern), createdAt: z.iso.datetime(), sequence: z.number().int().positive().safe(), files: z.array(File), restoreEligible: z.literal(false) };
 export const PairedBackupManifest = z.union([
+  z.object({ ...common, version: z.literal(3), schema: z.literal(REBUILD_SCHEMA_VERSION), lineageId: z.string().regex(/^[a-f0-9]{32}$/), membership: z.literal('independent_non_authoritative') }).strict(),
   z.object({ ...common, version: z.literal(1), schema: z.literal(13) }).strict(),
   z.object({ ...common, version: z.literal(2), schema: z.union([z.literal(14),z.literal(15),z.literal(16),z.literal(17),z.literal(18),z.literal(19),z.literal(REBUILD_SCHEMA_VERSION)]), lineageId: z.string().regex(/^[a-f0-9]{32}$/) }).strict(),
 ]).refine(m => {
   const paths = m.files.map(f => f.path);
-  return paths.length === new Set(paths).size && paths.includes('state.sqlite3') && paths.includes('state.erasures.jsonl') &&
+  return paths.length === new Set(paths).size && paths.includes('state.sqlite3') && paths.includes('state.erasures.jsonl') && paths.includes('membership.sqlite3') === (m.version === 3) &&
     paths.every(path => !path.startsWith('images/') && !path.startsWith('anime-posters/') || path.split('/')[1] === path.split('/')[2]!.slice(0, 2));
 });
 const Manifest = PairedBackupManifest;
@@ -40,7 +41,7 @@ function write(path: string, raw: Buffer) { const fd = openSync(path, 'wx', 0o60
 /** Synchronous while holding the same SQLite writer lock as images and erasures.
  * No live WAL copy, bot work execution, authentication import, or in-place restore.
  */
-export function createPairedBackups(db: DB, journal: ErasureJournal, now: () => Date) {
+export function createPairedBackups(db: DB, journal: ErasureJournal, now: () => Date, membershipSnapshot?: () => Buffer | undefined) {
   if (db.name === ':memory:') return undefined;
   const root = join(dirname(db.name), 'paired-backups');
   const folder = (id: string) => { if (!idPattern.test(id)) throw new Error('Invalid backup name'); directory(root); const path = join(root, id); directory(path); return path; };
@@ -96,6 +97,8 @@ export function createPairedBackups(db: DB, journal: ErasureJournal, now: () => 
         // image already includes WAL pages; mark this standalone copy as rollback.
         database[18] = 1; database[19] = 1;
         save('state.sqlite3', database);
+        const membership = membershipSnapshot?.();
+        if (membership) save('membership.sqlite3',membership);
         const entries = readVerifiedErasureJournal(db, journal);
         save('state.erasures.jsonl', Buffer.from(entries.map(entry => JSON.stringify(entry) + '\n').join('')));
         const images = db.prepare('SELECT digest,size,mime FROM image_assets ORDER BY digest').all() as { digest: string; size: number; mime: string }[];
@@ -113,7 +116,7 @@ export function createPairedBackups(db: DB, journal: ErasureJournal, now: () => 
         for(const poster of posters){const raw=readStoredPoster(posterRoot(db),poster.digest,poster.mime,poster.size),prefix=join(stage,'anime-posters',poster.digest.slice(0,2));directory(prefix,true);save('anime-posters/'+poster.digest.slice(0,2)+'/'+poster.digest+'.'+posterExtension(poster.mime),raw);sync(prefix);}
         if(posters.length)sync(join(stage,'anime-posters'));
         const lineageId = (db.prepare('SELECT lineage_id FROM rebuild_storage WHERE id=1').get() as {lineage_id:string}).lineage_id;
-        const m = Manifest.parse({ version: 2, lineageId, id, createdAt, sequence, schema: REBUILD_SCHEMA_VERSION, files, restoreEligible: false });
+        const m = Manifest.parse({ version: membership ? 3 : 2, ...(membership ? {membership:'independent_non_authoritative'} : {}), lineageId, id, createdAt, sequence, schema: REBUILD_SCHEMA_VERSION, files, restoreEligible: false });
         const encoded = Buffer.from(JSON.stringify(m) + '\n');
         if (encoded.length > 4 * 1024 * 1024) throw new Error('Backup manifest exceeds supported size');
         write(join(stage, 'manifest.json'), encoded); sync(stage);
@@ -169,7 +172,7 @@ export function openPairedBackup(base: string, latest?: StoredIntent[]) {
       const current = new Map(latest.map(entry => [erasureRequestId(entry), JSON.stringify(entry)]));
       if (entries.some(entry => current.get(erasureRequestId(entry)) !== JSON.stringify(entry))) throw new Error('Latest erasure journal lost a historical intent');
     }
-    if (m.version === 2 && (copy.prepare('SELECT lineage_id FROM rebuild_storage WHERE id=1').get() as {lineage_id:string}|undefined)?.lineage_id !== m.lineageId) throw new Error('Backup storage lineage mismatch');
+    if (m.version !== 1 && (copy.prepare('SELECT lineage_id FROM rebuild_storage WHERE id=1').get() as {lineage_id:string}|undefined)?.lineage_id !== m.lineageId) throw new Error('Backup storage lineage mismatch');
     migrateDatabase(copy);
     // Manifest may not omit a referenced private image even if all listed hashes match.
     const imagePaths = m.files.filter(f => f.path.startsWith('images/')).map(f => f.path).sort();

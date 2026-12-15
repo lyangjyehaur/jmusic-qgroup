@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync } from 'node:fs';
+import { closeSync, constants, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertDatabaseUsable } from '@qgroup/database';
 import type { BotConfig } from './config';
@@ -32,6 +32,9 @@ export class MemberObservation {
   readonly #client: string;
   readonly #epoch = randomUUID();
   #missed = false;
+  #healthy = false;
+  #authoritySince = '';
+  readonly statusPath: string;
   #closed = false;
   #connected: boolean | undefined;
   constructor(readonly config: BotConfig, readonly observer: BotObserver, readonly now = () => new Date()) {
@@ -42,6 +45,8 @@ export class MemberObservation {
     const stat = lstatSync(directory);
     if (!stat.isDirectory() || stat.isSymbolicLink() || (stat.mode & 0o077) || stat.uid !== process.getuid?.()) throw Error('Membership observation directory must be private');
     this.path = join(directory, 'events.sqlite3');
+    this.statusPath = join(directory, 'status.json');
+    this.#authoritySince = this.now().toISOString();
     const fd = openSync(this.path, constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW, 0o600);
     try {
       const file = fstatSync(fd);
@@ -66,6 +71,8 @@ export class MemberObservation {
         // A restarted observer has no authoritative whole-group baseline.
         this.#db.prepare('INSERT INTO observation_source VALUES(1,?,NULL,0,1,1,?,0) ON CONFLICT(id) DO UPDATE SET epoch=excluded.epoch,sequence=NULL,connected=0,gap=1,reconciliation_required=1,updated_at=excluded.updated_at').run(this.#epoch, this.now().toISOString());
       }).immediate();
+      this.#healthy = true;
+      this.heartbeat();
       observer.event('membership_observation_ready', { group_ref: this.#group, enforcement: false, reconciliation_required: true });
     } catch (error) { this.#db.close(); throw error; }
   }
@@ -77,20 +84,46 @@ export class MemberObservation {
     return Number.isFinite(n) && n > 0 && n <= this.now().getTime() + 30000 ? new Date(n).toISOString() : null;
   }
   #subject(value: unknown) { return typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : ''; }
+  /** A pending marker fences readers before an event changes durable state.
+   * Heartbeats refresh this separate private status without clearing any gap. */
+  #publish(healthy: boolean) {
+    let stage: string | undefined;
+    try {
+      const source = this.#db.prepare('SELECT epoch,sequence,connected FROM observation_source WHERE id=1').get() as { epoch: string; sequence: number | null; connected: number };
+      try { const stat = lstatSync(this.statusPath); if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1 || stat.uid !== process.getuid?.() || stat.mode & 0o077) throw Error('Unsafe observation status'); }
+      catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+      stage = this.statusPath + '.' + randomUUID() + '.tmp';
+      writeFileSync(stage, JSON.stringify({ version: 1, ...source, healthy, authoritySince: this.#authoritySince, updatedAt: this.now().toISOString() }), { flag: 'wx', mode: 0o600 });
+      const fd = openSync(stage, constants.O_RDONLY | constants.O_NOFOLLOW);
+      try { fsyncSync(fd); } finally { closeSync(fd); }
+      renameSync(stage, this.statusPath); stage = undefined;
+      const directory = openSync(join(this.config.logDirectory,'membership-observation'), constants.O_RDONLY | constants.O_NOFOLLOW);
+      try { fsyncSync(directory); } finally { closeSync(directory); }
+      return true;
+    } catch { this.observer.event('membership_observation_unavailable', { operation: 'publish_status' }); return false; }
+    finally { if (stage) try { unlinkSync(stage); } catch { /* A failed marker remains private. */ } }
+  }
+  heartbeat() { if (!this.#closed) this.#publish(this.#healthy && !this.#missed); }
   state(state: GatewayState) {
     if (this.#closed || this.#connected === state.connected) return;
     try {
+      if (!this.#publish(false)) throw Error('Cannot fence connection change');
+      this.#authoritySince = this.now().toISOString();
+      if (!state.connected) this.#db.prepare('UPDATE observation_source SET epoch=?,sequence=NULL WHERE id=1').run(randomUUID());
       this.#db.prepare('UPDATE observation_source SET connected=?,gap=CASE WHEN ?=0 THEN 1 ELSE gap END,reconciliation_required=1,updated_at=? WHERE id=1').run(Number(state.connected), Number(state.connected), this.now().toISOString());
       this.#connected = state.connected;
-    } catch { this.#missed = true; this.observer.event('membership_observation_unavailable', { operation: 'state' }); }
+      this.heartbeat();
+    } catch { this.#missed = true; this.#healthy = false; this.#publish(false); this.observer.event('membership_observation_unavailable', { operation: 'state' }); }
   }
   /** Called before command filtering and before Gateway advances its sequence.
    * Failure is observable and never disables existing bot replies/outbox. */
   record(event: GatewayDispatch) {
     if (this.#closed) return;
-    try { this.#record(event); }
+    try { if (!this.#publish(false)) throw Error('Cannot fence membership update'); this.#record(event); this.#healthy = true; this.heartbeat(); }
     catch {
       this.#missed = true;
+      this.#healthy = false;
+      this.#publish(false);
       this.observer.event('membership_observation_unavailable', { operation: 'receive', event_type: TYPES.has(event.t) ? event.t : 'other', sequence: event.s });
     }
   }
@@ -109,12 +142,14 @@ export class MemberObservation {
     let receipt: Record<string, unknown> | undefined;
     this.#db.transaction(() => {
       const source = this.#db.prepare('SELECT epoch,sequence,gap FROM observation_source WHERE id=1').get() as { epoch: string; sequence: number | null; gap: number };
-      const freshSession = event.t === 'READY', epoch = freshSession ? randomUUID() : source.epoch;
+      const freshSession = event.t === 'READY';
       const gap = this.#missed || freshSession || source.sequence !== null && event.s !== source.sequence + 1;
+      const epoch = gap ? randomUUID() : source.epoch;
+      if (gap) this.#authoritySince = stamp;
       this.#db.prepare('UPDATE observation_source SET epoch=?,sequence=?,gap=max(gap,?),reconciliation_required=1,updated_at=?,failures=failures+? WHERE id=1').run(epoch, event.s, Number(gap), stamp, Number(this.#missed));
       if (!history) return;
       const request = event.t === 'GROUP_JOIN_REQUEST';
-      const reason = !rawGroup ? 'invalid_group' : rawGroup !== this.config.group ? 'group_not_selected' : !timestamp ? 'invalid_timestamp' : !member ? (request ? 'request_without_member_mapping' : 'missing_member_openid') : '';
+      const reason = !rawGroup ? 'invalid_group' : rawGroup !== this.config.group ? 'group_not_selected' : !timestamp ? 'invalid_timestamp' : !member ? (request ? 'request_without_member_mapping' : 'missing_member_openid') : message && author.bot === true ? 'bot_sender' : '';
       const identity = validReplyToken(event.id) ? event.id : validReplyToken(payload.id) ? payload.id : event.t === 'GROUP_JOIN_REQUEST' && validReplyToken(payload.join_request_id) ? payload.join_request_id : null;
       const payloadHash = hash([this.config.appId, this.#client, event.t, groupRef, memberRef, timestamp, hash(subject)]);
       const eventKey = identity ? hash([this.config.appId, this.#client, event.t, identity]) : payloadHash;
@@ -184,7 +219,7 @@ export class MemberObservation {
   }
   close() {
     if (this.#closed) return;
-    try { this.#db.prepare('UPDATE observation_source SET connected=0,gap=1,reconciliation_required=1,updated_at=? WHERE id=1').run(this.now().toISOString()); }
+    try { this.#healthy = false; this.#publish(false); this.#db.prepare('UPDATE observation_source SET connected=0,gap=1,reconciliation_required=1,updated_at=? WHERE id=1').run(this.now().toISOString()); this.#publish(false); }
     finally { this.#closed = true; this.#db.close(); }
   }
 }

@@ -56,7 +56,8 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
   app.get('/api/v2/session', async (request, reply): Promise<Viewer> => {
     const device = security.ensure(request, reply);
     return db.transaction((): Viewer => {
-      const base = { blocked: device.kind === 'member' && panelAccess(db, device.id).blocked, scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), nameRegistrationEnabled: nameRegistration(db).enabled, musicAccess: readMusicAccess(db, uid(device)) };
+      const groupAccess = security.groupAccess(uid(device) ?? undefined);
+      const base = { ...(groupAccess ? {groupAccess} : {}), blocked: device.kind === 'member' && panelAccess(db, device.id).blocked, scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), nameRegistrationEnabled: nameRegistration(db).enabled, musicAccess: readMusicAccess(db, uid(device)) };
       if (device.kind === 'visitor') return { authenticated: false, ...base };
       const bound = provider ? db.prepare(`SELECT e.display_name,p.avatar_url,EXISTS(SELECT 1 FROM external_unionids x WHERE x.provider=e.provider AND x.client_id=e.client_id AND x.subject=e.subject) AS unionid_bound
         FROM external_identities e LEFT JOIN external_profiles p ON p.provider=e.provider AND p.client_id=e.client_id AND p.user_id=e.user_id
@@ -148,12 +149,14 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
         db.prepare('INSERT INTO users VALUES(?,?,?,?)').run(userId, randomBytes(32).toString('hex'), Array.from(row.nickname).slice(0, 24).join(''), stamp());
       }
       if (!userId) throw new Error('Missing authenticated user');
-      const claim = panelAccess(db, userId).blocked ? undefined : musicClaims.forAttempt(device, row.id, userId);
+      let claim: ReturnType<typeof musicClaims.forAttempt>;
       if (!linked) db.prepare("INSERT INTO external_identities VALUES('qq',?,?,?,?,?)").run(row.app_id, row.openid, userId, row.nickname, stamp());
       else db.prepare("UPDATE external_identities SET display_name=? WHERE provider='qq' AND client_id=? AND subject=?").run(row.nickname, row.app_id, row.openid);
       db.prepare("INSERT OR REPLACE INTO external_profiles VALUES('qq',?,?,?)").run(row.app_id, userId, safeAvatar(row.avatar_url));
       const unionId = safeUnionId(row.union_id);
       if (unionId) db.prepare("INSERT OR IGNORE INTO external_unionids VALUES('qq',?,?,?,?)").run(row.app_id, row.openid, unionId, stamp());
+      const access = security.groupAccess(userId);
+      claim = panelAccess(db,userId).blocked || access?.mode === 'enforce' && !access.allowed ? undefined : musicClaims.forAttempt(device,row.id,userId);
       recordConsent(db, userId, stamp(), 'qq');
       const token = rotate(device, userId, claim?.id);
       recordBlockedLogin?.(request, userId);

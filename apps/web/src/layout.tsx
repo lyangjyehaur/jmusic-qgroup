@@ -16,7 +16,7 @@ import { PopupMenu } from './kimi-ui';
 import { AppearanceControls } from './appearance-controls';
 import { BrandMark, InterfaceIcon } from './interface-icons';
 import { discoveryDialogKind, RetainedPage } from './discovery-dialog';
-import { SessionMaintenance, SessionPageContent, ShellAccountMenu, ShellInbox, SidebarAccount } from './session-chrome';
+import { GroupAccessBoundary, SessionMaintenance, SessionPageContent, ShellAccountMenu, ShellInbox, SidebarAccount } from './session-chrome';
 const KimiMePage = lazyPage(() => import('./kimi-me').then(module => ({default:module.KimiMePage})));
 const KimiMusicFrame = lazyPage(() => import('./kimi-page-frames').then(module => ({default:module.KimiMusicFrame})));
 const KimiPeopleFrame = lazyPage(() => import('./kimi-page-frames').then(module => ({default:module.KimiPeopleFrame})));
@@ -67,7 +67,7 @@ export function Layout() {
     window.addEventListener('keydown', shortcut); return () => window.removeEventListener('keydown', shortcut);
   }, [navigate, location.pathname, location.search, location.hash]);
   const navigation = navItems.map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav-item' + (isActive || to === '/activities' && (location.pathname === '/' || location.pathname.startsWith('/time-polls')) ? ' active' : '')}><InterfaceIcon name={icon}/><span>{label}</span></NavLink>);
-  return <div className="app-shell kimi-shell" ref={shell}><SessionMaintenance/><WallpaperLayer/><a className="skip" href="#main">跳至主要內容</a>
+  return <><SessionMaintenance/><GroupAccessBoundary><div className="app-shell kimi-shell" ref={shell}><WallpaperLayer/><a className="skip" href="#main">跳至主要內容</a>
     <aside className="sidebar"><Link to="/activities" className="brand" aria-label={siteTitle+uiText('首頁')} title={siteTitle}><BrandMark/><span>{siteTitle}</span></Link>
       <nav className="side-nav" aria-label="主要導覽">{navigation}</nav>
       <div className="sidebar-bottom"><SidebarAccount/></div>
@@ -83,5 +83,5 @@ export function Layout() {
     </header>
     <main id="main" ref={heading} tabIndex={-1} className="main"><PWAUpdateNotice/>{typeof location.state?.accountMessage === 'string' && <InfoNotice announce>{location.state.accountMessage}</InfoNotice>}<SessionPageContent location={location}>{searchBack && !overlay && <Link className="back" to={searchBack}>← 回到搜尋</Link>}{!discoveryPage && !overlay ? <RetainedPage location={location}>{outlet}</RetainedPage> : overlay && background.current && <RetainedPage location={background.current.location} inactive>{background.current.content}</RetainedPage>}{discoveryPage && outlet}</SessionPageContent><SiteFooter/></main>
     </div><nav className="mobile-dock" aria-label="手機主要導覽">{navItems.map(([to,label,icon])=><NavLink key={to} to={to} className={({isActive})=>'dock-item'+(isActive||to==='/activities'&&location.pathname.startsWith('/time-polls')?' active':'')}><InterfaceIcon name={icon} size={21}/><span>{label}</span></NavLink>)}</nav><PageTools />
-  </div>;
+  </div></GroupAccessBoundary></>;
 }

@@ -8,8 +8,8 @@ import { redactRequestURL } from './request-log';
 type Kind = 'denied' | 'status' | 'login' | 'page';
 const legacyEntrances = new Set(['/api/events', '/music/api/state', '/music/api/save']);
 /** One minute bucket retains every attempt's count without storing credentials or bodies. */
-export function recordBlockedVisit(db: DB, request: FastifyRequest, userId: string, kind: Kind, now: Date) {
-  if (!panelAccess(db, userId).blocked || db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(userId)) return;
+export function recordBlockedVisit(db: DB, request: FastifyRequest, userId: string, kind: Kind, now: Date, groupDenied = false) {
+  if (!panelAccess(db, userId).blocked && !groupDenied || db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(userId)) return;
   const stamp = now.toISOString(), route = request.routeOptions.url;
   // API route templates omit invitation/claim/device secrets in path parameters.
   // Shell routes have no API parameters; redact sensitive paths and omit all queries.
@@ -26,8 +26,9 @@ export function recordBlockedVisit(db: DB, request: FastifyRequest, userId: stri
 export function registerBlockedVisits(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
   const recorded = new WeakSet<FastifyRequest>();
   function record(request: FastifyRequest, userId: string, kind: Kind) {
-    if (recorded.has(request) || !panelAccess(db, userId).blocked) return;
-    recordBlockedVisit(db, request, userId, kind, now());
+    const access = security.groupAccess(userId), groupDenied = access?.mode === 'enforce' && !access.allowed;
+    if (recorded.has(request) || !panelAccess(db,userId).blocked && !groupDenied) return;
+    recordBlockedVisit(db, request, userId, kind, now(), groupDenied);
     recorded.add(request);
   }
   app.addHook('onRequest', async request => {
@@ -37,14 +38,14 @@ export function registerBlockedVisits(app: FastifyInstance, db: DB, security: Se
     const page = request.method === 'GET' && (request.headers['sec-fetch-dest'] === 'document' || request.headers.accept?.includes('text/html'));
     if (!api && !page) return;
     const device = security.read(request);
-    if (device?.kind === 'member') record(request, device.id, path === '/api/v2/session' ? 'status' : api ? 'denied' : 'page');
+    if (device?.kind === 'member' && (path === '/api/v2/session' || !api || panelAccess(db,device.id).blocked)) record(request, device.id, path === '/api/v2/session' ? 'status' : api ? 'denied' : 'page');
   });
   // The viewer can become blocked after onRequest while an asynchronous lookup runs.
-  app.addHook('onSend', async (request, _reply, payload) => {
+  app.addHook('onSend', async (request, reply, payload) => {
     const path = request.url.split('?')[0]!;
     if (path === '/api/v2/auth/logout' || !path.startsWith('/api/') && !/^\/music\/api(?:\/|$)/.test(path) && !path.startsWith('/auth/')) return payload;
     const device = security.read(request);
-    if (device?.kind === 'member') record(request, device.id, path === '/api/v2/session' ? 'status' : 'denied');
+    if (device?.kind === 'member' && (path === '/api/v2/session' || reply.statusCode >= 400 || panelAccess(db,device.id).blocked)) record(request, device.id, path === '/api/v2/session' ? 'status' : 'denied');
     return payload;
   });
   // A fresh QQ login rotates the cookie; the incoming request still has its visitor identity.
