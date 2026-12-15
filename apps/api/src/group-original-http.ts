@@ -1,6 +1,7 @@
 import type {FastifyInstance,FastifyRequest,HTTPMethods} from 'fastify';
 import {HttpOperations,HttpResponses} from '@qgroup/contracts/http';
 import type {DB} from '@qgroup/database';
+import {DomainError} from '@qgroup/domain';
 import {EmptyHttpQuery} from '@qgroup/contracts';
 import {OriginalHttpOptions} from './group-original-http-options.generated';
 import {originalGroupSource} from './group-original-source';
@@ -48,7 +49,14 @@ export function registerOriginalGroupHttp(app:FastifyInstance,db:DB,musicGate?:(
    // The alias has no group prefix, so it cannot re-enter this registration.
    // Plugin hooks may append to arrays; keep the two route definitions separate.
    const arrays=Object.fromEntries(Object.entries(options).filter(([,value])=>Array.isArray(value)).map(([key,value])=>[key,[...value as unknown[]]]));
-   this.route({...options,...arrays,method,url,config,preHandler,bodyLimit:wire.bodyLimit,exposeHeadRoute:wire.exposeHeadRoute,
+   // Native finance constructors did not carry display metadata. The explicit
+   // group handler retains its audited display fields; only this alias projects
+   // the original financial failure protocol.
+   const handler:typeof options.handler=/^\/api\/v2\/activities\/:id\/finance(?:\/|$)/.test(url)?async function(request,reply){
+    try{return await options.handler.call(this,request,reply);}
+    catch(error){if(error instanceof DomainError&&error.code==='FINANCE_OPERATION')throw new DomainError(error.code,error.message,error.status);throw error;}
+   }:options.handler;
+   this.route({...options,...arrays,method,url,config,preHandler,handler,bodyLimit:wire.bodyLimit,exposeHeadRoute:wire.exposeHeadRoute,
     onRequest:[async(request:FastifyRequest)=>{
      bindOriginalGroupRequest(request,db,source.groupId);
      request.params={...(request.params as Record<string,unknown>),groupId:source.groupId};

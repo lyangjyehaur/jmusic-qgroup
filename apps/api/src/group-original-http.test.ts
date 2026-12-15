@@ -23,6 +23,37 @@ const original='g_'+'a'.repeat(32),origin='https://original.invalid',time=new Da
 const cleanups:(()=>Promise<void>)[]=[];
 afterEach(async()=>{for(const work of cleanups.splice(0).reverse())await work();});
 
+it.each([true,false])('preserves native financial failures and write validation order with music gate %s',async enabled=>{
+ const old=openDatabase(':memory:');fixture(old);
+ old.prepare("INSERT INTO admin_audit(action,before_value,after_value,created_at) VALUES('music_access_required',0,?,?)").run(Number(enabled),time.toISOString());
+ old.prepare("INSERT INTO music_profiles(id,user_id,revision,updated_at) VALUES('financial-profile','alice',1,?)").run(time.toISOString());
+ old.prepare("INSERT INTO music_selections VALUES('financial-profile','main-0',3,0)").run();
+ const db=new Database(old.serialize());db.pragma('foreign_keys=ON');migrateGroupIsolation(db,{sourceId:'original-financial-http',groupId:original,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},time);
+ const options={origin,now:()=>time,csrfSecret:'financial-secret',pairedBackupScheduling:false,activityFormationScheduling:false,musicTrendSampling:false,botEnabledDefault:false};
+ const reference=createApp({...options,db:old}),app=createGroupApplication({...options,db}).app;
+ cleanups.push(async()=>{await app.close();await reference.close();db.close();old.close();});await reference.ready();await app.ready();
+ const headers:Record<string,string>[]=[];
+ for(const id of ['alice','bob']){const cookie='kanban_session=fixture-'+id,session=(await reference.inject({url:'/api/v2/session',headers:{cookie}})).json();headers.push({cookie,origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf});}
+ const alice=headers[0]!,missing={...alice},stale={...alice,'x-account-scope':'stale'};delete missing['x-account-scope'];
+ const actors=[alice,headers[1]!,missing,stale,{...alice,'x-csrf-token':'bad'},{}];
+ const revision=(old.prepare("SELECT revision FROM events WHERE id='listen'").get() as {revision:number}).revision;
+ const cases:[string,Record<string,unknown>][]=[
+  ['/finance/origin',{kind:'record',id:'a'.repeat(16)}],
+  ['/finance/preview',{revision,operation:{command:'reopen',reason:'核對'}}],
+  ['/finance',{revision,operation:{command:'reopen',reason:'核對'},preview_token:'0'.repeat(64),confirm:true}],
+  ['/settlement/preview',{revision,base_version:0,people:[],reviewed_roster:true}],
+  ['/settlement',{revision,base_version:0,people:[],reviewed_roster:true,preview_token:'0'.repeat(64),confirm:true}],
+ ];
+ let index=0;
+ for(const [path,input] of cases)for(const h of actors)for(const payload of [input,{}]){
+  const request={method:'POST' as const,url:'/api/v2/activities/listen'+path,headers:{...h,'idempotency-key':randomUUID()},payload,remoteAddress:'127.0.0.'+(1+index++)};
+  const a=await reference.inject(request),b=await app.inject(request);expect(b.statusCode,path).toBe(a.statusCode);expect(b.rawPayload,path+' actual '+b.body+' baseline '+a.body).toEqual(a.rawPayload);
+ }
+ const context=requireGroupMember(db,original,'alice'),explicit=await app.inject({method:'POST',url:'/api/v2/groups/'+original+'/activities/listen/finance/preview',headers:{...alice,'x-group-scope':groupAuthorityScope(alice['x-account-scope']!,context)},payload:cases[1]![1]});
+ expect(explicit.statusCode).toBe(409);expect(explicit.json().messageDisplay).toBeDefined();
+ expect(db.prepare('SELECT count(*) n FROM groups').get()).toEqual({n:1});
+});
+
 it.each([true,false])('retains native activity read authentication order when the music gate is %s',async enabled=>{
  const old=openDatabase(':memory:');fixture(old);
  old.prepare("INSERT INTO admin_audit(action,before_value,after_value,created_at) VALUES('music_access_required',0,?,?)").run(Number(enabled),time.toISOString());

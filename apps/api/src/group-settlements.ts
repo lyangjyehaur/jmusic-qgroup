@@ -41,10 +41,16 @@ export function registerGroupSettlements(app:FastifyInstance,db:DB,security:Secu
   const {groupId,requestId}=GroupRequestIdPath.parse(request.params),{context}=groupActivityResultRead(db,security,request,groupId,requestId);requireGroupOperationAccess(db,context,request);const result=readGroupSettlementResult(db,context,requestId);return result?{state:'completed' as const,result}:{state:'not_found' as const};
  });
  app.post('/api/v2/groups/:groupId/activities/:id/settlement/preview',limits,async request=>{
-  const {groupId,id}=GroupActivityPath.parse(request.params),input=SettlementInput.parse(request.body),{context}=groupActivityWrite(db,security,request,groupId,id);return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);const event=requireGroupActivityAccess(db,context,id);requireEventRevision(event,input.revision);const {snapshot}=calculateGroupSettlement(db,context,id,input,now());return SettlementPreview.parse({snapshot,group_preview:snapshot.group_notice?settlementNotice(snapshot).join('\n'):'',preview_token:groupSettlementToken(db,context,id,snapshot,input.base_version),base_revision:event.revision,base_version:input.base_version});});
+  const original=isOriginalGroupRequest(db,request,(request.params as {groupId:string}).groupId);
+  if(original)security.memberWrite(request);
+  const {groupId,id}=GroupActivityPath.parse(request.params),parsed=original?undefined:SettlementInput.parse(request.body),{context}=groupActivityWrite(db,security,request,groupId,id);return withGroupTransaction(db,context,()=>{requireGroupOperationAccess(db,context,request);const event=requireGroupActivityAccess(db,context,id),input=parsed??SettlementInput.parse(request.body);requireEventRevision(event,input.revision);const {snapshot}=calculateGroupSettlement(db,context,id,input,now());return SettlementPreview.parse({snapshot,group_preview:snapshot.group_notice?settlementNotice(snapshot).join('\n'):'',preview_token:groupSettlementToken(db,context,id,snapshot,input.base_version),base_revision:event.revision,base_version:input.base_version});});
  });
  app.post('/api/v2/groups/:groupId/activities/:id/settlement',limits,async(request,reply)=>{
-  const {groupId,id}=GroupActivityPath.parse(request.params),input=SaveSettlement.parse(request.body);return db.transaction(()=>{
+  const original=isOriginalGroupRequest(db,request,(request.params as {groupId:string}).groupId);
+  if(original)security.memberWrite(request);
+  const {groupId,id}=GroupActivityPath.parse(request.params),parsed=original?undefined:SaveSettlement.parse(request.body);return db.transaction(()=>{
+   if(original){const {context}=groupActivityWrite(db,security,request,groupId,id);withGroupTransaction(db,context,()=>requireGroupActivityAccess(db,context,id));}
+   const input=parsed??SaveSettlement.parse(request.body);
    const time=now(),key=z.string().uuid().parse(request.headers['idempotency-key']);
    const result=groupMutation(db,security,request,reply,groupId,'settlement:'+id,input,context=>{
     requireEventRevision(requireGroupActivityAccess(db,context,id),input.revision);const {preview_token,confirm,...calculation}=input;void confirm;

@@ -19,6 +19,7 @@ import {financeKinds} from './finance-context';
 import {createGroupActivityBot} from './group-activity-bot';
 import type {ActivityBotDefaults} from './activity-bot';
 import {originalGroupFormReceipt} from './group-original-form-protocol';
+import {isOriginalGroupRequest} from './group-original-request';
 export function registerGroupFinance(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
  const options={config:{groupMusicAccess:'required' as const,rateLimit:{max:30,timeWindow:'1 minute'}}};
  app.get('/api/v2/groups/:groupId/activities/:id/finance',groupActivityReadOptions,async request=>{
@@ -30,9 +31,9 @@ export function registerGroupFinance(app:FastifyInstance,db:DB,security:Security
   requireGroupOperationAccess(db,context,request);const result=readGroupFinanceResult(db,context,requestId);return result?{state:'completed' as const,result}:{state:'not_found' as const};
  });
  app.post('/api/v2/groups/:groupId/activities/:id/finance/origin',options,async request=>{
-  const {groupId,id}=GroupActivityPath.parse(request.params),input=ViewFinanceOrigin.parse(request.body),{context}=groupActivityWrite(db,security,request,groupId,id);
+  const {groupId,id}=GroupActivityPath.parse(request.params),parsed=isOriginalGroupRequest(db,request,groupId)?undefined:ViewFinanceOrigin.parse(request.body),{context}=groupActivityWrite(db,security,request,groupId,id);
   return withGroupTransaction(db,context,()=>{
-   requireGroupOperationAccess(db,context,request);const event=requireGroupActivityAccess(db,context,id),manager=groupEventScopes(db,context,id).has('settlement');
+   requireGroupOperationAccess(db,context,request);const event=requireGroupActivityAccess(db,context,id),input=parsed??ViewFinanceOrigin.parse(request.body),manager=groupEventScopes(db,context,id).has('settlement');
    if(event.lifecycle==='draft')throw withApiError(new DomainError('FINANCE_OPERATION','找不到可核對的活動帳本',404));if(input.kind==='record'&&!manager)throw withApiError(new DomainError('FINANCE_OPERATION','沒有款項管理權限',403));
    const ownership=db.prepare('SELECT group_id,event_id FROM finance_entries WHERE id=? UNION ALL SELECT group_id,event_id FROM finance_reports WHERE id=?').all(input.id,input.id) as {group_id:string;event_id:string}[];
    if(ownership.some(row=>row.group_id!==groupId||row.event_id!==id))throw withApiError(new DomainError('FINANCE_OPERATION','原款項編號已用於不同活動或操作，不能重建',409));
