@@ -11,6 +11,7 @@ const states = ['listen', 'invite', 'draft', 'deleted'] as const;
 type State = typeof states[number];
 // Independently declared expectations: activity access, settlement duty and
 // immutable publisher identity are distinct, including for administrators.
+// Named site administrators retain organizer duties, without owning another publisher's assets.
 const actors = [
   { id: 'alice', member: true, owner: true, private: true, draft: true, settlement: true, scopes: [] },
   { id: 'settlement', member: true, owner: false, private: true, draft: true, settlement: true, scopes: ['settlement'] },
@@ -21,8 +22,8 @@ const actors = [
   { id: 'manager', member: true, owner: false, private: true, draft: false, settlement: false, scopes: [] },
   { id: 'participant', member: true, owner: false, private: false, draft: false, settlement: false, scopes: [] },
   { id: 'viewer', member: true, owner: false, private: true, draft: false, settlement: false, scopes: [] },
-  { id: 'admin', member: true, owner: false, private: false, draft: false, settlement: false, scopes: [] },
-  { id: 'invited-admin', member: true, owner: false, private: true, draft: false, settlement: false, scopes: [] },
+  { id: 'admin', member: true, owner: true, private: true, draft: true, settlement: true, scopes: [] },
+  { id: 'invited-admin', member: true, owner: true, private: true, draft: true, settlement: true, scopes: [] },
   { id: 'outsider', member: true, owner: false, private: false, draft: false, settlement: false, scopes: [] },
   { id: 'rescue', member: false, owner: false, private: false, draft: false, settlement: false, scopes: [] },
   { id: 'visitor', member: false, owner: false, private: false, draft: false, settlement: false, scopes: [] },
@@ -46,8 +47,8 @@ async function setup(withHistory = true) {
   db.exec("INSERT INTO user_admin_roles VALUES('admin',1,1,'before'),('invited-admin',1,1,'before')");
   for (const state of states) {
     if (state === 'listen' || state === 'invite') db.prepare("UPDATE events SET lifecycle='ended' WHERE id=?").run(state);
-    for (const a of actors.filter(a => a.member && !a.owner)) {
-      if (a.private) db.prepare('INSERT INTO event_access VALUES(?,?,?)').run(state, a.id, stamp);
+    for (const a of actors.filter(a => a.member && a.id !== 'alice')) {
+      if (a.private && a.id !== 'admin') db.prepare('INSERT INTO event_access VALUES(?,?,?)').run(state, a.id, stamp);
       if (a.scopes.length) db.prepare('INSERT INTO event_roles VALUES(?,?,?,?,?)').run(state + '-' + a.id, state, a.id, JSON.stringify(a.scopes), stamp);
     }
     for (const kind of ['guest', 'claimed']) {

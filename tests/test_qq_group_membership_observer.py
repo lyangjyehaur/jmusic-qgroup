@@ -11,6 +11,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from unittest.mock import patch
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -160,6 +161,61 @@ class ObservationTests(unittest.TestCase):
         status = json.loads((self.directory / 'status.json').read_text())
         self.assertTrue(status['runtime_online'])
         self.assertEqual(status['source_commit'], 'a'*40)
+
+    def test_authoritative_roster_requires_matching_fresh_group_counts(self):
+        members = {'42', '111'}
+        info = {'status': 'ok', 'retcode': 0, 'data': {'group_id': 100, 'member_count': 2}}
+        self.assertEqual(observer.complete_roster_result(members, members, info, info, '100'), (2, 'verified_complete'))
+        for change in [{'group_id': 101}, {'member_count': True}, {'member_count': '2'}, {'member_count': 0}, {'member_count': 10001}]:
+            invalid = {**info, 'data': {**info['data'], **change}}
+            self.assertEqual(observer.complete_roster_result(members, members, info, invalid, '100')[1], 'group_count_unverified')
+        changed = {**info, 'data': {**info['data'], 'member_count': 3}}
+        self.assertEqual(observer.complete_roster_result(members, members, info, changed, '100')[1], 'group_count_changed')
+        self.assertEqual(observer.complete_roster_result(members, members, changed, changed, '100'), (3, 'member_count_mismatch'))
+        self.assertEqual(observer.complete_roster_result(members, {'42', '222'}, info, info, '100')[1], 'member_lists_differ')
+        self.assertEqual(observer.complete_roster_result(members, None, info, info, '100')[1], 'member_list_unverified')
+        self.assertEqual(observer.complete_roster_result(members, members, info, {**info, 'retcode': False}, '100')[1], 'group_count_unverified')
+
+    def test_partial_rosters_cannot_enqueue_authoritative_snapshot(self):
+        self.config.update(poll_seconds=0, relay={'url': 'http://127.0.0.1:1/api/v2/internal/group-access/sync',
+            'token': 'r'*32, 'authoritative_roster': True})
+        original_write = self.store.write_status
+        for expected_count, expected_outcome in [(3, 'member_count_mismatch'), (2, 'verified_complete')]:
+            with self.subTest(expected_count=expected_count):
+                stopped = threading.Event()
+                calls = []
+                def read(action, params=None):
+                    calls.append((action, params))
+                    data = {'user_id': 42} if action == 'get_login_info' else {'online': True} if action == 'get_status' else [{'user_id': 42}, {'user_id': 111}] if action == 'get_group_member_list' else {'group_id': 100, 'member_count': expected_count}
+                    return {'status': 'ok', 'retcode': 0, 'data': data}
+                def finished(**fields):
+                    original_write(**fields)
+                    stopped.set()
+                with patch.object(observer.API, 'read', side_effect=read), patch.object(self.store, 'write_status', side_effect=finished):
+                    observer.poll(self.config, self.store, stopped)
+                kinds = [json.loads(row[0])['kind'] for row in self.store.db.execute('SELECT payload FROM relay_queue')]
+                self.assertEqual(kinds, ['heartbeat'] if expected_count == 3 else ['snapshot', 'heartbeat'])
+                self.assertEqual([params.get('no_cache', False) for action, params in calls if action == 'get_group_info'], [False, True])
+                status = json.loads((self.directory/'status.json').read_text())
+                self.assertEqual(status['roster_checks'][self.store.reference('100')]['outcome'], expected_outcome)
+                with self.store.db:
+                    self.store.db.execute('DELETE FROM relay_queue')
+
+    def test_unverified_roster_mode_keeps_original_read_only_api_calls(self):
+        self.config.update(poll_seconds=0)
+        stopped, calls = threading.Event(), []
+        original_write = self.store.write_status
+        def read(action, params=None):
+            calls.append(action)
+            data = {'user_id': 42} if action == 'get_login_info' else {'online': True} if action == 'get_status' else [{'user_id': 42}]
+            return {'status': 'ok', 'retcode': 0, 'data': data}
+        def finished(**fields):
+            original_write(**fields)
+            stopped.set()
+        with patch.object(observer.API, 'read', side_effect=read), patch.object(self.store, 'write_status', side_effect=finished):
+            observer.poll(self.config, self.store, stopped)
+        self.assertEqual(calls, ['get_login_info', 'get_status', 'get_group_member_list', 'get_group_member_list'])
+        self.assertEqual(self.store.db.execute('SELECT count(*) FROM relay_queue').fetchone()[0], 0)
 
     def test_http_authentication_scope_and_ack(self):
         server = observer.make_server(self.config, self.store)

@@ -234,6 +234,13 @@ class Store:
             value['access_control_enabled'] = False
             atomic_json(self.directory / 'status.json', value)
 
+    def roster_verification(self, group, value):
+        with self.lock, self.db:
+            row = self.db.execute('SELECT value FROM state WHERE name=?', ('roster_checks',)).fetchone()
+            checks = json.loads(row[0]) if row else {}
+            checks[self.reference(group)] = {**value, 'checked_at': stamp()}
+            self._state('roster_checks', checks)
+
     def close(self):
         self.db.close()
 
@@ -249,7 +256,7 @@ class API:
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
 
     def read(self, action, params=None):
-        if action not in ('get_status', 'get_login_info', 'get_group_member_list'):
+        if action not in ('get_status', 'get_login_info', 'get_group_member_list', 'get_group_info'):
             raise ValueError('read_action_required')
         request = urllib.request.Request(self.config['onebot_url'].rstrip('/')+'/',
             json.dumps({'action': action, 'params': params or {}}).encode(),
@@ -266,7 +273,7 @@ class API:
 
 
 def roster_result(response, account):
-    if response.get('status') != 'ok' or response.get('retcode') != 0:
+    if response.get('status') != 'ok' or type(response.get('retcode')) is not int or response['retcode'] != 0:
         return None, None, 'api_error'
     data = response.get('data')
     if not isinstance(data, list):
@@ -279,6 +286,32 @@ def roster_result(response, account):
     if account not in members:
         return None, len(data), 'missing_observer_account'
     return set(members), len(members), 'observed_nonempty'
+
+
+def roster_count(response, group):
+    if response.get('status') != 'ok' or type(response.get('retcode')) is not int or response['retcode'] != 0:
+        return None
+    data = response.get('data')
+    target = identifier(group)
+    if not target or not isinstance(data, dict) or identifier(data.get('group_id')) != target:
+        return None
+    count = data.get('member_count')
+    return count if type(count) is int and 0 < count <= 10000 else None
+
+
+def complete_roster_result(cached, forced, cached_info, forced_info, group):
+    if not cached or not forced:
+        return None, 'member_list_unverified'
+    count, refreshed = roster_count(cached_info, group), roster_count(forced_info, group)
+    if count is None or refreshed is None:
+        return None, 'group_count_unverified'
+    if count != refreshed:
+        return None, 'group_count_changed'
+    if cached != forced:
+        return count, 'member_lists_differ'
+    if len(forced) != count:
+        return count, 'member_count_mismatch'
+    return count, 'verified_complete'
 
 
 def poll(config, store, stopped):
@@ -294,15 +327,25 @@ def poll(config, store, stopped):
             for group in config['groups']:
                 if stopped.is_set():
                     return
-                cached, _, cached_outcome = roster_result(api.read('get_group_member_list', {'group_id': int(group)}), config['account_id'])
+                cached, cached_count, cached_outcome = roster_result(api.read('get_group_member_list', {'group_id': int(group)}), config['account_id'])
                 if stopped.is_set():
                     return
                 forced, count, outcome = roster_result(api.read('get_group_member_list', {'group_id': int(group), 'no_cache': True}), config['account_id'])
                 store.roster(group, cached, cached_outcome, count, outcome)
-                if config.get('relay'):
+                verification, reported_count = 'not_enabled', None
+                if config.get('relay', {}).get('authoritative_roster'):
+                    if stopped.is_set():
+                        return
+                    cached_info = api.read('get_group_info', {'group_id': int(group)})
+                    if stopped.is_set():
+                        return
+                    forced_info = api.read('get_group_info', {'group_id': int(group), 'no_cache': True})
+                    reported_count, verification = complete_roster_result(cached, forced, cached_info, forced_info, group)
                     with store.lock, store.db:
-                        if config['relay'].get('authoritative_roster') and forced and forced == cached:
+                        if verification == 'verified_complete':
                             store.enqueue({'kind': 'snapshot', 'groupRef': store.reference(group), 'members': sorted(store.reference(member) for member in forced), 'authoritative': True, 'eventAt': stamp(), 'online': True})
+                store.roster_verification(group, {'observed_cached_count': cached_count, 'observed_forced_count': count,
+                    'reported_member_count': reported_count, 'outcome': verification})
         if config.get('relay'):
             with store.lock, store.db:
                 store.enqueue({'kind': 'heartbeat', 'groupRef': store.reference(config['groups'][0]), 'eventAt': stamp(), 'online': bool(online)})

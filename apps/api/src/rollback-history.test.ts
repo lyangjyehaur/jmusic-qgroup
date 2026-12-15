@@ -32,6 +32,16 @@ function retained(root:string){const out=new Map<string,Buffer>();const walk=(pa
 function verify(state:RollbackState,result:RollbackHistory,expected:HistorySources,config:HistoryConfig){const db=new Database(state.checkpointImage);try{return db.transaction(()=>verifyRollbackHistory(db,state,result,expected,{captureManifestSha256:config.capture.manifestSha256,native:config.native.manifests})).immediate();}finally{db.close();}}
 function nativeRehash(root:string,id:string){const path=join(root,id,'manifest.json'),m=JSON.parse(readFileSync(path,'utf8'));for(const file of m.files){const bytes=readFileSync(join(root,id,file.path));file.size=bytes.length;file.sha256=digest(bytes);}writeFileSync(path,JSON.stringify(m)+'\n');}
 
+it('revalidates standalone history authority after a previously verified state projection changes',async()=>{
+  const s=await setup(),state=s.freeze(),config=s.config(),result=projectRollbackHistory(state,config),expected=cloneSources(result.sources),before=s.db.serialize(),report=structuredClone(result.report);
+  expect(verify(state,result,expected,config)).toEqual(report);
+  const original=state.boardImage,db=new Database(original);
+  try{db.prepare("UPDATE users SET nickname='changed-after-verification' WHERE id='alice'").run();state.boardImage=db.serialize();}finally{db.close();}
+  expect(()=>verify(state,result,expected,config)).toThrow();
+  expect(result.report).toEqual(report);expect(s.db.serialize()).toEqual(before);
+  state.boardImage=original;expect(verify(state,result,expected,config)).toEqual(report);
+});
+
 it('preserves complete raw capture/native history, colliding namespaces, unknown legacy times and current authority without source/bot writes',async()=>{
   const s=await setup();s.save(s.pair+'/erasures.jsonl','');s.save('history/board/kanban-20261118-010203-123456.sqlite3',Buffer.from('synthetic-private-board-history'));s.save('history/board/kanban-20261118-010203-123456.images.tar.gz',Buffer.from('synthetic-private-image-archive'));s.save('history/board/privacy-erasures.jsonl','');s.save('bot-evidence/bot-health.json',{state:'synthetic'});s.save('bot-evidence/bot-events.jsonl.1','{"event":"synthetic"}\n');
   s.db.prepare("INSERT INTO bot_outbox(event_id,kind,dedupe_key,target,payload_json,status,claim_token,created_at) VALUES('listen','fixed','fixed','synthetic','{}','sending','private-claim','after')").run();

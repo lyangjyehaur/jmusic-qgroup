@@ -153,6 +153,7 @@ describe('native outbox delivery', () => {
       { name: 'maximum failures', code: 50055001, row: { attempts: 4 } },
     ];
     for (const scenario of scenarios) {
+      const scenarioCleanupStart = cleanup.length;
       const s = setup(scenario.policy, scenario.dry);
       s.config.markdownReplies = !!scenario.markdown;
       const response = result(scenario.code, scenario.status ?? 200);
@@ -202,6 +203,8 @@ print(json.dumps(dict(summary=summary,rows=rows,calls=calls,runtime=dict(db.exec
         scenario.name,
       ).toEqual(expected.calls);
       expect(s.db.prepare('SELECT * FROM bot_runtime').get(), scenario.name).toEqual(expected.runtime);
+      // Release this successful comparison before creating the next pair of databases.
+      for (const close of cleanup.splice(scenarioCleanupStart).reverse()) close();
     }
   }, 30000);
   it('claims due rows in order across two connections, reclaims expired claims and fences late writes', async () => {

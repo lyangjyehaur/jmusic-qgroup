@@ -100,7 +100,7 @@ describe('frozen payment source belongs to its original publisher', () => {
   for (const a of actors) for (const state of ['listen', 'invite'] as const) for (const version of [1, 2]) it(a.id + ' / ' + state + ' / v' + version + ': frozen import authority differs from current activity access', async () => {
     const s = await setup(), before = snapshot(s.db, s.root), owns = a.id === (version === 1 ? 'alice' : 'bob');
     const assets = await s.read('/api/v2/activities/' + state + '/settlement/history/' + version + '/assets', a);
-    expect(assets.statusCode, assets.body).toBe(state === 'listen' || a.id === 'alice' ? 200 : 404);
+    expect(assets.statusCode, assets.body).toBe(state === 'listen' || ['alice', 'admin'].includes(a.id) ? 200 : 404);
     if (assets.statusCode === 200) expect(assets.json().can_save).toBe(owns); expect(snapshot(s.db, s.root)).toEqual(before);
     const payload = source(state, version), key = randomUUID(), r = await s.write('/api/v2/me/payment-codes', payload, a, key);
     expect(r.statusCode, r.body).toBe(!a.member ? 401 : owns ? 200 : 403);

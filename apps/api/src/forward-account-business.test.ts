@@ -151,8 +151,11 @@ it.each(['prepare','business','rebase'] as const)('rejects early, late and async
   const asyncBoundary=(()=>Promise.resolve()) as unknown as ()=>void;
   expect(()=>stage==='prepare'?prepareForwardAccountEpoch(c.input,asyncBoundary):stage==='business'?reconstructForwardAccountBusiness(c.input,asyncBoundary):rebaseForwardAccountBusiness(c.input,c.business,accountRebasedAt,asyncBoundary)).toThrow('synchronous');
 });
-it('rejects a late parent mutation and operation times out of order',()=>{
+it('rejects a late parent mutation',()=>{
   const c=cases[0]!,parent=bundleCopy(c.business);let calls=0;expect(()=>rebaseForwardAccountBusiness(c.input,parent,accountRebasedAt,()=>{if(++calls===2)parent.epoch.rawIdentity.bytes[0]=0;})).toThrow('epoch changed');expect(calls).toBe(2);
+});
+it('rejects operation times out of order',()=>{
+  const c=cases[0]!;
   expect(()=>reconstructForwardAccountBusiness({...c.input,reconciledAt:c.input.preparedAt})).toThrow('out of order');expect(()=>rebaseForwardAccountBusiness(c.input,c.business,c.input.preparedAt)).toThrow('predates');
 });
 it('retains independent source buffers and deterministically reconstructs the original account parent',()=>{

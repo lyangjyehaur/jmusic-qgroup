@@ -11,7 +11,7 @@ import { atRoomWorkerResult } from './room-worker-boundary';
 const origin = 'https://rebuild.example', stamp = '2026-11-17T00:00:00+00:00';
 const rescueKey = 'synthetic-room-rescue-' + 'x'.repeat(32);
 // Viewing a private activity and holding a draft duty are separate grants.
-// Account/rescue administration gives neither grant and never creates music.
+// Named site administrators retain organizer duties; rescue sessions never create music.
 const actors = [
   { id: 'alice', member: true, profile: true, private: true, draft: true },
   { id: 'bob', member: true, profile: true, private: false, draft: false },
@@ -19,8 +19,8 @@ const actors = [
   { id: 'schedule', member: true, profile: true, private: true, draft: true },
   { id: 'access', member: true, profile: true, private: true, draft: false },
   { id: 'outsider', member: true, profile: true, private: false, draft: false },
-  { id: 'admin', member: true, profile: true, private: false, draft: false },
-  { id: 'admin-empty', member: true, profile: false, private: false, draft: false },
+  { id: 'admin', member: true, profile: true, private: true, draft: true },
+  { id: 'admin-empty', member: true, profile: false, private: true, draft: true },
   { id: 'rescue', member: false, profile: false, private: false, draft: false },
   { id: 'visitor', member: false, profile: false, private: false, draft: false },
   { id: 'anonymous', member: false, profile: false, private: false, draft: false },
@@ -97,7 +97,7 @@ describe('free and activity room authorization matrix', () => {
     if (status !== 200) expect(source.json().code).toBe(status === 401 ? 'LOGIN_REQUIRED' : status === 403 ? 'MUSIC_PROFILE_REQUIRED' : 'NOT_FOUND');
     else {
       expect(source.json().eventId).toBe(state === 'free' ? null : state);
-      expect(source.json().canAdopt).toBe(a.id === 'alice' && ['listen', 'invite'].includes(state));
+      expect(source.json().canAdopt).toBe(['alice', 'admin'].includes(a.id) && ['listen', 'invite'].includes(state));
       expect(source.json().members.filter((m: { isMe: boolean }) => m.isMe).map((m: { id: string }) => m.id)).toEqual(state === 'free' ? [profileId(a.id)] : ['alice', 'bob'].includes(a.id) ? [state + '-' + a.id] : []);
       if (state !== 'free') expect(source.json().members.map((m: { id: string; profileId: string | null; status: string }) => [m.id, m.profileId, m.status])).toEqual([
         [state + '-alice', profileId('alice'), 'confirmed'], [state + '-bob', profileId('bob'), 'waiting'], [state + '-guest', null, 'tentative'],
@@ -151,7 +151,7 @@ describe('room authority after real CPU work', () => {
     { name: 'visible source changed', who: 'alice', state: 'free', status: 409, code: 'ROOM_SOURCE_CHANGED', mutate: (db: DB) => db.prepare("UPDATE music_profile_fields SET name='Changed music' WHERE profile_id=?").run(profileId('bob')) },
     { name: 'activity deleted', who: 'roster', state: 'invite', status: 404, code: 'NOT_FOUND', mutate: (db: DB) => db.prepare("UPDATE events SET status='deleted' WHERE id='invite'").run() },
     { name: 'private fields changed', who: 'alice', state: 'free', status: 200, code: null, mutate: (db: DB) => db.prepare("UPDATE music_profile_fields SET gender='PRIVATE_GENDER_CHANGED',note='PRIVATE_NOTE_CHANGED' WHERE profile_id=?").run(profileId('bob')) },
-    { name: 'unrelated administration revoked', who: 'admin', state: 'listen', status: 200, code: null, mutate: (db: DB) => db.prepare("UPDATE user_admin_roles SET is_admin=0,revision=revision+1 WHERE user_id='admin'").run() },
+    { name: 'organizer administration revoked', who: 'admin', state: 'listen', status: 409, code: 'ROOM_SOURCE_CHANGED', mutate: (db: DB) => db.prepare("UPDATE user_admin_roles SET is_admin=0,revision=revision+1 WHERE user_id='admin'").run() },
   ] as const;
   for (const c of cases) it(c.name + ': observes a real completed worker then rechecks the applicable authority', async () => {
     const s = await setup(), a = actor(c.who), source = await s.read(c.state, a); expect(source.statusCode, source.body).toBe(200);

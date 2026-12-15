@@ -7,7 +7,8 @@ import { fixture } from './fixture';
 const origin = 'https://rebuild.example', stamp = '2026-11-17T00:00:00+00:00';
 const states = ['listen', 'invite'] as const;
 type State = typeof states[number];
-// Declared test expectations; no production permission helper supplies them.
+// Named site administrators retain organizer duties; rescue and ordinary accounts do not.
+// Declared expectations remain independent of the production permission helper.
 const actors = [
   { id: 'alice', member: true, access: true, roster: true, manager: false, scopes: [] },
   { id: 'manager', member: true, access: true, roster: false, manager: true, scopes: [] },
@@ -18,8 +19,8 @@ const actors = [
   { id: 'settlement', member: true, access: true, roster: false, manager: false, scopes: ['settlement'] },
   { id: 'combined', member: true, access: true, roster: true, manager: false, scopes: ['roster', 'attendance'] },
   { id: 'viewer', member: true, access: true, roster: false, manager: false, scopes: [] },
-  { id: 'admin', member: true, access: false, roster: false, manager: false, scopes: [] },
-  { id: 'invited-admin', member: true, access: true, roster: false, manager: false, scopes: [] },
+  { id: 'admin', member: true, access: false, roster: true, manager: false, scopes: [] },
+  { id: 'invited-admin', member: true, access: true, roster: true, manager: false, scopes: [] },
   { id: 'outsider', member: true, access: false, roster: false, manager: false, scopes: [] },
   { id: 'visitor', member: false, access: false, roster: false, manager: false, scopes: [] },
   { id: 'anonymous', member: false, access: false, roster: false, manager: false, scopes: [] },
@@ -80,7 +81,7 @@ const accept = (revision = 0) => ({ revision, conditionsVersion: 1, acceptCondit
 
 describe('participation authority and private projections', () => {
   for (const a of actors) for (const state of states) it(a.id + ' / ' + state + ': registration, invitations and claims use their own authority', async () => {
-    const s = await setup(), before = snapshot(s.db), access = state === 'listen' || a.access, manages = a.roster || a.manager;
+    const s = await setup(), before = snapshot(s.db), access = state === 'listen' || a.access || a.id === 'admin', manages = a.roster || a.manager;
     const expected = !a.member ? 401 : !access ? 404 : 200;
     for (const suffix of ['registration', 'invitations', 'claims']) {
       const response = await s.read(state, suffix, a); expect(response.statusCode, suffix + ': ' + response.body).toBe(expected);
