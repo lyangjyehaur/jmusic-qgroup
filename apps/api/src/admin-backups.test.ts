@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, s
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp, { type Sharp } from 'sharp';
+import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase, type DB } from '@qgroup/database';
 import { createApp, hash } from './app';
@@ -65,6 +66,25 @@ describe('administrative music exports and native paired backups', () => {
       await vi.advanceTimersByTimeAsync(3600000); expect(s.backups.list()).toHaveLength(2);
       await app.close(); s.clock('2026-11-17T11:00:00.000Z'); await vi.advanceTimersByTimeAsync(3600000); expect(s.backups.list()).toHaveLength(2);
     } finally { await app.close(); vi.useRealTimers(); }
+  });
+  it('reads retained schema 20 backups and creates the next startup snapshot without changing the archive', async () => {
+    const s = source(), saved = s.backups.capture(), base = join(s.root, 'paired-backups', saved.id);
+    const path = join(base, 'state.sqlite3'), manifestPath = join(base, 'manifest.json');
+    const historical = new Database(path);
+    historical.exec('DROP TRIGGER panel_blocked_visits_erasure; DROP TABLE panel_blocked_visits; UPDATE rebuild_schema SET version=20'); historical.close();
+    const bytes = readFileSync(path), manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    manifest.schema = 20;
+    Object.assign(manifest.files.find((file: {path:string}) => file.path === 'state.sqlite3'), { size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') });
+    writeFileSync(manifestPath, JSON.stringify(manifest)+'\n'); const encoded = readFileSync(manifestPath);
+    expect(s.backups.list()).toHaveLength(1);
+    const opened = s.backups.open(saved.id);
+    try { expect(opened.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:21}); }
+    finally { opened.close(); }
+    s.clock('2026-11-17T09:00:00.000Z');
+    const app = createApp({db:s.db,origin,now:s.now});
+    try { await app.ready(); expect(s.backups.list()).toHaveLength(2); }
+    finally { await app.close(); }
+    expect(readFileSync(path)).toEqual(bytes); expect(readFileSync(manifestPath)).toEqual(encoded);
   });
   it('projects current selections, fields, ownership, explicit contact clearing, creation lists and ordered trends without reviving legacy credentials', async () => {
     const s = await setup();
