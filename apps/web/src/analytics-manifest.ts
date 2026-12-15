@@ -30,6 +30,7 @@ export const analyticsManifest = {
     "/activities/new",
     "/activities/participation",
     "/admin",
+    "/admin/access",
     "/admin/appearance",
     "/admin/backups",
     "/admin/blocked-visits",

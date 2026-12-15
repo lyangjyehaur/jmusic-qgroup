@@ -8,18 +8,21 @@ import { AdminUsersQuery,PositiveCursorQuery, BlockedVisitsQuery, AllBlockedVisi
 import { DomainError } from '@qgroup/domain';
 import { hash } from './security';
 import type { AdminSecurity } from './admin-security';
+import type { GroupAdmission } from './group-admission';
 
-type UserRow = { id: string; nickname: string; created_at: string; is_admin: number; revision: number; note: string; manual_qq: string; metadata_revision: number; metadata_updated_at: string | null };
+type UserRow = { id: string; nickname: string; created_at: string; is_admin: number; revision: number; note: string; manual_qq: string; metadata_revision: number; metadata_updated_at: string | null; blacklisted_at: string | null };
 const projection = `SELECT u.id,u.nickname,u.created_at,COALESCE(r.is_admin,0) AS is_admin,COALESCE(r.revision,0) AS revision,
-  COALESCE(m.note,'') AS note,COALESCE(m.manual_qq,'') AS manual_qq,COALESCE(m.revision,0) AS metadata_revision,m.updated_at AS metadata_updated_at
-  FROM users u LEFT JOIN user_admin_roles r ON r.user_id=u.id LEFT JOIN admin_user_metadata m ON m.user_id=u.id`;
+  COALESCE(m.note,'') AS note,COALESCE(m.manual_qq,'') AS manual_qq,COALESCE(m.revision,0) AS metadata_revision,m.updated_at AS metadata_updated_at,b.updated_at AS blacklisted_at
+  FROM users u LEFT JOIN user_admin_roles r ON r.user_id=u.id LEFT JOIN admin_user_metadata m ON m.user_id=u.id LEFT JOIN panel_blacklist b ON b.user_id=u.id`;
 const active = 'NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id)';
 function serialize(db: DB, row: UserRow) {
   const identities = db.prepare(`SELECT e.provider,e.display_name AS displayName,EXISTS(SELECT 1 FROM external_unionids x
     WHERE x.provider=e.provider AND x.client_id=e.client_id AND x.subject=e.subject) AS unionidBound
     FROM external_identities e WHERE e.user_id=? ORDER BY e.provider,e.client_id,e.subject`).all(row.id) as { provider: string; displayName: string; unionidBound: number }[];
-  return { ...panelAccess(db, row.id), id: row.id, nickname: row.nickname, createdAt: row.created_at, isAdmin: !!row.is_admin, revision: row.revision,
+  const access = panelAccess(db,row.id);
+  return { ...access, id: row.id, nickname: row.nickname, createdAt: row.created_at, isAdmin: !!row.is_admin, revision: row.revision,
     note: row.note, manualQQ: row.manual_qq, metadataRevision: row.metadata_revision, metadataUpdatedAt: row.metadata_updated_at,
+    blacklistedAt: access.blocked ? row.blacklisted_at : null,
     identities: identities.map(identity => ({ ...identity, unionidBound: !!identity.unionidBound })) };
 }
 function user(db: DB, id: string) {
@@ -27,7 +30,7 @@ function user(db: DB, id: string) {
   if (!row) throw withApiError(new DomainError('USER_NOT_FOUND', '帳號不存在或已關閉', 404));
   return serialize(db, row);
 }
-export function registerAdminUsers(app: FastifyInstance, db: DB, admin: AdminSecurity, now: () => Date) {
+export function registerAdminUsers(app: FastifyInstance, db: DB, admin: AdminSecurity, now: () => Date, admission: GroupAdmission) {
   app.get('/api/v2/admin/session', async request => {
     const access = admin.authority(request);
     return { authenticated: true, authMethod: access.method, scope: access.scope, adminCsrf: access.adminCsrf, currentUserId: access.userId, rescueEnabled: admin.enabled() };
@@ -45,10 +48,17 @@ export function registerAdminUsers(app: FastifyInstance, db: DB, admin: AdminSec
     const missing = `EXISTS(SELECT 1 FROM external_identities q WHERE q.user_id=u.id AND q.provider='qq' AND NOT EXISTS(
       SELECT 1 FROM external_unionids x WHERE x.provider=q.provider AND x.client_id=q.client_id AND x.subject=q.subject))`;
     const filters = { all: '1', bound: hasQQ + ' AND NOT ' + missing, missing, unbound: 'NOT ' + hasQQ };
-    const where = active + ` AND (?='' OR instr(lower(u.id),lower(?))>0 OR instr(lower(u.nickname),lower(?))>0
+    const where = active + (query.access === 'blocked' ? ' AND EXISTS(SELECT 1 FROM panel_blacklist b WHERE b.user_id=u.id AND b.blocked=1)' : '') + ` AND (?='' OR instr(lower(u.id),lower(?))>0 OR instr(lower(u.nickname),lower(?))>0
       OR EXISTS(SELECT 1 FROM external_identities e WHERE e.user_id=u.id AND instr(lower(e.display_name),lower(?))>0)
       OR EXISTS(SELECT 1 FROM admin_user_metadata m WHERE m.user_id=u.id AND (instr(lower(m.note),lower(?))>0 OR instr(m.manual_qq,?)>0))) AND (` + filters[query.unionid] + ')';
     const params = Array(6).fill(query.search) as string[];
+    if (query.access === 'allowed') return db.transaction(() => {
+      const candidates = db.prepare(projection + ' WHERE ' + where + ' ORDER BY u.created_at DESC,u.id').all(...params) as UserRow[];
+      const checked = admission.checkMany(candidates.map(row => row.id));
+      const rows = candidates.filter(row => checked.accounts.get(row.id)?.allowed && !panelAccess(db,row.id).blocked);
+      return { users: rows.slice(query.offset,query.offset+20).map(row => ({ ...serialize(db,row),groupConfirmedAt: checked.accounts.get(row.id)!.confirmedAt })), total: rows.length, offset: query.offset, limit: 20,
+        admission: {mode:checked.mode,available:checked.available,checkedAt:checked.checkedAt,authoritySince:checked.authoritySince} };
+    })();
     const total = (db.prepare('SELECT count(*) n FROM users u WHERE ' + where).get(...params) as { n: number }).n;
     const rows = db.prepare(projection + ' WHERE ' + where + ' ORDER BY u.created_at DESC,u.id LIMIT 20 OFFSET ?').all(...params, query.offset) as UserRow[];
     return { users: rows.map(row => serialize(db, row)), total, offset: query.offset, limit: 20 };

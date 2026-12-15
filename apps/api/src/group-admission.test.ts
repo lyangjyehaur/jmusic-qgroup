@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '@qgroup/database';
-import { PRIVACY_VERSION } from '@qgroup/contracts';
+import { PRIVACY_VERSION, AdminUsers } from '@qgroup/contracts';
 import { fixture } from '../testsupport/fixture';
 import { createApp, hash } from './app';
 import { createGroupAdmission, groupAdmissionConfig } from './group-admission';
@@ -37,6 +37,48 @@ async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: Re
   return{now:()=>time,site,root,store,settings,reader,app,event,message,bind,advance,browser,get,post};
 }
 describe('official group admission and all-device revocation',()=>{
+  it('queries current admitted accounts, with blacklist/closure priority and independently readable blocked accounts',async()=>{
+    const s=await setup();s.site.exec("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')");s.bind();s.message();
+    const admin=await s.browser('kanban_session=fixture-alice');
+    const list=async(filter:string)=>{const response=await s.get(admin,'/api/v2/admin/users?access='+filter);expect(response.statusCode).toBe(200);return AdminUsers.parse(response.json());};
+    let data=await list('allowed');expect(data.total).toBe(1);expect(data.users[0]).toMatchObject({id:'bob',blocked:false,groupConfirmedAt:s.now().toISOString()});expect(data.admission).toMatchObject({mode:'enforce',available:true});
+    expect(JSON.stringify(data)).not.toContain('A'.repeat(32));expect(JSON.stringify(data)).not.toContain('member_ref');
+    s.site.prepare('INSERT INTO panel_blacklist VALUES(?,1,1,?)').run('bob',s.now().toISOString());
+    expect((await list('allowed')).total).toBe(0);expect((await list('blocked')).users[0]).toMatchObject({id:'bob',blacklistedAt:s.now().toISOString()});
+    s.store.state({connected:false,last_ack:null,last_ready:null,sequence:null,reconnects:1});
+    data=await list('allowed');expect(data.total).toBe(0);expect(data.admission?.available).toBe(false);expect((await list('blocked')).total).toBe(1);
+    s.site.exec("INSERT INTO privacy_requests(id,user_id,note,status,created_at,updated_at) VALUES('closing','bob','','pending','before','before')");
+    expect((await list('blocked')).total).toBe(0);
+  });
+  it('paginates and searches after qualification rather than limiting candidates first',async()=>{
+    const s=await setup();s.site.exec("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')");
+    for(let n=0;n<23;n++){
+      const id='allowed-'+String(n).padStart(2,'0'),subject=n.toString(16).padStart(32,'0');
+      s.site.prepare('INSERT INTO users(id,token_hash,nickname,created_at) VALUES(?,?,?,?)').run(id,hash(id),id,'before');
+      s.site.prepare("INSERT INTO external_identities VALUES('qq','12345',?,?,?,'before')").run(subject,id,id);
+      s.event('GROUP_MESSAGE_CREATE',{author:{member_openid:id,union_openid:subject}});
+    }
+    const admin=await s.browser('kanban_session=fixture-alice');
+    const first=(await s.get(admin,'/api/v2/admin/users?access=allowed')).json();expect(first.total).toBe(23);expect(first.users).toHaveLength(20);expect(first.users[0].id).toBe('allowed-00');
+    const last=(await s.get(admin,'/api/v2/admin/users?access=allowed&offset=20')).json();expect(last.total).toBe(23);expect(last.users.map((u:{id:string})=>u.id)).toEqual(['allowed-20','allowed-21','allowed-22']);
+    const found=(await s.get(admin,'/api/v2/admin/users?access=allowed&search=allowed-22')).json();expect(found.total).toBe(1);expect(found.users[0].id).toBe('allowed-22');
+    expect((await s.get(admin,'/api/v2/admin/users?access=forged')).statusCode).toBe(400);
+    const member=await s.browser('kanban_session=fixture-bob');expect((await s.get(member,'/api/v2/admin/users?access=blocked')).statusCode).toBe(403);
+  });
+  it('keeps batch qualification consistent across departure, delayed message, rejoin, gap and conflicts',async()=>{
+    const s=await setup();s.bind();
+    const check=(state:string)=>{const batch=s.reader.checkMany(['bob','alice']);expect(batch.available).toBe(true);expect(batch.accounts.get('bob')).toMatchObject({...s.reader.check('bob'),state});expect(batch.accounts.get('alice')).toMatchObject({state:'qq_required',allowed:false});};
+    check('pending');s.event('GROUP_MEMBER_ADD');check('allowed');s.event('GROUP_MEMBER_REMOVE');check('removed');
+    s.advance();s.message();check('removed');s.advance();s.event('GROUP_MEMBER_ADD');check('allowed');
+    s.advance();s.event('UNKNOWN',{},2);check('pending');s.advance();s.message();check('allowed');
+    s.advance();s.event('GROUP_MEMBER_ADD',{union_openid:'B'.repeat(32)});check('conflict');
+    s.advance(16000);const stale=s.reader.checkMany(['bob']);expect(stale.available).toBe(false);expect(stale.accounts.get('bob')).toMatchObject({state:'unavailable',allowed:false,confirmedAt:null});
+  });
+  it('reports disabled/observe mode without manufacturing grants',async()=>{
+    for(const mode of ['off','observe'] as const){const s=await setup(mode);s.bind();s.message();s.site.exec("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')");const admin=await s.browser('kanban_session=fixture-alice');
+      const data=(await s.get(admin,'/api/v2/admin/users?access=allowed')).json();expect(data.total).toBe(mode==='off'?0:1);expect(data.admission).toMatchObject({mode,available:mode!=='off'});
+    }
+  });
   it('saves a newcomer before registration, then automatically admits the first QQ login',async()=>{
     const s=await setup();s.event('GROUP_MEMBER_ADD');expect(s.site.prepare("SELECT count(*) n FROM external_identities").get()).toEqual({n:0});
     const guest=await s.browser();expect((await s.get(guest,'/api/v2/activities')).statusCode).toBe(403);

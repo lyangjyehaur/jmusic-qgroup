@@ -15,7 +15,7 @@ function dateBoundary(value: string, end = false) {
   return Number.isFinite(date.getTime()) ? date.toISOString() : value;
 }
 export function AdminBlockedVisitsPage() {
-  return <><PageIntro title="受限訪問紀錄" /><Link className="back" to="/admin">管理後台</Link><AdminGate>{(viewer, access) => <AdminBlockedVisits key={access.scope} viewer={viewer} access={access} />}</AdminGate></>;
+  return <><PageIntro title="受限訪問紀錄" /><Link className="back" to="/admin">管理後台</Link><Link className="back" to="/admin/access">准入名單</Link><AdminGate>{(viewer, access) => <AdminBlockedVisits key={access.scope} viewer={viewer} access={access} />}</AdminGate></>;
 }
 export function AdminBlockedVisits({ viewer, access }: { viewer: Viewer; access: Access }) {
   const [params, setParams] = useSearchParams();

@@ -36,7 +36,7 @@ for (const width of [320, 390, 1440]) test(`management navigation preserves ever
   await expect(page.getByText('所有管理入口', { exact: true })).toHaveCount(0);
   const destinations = new Set<string>();
   const groups = [
-    ['成員／權限', ['/admin/users','/admin/registration','/admin/music-access','/admin/music']],
+    ['成員／權限', ['/admin/access','/admin/users','/admin/blocked-visits','/admin/registration','/admin/music-access','/admin/music']],
     ['活動與內容', ['/activities','/time-polls','/admin/music-entries','/admin/shouts','/admin/appearance']],
     ['隱私審核', ['/admin/privacy','/admin/music-reset']],
     ['備份紀錄', ['/admin/backups']],
@@ -49,7 +49,7 @@ for (const width of [320, 390, 1440]) test(`management navigation preserves ever
     hrefs.forEach(href => { expect(destinations.has(href)).toBe(false); destinations.add(href); });
     await expect(back).toHaveAttribute('href', source); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
-  expect(destinations.size).toBe(14); await back.click(); await expect(page).toHaveURL(origin + source);
+  expect(destinations.size).toBe(16); await back.click(); await expect(page).toHaveURL(origin + source);
 });
 
 test('management tabs and member filtering preserve unrelated query keys and hashes', async ({ page, context }) => {
