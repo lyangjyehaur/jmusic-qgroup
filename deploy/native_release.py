@@ -198,7 +198,11 @@ def build(commit, service, node, cache, output):
         subprocess.run(["tar", "-xf", str(archive), "-C", str(stage)], check=True)
         archive.unlink()
         env = dict(os.environ, PATH=str(node.parent) + os.pathsep + os.environ.get("PATH", ""), npm_config_cache=str(cache), npm_config_fetch_retries="4", npm_config_fetch_timeout="30000")
-        for args in (["ci", "--no-audit", "--no-fund"], ["run", "build:runtime"], ["prune", "--omit=dev", "--no-audit", "--no-fund"]):
+        # Runtime builds omit the frontend workspace dependency tree. Keep
+        # root compiler/server dependencies and every core workspace binding.
+        # Prune with the same selection to avoid reinstalling frontend packages.
+        workspaces = ["--include-workspace-root", "--workspace=apps/api", "--workspace=apps/bot", "--workspace=packages"]
+        for args in (["ci", "--no-audit", "--no-fund", *workspaces], ["run", "build:runtime"], ["prune", "--omit=dev", "--no-audit", "--no-fund", *workspaces]):
             subprocess.run([str(npm), *args], cwd=stage, env=env, check=True)
         output.mkdir()
         for name in (".rebuild-dist", "node_modules"):
