@@ -1,14 +1,12 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-15 21:04:47（Asia/Taipei）。[官方 bot 成員觀測](releases/2026-12-15-official-member-observation.md)已發布，實際範圍 `bot`；web／frontend 來源與 PID 保持，schema 21、拉黑及永久統一訪問紀錄保持。正式消息與網站身份匹配通過，真實入退群與完整名單／補漏仍未驗收，群組准入關閉。
+網站／官方 bot 最後核對：2026-12-16 05:28:33（Asia/Taipei）。[官方群組自動准入](releases/2026-12-16-group-admission.md)已發布，模式 `enforce`；初次範圍 `both`，歷史備份相容性修正為 `web`（API 與配套 frontend），bot 保持。schema 21、拉黑及同一個「受限訪問紀錄」永久保留。
 
-[群組自動准入候選](group-admission.md)已實作並通過隔離驗證，發布範圍 `both`（API、frontend、bot），尚未正式切換。沿用相同服務及資料位置，新增觀測 `status.json`、API 唯讀資格核對及網站配對備份 v3；沒有新端口。實际啟用後需另記錄版本、時間與備份引用。
+沿用 server2 官方 bot 與網站服務，API 新增對私人觀測 SQLite／`status.json` 的唯讀資格核對，網站每小時配對備份 v3 納入獨立群事件副本；沒有新端口或常駐服務。普通成員 bot 已收到真實 ADD 與被踢 REMOVE，但完整名單 API 仍返回 `11253`，重啟或連線缺口後需新可信群消息／ADD 確認資格，尚無完整補漏保證。
 
-本次文件同步範圍 `none`。server2 沿用既有官方 bot 服務，新增私人觀測 SQLite 與維運查詢，沒有新增端口或常駐服務；server5 QQ runtime、觀測及群名提醒保持。已確認的實際退群未被 server5 鏈路捕捉，該鏈路驗收失敗，不能作資格依據。
+本次文件同步範圍 `none`。server5 QQ runtime、觀測及群名提醒保持；已確認的實際退群未被 server5 鏈路捕捉，該鏈路驗收失敗，不作網站准入權威。其他服務版本沿用各自原核對快照。
 
-2026-12-08 20:05 完成[舊版本清理](releases/2026-12-08-old-release-cleanup.md)，範圍 `none`；移除過早的 Docker／原生／前端版本與重複部署包，保留目前及上一套已驗證的原生回退組合。網站與 bot 未重啟，磁碟可用約 15.7 GiB，使用率 58%。
-
-另於 2026-12-08 改為 [server2 舊版本每週清理 cron](releases/2026-12-08-server-release-cleanup.md)，範圍 `none`（維護工具），每週日台北時間 04:00 執行；只刪除超過 14 天、完整驗證且無引用的原生／前端版本包，保留核准回退組合。20:54:21 正式 dry-run 通過六份保留包且無候選，20:56:46 同一條排程命令首次人工執行完成、零刪除、程序及 runtime manifest 不變；本機 Codex 排程於 20:56:21 停用，不再依賴管理者電腦。
+[舊版本清理](releases/2026-12-08-old-release-cleanup.md)與 [server2 每週清理 cron](releases/2026-12-08-server-release-cleanup.md)已發布。每週日台北 04:00 核對並清理超過 14 天、完整驗證且無引用的版本，保留核准回退組合；不依賴管理者電腦排程。歷史磁碟數值與首次執行結果留在對應發布紀錄。
 
 ## 主機分工
 
@@ -30,6 +28,9 @@ flowchart LR
   official[server2 官方 bot] --> db
   official --> qqofficial[QQ 官方機器人 API]
   official --> officialevents[(私人官方成員觀測 SQLite)]
+  official --> officialstatus[私人資格 status]
+  web -->|每請求唯讀核對| officialevents
+  web -->|前後一致與 heartbeat| officialstatus
   web --> images[server2 imgproxy]
   web --> anime[server4 番劇 metadata 轉送]
   anime --> sources[Bangumi／Jikan／AnimeThemes 等公開來源]
@@ -47,13 +48,13 @@ flowchart LR
 
 官方 bot 與 QQ 帳號 runtime 是不同的連線、身份與投遞方式。官方 bot 使用本站 outbox；群名提醒讀取公開活動並透過本機 OneBot 改群名。個人與活動歌單匯入已接入 server5 parser；server2 只轉送公開歌單網址，金鑰留在私人服務環境，不交給瀏覽器。
 
-已發布的[官方成員觀測](official-membership-observation.md)沿用 server2 `qgroup-native@bot.service`；私人事件／待關聯身份存於 bot 日誌目錄下的 `membership-observation/events.sqlite3`，啟動時有兩次官方唯讀權限查詢。角色接口回傳普通成員，名單接口尚未開放（`11253`）。事件永久保留，私人初始副本已保全，每日成套備份尚未納入此資料庫。
+已發布的[官方成員觀測](official-membership-observation.md)沿用 server2 `qgroup-native@bot.service`；私人事件／待關聯身份存於 bot 日誌目錄下的 `membership-observation/events.sqlite3`，啟動時有兩次官方唯讀權限查詢。角色接口回傳普通成員，名單接口尚未開放（`11253`）。事件永久保留，私人初始副本已保全。網站每小時配對備份 v3 保存獨立 `membership.sqlite3`，不直接恢復資格；每日 systemd 成套備份仍沿用原契約，不宣稱它直接納入觀測庫。
 
 ## 服務清單
 
 | 主機／服務 | 管理名稱 | 入口與依賴 | 記憶體限制 |
 | --- | --- | --- | --- |
-| server2 網站 | systemd `qgroup-native@web.service` | `127.0.0.1:8791`；共用業務 SQLite、前端父目錄、imgproxy、番劇轉送、群名刷新接收端、server5 歌單解析 | 512 MiB |
+| server2 網站 | systemd `qgroup-native@web.service` | `127.0.0.1:8791`；共用業務 SQLite、前端父目錄、私人觀測 SQLite／status 唯讀核對、imgproxy、番劇轉送、群名刷新接收端、server5 歌單解析 | 512 MiB |
 | server2 官方 bot | systemd `qgroup-native@bot.service` | 無 HTTP 入口；共用 SQLite／outbox、獨立私人觀測 SQLite、QQ 官方 API | 512 MiB |
 | server2 番劇圖片處理 | Docker `qgroup-anime-images-imgproxy-1` | `127.0.0.1:8794`；HMAC 簽名、本機原圖唯讀掛載 | 128 MiB |
 | server4 番劇資料出口 | systemd `qgroup-anime-metadata.service` | 私人 `192.168.192.136:8793`；固定公開來源、服務金鑰、本機 SQLite 快取 | 128 MiB |
@@ -80,7 +81,7 @@ flowchart LR
 
 | 主機／服務 | 運行與版本入口 | 私人配置／憑證入口 | 持久資料 |
 | --- | --- | --- | --- |
-| server2 web／官方 bot | `/opt/qgroup/release-manifest.json`；`/opt/qgroup-native/<web或bot>/current` 指向固定版本包，工具 `/opt/qgroup-native/tools` | `/etc/qgroup-native/web.env`、`bot.env`（root 0600），保留原私人配置 | `/var/lib/qgroup-unified/data` 掛到私人 namespace `/var/lib/qgroup`，含 SQLite、圖片與 bot 狀態；官方成員觀測在 `bot-logs/membership-observation/events.sqlite3`（私人 0700／0600）；健康紀錄 `/var/lib/qgroup-native-health` |
+| server2 web／官方 bot | `/opt/qgroup/release-manifest.json`；`/opt/qgroup-native/<web或bot>/current` 指向固定版本包，工具 `/opt/qgroup-native/tools` | `/etc/qgroup-native/web.env`、`bot.env`（root 0600），保留原私人配置 | `/var/lib/qgroup-unified/data` 掛到私人 namespace `/var/lib/qgroup`，含 SQLite、圖片與 bot 狀態；官方成員觀測在 `bot-logs/membership-observation/events.sqlite3` 與同目錄 `status.json`（私人 0700／0600），web 與 bot 使用相同 owner 讀取；網站配對備份在 `paired-backups`；健康紀錄 `/var/lib/qgroup-native-health` |
 | server2 前端 | `/opt/qgroup-frontend/current` 指向 `releases/<commit>-<manifest摘要前16位>`；唯讀掛載父目錄到 web | 無瀏覽器服務金鑰 | 不可變靜態 releases、manifest 與 activation receipt |
 | server2 刪除保全 | release manifest 的 authority／checkpoint 紀錄 | 獨立保全配置 | `/var/lib/qgroup-erasure`、`/var/lib/qgroup-checkpoint`；恢復業務資料不得回退最新刪除權威 |
 | server2 imgproxy | `/opt/qgroup-releases/anime-imgproxy-20261129-463969d/anime-imgproxy-compose.yaml` | 同目錄 `imgproxy.env` | 唯讀原圖 `/var/lib/qgroup-unified/data/anime-posters` |
@@ -101,9 +102,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `f88bd09f7cb2c5af45a55f287e91380816a6ac7d`；schema 21；永久訪問紀錄與全帳號管理員查詢 | `releases/web-f88bd09f7cb2c5af45a55f287e91380816a6ac7d-73d3fdc949706c74` |
-| server2 官方 bot | `394406a9225caffd8de4c74f470b401f3576fa4c`；schema 21 相容；私人官方成員觀測，保留既有指令與投遞 | `releases/bot-394406a9225caffd8de4c74f470b401f3576fa4c-5146371b7ddfe5d6` |
-| server2 前端 | source／API pin `f88bd09f7cb2c5af45a55f287e91380816a6ac7d`；管理後台統一查詢拉黑訪問歷史 | `releases/f88bd09f7cb2c5af45a55f287e91380816a6ac7d-a4ded70cdb9955e5` |
+| server2 web API | `b0c0616250be5568246e2bd51459f0e14b0886f5`；schema 21；群組准入 enforce、同一受限訪問紀錄、配對備份 v3 | `releases/web-b0c0616250be5568246e2bd51459f0e14b0886f5-2c71bd32c23b9046` |
+| server2 官方 bot | `867e40008afbc4817bcfc62d06fa68cc080d096e`；schema 21 相容；群事件／身份／資格 status，保留既有指令與投遞 | `releases/bot-867e40008afbc4817bcfc62d06fa68cc080d096e-59a4c7d99a37f88c` |
+| server2 前端 | source `96e143d99088a8824ac48fd490ced9784c0242f4`；API pin `b0c0616250be5568246e2bd51459f0e14b0886f5`；群資格提示及受限訪問紀錄 | `releases/96e143d99088a8824ac48fd490ced9784c0242f4-6e1113ba065c459d` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -112,11 +113,11 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次 web／官方 bot 均 active／healthy，PID 746156／1320139，restart 0；實際 exe／cwd、固定 Node／manifest 與 web API 來源核對。單次發布工具來源 `394406a9225caffd8de4c74f470b401f3576fa4c`；全域原健康工具指標維持，schema 21 未遷移。啟動時 bot 角色為普通成員，完整名單接口未開放；2026-12-15 21:04:47 已保存 47 條正式群消息、11 位身份全部匹配，真實入退群仍未驗收。server5 runtime／觀測／提醒 PID 3602895／3066202／4024456 及原版本保持。成套備份、獨立初始觀測副本、原環境與回退包見本輪發布紀錄。其他依賴沿用原核對快照。
+本次 web／官方 bot 均 active／healthy，PID 1511355／1391792，restart 0；實際 exe／cwd、固定 Node 22.22.3／完整 manifest 及 API、frontend 來源核對。初次 bot 00:01:01、web 00:14:28 上線；備份修正 web 05:27:32 上線，bot PID 保持。單次切換工具來源 `867e40008afbc4817bcfc62d06fa68cc080d096e`，全域原健康工具指標維持。原 579 事件摘要及 ADD 350／REMOVE 363 保持，測試身份 absent；本次採樣 824 事件、26 身份，保存失敗 0。最新網站配對備份 v3 於台北 05:27:41 建立，群事件副本摘要與完整性通過。全量名單／補漏仍未完成。成套備份、原環境與回退包見[發布紀錄](releases/2026-12-16-group-admission.md)；其他依賴沿用各自原核對快照。
 
 ## 先查什麼
 
-官方成員事件與身份計數查詢見[觀測指南](official-membership-observation.md)，使用固定發布工具進入正在運行 bot 的 mount namespace，以服務 uid／gid 唯讀查詢。這是維運入口，尚未新增網站事件管理頁。
+官方成員事件與身份計數查詢見[觀測指南](official-membership-observation.md)，使用固定發布工具進入正在運行 bot 的 mount namespace，以服務 uid／gid 唯讀查詢。群事件本身使用此維運入口，沒有新增網站群事件頁；受限帳號的網站訪問則在管理後台同一個「受限訪問紀錄」查詢。
 
 目前 web／bot 的固定版本包、發布工具與單邊更新見[原生發布](native-runtime.md)。可用回退組合及早期 Docker 退役情況見[舊版本清理](releases/2026-12-08-old-release-cleanup.md)；[首次切換紀錄](releases/2026-12-06-native-systemd.md)保留歷史狀態。
 
@@ -147,6 +148,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | 問題 | 優先檢查 | 影響範圍 |
 | --- | --- | --- |
 | 網站或登入入口不可用 | server2 OpenResty 上游、web、`/api/v2/health` | 網站及公開活動 API；群名提醒保留原狀態等待重讀 |
+| 已入群帳號仍被拒絕 | server2 官方 bot 的連線／status heartbeat、觀測庫與網站同 APPID 範圍；重連後需新群消息再刷新 | 網站與成分准入；完整名單接口未開放，不從 server5 名單猜測資格 |
 | 官方 bot 沒有回覆／通知 | server2 官方 bot、其健康與 outbox 日誌 | 官方消息與通知；不以重啟 server5 QQ runtime 代替排查 |
 | 番劇或曲目冷查失敗 | server4 番劇轉送、access、來源錯誤／快取紀錄 | 外部檢索；已存詞條與本機原圖仍保留 |
 | 番劇縮圖失敗 | server2 imgproxy、本機原圖與簽名配置 | 海報縮圖請求；原圖與業務資料不應因此刪除 |
@@ -161,7 +163,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | 對象 | 操作依據 | 必須保全／核對 |
 | --- | --- | --- |
 | server2 API／官方 bot | [發布政策](deployment-policy.md)、[server2 保全流程](../README.md#server2-部署与保全) | 先確定 web／bot／both，固定來源與版本包 manifest／Node 摘要，驗證 schema／outbox、前端綁定及實際未更新服務的組合；不並行啟動兩個投遞者 |
-| server2 前端 | source／API pin `f88bd09f7cb2c5af45a55f287e91380816a6ac7d`；管理後台統一查詢拉黑訪問歷史 | `releases/f88bd09f7cb2c5af45a55f287e91380816a6ac7d-a4ded70cdb9955e5` |
+| server2 前端 | [前端獨立發布](frontend-release.md)、[本輪實際版本](releases/2026-12-16-group-admission.md) | 核對靜態 manifest／逐檔摘要與 API pin，保留舊分頁 assets 及必要回退包；純前端修改不重啟 API／bot |
 | server2 imgproxy | [海報指南](anime-music-posters.md)、[基礎發布紀錄](releases/2026-11-29-server2-anime-imgproxy.md) | 原圖目錄、私人簽名配置、固定上游映像；僅操作其獨立 Compose |
 | server4 番劇轉送 | [番劇模組資料出口](anime-module.md#私人網路資料出口)、[快取轉送紀錄](releases/2026-11-29-anime-cached-proxy.md) | 原 unit／current、金鑰、access；公開快取不等同本站業務資料 |
 | server4 Spotify／server5 parser | [解析服務指南](playlist-parser.md)、[實際發布與回退](releases/2026-12-03-playlist-resilience.md)、[故障排查](playlist-parser-troubleshooting.md) | 兩個 manifest、固定來源／映像、私人金鑰與網路規則；舊 parser 的 Spotify 直連仍有已知出網問題，不能稱為四平台完整回退 |
