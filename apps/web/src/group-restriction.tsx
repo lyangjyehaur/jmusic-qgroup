@@ -66,10 +66,9 @@ export default function GroupRestriction({ state, viewer, returnTo, checking, bu
       </div>
       {checkResult && <p className="group-access-result" role="status">{checkResult}</p>}
       {error && <ErrorNotice>{error}</ErrorNotice>}
-      <div className="group-access-account-actions">
-        {viewer.authenticated && <><ActionLink variant="ghost" to={loginLink(returnTo)}>切換 QQ 帳號</ActionLink><Button variant="text" loading={busy} disabled={checking} onClick={logout}>登出</Button></>}
-        <ActionLink variant="ghost" to="/admin">管理員入口</ActionLink>
-      </div>
+      {viewer.authenticated && <div className="group-access-account-actions">
+        <ActionLink variant="ghost" to={loginLink(returnTo)}>切換 QQ 帳號</ActionLink><Button variant="text" loading={busy} disabled={checking} onClick={logout}>登出</Button>
+      </div>}
     </section>
   </main>;
 }
