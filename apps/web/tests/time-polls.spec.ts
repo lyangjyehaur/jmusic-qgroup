@@ -181,7 +181,7 @@ for (const kind of ['create', 'vote', 'manage'] as const)
           exact: true,
         })
         .click();
-      await expect(page.getByText('尚未確認操作結果。原操作已保留，請確認原操作結果。', { exact: true })).toBeVisible();
+      await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「'+(kind==='create'?'確認原投票建立結果':kind==='vote'?'確認原填答結果':'確認原管理操作結果')+'」重試。', { exact: true })).toBeVisible();
       page.on('dialog', (d) => void d.accept());
       await page.reload();
       const retry =
@@ -342,7 +342,7 @@ test('recovers an uncertain removal from its owner-only management context after
     } else await route.fulfill({ response });
   });
   await page.getByRole('button', { name: '提交管理操作', exact: true }).click();
-  await expect(page.getByText('尚未確認操作結果。原操作已保留，請確認原操作結果。', { exact: true })).toBeVisible();
+  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原管理操作結果」重試。', { exact: true })).toBeVisible();
   page.on('dialog', (d) => void d.accept());
   await page.reload();
   await expect(page.getByRole('button', { name: '確認原管理操作結果', exact: true })).toBeVisible();

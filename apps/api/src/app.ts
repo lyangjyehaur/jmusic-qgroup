@@ -168,7 +168,7 @@ export function createApp(options: AppOptions) {
     registerAccountDevices(app, db, security, now);
     registerRegistrationSettings(app, db, admin, now);
     registerMusicAccess(app, db, security, admin, now);
-    registerAdminUsers(app, db, admin, now);
+    registerAdminUsers(app, db, admin, now, admission);
     registerAdminOperations(app, db, admin);
     registerAppearance(app, db, admin, now);
     registerAdminBot(app, db, admin, now, { enabled: options.botEnabledDefault, ...options.activityBot });

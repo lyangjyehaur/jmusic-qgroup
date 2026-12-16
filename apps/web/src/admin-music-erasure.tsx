@@ -39,7 +39,7 @@ function Manager({viewer,access,path,id,reset}:{viewer:Viewer;access:Access;path
   useEffect(()=>{if(!dirty)return;const leave=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};window.addEventListener('beforeunload',leave);return()=>window.removeEventListener('beforeunload',leave);},[dirty]);
   useEffect(()=>{if(preview.error instanceof ApiError&&[401,403].includes(preview.error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});setWord('');setConsent(false);},[preview.data?.revision,preview.error,client,viewer.scope]);
   function failed(error:unknown){
-    if(!active.current)return;setMessage(error instanceof ApiError?errorText(error):uiText("尚未確認刪除結果。操作編號已保留，請先查詢結果。"), 'error');
+    if(!active.current)return;setMessage(error instanceof Error?errorText(error):uiText("未收到伺服器回覆，請先查詢刪除結果。"), 'error');
     if(error instanceof ApiError&&[401,403].includes(error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});
   }
   async function completed(result:z.infer<typeof AdminMusicErasureResult>|z.infer<typeof GroupMusicErasureResult>,original:AdminErasureValue){

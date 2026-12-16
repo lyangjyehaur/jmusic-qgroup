@@ -2,6 +2,7 @@ import {pageDraftKey} from './page-binding';
 import { invalidateActivityLists } from './activity-list-cache';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
+import { reportOperationFailure } from './operation-failure';
 import { activityCategories } from './activity-categories';
 import { errorText, uiText } from './language';
 import { useDurableRecord } from './durable-record';
@@ -194,7 +195,7 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
         if(operation.kind==='create'){
           const targetKey='qgroup:rebuild:activity-draft:v1:'+viewer.scope+':'+result.id;if(!await record.retire({key:targetKey,value:original(latest)}))throw Error('storage');setDestination('/activities/'+encodeURIComponent(result.id)+'/edit');
         }else{
-          const next=original(latest);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);setSaved(latest);setComparison(false);setConfirmRemove(false);setConfirmPublish(false);
+          const next=original(latest);if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(next);setSaved(latest);setComparison(false);setConfirmRemove(false);setConfirmPublish(false);
           client.setQueryData(['private',viewer.scope,published?'activity-arrangements':'activity-draft',result.id],latest);
           setMessage(result.revision===latest.revision?(published?uiText("活動安排已保存。"):uiText("活動草稿已保存。")):(published?uiText("原操作已保存，安排已再次變更；請核對目前安排。"):uiText("原操作已保存，草稿已再次變更；請核對目前安排。")), result.revision===latest.revision ? 'success' : 'info');
         }
@@ -206,7 +207,7 @@ function Editor({viewer,initial,published=false,copy,copyId}:{viewer:Member;init
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);if(published)setAdvanced(true);setMessage(errorText(error), 'error');}
       else if(published&&accepted)setMessage(recorded?uiText('活動安排已保存，但未能更新畫面。請按「重新讀取已保存安排」。'):uiText('活動安排已保存，但本機未能記錄結果；請保留原操作並核對。'), 'info');
-      else setMessage(operation.kind==='create'&&operation.input.publish?uiText("尚未確認活動發布結果。原操作已保留，請按「確認發布結果」安全重試。"):published?uiText('未能確認是否保存成功；輸入已保留。請按「確認安排操作結果」核對，避免重複修改。'):uiText("尚未確認活動草稿操作結果。原操作已保留，請按「確認草稿操作結果」安全重試。"), 'error');
+      else reportOperationFailure(setMessage, error, accepted, operation.kind==='create'&&operation.input.publish?uiText('確認發布結果'):published?uiText('確認安排操作結果'):uiText('確認草稿操作結果'));
     }finally{if(active.current)setBusy(false);}
   }
   async function rebase(){

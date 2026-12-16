@@ -25,7 +25,7 @@ async function setup(mode:'off'|'observe'|'enforce'='enforce',configure?:(before
  migrateGroupIsolation(db,{sourceId:'qualification-parity',groupId:original,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},time);
  const config=loadBotConfig({QQBOT_APP_ID:'synthetic-bot',QQBOT_APP_SECRET:'synthetic',KANBAN_DB:source.name,KANBAN_BOT_GROUP:'synthetic-group',KANBAN_BOT_LOG_DIR:join(root,'logs'),KANBAN_BOT_MEMBER_OBSERVE:'1',KANBAN_BOT_BOUND_QQ_APP_ID:'12345'});
  const store=new MemberObservation(config,createBotObserver(()=>{}),()=>time);store.state({connected:true,last_ack:null,last_ready:null,sequence:null,reconnects:0});
- const groupAdmission={mode,directory:join(config.logDirectory,'membership-observation'),appId:config.appId,clientId:'12345',group:config.group};
+ const groupAdmission={mode,directory:join(config.logDirectory,'membership-observation'),appId:config.appId,clientId:'12345',group:config.group,since:time.toISOString()};
  const qq={clientId:'12345',authorize:(state:string)=>'https://qq.invalid/?state='+state,exchange:async()=>({subject,nickname:'QQ',avatarUrl:'',unionId:''})};
  const options={origin,now:()=>time,csrfSecret:'parity',qq,groupAdmission,pairedBackupScheduling:false,activityFormationScheduling:false,musicTrendSampling:false,adminCredentialHash:()=>hash('R'.repeat(32)),botEnabledDefault:false};
  const before=createApp({...options,db:source}),after=createGroupApplication({...options,db});

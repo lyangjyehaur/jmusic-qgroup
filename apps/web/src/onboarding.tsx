@@ -1,6 +1,7 @@
 import {pageDraftKey} from './page-binding';
 import {decodeViewerDraft} from './page-draft';
 import { useMusicCatalogQuery } from './music-catalog-query';
+import { reportOperationFailure } from './operation-failure';
 import { onboardingQuery } from './onboarding-reminder';
 import { musicAccessQuery } from './music-access';
 import { refreshProfileName } from './profile-name-cache';
@@ -175,7 +176,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
         const value = { ...original, pending: undefined }; if (await record.persist(value)) replace(value);
         if (['ONBOARDING_CHANGED', 'REVISION_CONFLICT', 'MUSIC_FIELDS_CHANGED', 'CONTACT_CHANGED', 'PROFILE_ERASED'].includes(error.code)) setServerChanged(true);
         setMessage(failureText(error));
-      } else setMessage(uiText('尚未確認操作結果。原操作已保留，請確認原操作結果。'));
+      } else reportOperationFailure(setMessage, error, accepted, uiText('確認原操作結果'));
       return false;
     } finally { if (record.active.current) record.setBusy(false); }
   }

@@ -1,4 +1,5 @@
 import type {FastifyInstance,FastifyRequest} from 'fastify';
+import type {GroupAdmission} from './group-admission';
 import type {DB} from '@qgroup/database';
 import {GroupPolicy} from '@qgroup/contracts';
 import {DomainError} from '@qgroup/domain';
@@ -105,7 +106,7 @@ export function createOriginalGroupAdministration(db:DB,security:Security,origin
  return {admin,source,binding};
 }
 
-export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={},journal:GroupErasureJournal=groupErasureJournal(db),legacy?:z.infer<typeof LegacyHistoryConfig>,privacy?:GroupMusicPrivacy,musicQQClient?:string){
+export function registerOriginalAdministration(app:FastifyInstance,db:DB,security:Security,origin:string,now:()=>Date,configured:()=>string=()=>'',backups:()=>GroupPairedBackups|undefined=()=>undefined,botDefaults:ActivityBotDefaults={},journal:GroupErasureJournal=groupErasureJournal(db),legacy?:z.infer<typeof LegacyHistoryConfig>,privacy?:GroupMusicPrivacy,musicQQClient?:string,admission?:GroupAdmission){
  const original=createOriginalGroupAdministration(db,security,origin,now,configured,backups);if(!original)return;
  const erasure=privacy??createGroupMusicPrivacy(db,journal);
  registerMusicShoutModeration(app,db,original.admin,now,request=>createOriginalShoutModerationSource(db,original.binding,request,musicQQClient),original.binding.onRequest);
@@ -137,7 +138,7 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerActivityClaimPreview(app,db,security,now,original.binding);
  registerActivityDelegationPreview(app,db,security,now,original.binding);
  registerAdminAuthentication(app,db,original.admin,original.binding);
- registerAdminDirectory(app,db,original.admin,now,original.binding);
+ registerAdminDirectory(app,db,original.admin,now,original.binding,admission);
  registerAdminOperations(app,db,original.admin,original.binding);
  registerAdminBot(app,db,original.admin,now,botDefaults,original.binding);
  registerRegistrationSettings(app,db,original.admin,now,original.binding);

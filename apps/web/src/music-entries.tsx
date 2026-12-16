@@ -169,6 +169,7 @@ function EntryEditor({
   const client = useQueryClient(),
     [confirmed, setConfirmed] = useState(false),
     form = useReviewedDraft({
+      retryLabel: uiText('確認原詞條操作結果'),
       key:
         'qgroup:rebuild:music:entries:v1:' +
         viewer.scope +

@@ -47,7 +47,7 @@ test('an unreadable nickname response survives reload and retries the same opera
     if (fail) { fail = false; await route.fulfill({ response, body: '{' }); } else await route.fulfill({ response });
   });
   await page.getByLabel('站內稱呼', { exact: true }).fill('保留操作編號'); await page.getByRole('button', { name: '保存稱呼', exact: true }).click();
-  await expect(page.getByText('尚未確認修改結果。操作編號已保留，請按「確認修改結果」安全重試。', { exact: true })).toBeVisible();
+  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認修改結果」重試。', { exact: true })).toBeVisible();
   await expect(page.getByLabel('站內稱呼', { exact: true })).toBeDisabled();
   page.on('dialog', dialog => void dialog.accept()); await page.reload();
   await page.getByRole('button', { name: '確認修改結果', exact: true }).click(); await expect(page.getByText('已保存稱呼。', { exact: true })).toBeVisible();
@@ -115,4 +115,33 @@ test('nickname drafts stay with their account across switching and are cleared o
   await page.getByRole('link', { name: '回到帳號', exact: true }).click(); await page.getByRole('button', { name: '保留原稿並離開', exact: true }).click();
   await page.getByRole('button', { name: '登出此裝置', exact: true }).click(); await expect(page.getByRole('heading', { name: '尚未登入', exact: true })).toBeVisible();
   expect(await durableRows(page)).toEqual([]);expect(await durableRows(page,'versions')).toEqual([]);
+});
+
+for (const status of [429, 500, 503]) test('nickname shows the actual ' + status + ' failure', async ({ page, context }) => {
+  await loginFixture(context); await page.goto('/me/profile');
+  await page.getByLabel('站內稱呼', { exact: true }).fill('錯誤原因');
+  let writes = 0;
+  await page.route('**/api/v2/me/profile', route => {
+    if (route.request().method() !== 'PUT') return route.continue();
+    writes++; return route.fulfill({ status, json: { code: 'SERVICE_UNAVAILABLE', message: '服務暫時無法保存稱呼。' } });
+  });
+  await page.getByRole('button', { name: '保存稱呼', exact: true }).click();
+  await expect(page.getByText('服務暫時無法保存稱呼。 請按「確認修改結果」重試。', { exact: true })).toBeVisible();
+  expect(writes).toBe(1); await expect(page.getByRole('button', { name: '確認修改結果', exact: true })).toBeVisible();
+});
+test('nickname save stays successful when refreshing fails and retries the same request', async ({ page, context }) => {
+  await loginFixture(context); await page.goto('/me/profile');
+  await page.getByLabel('站內稱呼', { exact: true }).fill('保存成功');
+  const writes: string[] = []; let failRead = true;
+  await page.route('**/api/v2/me/profile', async route => {
+    if (route.request().method() === 'PUT') { writes.push(route.request().headers()['idempotency-key']!); return route.continue(); }
+    if (writes.length && failRead) return route.fulfill({ status: 503, json: { code: 'READ_FAILED', message: '目前無法讀取稱呼。' } });
+    return route.continue();
+  });
+  await page.getByRole('button', { name: '保存稱呼', exact: true }).click();
+  await expect(page.getByText('操作已成功，但未能更新畫面。 請按「確認修改結果」重試。', { exact: true })).toBeVisible();
+  expect(writes).toHaveLength(1); failRead = false;
+  await page.getByRole('button', { name: '確認修改結果', exact: true }).click();
+  await expect(page.getByText('已保存稱呼。', { exact: true })).toBeVisible();
+  expect(writes).toHaveLength(2); expect(writes[1]).toBe(writes[0]);
 });

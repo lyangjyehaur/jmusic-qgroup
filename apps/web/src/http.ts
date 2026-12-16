@@ -55,7 +55,7 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
       if (started) analyticsRequest(operation.path, operation.method, response?.status ?? 0,
         error instanceof HttpApiError ? 'rejected' : response ? 'parse_error' : 'network_error');
       if (error instanceof HttpApiError) {
-        if (['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'].includes(error.code) && typeof window !== 'undefined') window.dispatchEvent(new Event('qgroup:panel-blocked'));
+        if (['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'].includes(error.code) && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('qgroup:panel-blocked', { detail: { code: error.code } }));
         throw apiFailureError(error.status, error, error.diagnosticId);
       }
       if (error instanceof HttpGroupScopeChangedError) throw displayError(new ApiError(409, error.code, error.message), '群資格或設定已變更，請核對原操作結果再繼續。');
@@ -63,13 +63,13 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
       if (error instanceof Error) {
         if (isModuleLoadError(error)) throw displayError(error, '操作元件未能載入，請連線後重新載入；已保存的草稿會保留。');
         if (!started) throw displayError(error, '操作資料無法驗證，請核對原操作後再繼續。');
-        if (!response) throw displayError(error, '連線未完成，請先核對結果後重試。');
+        if (!response) throw displayError(error, '連線中斷，未收到伺服器回覆。');
         if (error instanceof HttpProtocolError && error.reason === 'unreadable-json') {
           const original = 'cause' in error ? error.cause : error;
-          throw original instanceof Error ? displayError(original, '伺服器回應無法讀取，請先核對結果後重試。') : original;
+          throw original instanceof Error ? displayError(original, '伺服器回覆無法讀取，無法顯示操作結果。') : original;
         }
-        if (error.name === 'ZodError' && 'issues' in error && Array.isArray(error.issues)) throw displayError(error, '回應資料格式不符，請先核對結果後重試。');
-        throw displayError(error, '回應資料尚未核對，請先確認操作結果再重試。');
+        if (error.name === 'ZodError' && 'issues' in error && Array.isArray(error.issues)) throw displayError(error, '伺服器回覆格式有誤，無法顯示操作結果。');
+        throw displayError(error, '伺服器回覆有誤，無法顯示操作結果。');
       }
       throw error;
     }

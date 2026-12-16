@@ -400,6 +400,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
   const endpoint = base(initial.id) + '/settlement',
     client = useQueryClient(),
     form = useReviewedDraft({
+      retryLabel: uiText('確認原結算發布結果'),
       key: 'qgroup:rebuild:activity-draft:settlement:v1:' + viewer.scope + ':' + initial.id,
       viewer,
       initial,

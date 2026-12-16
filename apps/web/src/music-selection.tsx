@@ -1,4 +1,5 @@
 import {pageBinding} from './page-binding';
+import { reportOperationFailure } from './operation-failure';
 import './music-save-dock.css';
 import './kimi/generated/music.css';
 import { useMusicCatalogQuery } from './music-catalog-query';
@@ -83,7 +84,7 @@ function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initi
       const result=await http.requestContract('PUT /api/v2/me/music',{body:parsed.data,requestId:pending.requestKey,requestScope:viewer.scope});accepted=true;
       await queryClient.cancelQueries({queryKey:['private',viewer.scope,'music',draft.musicEpoch]});
       const latest=await http.requestNarrowed('GET /api/v2/me/music',{},Profile.unwrap());
-      if(!mounted.current)return;const next=fallback(latest);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');
+      if(!mounted.current)return;const next=fallback(latest);if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');
       setSaved(latest);setDraft(next);setConflict(false);setReviewed(false);queryClient.setQueryData(['private',viewer.scope,'music',draft.musicEpoch],latest);
       for(const key of ['music-catalog','music-trend'])void queryClient.invalidateQueries({queryKey:[key]});
       for(const key of ['onboarding','music-trend-members','music-entries','music-entry-members','member-music','profile-card-comparison','music-matches','music-circles','music-comparison','music-share'])void queryClient.invalidateQueries({queryKey:['private',viewer.scope,key]});
@@ -91,7 +92,7 @@ function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initi
     }catch(error){
       if(!mounted.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,requestKey:undefined};if(await persist(next))setDraft(next);if(error.code==='REVISION_CONFLICT'){setConflict(true);setMessage('');}else setMessage(errorText(error), 'error');}
-      else setMessage(uiText("尚未確認保存結果。操作編號已保留，請按「確認保存結果」安全重試。"), 'error');
+      else reportOperationFailure(setMessage, error, accepted, uiText('確認保存結果'));
     }finally{if(mounted.current){setSending(false);setOperation(null);}}
   }
   async function rebase(){

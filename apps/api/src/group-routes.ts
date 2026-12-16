@@ -44,6 +44,7 @@ import {registerAccountProfile} from './account-profile';
 import {createGroupPairedBackups} from './paired-backups';
 import {groupErasureJournal} from './group-erasure-journal';
 import type {FastifyInstance} from 'fastify';
+import type {GroupAdmission} from './group-admission';
 import type {DB} from '@qgroup/database';
 import type {Security} from './security';
 import type {ActivityBotDefaults} from './activity-bot';
@@ -57,10 +58,10 @@ import type {LegacyHistoryConfig} from './legacy-music-history';
 import type {z} from 'zod';
 export interface GroupRouteOptions {botEnabledDefault?:boolean;activityBot?:ActivityBotDefaults;qqProfileClientId?:string;animeProvider?:AnimeProvider;playlistParser?:PlaylistParser;musicQQClient?:string;musicComputeBudget?:MusicComputeBudget;adminCredentialHash?:()=>string;legacyHistory?:z.infer<typeof LegacyHistoryConfig>;}
 export interface GroupRouteServices {privacy:GroupMusicPrivacy;journal:GroupErasureJournal;backups:GroupPairedBackups|undefined;musicClaims:ReturnType<typeof createGroupMusicClaims>;}
-export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,security:Security,now:()=>Date,options:GroupRouteOptions={},services?:GroupRouteServices){
+export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,security:Security,now:()=>Date,options:GroupRouteOptions={},services?:GroupRouteServices,admission?:GroupAdmission){
  const musicQQClient=options.musicQQClient,playlistParser=options.playlistParser,groupMusicComputeBudget=createGroupMusicComputeBudget(options.musicComputeBudget??createMusicComputeBudget());
  const originalProfile=createOriginalAccountProfileBinding(db,security);if(originalProfile)registerAccountProfile(app,db,security,now,options.botEnabledDefault,originalProfile);
- const originalAdministration=registerOriginalAdministration(app,db,security,security.origin,now,options.adminCredentialHash,()=>services?services.backups:createGroupPairedBackups(db,groupErasureJournal(db),now),{enabled:options.botEnabledDefault,...options.activityBot},services?.journal??groupErasureJournal(db),options.legacyHistory,services?.privacy,musicQQClient);
+ const originalAdministration=registerOriginalAdministration(app,db,security,security.origin,now,options.adminCredentialHash,()=>services?services.backups:createGroupPairedBackups(db,groupErasureJournal(db),now),{enabled:options.botEnabledDefault,...options.activityBot},services?.journal??groupErasureJournal(db),options.legacyHistory,services?.privacy,musicQQClient,admission);
  registerGroupPublicAPI(app,db,now);
  registerGroups(app, db, security, now);
  registerGroupLegacyRecovery(app,db,security);

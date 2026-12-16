@@ -29,7 +29,7 @@ for(const language of ['zh-CN','zh-TW']){
     const before=(await durableRows(page)).find(row=>row.key.includes('account-profile:'))!;expect(before).toBeDefined();
     await page.route('**/api/v2/me/profile',route=>route.fulfill({status:200,json:{nickname:7}}));
     await page.getByRole('button',{name:simplified?'核对目前称呼，保留输入':'核對目前稱呼，保留輸入',exact:true}).click();
-    await expect(page.getByRole('status')).toContainText(simplified?'回应资料格式不符，请先核对结果后重试。':'回應資料格式不符，請先核對結果後重試。');await expectControlValue(field, raw);
+    await expect(page.getByRole('status')).toContainText(simplified?'服务器回复格式有误，无法显示操作结果。':'伺服器回覆格式有誤，無法顯示操作結果。');await expectControlValue(field, raw);
     expect((await durableRows(page)).find(row=>row.key===before.key)?.raw).toBe(before.raw);
   });
   test(language+' an unmarked older API error keeps mixed-script user content byte-for-byte',async({page,context})=>{

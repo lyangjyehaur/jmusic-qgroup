@@ -1,22 +1,22 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, type Location } from './router';
+import { Link, useLocation, type Location } from './router';
 import { ChevronDown } from 'lucide-react';
 import type { Viewer } from '@qgroup/contracts';
 import { useSession, usePageSessionQuery } from './shared';
-import { observeAccountChange } from './account-session';
+import { announceAccountChange, observeAccountChange } from './account-session';
 import { Avatar, PopupMenu } from './kimi-ui';
 import { AdminEntry } from './admin-entry';
 import { InboxLink } from './inbox-link';
 import { authHttp, loginLink } from './auth-session';
-import { Button } from './kimi-ui';
-import { Failure, LoadingNotice, WarningNotice } from './shared';
-import { uiText } from './language';
+import { Failure, LoadingNotice } from './shared';
+import { errorText, uiText } from './language';
 import { OnboardingReminder, OnboardingAnimeContinuation, onboardingQuery } from './onboarding-reminder';
 import { MusicAccessBoundary } from './music-access';
 import {useGroupPage} from './group-page-context';
 import {GroupSwitcher} from './group-switcher';
 import { QQReauthReminder } from './qq-profile';
+const GroupRestriction = lazy(() => import('./group-restriction'));
 
 export const selectSessionScope = (viewer: Viewer) => viewer.scope;
 export const selectShellIdentity = (viewer: Viewer) => ({
@@ -51,21 +51,57 @@ export function SessionMaintenance() {
   return null;
 }
 export function GroupAccessBoundary({children}: {children: ReactNode}) {
-  const session = useSession(), client = useQueryClient(), [error,setError] = useState('');
+  const session = useSession(), client = useQueryClient(), [error,setError] = useState(''), [denied,setDenied] = useState(false), [busy,setBusy] = useState(false), [checkResult,setCheckResult] = useState('');
+  const location = useLocation(), returnTo = location.pathname + location.search + location.hash;
   const access = session.data?.groupAccess;
-  const restricted = !!session.data?.blocked || access?.mode === 'enforce' && !access.allowed;
-  const path = window.location.pathname;
+  const restricted = denied || !!session.data?.blocked || access?.mode === 'enforce' && !access.allowed;
+  const path = location.pathname;
   const recovery = /^\/(?:login|auth|privacy|admin)(?:\/|$)/.test(path) || path === '/me/privacy' || !session.data?.blocked&&session.data?.navigationMode==='group_isolated';
+  useEffect(() => {
+    const block = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail?.code === 'GROUP_ACCESS_REQUIRED') setDenied(true);
+    };
+    window.addEventListener('qgroup:panel-blocked',block);
+    return () => window.removeEventListener('qgroup:panel-blocked',block);
+  },[]);
+  useEffect(() => {
+    if (session.data && !session.data.blocked && (!access || access.mode !== 'enforce' || access.allowed)) setDenied(false);
+  },[session.data,access]);
   useEffect(() => {
     if (!restricted) return;
     const predicate = (query: {queryKey: readonly unknown[]}) => query.queryKey[0] !== 'session' && !query.queryKey.some(key => typeof key === 'string' && /^(?:qq-|admin)/.test(key));
     void client.cancelQueries({predicate}).then(()=>client.removeQueries({predicate}));
   },[restricted,client]);
   if (session.isPending) return <LoadingNotice>正在確認存取資格…</LoadingNotice>;
-  if (session.error && !recovery) return <Failure error={session.error} retry={()=>void session.refetch()}/>;
+  if (session.error && !recovery && !restricted) return <Failure error={session.error} retry={()=>void session.refetch()}/>;
   if (!restricted || recovery) return <>{children}</>;
-  const text = session.data?.blocked ? '此帳號已被拉黑，無法使用面板及成分功能。請聯絡管理員。' : access?.state === 'removed' ? '已離開群組，面板存取已取消。' : access?.state === 'unavailable' ? '暫時無法核對群組資格，請稍後重新整理。' : access?.state === 'login_required' || access?.state === 'qq_required' ? '請使用入群的 QQ 帳號登入。' : '群組資格尚未確認。入群後請重新整理；若 bot 曾斷線，可在群內向 bot 發送消息以重新核對。';
-  return <main className="main"><WarningNotice>{text}</WarningNotice><Link className="button button-primary" to={loginLink(path)}>QQ 登入</Link><Button variant="secondary" onClick={()=>void session.refetch()}>重新核對</Button>{session.data?.authenticated && <Button variant="secondary" onClick={()=>{void authHttp(session.data!).requestContract('POST /api/v2/auth/logout',{body:{confirm:true}}).then(()=>{client.clear();window.location.reload();}).catch(failure=>setError(failure instanceof Error?failure.message:'登出失敗'));}}>登出</Button>}<Link className="back" to="/admin">管理員入口</Link>{error && <p role="alert">{error}</p>}</main>;
+  const state = access?.state && access.state !== 'allowed' ? access.state : 'pending';
+  async function retry() {
+    setError(''); setCheckResult('');
+    const checked = await session.refetch();
+    if (checked.error) { setError(errorText(checked.error)); return; }
+    const next = checked.data?.groupAccess;
+    if (!next || next.allowed) return;
+    const results = {
+      login_required: uiText('請先完成 QQ 登入。'), qq_required: uiText('目前帳號仍未綁定 QQ。'),
+      pending: uiText('已重新核對，群組資格仍未確認。'), removed: uiText('已重新核對，仍未確認重新入群。'),
+      unavailable: uiText('群組核對仍暫時無法使用，請稍後再試。'), conflict: uiText('身分衝突仍待管理員處理。'),
+    };
+    if (next.state !== 'allowed') setCheckResult(results[next.state]);
+  }
+  async function logout() {
+    if (!session.data?.authenticated || busy) return;
+    setBusy(true); setError('');
+    try {
+      await authHttp(session.data).requestContract('POST /api/v2/auth/logout',{body:{confirm:true}});
+      announceAccountChange(true); client.clear(); window.location.replace(loginLink(returnTo));
+    } catch (failure) { setError(errorText(failure instanceof Error ? failure : Error('登出失敗，請重試'))); }
+    finally { setBusy(false); }
+  }
+  return <Suspense fallback={<main className="main"><LoadingNotice>正在載入群組資格…</LoadingNotice></main>}>
+    <GroupRestriction state={state} viewer={session.data!} returnTo={returnTo} checking={session.isFetching} busy={busy}
+      retry={()=>void retry()} logout={()=>void logout()} error={error} checkResult={checkResult} />
+  </Suspense>;
 }
 export function SidebarAccount() {
   const sessionQuery=usePageSessionQuery();

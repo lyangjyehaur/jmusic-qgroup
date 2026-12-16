@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { activityCategoryLabel } from './activity-categories';
@@ -78,13 +79,13 @@ function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:
     const pending={...draft,pending:operation};if(!record.begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}setDraft(pending);setMessage('');let accepted=false;
     try{
       await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendees/:personId/conditions', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
-      const fresh=await latest();if(!active.current)return;const next=original(fresh);if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(next);setData(fresh);setConfirm(false);update(fresh);
+      const fresh=await latest();if(!active.current)return;const next=original(fresh);if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(next);setData(fresh);setConfirm(false);update(fresh);
       await Promise.all(['activity-registration','activity-roster','activity'].map(key=>client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]})));
       if(active.current)setMessage(uiText("安排確認已保存。"), 'success');
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setMessage(errorText(error), 'error');}
-      else setMessage(uiText("尚未確認操作結果。原操作已保留，請按「確認安排回覆結果」安全重試。"), 'error');
+      else reportOperationFailure(setMessage, error, accepted, uiText('確認安排回覆結果'));
     }finally{if(active.current)setBusy(false);}
   }
   return <Surface className="detail activity-editor"><Heading level={2}>我的安排確認</Heading>

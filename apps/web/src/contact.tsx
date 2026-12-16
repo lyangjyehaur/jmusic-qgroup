@@ -4,13 +4,14 @@ import { ArrowUpRight, Mail } from 'lucide-react';
 import { Heading, Surface } from 'yahha-ui';
 import { ActionLink } from './action-link';
 import { InformationPage } from './information-page';
+import { CONTACT_EMAIL } from './site-links';
 
 export function ContactPage() {
   return <InformationPage title="聯絡營運者">
     <Surface className="information-document">
       <section id="email" className="information-section">
         <Heading level={2}>聯絡信箱</Heading>
-        <a className="contact-email" href="mailto:203008876@qq.com"><Mail size={20} aria-hidden="true"/>203008876@qq.com<ArrowUpRight size={17} aria-hidden="true"/></a>
+        <a className="contact-email" href={'mailto:' + CONTACT_EMAIL}><Mail size={20} aria-hidden="true"/>{CONTACT_EMAIL}<ArrowUpRight size={17} aria-hidden="true"/></a>
       </section>
       <section id="report" className="information-section">
         <Heading level={2}>問題與投訴</Heading>

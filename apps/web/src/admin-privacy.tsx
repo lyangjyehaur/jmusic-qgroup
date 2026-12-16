@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
@@ -53,14 +54,14 @@ function ReviewForm({ initial, viewer, access }: { initial: Request; viewer: Vie
     try{
       await adminHttp(viewer,access).requestContract('POST /api/v2/admin/privacy/:id/review',{params:{id:initial.id},body:operation.input,requestId:operation.key,requestScope:viewer.scope});accepted=true;
       const latest=await adminReadHttp(viewer).requestContract('GET /api/v2/admin/privacy/:id',{params:{id:initial.id}}),next={note:latest.note,revision:latest.revision};
-      if(!active.current)return;if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');
+      if(!active.current)return;if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');
       setDraft(next);setRequest(latest);setConfirmed(false);
       client.setQueryData(['private',viewer.scope,'admin-privacy-request',access.scope,initial.id],latest);announceAccountChange();
       void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-privacy-queue']});setMessage(uiText("處理說明已保存，請核對目前狀態。"));
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');}
-      else setMessage(uiText("尚未確認審核結果。原操作已保留，請按「確認審核結果」安全重試。"), 'error');
+      else reportOperationFailure(setMessage, error, accepted, uiText('確認審核結果'));
     }finally{if(active.current)setBusy(false);}
   }
   async function rebase(){

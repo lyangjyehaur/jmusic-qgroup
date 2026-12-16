@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { displayError, errorText, uiText } from './language';
@@ -86,14 +87,14 @@ function Editor({ id, initial, viewer, access }: { id: string; initial: Profile 
       await adminHttp(viewer, access).requestContract('POST /api/v2/admin/music/:id/link', { params: { id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
       if(!active.current)return;
       const latest = await readAdminMusicProfile(id, viewer);if(!active.current)return;
-      const next = { target: latest?.owner?.id ?? '', reason: '' };if(!await persist(next,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))return;
+      const next = { target: latest?.owner?.id ?? '', reason: '' };if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))return;
       setDraft(next);setCurrent(latest);setPreview(null);setConfirmed(false);
       client.setQueryData(['private', viewer.scope, 'admin-music-profile', access.scope, id], latest);
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'admin-music'] });void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'admin-music-history'] });
       void client.invalidateQueries({ queryKey: ['session'] });void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music'] });announceAccountChange();setMessage(latest ? uiText("關聯操作已完成，請核對目前成分與帳號。") : uiText("原關聯操作已完成；成分目前不存在或已刪除。"));
     }catch(error){if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setPreview(null);setConfirmed(false);setMessage(errorText(error), 'error');}
-      else setMessage(uiText("尚未確認關聯結果。原操作已保留，請按「確認關聯結果」安全重試。"), 'error');failed(error);
+      else reportOperationFailure(setMessage, error, accepted, uiText('確認關聯結果'));failed(error);
     }finally{if(active.current)setBusy(false);}
   }
   function edit(patch: Partial<z.infer<typeof Draft>>) { if(!current||locked||pinDirty)return;record.change({ ...draft, ...patch });setPreview(null);setConfirmed(false); }

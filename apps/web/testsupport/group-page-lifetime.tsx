@@ -20,6 +20,7 @@ import {GroupLegacyRecovery} from '../src/group-legacy-recovery';
 import {AuthConfirm} from '../src/auth';
 import {MusicRecovery} from '../src/music-recovery';
 import {ActivityAccessPage} from '../src/activity-access';
+import {AdminAccessPage} from '../src/admin-users';
 import {z} from 'zod';
 const a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32);
 const state={pages:[] as NonNullable<ReturnType<typeof useGroupPage>>[],queryClients:[] as QueryClient[],bindings:[] as (string|undefined)[],router:undefined as ReturnType<typeof createMemoryRouter>|undefined,openDraft,saveDraft,listDurableDrafts,listDurableVersions,clearDurableDrafts,clearDurableGroupDrafts,discardDraft,encodePageDraft,sent:0};
@@ -32,7 +33,7 @@ function LegacyProbe(){
 function ReviewedLegacyProbe(){
  const page=useGroupPage()!;
  if(!page.viewer.authenticated)throw Error('Member required');
- const record=useReviewedDraft({key:'qgroup:rebuild:music:v1:'+page.viewer.scope,viewer:page.viewer,initial:'',blank:value=>value,valueSchema:z.string(),saveSchema:z.object({label:z.string()}),send:async()=>{state.sent++;},latest:async()=>'',matches:(value,input)=>value===input.label,fromPending:input=>input.label});
+ const record=useReviewedDraft({key:'qgroup:rebuild:music:v1:'+page.viewer.scope,viewer:page.viewer,initial:'',blank:value=>value,valueSchema:z.string(),saveSchema:z.object({label:z.string()}),send:async()=>{state.sent++;},latest:async()=>'',matches:(value,input)=>value===input.label,fromPending:input=>input.label,retryLabel:'重試'});
  return <><input aria-label="原輸入" value={record.draft.value} disabled={record.locked} onChange={e=>record.edit(e.target.value)}/><button disabled={record.locked} onClick={()=>void record.submit({label:record.draft.value})}>送出探針</button><DraftFeedback form={record} placement="inline"/></>;
 }
 export function Layout(){
@@ -41,6 +42,7 @@ export function Layout(){
  useEffect(()=>{state.pages.push(page);},[page]);
  useEffect(()=>{state.bindings.push(pageBinding(session.data)?.client.id);},[session.data]);
  const music=useQuery({queryKey:['music'],queryFn:()=>page.http.requestContract('GET /api/v2/me/music',{})});
+ if(location.pathname==='/admin/access')return <main><AdminAccessPage/></main>;
  if(location.pathname==='/me/music/recover')return <main><MusicRecovery/></main>;
  if(location.pathname==='/me/profile')return <main><AccountProfilePage/></main>;
  if(location.pathname==='/summary'&&session.data)return <main><ParticipationSummary viewer={session.data}/><Link to={'/g/'+b+'/summary'}>切群</Link></main>;
@@ -50,5 +52,5 @@ export function Layout(){
  if(location.pathname.startsWith('/me/legacy-operation-results'))return <main><GroupLegacyRecovery/></main>;
  return <main><GroupSwitcher/><p data-testid="group">{page.client.id}</p><p data-testid="local">{location.pathname}</p><p data-testid="name">{session.data?.authenticated?session.data.nickname:'guest'}</p><p data-testid="music" data-error={String(music.error)}>{music.isSuccess?'loaded':music.error?'failed':'pending'}</p><Link to={'/g/'+(page.client.id===a?b:a)+'/activities'}>切群</Link><Link to="/music">音樂</Link><Link to="/me/accounts">帳號</Link><button onClick={()=>void session.refetch()}>刷新</button></main>;
 }
-const router=createMemoryRouter([{path:'/auth/confirm',element:<main><AuthConfirm/></main>},{path:'/g/:groupId/*',element:<GroupEntry/>},{path:'/me/accounts',element:<p>共用帳號</p>}],{initialEntries:[new URLSearchParams(location.search).get('start')??'/g/'+a+'/activities']});state.router=router;
+const router=createMemoryRouter([{path:'/auth/confirm',element:<main><AuthConfirm/></main>},{path:'/admin/access',element:<main><AdminAccessPage/></main>},{path:'/g/:groupId/*',element:<GroupEntry/>},{path:'/me/accounts',element:<p>共用帳號</p>}],{initialEntries:[new URLSearchParams(location.search).get('start')??'/g/'+a+'/activities']});state.router=router;
 createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={new QueryClient()}><OperationToasts/><RouterProvider router={router}/></QueryClientProvider></StrictMode>);

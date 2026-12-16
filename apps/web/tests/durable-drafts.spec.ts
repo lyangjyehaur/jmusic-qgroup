@@ -158,7 +158,7 @@ test('finds an uncertain operation in a new tab inbox and retries the exact UUID
     const response=await route.fetch();await route.fulfill(keys.length===1?{response,body:'{'}:{response});
   });
   await page.getByRole('button',{name:'建立時間投票',exact:true}).click();
-  await expect(page.getByText('尚未確認操作結果。原操作已保留，請確認原操作結果。',{exact:true})).toBeVisible();
+  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原投票建立結果」重試。',{exact:true})).toBeVisible();
   await page.close();const fresh=await context.newPage();await fresh.goto(origin+'/inbox');
   await fresh.getByRole('link',{name:'建立時間投票',exact:true}).click();
   await expect(fresh.getByRole('button',{name:'確認原投票建立結果',exact:true})).toBeVisible();expect(keys).toHaveLength(1);

@@ -7,22 +7,50 @@ const dialogStyles=readFileSync(root+'node_modules/yahha-ui/dist/style.css','utf
 let code='';
 test.beforeAll(async()=>{const result=await build({absWorkingDir:root,entryPoints:['apps/web/testsupport/group-page-lifetime.tsx'],bundle:true,write:false,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'layout-probe',setup(build){build.onResolve({filter:/^\.\/layout$/},args=>args.importer.endsWith('/group-entry.tsx')?{path:fileURLToPath(new URL('../testsupport/group-page-lifetime.tsx',import.meta.url))}:undefined);build.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));build.onLoad({filter:/\/analytics\.ts$/},()=>({contents:'export const analyticsRequest=()=>{};',loader:'ts'}));}}]});code=result.outputFiles[0]!.text;});
 // Only minimal isolated data is used here to exercise React lifetime, not business acceptance.
-async function setup(page:Page,start?:string){
- const requests:string[]=[],saves:{path:string;body:unknown;requestId:string|undefined}[]=[];let nickname='A member',revision=1;
+async function setup(page:Page,start?:string,admin=false){
+ const requests:string[]=[],saves:{path:string;body:unknown;requestId:string|undefined}[]=[],administration:{path:string;scope:string|undefined}[]=[],directoryQueries:string[]=[];let nickname='A member',revision=1;
  await page.route('https://lifetime.invalid/**',async route=>{
   const path=new URL(route.request().url()).pathname;
   if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+dialogStyles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
   requests.push(path);
-  if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:true,scope,csrf:'csrf',nickname:'global',administrator:false,musicEpoch:0,qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0},qq:{bound:false,nickname:'',avatarUrl:'',unionidBound:false,needsReauth:false}}});return;}
-  if(path==='/api/v2/me/groups'){await route.fulfill({json:{groups:[a,b].map(id=>({id,name:id===a?'A':'B',revision:1,status:'active',role:'member',membershipRevision:1}))}});return;}
+  if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:true,scope,csrf:'csrf',nickname:'global',administrator:admin,musicEpoch:0,qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0},qq:{bound:false,nickname:'',avatarUrl:'',unionidBound:false,needsReauth:false}}});return;}
+  if(path==='/api/v2/me/groups'){await route.fulfill({json:{groups:[a,b].map(id=>({id,name:id===a?'A':'B',revision:1,status:'active',role:admin?'admin':'member',membershipRevision:1}))}});return;}
   const group=path.includes(b)?b:a;
+  if(admin&&path==='/api/v2/admin/session'){await route.fulfill({json:{authenticated:true,authMethod:'account',scope:'d'.repeat(64),adminCsrf:'admin-csrf',currentUserId:'original-admin',rescueEnabled:false}});return;}
+  if(admin&&path==='/api/v2/admin/users'){const query=new URL(route.request().url()).searchParams;directoryQueries.push(query.toString());await route.fulfill({json:{users:[],total:0,offset:Number(query.get('offset')),limit:20}});return;}
+  if(admin&&path.endsWith('/admin/members')){administration.push({path,scope:route.request().headers()['x-group-scope']});await route.fulfill({json:{members:[{userId:group===a?'a-only':'b-only',nickname:group===a?'A only member':'B only member',role:'member',status:'active',revision:1}],hasMore:false}});return;}
   if(path==='/api/v2/groups/'+a+'/me/profile'&&route.request().method()==='PUT'){const body=route.request().postDataJSON();saves.push({path,body,requestId:route.request().headers()['idempotency-key']});nickname=body.nickname;revision++;await route.fulfill({json:{nickname,revision}});return;}
-  if(path.endsWith('/session')){await route.fulfill({json:{group:{id:group,name:group===a?'A':'B',revision:1,status:'active',role:'member',membershipRevision:1},profile:{nickname:group===a?nickname:'B member',revision:group===a?revision:1},policy:{revision:1,policy:{}},musicEpoch:0,musicAccess:{enabled:false,ready:false,revision:1},scope:(group===a?'b':'c').repeat(64)}});return;}
+  if(path.endsWith('/session')){await route.fulfill({json:{group:{id:group,name:group===a?'A':'B',revision:1,status:'active',role:admin?'admin':'member',membershipRevision:1},profile:{nickname:group===a?nickname:'B member',revision:group===a?revision:1},policy:{revision:1,policy:{}},musicEpoch:0,musicAccess:{enabled:false,ready:false,revision:1},scope:(group===a?'b':'c').repeat(64)}});return;}
   if(path.endsWith('/me/music')){await route.fulfill({json:null});return;}
   await route.fulfill({status:404,json:{code:'NOT_FOUND'}});
  });
- await page.goto('https://lifetime.invalid/'+(start?'?start='+encodeURIComponent(start):''));return {requests,saves,rename:()=>{nickname='A updated';}};
+ await page.goto('https://lifetime.invalid/'+(start?'?start='+encodeURIComponent(start):''));return {requests,saves,administration,directoryQueries,rename:()=>{nickname='A updated';}};
 }
+test('group access administration uses each captured group member contract and retires a delayed former-group response',async({page})=>{
+ const s=await setup(page,undefined,true);await expect(page.getByTestId('music')).toHaveText('loaded');
+ await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/admin/access'),a);
+ await expect(page.getByRole('heading',{name:'成員／權限',exact:true})).toBeVisible();await expect(page.getByText('A only member',{exact:false})).toBeVisible();
+ await expect(page.getByRole('tab',{name:'已放行',exact:true})).toHaveCount(0);await expect(page.getByRole('link',{name:'受限訪問紀錄',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'管理後台',exact:true})).toHaveAttribute('href','/g/'+a+'/admin');
+ let release!:()=>void,observed!:()=>void,finished!:()=>void;const delayed=new Promise<void>(resolve=>{release=resolve;}),started=new Promise<void>(resolve=>{observed=resolve;}),settled=new Promise<void>(resolve=>{finished=resolve;});
+ await page.route('https://lifetime.invalid/api/v2/groups/'+a+'/admin/members**',async route=>{observed();await delayed;await route.fulfill({json:{members:[{userId:'late-a',nickname:'Late A member',role:'member',status:'active',revision:1}],hasMore:false}});finished();});
+ await page.getByLabel('搜尋成員',{exact:true}).fill('delayed');await started;
+ await page.evaluate(b=>(window as any).groupLifetime.router.navigate('/g/'+b+'/admin/access'),b);await expect(page.getByText('B only member',{exact:false})).toBeVisible();release();await settled;
+ await expect(page.getByText('A only member',{exact:false})).toHaveCount(0);await expect(page.getByText('Late A member',{exact:false})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'管理後台',exact:true})).toHaveAttribute('href','/g/'+b+'/admin');
+ expect(s.administration).toEqual([{path:'/api/v2/groups/'+a+'/admin/members',scope:'b'.repeat(64)},{path:'/api/v2/groups/'+b+'/admin/members',scope:'c'.repeat(64)}]);
+ expect(s.requests.some(path=>path.includes('/admin/users'))).toBe(false);expect(s.requests).not.toContain('/api/v2/admin/session');
+});
+test('original access administration keeps admission tabs, legacy directory reads and query parameters',async({page})=>{
+ const s=await setup(page,'/admin/access?marker=kept&offset=20',true);
+ await expect(page.getByRole('heading',{name:'准入名單',exact:true})).toBeVisible();await expect(page.getByRole('tab',{name:'已放行',exact:true})).toHaveAttribute('aria-selected','true');
+ await expect(page.getByRole('link',{name:'使用者管理',exact:true})).toHaveAttribute('href','/admin/users');await expect(page.getByRole('link',{name:'受限訪問紀錄',exact:true})).toHaveAttribute('href','/admin/blocked-visits');
+ await expect.poll(()=>s.directoryQueries.length).toBe(1);expect(Object.fromEntries(new URLSearchParams(s.directoryQueries[0]))).toEqual({search:'',unionid:'all',offset:'20',access:'allowed'});
+ await page.getByRole('tab',{name:'已拉黑',exact:true}).click();await expect(page.getByRole('tab',{name:'已拉黑',exact:true})).toHaveAttribute('aria-selected','true');await expect.poll(()=>s.directoryQueries.length).toBe(2);
+ expect(Object.fromEntries(new URLSearchParams(s.directoryQueries[1]))).toEqual({search:'',unionid:'all',offset:'0',access:'blocked'});
+ expect(await page.evaluate(()=>(window as any).groupLifetime.router.state.location.search)).toContain('marker=kept');
+ expect(s.requests).toContain('/api/v2/admin/session');expect(s.administration).toEqual([]);expect(s.requests.some(path=>path.startsWith('/api/v2/groups/'))).toBe(false);
+});
 test('group nickname editing reads the membership profile and writes only the captured group contract',async({page})=>{
  const s=await setup(page,'/g/'+a+'/me/profile');await expect(page.getByRole('heading',{name:'本群稱呼',exact:true})).toBeVisible();
  await expect(page.getByLabel('本群稱呼',{exact:true})).toHaveValue('A member');

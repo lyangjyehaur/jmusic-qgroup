@@ -17,3 +17,7 @@
   .panel-access-actions { flex-direction: column; align-items: stretch; }
 }
 @media (forced-colors: active) { .panel-access-icon { color: CanvasText; } }
+.group-access-steps { margin: var(--app-space-5) 0; padding-left: 1.5em; }
+.group-access-steps li { margin-bottom: var(--app-space-3); padding-left: var(--app-space-1); overflow-wrap: anywhere; }
+.group-access-account-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--app-space-2); margin-top: var(--app-space-5); }
+.panel-access .group-access-result { margin-top: var(--app-space-4); color: var(--app-muted); }

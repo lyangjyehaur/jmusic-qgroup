@@ -31,7 +31,7 @@ test('a failed deferred validator preserves a pending nickname command through r
   });
   await page.getByLabel('站內稱呼', { exact: true }).fill('保留原操作與成分');
   await page.getByRole('button', { name: '保存稱呼', exact: true }).click();
-  await expect(page.getByText('尚未確認修改結果。操作編號已保留，請按「確認修改結果」安全重試。', { exact: true })).toBeVisible();
+  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認修改結果」重試。', { exact: true })).toBeVisible();
   const original = await durableRows(page); expect(keys).toHaveLength(1);
   let blocked = true, reads = 0;
   await page.route(/\/assets\/me-profile\.generated-[\w-]+\.js$/, route => blocked ? route.abort('failed') : route.continue());

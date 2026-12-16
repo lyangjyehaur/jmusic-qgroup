@@ -48,7 +48,7 @@ export function createGroupApplication(options:GroupAppOptions){
   registerPersonalSongs(app,db,security,now,options.songSearch,options.songArtwork,options.playlistParser);
   registerPaymentCodeLibrary(app,db,security,now,paymentCodeSourceForSchema(db));
   registerAnimePosters(app,options.animePosterFetcher,{db,transform:options.animePosterTransform});
-  registerGroupApplicationRoutes(app,db,security,now,{...options,musicQQClient:options.qq?.clientId??options.qqProfileClientId},services);
+  registerGroupApplicationRoutes(app,db,security,now,{...options,musicQQClient:options.qq?.clientId??options.qqProfileClientId},services,admission);
   await registerApplicationFrontend(app,options);
  });
  return {app,services};

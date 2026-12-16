@@ -66,7 +66,7 @@ test('lost basics responses remain on the step and retry the original operation 
   });
   await page.getByLabel('聯絡 QQ（選填）', { exact: true }).fill('345678');
   await page.getByRole('button', { name: '保存並選擇領域', exact: true }).click();
-  await expect(page.getByText('尚未確認操作結果。原操作已保留，請確認原操作結果。', { exact: true })).toBeVisible();
+  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原操作結果」重試。', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '基本資料', exact: true })).toBeVisible();
   const inbox = await context.newPage(); await inbox.goto('/inbox');
   await expect(inbox.getByRole('link', { name: '成分引導', exact: true })).toHaveAttribute('href', '/welcome'); await inbox.close();

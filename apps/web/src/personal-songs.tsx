@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/music.css';
 import { useEffect, useState } from 'react';
 import { Link } from './router';
@@ -81,7 +82,7 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
         if (await record.persist(next)) record.replace(next);
         setMessage(errorText(error), 'error');
         void client.invalidateQueries({ queryKey });
-      } else setMessage(uiText('尚未確認歌單操作結果，原操作已保留，請核對／重試。'), 'error');
+      } else reportOperationFailure(setMessage, error, accepted, uiText('核對／重試原操作'));
     } finally { if (record.active.current) record.setBusy(false); }
   }
   async function rebase() {
@@ -103,7 +104,7 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
     setShowEditor(true); setManual(!!song || personalSongsDirty(record.value)); setMessage('');
   }
   const displayed = data.songs.filter(song => (filter === 'all' || song.level === filter) && normalized([song.title, song.artist, song.version].join(' ')).includes(normalized(localSearch)));
-  const feedback = <><DraftFeedback placement="inline" form={{ ...record, message: message || record.message }}/>{record.value.pending && <WarningNotice announce actions={<><Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!.input, false, true)}>核對／重試原操作</Button></>}>上次操作的結果尚未確認。</WarningNotice>}</>;
+  const feedback = <><DraftFeedback placement="inline" form={{ ...record, message: message || record.message }}/>{record.value.pending && <WarningNotice announce actions={<><Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!.input, false, true)}>核對／重試原操作</Button></>}>上次提交的結果尚未載入。</WarningNotice>}</>;
   return <>
     <div className="personal-songs-toolbar"><Text tone="muted">僅本人可查看 · {data.songs.length} / {data.limit} 首</Text><div className="personal-songs-toolbar-actions"><Button variant="secondary" disabled={locked} onClick={() => { if (!record.value.import) record.change({ ...record.value, import: blankPlaylistImport(data.revision) }); setShowImport(true); setMessage(''); }}>匯入歌單</Button><Button disabled={locked} onClick={() => openEditor()}><Plus size={16}/>新增歌曲</Button></div></div>
     {!showEditor && !showImport && feedback}

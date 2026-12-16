@@ -88,6 +88,7 @@ const SettlementImagesPage = lazyPage(() => import('./settlement-images').then(m
 const AdminHome = lazyPage(() => import('./admin').then(module => ({ default: module.AdminHome })));
 const AdminPrivacy = lazyPage(() => import('./admin-privacy').then(module => ({ default: module.AdminPrivacy })));
 const AdminPrivacyReview = lazyPage(() => import('./admin-privacy').then(module => ({ default: module.AdminPrivacyReview })));
+const AdminAccessPage = lazyPage(() => import('./admin-users').then(module => ({ default: module.AdminAccessPage })));
 const AdminDirectory = lazyPage(() => import('./admin-users').then(module => ({ default: module.AdminDirectory })));
 const AdminBlockedVisitsPage = lazyPage(() => import('./admin-blocked-visits').then(module => ({ default: module.AdminBlockedVisitsPage })));
 const AdminUserPage = lazyPage(() => import('./admin-users').then(module => ({ default: module.AdminUserPage })));
@@ -176,7 +177,7 @@ function createAppRouter() { const pages = [
   { path: 'me/privacy', element: <MyPrivacy /> },
   {path:'account/privacy',element:<AccountPrivacy/>},
   { path: 'me/privacy/consent', element: <PrivacyConsentPage /> },
-  { path: 'admin', element: <AdminHome /> }, { path: 'admin/privacy', element: <AdminPrivacy /> }, { path: 'admin/privacy/:id', element: <AdminPrivacyReview /> }, { path: 'admin/blocked-visits', element: <AdminBlockedVisitsPage /> }, { path: 'admin/users', element: <AdminDirectory /> }, { path: 'admin/users/:id', element: <AdminUserPage /> },
+  { path: 'admin', element: <AdminHome /> }, { path: 'admin/privacy', element: <AdminPrivacy /> }, { path: 'admin/privacy/:id', element: <AdminPrivacyReview /> }, { path: 'admin/blocked-visits', element: <AdminBlockedVisitsPage /> }, { path: 'admin/access', element: <AdminAccessPage /> }, { path: 'admin/users', element: <AdminDirectory /> }, { path: 'admin/users/:id', element: <AdminUserPage /> },
 ];return createBrowserRouter([
  {path:'groups',element:<GroupsPage/>},
  {path:'g/:groupId',element:<GroupEntry/>,errorElement:<main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的草稿會保留。" action={<a href="/groups">選擇群空間</a>}/></main>,children:pages},

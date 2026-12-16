@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/music.css';
 import { InactivePageContext } from './inactive-page';
 import { useOperationMessage } from './operation-message';
@@ -85,7 +86,7 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
       if(!accepted&&error instanceof ApiError&&error.status<500&&(error.status!==429||error.code==='SHOUT_COOLDOWN')){
         if(await persist({text:pending.text},false,uiText("無法保存拒絕結果；原發布操作仍保留，請重新核對。"))&&active.current)replace({text:pending.text});
         setMessage(errorText(error), 'error');void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shouts']});
-      }else setMessage(uiText("尚未確認發布結果。內容與操作編號已保留，請按「確認發布結果」安全重試。"), 'error');
+      }else reportOperationFailure(setMessage, error, accepted, uiText('確認發布結果'));
     }finally{if(active.current)setBusy(false);}
   }
   if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認權限</Button></>}>目前帳號或成分權限已變更。</WarningNotice>;

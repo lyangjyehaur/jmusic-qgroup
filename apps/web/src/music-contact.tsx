@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/music.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
@@ -45,7 +46,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
       const result = await authHttp(viewer).requestContract('PUT /api/v2/me/music/contact', { body: input.data, requestId: pending.requestKey, requestScope: viewer.scope });accepted=true;
       const latest = await scopedHttp(viewer).requestContract('GET /api/v2/me/music/contact', {});
       const next = { ...latest, musicEpoch: viewer.musicEpoch }; const nextDraft = SaveMusicContact.parse({ profileId: next.profileId, musicEpoch: next.musicEpoch, revision: next.revision, contactQQ: next.contactQQ });
-      if(!active.current)return;if(!await persist(nextDraft,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');setDraft(nextDraft); setSaved(latest);
+      if(!active.current)return;if(!await persist(nextDraft,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(nextDraft); setSaved(latest);
       client.setQueryData(['private', viewer.scope, 'music-contact', viewer.musicEpoch], latest);
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'member-music'] });
@@ -57,7 +58,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
     } catch (error) {
       if(!active.current)return;
       if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) { const next={...pending,requestKey:undefined};if(await persist(next))setDraft(next); setMessage(errorText(error), 'error'); }
-      else setMessage(uiText("尚未確認保存結果。操作編號已保留，請按「確認聯絡 QQ 結果」安全重試。"), 'error');
+      else reportOperationFailure(setMessage, error, accepted, uiText('確認聯絡 QQ 結果'));
     } finally { if(active.current)setBusy(false); }
   }
   async function rebase() {

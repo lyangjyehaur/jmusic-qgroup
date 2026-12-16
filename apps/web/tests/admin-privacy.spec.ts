@@ -31,7 +31,7 @@ test('administrators inspect retained records and save a note without claiming t
 test('an unknown review result survives reload with the original operation key and completes only an empty retained scope', async ({ page, context, browser }) => {
   const id = await closeMember(browser, false); await login(context); await page.goto('/admin/privacy/' + id); const keys: string[] = []; let corrupt = true;
   await page.route('**/api/v2/admin/privacy/' + id + '/review', async route => { keys.push(route.request().headers()['idempotency-key']!); const response = await route.fetch(); if (corrupt) { corrupt = false; await route.fulfill({ response, body: '{' }); } else await route.fulfill({ response }); });
-  await fillReview(page, '已核對目前無共享紀錄'); await page.getByRole('button', { name: '保存處理說明', exact: true }).click(); await expect(page.getByText('尚未確認審核結果。', { exact: false })).toBeVisible(); await expect(page.getByLabel('處理說明', { exact: true })).toBeDisabled();
+  await fillReview(page, '已核對目前無共享紀錄'); await page.getByRole('button', { name: '保存處理說明', exact: true }).click(); await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。', { exact: false })).toBeVisible(); await expect(page.getByLabel('處理說明', { exact: true })).toBeDisabled();
   page.on('dialog', dialog => void dialog.accept()); await page.reload(); await page.getByRole('button', { name: '確認審核結果', exact: true }).click();
   await expect(page.getByText('處理說明已保存，請核對目前狀態。', { exact: true })).toBeVisible(); await expect(page.getByText('申請狀態：已完成', { exact: true })).toBeVisible(); expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
 });
