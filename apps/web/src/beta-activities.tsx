@@ -1,3 +1,5 @@
+import { Avatar } from './beta-avatar';
+import { BetaRoster } from './beta-roster';
 import { BetaSurface } from './beta-dialog';
 import './beta-activities.css';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -41,17 +43,10 @@ function calendar(event:ActivityView) {
   return {date,label,week,today:date===today,range:time.startClock?time.startClock+' – '+time.endText:time.date+' · '+time.duration};
 }
 
-function Avatar({name,url,size}:{name:string;url?:string;size:number}) {
-  const [failed,setFailed]=useState('');
-  const style={'--d':size+'px','--t':((name.codePointAt(0)??0)*109+28)%360} as CSSProperties;
-  return <span className="avatar" aria-hidden="true" style={style}>{Array.from(name)[0]}
-    {url && failed!==url && <img src={url} alt="" decoding="async" loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(url)}/>}
-  </span>;
-}
-function Faces({people,large=false}:{people:Participants;large?:boolean}) {
+function Faces({people}:{people:Participants}) {
   const confirmed=people.filter(p=>p.status==='confirmed').sort((a,b)=>Number(b.isMe)-Number(a.isMe));
-  return confirmed.length?<span className="faces">{confirmed.slice(0,large?6:4).map(p=>
-    <Avatar key={p.id} size={large?30:23} name={p.name} url={p.avatarUrl}/>)}</span>:null;
+  return confirmed.length?<span className="faces">{confirmed.slice(0,4).map(p=>
+    <Avatar key={p.id} size={23} name={p.name} url={p.avatarUrl}/>)}</span>:null;
 }
 function Badge({event:e}:{event:Event}) {
   if(past(e))return <span className="badge">{e.phase==='cancelled'?'已取消':'已結束'}</span>;
@@ -159,13 +154,6 @@ function Description({title,text}:{title:string;text:string}) {
     {long&&<button className="read-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'收起':'展開全部'}<ChevronDown className="icon"/></button>}
   </section>;
 }
-function Roster({event,people}:{event:ActivityView;people:Participants}) {
-  if(!people.length)return <h2>還沒有人報名</h2>;
-  return <details className="roster"><summary>{count(event)}{event.waiting?' · '+event.waiting+' 人候補':''}<ChevronDown className="icon"/><Faces people={people} large/></summary>
-    <ul className="members">{people.map(p=><li key={p.id}><Avatar name={p.name} url={p.avatarUrl} size={32}/><span>{p.name}{p.isMe?'（我）':''}</span>
-      <small>{p.status==='waiting'?'候補 '+(p.waitingPosition??''):p.status==='tentative'?'待確認':''}</small></li>)}</ul>
-  </details>;
-}
 function Back({label}:{label:React.ReactNode}) {
   const navigate=useNavigate(),location=useLocation();
   return <div className="row top"><button className="quiet" onClick={()=>{
@@ -196,7 +184,7 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
            viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={roster.data?.participants.find(p=>p.isMe)}/>:
            <Link className="btn big" to={loginLink(base+'/'+encodeURIComponent(id))}>登入報名</Link>}
         </section>
-        <section className="sheet">{roster.error?<Failure error={roster.error} retry={()=>void roster.refetch()}/>:roster.data?<Roster event={event} people={roster.data.participants}/>:<h2>{count(event)}</h2>}</section>
+        {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
       </aside>
     </div></>;
 }
@@ -209,7 +197,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
   const [searching,setSearching]=useState(!!q),[input,setInput]=useState(q);
   const field=useRef<HTMLInputElement>(null),main=useRef<HTMLElement>(null);
   useLayoutEffect(()=>{
-    if(!list)window.scrollTo(0,0);
+    if(!list&&location.hash!=='#participants')window.scrollTo(0,0);
     main.current?.focus({preventScroll:true});
   },[location.pathname,list]);
   useEffect(()=>{setInput(q);if(q)setSearching(true);},[q]);

@@ -10,7 +10,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Badge, Button, Field, Disclosure, IconButton, Select, Checkbox, Modal } from './kimi-ui';
-import { Check, CalendarDays, MapPin, Plus, X } from 'lucide-react';
+import { MessageSquarePlus, PencilLine, Check, CalendarDays, MapPin, Plus, X } from 'lucide-react';
 import { z } from 'zod';
 import { type ActivityView, type ActivityRoster, ChangeRegistration, RegistrationAction, RegistrationContext, RegistrationPreview, RegistrationValues, SubmitRegistration } from '@qgroup/contracts';
 import { ApiError } from './api';
@@ -57,16 +57,24 @@ export function BetaRegistration({viewer,waiting,...beta}:BetaOptions & {viewer:
     queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/registration',{params:{id}})});
   if(query.isPending)return <LoadingNotice>正在讀取報名資料…</LoadingNotice>;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
-  return <Editor viewer={viewer} initial={query.data} manage={false} quick waiting={waiting} beta={beta}/>;
+  return <Editor key={viewer.scope+":"+id} viewer={viewer} initial={query.data} manage={false} quick waiting={waiting} beta={beta}/>;
 }
 function when(value:string,timezone:string|null){
   if(!/(?:Z|[+-]\d{2}:\d{2})$/.test(value)||!timezone)return value.replace('T',' ');
   try{return new Intl.DateTimeFormat(displayLocale(),{dateStyle:'medium',timeStyle:'short',timeZone:timezone}).format(new Date(value));}catch{return value;}
 }
+function NoteInput({value,locked,onChange}:{value:string;locked:boolean;onChange:(value:string)=>void}){
+  return <label className="note-input">
+    <span className="row"><span>報名備註 · 活動內可見</span><span>{value.length}/100</span></span>
+    <textarea autoFocus rows={2} aria-label="報名備註（活動內可見）" placeholder="例如：會晚 10 分鐘到" maxLength={100} disabled={locked}
+      value={value} onChange={e=>onChange(e.target.value)}/>
+  </label>;
+}
 function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:BetaOptions;viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean}){
   const navigate=useNavigate(),inActivity=useActivityAction();
   const [search]=useSearchParams(),client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:registration:v1:'+viewer.scope+':'+initial.id+':'+(beta?'beta-self':manage?'manage':'signup');
   const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[partial,setPartial]=useState(false),[preview,setPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
+  const [showNote,setShowNote]=useState(false);
   const [completionMessage,setCompletionMessage]=useState('');
   const [waitlistPreview,setWaitlistPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
   const seed=():DraftValue=>{
@@ -78,6 +86,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
   };
   const isClean=(value:DraftValue)=>{
     if(value.pending)return false;
+    if(beta&&value.revision===data.revision&&value.personId&&!value.reason&&data.people.some(p=>p.isMe&&p.id===value.personId&&p.note===value.note))return true;
     const normalized=JSON.stringify({...value,revision:data.revision});
     const person=manage?data.people.find(person=>person.id===value.personId):undefined;
     const selectedBaseline=person?{...empty(data),personId:person.id,name:person.name,note:person.note,payerKind:person.payerKind,action:preferredAction(person,null)}:null;
@@ -113,7 +122,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
   function update(fresh:Context){setData(fresh);client.setQueryData(['private',viewer.scope,'activity-registration',data.id],fresh);}
   async function rebase(){
     if(locked||!record.begin())return;
-    try{const fresh=await latest();if(!active.current)return;const next={...draft,revision:fresh.revision};if(!await persist(next))return;update(fresh);setDraft(next);setConfirm(false);setPartial(false);setPreview(null);setMessage(quick?uiText('已讀取最新安排，備註已保留；核對後可直接報名。'):uiText("已取得最新名單與安排；輸入仍保留，請重新預覽或核對後確認。"));}
+    try{const fresh=await latest();if(!active.current)return;const next={...draft,revision:fresh.revision};if(!await persist(next))return;update(fresh);setDraft(next);setConfirm(false);setPartial(false);setPreview(null);setMessage(beta&&draft.personId?uiText('已更新名單，請核對備註後再保存。'):quick?uiText('已讀取最新安排，備註已保留；核對後可直接報名。'):uiText("已取得最新名單與安排；輸入仍保留，請重新預覽或核對後確認。"));}
     catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   async function makePreview(){
@@ -141,6 +150,10 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
     }
     await send(operation);
   }
+  function retryLabel(operation:z.infer<typeof Pending>){
+    if(beta&&operation.kind==='person'&&operation.input.action==='edit')return uiText('重試保存備註');
+    return uiText('重試報名');
+  }
   async function send(operation:z.infer<typeof Pending>,started=false){
     const pending={...draft,pending:operation};if(!started&&!record.begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}setDraft(pending);setMessage('');let accepted=false;
     try{
@@ -148,14 +161,15 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
       else await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendees/:personId/registration', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
       const fresh=await latest();if(!active.current)return;const next=empty(fresh);if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');
       const submitted=operation.kind==='signup'&&operation.input.people.length===1&&operation.input.people[0]!.isSelf?fresh.people.filter(person=>person.isMe):fresh.people.filter(person=>!data.people.some(previous=>previous.id===person.id));
-      const resultMessage=operation.kind!=='signup'?uiText('報名操作已保存。'):submitted.some(person=>person.status==='waiting')?(submitted.some(person=>person.status==='confirmed')?uiText('報名已保存；部分人員為候補，請核對名單。'):uiText('已加入候補，尚未取得正式名額。')):uiText('報名已保存。');
-      setDraft(next);update(fresh);setConfirm(false);setPartial(false);setPreview(null);setWaitlistPreview(null);setMessage(resultMessage, 'success');
+      const resultMessage=beta&&operation.kind==='person'&&operation.input.action==='edit'?
+        (operation.input.note?uiText('已更新報名備註。'):uiText('已清除報名備註。')):operation.kind!=='signup'?uiText('報名操作已保存。'):submitted.some(person=>person.status==='waiting')?(submitted.some(person=>person.status==='confirmed')?uiText('報名已保存；部分人員為候補，請核對名單。'):uiText('已加入候補，尚未取得正式名額。')):uiText('報名已保存。');
+      setDraft(next);update(fresh);setShowNote(false);setConfirm(false);setPartial(false);setPreview(null);setWaitlistPreview(null);setMessage(resultMessage, 'success');
       invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-lifecycle','activity-conditions'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
       if(inActivity)setCompletionMessage(resultMessage);
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setPartial(false);setPreview(null);setMessage(errorText(error), 'error');}
-      else reportOperationFailure(setMessage, error, accepted, uiText('重試報名'));
+      else reportOperationFailure(setMessage, error, accepted, retryLabel(operation));
     }finally{if(active.current)setBusy(false);}
   }
   const selfOnly=draft.values.people.length===1&&draft.values.people[0]!.isSelf&&draft.values.queueMode==='individual'&&draft.values.intent==='registered';
@@ -194,16 +208,35 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
     const needsReason=own?.needsWithdrawalRequest||own?.requiresReason;
     const feedback=<DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>;
     if(record.unavailable)return <>{record.loading&&<LoadingNotice>正在讀取報名資料…</LoadingNotice>}{feedback}</>;
-    if(draft.pending)return <><button className="btn big" disabled={busy} onClick={()=>void submit()}>重試報名</button>{feedback}</>;
+    if(draft.pending)return <><button className="btn big" disabled={busy} onClick={()=>void submit()}>{retryLabel(draft.pending)}</button>{feedback}</>;
     if(stale||event.conditionsVersion!==data.conditionsVersion)return <>
       <p>活動安排或名單已有更新，請重新核對。</p>
       <button className="btn big" disabled={busy} onClick={()=>{void client.invalidateQueries({queryKey:['private',viewer.scope,'activity',data.id]});void rebase();}}>讀取最新安排</button>{feedback}</>;
+    if(draft.personId&&draft.personId!==own?.id)return <>
+      <p>原報名已變更，這份備註無法套用到其他報名。</p>
+      <p className="para">{draft.note}</p>
+      <button className="quiet" disabled={!record.canDiscard} onClick={()=>void record.discard()}>捨棄這份備註</button>{feedback}</>;
+    const rules=<details className="signup-rules">
+      <summary>報名須知</summary>
+      <p>{when(data.arrangement.withdrawal_deadline,data.arrangement.timezone)} 後退出需申請。</p>
+      <p>報名即同意第 {data.conditionsVersion} 版活動安排{event.feePolicy?'與費用規則':''}。</p>
+    </details>;
     if(waitlistPreview)return <>
-      <h2>加入候補？</h2><p>目前沒有正式名額，遞補後才算報名成功。確認即接受第 {waitlistPreview.conditionsVersion} 版安排與費用規則。</p>
+      <h2>加入候補？</h2><p>目前沒有正式名額，遞補後才算報名成功。</p>{rules}
       <button className="btn big" disabled={locked} onClick={()=>void joinWaitlist()}>確認加入候補</button>
       <button className="quiet" disabled={busy} onClick={()=>setWaitlistPreview(null)}>返回</button>{feedback}</>;
     if(own){
       const queue=own.status==='waiting';
+      const editing=showNote||draft.personId===own.id;
+      const note=draft.personId===own.id?draft.note:own.note;
+      const cancelNote=()=>{setShowNote(false);if(draft.personId)edit({personId:'',note:'',reason:''});};
+      const saveNote=()=>{
+        if(locked||!own.canChange||stale||note===own.note)return;
+        const input=ChangeRegistration.safeParse({revision:draft.revision,action:'edit',name:own.name,note,payerKind:own.payerKind,reason:draft.reason,confirm:true});
+        if(!input.success){setMessage(uiText('請檢查備註與原因長度。'),'error');return;}
+        if(own.requiresReason&&!input.data.reason.trim()){setMessage(uiText('請填寫修改原因。'),'error');return;}
+        void send({kind:'person',personId:own.id,key:crypto.randomUUID(),input:input.data});
+      };
       const leave=own.needsWithdrawalRequest?'申請退出':queue?'離開候補':'退出報名';
       if(confirm&&own.canWithdraw&&!own.withdrawalRequested)return <>
         <h2>{own.needsWithdrawalRequest?'申請退出這場活動？':queue?'離開候補？':'退出這場活動？'}</h2>
@@ -218,9 +251,23 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
       return <>
         <div className="success"><Check className="icon"/>{queue&&self?.waitingPosition?'候補第 '+self.waitingPosition+' 位':own.status==='confirmed'?'已報名':statusLabels[own.status]}</div>
         {queue&&<p>尚未取得正式名額。</p>}
+        {editing?<div className="note-edit">
+          <NoteInput value={note} locked={locked||!own.canChange} onChange={value=>edit({personId:own.id,note:value})}/>
+          {own.requiresReason&&<label>修改原因<textarea value={draft.reason} maxLength={200} disabled={locked} onChange={e=>edit({personId:own.id,note,reason:e.target.value})}/></label>}
+          {!own.canChange&&<p>目前不能修改報名備註。</p>}
+          <div className="row note-controls">
+            <button className="quiet" disabled={busy} onClick={cancelNote}>取消</button>
+            <button className="btn" disabled={locked||!own.canChange||note===own.note||!!(own.requiresReason&&!draft.reason.trim())} onClick={saveNote}>保存備註</button>
+          </div>
+        </div>:own.canChange?<button className="note-trigger" onClick={()=>setShowNote(true)} disabled={locked}>
+          <PencilLine className="icon"/><span>{own.note?'修改備註':'新增備註'}</span>
+        </button>:!own.note&&<p>目前不能修改報名備註。</p>}
+        {!editing&&own.note&&<p className="own-note">{own.note}</p>}
         {self&&['pending','declined'].includes(self.confirmationState)&&<Link className="btn big" to={base+'/conditions?'+new URLSearchParams({person:own.id})}>確認新安排</Link>}
         {own.status==='tentative'&&own.canChange&&<Link className="btn big" to={base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'})}>確認參加</Link>}
-        {own.withdrawalRequested?<p>退出申請已提交，等待管理者處理。</p>:own.canWithdraw&&<button className="btn secondary big" disabled={locked} onClick={()=>setConfirm(true)}>{leave}</button>}
+        {!editing&&<div className="row signup-bottom">{rules}
+          {own.withdrawalRequested?<p>退出申請已提交，等待管理者處理。</p>:own.canWithdraw&&<button className="quiet" disabled={locked} onClick={()=>setConfirm(true)}>{leave}</button>}
+        </div>}
         {feedback}</>;
     }
     if(data.signupBlocker||data.selfRegistered||!selfOnly)return <><p>{data.signupBlocker||'請核對目前的報名資料。'}</p><Link className="quiet" to={base+'/registration'}>查看我的報名</Link>{feedback}</>;
@@ -228,13 +275,13 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
       <h2>{waiting?'目前已滿額':'參加活動'}</h2>
       {event.minimumParticipants>event.confirmed&&event.phase==='scheduled'&&<p>{event.minimumParticipants} 人成團，開始時人數不足會自動取消。</p>}
       <p>報名截止於 {activityDisplayDate(event.deadline,event.timezone)}</p>
+      {showNote||draft.values.people[0]!.note?
+        <NoteInput value={draft.values.people[0]!.note} locked={locked} onChange={note=>edit({values:{...draft.values,people:[{...draft.values.people[0]!,note}]}})}/>:
+        <button className="note-trigger" disabled={locked} onClick={()=>setShowNote(true)}>
+          <MessageSquarePlus className="icon"/>新增備註
+        </button>}
       <button className="btn big" disabled={locked} onClick={()=>void directSignup()}>{busy?'處理中…':waiting?'加入候補':'我要報名'}</button>
-      <p>提交即接受第 {data.conditionsVersion} 版安排與費用規則。</p>
-      <details className="more"><summary>備註與退出期限</summary>
-        <textarea rows={2} aria-label="報名備註（活動內可見）" placeholder="報名備註（活動內可見）" maxLength={100} disabled={locked}
-          value={draft.values.people[0]!.note} onChange={e=>edit({values:{...draft.values,people:[{...draft.values.people[0]!,note:e.target.value}]}})}/>
-        <p>{when(data.arrangement.withdrawal_deadline,data.arrangement.timezone)} 後退出需申請。</p>
-      </details>
+      {rules}
       {message&&<button className="quiet" disabled={locked} onClick={()=>void rebase()}>讀取最新安排</button>}{feedback}</>;
   }
   const waitlistDialog=waitlistPreview&&<Modal title="確認加入候補" closeLabel="取消加入候補" onClose={()=>setWaitlistPreview(null)} footer={<><Button variant="secondary" onClick={()=>setWaitlistPreview(null)}>返回修改</Button><Button loading={busy} disabled={locked||stale} onClick={()=>void joinWaitlist()}>確認加入候補</Button></>}>

@@ -139,18 +139,9 @@
 .beta-app .big{font-size:var(--app-font-body-lg);min-height:47px;width:100%;border-radius:13px;margin-top:var(--app-space-4)}
 .beta-app .secondary{background:var(--soft);color:var(--ink);box-shadow:none}
 .beta-app .rsvp .quiet{width:100%;margin-top:var(--beta-gap-6)}
-.beta-app .roster summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--app-space-2);flex-wrap:wrap;font-weight:640;font-size:var(--app-font-body)}
-.beta-app .roster summary::-webkit-details-marker,.beta-app .more summary::-webkit-details-marker{display:none}
-.beta-app .roster .faces{margin-top:var(--beta-gap-11);width:100%;order:3}
-.beta-app .roster summary .icon,.beta-app .more summary .icon{transition:transform .33s var(--e)}
-.beta-app .roster[open] .faces{display:none}
 .beta-app details[open]>summary .icon{transform:rotate(180deg)}
-.beta-app .members{display:grid;gap:var(--app-space-3);animation:beta-rise .32s var(--e);margin-top:var(--beta-gap-17)}
-.beta-app .members li{display:flex;gap:var(--beta-gap-11);align-items:center;line-height:1.45;font-size:var(--app-font-meta)}
-.beta-app .members small{color:var(--muted);margin-left:auto;white-space:nowrap}
 .beta-app .success{display:flex;gap:var(--app-space-2);align-items:center;color:var(--active);font-weight:700;font-size:var(--beta-font-18)}
 .beta-app .success .icon{padding:var(--app-space-1);width:26px;height:26px;border-radius:50%;stroke-width:2.7;background:var(--green);animation:beta-pop .47s var(--e)}
-.beta-app .more summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;list-style:none;font-size:var(--app-font-meta);font-weight:600}
 .beta-app .error{font-size:var(--app-font-meta);color:var(--gold)}
 .beta-app .nav-in{animation:beta-rise .35s var(--e) both}
 .beta-app .nav-out{animation:beta-back .28s var(--e) both}
@@ -212,7 +203,7 @@
 ::view-transition-group(beta-card){animation-duration:.34s;animation-timing-function:cubic-bezier(.18,.82,.22,1)}
 ::view-transition-old(beta-card),::view-transition-new(beta-card){height:100%;object-fit:cover;object-position:top left;border-radius:18px;animation-duration:.21s}
 .beta-app .info h1:focus{outline:none}
-.beta-app .card h2,.beta-app .info h1,.beta-app .meta span,.beta-app .members li span,.beta-app .time{unicode-bidi:plaintext}
+.beta-app .card h2,.beta-app .info h1,.beta-app .meta span,.beta-app .time{unicode-bidi:plaintext}
 @media(--app-beta-mobile){
 .beta-app .info .para{font-size:var(--app-font-meta)}
 .beta-app .info h2{font-size:var(--app-font-body-lg)}
@@ -234,17 +225,11 @@
 .beta-app button:disabled{opacity:.55;cursor:default}
 .beta-app select{min-width:0;width:100%;padding:var(--beta-gap-11) var(--beta-gap-13);border:none;border-radius:11px;background:var(--soft);font-size:var(--app-font-body-lg)}
 .beta-app .rsvp .quiet{width:100%;margin-top:var(--beta-gap-5)}
-.beta-app .rsvp .more summary{font-size:var(--beta-font-13);color:var(--muted);min-height:34px}
-.beta-app .rsvp .more summary::after{content:'+'}
-.beta-app .rsvp .more[open] summary::after{content:'−'}
 .beta-app .rsvp label{display:block;margin-top:var(--app-space-3)}
 .beta-app .rsvp textarea{margin-top:var(--beta-gap-6)}
-.beta-app .rsvp .more{margin-top:var(--app-space-1)}
 .beta-app .hint a{text-decoration:underline}
 .beta-app .error{margin-top:var(--app-space-2)}
 .beta-app .find input:focus{outline:none}
-.beta-app .rsvp .more summary{list-style:none}
-.beta-app .rsvp .more summary::-webkit-details-marker{display:none}
 
 .beta-app .beta-dialog{width:min(400px,calc(100% - 2 * var(--app-space-4)));max-height:85dvh;margin:auto;padding:var(--app-space-5);background:var(--surface);color:var(--ink);border-radius:22px;border:1px solid var(--edge);box-shadow:0 20px 80px #10122629;animation:beta-rise .22s var(--e)}
 .beta-app .beta-dialog::backdrop{background:#11132155;backdrop-filter:blur(5px)}
@@ -332,3 +317,70 @@
   .beta-app .schedule-block :is(input,select){width:144px;padding-inline:var(--app-space-1)}
   .beta-app .schedule-block label span{gap:var(--app-space-1)}
 }
+
+/* In-page signup */
+.beta-app .rsvp .note-trigger,.beta-app .signup-rules summary{display:flex;align-items:center;gap:var(--beta-gap-6);font-size:var(--app-font-meta);font-weight:550;color:var(--muted);min-height:40px;cursor:pointer}
+.beta-app .rsvp .note-trigger{margin-top:var(--app-space-1)}
+.beta-app .rsvp .note-trigger:hover,.beta-app .signup-rules summary:hover{color:var(--ink)}
+.beta-app .note-trigger+.big{margin-top:var(--app-space-1)}
+.beta-app .note-trigger .icon{width:16px;height:16px}
+.beta-app .note-input,.beta-app .note-edit,.beta-app .signup-rules[open] p{animation:beta-rise .23s var(--e)}
+.beta-app .note-input .row{color:var(--muted);font-size:var(--app-font-compact)}
+.beta-app .note-controls{margin-top:var(--app-space-2)}
+.beta-app .note-controls button{flex:1;margin:0}
+.beta-app .rsvp .own-note{margin:0 0 var(--app-space-2);padding:var(--app-space-3);background:var(--soft);border-radius:12px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.beta-app .signup-rules summary{list-style:none;font-size:var(--beta-font-13)}
+.beta-app .signup-rules summary::-webkit-details-marker{display:none}
+.beta-app .signup-rules summary:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .2s}
+.beta-app .signup-rules[open] summary:after{transform:rotate(225deg)}
+.beta-app .signup-rules p{margin:0}
+.beta-app .signup-bottom{border-top:1px solid var(--edge);margin-top:var(--app-space-2);align-items:start;flex-wrap:wrap}
+.beta-app .signup-bottom .quiet{width:auto;margin:0;font-weight:500;font-size:var(--beta-font-13);padding:0}
+.beta-app .signup-bottom .signup-rules[open]{width:100%}
+.beta-app .signup-bottom .signup-rules[open]+button{margin-left:auto}
+.beta-app .rsvp>.signup-rules{margin-top:var(--app-space-1)}
+.beta-app .rsvp>.signup-rules:not([open]) summary{justify-content:center}
+.beta-app .rsvp .draft-feedback-inline{display:grid;gap:var(--app-space-2)}
+.beta-app .rsvp .draft-feedback-notice{background:none;padding:0;border:0}
+.beta-app .rsvp .draft-feedback-actions{display:flex;gap:var(--app-space-2);flex-wrap:wrap;margin-top:var(--app-space-3)}
+.beta-app .rsvp .draft-feedback-inline .button{border-radius:12px;min-height:42px;padding-inline:var(--app-space-3);background:var(--soft);font-size:var(--app-font-meta)}
+.beta-app .rsvp .draft-feedback-inline .button-primary{background:var(--ink);color:var(--surface)}
+
+/* Attendees and their music */
+.beta-app .beta-roster{scroll-margin-top:var(--app-space-4)}
+.beta-app .beta-roster>.row h2{font-size:var(--app-font-body)}
+.beta-app .beta-roster small{font-size:var(--app-font-compact);color:var(--muted)}
+.beta-app .beta-roster>ul{margin-top:var(--app-space-2)}
+.beta-app .beta-roster>ul>li+li{border-top:1px solid var(--edge)}
+.beta-app .person-link{width:100%;display:flex;align-items:center;gap:var(--beta-gap-10);min-height:60px;text-align:left;padding:var(--beta-gap-10) 0;line-height:1.5}
+.beta-app .participant-copy{min-width:0;display:grid;flex:1;overflow-wrap:anywhere;font-size:var(--app-font-meta)}
+.beta-app .participant-name{display:flex;gap:var(--beta-gap-6);align-items:center;unicode-bidi:plaintext}
+.beta-app .participant-name b{min-width:0}
+.beta-app .participant-name small{border-radius:6px;background:var(--soft);padding:0 var(--beta-gap-5);flex:none}
+.beta-app .participant-copy .participant-state{color:var(--gold)}
+.beta-app .participant-note{font-size:var(--beta-font-13);color:var(--muted);white-space:pre-wrap;unicode-bidi:plaintext}
+.beta-app .music-affordance{display:flex;align-items:center;gap:var(--app-space-1);font-size:var(--app-font-compact);color:var(--muted);transition:color .2s,transform .24s var(--e)}
+.beta-app .music-affordance .icon{width:15px}
+.beta-app .person-link:is(:hover,:focus-visible) .music-affordance{color:var(--ink);transform:translateX(3px)}
+.beta-app .roster-more{width:100%;background:var(--soft);margin-top:var(--app-space-2)}
+.beta-app .roster-more[aria-expanded=true] svg{transform:rotate(180deg)}
+.beta-app .music-person{gap:var(--app-space-3);font-size:var(--beta-font-18);overflow-wrap:anywhere}
+.beta-app .music-scroll{max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;min-width:0}
+.beta-app .music-scroll section{padding:var(--app-space-3);border-radius:14px}
+.beta-app .music-scroll h3{font-size:var(--beta-font-13);color:var(--muted);font-weight:600;margin:0 0 var(--app-space-1)}
+.beta-app .shared-picks{background:var(--green)}
+.beta-app .shared-picks h3{color:var(--active)}
+.beta-app .music-picks li{display:flex;justify-content:space-between;align-items:center;gap:var(--app-space-3);padding-block:var(--app-space-2);font-size:var(--app-font-meta);font-weight:550;overflow-wrap:anywhere}
+.beta-app .music-picks small{font-weight:400;flex:none}
+
+/* Keep portal notices inside the active Beta surface, including a native dialog. */
+.beta-app .beta-toasts{position:fixed;z-index:var(--app-layer-toast);top:calc(var(--app-space-3) + env(safe-area-inset-top));max-height:40dvh;overflow-y:auto;padding:var(--app-space-3);left:50%;transform:translateX(-50%);width:max-content;max-width:min(400px,calc(100% - 2 * var(--app-space-4)));pointer-events:none;display:grid;gap:var(--app-space-2);overscroll-behavior:contain}
+.beta-app .beta-toasts .operation-toast-item{display:flex;align-items:center;gap:var(--app-space-2);background:var(--ink);color:var(--surface);box-shadow:0 6px 24px #0002;border-radius:17px;padding:var(--app-space-1) var(--app-space-1) var(--app-space-1) var(--app-space-3);font-size:var(--app-font-meta);animation:beta-rise .26s var(--e)}
+.beta-app .beta-toasts .operation-toast{white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+.beta-app .beta-toasts .operation-toast-item>.icon{height:20px;width:20px}
+.beta-app .beta-toasts .operation-toast-item[data-tone=success]>.icon{background:var(--green);color:var(--active);border-radius:50%;padding:var(--app-optical-3);stroke-width:3}
+.beta-app .beta-toasts .operation-toast-item[data-tone=error]>.icon{color:var(--warm)}
+.beta-app .beta-toasts .circle{color:inherit;pointer-events:auto;opacity:.85}
+.beta-app .beta-toasts .circle .icon{width:16px;height:16px}
+.beta-app .beta-dialog>.beta-toasts{position:static;padding:0;width:100%;max-width:none;transform:none;margin-top:var(--app-space-3)}
+.beta-app .beta-dialog .beta-toasts .circle{background:none}

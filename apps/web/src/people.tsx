@@ -57,7 +57,7 @@ function Lookup({ viewer }: { viewer: Member }) {
 }
 export function PersonMusic() {
   const { id = '' } = useParams();
-  const [search]=useSearchParams();const from=search.get('from');const activityReturn=from&&/^\/activities\/[^/?#]+#participants$/.test(from)?from:null;
+  const [search]=useSearchParams();const from=search.get('from');const activityReturn=from&&/^\/(?:beta\/)?activities\/[^/?#]+#participants$/.test(from)?from:null;
   const entryReturn = musicEntryReturn(from);
   const recommendationReturn = peopleReturn(from);
   const trendReturn = musicTrendReturn(from);

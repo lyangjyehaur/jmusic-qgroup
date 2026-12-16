@@ -49,7 +49,7 @@ function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initi
   blocking:({nextLocation})=>!isWorkspace(nextLocation.pathname)});
   const {value:draft,replace:setDraft,busy:sending,setBusy:setSending,active:mounted,dirty,locked,unavailable,begin,persist}=record;
   const [params]=useSearchParams(),from=params.get('from');
-  const validReturn=from==='/welcome'?from:from&&/^\/activities\/[^/?#]+(?:#participants)?$/.test(from)?from:musicPeopleReturn(from)??musicTrendReturn(from);
+  const validReturn=from==='/welcome'?from:from&&/^\/(?:beta\/)?activities\/[^/?#]+(?:#participants)?$/.test(from)?from:musicPeopleReturn(from)??musicTrendReturn(from);
   const [returnTo,setReturnTo]=useState(validReturn);
   useEffect(()=>{if(validReturn)setReturnTo(validReturn);},[validReturn]);
   const queryClient=useQueryClient();

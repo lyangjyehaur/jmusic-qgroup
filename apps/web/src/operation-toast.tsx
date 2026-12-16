@@ -1,3 +1,4 @@
+import { Check, CircleAlert, Info, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -6,7 +7,7 @@ import { uiText } from './language';
 import { operationMessages, type OperationMessage } from './operation-message';
 import './operation-toast.css';
 
-function OperationToast({ message }: { message: OperationMessage }) {
+function OperationToast({ message, beta }: { message: OperationMessage; beta:boolean }) {
   const [hovered, setHovered] = useState(false), [focused, setFocused] = useState(false);
   const paused = hovered || focused;
   const close = () => operationMessages.dismiss(message.id);
@@ -20,11 +21,15 @@ function OperationToast({ message }: { message: OperationMessage }) {
     schedule(); document.addEventListener('visibilitychange', schedule);
     return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', schedule); };
   }, [message.id, message.tone, paused]);
+  const SymbolIcon=message.tone==='success'?Check:message.tone==='error'?CircleAlert:Info;
   return <div className="operation-toast-item" data-tone={message.tone}
     onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
     onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
-    <Toast open title={message.text} tone={message.tone} onClose={close} className="operation-toast"/>
-    <IconButton variant="ghost" size="sm" aria-label={uiText('關閉提示')} title={uiText('關閉提示')} className="operation-toast-close" onClick={close}><CloseIcon size="sm"/></IconButton>
+    {beta?<><SymbolIcon aria-hidden="true" className="icon"/>
+      <span className="operation-toast" role={message.tone==='error'?'alert':'status'}>{message.text}</span>
+      <button className="circle quiet" aria-label="關閉提示" onClick={close}><X className="icon"/></button>
+    </>:<><Toast open title={message.text} tone={message.tone} onClose={close} className="operation-toast"/>
+    <IconButton variant="ghost" size="sm" aria-label={uiText('關閉提示')} title={uiText('關閉提示')} className="operation-toast-close" onClick={close}><CloseIcon size="sm"/></IconButton></>}
   </div>;
 }
 
@@ -44,7 +49,7 @@ export function OperationToasts() {
   useLayoutEffect(() => {
     const update = () => {
       const dialogs = Array.from(document.querySelectorAll('[role="dialog"], dialog[open]')).filter(node => !node.closest('[aria-hidden="true"], [inert], [hidden]'));
-      setHost(dialogs.at(-1) ?? document.querySelector('.app-theme') ?? document.body);
+      setHost(dialogs.at(-1) ?? document.querySelector('.beta-app') ?? document.querySelector('.app-theme') ?? document.body);
     };
     update();
     const observer = new MutationObserver(update);
@@ -66,5 +71,6 @@ export function OperationToasts() {
     observer.observe(host); headers.forEach(element => observer.observe(element));
     return () => { observer.disconnect(); host.style.removeProperty('--operation-toast-dialog-header-end'); };
   }, [host]);
-  return host && messages.length ? createPortal(<div className="kimi operation-toast-host" aria-label={uiText('操作提示')}>{messages.map(message => <OperationToast key={message.id} message={message}/>)}</div>, host) : null;
+  const beta=!!host?.closest('.beta-app');
+  return host && messages.length ? createPortal(<div className={beta?'beta-toasts':'kimi operation-toast-host'} aria-label={uiText('操作提示')}>{messages.map(message => <OperationToast key={message.id} message={message} beta={beta}/>)}</div>, host) : null;
 }

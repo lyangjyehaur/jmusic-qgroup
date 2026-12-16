@@ -1,0 +1,106 @@
+import { test,expect } from './fixtures';
+import type { BrowserContext } from '@playwright/test';
+const origin='http://127.0.0.1:'+(process.env.REBUILD_TEST_PORT??5082);
+
+async function login(context:BrowserContext,user:string){
+  await context.addCookies([{name:'kanban_session',value:'fixture-'+user,url:origin,httpOnly:true,sameSite:'Lax'}]);
+}
+async function music(context:BrowserContext,user:string){
+  await login(context,user);
+  const session=await (await context.request.get('/api/v2/session')).json();
+  const headers={Origin:origin,'X-Account-Scope':session.scope,'X-CSRF-Token':session.csrf,'Idempotency-Key':crypto.randomUUID()};
+  const selections=user==='alice'?[{entryId:'sub-2',level:4}]:[{entryId:'sub-0',level:3},{entryId:'sub-2',level:1}];
+  expect((await context.request.put('/api/v2/me/music',{headers,data:{profileId:null,musicEpoch:0,revision:0,selections}})).ok()).toBe(true);
+}
+
+test('signup and editing a note stay on the activity, including clearing it',async({page,context})=>{
+  await login(context,'alice');
+  await page.setViewportSize({width:360,height:740});
+  const action=(name:string)=>page.getByRole('button',{name,exact:true});
+  await page.goto('/beta/activities/new');
+  await page.getByLabel('活動名稱').fill('日音下午場');
+  await page.getByLabel('活動日期').fill('2099-12-12');
+  await page.getByLabel('地點').fill('東口');
+  await action('進階設定').click();
+  await page.getByLabel('發布後同步到 QQ 群').uncheck();
+  await action('發布活動').click();
+  await expect(page.getByRole('heading',{name:'日音下午場'})).toBeVisible();
+  await login(context,'bob');
+  await page.reload();
+  await expect(action('我要報名')).toBeVisible();
+  await expect(page.getByText(/提交即接受/)).toHaveCount(0);
+  await action('新增備註').click();
+  const input=page.getByRole('textbox',{name:/報名備註/});
+  await expect(input).toBeFocused();
+  await input.fill('晚到十分鐘');
+  await action('我要報名').click();
+  const roster=page.locator('#participants');
+  await expect(roster).toContainText('晚到十分鐘');
+  await action('修改備註').click();
+  await input.fill('取消的修改');
+  await action('取消').click();
+  await expect(page.locator('.own-note')).toHaveText('晚到十分鐘');
+  await action('修改備註').click();
+  await input.fill('會準時到');
+  await action('保存備註').click();
+  await expect(roster).toContainText('會準時到');
+  await expect(page.locator('.beta-toasts [role=status]').filter({hasText:'已更新報名備註'})).toBeVisible();
+  await page.reload();
+  await action('修改備註').click();
+  await expect(input).toHaveValue('會準時到');
+  await input.fill('');
+  await action('保存備註').click();
+  await expect(action('新增備註')).toBeVisible();
+  await expect(roster).not.toContainText('會準時到');
+  const keys:string[]=[],bodies:unknown[]=[];
+  await page.route('**/api/v2/activities/*/attendees/*/registration',async route=>{
+    keys.push(route.request().headers()['idempotency-key']!);
+    bodies.push(route.request().postDataJSON());
+    const response=await route.fetch();
+    await route.fulfill(keys.length===1?{response,body:'{'}:{response});
+  });
+  await action('新增備註').click();
+  await input.fill('直接到場');
+  await action('保存備註').click();
+  const retry=action('重試保存備註');
+  await expect(page.locator('.beta-toasts [role=alert]')).toContainText('重試保存備註');
+  await page.locator('.beta-toasts').getByRole('button',{name:'關閉提示'}).click();
+  await retry.click();
+  await expect(roster).toContainText('直接到場');
+  expect(keys[0]).toBeTruthy();
+  expect(keys).toEqual([keys[0],keys[0]]);
+  expect(bodies[1]).toEqual(bodies[0]);
+  await expect(roster.locator('li')).toHaveCount(2);
+});
+
+test.describe('music preview',()=>{
+  test.use({rosterExamples:true});
+  test('shows shared music first, restores focus and returns to the beta roster',async({page,context})=>{
+    await music(context,'bob');await music(context,'alice');
+    await page.setViewportSize({width:320,height:680});
+    await page.goto('/beta/activities/listen');
+    const person=page.getByRole('button',{name:'查看 小白 的成分'});
+    await person.click();
+    const dialog=page.getByRole('dialog',{name:'音樂成分'});
+    await expect(dialog.locator('.shared-picks')).toContainText('Aimer');
+    await expect(dialog).toContainText('YOASOBI');
+    expect(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(person).toBeFocused();
+    await person.click();
+    await dialog.getByRole('link',{name:'查看完整成分'}).click();
+    await page.getByRole('link',{name:'回到活動名單'}).click();
+    await expect(page).toHaveURL('/beta/activities/listen#participants');
+    await expect(person).toBeInViewport();
+    await page.getByRole('button',{name:'查看 未認領同行 的成分'}).click();
+    await expect(dialog).toContainText('尚未關聯成分');
+  });
+  test('does not reveal a linked profile before the viewer has music',async({page,context})=>{
+    await music(context,'bob');await login(context,'alice');
+    await page.goto('/beta/activities/listen');
+    await page.getByRole('button',{name:'查看 小白 的成分'}).click();
+    const dialog=page.getByRole('dialog');
+    await expect(dialog.getByRole('link',{name:'保存成分'})).toHaveAttribute('href','/me/music?from=%2Fbeta%2Factivities%2Flisten%23participants');
+    await expect(dialog).not.toContainText('YOASOBI');
+  });
+});

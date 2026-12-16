@@ -1,0 +1,86 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { ChevronDown, ChevronRight, Headphones, Music2 } from 'lucide-react';
+import type { z } from 'zod';
+import type { ActivityRoster, Viewer } from '@qgroup/contracts';
+import { loginLink } from './auth-session';
+import { BetaDialog } from './beta-dialog';
+import { scopedHttp } from './http';
+import { uiText } from './language';
+import { Avatar } from './beta-avatar';
+
+type Participant=z.infer<typeof ActivityRoster>['participants'][number];
+type Member=Extract<Viewer,{authenticated:true}>;
+const levels=[null,uiText('只聽過幾首'),uiText('聽過一些'),uiText('常聽'),uiText('本命')];
+
+function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:Member;id:string;from:string;close:()=>void}) {
+  const music=useQuery({
+    queryKey:['private',viewer.scope,'attendee-music',id,person.id,viewer.musicEpoch],
+    queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/attendees/:attendeeId/music',
+      {params:{id,attendeeId:person.id},signal}),
+    refetchOnMount:'always',gcTime:0,retry:false,
+  });
+  const data=music.data;
+  const ready=!music.isError&&!music.isFetching&&data?.state==='ready'?data:null;
+  const shared=ready&&!ready.isSelf?ready.picks.filter(pick=>pick.shared):[];
+  const rest=ready?.picks.filter(pick=>ready.isSelf||!pick.shared)??[];
+  const picks=(items:typeof rest)=><ul className="music-picks">{items.map(pick=>
+    <li key={pick.entryId}><span>{pick.name}</span><small>{levels[pick.level]}</small></li>)}</ul>;
+  return <BetaDialog title="音樂成分" closeLabel="關閉成分" onClose={close}
+    footer={ready?<Link className="btn" to={'/people/'+encodeURIComponent(ready.profileId)+'?from='+encodeURIComponent(from)}>查看完整成分<ChevronRight className="icon"/></Link>:undefined}>
+    <div className="music-person flex"><Avatar name={person.name} url={person.avatarUrl} size={46}/>
+      <div><b>{person.name}</b>{ready?.name&&ready.name!==person.name&&<p>{ready.name}</p>}</div>
+    </div>
+    {music.isFetching||music.isPending?<p role="status">正在讀取成分…</p>:music.isError?
+      <><p role="alert">無法讀取成分，請重試。</p><button className="btn secondary" onClick={()=>void music.refetch()}>重新讀取</button></>:
+      data?.state==='viewer_unlinked'?<><p>先保存自己的成分，就能查看彼此的共同喜好。</p>
+        <Link className="btn" to={'/me/music?from='+encodeURIComponent(from)}>保存成分</Link></>:
+      data?.state==='unlinked'?<p>這位報名者尚未關聯成分。</p>:
+      ready&&!ready.picks.length?<p>尚未選擇詞條。</p>:
+      <div className="music-scroll" tabIndex={0} aria-label="成分清單">
+        {shared.length>0&&<section className="shared-picks">
+          <h3 className="flex"><Headphones className="icon"/>共同喜好 · {shared.length}</h3>{picks(shared)}
+        </section>}
+        {rest.length>0&&<section><h3>{shared.length?'其他喜好':'音樂喜好'} · {rest.length}</h3>{picks(rest)}</section>}
+      </div>}
+  </BetaDialog>;
+}
+
+export function BetaRoster({id,people,viewer,count}:{id:string;people:Participant[];viewer:Viewer;count:string}) {
+  const location=useLocation(),returning=location.hash==='#participants';
+  const [expanded,setExpanded]=useState(returning);
+  const [selected,setSelected]=useState<string|null>(null);
+  const root=useRef<HTMLElement>(null);
+  const from='/beta/activities/'+encodeURIComponent(id)+'#participants';
+  const person=people.find(p=>p.id===selected);
+  useEffect(()=>{
+    if(returning){setExpanded(true);root.current?.scrollIntoView({block:'start'});}
+  },[returning]);
+  useEffect(()=>{if(!person)setSelected(null);},[person]);
+  const previewSize=4;
+  const visible=expanded?people:people.slice(0,previewSize);
+  const waiting=people.filter(p=>p.status==='waiting').length;
+  return <section className="sheet beta-roster" id="participants" ref={root}>
+    <div className="row"><h2>{people.length?count:'還沒有人報名'}</h2>
+      {!!waiting&&<small>{waiting} 人候補</small>}
+    </div>
+    {!!people.length&&<ul aria-label="參加人員">{visible.map(p=>{
+      const content=<><Avatar name={p.name} url={p.avatarUrl} size={38}/>
+        <span id={'participant-'+p.id} className="participant-copy">
+          <span className="participant-name"><b>{p.name}</b>{p.isMe&&<small>我</small>}</span>
+          {p.status!=='confirmed'&&<small className="participant-state">{p.status==='waiting'?'候補第 '+p.waitingPosition+' 位':'待確認'}</small>}
+          {p.isGuest&&<small>{p.managerName} 代報</small>}
+          {p.note&&<span className="participant-note">{p.note}</span>}
+        </span>
+        <span className="music-affordance"><Music2 className="icon"/>成分</span>
+      </>;
+      return <li key={p.id}>{viewer.authenticated?
+        <button className="person-link" aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{content}</button>:
+        <Link className="person-link" aria-describedby={'participant-'+p.id} aria-label={'登入查看 '+p.name+' 的成分'} to={loginLink(from)}>{content}</Link>}</li>;
+    })}</ul>}
+    {people.length>previewSize&&<button className="quiet roster-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
+      {expanded?'收起名單':'查看全部 '+people.length+' 人'}<ChevronDown className="icon"/></button>}
+    {person&&viewer.authenticated&&<MusicPreview key={person.id+':'+viewer.musicEpoch} person={person} viewer={viewer} id={id} from={from} close={()=>setSelected(null)}/>}
+  </section>;
+}
