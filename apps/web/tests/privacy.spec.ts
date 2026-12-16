@@ -37,10 +37,10 @@ test('an unreadable account closure response survives reload and is recovered af
   await page.route('**/api/v2/me/privacy/erase', async route => { erasures++; const response = await route.fetch(); await route.fulfill({ response, body: '{' }); });
   page.on('request', request => { if (request.url().endsWith('/api/v2/privacy/receipt')) proofQueries++; });
   await page.goto('/me/privacy'); await confirm(page, '只關閉帳號', '確認關閉帳號');
-  await expect(page.getByText('尚未確認刪除結果。', { exact: false })).toBeVisible();
+  await expect(page.getByText('尚未查詢刪除結果。', { exact: false })).toBeVisible();
   expect((await (await context.request.get('/api/v2/session')).json()).authenticated).toBe(false);
   page.on('dialog', dialog => void dialog.accept()); await page.reload();
-  await page.getByRole('button', { name: '確認刪除結果', exact: true }).click();
+  await page.getByRole('button', { name: '查詢刪除結果', exact: true }).click();
   await expect(page.getByRole('heading', { name: '帳號已關閉', exact: true })).toBeVisible();
   await expect(page.getByText('原成分及其歷史仍保留，已解除帳號關聯。', { exact: true })).toBeVisible();
   await expect(page.getByText('共享活動、帳務或歷史紀錄仍待人工審核', { exact: false })).toBeVisible();
@@ -75,8 +75,8 @@ test('a pending unsent deletion never switches to another account during recover
   await login(context); let erasures = 0;
   await page.route('**/api/v2/me/privacy/erase', async route => { erasures++; await route.abort(); });
   await page.goto('/me/privacy'); await confirm(page, '只關閉帳號', '確認關閉帳號');
-  await expect(page.getByText('尚未確認刪除結果。', { exact: false })).toBeVisible();
-  await login(context, 'alice'); await page.getByRole('button', { name: '確認刪除結果', exact: true }).click();
+  await expect(page.getByText('尚未查詢刪除結果。', { exact: false })).toBeVisible();
+  await login(context, 'alice'); await page.getByRole('button', { name: '查詢刪除結果', exact: true }).click();
   await expect(page.getByText('不會使用目前帳號提交刪除。', { exact: false })).toBeVisible(); expect(erasures).toBe(1);
   expect((await (await context.request.get('/api/v2/session')).json()).nickname).toBe('小青');
 });

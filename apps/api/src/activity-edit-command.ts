@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import type { DB } from '@qgroup/database';
 import type { z } from 'zod';
 import type { ActivityArrangementInput } from '@qgroup/contracts';
@@ -29,9 +30,9 @@ export function prepareActivityEdit(db:DB,event:EventRow,user:{id:string;nicknam
 
   return {event,v,assisted,changed,reason};
 }
-export function executeActivityEdit(db:DB,plan:ReturnType<typeof prepareActivityEdit>,user:{id:string;nickname:string},time:Date,defaults:ActivityBotDefaults,hookError:(id:string)=>void,nativeDraftAudit=false,originalAction:string|null=null){
+export function executeActivityEdit(db:DB,plan:ReturnType<typeof prepareActivityEdit>,user:{id:string;nickname:string},time:Date,defaults:ActivityBotDefaults,hookError:(id:string,error?:unknown)=>void,nativeDraftAudit=false,originalAction:string|null=null){
   const {event,v,assisted,changed,reason}=plan,id=event.id,stamp=legacyStamp(time),before=eventSnapshot(event),peopleBefore=activityPeopleSnapshot(db,id),bot=createActivityBot(db,()=>time,defaults);
-  const hook=(work:()=>unknown)=>{try{db.transaction(work)();}catch{hookError(id);}};
+  const hook=(work:()=>unknown)=>{optionalEffect(db,work,error=>{hookError(id,error);});};
   db.prepare('UPDATE events SET title=?,category=?,location=?,starts_at=?,deadline=?,capacity=?,description=?,duration_hours=?,withdrawal_deadline=?,visibility=?,timezone=?,minimum_participants=?,fee_policy=?,draft_join_owner=?,bot_enabled=? WHERE id=?').run(v.title,v.category,v.location,v.startsAt,v.deadline,v.capacity,v.description,v.durationHours,v.withdrawalDeadline,v.visibility,v.timezone,v.minimumParticipants,v.feePolicy,Number(v.joinOwner),Number(v.botEnabled),id);
   if(changed.length&&event.lifecycle!=='draft'){
     const summary=changed.map(field=>labels[field]).join('、')+'已变更',version=event.conditions_version+1;

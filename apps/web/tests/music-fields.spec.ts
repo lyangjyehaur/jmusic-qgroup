@@ -25,10 +25,10 @@ test('music fields share one flow with selections and member cards and updates t
 test('an unknown successful write keeps its exact operation through reload and fetches newer fields after retry', async ({page,context}) => {
   const {headers,profile} = await seed(context); const keys:string[]=[];const bodies:unknown[]=[];let first=true;
   await page.route('**/api/v2/me/music/fields',async route => { if(route.request().method()!=='PUT')return route.continue();keys.push(route.request().headers()['idempotency-key']!);bodies.push(route.request().postDataJSON());const response=await route.fetch();if(first){first=false;await route.fulfill({response,body:'{'});}else await route.fulfill({response}); });
-  await page.goto('/me/music/details'); await name(page).fill('原操作稱呼'); await save(page); await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認成分資料結果」重試。',{exact:true})).toBeVisible(); await expect(name(page)).toBeDisabled();
+  await page.goto('/me/music/details'); await name(page).fill('原操作稱呼'); await save(page); await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「重試保存資料」再試。',{exact:true})).toBeVisible(); await expect(name(page)).toBeDisabled();
   const changed=await context.request.put('/api/v2/me/music/fields',{headers:{...headers,'Idempotency-Key':crypto.randomUUID()},data:{profileId:profile.id,musicEpoch:0,revision:1,name:'後來的稱呼',note:'後來留言',gender:'',genderPublic:false}});expect(changed.status()).toBe(200);
-  page.on('dialog',dialog=>void dialog.accept());await page.reload();await page.getByRole('button',{name:'確認成分資料結果',exact:true}).click();
-  await expect(page.getByText('原操作已保存，資料已再次變更；請核對目前內容。',{exact:true})).toBeVisible();await expectControlValue(name(page), '後來的稱呼');await expectControlValue(note(page), '後來留言');expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);expect(bodies[0]).toEqual(bodies[1]);
+  page.on('dialog',dialog=>void dialog.accept());await page.reload();await page.getByRole('button',{name:'重試保存資料',exact:true}).click();
+  await expect(page.getByText('已保存，資料已再次變更；請核對目前內容。',{exact:true})).toBeVisible();await expectControlValue(name(page), '後來的稱呼');await expectControlValue(note(page), '後來留言');expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);expect(bodies[0]).toEqual(bodies[1]);
 });
 test('conflicts preserve inputs until an explicit read, including optional gender and private notes',async({page,context,browser})=>{
   await seed(context);const remote=await browser.newContext({baseURL:origin});await login(remote);

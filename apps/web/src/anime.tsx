@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/people.css';
 import './kimi/generated/people.css';
 import { musicCatalogQuery } from './music-catalog-query';
@@ -15,7 +16,7 @@ import { scopedHttp } from './http';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { ApiError } from './api-errors';
-import { errorText, uiText } from './language';
+import { uiText } from './language';
 import './anime.css';
 import { AnimeDraft as Draft, AnimePending as Pending, blankAnimeDraft as blank, animeFields as fields } from './anime-record';
 
@@ -110,10 +111,12 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
     const importing: ImportProgress | null = pending.path === 'create' && pending.input.command === 'import' ? { sourceId: pending.input.sourceId, path: 'create', phase: 'loading' } : pending.path === 'entry' && pending.input.command === 'source' ? { sourceId: pending.input.sourceId, path: 'source', phase: 'loading' } : null;
     setImportProgress(importing);
     let opening = false;
+    let accepted = false;
     try {
       if (!retry) { const next = { ...record.value, pending }; if (!await record.persist(next)) return; record.replace(next); }
       const transport = authHttp(viewer), common = { requestId: pending.key, requestScope: viewer.scope };
       const result = pending.path === 'create' ? await transport.requestContract('POST /api/v2/anime', { body: pending.input, ...common }) : pending.path === 'entry' ? await transport.requestContract('POST /api/v2/anime/:id', { params: { id: pending.id }, body: pending.input, ...common }) : await transport.requestContract('POST /api/v2/me/anime', { body: pending.input, ...common });
+      accepted = true;
       if (!record.active.current) return;
       if (importing) setImportProgress({ ...importing, phase: 'opening', duplicate: result.duplicate });
       let progress = record.value.progress;
@@ -121,7 +124,7 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
         progress = pending.input.progress === (progress.value === '' ? null : Number(progress.value)) ? undefined : { ...progress, revision: result.revision };
       }
       const cleared = pending.path === 'create' ? blank() : pending.path === 'entry' && ['metadata','song'].includes(pending.input.command) ? { ...blank(), progress, themeSelection: record.value.themeSelection } : { ...record.value, pending: undefined, progress, themeSelection: pending.path === 'entry' && pending.input.command === 'themes' ? undefined : record.value.themeSelection };
-      if (!await record.persist(cleared)) return;
+      if (!await record.persist(cleared,false,uiText('已保存，但本機記錄失敗。請重新載入頁面。'))) throw Error('storage');
       record.replace(cleared); await refresh();
       record.setMessage(result.duplicate ? uiText('番劇已在詞庫中，已開啟現有詞條。') : !result.sourceComplete ? uiText('已保存。部分音樂來源未完成，稍後可再次更新歌曲。') : uiText('已保存。'), result.sourceComplete ? 'success' : 'info');
       if (pending.path === 'create') {
@@ -133,10 +136,10 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
       if (pending.path === 'entry' && pending.input.command === 'source') setShowSourceSearch(false);
     } catch (error) {
       if (!record.active.current) return;
-      if (error instanceof ApiError && [400,401,403,404,409,503].includes(error.status)) {
+      if (!accepted && error instanceof ApiError && [400,401,403,404,409,503].includes(error.status)) {
         const cleared = { ...record.value, pending: undefined }; if (await record.persist(cleared)) record.replace(cleared); await refresh();
       }
-      record.setMessage(error instanceof Error ? errorText(error) : uiText('無法保存，請核對後重試。'), 'error');
+      reportOperationFailure(record.setMessage,error,accepted,uiText('重試保存'));
     } finally { record.setBusy(false); if (!opening) setImportProgress(null); }
   }
   const personal = (input: z.infer<typeof SaveMyAnime>) => void run({ path: 'mine', key: crypto.randomUUID(), input });
@@ -156,7 +159,7 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
     if (!parsed.success) { record.setMessage(uiText('請確認歌名、用途與編號。'), 'error'); return; }
     edit({ command: 'song', revision: current!.entry.revision, ...parsed.data });
   }
-  const feedback = <><DraftFeedback form={record} placement="inline"/>{record.hasPending && !record.busy && <WarningNotice announce actions={<><Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!, true)}>核對／重試原操作</Button></>}>上次操作的結果尚未確認。</WarningNotice>}</>;
+  const feedback = <><DraftFeedback form={record} placement="inline"/>{record.hasPending && !record.busy && <><Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!, true)}>重試保存</Button></>}</>;
   const login = <WarningNotice>請先<Link to={loginLink(location.pathname + location.search)}>登入</Link>，再新增番劇或保存觀看與歌曲標記。</WarningNotice>;
   function statusSelect(value: Entry, compact = false) {
     const saved = preference(mine, value.id);

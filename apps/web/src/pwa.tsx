@@ -209,7 +209,7 @@ export function PWAUpdateNotice() {
         return()=>{observer.disconnect();document.documentElement.style.removeProperty('--app-status-notice-height');};
     },[]);
     return <div ref={notices} className="app-status-notices">
-  {!state.online && <WarningNotice announce>目前已離線；資料讀取與提交需要網路。未確認的操作請連線後明確核對。</WarningNotice>}
+  {!state.online && <WarningNotice announce>目前已離線，無法讀取或提交資料。請連線後重試。</WarningNotice>}
   {updateAvailable && <WarningNotice announce actions={<Button variant="secondary" size="sm" loading={state.busy} disabled={!state.online} onClick={() => state.waiting ? void state.activate(true) : location.reload()}>{state.waiting || state.ready ? '套用最新版' : '重新載入'}</Button>}>{state.legacy ? '舊網站離線元件待退役；請保存草稿，關閉舊網站視窗後重新開啟。' : state.waiting ? '有新版可用；請先保存或保全草稿。' : '頁面與離線元件版本不同；保存草稿後可重新載入。'}{state.error && <Text role="alert">{state.error}</Text>}</WarningNotice>}
     </div>;
 }

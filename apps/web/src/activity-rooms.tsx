@@ -71,7 +71,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
     client = useQueryClient(),
     [confirmed, setConfirmed] = useState(false),
     form = useReviewedDraft({
-      retryLabel: uiText('確認原包間保存結果'),
+      retryLabel: uiText('重試保存包廂'),
       key: 'qgroup:rebuild:activity-draft:rooms:v1:' + viewer.scope + ':' + initial.id,
       viewer,
       initial,
@@ -259,7 +259,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
           loading={form.busy}
           disabled={!!form.readError || (!form.draft.pending && (!confirmed || stale || !form.data.can_manage))}
         >
-          {form.draft.pending ? '確認原包間保存結果' : '保存預分包間'}
+          {form.draft.pending ? '重試保存包廂' : '保存預分包間'}
         </Button></div>
       </form>
 

@@ -43,7 +43,7 @@ export async function prepareAuthoring(viewer:Member,inventory:LegacyInventory,r
   let target:{id:string;route:'draft'|'arrangements'|'poll'}|null=null;
   if(source.creation){
     const result=await authHttp(viewer).requestContract('POST /api/v2/me/create-intents/view', { body: {kind:source.kind,intent:source.intent!} });
-    if(result.state==='existing'){if(source.kind==='activity'&&source.value.id&&source.value.id!==result.id)throw Error('原稿編號與建立結果不同，請保留並核對。');target={id:result.id,route:result.route};}
+    if(result.state==='existing'){if(source.kind==='activity'&&source.value.id&&source.value.id!==result.id)throw Error('建立結果與草稿不符，請重新查詢。');target={id:result.id,route:result.route};}
     else if(source.kind==='activity'&&source.value.id)throw Error('原稿標示活動已建立，但原回執缺失；不能當成新活動。');
   }else{
     const id=source.value.id;
@@ -64,10 +64,10 @@ export async function prepareAuthoring(viewer:Member,inventory:LegacyInventory,r
 export async function adoptAuthoring(plan:AuthoringPlan,scope:string,epoch:number,preserve:boolean,validate:()=>Promise<void>,active:()=>boolean){
   const check=async()=>{await validate();if(!active())throw Error('轉換頁面已關閉，原稿保留。');if(await deviceDraftEpoch()!==plan.handle.deviceEpoch)throw Error('本機原稿已因登出清除，不能完成轉換。');};
   await check();
-  if(plan.pending)throw Error('目的表單有待確認操作，請先核對原操作結果；不能覆寫。');
+  if(plan.pending)throw Error('請回到目標表單，完成該頁操作後再匯入。');
   if(plan.previous!==null&&plan.previous!==plan.raw&&!preserve)throw Error('目的表單已有本機原稿，請明確保全後再採用。');
   await saveDraft(plan.handle,plan.raw,preserve&&plan.previous!==plan.raw);
-  await check();const target=await openDraft(plan.key,scope);if(target.handle.deviceEpoch!==plan.handle.deviceEpoch||target.raw!==plan.raw)throw Error('目的原稿已更新，轉換尚未確認；兩份原稿保留。');
+  await check();const target=await openDraft(plan.key,scope);if(target.handle.deviceEpoch!==plan.handle.deviceEpoch||target.raw!==plan.raw)throw Error('目標草稿已更新，這次轉換未完成。請重新選擇要使用的草稿。');
   // Re-read after destination commit: old tabs can finish a request while conversion is running.
   const rows=await relatedSources(await freshInventory(scope,epoch),plan.row,plan.source);
   await check();

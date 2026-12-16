@@ -39,8 +39,8 @@ test('an unreadable committed response survives reload and is recovered by a rea
   await page.goto('/me/privacy/consent'); await submit(page); await expect(page.getByText('尚未確認同意結果。', { exact: false })).toBeVisible();
   const viewer = await (await context.request.get('/api/v2/session')).json(), row = await stored(page, viewer.scope); expect(JSON.parse(row!.raw).input.privacyVersion).toBe(version);
   expect(viewer.privacyAccepted).toBe(true); page.on('dialog', dialog => void dialog.accept()); await page.reload();
-  await expect(page.getByRole('button', { name: '查詢原同意結果', exact: true })).toBeVisible(); expect(writes).toBe(1);
-  await page.getByRole('button', { name: '查詢原同意結果', exact: true }).click();
+  await expect(page.getByRole('button', { name: '查詢同意紀錄', exact: true })).toBeVisible(); expect(writes).toBe(1);
+  await page.getByRole('button', { name: '查詢同意紀錄', exact: true }).click();
   await expect(page.getByText('原版本的同意已完成。', { exact: false })).toBeVisible(); expect(writes).toBe(1); expect(queries).toBe(1);
   expect((await stored(page, viewer.scope))?.raw).toBe('null');
 });
@@ -51,7 +51,7 @@ test('a request that never reached the server only retries explicitly with its o
     if (keys.length === 1) await route.abort(); else await route.continue();
   });
   await page.goto('/me/privacy/consent'); await submit(page); await expect(page.getByText('尚未確認同意結果。', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '查詢原同意結果', exact: true }).click(); await expect(page.getByText('尚未找到原同意的完成紀錄。', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: '查詢同意紀錄', exact: true }).click(); await expect(page.getByText('尚未找到原同意的完成紀錄。', { exact: false })).toBeVisible();
   expect(keys).toHaveLength(1); await page.getByRole('button', { name: '重新提交原同意', exact: true }).click();
   await expect(page.getByText('已同意', { exact: true })).toBeVisible(); expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]); expect(bodies[0]).toBe(bodies[1]);
 });
@@ -74,7 +74,7 @@ test('a failed local completion keeps the original operation recoverable without
     const r = put.call(this, value, key); if (this.name === 'drafts' && String(value.key).includes('privacy-consent:') && value.raw === 'null') r.addEventListener('success', () => { IDBObjectStore.prototype.put = put; this.transaction.abort(); }); return r;
   }; });
   await submit(page); await expect(page.getByText('同意已完成，但無法保存本機確認狀態', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: '查詢原同意結果', exact: true }).click(); await expect(page.getByText('已同意', { exact: true })).toBeVisible(); expect(writes).toBe(1);
+  await page.getByRole('button', { name: '查詢同意紀錄', exact: true }).click(); await expect(page.getByText('已同意', { exact: true })).toBeVisible(); expect(writes).toBe(1);
 });
 test('a historical pending version is preserved, queried and archived before a new unchecked confirmation', async ({ page, context }) => {
   await login(context); const viewer = await (await context.request.get('/api/v2/session')).json();
@@ -82,9 +82,9 @@ test('a historical pending version is preserved, queried and archived before a n
   await page.addInitScript(({ storageKey, pending }) => sessionStorage.setItem(storageKey, JSON.stringify(pending)), { storageKey, pending });
   let writes = 0; page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/privacy/consent')) writes++; });
   await page.goto('/me/privacy/consent'); await expect(page.getByText('待確認版本：historical-unified', { exact: true })).toBeVisible(); expect(writes).toBe(0);
-  await page.getByRole('button', { name: '查詢原同意結果', exact: true }).click(); await expect(page.getByRole('button', { name: '重新提交原同意', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '查詢同意紀錄', exact: true }).click(); await expect(page.getByRole('button', { name: '重新提交原同意', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '重新提交原同意', exact: true }).click(); await expect(page.getByText('隱私政策版本已變更；', { exact: false })).toBeVisible(); expect(writes).toBe(0);
-  await page.getByRole('button', { name: '查詢原同意結果', exact: true }).click(); await page.getByRole('button', { name: '保全原操作並重新確認', exact: true }).click();
+  await page.getByRole('button', { name: '查詢同意紀錄', exact: true }).click(); await page.getByRole('button', { name: '保全原操作並重新確認', exact: true }).click();
   await expect(checkbox(page)).not.toBeChecked(); await expect(page.getByRole('button', { name: '確認同意', exact: true })).toBeDisabled();
   await expect(page.getByText('草稿版本', { exact: false })).toBeVisible(); await submit(page); await expect(page.getByText('已同意', { exact: true })).toBeVisible(); expect(writes).toBe(1);
   await page.getByText('草稿版本', { exact: false }).click();
@@ -95,12 +95,12 @@ test('account changes prevent the original consent from being queried or submitt
   await login(context); let writes = 0, queries = 0;
   await page.route('**/api/v2/me/privacy/consent', async route => { if (route.request().method() === 'POST') { writes++; await route.abort(); } else await route.continue(); });
   page.on('request', request => { if (request.url().includes('/privacy/consent/receipts/')) queries++; });
-  await page.goto('/me/privacy/consent'); await submit(page); await expect(page.getByRole('button', { name: '查詢原同意結果', exact: true })).toBeVisible();
-  await login(context, 'alice'); await page.getByRole('button', { name: '查詢原同意結果', exact: true }).click();
+  await page.goto('/me/privacy/consent'); await submit(page); await expect(page.getByRole('button', { name: '查詢同意紀錄', exact: true })).toBeVisible();
+  await login(context, 'alice'); await page.getByRole('button', { name: '查詢同意紀錄', exact: true }).click();
   await expect(page.getByText('小青', { exact: true }).first()).toBeVisible(); expect(writes).toBe(1); expect(queries).toBe(0);
   expect((await (await context.request.get('/api/v2/session')).json()).privacyAccepted).toBe(false);
   page.on('dialog', dialog => void dialog.accept()); await login(context); await page.reload();
-  await expect(page.getByRole('button', { name: '查詢原同意結果', exact: true })).toBeVisible(); expect(writes).toBe(1);
+  await expect(page.getByRole('button', { name: '查詢同意紀錄', exact: true })).toBeVisible(); expect(writes).toBe(1);
 });
 test('two tabs cannot silently replace competing pending consent operations', async ({ page, context }) => {
   await login(context); let writes = 0;

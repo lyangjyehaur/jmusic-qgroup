@@ -70,11 +70,11 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
       client.setQueryData(queryKey, latest);
       const clearEditor = ['add', 'edit'].includes(pending.input.command) && !pending.fromSearch;
       const next = pending.input.command === 'import' ? { ...record.value, import: undefined, pending: undefined } : clearEditor ? { ...blankPersonalSongsDraft(), import: record.value.import } : { ...record.value, pending: undefined };
-      if (!await record.persist(next, false, uiText('操作已送出，但無法保存確認狀態；原操作仍保留。'))) return;
+      if (!await record.persist(next, false, uiText('歌單已保存，但本機記錄失敗。請重新載入頁面。'))) throw Error('storage');
       record.replace(next); setRemoving(null);
       if (clearEditor) setShowEditor(false);
       if (pending.input.command === 'import') setShowImport(false);
-      setMessage(pending.input.command === 'import' ? uiText('已匯入 ') + result.added + uiText(' 首，略過重複 ') + result.duplicates + uiText(' 首。') : result.duplicate ? uiText('這首歌已在你的歌單中，會唱程度維持原設定。') : latest.revision !== result.revision ? uiText('原操作已保存，歌單已有其他更新，請核對目前資料。') : uiText('歌單已保存。'), 'success');
+      setMessage(pending.input.command === 'import' ? uiText('已匯入 ') + result.added + uiText(' 首，略過重複 ') + result.duplicates + uiText(' 首。') : result.duplicate ? uiText('這首歌已在你的歌單中，會唱程度維持原設定。') : latest.revision !== result.revision ? uiText('已保存，歌單已有其他更新，請核對目前資料。') : uiText('歌單已保存。'), 'success');
     } catch (error) {
       if (!record.active.current) return;
       if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) {
@@ -82,7 +82,7 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
         if (await record.persist(next)) record.replace(next);
         setMessage(errorText(error), 'error');
         void client.invalidateQueries({ queryKey });
-      } else reportOperationFailure(setMessage, error, accepted, uiText('核對／重試原操作'));
+      } else reportOperationFailure(setMessage, error, accepted, uiText('重試保存'));
     } finally { if (record.active.current) record.setBusy(false); }
   }
   async function rebase() {
@@ -104,7 +104,7 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
     setShowEditor(true); setManual(!!song || personalSongsDirty(record.value)); setMessage('');
   }
   const displayed = data.songs.filter(song => (filter === 'all' || song.level === filter) && normalized([song.title, song.artist, song.version].join(' ')).includes(normalized(localSearch)));
-  const feedback = <><DraftFeedback placement="inline" form={{ ...record, message: message || record.message }}/>{record.value.pending && <WarningNotice announce actions={<><Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!.input, false, true)}>核對／重試原操作</Button></>}>上次提交的結果尚未載入。</WarningNotice>}</>;
+  const feedback = <><DraftFeedback placement="inline" form={{ ...record, message: message || record.message }}/>{record.value.pending && <><Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!.input, false, true)}>重試保存</Button></>}</>;
   return <>
     <div className="personal-songs-toolbar"><Text tone="muted">僅本人可查看 · {data.songs.length} / {data.limit} 首</Text><div className="personal-songs-toolbar-actions"><Button variant="secondary" disabled={locked} onClick={() => { if (!record.value.import) record.change({ ...record.value, import: blankPlaylistImport(data.revision) }); setShowImport(true); setMessage(''); }}>匯入歌單</Button><Button disabled={locked} onClick={() => openEditor()}><Plus size={16}/>新增歌曲</Button></div></div>
     {!showEditor && !showImport && feedback}

@@ -34,13 +34,13 @@ export function MusicSaveDock({ selection: form }: { selection: MusicSelection }
       <span>領域 {form.mainCount}/5 · 細分 {form.subCount}/15 · 共 {form.selected.size}/20 項</span>
     </div>
     <ActionLink to="/me/music" variant="ghost" size="sm" className="music-save-review" aria-label="檢查我的選擇" title="檢查我的選擇"><ListMusic size={18}/></ActionLink>
-    <Button aria-label={mustRead?'讀取最新版本':pending ? '確認詞條保存結果' : '保存詞條變動'} loading={form.sending} disabled={form.unavailable || form.sending} onClick={() => void (mustRead?form.rebase():form.save())}>{mustRead?<RefreshCw size={16}/>:<Save size={16}/>} {mustRead?'讀取最新版本':pending ? '確認保存結果' : form.storageError?'重試保存':'保存成分'}</Button>
+    <Button aria-label={mustRead?'讀取最新版本':pending ? '重試保存詞條' : '保存詞條變動'} loading={form.sending} disabled={form.unavailable || form.sending} onClick={() => void (mustRead?form.rebase():form.save())}>{mustRead?<RefreshCw size={16}/>:<Save size={16}/>} {mustRead?'讀取最新版本':pending ? '重試保存' : form.storageError?'重試保存':'保存成分'}</Button>
     <div className="music-save-feedback">
       {mustRead&&<p>目前草稿和已保存的成分版本不同。你的勾選仍保留，請先讀取最新版本再保存。</p>}
-      {pending&&!form.message&&<p>上次保存是否成功尚未確認。請確認保存結果後再繼續編輯，避免重複送出。</p>}
+      {pending&&!form.message&&<p>請按「重試保存」後繼續編輯。</p>}
 
       <DraftFeedback form={form.record} navigation={false} showProgress={false} placement="inline" restoreHint={uiText('上次的勾選還沒有保存到成分，可以恢復繼續或捨棄。')}/>
-      {form.storageError&&<p>{pending?'排除儲存問題後，請按「確認保存結果」。':mustRead?'請檢查瀏覽器儲存空間或網站儲存權限，再重試讀取。':'請檢查瀏覽器儲存空間或網站儲存權限，再按「重試保存」。'}</p>}
+      {form.storageError&&<p>{pending?'排除儲存問題後，請按「重試保存」。':mustRead?'請檢查瀏覽器儲存空間或網站儲存權限，再重試讀取。':'請檢查瀏覽器儲存空間或網站儲存權限，再按「重試保存」。'}</p>}
       {form.reviewed&&!form.needsRebase&&form.dirty&&<>
         <p>保存將以你目前勾選的詞條及喜歡程度為準。</p>
         <Disclosure   title={<>查看目前已保存的選擇（{form.saved?.selections.length??0}）</>}>

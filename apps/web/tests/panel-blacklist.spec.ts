@@ -79,10 +79,10 @@ test('a lost blacklist acknowledgement retries the original durable operation af
   });
   await page.getByRole('checkbox', { name: '確認拉黑此帳號', exact: true }).check();
   await page.getByRole('button', { name: '拉黑帳號', exact: true }).click();
-  await expect(page.getByRole('button', { name: '確認修改結果', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重試修改', exact: true })).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: '確認修改結果', exact: true }).click();
+  await page.getByRole('button', { name: '重試修改', exact: true }).click();
   await expect(page.getByText('已拉黑 · 版本 1', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '確認修改結果', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '重試修改', exact: true })).toHaveCount(0);
   expect(keys).toHaveLength(2); expect(keys[1]).toBe(keys[0]);
 });

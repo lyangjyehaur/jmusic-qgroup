@@ -89,8 +89,8 @@ test('manual fallback follows the current completed search and preserves a draft
 test('lost mutation responses preserve the exact operation and retry without duplicate state',async({page,context})=>{
  await login(context);const id=await create(context);await page.goto('/anime/'+id);
  let failed=false;const keys:string[]=[];await page.route('**/api/v2/me/anime',async route=>{if(route.request().method()!=='POST')return route.continue();keys.push(route.request().headers()['idempotency-key']!);if(!failed){failed=true;await route.fetch();return route.abort();}return route.continue();});
- await selectControl(page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true}),'watching');await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toBeVisible();await page.getByRole('button',{name:'核對／重試原操作',exact:true}).click();
- await expectControlValue(page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true}),'watching');await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toHaveCount(0);expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
+ await selectControl(page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true}),'watching');await expect(page.getByRole('button',{name:'重試保存',exact:true})).toBeVisible();await page.getByRole('button',{name:'重試保存',exact:true}).click();
+ await expectControlValue(page.getByRole('combobox',{name:'測試番劇觀看狀態',exact:true}),'watching');await expect(page.getByRole('button',{name:'重試保存',exact:true})).toHaveCount(0);expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
 });
 test('manual drafts and unsaved progress survive navigation and account changes',async({page,context})=>{
  await login(context);const id=await create(context);await page.goto('/anime/'+id);await page.getByRole('spinbutton',{name:'看到第幾集',exact:true}).fill('3');
@@ -149,8 +149,8 @@ test('failed anime import stops loading and shows the same operation loading aga
  let release!:()=>void;const gate=new Promise<void>(resolve=>release=resolve),keys:string[]=[];
  await page.route('**/api/v2/anime',async route=>{if(route.request().method()!=='POST')return route.continue();keys.push(route.request().headers()['idempotency-key']!);if(keys.length===1)return route.abort();await gate;return route.fulfill({json:{id,revision:0,duplicate:false}});});
  try {
-  await page.goto('/anime/new');await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('重試');await page.getByRole('button',{name:'搜尋',exact:true}).click();await page.getByRole('button',{name:'確認並加入',exact:true}).click();await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'加入中…',exact:true})).toHaveCount(0);
-  await page.getByRole('button',{name:'核對／重試原操作',exact:true}).click();await expect(page.getByRole('button',{name:'加入中…',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toHaveCount(0);release();await expect(page).toHaveURL('/anime/'+id);expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
+  await page.goto('/anime/new');await page.getByRole('searchbox',{name:'番劇名稱',exact:true}).fill('重試');await page.getByRole('button',{name:'搜尋',exact:true}).click();await page.getByRole('button',{name:'確認並加入',exact:true}).click();await expect(page.getByRole('button',{name:'重試保存',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'加入中…',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'重試保存',exact:true}).click();await expect(page.getByRole('button',{name:'加入中…',exact:true})).toBeDisabled();await expect(page.getByRole('button',{name:'重試保存',exact:true})).toHaveCount(0);release();await expect(page).toHaveURL('/anime/'+id);expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
  } finally {release();}
 });
 
@@ -206,7 +206,7 @@ test('selected music is a durable draft and uncertain imports retry the exact se
  await page.route('**/api/v2/anime/'+id+'/theme-preview?*',route=>{searches++;return route.fulfill({json:{available:true,candidate:{sourceId:'bgm_328609',title:'作品',originalTitle:'',year:2022,format:'TV'},songs:[{title:'選ぶ歌',artist:'聲優',version:'',role:'character',sequence:1,note:'角色專輯',selectionKey:'b'.repeat(64)}],message:''}});});
  await page.goto('/anime/'+id);await page.getByRole('button',{name:'檢索關聯音樂',exact:true}).click();await page.getByRole('button',{name:'角色曲 · 1',exact:true}).click();await page.getByRole('checkbox',{name:'選ぶ歌 · 聲優',exact:true}).check();
  await page.getByRole('link',{name:'番劇庫',exact:true}).click();await page.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await page.goto('/anime/'+id);await page.getByRole('button',{name:'恢復本機原稿',exact:true}).click();await expect(page.getByRole('button',{name:'檢索關聯音樂',exact:true})).toBeVisible();expect(searches).toBe(1);
- await page.getByRole('button',{name:'檢索關聯音樂',exact:true}).click();await page.getByRole('button',{name:'角色曲 · 1',exact:true}).click();await expect(page.getByRole('checkbox',{name:'選ぶ歌 · 聲優',exact:true})).toBeChecked();await page.getByRole('button',{name:'加入勾選歌曲（1）',exact:true}).click();await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toBeVisible();await page.getByRole('button',{name:'核對／重試原操作',exact:true}).click();
+ await page.getByRole('button',{name:'檢索關聯音樂',exact:true}).click();await page.getByRole('button',{name:'角色曲 · 1',exact:true}).click();await expect(page.getByRole('checkbox',{name:'選ぶ歌 · 聲優',exact:true})).toBeChecked();await page.getByRole('button',{name:'加入勾選歌曲（1）',exact:true}).click();await expect(page.getByRole('button',{name:'重試保存',exact:true})).toBeVisible();await page.getByRole('button',{name:'重試保存',exact:true}).click();
  await expect(page.getByRole('heading',{name:'選ぶ歌',exact:true})).toBeVisible();expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);expect(bodies[0]).toEqual(bodies[1]);expect(bodies[0]).toEqual({command:'themes',revision:0,sourceId:'bgm_328609',selectedKeys:['b'.repeat(64)],confirm:true});expect(searches).toBe(2);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 

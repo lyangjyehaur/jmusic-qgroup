@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import { canAssistActivitySchedule,requireActivitySchedule,prepareActivityEdit,executeActivityEdit } from './activity-edit-command';
 import { ActivityPath, ActivityPersonPath, RequestIdPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
@@ -42,7 +43,7 @@ export function prepareActivityConsent(db:DB,event:EventRow,user:{id:string},per
  if(decision==='declined'&&!input.reason)throw withApiError(new DomainError('ROSTER_REASON','暫不同意時請填寫原因',400));
  return {event,person,input};
 }
-export function executeActivityConsent(db:DB,plan:ReturnType<typeof prepareActivityConsent>,user:{id:string;nickname:string},time:Date,defaults:ActivityBotDefaults={},hookError:(id:string)=>void=()=>{}){
+export function executeActivityConsent(db:DB,plan:ReturnType<typeof prepareActivityConsent>,user:{id:string;nickname:string},time:Date,defaults:ActivityBotDefaults={},hookError:(id:string,error?:unknown)=>void=()=>{}){
  const {event,person,input}=plan,id=event.id,personId=person.id,decision=input.decision,stamp=legacyStamp(time);
  if(person.confirmation_state===decision&&(decision!=='accepted'||person.accepted_conditions_version===event.conditions_version))return {id,revision:event.revision,removed:false};
       const before={person_id:personId,nickname:person.current_name,confirmation:person.confirmation_state,accepted_version:person.accepted_conditions_version};
@@ -52,12 +53,12 @@ export function executeActivityConsent(db:DB,plan:ReturnType<typeof prepareActiv
       appendEventAudit(db,event,user,'conditions_response',before,{person_id:personId,nickname:person.current_name,confirmation:decision,accepted_version:accepted},input.reason,stamp);
       if(decision==='declined'){
         db.prepare("INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,'conditions_declined',?,?)").run(event.owner_id,id,person.current_name+' 暂不同意新安排：'+input.reason+'；原报名及原约定保留，请协调处理',stamp);
-        try{db.transaction(()=>createActivityBot(db,()=>time,defaults).personal(id,event.owner_id,'conditions_declined'))();}catch{hookError(id);}
+        optionalEffect(db,()=>createActivityBot(db,()=>time,defaults).personal(id,event.owner_id,'conditions_declined'),error=>{hookError(id,error);});
       }
  return {id,revision:eventRow(db,id)!.revision,removed:false};
 }
 export function registerActivityManagement(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
-  const hookError=(id:string)=>app.log.error({eventId:id},'Activity promotion bot hook failed; business write preserved');
+  const hookError=(id:string,error?:unknown)=>app.log.error({err:error,eventId:id},'Activity promotion bot hook failed; business write preserved');
   function authorize(id:string,userId:string,kind:'arrangement'|'consent',personId?:string){
     requireActivityAccess(db,id,userId);const event=eventRow(db,id)!;
     if(kind==='arrangement')requireActivitySchedule(db,event,userId);else activeConditionPerson(db,id,personId!,userId);

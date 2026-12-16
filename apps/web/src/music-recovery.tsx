@@ -57,11 +57,14 @@ function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null 
   const claim=useQuery({queryKey,enabled:!blocked,queryFn:async({signal})=>{const result=await scopedHttp(viewer.scope).requestContract('GET /api/v2/music/claim',{query:{requestId:pending?.requestId},signal});if(pending)check(result,pending);return result;},refetchOnWindowFocus:'always'});
   const status=claim.data;
   useEffect(()=>{if(status&&status.status!=='none'&&!pending?.action)setUncertain(false);},[claim.dataUpdatedAt]);
-  function check(result:z.infer<typeof MusicClaimStatus>,operation:z.infer<typeof Draft>){if(result.status!=='none'&&(result.claimId!==operation.requestId||result.legacyQQ&&result.legacyQQ!==operation.legacyQQ))throw Error('找回回執與原操作不符，請保留紀錄後核對。');}
+  function check(result:z.infer<typeof MusicClaimStatus>,operation:z.infer<typeof Draft>){if(result.status!=='none'&&(result.claimId!==operation.requestId||result.legacyQQ&&result.legacyQQ!==operation.legacyQQ))throw Error('找回結果與提交內容不符，請重新查詢。');}
   function failed(error:unknown){if(error instanceof ApiError&&(error.status===401||error.code==='ACCOUNT_CHANGED')){setDenied(true);void client.invalidateQueries({queryKey:['session']});}}
   function update(result:z.infer<typeof MusicClaimStatus>,id?:string){client.setQueryData(['private',viewer.scope,'music-claim',id??'current'],result);}
   async function complete(result:z.infer<typeof MusicClaimStatus>){
-    if(!active.current||!await persist(null,false,uiText("結果已確認，但無法保存本機確認狀態；原找回操作仍保留。"))||!active.current)return false;
+    if(!active.current)return false;
+    const message=result.status==='completed'?uiText('找回成功。本機記錄保存失敗，請重新載入頁面。'):pending?.action==='cancel'?uiText('已取消找回。本機記錄保存失敗，請重新載入頁面。'):uiText('找回完成紀錄不存在。本機記錄保存失敗，請重新載入頁面。');
+    if(!await persist(null,false,message)){if(active.current)setMessage(message,'success');return false;}
+    if(!active.current)return false;
     update(result);setPending(null);setConfirm(false);setUncertain(false);setPin('');
     if(result.status==='completed'){announceAccountChange();void client.invalidateQueries({queryKey:['session']});void client.invalidateQueries({queryKey:['private',viewer.scope,'music']});}
     return true;
@@ -89,8 +92,8 @@ function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null 
       if(!active.current)return;check(result,operation);if(result.status==='none')throw Error('missing claim');update(result,operation.requestId);setPin('');setConsent(false);setUncertain(false);
     }catch(error){if(!active.current)return;setPin('');setConsent(false);failed(error);
       if(!accepted&&error instanceof ApiError&&error.status<500&&![401,429].includes(error.status)&&error.code!=='ACCOUNT_CHANGED'){
-        if(await persist(null,false,uiText("無法保存拒絕結果；原找回操作仍保留，請重新核對。"))&&active.current)setPending(null);setMessage(errorText(error), 'error');
-      }else{setUncertain(true);setMessage(uiText("尚未確認口令驗證結果。口令未保存，請先核對找回狀態。"), 'error');}
+        if(await persist(null,false,uiText("找回失敗。本機記錄保存失敗，請查詢找回進度。"))&&active.current)setPending(null);setMessage(errorText(error), 'error');
+      }else{setUncertain(true);setMessage(error instanceof Error ? errorText(error) : uiText("未收到口令驗證的回覆。請查詢找回進度。"), 'error');}
     }finally{if(active.current)setBusy(false);}
   }
   async function authorize(){
@@ -113,7 +116,7 @@ function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null 
       if(!active.current)return;check(result,operation);
       if(action==='finish'&&result.status!=='completed'||action==='cancel'&&result.status!=='none'&&result.status!=='completed')throw Error('unexpected claim result');
       if(await complete(result))setMessage(result.status==='completed'?uiText("已關聯原成分。"):uiText("已取消找回，原成分與目前帳號均保留。"), 'success');
-    }catch(error){if(active.current){failed(error);setUncertain(true);setMessage(error instanceof ApiError&&error.status<500&&error.status!==429?errorText(error):uiText("尚未確認操作結果，請先核對找回狀態。"), 'error');}}finally{if(active.current)setBusy(false);}
+    }catch(error){if(active.current){failed(error);setUncertain(true);setMessage(error instanceof Error?errorText(error):uiText("未收到找回操作的回覆。請查詢找回進度。"), 'error');}}finally{if(active.current)setBusy(false);}
   }
   if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認帳號</Button></>}>目前帳號已變更。</WarningNotice>;
   return <><DraftFeedback form={{...record,message:message||record.message,readError:damaged!==null&&!record.conflict&&!record.expired?'':record.readError}} navigation={false}/>{damaged!==null&&<Surface role="alert"><Text>找回操作紀錄格式無法辨識。請先下載保全檔，再清除紀錄；原文不會複製到保全版本。</Text><Button disabled={busy||record.loading||record.expired} onClick={()=>{const url=URL.createObjectURL(new Blob([damaged],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='qgroup-claim-operation-recovery.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setDownloaded(true);}}>下載舊操作紀錄</Button><Button disabled={!downloaded||busy||record.loading||record.conflict||record.expired} onClick={()=>void(async()=>{if(busy||record.loading||record.conflict||record.expired)return;setBusy(true);try{if(legacyInvalid!==null){if(sessionStorage.getItem(key)!==legacyInvalid)throw Error('原紀錄已有變更，請重新載入核對。');sessionStorage.removeItem(key);}else if(!await persist(null))return;window.location.reload();}catch(error){setMessage(error instanceof Error?errorText(error):uiText("無法清除紀錄"), 'error');}finally{if(active.current)setBusy(false);}})()}>清除已下載的舊紀錄</Button></Surface>}{blocked?null:claim.isPending ? <LoadingNotice>正在讀取找回狀態…</LoadingNotice> : claim.error ? <Failure error={claim.error} retry={() => void refresh()} /> : <Surface className="detail auth-panel">
@@ -140,7 +143,7 @@ function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null 
       </>}
       {status.status !== 'completed' && !pending?.action && <Button variant="secondary" disabled={busy || uncertain || !!readError || !!pending?.action} onClick={() => void act('cancel')}>取消找回</Button>}
     </>}
-    {pending?.action&&!uncertain&&status?.status!=='none'&&<Button disabled={busy||blocked} onClick={()=>void act(pending.action!)}>確認原{pending.action==='finish'?'關聯':'取消'}操作結果</Button>}
+    {pending?.action&&!uncertain&&status?.status!=='none'&&<Button disabled={busy||blocked} onClick={()=>void act(pending.action!)}>重試{pending.action==='finish'?'關聯':'取消'}</Button>}
     <Button variant="secondary" disabled={busy} onClick={() => void refresh()}>核對找回狀態</Button><Link to="/contact">忘記口令或關聯有誤，聯絡管理員</Link>
 
   </Surface>}</>;

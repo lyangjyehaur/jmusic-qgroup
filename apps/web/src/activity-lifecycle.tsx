@@ -98,7 +98,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setMessage(errorText(error), 'error');}
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認狀態操作結果'));
+      else reportOperationFailure(setMessage, error, accepted, uiText('重試狀態變更'));
     }finally{if(active.current)setBusy(false);}
   }
   const reasonField=<Field label={<>原因{choice?.requiresReason?'（必填）':'（選填）'}</>}><textarea id="lifecycle-reason" rows={3} maxLength={200} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>;
@@ -114,7 +114,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
       {draft.action&&<Text>{hints[draft.action]}</Text>}{choice?.blockedReason&&<WarningNotice>{choice.blockedReason}</WarningNotice>}
       {direct&&!choice?.requiresReason?<Disclosure title="補充原因（選填）">{reasonField}</Disclosure>:reasonField}
       {!direct&&<Checkbox className="consent" disabled={!available||stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>已核對目前狀態，{draft.action==='formation'?labels.formation:uiText('確認')+(draft.action?labels[draft.action]:uiText('此操作'))}</span></>} />}
-    </fieldset><div className="activity-lifecycle-submit"><Button type="submit" variant={direct&&draft.action==='cancel'?'danger':'primary'} loading={busy} disabled={!!readError||(!draft.pending&&((!direct&&!confirm)||!available||stale))}>{draft.pending?'確認狀態操作結果':direct?directLabel:'提交狀態變更'}</Button></div></form>}
+    </fieldset><div className="activity-lifecycle-submit"><Button type="submit" variant={direct&&draft.action==='cancel'?'danger':'primary'} loading={busy} disabled={!!readError||(!draft.pending&&((!direct&&!confirm)||!available||stale))}>{draft.pending?'重試狀態變更':direct?directLabel:'提交狀態變更'}</Button></div></form>}
     {(stale||!direct)&&!draft.pending&&!data.removed&&<Button variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新狀態，保留輸入</Button>}
     <DraftFeedback form={{...record,message:message||record.message}}/>
   </Surface>;

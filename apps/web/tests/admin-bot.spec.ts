@@ -115,12 +115,12 @@ test('lost save response survives reload and replays the same UUID exactly once'
   await page.goto('/admin/bot');
   await page.getByLabel('主動發送最小間隔（秒）', { exact: true }).fill('45');
   await confirm(page);
-  await expect(page.getByRole('button', { name: '確認原操作結果', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重試', exact: true })).toBeVisible();
   page.on('dialog', (dialog) => void dialog.accept());
   await page.reload();
   await expectControlValue(page.getByLabel('主動發送最小間隔（秒）', { exact: true }), '45');
   await expect(page.getByLabel('主動發送最小間隔（秒）', { exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: '確認原操作結果', exact: true }).click();
+  await page.getByRole('button', { name: '重試', exact: true }).click();
   await expect(page.getByText('bot 設定已保存。', { exact: true })).toBeVisible();
   expect(writes).toHaveLength(2);
   expect(writes[1]).toEqual(writes[0]);
@@ -255,14 +255,14 @@ test('a completed save retains its exact operation when local receipt cleanup fa
   });
   await confirm(page);
   await expect(
-    page.getByText('設定已保存，但無法保存本機確認狀態；請保留原操作並核對結果。', {
+    page.getByText('設定已保存，但本機記錄失敗。請重新載入頁面。', {
       exact: true,
     }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: '確認原操作結果', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重試', exact: true })).toBeVisible();
   expect((await value(context)).revision).toBe(1);
   await page.getByRole('button', { name: '重試保存原稿', exact: true }).click();
-  await page.getByRole('button', { name: '確認原操作結果', exact: true }).click();
+  await page.getByRole('button', { name: '重試', exact: true }).click();
   await expect(page.getByText('bot 設定已保存。', { exact: true })).toBeVisible();
   expect(writes).toHaveLength(2);
   expect(writes[1]).toEqual(writes[0]);

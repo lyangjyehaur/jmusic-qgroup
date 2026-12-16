@@ -58,12 +58,12 @@ test('aborted archive puts do not count as preservation, leave source unchanged 
 test('checks real missing receipts with original payload and key, retains done rows and never sends a replacement',async({page,context})=>{
   await login(context);const original={...operation(),status:'done'};await seed(page,[original]);await page.goto('/me/local-history');await loaded(page);let writes=0,checked:unknown;
   page.on('request',r=>{if(r.url().includes('/legacy-requests/check'))checked=r.postDataJSON();else if(['POST','PUT','PATCH','DELETE'].includes(r.method()))writes++;});
-  await page.getByRole('button',{name:'核對原請求結果',exact:true}).click();await expect(page.getByText(/尚未查到原回執/)).toBeVisible();expect(checked).toEqual({requestKey:original.requestKey,path:original.path,method:original.method,data:original.data});expect(writes).toBe(0);expect((await rows(page,true))[0]).toEqual(original);
-  await page.reload();await loaded(page);await expect(page.getByText(/尚未查到原回執/)).toHaveCount(0);await page.goto('/activities/new');await expect(page.getByText(/此操作仍有舊看板原稿/)).toBeVisible();expect(writes).toBe(0);
+  await page.getByRole('button',{name:'核對原請求結果',exact:true}).click();await expect(page.getByText(/尚未查到完成紀錄/)).toBeVisible();expect(checked).toEqual({requestKey:original.requestKey,path:original.path,method:original.method,data:original.data});expect(writes).toBe(0);expect((await rows(page,true))[0]).toEqual(original);
+  await page.reload();await loaded(page);await expect(page.getByText(/尚未查到完成紀錄/)).toHaveCount(0);await page.goto('/activities/new');await expect(page.getByText(/此操作仍有舊看板原稿/)).toBeVisible();expect(writes).toBe(0);
 });
 test('shows an explicitly checked committed target and recovers a lost read response without changing the original operation',async({page,context})=>{
   await login(context);await seed(page,[operation()]);let checks=0;await page.route('**/api/v2/me/legacy-requests/check',async route=>{checks++;if(checks===1)await route.abort('failed');else await route.fulfill({json:{committed:true,target:{kind:'activity',id:'listen'}}});});
-  await page.goto('/me/local-history');await loaded(page);await page.getByRole('button',{name:'核對原請求結果',exact:true}).click();await expect(page.getByText('連線未完成，請先核對結果後重試。',{exact:true})).toBeVisible();
+  await page.goto('/me/local-history');await loaded(page);await page.getByRole('button',{name:'核對原請求結果',exact:true}).click();await expect(page.getByText('連線中斷，未收到伺服器回覆。',{exact:true})).toBeVisible();
   await page.reload();await loaded(page);expect(checks).toBe(1);await page.getByRole('button',{name:'核對原請求結果',exact:true}).click();await expect(page.getByRole('link',{name:'查看原活動',exact:true})).toHaveAttribute('href','/activities/listen');expect(checks).toBe(2);expect((await rows(page,true))[0]).toEqual(operation());
 });
 test('preserves competing old versions and prevents querying a superseded source snapshot',async({page,context})=>{

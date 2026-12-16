@@ -19,14 +19,14 @@ export function registerLegacyDetailedSettlement(app:FastifyInstance,db:DB,secur
   function inspect(request:Parameters<Security['memberWrite']>[0],input:ReturnType<typeof LegacyRequestCheck.parse>){
     const user=security.memberWrite(request);
     let decoded:ReturnType<typeof decodeLegacyDetailedSettlement>;
-    try{decoded=decodeLegacyDetailedSettlement(input);}catch{throw withApiError(new DomainError('LEGACY_SETTLEMENT_UNSUPPORTED','原結算欄位尚未支援或缺失；原請求保留，不能重試',400));}
+    try{decoded=decodeLegacyDetailedSettlement(input);}catch{throw withApiError(new DomainError('LEGACY_SETTLEMENT_UNSUPPORTED','原結算欄位尚未支援或缺失，無法提交。',400));}
     requireActivityAccess(db,decoded.eventId,user.id);
     const event=eventRow(db,decoded.eventId)!;requireSettlement(db,event,user.id);
     const signature=originalRequestSignature(input.method,input.path,input.data),old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,input.requestKey) as {signature:string;response_json:string}|undefined;
-    if(old&&old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符，請保留並核對原紀錄',409));
+    if(old&&old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','操作編號與提交內容不符，請重新讀取歷史紀錄。',409));
     if(old){
-      let result:unknown;try{result=JSON.parse(old.response_json);}catch{throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執無法解析，請保留並核對原紀錄',409));}
-      if(!result||typeof result!=='object'||!('id' in result)||result.id!==event.id)throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執活動與原請求不一致，請保留並核對原紀錄',409));
+      let result:unknown;try{result=JSON.parse(old.response_json);}catch{throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','歷史操作結果無法讀取，請重新查詢。',409));}
+      if(!result||typeof result!=='object'||!('id' in result)||result.id!==event.id)throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','歷史操作結果與活動不符，請重新讀取歷史紀錄。',409));
     }
     return {user,event,decoded,signature,old,requestKey:input.requestKey};
   }
@@ -40,8 +40,8 @@ export function registerLegacyDetailedSettlement(app:FastifyInstance,db:DB,secur
     if(s.decoded.paymentChoice==='rooms')input={...input,payment_codes:[]};
     input=SettlementInput.parse(input);
     const calculated=calculateSettlement(db,s.event,s.user,input,now());
-    let token:string;try{token=originalSettlementToken(db,s.event,calculated.snapshot,input.base_version);}catch{throw withApiError(new DomainError('LEGACY_SETTLEMENT_PROOF_UNSUPPORTED','原結算憑證資料尚未完整對應；請保留原請求，不能重試',409));}
-    if(token!==s.decoded.previewToken)throw withApiError(new DomainError('LEGACY_SETTLEMENT_PREVIEW_CHANGED','原預覽憑證與目前費用、圖片、款項或名冊不符；請保留原請求並核對，不能重試',409));
+    let token:string;try{token=originalSettlementToken(db,s.event,calculated.snapshot,input.base_version);}catch{throw withApiError(new DomainError('LEGACY_SETTLEMENT_PROOF_UNSUPPORTED','原結算憑證資料不完整，無法提交。',409));}
+    if(token!==s.decoded.previewToken)throw withApiError(new DomainError('LEGACY_SETTLEMENT_PREVIEW_CHANGED','結算預覽已過期，請重新預覽目前費用、圖片、款項與名冊。',409));
     const preview=SettlementPreview.parse({snapshot:calculated.snapshot,group_preview:calculated.snapshot.group_notice?settlementNotice(calculated.snapshot).join('\n'):'',preview_token:token,base_revision:s.event.revision,base_version:input.base_version});
     const recovery_token=hash(JSON.stringify({user:s.user.id,key:s.requestKey,signature:s.signature,title:s.event.title,preview,assets:input}));
     return {calculated,input,view:{state:'retryable' as const,title:s.event.title,preview,assets:input,recovery_token}};

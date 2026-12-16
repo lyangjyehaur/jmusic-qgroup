@@ -39,9 +39,9 @@ for(const width of [1440,390])test(`selection, send, success expiry, restore and
   await expect(page.locator('.feedback-layer')).toHaveCSS('position','fixed');
   await expect(dock).toHaveCount(0);await expect(page.locator('.catalog-draft-summary')).toHaveCount(0);
   await expect(page.getByText('已保存。',{exact:true})).toHaveCount(0,{timeout:6500});
-  await context.setOffline(true);await expect(page.getByText('目前已離線；資料讀取與提交需要網路。未確認的操作請連線後明確核對。',{exact:true})).toBeVisible();
+  await context.setOffline(true);await expect(page.getByText('目前已離線，無法讀取或提交資料。請連線後重試。',{exact:true})).toBeVisible();
   await expect(page.locator('.app-status-notices')).toHaveCSS('position','fixed');await context.setOffline(false);
-  await expect(page.getByText('目前已離線；資料讀取與提交需要網路。未確認的操作請連線後明確核對。',{exact:true})).toHaveCount(0);
+  await expect(page.getByText('目前已離線，無法讀取或提交資料。請連線後重試。',{exact:true})).toHaveCount(0);
   await expectStableLayout(page);
   await page.getByRole('button',{name:'調整喜歡程度：Aimer',exact:true}).click();await page.locator('.music-level-dialog').getByRole('button',{name:'從已選中移除',exact:true}).click();
   page.on('dialog',dialog=>void dialog.accept());await page.reload();
@@ -143,7 +143,7 @@ test('lost save response keeps the dock visible and retries the original operati
   await dock.getByRole('button',{name:'保存詞條變動',exact:true}).click();
   await expect(dock.getByText('保存結果待確認',{exact:true})).toBeVisible();await expect(dock).toBeInViewport();
   await expect(page.getByRole('button',{name:'調整喜歡程度',exact:true})).toBeDisabled();
-  await dock.getByRole('button',{name:'確認詞條保存結果',exact:true}).click();
+  await dock.getByRole('button',{name:'重試保存詞條',exact:true}).click();
   await expect(dock).toHaveCount(0);await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
   expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);expect(bodies[0]).toBe(bodies[1]);
   await expectStableLayout(page);
@@ -199,9 +199,9 @@ test('restoring a stale draft explains the block before sending and pending save
     const response=await route.fetch();await route.fulfill({response,...(keys.length===1?{body:'{'}:{})});
   });
   await dock.getByRole('button',{name:'保存詞條變動',exact:true}).click();
-  await expect(dock.getByRole('button',{name:'確認詞條保存結果',exact:true})).toBeEnabled();await expect(dock.getByRole('button',{name:'讀取最新版本',exact:true})).toHaveCount(0);
-  await page.reload();await expect(dock).toContainText('請確認保存結果後再繼續編輯');
-  await dock.getByRole('button',{name:'確認詞條保存結果',exact:true}).click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
+  await expect(dock.getByRole('button',{name:'重試保存詞條',exact:true})).toBeEnabled();await expect(dock.getByRole('button',{name:'讀取最新版本',exact:true})).toHaveCount(0);
+  await page.reload();await expect(dock).toContainText('請重試保存後再繼續編輯');
+  await dock.getByRole('button',{name:'重試保存詞條',exact:true}).click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
   expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);expect(bodies[0]).toBe(bodies[1]);
 });
 

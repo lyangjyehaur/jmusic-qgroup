@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import { ActivityPath, RequestIdPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
@@ -51,7 +52,7 @@ export function prepareActivityLifecycle(db:DB,event:EventRow,userId:string,acti
   if(needsReason(db,event,action)&&!reason)throw withApiError(new DomainError('LIFECYCLE_REASON',action==='cancel'?'請填寫取消原因；原名單和帳務將保留':'尚未達到最低人數，請填寫仍決定成團的原因',400));
   return {event,action,reason};
 }
-export function executeActivityLifecycle(db:DB,plan:ReturnType<typeof prepareActivityLifecycle>,user:{id:string;nickname:string},time:Date,defaults:ActivityBotDefaults,hookError:(id:string)=>void){
+export function executeActivityLifecycle(db:DB,plan:ReturnType<typeof prepareActivityLifecycle>,user:{id:string;nickname:string},time:Date,defaults:ActivityBotDefaults,hookError:(id:string,error?:unknown)=>void){
   const {event}=plan,id=event.id;
   const {action,reason}=plan;
   const stamp=legacyStamp(time),before=eventSnapshot(event),peopleBefore=activityPeopleSnapshot(db,id);
@@ -86,13 +87,13 @@ export function executeActivityLifecycle(db:DB,plan:ReturnType<typeof prepareAct
     }
     const promoted=rebalanceActivity(db,eventRow(db,id)!,()=>time,defaults,hookError),delta=rosterDelta(peopleBefore,activityPeopleSnapshot(db,id));
     const changed=appendEventAudit(db,event,user,'event_'+action,{event:before,participants:delta.prior},{event:eventSnapshot(eventRow(db,id)!),participants:delta.current},reason,stamp);
-    if(changed)try{db.transaction(()=>createActivityBot(db,()=>time,defaults).lifecycleUpdated(id,action,promoted))();}catch{hookError(id);}
+    if(changed)optionalEffect(db,()=>createActivityBot(db,()=>time,defaults).lifecycleUpdated(id,action,promoted),error=>{hookError(id,error);});
   }
   return {id,revision:eventRow(db,id)!.revision,removed:plan.action==='remove'};
 }
 
 export function registerActivityLifecycle(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
-  const hookError=(id:string)=>app.log.error({eventId:id},'Activity lifecycle bot hook failed; business write preserved');
+  const hookError=(id:string,error?:unknown)=>app.log.error({err:error,eventId:id},'Activity lifecycle bot hook failed; business write preserved');
   app.get('/api/v2/activities/:id/lifecycle',async request=>db.transaction(()=>activityLifecycle(db,ActivityPath.parse(request.params).id,security.scopedMember(request).id,now()))());
   app.get('/api/v2/activities/lifecycle-results/:requestId',async request=>db.transaction(()=>{
     const user=security.scopedMember(request),key=RequestIdPath.parse(request.params).requestId;

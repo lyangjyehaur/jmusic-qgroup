@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import './kimi/generated/account.css';
 import { errorText, uiText } from './language';
 import { useState } from 'react';
@@ -21,6 +22,7 @@ export function Registration() {
 }
 function NameForm({ viewer, returnTo }: { viewer: Viewer; returnTo: string }) {
   const changed = useAccountChange();
+  const [, setMessage] = useOperationMessage();
   const [nickname, setNickname] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -31,14 +33,18 @@ function NameForm({ viewer, returnTo }: { viewer: Viewer; returnTo: string }) {
   async function register() {
     const parsed = RegisterName.safeParse(input);
     if (!parsed.success || busy || uncertain) return;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); let completed = false;
     try {
       const done = await authHttp(viewer).requestContract('POST /api/v2/auth/register-name', { body: parsed.data });
-      await changed(done.returnTo, false, undefined, true);
+      completed = true;
+      const refreshing = changed(done.returnTo, false, undefined, true);
+      setMessage(uiText('帳號已建立。'), 'success');
+      await refreshing;
     } catch (failure) {
       const unknown = !(failure instanceof ApiError) || failure.status >= 500;
-      setUncertain(unknown); setBusy(false);
-      setError(unknown ? uiText("尚未確認註冊結果，請先核對目前帳號，避免重複建立。") : errorText(failure));
+      setUncertain(completed || unknown); setBusy(false);
+      if (completed) setMessage(uiText("帳號已建立。畫面載入失敗，請查看目前帳號。"), 'success');
+      setError(completed ? '' : failure instanceof ApiError ? errorText(failure) : unknown ? uiText("未收到註冊回覆。請查看目前帳號後再建立帳號。") : errorText(failure));
     }
   }
   return <Surface className="detail auth-panel"><form className="form-layout" onSubmit={event => { event.preventDefault(); void register(); }}>
@@ -63,19 +69,23 @@ function SettingsLoader({ viewer, access }: { viewer: Viewer; access: Access }) 
   return settings.isPending ? <LoadingNotice>正在讀取設定…</LoadingNotice> : settings.error ? <Failure error={settings.error} retry={() => void reload()} /> : <SettingsForm key={settings.data.revision + ':' + settings.data.adminCsrf + ':' + readVersion} viewer={viewer} initial={settings.data} reload={reload} />;
 }
 function SettingsForm({ viewer, initial, reload }: { viewer: Viewer; initial: z.infer<typeof RegistrationSettings>; reload: () => Promise<void> }) {
+  const [, setMessage] = useOperationMessage();
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [error, setError] = useState('');
   async function save() {
     if (!confirmed || busy || blocked) return;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); let completed = false;
     try {
       await createWebHttpClient({ context: () => ({ scope: viewer.scope, csrf: viewer.csrf, adminCsrf: initial.adminCsrf }) }).requestContract('POST /api/v2/admin/registration', { body: { enabled: !initial.enabled, revision: initial.revision, confirm: true } });
+      completed = true;
+      setMessage(uiText('設定已保存。'), 'success');
       await reload();
     } catch (failure) {
       setBlocked(true);
-      setError(failure instanceof ApiError && failure.status < 500 ? errorText(failure) : uiText("尚未確認修改結果，請重新讀取目前設定後核對。"));
+      if (completed) setMessage(uiText("設定已保存。畫面更新失敗，請重新讀取設定。"), 'success');
+      setError(completed ? '' : failure instanceof Error ? errorText(failure) : uiText("未收到設定修改的回覆。請重新讀取設定。"));
     } finally { setBusy(false); }
   }
   return <Surface className="detail auth-panel"><Text role="status">名稱註冊：{initial.enabled ? '已開放' : '已關閉'}</Text>

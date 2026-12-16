@@ -61,7 +61,7 @@ function ReviewForm({ initial, viewer, access }: { initial: Request; viewer: Vie
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');}
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認審核結果'));
+      else reportOperationFailure(setMessage, error, accepted, uiText('重試審核'));
     }finally{if(active.current)setBusy(false);}
   }
   async function rebase(){
@@ -76,7 +76,7 @@ function ReviewForm({ initial, viewer, access }: { initial: Request; viewer: Vie
       {Object.keys(request.sharedRecords).length ? <><Text>以下共享紀錄仍保留。保存說明不會刪除這些紀錄，也不能將申請標為全部完成。</Text><ul>{Object.entries(request.sharedRecords).map(([table, count]) => <li key={table}>{labels[table] ?? table}：{count}</li>)}</ul></> : <Text>目前未檢出仍關聯此帳號的共享紀錄；保存處理說明後可完成申請。</Text>}
       <form className="form-layout" onSubmit={event => { event.preventDefault(); void save(); }}><Field className="form-span-full" label="處理說明"><textarea id="privacy-review-note" rows={5} value={draft.note} disabled={locked} onChange={event => record.change({ ...draft, note: event.target.value })} /></Field><Text>1–1000 字，僅管理員可見。請勿加入新的個人資料。</Text><Checkbox className="consent" checked={confirmed} disabled={locked} onChange={event => setConfirmed(event.target.checked)} label={<><span>確認已核對目前保留範圍與處理說明</span></>} /><div className="form-actions"><Button type="submit" loading={busy} disabled={locked || !SavePrivacyReview.safeParse({ note: draft.note, revision: draft.revision, confirm: confirmed }).success}>保存處理說明</Button></div></form>
     </Surface>
-    {draft.pending ? <Button disabled={busy || unavailable} onClick={() => void save()}>確認審核結果</Button> : <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前範圍，保留說明</Button>}
+    {draft.pending ? <Button disabled={busy || unavailable} onClick={() => void save()}>重試審核</Button> : <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前範圍，保留說明</Button>}
     <DraftFeedback form={record}/>
   </>;
 }

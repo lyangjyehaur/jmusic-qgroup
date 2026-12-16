@@ -43,9 +43,9 @@ function Access({viewer,id,token}:{viewer:Member;id:string;token:string}){
       replace(operation);
       const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/access/:token/accept', { params: { id: id, token }, body: operation.input, requestId: operation.key, requestScope: viewer.scope, signal: cancel.current.signal });
       if(!active.current)return;
-      if(result.id!==id)throw Error('原邀請回執的活動不符，請保全紀錄後核對。');
+      if(result.id!==id)throw Error('邀請結果與活動不符，請重新查詢。');
       accepted=true;
-      if(!await persist(null,false,uiText("已取得查看權限，但無法保存本機確認狀態；請保留原操作並核對結果。"))||!active.current)return;
+      if(!await persist(null,false,uiText("已取得查看權限，但本機記錄失敗。請重新載入頁面。"))||!active.current)return;
       replace(null);setConfirmed(false);setDone(true);void client.invalidateQueries({queryKey:['private',viewer.scope,'activity',id]});
     }catch(error){
       if(!active.current)return;
@@ -53,15 +53,15 @@ function Access({viewer,id,token}:{viewer:Member;id:string;token:string}){
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){
         if(await persist(null,false,uiText("無法保存拒絕結果；原邀請操作仍保留，請重新核對。"))&&active.current)replace(null);
         setConfirmed(false);setMessage(errorText(error), 'error');void view.refetch();
-      }else if(error instanceof Error&&error.message==='原邀請回執的活動不符，請保全紀錄後核對。')setMessage(errorText(error), 'error');
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認原邀請操作結果'));
+      }else if(error instanceof Error&&error.message==='邀請結果與活動不符，請重新查詢。')setMessage(errorText(error), 'error');
+      else reportOperationFailure(setMessage, error, accepted, uiText('重試接受邀請'));
     }finally{if(active.current)setBusy(false);}
   }
   if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認權限</Button></>}>目前帳號或邀請權限已變更。</WarningNotice>;
   return <Surface className="detail"><DraftFeedback form={{...record,message:message||record.message}} navigation={false}/>{done?<><InfoNotice announce>已取得活動查看權限。</InfoNotice><Link to={base(id)}>查看活動</Link></>:<>
     {view.isPending?<LoadingNotice>正在核對邀請…</LoadingNotice>:view.error?<Failure error={view.error} retry={()=>void view.refetch()}/>:<><h2>{view.data.title}</h2><Text>以「{viewer.nickname}」接受後可查看活動；報名仍需另行提交，不會取得管理權限。</Text></>}
     {!pending&&view.data&&!view.error&&<Checkbox className="consent" checked={confirmed} disabled={locked||view.isFetching} onChange={event=>setConfirmed(event.target.checked)} label={<>確認接受活動查看邀請</>} />}
-    <Button loading={busy} disabled={pending?busy||unavailable:locked||!confirmed||!view.data||!!view.error||view.isFetching} onClick={()=>void accept()}>{pending?'確認原邀請操作結果':'接受查看邀請'}</Button>
+    <Button loading={busy} disabled={pending?busy||unavailable:locked||!confirmed||!view.data||!!view.error||view.isFetching} onClick={()=>void accept()}>{pending?'重試接受邀請':'接受查看邀請'}</Button>
     {!pending&&<Button variant="secondary" disabled={locked||view.isFetching} onClick={()=>{setConfirmed(false);void view.refetch();}}>重新核對邀請</Button>}
   </>}</Surface>;
 }

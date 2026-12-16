@@ -39,10 +39,10 @@ test('a malformed success response retains the exact contact operation through r
     if (route.request().method() !== 'PUT') return route.continue(); keys.push(route.request().headers()['idempotency-key']!); bodies.push(route.request().postDataJSON());
     const response = await route.fetch(); if (first) { first = false; await route.fulfill({ response, body: '{' }); } else await route.fulfill({ response });
   });
-  await page.goto('/me/music/contact'); await save(page, '123456'); await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認聯絡 QQ 結果」重試。', { exact: true })).toBeVisible(); await expect(input(page)).toBeDisabled();
+  await page.goto('/me/music/contact'); await save(page, '123456'); await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「重試保存聯絡 QQ」再試。', { exact: true })).toBeVisible(); await expect(input(page)).toBeDisabled();
   const remote = await context.request.put('/api/v2/me/music/contact', { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data: { profileId: profile.id, musicEpoch: 0, revision: 1, contactQQ: '998877' } }); expect(remote.status()).toBe(200);
-  page.on('dialog', dialog => void dialog.accept()); await page.reload(); await page.getByRole('button', { name: '確認聯絡 QQ 結果', exact: true }).click();
-  await expect(page.getByText('原操作已保存，聯絡 QQ 已再次變更；請核對目前資料。', { exact: true })).toBeVisible(); await expectControlValue(input(page), '998877'); expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]); expect(bodies[0]).toEqual(bodies[1]);
+  page.on('dialog', dialog => void dialog.accept()); await page.reload(); await page.getByRole('button', { name: '重試保存聯絡 QQ', exact: true }).click();
+  await expect(page.getByText('已保存，聯絡 QQ 已再次變更；請核對目前資料。', { exact: true })).toBeVisible(); await expectControlValue(input(page), '998877'); expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]); expect(bodies[0]).toEqual(bodies[1]);
 });
 test('conflicting contact edits retain input and require an explicit read before overwriting', async ({ page, context, browser }) => {
   await seed(context); const remote = await browser.newContext({ baseURL: origin }); await login(remote);

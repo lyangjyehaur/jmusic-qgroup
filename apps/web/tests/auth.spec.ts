@@ -22,6 +22,7 @@ test('guest completes explicit login, edits music, returns to the activity and r
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await identity(page, 'task-context');
   await page.goto('/activities/listen');
+  await page.getByRole('button', { name: '更多活動操作', exact: true }).click();
   await page.getByRole('link', { name: '編輯我的成分' }).click();
   await page.getByRole('link', { name: '登入', exact: true }).click();
   await expect(page.getByRole('button', { name: '前往 QQ 登入' })).toBeDisabled();
@@ -116,7 +117,7 @@ test('an unreadable finish response blocks repeats and checks the actual account
     await route.fulfill({ response, body: '{' });
   });
   await page.getByRole('button', { name: '確認登入', exact: true }).click();
-  await expect(page.getByText('尚未確認登入結果，請先核對目前帳號。', { exact: true })).toBeVisible();
+  await expect(page.getByText('未收到登入回覆。請查看目前帳號。', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '確認登入', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: '取消並返回' })).toBeDisabled();
   await page.getByRole('link', { name: '核對目前帳號', exact: true }).click();
@@ -124,4 +125,18 @@ test('an unreadable finish response blocks repeats and checks the actual account
   await page.getByRole('link', { name: '回到原任務', exact: true }).click();
   await expect(page).toHaveURL(`http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}/activities/listen?invite=retry#roster`);
   expect(finishes).toBe(1);
+});
+
+test('a completed account switch remains successful when its session refresh fails', async ({ page }) => {
+  await authorize(page, 'switch-first'); await page.getByRole('button', { name: '確認登入', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '成分設定', exact: true })).toBeVisible();
+  await authorize(page, 'switch-second'); await page.getByRole('button', { name: '確認登入', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '成分設定', exact: true })).toBeVisible();
+  await page.goto('/me/accounts'); let writes = 0, failed = false;
+  await page.route('**/api/v2/me/accounts/switch', async route => { writes++; const response = await route.fetch(); failed = true; await route.fulfill({ response }); });
+  await page.route('**/api/v2/session', route => failed ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'READ_FAILED', message: '帳號讀取失敗。' }) }) : route.continue());
+  await page.getByRole('button', { name: '切換至 測試帳號 switch-first', exact: true }).click();
+  await expect(page.getByText(/^帳號已切換。/)).toBeVisible();
+  expect(writes).toBe(1); const current = await (await page.request.get('/api/v2/session')).json();
+  expect(current.nickname).toBe('測試帳號 switch-first');
 });

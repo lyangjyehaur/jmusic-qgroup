@@ -15,18 +15,18 @@ export function registerLegacyRooms(app: FastifyInstance, db: DB, security: Secu
     const user = security.memberWrite(request);
     let decoded: ReturnType<typeof decodeLegacyRooms>;
     try { decoded = decodeLegacyRooms(input); } catch {
-      throw withApiError(new DomainError('LEGACY_ROOMS_UNSUPPORTED', '原包間欄位尚未支援或缺失；原請求保留，不能重試', 400));
+      throw withApiError(new DomainError('LEGACY_ROOMS_UNSUPPORTED', '原包間欄位尚未支援或缺失，無法提交。', 400));
     }
     requireActivityAccess(db, decoded.eventId, user.id);
     const event = eventRow(db, decoded.eventId)!;
     requireRoomOwner(db, event, user.id);
     const signature = originalRequestSignature(input.method, input.path, input.data), old = db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id, input.requestKey) as { signature: string; response_json: string } | undefined;
-    if (old && old.signature !== signature) throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT', '原操作編號與內容不符，請保留原紀錄；不能重試不同內容', 409));
+    if (old && old.signature !== signature) throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT', '操作編號與提交內容不符，不能用相同編號提交不同內容。', 409));
     if (old) {
       let result: unknown;
-      try { result = JSON.parse(old.response_json); } catch { throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH', '原回執無法解析，請保留並核對原紀錄', 409)); }
+      try { result = JSON.parse(old.response_json); } catch { throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH', '歷史操作結果無法讀取，請重新查詢。', 409)); }
       if (!result || typeof result !== 'object' || !('id' in result) || result.id !== event.id)
-        throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH', '原回執活動與原請求不一致，請保留並核對原紀錄', 409));
+        throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH', '歷史操作結果與活動不符，請重新讀取歷史紀錄。', 409));
     }
     return { user, event, decoded, signature, old, requestKey: input.requestKey };
   }
@@ -46,7 +46,7 @@ export function registerLegacyRooms(app: FastifyInstance, db: DB, security: Secu
     const s = inspect(request, input);
     if (s.old) return receipt(s.event.id);
     if (preview(s).recovery_token !== recovery_token)
-      throw withApiError(new DomainError('LEGACY_ROOMS_REVIEW_CHANGED', '包間核對資料已變更；原請求保留，請重新檢查後確認', 409));
+      throw withApiError(new DomainError('LEGACY_ROOMS_REVIEW_CHANGED', '包間核對資料已變更，請重新檢查後提交。', 409));
     const time = now();
     executeRoomPlan(db, s.event, s.user, s.decoded.input, time);
     // Original readers refresh this marker under current access, never replay a private snapshot.

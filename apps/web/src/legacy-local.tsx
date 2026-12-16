@@ -112,7 +112,7 @@ function ImportDraft({viewer,inventory}:{viewer:Member;inventory:LegacyInventory
       const result=await importLegacyDraft(viewer.scope,plan.epoch,plan.raw,()=>validate(plan.deviceEpoch),()=>active.current);
       await validate(plan.deviceEpoch);
       if(active.current){setPlan(null);setConfirm(false);setMessage(result.added?uiText('已匯入本機。請核對原結果，再帶入新版表單。'):uiText('這份原稿已在本機，未新增副本。'));await client.invalidateQueries({queryKey:['private',viewer.scope,'legacy-local']});}
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('匯入未完成，請保留原檔並重試。'), 'error');}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('匯入失敗，請重試。'), 'error');}
     finally{locked.current=false;if(active.current)setBusy(false);}
   }
   return <div className="legacy-conversion"><Field className="account-field" label={<>舊草稿保全檔</>}><input type="file" accept="application/json,.json" disabled={busy} aria-describedby={help} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void choose(file);}}/></Field>
@@ -154,8 +154,8 @@ function Snapshot({viewer,inventory,row}:{viewer:Member;inventory:LegacyInventor
     try{
       const fresh=await original();if(!active.current)return;
       const result=await authHttp(fresh).requestContract('POST /api/v2/me/legacy-requests/check', { body: description.request });
-      await original();if(active.current){setReceipt(result);setMessage(result.committed?uiText("原操作已提交。請查看目前資料與權限；不會重送。"):uiText("尚未查到原回執。原 payload 與編號保留，不能據此認定未建立。"));}
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法查詢原結果，請保留原紀錄。"), 'error');}
+      await original();if(active.current){setReceipt(result);setMessage(result.committed?uiText("操作成功，請查看目前資料。"):uiText("尚未查到完成紀錄，請稍後再查詢。"));}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("操作結果讀取失敗，請重試查詢。"), 'error');}
     finally{if(active.current)setBusy(false);}
   }
   async function download(){

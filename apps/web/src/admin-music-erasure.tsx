@@ -52,7 +52,7 @@ function Manager({viewer,access,path,id,reset}:{viewer:Viewer;access:Access;path
     const current=await client.fetchQuery({...sessionQuery,staleTime:0});
     if(current.scope!==original.scope)throw Error('請登入原帳號，不會使用目前帳號提交原刪除。');
     const admin=await adminReadHttp(current).requestContract('GET /api/v2/admin/session',{});
-    if(replay&&admin.scope!==original.authority)throw Error('原管理授權已變更，只能查詢原回執；不會重新提交刪除。');
+    if(replay&&admin.scope!==original.authority)throw Error('管理權限已變更，無法重新提交刪除。可查詢刪除結果。');
     await record.assertCurrent();
     return adminHttp(current,admin);
   }
@@ -74,7 +74,7 @@ function Manager({viewer,access,path,id,reset}:{viewer:Viewer;access:Access;path
         try{await record.save(null);}catch{/* Preserve original proof on transaction failure. */}
         setWord('');setConsent(false);void preview.refetch();
       }
-      if(!sent&&active.current)setMessage(uiText("無法保存或核對刪除操作編號及回執憑證，尚未送出。")+(error instanceof Error?' '+errorText(error):''), 'error');else failed(error);
+      if(!sent&&active.current)setMessage(uiText("刪除未送出：本機記錄保存或驗證失敗。")+(error instanceof Error?' '+errorText(error):''), 'error');else failed(error);
     }finally{record.end();}
   }
   async function check(){
@@ -82,19 +82,19 @@ function Manager({viewer,access,path,id,reset}:{viewer:Viewer;access:Access;path
     try{
       const http=await authority(pending,false);if(!active.current)return;
       await completed(await http.requestContract('POST /api/v2/admin/music-erasure/receipt',{body:{requestId:pending.input.requestId,secret:pending.input.secret}}),pending);
-    }catch(error){if(active.current&&error instanceof ApiError&&error.status===404){setNotFound(true);setMessage(uiText("尚未找到完成紀錄。可稍後再查，或以原操作編號重新提交；資料有變更時會拒絕刪除。"));}else if(active.current){failed(error);if(error instanceof z.ZodError)setMessage(uiText("刪除回執不符原操作；原紀錄仍保留，請重新查詢。"));else if(error instanceof Error&&!(error instanceof ApiError))setMessage(errorText(error), 'error');}}finally{record.end();}
+    }catch(error){if(active.current&&error instanceof ApiError&&error.status===404){setNotFound(true);setMessage(uiText("尚未查到刪除成功的紀錄，請稍後再查。"));}else if(active.current){failed(error);if(error instanceof z.ZodError)setMessage(uiText("刪除結果與提交內容不符，請重新查詢。"));else if(error instanceof Error&&!(error instanceof ApiError))setMessage(errorText(error), 'error');}}finally{record.end();}
   }
   async function dismiss(){
     if(!record.begin())return;
     try{await record.save(null);setWord('');setConsent(false);setMessage('');void preview.refetch();}
-    catch{setMessage(uiText("無法清除操作紀錄，原回執仍保留。"), 'error');}finally{record.end();}
+    catch{setMessage(uiText("本機操作紀錄清除失敗，請重試。"), 'error');}finally{record.end();}
   }
   return <>
     <DraftLeaveConfirmation form={{blocker,busy,loading:!record.ready,hasPending:!!pending&&!done,canDiscard:!pending||!!done,leave:async()=>{blocker.proceed?.();},discardAndLeave:async()=>{setWord('');setConsent(false);blocker.proceed?.();}}}/>
     <ErasureStorageFeedback record={record}/>
     {!record.ready&&<LoadingNotice>正在讀取刪除紀錄…</LoadingNotice>}
     {done?<Surface className="detail" role="status"><Text>{done.command==='reset_music'?'成分與詞庫重置已完成。':'成分已刪除，自建詞條保留並移除原建立者資訊。'}</Text><Text>{done.command==='reset_music'&&!done.profiles&&!done.entries?'找搭子與趨勢歷史已清空。':<>已刪除 {done.profiles} 份成分{done.command==='reset_music'?'、'+done.entries+' 個詞條':''}。</>}</Text><Text>操作編號：{done.requestId}</Text><Button variant="secondary" loading={busy} onClick={()=>void dismiss()}>完成</Button><Link to="/admin/music">返回成分關聯</Link></Surface>:<>
-      {pending&&<Surface className="detail" role="region" aria-label="待確認刪除操作"><Text>刪除結果尚未確認；請先查詢原操作，避免重複刪除。</Text><Text>操作編號：{pending.input.requestId}</Text><Button disabled={!!readError} loading={busy} onClick={()=>void check()}>查詢刪除結果</Button>{notFound&&<Button variant="secondary" disabled={!!readError||busy} onClick={()=>void submit(true)}>重新提交原刪除</Button>}</Surface>}
+      {pending&&<Surface className="detail" role="region" aria-label="待確認刪除操作"><Text>請先查詢刪除結果。</Text><Text>操作編號：{pending.input.requestId}</Text><Button disabled={!!readError} loading={busy} onClick={()=>void check()}>查詢刪除結果</Button>{notFound&&<Button variant="secondary" disabled={!!readError||busy} onClick={()=>void submit(true)}>重新提交原刪除</Button>}</Surface>}
       {preview.isPending||!preview.isFetchedAfterMount?<LoadingNotice>正在核對刪除範圍…</LoadingNotice>:preview.error?<Failure error={preview.error} retry={()=>void preview.refetch()}/>:<Surface className="detail auth-panel form-layout" role="region" aria-label="刪除範圍核對">
         {preview.data.profile&&<><Heading level={2}>{preview.data.profile.name}</Heading>{preview.data.profile.contactQQ&&<Text>QQ：{preview.data.profile.contactQQ}</Text>}<Text>關聯帳號：{preview.data.profile.ownerName??(preview.data.profile.ownerId?'已關聯':'未關聯')}</Text></>}
         <Text>{preview.data.profiles} 份成分 · {preview.data.selections} 項選擇 · {preview.data.shouts} 則找搭子</Text>
@@ -108,6 +108,6 @@ function Manager({viewer,access,path,id,reset}:{viewer:Viewer;access:Access;path
         <Button variant="secondary" disabled={busy||!!pending} onClick={()=>{setWord('');setConsent(false);void preview.refetch();}}>重新核對範圍</Button>
       </Surface>}
     </>}
-    {message&&<><Button variant="secondary" disabled={busy} onClick={()=>void record.refresh()}>重新讀取原操作</Button></>}
+    {message&&<><Button variant="secondary" disabled={busy} onClick={()=>void record.refresh()}>重新讀取刪除紀錄</Button></>}
   </>;
 }

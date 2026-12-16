@@ -20,8 +20,8 @@ export function LegacyDetailedSettlementRecovery({viewer,inventory,row,request,v
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  let decoded:ReturnType<typeof decodeLegacyDetailedSettlement>;try{decoded=decodeLegacyDetailedSettlement(request);}catch{return <WarningNotice announce>原逐人結算請求欄位尚未完成對應；請保全並核對原結果，不能重試。</WarningNotice>;}
  const path='/activities/'+encodeURIComponent(decoded.eventId)+'/settlement',mapped=inventory.mappings.find(m=>m.id===row.id);
- async function original(){const fresh=await validate(),digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(request.method+' '+request.path+' '+JSON.stringify(request.data))),fingerprint=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');if(row.sourceKey!=='request:'+viewer.scope+':'+fingerprint)throw Error('原請求的本機內容識別不一致，請保留並核對，不能重試。');return fresh;}
- async function check(){if(busy)return;setBusy(true);setMessage('');setPlan(null);setConfirm(false);preparedEpoch.current=null;try{const epoch=await deviceDraftEpoch(),fresh=await original();if(!active.current)return;const result=await authHttp(fresh).requestContract('POST /api/v2/me/legacy-requests/settlement/inspect', { body: request });await original();if(await deviceDraftEpoch()!==epoch)throw Error('本機紀錄已變更，請重新檢查原請求。');if(active.current){preparedEpoch.current=epoch;setPlan(result);}}catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("原請求尚未確認，請保留紀錄。"), 'error');}finally{if(active.current)setBusy(false);}}
+ async function original(){const fresh=await validate(),digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(request.method+' '+request.path+' '+JSON.stringify(request.data))),fingerprint=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');if(row.sourceKey!=='request:'+viewer.scope+':'+fingerprint)throw Error('本機操作內容不符，無法重試。請重新讀取歷史紀錄。');return fresh;}
+ async function check(){if(busy)return;setBusy(true);setMessage('');setPlan(null);setConfirm(false);preparedEpoch.current=null;try{const epoch=await deviceDraftEpoch(),fresh=await original();if(!active.current)return;const result=await authHttp(fresh).requestContract('POST /api/v2/me/legacy-requests/settlement/inspect', { body: request });await original();if(await deviceDraftEpoch()!==epoch)throw Error('本機紀錄已變更，請重新檢查原請求。');if(active.current){preparedEpoch.current=epoch;setPlan(result);}}catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("歷史操作讀取失敗，請稍後再查詢。"), 'error');}finally{if(active.current)setBusy(false);}}
  async function finish(){if(busy||!plan||!confirm)return;setBusy(true);setMessage('');
   let deviceEpoch:number|null=null;const guard=async()=>{const fresh=await original();if(!active.current||fresh.scope!==viewer.scope||deviceEpoch===null||await deviceDraftEpoch()!==deviceEpoch)throw Error('帳號、頁面或本機紀錄已變更，不能確認原請求恢復。');return fresh;};
   try{
@@ -34,7 +34,7 @@ export function LegacyDetailedSettlementRecovery({viewer,inventory,row,request,v
    if(!rows.some(candidate=>candidate.id===row.id))throw Error('原請求已有不同核對結果，請重新讀取。');
    await guard();await mapLegacySources(viewer.scope,inventory.epoch,rows,{sourceId:row.id,key:'qgroup:rebuild:original-request:v1:'+viewer.scope+':'+request.requestKey,path,deviceEpoch,kind:'request'});
    await guard();if(active.current){setMessage(uiText("原請求已完成，恢復紀錄已保存。"), 'success');await refresh();}
-  }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("原請求結果或本機紀錄尚未確認；請重新核對原結果，原編號保留。"), 'error');}finally{if(active.current)setBusy(false);}
+  }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("歷史操作結果讀取失敗，請稍後再查詢。"), 'error');}finally{if(active.current)setBusy(false);}
  }
  if(mapped?.kind==='request')return <InfoNotice>原請求已完成，恢復紀錄已保存。<Link to={mapped.path}>查看逐人結算</Link></InfoNotice>;
  if(mapped)return <WarningNotice>此原請求已有其他核對目的，請先查看原紀錄。</WarningNotice>;

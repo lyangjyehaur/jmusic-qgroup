@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import { ActivityPath } from '@qgroup/contracts/http-paths';
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
@@ -73,7 +74,7 @@ export function requireFinanceAuthority(db:DB,event:EventRow,user:User,operation
  if(operation.command==='withdraw'){const claim=financeReports(db,event.id).find(r=>r.id===operation.report_id);if(!claim||claim.reporter_id!==user.id)fail('只能撤回自己的申報',403);}
 }
 /** Both native writes and original-request recovery use the same append/audit/bot transaction. */
-export function executeFinance(db:DB,event:EventRow,user:User,input:{revision:number;operation:z.infer<typeof FinanceCommand>;preview_token:string},at:Date,bot:ReturnType<typeof createActivityBot>,onHookError:()=>void){
+export function executeFinance(db:DB,event:EventRow,user:User,input:{revision:number;operation:z.infer<typeof FinanceCommand>;preview_token:string},at:Date,bot:ReturnType<typeof createActivityBot>,onHookError:(error?:unknown)=>void){
  const id=event.id;
     requireEventRevision(event,input.revision);const command=prepareFinance(db,event,user,input.operation,at);if(input.preview_token!==financeToken(event,command))fail('款項內容已有變動，請重新核對預覽',409);
     const stamp=legacyStamp(at),before=financeSummary(db,event,user.id),action=command.command;
@@ -91,7 +92,7 @@ export function executeFinance(db:DB,event:EventRow,user:User,input:{revision:nu
     for(const p of command.transaction?.parties??[]){if(users.has(p.id))recipients.add(users.get(p.id)!);else if(p.id.startsWith('person:')){const row=db.prepare('SELECT manager_id FROM attendees WHERE event_id=? AND id=?').get(id,p.id.slice(7)) as {manager_id:string}|undefined;if(row)recipients.add(row.manager_id);}}
     if(command.report_id)recipients.add((db.prepare('SELECT reporter_id FROM finance_reports WHERE id=?').get(command.report_id) as {reporter_id:string}).reporter_id);
     for(const recipient of recipients)if(recipient!==user.id)db.prepare("INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,'finance_updated',?,?)").run(recipient,id,event.title+' 的款项记录有更新，请查看收付款账本',stamp);
-    try{db.transaction(()=>{if(action==='close')bot.broadcast(eventRow(db,id)!,'finance_closed');else if(action==='reopen'||(before.state==='closed'&&after.state!=='closed'))bot.broadcast(eventRow(db,id)!,'finance_reopened');for(const recipient of recipients)if(recipient!==user.id)bot.personal(id,recipient,'finance_updated');}) ();}catch{onHookError();}
+    optionalEffect(db,()=>{if(action==='close')bot.broadcast(eventRow(db,id)!,'finance_closed');else if(action==='reopen'||(before.state==='closed'&&after.state!=='closed'))bot.broadcast(eventRow(db,id)!,'finance_reopened');for(const recipient of recipients)if(recipient!==user.id)bot.personal(id,recipient,'finance_updated');},error=>{onHookError(error);});
  return {id,revision:eventRow(db,id)!.revision};
 }
 export function registerFinance(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
@@ -116,7 +117,7 @@ export function registerFinance(app:FastifyInstance,db:DB,security:Security,now:
     // Current command authority is checked before returning an old receipt; revisions are checked for new writes.
     requireFinanceAuthority(db,event,user,input.operation);
     const old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;if(old){if(old.signature!==signature)fail('這個操作編號已用於另一份內容',409);return FinanceResult.parse(JSON.parse(old.response_json));}
-    const result=executeFinance(db,event,user,input,now(),bot,()=>app.log.error({eventId:id},'Finance bot hook failed; business write preserved'));
+    const result=executeFinance(db,event,user,input,now(),bot,error=>app.log.error({err:error,eventId:id},'Finance bot hook failed; business write preserved'));
     db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(user.id,key,signature,JSON.stringify(result),200,legacyStamp(now()));return result;
   }).immediate());
 }

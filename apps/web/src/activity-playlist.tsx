@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { useEffect, useState } from 'react';
@@ -12,7 +13,7 @@ import { scopedHttp } from './http';
 import { authHttp, loginLink } from './auth-session';
 import { ApiError } from './api';
 import { Failure, EmptyNotice, ErrorNotice, LoadingNotice, WarningNotice } from './shared';
-import { errorText, uiText } from './language';
+import { uiText } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { PlaylistImportDialog } from './playlist-import';
@@ -60,22 +61,25 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
     const pending=retry?record.value.pending:{key:crypto.randomUUID(),input,...(fromSearch?{fromSearch:true}:{})};
     if(!pending){record.setBusy(false);return;}
     const next={...record.value,pending};
+    let accepted = false;
     try{
       if(!retry){if(!await record.persist(next))return;record.replace(next);}
       const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/playlist',{params:{id:data.id},body:pending.input,requestId:pending.key,requestScope:viewer.scope});
+      accepted = true;
       if(!record.active.current)return;
       const cleared=pending.input.command==='import'?{...record.value,import:undefined,pending:undefined}:['add','edit'].includes(pending.input.command)&&!pending.fromSearch?{...blank(),import:record.value.import}:{...record.value,pending:undefined};
-      if(await record.persist(cleared)){record.replace(cleared);if(['add','edit'].includes(pending.input.command)&&!pending.fromSearch)setShowAdd(false);if(pending.input.command==='import')setShowImport(false);}
+      if(!await record.persist(cleared,false,uiText('歌單已保存，但本機記錄失敗。請重新載入頁面。')))throw Error('storage');
+      record.replace(cleared);if(['add','edit'].includes(pending.input.command)&&!pending.fromSearch)setShowAdd(false);if(pending.input.command==='import')setShowImport(false);
       await client.invalidateQueries({queryKey:['private',viewer.scope,'playlist',data.id]});
       if(['add','import'].includes(pending.input.command)&&!data.canManage)setMode('proposals');
       setMessage(pending.input.command==='import'?uiText('已匯入 ')+result.added+uiText(' 首，略過重複 ')+result.duplicates+uiText(' 首。'):result.duplicate?uiText('這首歌已在歌單中，請直接查看或回覆。'):pending.input.command==='reply'?'':uiText('歌單已保存。'), 'success');
     }catch(error){
       if(!record.active.current)return;
-      if(error instanceof ApiError&&[400,403,404,409].includes(error.status)){
+      if(!accepted&&error instanceof ApiError&&[400,403,404,409].includes(error.status)){
         const cleared={...record.value,pending:undefined};if(await record.persist(cleared))record.replace(cleared);
         await client.invalidateQueries({queryKey:['private',viewer.scope,'playlist',data.id]});
       }
-      setMessage(error instanceof Error?errorText(error):uiText('無法保存，請核對後重試。'), 'error');
+      reportOperationFailure(setMessage,error,accepted,uiText('重試保存'));
     }finally{record.setBusy(false);}
   }
   const action=(input:z.infer<typeof PlaylistCommand>)=>void run(input);
@@ -85,7 +89,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
   }
   const displayed=selected.filter(song=>filter==='nobody'?song.counts.yes===0&&song.counts.partial===0:filter==='mine'?!!person&&song.replies.some(r=>r.attendeeId===person.id&&r.wants):filter==='unanswered'?!!person&&(!song.replies.some(r=>r.attendeeId===person.id&&r.level!=='unknown')):true);
   const disabled=record.locked||blocked;
-  const feedback=<><DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>{record.value.pending&&<WarningNotice announce actions={<><Button variant="secondary" size="sm" disabled={record.busy||record.unavailable} onClick={()=>void run(record.value.pending!.input,true)}>核對／重試原操作</Button></>}>上次操作的結果尚未確認。</WarningNotice>}</>;
+  const feedback=<><DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>{record.value.pending&&<><Button variant="secondary" size="sm" disabled={record.busy||record.unavailable} onClick={()=>void run(record.value.pending!.input,true)}>重試保存</Button></>}</>;
   const activeMode=mode==='mine'&&!person?'stats':mode;
   const answered=selected.filter(s=>s.replies.some(r=>r.attendeeId===person?.id&&r.level!=='unknown')).length;
   const dirty=!!record.value.editId||!!record.value.song.title||!!record.value.song.artist||!!record.value.song.version;

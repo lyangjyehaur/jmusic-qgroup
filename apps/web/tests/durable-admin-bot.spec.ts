@@ -35,8 +35,8 @@ async function submit(page: Page, command: Command = 'save') {
   await page.getByRole('checkbox',{name:confirmation,exact:true}).check();
   await page.getByRole('button',{name:command==='save'?'確認 bot 設定':'確認恢復上一版',exact:true}).click();
 }
-const retry = (page: Page) => page.getByRole('button',{name:'確認原操作結果',exact:true});
-async function pending(page: Page, state: 'unreadable' | 'network' | 'accepted' = 'unreadable') { await expect(retry(page)).toBeVisible();const message = state === 'accepted' ? '操作已成功，但未能更新畫面。 請按「確認原操作結果」重試。' : state === 'network' ? '連線中斷，未收到伺服器回覆。 請按「確認原操作結果」重試。' : '伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原操作結果」重試。';await expect(page.getByText(message,{exact:true})).toBeVisible(); }
+const retry = (page: Page) => page.getByRole('button',{name:'重試',exact:true});
+async function pending(page: Page, state: 'unreadable' | 'network' | 'accepted' = 'unreadable') { await expect(retry(page)).toBeVisible();const message = state === 'accepted' ? '操作已成功。畫面更新失敗，請重新載入頁面。' : state === 'network' ? '連線中斷，未收到伺服器回覆。 請按「重試」再試。' : '伺服器回覆無法讀取，無法顯示操作結果。 請按「重試」再試。';await expect(page.getByText(message,{exact:true})).toBeVisible(); }
 async function botDraft(page: Page) { return (await durableRows(page)).find(row=>row.key.includes('admin-bot:'))!; }
 for(const command of ['save','revert'] as const) {
   test(command+' survives closing the tab, returns from inbox and acknowledges the exact command while showing newer settings',async({page,context})=>{
@@ -56,7 +56,7 @@ for(const command of ['save','revert'] as const) {
   test(command+' retains the original operation when local completion is aborted after acceptance',async({page,context})=>{
     await prepare(page,context,command);const writes:{key:string;body:string}[]=[];await context.route('**/api/v2/admin/bot',route=>{if(route.request().method()==='POST')writes.push({key:route.request().headers()['idempotency-key']!,body:route.request().postData()!});return route.continue();});
     await page.evaluate(()=>{const put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,key){const r=put.call(this,value,key);if(this.name==='drafts'&&String(value.key).includes('admin-bot:')&&!JSON.parse(value.raw).pending)r.addEventListener('success',()=>{IDBObjectStore.prototype.put=put;this.transaction.abort();});return r;};});
-    await submit(page,command);await expect(page.getByText('設定已保存，但無法保存本機確認狀態；請保留原操作並核對結果。',{exact:true})).toBeVisible();const before=await current(context);expect(JSON.parse((await botDraft(page)).raw).pending.key).toBe(writes[0]!.key);await page.close();const fresh=await context.newPage();await fresh.goto(origin+'/admin/bot');await retry(fresh).click();await expect(fresh.getByText('bot 設定已保存。',{exact:true})).toBeVisible();expect(writes).toHaveLength(2);expect(writes[1]).toEqual(writes[0]);expect((await current(context)).revision).toBe(before.revision);
+    await submit(page,command);await expect(page.getByText('設定已保存，但本機記錄失敗。請重新載入頁面。',{exact:true})).toBeVisible();const before=await current(context);expect(JSON.parse((await botDraft(page)).raw).pending.key).toBe(writes[0]!.key);await page.close();const fresh=await context.newPage();await fresh.goto(origin+'/admin/bot');await retry(fresh).click();await expect(fresh.getByText('bot 設定已保存。',{exact:true})).toBeVisible();expect(writes).toHaveLength(2);expect(writes[1]).toEqual(writes[0]);expect((await current(context)).revision).toBe(before.revision);
   });
   test(command+' keeps its accepted receipt when the latest-settings read fails definitively',async({page,context})=>{
     await prepare(page,context,command);let accepted=false;await page.route('**/api/v2/admin/bot',async route=>{if(route.request().method()==='POST'){const response=await route.fetch();accepted=true;return route.fulfill({response});}return accepted?route.fulfill({status:404,json:{code:'NOT_FOUND',message:'synthetic interrupted refresh'}}):route.continue();});
@@ -100,7 +100,7 @@ test('bot settings shows a concrete service failure instead of a retained operat
     writes++; return route.fulfill({ status: 503, json: { code: 'SERVICE_UNAVAILABLE', message: '目前無法保存 bot 設定。' } });
   });
   await submit(page);
-  await expect(page.getByText('目前無法保存 bot 設定。 請按「確認原操作結果」重試。', { exact: true })).toBeVisible();
+  await expect(page.getByText('操作失敗：目前無法保存 bot 設定。', { exact: true })).toBeVisible();
   expect(writes).toBe(1); expect(JSON.parse((await botDraft(page)).raw).pending).toBeDefined();
 });
 test('bot settings remains successful when its refresh fails', async ({ page, context }) => {
@@ -111,6 +111,6 @@ test('bot settings remains successful when its refresh fails', async ({ page, co
     return route.continue();
   });
   await submit(page);
-  await expect(page.getByText('操作已成功，但未能更新畫面。 請按「確認原操作結果」重試。', { exact: true })).toBeVisible();
+  await expect(page.getByText('操作已成功。畫面更新失敗，請重新載入頁面。', { exact: true })).toBeVisible();
   expect(writes).toBe(1); expect(JSON.parse((await botDraft(page)).raw).pending).toBeDefined();
 });

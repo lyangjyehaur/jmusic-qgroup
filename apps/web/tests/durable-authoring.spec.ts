@@ -36,7 +36,7 @@ test('retains the original pending without sending after account replacement dur
   await expect(title(page)).toBeEnabled();await expectControlValue(title(page), '');expect(sends).toBe(0);
   const rows=await durableRows(page);expect(rows).toHaveLength(1);expect(JSON.parse(rows[0]!.raw).pending.input.values.title).toBe('保存途中切換帳號');
   await login(context);await page.evaluate(()=>{const channel=new BroadcastChannel('qgroup:rebuild:session');channel.postMessage('refresh');channel.close();});
-  await expect(page.getByRole('button',{name:'確認草稿操作結果',exact:true})).toBeVisible();expect(sends).toBe(0);
+  await expect(page.getByRole('button',{name:'重試保存草稿',exact:true})).toBeVisible();expect(sends).toBe(0);
 });
 test('keeps a created operation recoverable when its atomic local move aborts, then resolves it once after closing the tab',async({page,context})=>{
   await login(context);await page.goto('/activities/new');await fill(page,'轉移失敗原稿');await saved(page);
@@ -47,10 +47,10 @@ test('keeps a created operation recoverable when its atomic local move aborts, t
   const keys:string[]=[],bodies:string[]=[];
   await context.route('**/api/v2/activities/drafts',async route=>{keys.push(route.request().headers()['idempotency-key']!);bodies.push(route.request().postData()!);await route.continue();});
   await page.getByRole('button',{name:'建立活動草稿',exact:true}).click();
-  await expect(page.getByText('操作已成功，但本機未能記錄結果。 請按「確認草稿操作結果」重試。',{exact:true})).toBeVisible();
+  await expect(page.getByText('操作已成功。本機記錄失敗，請重新載入頁面。',{exact:true})).toBeVisible();
   const rows=await durableRows(page);expect(rows).toHaveLength(1);expect(JSON.parse(rows[0]!.raw).pending.key).toBe(keys[0]);expect(rows[0]!.key.endsWith(':new')).toBe(true);
   await page.close();const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await fresh.getByRole('link',{name:'活動草稿',exact:true}).click();
-  expect(keys).toHaveLength(1);await fresh.getByRole('button',{name:'確認草稿操作結果',exact:true}).click();
+  expect(keys).toHaveLength(1);await fresh.getByRole('button',{name:'重試保存草稿',exact:true}).click();
   await expect(fresh).toHaveURL(/\/activities\/[a-f0-9]{16}\/edit$/);expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toBe(bodies[0]);
   expect((await durableRows(fresh)).some(row=>row.key.endsWith(':new'))).toBe(false);
   await fresh.goto(origin+'/activities/new');await expectControlValue(title(fresh), '');
@@ -70,11 +70,11 @@ test('recovers a copy creation from the new-tab inbox without re-reading its ori
   await login(context);await page.goto('/activities/new?copyFrom=listen');await fill(page,'再約的原操作');
   const keys:string[]=[],bodies:string[]=[];
   await context.route('**/api/v2/activities/drafts',async route=>{keys.push(route.request().headers()['idempotency-key']!);bodies.push(route.request().postData()!);const response=await route.fetch();await route.fulfill(keys.length===1?{response,body:'{'}:{response});});
-  await page.getByRole('button',{name:'建立活動草稿',exact:true}).click();await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認草稿操作結果」重試。',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'建立活動草稿',exact:true}).click();await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「重試保存草稿」再試。',{exact:true})).toBeVisible();
   await page.close();let sourceReads=0;await context.route('**/api/v2/activities/listen/copy-source',route=>{sourceReads++;return route.abort();});
   const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await expect(fresh.getByRole('link',{name:'活動草稿',exact:true})).toHaveAttribute('href','/activities/new?copyFrom=listen');await fresh.getByRole('link',{name:'活動草稿',exact:true}).click();
   await expectControlValue(title(fresh), '再約的原操作');expect(sourceReads).toBe(0);expect(keys).toHaveLength(1);
-  await fresh.getByRole('button',{name:'確認草稿操作結果',exact:true}).click();await expect(fresh).toHaveURL(/\/activities\/[a-f0-9]{16}\/edit$/);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toBe(bodies[0]);
+  await fresh.getByRole('button',{name:'重試保存草稿',exact:true}).click();await expect(fresh).toHaveURL(/\/activities\/[a-f0-9]{16}\/edit$/);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toBe(bodies[0]);
 });
 test('preserves a receipt code after closing the tab, isolates accounts and blocks a stale editor after logout without tab signaling',async({page,context})=>{
   await login(context);await page.goto('/me/payment-codes');await page.getByLabel('名稱（選填）',{exact:true}).fill('關頁原圖');await page.getByLabel('收款碼圖片',{exact:true}).setInputFiles(await image(page));

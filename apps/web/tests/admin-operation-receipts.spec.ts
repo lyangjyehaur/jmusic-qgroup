@@ -4,8 +4,8 @@ import { durableRows } from './draft-helpers';
 import { checkAdminReceipt } from './operation-helpers';
 
 const origin = `http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`, rescueKey = 'synthetic-admin-rescue-' + 'x'.repeat(32);
-const found = '此操作編號已有回執，請回原頁核對內容及目前權限。';
-const missing = '尚未查到此操作編號的回執，請回原頁確認原操作結果。';
+const found = '操作已完成，請回原頁查看結果。';
+const missing = '沒有查到完成紀錄，請回到操作頁重試。';
 async function login(context: BrowserContext, user = 'registration-admin') {
   await context.addCookies([{ name: 'kanban_session', value: 'fixture-' + user, url: origin, httpOnly: true, sameSite: 'Lax' }]);
 }
@@ -26,7 +26,7 @@ async function prepare(page: Page, context: BrowserContext, accepted = true) {
   });
   await page.getByRole('checkbox', { name: '我已核對發送模式、群政策與設定變更', exact: true }).check();
   await page.getByRole('button', { name: '確認 bot 設定', exact: true }).click();
-  await expect(page.getByText(accepted ? '伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原操作結果」重試。' : '連線中斷，未收到伺服器回覆。 請按「確認原操作結果」重試。', { exact: true })).toBeVisible();
+  await expect(page.getByText(accepted ? '伺服器回覆無法讀取，無法顯示操作結果。 請按「重試」再試。' : '連線中斷，未收到伺服器回覆。 請按「重試」再試。', { exact: true })).toBeVisible();
   const row = (await durableRows(page)).find(row => row.key.includes('admin-bot:'))!;
   return { row, key: JSON.parse(row.raw).pending.key as string, writes: () => writes };
 }
@@ -62,7 +62,7 @@ test('an undelivered admin command stays absent even when a member command has t
   const before = await durableRows(fresh); await checkAdminReceipt(fresh, inventory(fresh), pending.key, false);
   expect(await durableRows(fresh)).toEqual(before); expect(pending.writes()).toBe(1);
   await inventory(fresh).getByRole('link', { name: 'bot 設定', exact: true }).click();
-  await fresh.getByRole('button', { name: '確認原操作結果', exact: true }).click();
+  await fresh.getByRole('button', { name: '重試', exact: true }).click();
   await expect(fresh.getByText('bot 設定已保存。', { exact: true })).toBeVisible(); expect(pending.writes()).toBe(2);
   await fresh.goto(origin + '/inbox'); await expect(inventory(fresh)).toHaveCount(0);
 });
@@ -78,7 +78,7 @@ test('receipt HTTP and parsing failures stay visible, clear an earlier result an
     await inventory(fresh).getByRole('button', { name: '核對結果', exact: true }).click();
     await expect(inventory(fresh).getByText(found, { exact: true })).toHaveCount(0);
     await expect(inventory(fresh).getByText(missing, { exact: true })).toHaveCount(0);
-    await expect(inventory(fresh).getByText(broken === 'unavailable' ? '回執暫時無法核對' : '無法讀取操作回執，請稍後重試。', { exact: true })).toBeVisible();
+    await expect(inventory(fresh).getByText(broken === 'unavailable' ? '回執暫時無法核對' : '操作結果讀取失敗，請稍後重試。', { exact: true })).toBeVisible();
     expect(await durableRows(fresh)).toEqual(before); expect(pending.writes()).toBe(1);
     await fresh.unroute('**/api/v2/admin/operations/' + pending.key);
     await checkAdminReceipt(fresh, inventory(fresh), pending.key);

@@ -14,10 +14,10 @@ export function registerLegacyPersonal(app:FastifyInstance,db:DB,security:Securi
  const options={bodyLimit:3*1024*1024,config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
  function inspect(request:Parameters<Security['memberWrite']>[0],input:ReturnType<typeof LegacyRequestCheck.parse>){
   const user=security.memberWrite(request);let command:ReturnType<typeof decodeLegacyPersonal>;
-  try{command=decodeLegacyPersonal(input);}catch{throw withApiError(new DomainError('LEGACY_PERSONAL_UNSUPPORTED','原個人操作的方法或欄位尚未支援；原請求保留',400));}
+  try{command=decodeLegacyPersonal(input);}catch{throw withApiError(new DomainError('LEGACY_PERSONAL_UNSUPPORTED','原個人操作的方法或欄位尚未支援。',400));}
   const signature=originalRequestSignature(input.method,input.path,input.data),old=db.prepare('SELECT signature,response_json,response_status FROM request_results WHERE user_id=? AND request_key=?').get(user.id,input.requestKey) as {signature:string;response_json:string;response_status:number}|undefined;
   if(old){
-   if(old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符；原請求保留',409));
+   if(old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','操作編號與提交內容不符，請重新讀取歷史紀錄。',409));
    let result:Record<string,unknown>|undefined;try{result=JSON.parse(old.response_json);}catch{}
    let valid=!!result&&typeof result==='object'&&!Array.isArray(result);
    if(command.kind==='profile')valid=valid&&old.response_status===200&&(result!.nickname===command.nickname||result!.nickname===musicText(command.nickname))&&result!.draft_scope===user.scope;
@@ -25,7 +25,7 @@ export function registerLegacyPersonal(app:FastifyInstance,db:DB,security:Securi
     valid=valid&&old.response_status===201&&typeof result!.id==='string'&&result!.kind===command.code.kind&&result!.name===command.code.name&&typeof result!.created_at==='string';
     if(valid){const owned=ownedPaymentCode(db,user.id,result!.id as string,true),code=command.code,raw='image' in code?paymentImage(code.image):existingPaymentCodes(db,code.source.event_id,code.source.version).find(c=>c.meta.kind===code.source.kind)?.raw;valid=!!raw&&owned.kind===command.code.kind&&owned.name===command.code.name&&owned.digest===imageDigest(raw)&&result!.url==='/api/payment-codes/'+owned.id+'/image';}
    }else{valid=valid&&old.response_status===200&&result!.ok===true;if(command.kind==='code-archive')ownedPaymentCode(db,user.id,command.id,true);}
-   if(!valid)throw withApiError(new DomainError('LEGACY_PERSONAL_RESULT_MISMATCH','原回執與個人操作不一致；原請求保留',409));
+   if(!valid)throw withApiError(new DomainError('LEGACY_PERSONAL_RESULT_MISMATCH','原回執與個人操作不一致。',409));
   }
   const route=command.kind==='profile'?'/me/profile' as const:command.kind==='notifications'?'/inbox' as const:'/me/payment-codes' as const;
   return {user,input,command,signature,old,route};

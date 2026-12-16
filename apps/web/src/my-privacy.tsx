@@ -41,7 +41,7 @@ export function MyPrivacy() {
       else { try { await clearDeviceDrafts(); } finally { announceAccountChange(true); } }
       completed = { ...completed, cleaned: true }; setObserved(completed);
       if (saved) { try { await record.save(completed); } catch { saved = false; } }
-      if (!saved) setError(uiText("伺服器刪除已完成，但無法保存本機確認狀態。請重新讀取原操作並查詢回執。"));
+      if (!saved) setError(uiText("伺服器刪除已完成，但無法保存本機確認狀態。請重新讀取刪除紀錄並查詢回執。"));
     } catch { setError(uiText("伺服器刪除已完成，但本機原稿清除失敗。請重試清除。")); }
     client.removeQueries({ queryKey: ['private'] });
     for (const key of ['music-catalog', 'music-trend', 'session']) void client.invalidateQueries({ queryKey: [key] });
@@ -66,7 +66,7 @@ export function MyPrivacy() {
       if (sent && failure instanceof ApiError && failure.status < 500 && ![401, 403, 429].includes(failure.status)) {
         try { await record.save(null); setObserved(null); } catch { /* Keep original proof. */ }
         void client.invalidateQueries({ queryKey: ['private', original.scope, 'privacy'] }); setError(errorText(failure));
-      } else setError(sent ? uiText("尚未確認刪除結果。請以原操作查詢回執。") : uiText("無法保存或核對原刪除紀錄，尚未提交刪除。") + (failure instanceof Error ? ' ' + errorText(failure) : ''));
+      } else setError(failure instanceof ApiError ? errorText(failure) : sent ? uiText("未收到刪除回覆。請按「查詢刪除結果」查看。") : uiText("無法保存或核對原刪除紀錄，尚未提交刪除。") + (failure instanceof Error ? ' ' + errorText(failure) : ''));
     } finally { record.end(); }
   }
   async function check() {
@@ -80,20 +80,20 @@ export function MyPrivacy() {
     } catch (failure) {
       if (!record.active.current) return;
       if (failure instanceof ApiError && failure.status === 404) { setNotFound(true); setError(uiText("尚未找到完成紀錄。可稍後再查，或登入原帳號重新提交原刪除；不會使用目前帳號提交刪除。")); }
-      else setError(uiText("尚未確認刪除結果。請重新讀取原操作後查詢。"));
+      else setError(uiText("刪除結果讀取失敗。請重新讀取刪除紀錄後再查詢。"));
     } finally { record.end(); }
   }
   async function dismiss() {
     if (!record.begin()) return;
     try { await record.save(null); setObserved(null); setError(''); setNotFound(false); }
-    catch { setError(uiText("無法清除操作紀錄，原回執仍保留。請重新讀取後重試。")); }
+    catch { setError(uiText("本機操作紀錄清除失敗，請重新讀取後重試。")); }
     finally { record.end(); }
   }
   const acknowledged = !!result && !!operation?.cleaned && record.value?.result?.requestId === result.requestId && record.value.cleaned;
   return <><PageIntro title="隱私與資料刪除" /><div className="page-actions"><Link to="/me/accounts">回到帳號</Link><Link to="/privacy">隱私政策</Link><Link to="/me/privacy/consent">政策同意紀錄</Link></div>
     <ErasureStorageFeedback record={record} />
-    {!record.ready ? <LoadingNotice>正在讀取刪除紀錄…</LoadingNotice> : record.error ? null : result ? <Surface className="detail auth-panel"><Heading level={2}>{result.target === 'music' ? '成分已刪除' : '帳號已關閉'}</Heading><Text>{result.status === 'shared_review' ? '身份與登入授權已移除；共享活動、帳務或歷史紀錄仍待人工審核，尚未全部刪除。' : result.target === 'music' ? '成分已刪除；重新建立不會恢復原資料。' : result.target === 'both' ? '帳號私人資料與成分已移除。' : '帳號私人資料已移除。'}</Text>{result.target === 'account' && <Text>原成分及其歷史仍保留，已解除帳號關聯。</Text>}<Button variant="secondary" disabled={!acknowledged || busy} onClick={() => void dismiss()}>完成</Button>{!acknowledged && <Button loading={busy} onClick={() => { if (record.begin()) void finished(result, operation!).finally(record.end); }}>重試清除本機原稿</Button>}</Surface> : record.value ? <Surface className="detail auth-panel"><Text>此裝置有待確認的刪除操作。查詢使用原操作編號；不會自動重新提交刪除。</Text><Button loading={busy} onClick={() => void check()}>確認刪除結果</Button>{notFound && <Button variant="secondary" disabled={busy} onClick={() => void submit(record.value!, true)}>重新提交原刪除</Button>}</Surface> : viewer.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : viewer.error ? <Failure error={viewer.error} retry={() => void viewer.refetch()} /> : !viewer.data.authenticated ? <Link to={loginLink('/me/privacy')}>登入</Link> : <PrivacyOptions key={viewer.data.scope} viewer={viewer.data} busy={busy} submit={input => void submit(input)} />}
-    {error && <><Text role="alert">{error}</Text><Button variant="secondary" disabled={busy} onClick={() => { setObserved(null); void record.refresh(); }}>重新讀取原操作</Button></>}
+    {!record.ready ? <LoadingNotice>正在讀取刪除紀錄…</LoadingNotice> : record.error ? null : result ? <Surface className="detail auth-panel"><Heading level={2}>{result.target === 'music' ? '成分已刪除' : '帳號已關閉'}</Heading><Text>{result.status === 'shared_review' ? '身份與登入授權已移除；共享活動、帳務或歷史紀錄仍待人工審核，尚未全部刪除。' : result.target === 'music' ? '成分已刪除；重新建立不會恢復原資料。' : result.target === 'both' ? '帳號私人資料與成分已移除。' : '帳號私人資料已移除。'}</Text>{result.target === 'account' && <Text>原成分及其歷史仍保留，已解除帳號關聯。</Text>}<Button variant="secondary" disabled={!acknowledged || busy} onClick={() => void dismiss()}>完成</Button>{!acknowledged && <Button loading={busy} onClick={() => { if (record.begin()) void finished(result, operation!).finally(record.end); }}>重試清除本機原稿</Button>}</Surface> : record.value ? <Surface className="detail auth-panel"><Text>請先查詢刪除結果。</Text><Button loading={busy} onClick={() => void check()}>查詢刪除結果</Button>{notFound && <Button variant="secondary" disabled={busy} onClick={() => void submit(record.value!, true)}>重新提交原刪除</Button>}</Surface> : viewer.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : viewer.error ? <Failure error={viewer.error} retry={() => void viewer.refetch()} /> : !viewer.data.authenticated ? <Link to={loginLink('/me/privacy')}>登入</Link> : <PrivacyOptions key={viewer.data.scope} viewer={viewer.data} busy={busy} submit={input => void submit(input)} />}
+    {error && <><Text role="alert">{error}</Text><Button variant="secondary" disabled={busy} onClick={() => { setObserved(null); void record.refresh(); }}>重新讀取刪除紀錄</Button></>}
   </>;
 }
 function PrivacyOptions({ viewer, busy, submit }: { viewer: Extract<Viewer, { authenticated: true }>; busy: boolean; submit: (value: PendingValue) => void }) {

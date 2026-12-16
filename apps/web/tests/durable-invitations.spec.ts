@@ -5,14 +5,14 @@ import { durableRows } from './draft-helpers';
 const origin=`http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`;
 type Kind='invite-issue'|'invite-accept'|'claim-issue'|'claim-decide'|'claim-request'|'manager-invite'|'manager-revoke'|'manager-accept';
 const flows:{kind:Kind;family:string;label:string;submit:string;retry:string;done:string}[]=[
-  {kind:'invite-issue',family:'invitations',label:'補報名邀請',submit:'建立邀請',retry:'確認邀請操作結果',done:'邀請已建立。'},
-  {kind:'invite-accept',family:'invitations',label:'補報名邀請',submit:'接受邀請',retry:'確認邀請操作結果',done:'已接受邀請並保存報名。'},
-  {kind:'claim-issue',family:'claims',label:'代報認領',submit:'建立認領邀請',retry:'確認認領操作結果',done:'認領邀請已建立。'},
-  {kind:'claim-decide',family:'claims',label:'代報認領',submit:'提交認領處理',retry:'確認認領操作結果',done:'認領處理已保存。'},
-  {kind:'claim-request',family:'claims',label:'代報認領',submit:'提交認領申請',retry:'確認認領操作結果',done:'認領申請已提交，請等待管理人核對。'},
-  {kind:'manager-invite',family:'delegation',label:'管理分工',submit:'建立管理邀請',retry:'確認管理操作結果',done:'管理邀請已建立。'},
-  {kind:'manager-revoke',family:'delegation',label:'管理分工',submit:'撤銷管理權限或邀請',retry:'確認管理操作結果',done:'管理權限或邀請已撤銷。'},
-  {kind:'manager-accept',family:'delegation',label:'管理分工',submit:'接受管理邀請',retry:'確認管理操作結果',done:'已接受管理邀請。'},
+  {kind:'invite-issue',family:'invitations',label:'補報名邀請',submit:'建立邀請',retry:'重試邀請',done:'邀請已建立。'},
+  {kind:'invite-accept',family:'invitations',label:'補報名邀請',submit:'接受邀請',retry:'重試邀請',done:'已接受邀請並保存報名。'},
+  {kind:'claim-issue',family:'claims',label:'代報認領',submit:'建立認領邀請',retry:'重試認領',done:'認領邀請已建立。'},
+  {kind:'claim-decide',family:'claims',label:'代報認領',submit:'提交認領處理',retry:'重試認領',done:'認領處理已保存。'},
+  {kind:'claim-request',family:'claims',label:'代報認領',submit:'提交認領申請',retry:'重試認領',done:'認領申請已提交，請等待管理人核對。'},
+  {kind:'manager-invite',family:'delegation',label:'管理分工',submit:'建立管理邀請',retry:'重試管理變更',done:'管理邀請已建立。'},
+  {kind:'manager-revoke',family:'delegation',label:'管理分工',submit:'撤銷管理權限或邀請',retry:'重試管理變更',done:'管理權限或邀請已撤銷。'},
+  {kind:'manager-accept',family:'delegation',label:'管理分工',submit:'接受管理邀請',retry:'重試管理變更',done:'已接受管理邀請。'},
 ];
 async function login(context:BrowserContext,user='alice'){await context.addCookies([{name:'kanban_session',value:'fixture-'+user,url:origin,httpOnly:true,sameSite:'Lax'}]);}
 async function headers(context:BrowserContext){const viewer=await(await context.request.get(origin+'/api/v2/session')).json();return {Origin:origin,'X-Account-Scope':viewer.scope,'X-CSRF-Token':viewer.csrf,'Idempotency-Key':crypto.randomUUID()};}
@@ -82,8 +82,8 @@ for(const kind of ['invite-issue','claim-issue','manager-invite'] as const)test(
 test('manager acceptance preserves its pending operation if the local completion transaction aborts',async({page,context})=>{
   const state=await setup(context,'manager-accept');await prepare(page,'manager-accept',state);
   await page.evaluate(()=>{const original=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,key){const r=original.call(this,value,key);if(this.name==='drafts'&&typeof value.raw==='string'&&!JSON.parse(value.raw).pending){r.addEventListener('success',()=>{IDBObjectStore.prototype.put=original;this.transaction.abort();});}return r;};});
-  await page.getByRole('button',{name:'接受管理邀請',exact:true}).click();await expect(page.getByText('操作已送出，但無法保存確認狀態；請保留原操作並核對結果。',{exact:true})).toBeVisible();const [row]=await durableRows(page);expect(JSON.parse(row!.raw).pending.kind).toBe('accept');await page.close();
-  const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await fresh.getByRole('link',{name:'管理分工',exact:true}).click();await fresh.getByRole('button',{name:'確認管理操作結果',exact:true}).click();await expect(fresh.getByText('已接受管理邀請。',{exact:true})).toBeVisible();expect((await get(context,'/activities/'+state.id+'/delegation')).roles).toHaveLength(1);
+  await page.getByRole('button',{name:'接受管理邀請',exact:true}).click();await expect(page.getByText('操作已成功，但本機記錄失敗。請重新載入頁面。',{exact:true})).toBeVisible();const [row]=await durableRows(page);expect(JSON.parse(row!.raw).pending.kind).toBe('accept');await page.close();
+  const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await fresh.getByRole('link',{name:'管理分工',exact:true}).click();await fresh.getByRole('button',{name:'重試管理變更',exact:true}).click();await expect(fresh.getByText('已接受管理邀請。',{exact:true})).toBeVisible();expect((await get(context,'/activities/'+state.id+'/delegation')).roles).toHaveLength(1);
 });
 test('claim clean placeholder accepts a fresh person link without restoring old input',async({page,context})=>{
   const state=await setup(context,'claim-issue');await page.goto(origin+'/activities/'+state.id+'/claims');await expect(page.locator('#claim-target')).toBeEnabled();
@@ -102,5 +102,5 @@ test('a rejected recipient operation stays pending if durable rejection cleanup 
   const state=await setup(context,'invite-accept');await prepare(page,'invite-accept',state);
   const keys:string[]=[],bodies:string[]=[];await context.route('**/api/v2'+state.endpoint,async route=>{keys.push(route.request().headers()['idempotency-key']!);bodies.push(route.request().postData()!);await route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({code:'SYNTHETIC_CONFLICT',message:'請重新核對邀請'})});});
   await page.evaluate(()=>{const original=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,key){const r=original.call(this,value,key);if(this.name==='drafts'&&typeof value.raw==='string'&&!JSON.parse(value.raw).pending){r.addEventListener('success',()=>{IDBObjectStore.prototype.put=original;this.transaction.abort();});}return r;};});
-  await page.getByRole('button',{name:'接受邀請',exact:true}).click();await expect(page.getByText('無法保存原稿及操作編號，尚未送出。',{exact:true})).toBeVisible();expect(JSON.parse((await durableRows(page))[0]!.raw).pending.key).toBe(keys[0]);await page.close();const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await fresh.getByRole('link',{name:'補報名邀請',exact:true}).click();await fresh.getByRole('button',{name:'確認邀請操作結果',exact:true}).click();await expect(fresh.getByText('請重新核對邀請',{exact:true})).toBeVisible();expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toBe(bodies[0]);expect(JSON.parse((await durableRows(fresh))[0]!.raw).pending).toBeUndefined();await expect(fresh.getByRole('button',{name:'接受邀請',exact:true})).toBeDisabled();
+  await page.getByRole('button',{name:'接受邀請',exact:true}).click();await expect(page.getByText('無法保存原稿及操作編號，尚未送出。',{exact:true})).toBeVisible();expect(JSON.parse((await durableRows(page))[0]!.raw).pending.key).toBe(keys[0]);await page.close();const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await fresh.getByRole('link',{name:'補報名邀請',exact:true}).click();await fresh.getByRole('button',{name:'重試邀請',exact:true}).click();await expect(fresh.getByText('請重新核對邀請',{exact:true})).toBeVisible();expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toBe(bodies[0]);expect(JSON.parse((await durableRows(fresh))[0]!.raw).pending).toBeUndefined();await expect(fresh.getByRole('button',{name:'接受邀請',exact:true})).toBeDisabled();
 });

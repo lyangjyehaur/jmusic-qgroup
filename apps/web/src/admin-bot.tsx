@@ -245,7 +245,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
       const latest = await adminReadHttp(viewer).requestContract('GET /api/v2/admin/bot', {});
       if (!active.current) return;
       const next = blank(latest);
-      if (!await persist(next, false, uiText("設定已保存，但無法保存本機確認狀態；請保留原操作並核對結果。"))) return;
+      if (!await persist(next, false, uiText("設定已保存，但本機記錄失敗。請重新載入頁面。"))) return;
       setDraft(next); setConfirmed(false); setPreview(null);
       client.setQueryData(['private', viewer.scope, 'admin-bot', access.scope], latest);
       setMessage(uiText("bot 設定已保存。"), 'success');
@@ -253,10 +253,10 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
       if (!active.current) return;
       if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) {
         const next = { ...pending, pending: undefined };
-        if (await persist(next, false, uiText("無法保存拒絕結果；原操作仍保留，請重新核對。"))) setDraft(next);
+        if (await persist(next, false, uiText("操作失敗，本機記錄也未能更新。請重新載入頁面。"))) setDraft(next);
         setConfirmed(false); setPreview(null); setMessage(errorText(error), 'error');
         void catalog.refetch();
-      } else reportOperationFailure(setMessage, error, accepted, uiText('確認原操作結果'));
+      } else reportOperationFailure(setMessage, error, accepted, uiText('重試'));
       failed(error);
     } finally { if (active.current) setBusy(false); }
   }
@@ -627,7 +627,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
               onClick={() => void send()}
             >
               {draft.pending
-                ? '確認原操作結果'
+                ? '重試'
                 : draft.command === 'revert'
                   ? '確認恢復上一版'
                   : '確認 bot 設定'}

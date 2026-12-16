@@ -31,16 +31,16 @@ test('an existing account binds QQ, keeps its name and reopens the original sele
 });
 test('an unreadable PIN response is checked from the server and never resends or stores the PIN automatically',async({page})=>{
   let requests=0;await page.route('**/api/v2/music/claim/start',async route=>{requests++;const response=await route.fetch();await route.fulfill({response,body:'{'});});
-  await page.goto('/me/music/recover');await pin(page);await expect(page.getByText('尚未確認口令驗證結果。口令未保存，請先核對找回狀態。',{exact:true})).toBeVisible();await expect.poll(()=>page.getByLabel('原口令',{exact:true}).evaluateAll(inputs=>inputs.some(input=>(input as HTMLInputElement).value!==''))).toBe(false);
+  await page.goto('/me/music/recover');await pin(page);await expect(page.getByText('未收到口令驗證的回覆。請查詢找回進度。',{exact:true})).toBeVisible();await expect.poll(()=>page.getByLabel('原口令',{exact:true}).evaluateAll(inputs=>inputs.some(input=>(input as HTMLInputElement).value!==''))).toBe(false);
   await page.reload();await expect(page.getByRole('heading',{name:'舊成分 10001',exact:true})).toBeVisible();expect(requests).toBe(1);expect(await page.evaluate(()=>JSON.stringify({...sessionStorage}))).not.toContain('123456');
 });
 test('lost login and linking results are recovered from the same browser without duplicate claims',async({page,context})=>{
   let logins=0,finishes=0;
   await page.route('**/api/v2/auth/qq/finish',async route=>{logins++;const response=await route.fetch();await route.fulfill({response,body:'{'});});
   await page.goto('/me/music/recover');await pin(page);await page.getByRole('checkbox',{name:/我已閱讀並同意/}).check();await page.getByRole('button',{name:'前往 QQ 授權找回',exact:true}).click();await page.getByRole('button',{name:'確認登入',exact:true}).click();
-  await expect(page.getByText('尚未確認登入結果，請先核對目前帳號。',{exact:true})).toBeVisible();await page.getByRole('link',{name:'核對找回狀態',exact:true}).click();await expect(page.getByRole('button',{name:'確認關聯原成分',exact:true})).toBeVisible();
+  await expect(page.getByText('未收到登入回覆。請查看目前帳號。',{exact:true})).toBeVisible();await page.getByRole('link',{name:'核對找回狀態',exact:true}).click();await expect(page.getByRole('button',{name:'確認關聯原成分',exact:true})).toBeVisible();
   await page.route('**/api/v2/music/claim/finish',async route=>{finishes++;const response=await route.fetch();await route.fulfill({response,body:'{'});});
-  await page.getByRole('checkbox',{name:'確認這是我的原成分，關聯至目前帳號',exact:true}).check();await page.getByRole('button',{name:'確認關聯原成分',exact:true}).click();await expect(page.getByText('尚未確認操作結果，請先核對找回狀態。',{exact:true})).toBeVisible();
+  await page.getByRole('checkbox',{name:'確認這是我的原成分，關聯至目前帳號',exact:true}).check();await page.getByRole('button',{name:'確認關聯原成分',exact:true}).click();await expect(page.getByText('未收到找回操作的回覆。請查詢找回進度。',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'核對找回狀態',exact:true}).click();await expect(page.getByRole('link',{name:'編輯原成分',exact:true})).toBeVisible();expect(logins).toBe(1);expect(finishes).toBe(1);
   const viewer=await(await context.request.get('/api/v2/session')).json();const history=await(await context.request.get('/api/v2/me/account-history',{headers:{'X-Account-Scope':viewer.scope}})).json();expect(history.history.filter((row:{action:string})=>row.action==='music_claimed')).toHaveLength(1);
 });

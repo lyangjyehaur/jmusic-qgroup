@@ -29,7 +29,7 @@ for(const language of ['zh-CN','zh-TW']){
     const before=(await durableRows(page)).find(row=>row.key.includes('account-profile:'))!;expect(before).toBeDefined();
     await page.route('**/api/v2/me/profile',route=>route.fulfill({status:200,json:{nickname:7}}));
     await page.getByRole('button',{name:simplified?'核对目前称呼，保留输入':'核對目前稱呼，保留輸入',exact:true}).click();
-    await expect(page.getByRole('status')).toContainText(simplified?'服务器回复格式有误，无法显示操作结果。':'伺服器回覆格式有誤，無法顯示操作結果。');await expectControlValue(field, raw);
+    await expect(page.getByRole('status')).toContainText(simplified?'伺服器回复格式有误，无法显示操作结果。':'伺服器回覆格式有誤，無法顯示操作結果。');await expectControlValue(field, raw);
     expect((await durableRows(page)).find(row=>row.key===before.key)?.raw).toBe(before.raw);
   });
   test(language+' an unmarked older API error keeps mixed-script user content byte-for-byte',async({page,context})=>{
@@ -40,14 +40,14 @@ for(const language of ['zh-CN','zh-TW']){
     await setup(context,language,'bob');await context.addInitScript(()=>Object.defineProperty(window,'BroadcastChannel',{value:undefined}));const other=await context.newPage();
     for(const tab of [page,other]){await tab.goto('/me/privacy');await tab.getByRole('radio',{name:simplified?'只关闭帐号':'只關閉帳號',exact:true}).check();await tab.getByRole('checkbox').check();}
     let writes=0;await context.route('**/api/v2/me/privacy/erase',route=>{writes++;return route.abort();});
-    await page.getByRole('button',{name:simplified?'确认关闭帐号':'確認關閉帳號',exact:true}).click();await expect(page.getByRole('button',{name:simplified?'确认删除结果':'確認刪除結果',exact:true})).toBeVisible();const before=await erasureRows(page);
-    await other.getByRole('button',{name:simplified?'确认关闭帐号':'確認關閉帳號',exact:true}).click();await expect(other.getByText(simplified?'其他分页已更新删除纪录，请重新读取原操作。':'其他分頁已更新刪除紀錄，請重新讀取原操作。',{exact:false})).toBeVisible();expect(writes).toBe(1);expect(await erasureRows(other)).toEqual(before);await other.close();
+    await page.getByRole('button',{name:simplified?'确认关闭帐号':'確認關閉帳號',exact:true}).click();await expect(page.getByRole('button',{name:simplified?'查询删除结果':'查詢刪除結果',exact:true})).toBeVisible();const before=await erasureRows(page);
+    await other.getByRole('button',{name:simplified?'确认关闭帐号':'確認關閉帳號',exact:true}).click();await expect(other.getByText(simplified?'其他分页已更新删除纪录，请重新读取删除纪录。':'其他分頁已更新刪除紀錄，請重新讀取刪除紀錄。',{exact:false})).toBeVisible();expect(writes).toBe(1);expect(await erasureRows(other)).toEqual(before);await other.close();
   });
   test(language+' a malformed accepted nickname response preserves its original key and safely checks the result',async({page,context})=>{
     await setup(context,language);await page.goto('/me/profile');const field=page.getByLabel(simplified?'站内称呼':'站內稱呼',{exact:true});await field.fill(raw);
     const keys:string[]=[],bodies:string[]=[];let corrupt=true;
     await page.route('**/api/v2/me/profile',async route=>{if(route.request().method()!=='PUT')return route.continue();keys.push(route.request().headers()['idempotency-key']!);bodies.push(route.request().postData()!);const response=await route.fetch();return corrupt?route.fulfill({response,json:{nickname:7}}):route.fulfill({response});});
-    await page.getByRole('button',{name:simplified?'保存称呼':'保存稱呼',exact:true}).click();const recover=page.getByRole('button',{name:simplified?'确认修改结果':'確認修改結果',exact:true});await expect(recover).toBeVisible();
+    await page.getByRole('button',{name:simplified?'保存称呼':'保存稱呼',exact:true}).click();const recover=page.getByRole('button',{name:simplified?'重试修改':'重試修改',exact:true});await expect(recover).toBeVisible();
     const before=(await durableRows(page)).find(row=>row.key.includes('account-profile:'))!;expect(JSON.parse(before.raw).requestKey).toBe(keys[0]);await page.reload();await expectControlValue(field, raw);expect(keys).toHaveLength(1);
     expect((await durableRows(page)).find(row=>row.key===before.key)?.raw).toBe(before.raw);corrupt=false;await recover.click();await expect(page.getByRole('status')).toContainText(simplified?'已保存称呼。':'已保存稱呼。');expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toBe(bodies[0]);
   });

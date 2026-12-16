@@ -349,9 +349,9 @@ test('adoption preserves an existing draft until explicitly replaced and keeps a
     })
     .check();
   await button(page, '保存預分包間').click();
-  await expect(button(page, '確認原包間保存結果')).toBeVisible();
+  await expect(button(page, '重試保存包廂')).toBeVisible();
   await page.reload();
-  await button(page, '確認原包間保存結果').click();
+  await button(page, '重試保存包廂').click();
   await expect(page.getByText('已保存。', { exact: true })).toBeVisible();
   expect(intercepted).toBe(true);
 });

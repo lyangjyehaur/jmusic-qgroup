@@ -76,7 +76,7 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
       if(!await persist(pending,false,uiText("無法保存原稿及操作編號，尚未發布。"))||!active.current)return;
       replace(pending);
       await authHttp(viewer).requestContract('POST /api/v2/me/music/shouts',{body:operation.input,requestId:operation.key,requestScope:viewer.scope,signal:cancel.current.signal});accepted=true;
-      if(!active.current||!await persist({text:''},false,uiText("已發布，但無法保存本機確認狀態；請保留原操作並核對結果。"))||!active.current)return;
+      if(!active.current||!await persist({text:''},false,uiText("已發布，但本機記錄失敗。請重新載入頁面。"))||!active.current)return;
       replace({text:''});setMessage(uiText("已發布。"), 'success');
       void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shouts']});announceAccountChange();
     }catch(error){if(!active.current)return;
@@ -84,9 +84,9 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
         setDenied(true);onDenied();void client.invalidateQueries({queryKey:['session']});void client.invalidateQueries({queryKey:['private',viewer.scope,'music']});return;
       }
       if(!accepted&&error instanceof ApiError&&error.status<500&&(error.status!==429||error.code==='SHOUT_COOLDOWN')){
-        if(await persist({text:pending.text},false,uiText("無法保存拒絕結果；原發布操作仍保留，請重新核對。"))&&active.current)replace({text:pending.text});
+        if(await persist({text:pending.text},false,uiText("發布失敗。本機記錄保存失敗，請重新載入頁面後重試發布。"))&&active.current)replace({text:pending.text});
         setMessage(errorText(error), 'error');void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shouts']});
-      }else reportOperationFailure(setMessage, error, accepted, uiText('確認發布結果'));
+      }else reportOperationFailure(setMessage, error, accepted, uiText('重試發布'));
     }finally{if(active.current)setBusy(false);}
   }
   if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認權限</Button></>}>目前帳號或成分權限已變更。</WarningNotice>;
@@ -94,7 +94,7 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
     <Surface id="shout-compose" tabIndex={-1} className="shout-compose form-section"><Heading level={2}>發布找搭子</Heading><Text id="shout-publish-help" size="sm">內容、成分稱呼與聯絡 QQ 會提供給成分會員。每 24 小時一則，30 天後歸檔；新發布會取代本人上一則。</Text>
       <form className="form-layout" onSubmit={event=>{event.preventDefault();void publish();}}><Field className="form-span-full" label="找搭子內容"><textarea id="shout-content" rows={4} value={draft.text} maxLength={4096} disabled={locked} aria-describedby="shout-publish-help shout-count" onChange={event=>{record.change({...draft,text:event.target.value});setMessage('');}}/></Field>
         <Text id="shout-count" size="sm">{count} / 140 字</Text>{cooling&&<Text role="status">下次可發布：{shoutDate(nextAllowedAt)}</Text>}
-        <div className="form-actions"><Button type="submit" loading={busy} disabled={draft.pending?busy||unavailable:locked||cooling||!normalized||count>140}>{draft.pending?'確認發布結果':'發布找搭子'}</Button></div>
+        <div className="form-actions"><Button type="submit" loading={busy} disabled={draft.pending?busy||unavailable:locked||cooling||!normalized||count>140}>{draft.pending?'重試發布':'發布找搭子'}</Button></div>
       </form>
     </Surface>
   </>;

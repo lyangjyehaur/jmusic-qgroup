@@ -28,7 +28,7 @@ test('default closure, administrator confirmation and independent registration r
     const control = await admin.newPage(); await control.goto('/admin/registration');
     await expect(control.getByRole('button', { name: '開放名稱註冊', exact: true })).toBeDisabled();
     await control.getByRole('checkbox').check(); await control.getByRole('button', { name: '開放名稱註冊', exact: true }).click();
-    await expect(control.getByRole('status')).toHaveText('名稱註冊：已開放');
+    await expect(control.getByRole('status').filter({ hasText: /^名稱註冊：/ })).toHaveText('名稱註冊：已開放');
     await control.setViewportSize({ width: 360, height: 800 });
     expect(await control.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await control.screenshot({ path: 'test-results/unified-registration-settings-mobile.png', fullPage: true });
@@ -59,7 +59,7 @@ test('an unreadable registration result blocks repeat creation and checks the ac
     let writes = 0;
     await page.route('**/api/v2/auth/register-name', async route => { writes++; const response = await route.fetch(); await route.fulfill({ response, body: '{' }); });
     await page.getByRole('button', { name: '建立帳號', exact: true }).click();
-    await expect(page.getByText('尚未確認註冊結果，請先核對目前帳號，避免重複建立。', { exact: true })).toBeVisible();
+    await expect(page.getByText('未收到註冊回覆。請查看目前帳號後再建立帳號。', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '建立帳號', exact: true })).toBeDisabled();
     await page.getByRole('link', { name: '核對目前帳號', exact: true }).click();
     await expect(page.getByRole('button', { name: '核對註冊結果（目前帳號）', exact: true })).toBeDisabled();
@@ -78,16 +78,28 @@ test('stale admin pages cannot overwrite newer settings and unreadable writes re
     await expect(page.getByText('註冊設定已被修改，請重新讀取後確認', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '開放名稱註冊', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: '重新讀取設定', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('名稱註冊：已開放');
+    await expect(page.getByRole('status').filter({ hasText: /^名稱註冊：/ })).toHaveText('名稱註冊：已開放');
     await expect(page.getByRole('checkbox')).not.toBeChecked();
     await page.route('**/api/v2/admin/registration', async route => {
       if (route.request().method() !== 'POST') return route.continue();
       const response = await route.fetch(); await route.fulfill({ response, body: '{' });
     });
     await page.getByRole('checkbox').check(); await page.getByRole('button', { name: '關閉名稱註冊', exact: true }).click();
-    await expect(page.getByText('尚未確認修改結果，請重新讀取目前設定後核對。', { exact: true })).toBeVisible();
+    await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '關閉名稱註冊', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: '重新讀取設定', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('名稱註冊：已關閉'); await expect(page.getByRole('checkbox')).not.toBeChecked();
+    await expect(page.getByRole('status').filter({ hasText: /^名稱註冊：/ })).toHaveText('名稱註冊：已關閉'); await expect(page.getByRole('checkbox')).not.toBeChecked();
   } finally { await setting(context, false); }
+});
+
+test('a created account remains successful when its session refresh fails', async ({ page, browser }) => {
+  const admin = await browser.newContext({ baseURL }); await adminContext(admin); await setting(admin, true);
+  try {
+    await page.goto('/register'); await fillName(page, '成功後讀取失敗'); let writes = 0, failed = false;
+    await page.route('**/api/v2/auth/register-name', async route => { writes++; const response = await route.fetch(); failed = true; await route.fulfill({ response }); });
+    await page.route('**/api/v2/session', route => failed ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'READ_FAILED', message: '帳號讀取失敗。' }) }) : route.continue());
+    await page.getByRole('button', { name: '建立帳號', exact: true }).click();
+    await expect(page.getByText(/^帳號已建立。/)).toBeVisible(); expect(writes).toBe(1);
+    const current = await (await page.request.get('/api/v2/session')).json(); expect(current.authenticated).toBe(true); expect(current.nickname).toBe('成功後讀取失敗');
+  } finally { await setting(admin, false); await admin.close(); }
 });

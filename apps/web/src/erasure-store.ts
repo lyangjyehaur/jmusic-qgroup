@@ -2,7 +2,7 @@ import { uiText } from './language';
 import { parseErasure, erasureKey, type ErasureValue } from './erasure-record';
 // Receipt capabilities live here only: never in generic drafts, versions or exports.
 const database = 'qgroup-erasure-receipts-v1', channelName = 'qgroup:erasure-receipts';
-export class ErasureConflict extends Error { constructor() { super('其他分頁已更新刪除紀錄，請重新讀取原操作。'); } }
+export class ErasureConflict extends Error { constructor() { super('其他分頁已更新刪除紀錄，請重新讀取刪除紀錄。'); } }
 async function open() {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(database, 1); let blocked = false;

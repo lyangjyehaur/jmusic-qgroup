@@ -69,8 +69,8 @@ test('lost publication responses keep the exact operation across reload and do n
   await login(context); const keys: string[] = []; let fail = true;
   await page.route('**/api/v2/me/music/shouts', async route => { keys.push(route.request().headers()['idempotency-key']!); const response = await route.fetch(); if (fail) { fail = false; await route.fulfill({ response, body: '{' }); } else await route.fulfill({ response }); });
   await page.goto('/people/shouts'); await page.getByRole('textbox', { name: '找搭子內容', exact: true }).fill('安全重試的一則'); await page.getByRole('button', { name: '發布找搭子', exact: true }).click();
-  await expect(page.getByText('尚未確認發布結果。', { exact: false })).toBeVisible(); await expect(page.getByRole('textbox', { name: '找搭子內容', exact: true })).toBeDisabled();
-  page.on('dialog', dialog => void dialog.accept()); await page.reload(); await page.getByRole('button', { name: '確認發布結果', exact: true }).click();
+  await expect(page.getByText('尚未重試發布。', { exact: false })).toBeVisible(); await expect(page.getByRole('textbox', { name: '找搭子內容', exact: true })).toBeDisabled();
+  page.on('dialog', dialog => void dialog.accept()); await page.reload(); await page.getByRole('button', { name: '重試發布', exact: true }).click();
   await expect(page.getByText('已發布。', { exact: true })).toBeVisible(); expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
   await expect(list(page).getByRole('link', { name: '安全重試的一則', exact: true })).toHaveCount(1);
 });
@@ -79,8 +79,8 @@ test('administrators recover an unknown deletion even after the detail is gone a
   await page.route('**/api/v2/admin/shouts/*/delete', async route => { keys.push(route.request().headers()['idempotency-key']!); const response = await route.fetch(); if (fail) { fail = false; await route.fulfill({ response, body: '{' }); } else await route.fulfill({ response }); });
   await page.goto('/admin');await page.getByRole('tab',{name:'活動與內容',exact:true}).click(); await page.getByRole('link', { name: '找搭子管理', exact: true }).click(); await page.getByRole('button', { name: '移除這則內容', exact: true }).click();
   await page.getByRole('checkbox', { name: '確認永久移除這則內容，發布者資料不會保留在刪除紀錄中', exact: true }).check(); await page.getByRole('button', { name: '確認刪除找搭子', exact: true }).click();
-  await expect(page.getByText('尚未確認刪除結果。', { exact: false })).toBeVisible(); page.on('dialog', dialog => void dialog.accept()); await page.reload();
-  await page.getByRole('button', { name: '確認刪除結果', exact: true }).click(); await expect(page.getByText('已刪除找搭子內容。', { exact: true })).toBeVisible();
+  await expect(page.getByText('尚未查詢刪除結果。', { exact: false })).toBeVisible(); page.on('dialog', dialog => void dialog.accept()); await page.reload();
+  await page.getByRole('button', { name: '查詢刪除結果', exact: true }).click(); await expect(page.getByText('已刪除找搭子內容。', { exact: true })).toBeVisible();
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]); await expect(page.getByText('這一頁沒有找搭子內容。', { exact: true })).toBeVisible();
   await selectControl(page.getByLabel('找搭子範圍', { exact: true }), 'history'); await expect(page.getByRole('heading', { name: '歷史 · 25 則', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '移除這則內容', exact: true }).first().click(); await page.getByRole('checkbox').check(); await page.getByRole('button', { name: '確認刪除找搭子', exact: true }).click();

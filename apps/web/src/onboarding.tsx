@@ -157,7 +157,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
         const id = (result as { id: string }).id;
         if (!value.selections.some(row => row.entryId === id)) value = { ...value, selections: [...value.selections, { entryId: id, level: 3 }] };
       }
-      if (!await record.persist(value, false, uiText('操作已送出，但尚未保存確認結果；請確認原操作結果。'))) throw Error('storage');
+      if (!await record.persist(value, false, uiText('操作已成功，但本機記錄失敗。請重新載入頁面。'))) throw Error('storage');
       updateSaved(next); replace(value); setServerChanged(false);
       if (pending.kind === 'onboarding') setStepState(value.viewStep);
       if (pending.kind === 'entry') { setCreating(false); setSearch(''); setNewName(''); }
@@ -173,7 +173,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
         const value = { ...original, pending: undefined }; if (await record.persist(value)) replace(value);
         if (['ONBOARDING_CHANGED', 'REVISION_CONFLICT', 'MUSIC_FIELDS_CHANGED', 'CONTACT_CHANGED', 'PROFILE_ERASED'].includes(error.code)) setServerChanged(true);
         setMessage(failureText(error));
-      } else reportOperationFailure(setMessage, error, accepted, uiText('確認原操作結果'));
+      } else reportOperationFailure(setMessage, error, accepted, uiText('重試'));
       return false;
     } finally { if (record.active.current) record.setBusy(false); }
   }
@@ -274,7 +274,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
         <div className="onboarding-actions"><Link className="button button-secondary" to="/anime/new">找不到作品，新增番劇</Link><Link to="/me/anime">補充觀看進度與會唱歌曲</Link><Button disabled={locked || required && !saved.profile?.selections.length} onClick={() => void finish()}>完成並返回</Button></div>
       </>}
       {serverChanged && <><WarningNotice announce>資料已在其他頁面或裝置更新，請先核對。</WarningNotice><Button variant="secondary" disabled={record.busy || !!draft.pending} onClick={() => void rebase()}>核對最新資料，保留輸入</Button></>}
-      {draft.pending && <Button loading={record.busy} disabled={record.unavailable} onClick={() => void run(draft.pending!)}>確認原操作結果</Button>}
+      {draft.pending && <Button loading={record.busy} disabled={record.unavailable} onClick={() => void run(draft.pending!)}>重試</Button>}
       {message && <p role="status" aria-live="polite">{message}</p>}
       <DraftFeedback form={record} navigation={false}/><DraftLeaveConfirmation form={record}/>
     </section>

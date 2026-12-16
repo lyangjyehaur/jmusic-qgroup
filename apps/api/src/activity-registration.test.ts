@@ -142,6 +142,18 @@ print(json.dumps(roster.preview(DB(),event,dict(id='alice',nickname='小青'),js
     for(const table of ['attendee_consents','event_audit','request_results']){s.db.exec("CREATE TRIGGER synthetic_failure BEFORE INSERT ON "+table+" BEGIN SELECT RAISE(ABORT,'synthetic'); END");expect((await s.signup()).statusCode).toBe(500);expect(normalize(state(s.db))).toEqual(before);s.db.exec('DROP TRIGGER synthetic_failure');}
     s.db.exec("CREATE TRIGGER synthetic_failure BEFORE INSERT ON bot_outbox BEGIN SELECT RAISE(ABORT,'synthetic'); END");expect((await s.signup()).statusCode).toBe(200);expect(s.people()).toHaveLength(1);expect(s.db.prepare('SELECT * FROM bot_outbox').all()).toEqual([]);
   });
+  it('does not create a successful receipt after an optional hook aborts the business transaction',async()=>{
+    const s=await setup(),key=randomUUID(),before=normalize(state(s.db));
+    s.db.exec("CREATE TRIGGER abort_business BEFORE INSERT ON bot_outbox BEGIN SELECT RAISE(ROLLBACK,'synthetic transaction loss'); END");
+    expect((await s.signup(s.values(),s.alice,key)).statusCode).toBe(500);
+    expect(normalize(state(s.db))).toEqual(before);
+    expect(s.db.prepare('SELECT 1 FROM request_results WHERE request_key=?').get(key)).toBeUndefined();
+    expect((await s.app.inject({url:'/api/v2/activities/registration-results/'+key,headers:s.alice})).json()).toEqual({state:'not_found'});
+    s.db.exec('DROP TRIGGER abort_business');
+    expect((await s.signup(s.values(),s.alice,key)).statusCode).toBe(200);
+    expect(s.people()).toHaveLength(1);
+    expect(s.db.prepare('SELECT count(*) AS n FROM request_results WHERE request_key=?').get(key)).toEqual({n:1});
+  });
   it('serializes concurrent submissions, prevents overselling and requires the second client to preview the new queue',async()=>{
     const s=await setup();s.db.exec("UPDATE events SET capacity=1 WHERE id='listen'");
     const data=s.values(),alice=(await s.preview(data)).json(),bob=(await s.preview(data,s.bob)).json();

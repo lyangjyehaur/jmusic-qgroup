@@ -29,7 +29,7 @@ export function decodeMoney(row:LegacySnapshot,scope:string):MoneySource{
     if(react){value=FinanceValues.parse(react.value);baseRevision=react.revision??null;}
     else{
       const capture=z.object({fields:LegacyFields,revision,edit:z.object({command,id:text.nullable(),custom:z.array(Custom),recordId:text,preview:z.null()}).strict()}).strict().parse(data);
-      if(capture.edit.command!==action||capture.edit.id!==targetId)throw Error('原款項操作與原 key 不一致，請保留並核對。');
+      if(capture.edit.command!==action||capture.edit.id!==targetId)throw Error('款項操作與提交編號不符，請重新讀取歷史紀錄。');
       const fields=values(capture.fields),get=(key:string)=>fields[key]??'';
       if(action==='record'||action==='report'){
         const required=Object.keys(FinanceValues.shape).filter(key=>!['custom','recordId','room_id'].includes(key));

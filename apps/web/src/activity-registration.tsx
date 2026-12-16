@@ -155,7 +155,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setPartial(false);setPreview(null);setMessage(errorText(error), 'error');}
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認報名操作結果'));
+      else reportOperationFailure(setMessage, error, accepted, uiText('重試報名'));
     }finally{if(active.current)setBusy(false);}
   }
   const selfOnly=draft.values.people.length===1&&draft.values.people[0]!.isSelf&&draft.values.queueMode==='individual'&&draft.values.intent==='registered';
@@ -194,7 +194,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
     const needsReason=own?.needsWithdrawalRequest||own?.requiresReason;
     const feedback=<DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>;
     if(record.unavailable)return <>{record.loading&&<LoadingNotice>正在讀取報名資料…</LoadingNotice>}{feedback}</>;
-    if(draft.pending)return <><button className="btn big" disabled={busy} onClick={()=>void submit()}>確認報名操作結果</button>{feedback}</>;
+    if(draft.pending)return <><button className="btn big" disabled={busy} onClick={()=>void submit()}>重試報名</button>{feedback}</>;
     if(stale||event.conditionsVersion!==data.conditionsVersion)return <>
       <p>活動安排或名單已有更新，請重新核對。</p>
       <button className="btn big" disabled={busy} onClick={()=>{void client.invalidateQueries({queryKey:['private',viewer.scope,'activity',data.id]});void rebase();}}>讀取最新安排</button>{feedback}</>;
@@ -253,7 +253,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
       {stale&&!draft.pending&&<WarningNotice announce>活動或名單已有更新；請讀取最新安排，備註會保留。</WarningNotice>}
       {selfOnly||draft.pending?.kind==='signup'&&draft.pending.input.people.length===1&&draft.pending.input.people[0]!.isSelf?<form noValidate onSubmit={event=>{event.preventDefault();void directSignup();}}><fieldset disabled={locked}>
         <legend className="sr-only">本人報名</legend><Disclosure className="self-signup-notes"  title={<>報名備註與規則</>}><Field label="報名備註（活動內可見）"><textarea id="self-signup-note" rows={2} maxLength={100} value={draft.values.people[0]?.note??''} onChange={event=>edit({values:{...draft.values,people:[{...draft.values.people[0]!,note:event.target.value}]}})}/></Field><Text>退出期限：{when(data.arrangement.withdrawal_deadline,data.arrangement.timezone)}。期限後退出需申請。</Text></Disclosure>
-      </fieldset><Button type="submit" loading={busy} disabled={record.unavailable||(!draft.pending&&(stale||!!data.signupBlocker||data.selfRegistered))}>{draft.pending?'確認報名操作結果':waiting?'本人加入候補':'本人報名'}</Button>
+      </fieldset><Button type="submit" loading={busy} disabled={record.unavailable||(!draft.pending&&(stale||!!data.signupBlocker||data.selfRegistered))}>{draft.pending?'重試報名':waiting?'本人加入候補':'本人報名'}</Button>
       <p className="self-signup-consent">提交即接受第 {data.conditionsVersion} 版安排與費用規則；候補會另行確認。<Link to={'/activities/'+encodeURIComponent(data.id)+'/conditions'}>查看安排</Link></p></form>:<Link to={'/activities/'+encodeURIComponent(data.id)+'/signup?preset=party'}>繼續原同行／代報名</Link>}
       {!draft.pending&&(stale||message)&&<Button variant="secondary" disabled={locked} onClick={()=>void rebase()}>讀取最新安排，保留備註</Button>}
       <DraftFeedback form={{...record,message:message||record.message}} showProgress={false} restoreHint={uiText('有未完成的報名資料；恢復後可繼續，尚未提交報名。')}/>
@@ -296,7 +296,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
           {data.signupBlocker&&<WarningNotice>{data.signupBlocker}</WarningNotice>}
           <div className="signup-submit-actions">
             {!selfOnly&&!draft.pending&&<Button type="button" variant={preview?'secondary':'primary'} loading={busy} disabled={locked||!!data.signupBlocker||stale} onClick={()=>void makePreview()}>{preview?'重新預覽逐人分配':'預覽逐人分配'}</Button>}
-            {(selfOnly||preview||draft.pending)&&<Button type="submit" loading={busy} disabled={!!readError||record.unavailable||(!draft.pending&&(!available||stale||(!selfOnly&&!confirm)))}>{draft.pending?'確認報名操作結果':selfOnly?'本人報名':'提交報名'}</Button>}
+            {(selfOnly||preview||draft.pending)&&<Button type="submit" loading={busy} disabled={!!readError||record.unavailable||(!draft.pending&&(!available||stale||(!selfOnly&&!confirm)))}>{draft.pending?'重試報名':selfOnly?'本人報名':'提交報名'}</Button>}
           </div>
           {selfOnly&&<p className="signup-consent">提交即接受第 {data.conditionsVersion} 版安排與費用規則；候補會另行確認。</p>}
           {!draft.pending&&(stale||message)&&<Button type="button" variant="text" disabled={locked} onClick={()=>void rebase()}>核對最新資料，保留輸入</Button>}
@@ -327,7 +327,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
           {reasonRequired?<Field className="form-span-full" label={<> 原因{reasonRequired?'（必填）':'（選填）'} </>}><textarea id="registration-reason" rows={2} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>:<Disclosure className="registration-reason" open={!!draft.reason||undefined} title="操作原因（選填）"><Field className="form-span-full" label={<> 原因{reasonRequired?'（必填）':'（選填）'} </>}><textarea id="registration-reason" rows={2} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field></Disclosure>}</>}
         </>
         {draft.personId&&<Checkbox className="consent" disabled={!available||stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>{consent}</span></>} />}
-      </fieldset>{(draft.personId||draft.pending)&&<div className="form-actions"><Button type="submit" loading={busy} disabled={!!readError||(!draft.pending&&(!confirm||!available||stale))}>{draft.pending?'確認報名操作結果':'提交報名操作'}</Button></div>}</form>}
+      </fieldset>{(draft.personId||draft.pending)&&<div className="form-actions"><Button type="submit" loading={busy} disabled={!!readError||(!draft.pending&&(!confirm||!available||stale))}>{draft.pending?'重試報名':'提交報名操作'}</Button></div>}</form>}
       {!draft.pending&&(!inActivity||stale||message)&&<Button variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新資料，保留輸入</Button>}
       <DraftFeedback form={{...record,message:message||record.message}}/>
     </Surface></>;

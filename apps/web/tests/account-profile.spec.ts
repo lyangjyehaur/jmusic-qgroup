@@ -47,10 +47,10 @@ test('an unreadable nickname response survives reload and retries the same opera
     if (fail) { fail = false; await route.fulfill({ response, body: '{' }); } else await route.fulfill({ response });
   });
   await page.getByLabel('站內稱呼', { exact: true }).fill('保留操作編號'); await page.getByRole('button', { name: '保存稱呼', exact: true }).click();
-  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認修改結果」重試。', { exact: true })).toBeVisible();
+  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「重試修改」再試。', { exact: true })).toBeVisible();
   await expect(page.getByLabel('站內稱呼', { exact: true })).toBeDisabled();
   page.on('dialog', dialog => void dialog.accept()); await page.reload();
-  await page.getByRole('button', { name: '確認修改結果', exact: true }).click(); await expect(page.getByText('已保存稱呼。', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '重試修改', exact: true }).click(); await expect(page.getByText('已保存稱呼。', { exact: true })).toBeVisible();
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]); expect(payloads[0]).toEqual(payloads[1]);
   const viewer = await (await context.request.get('/api/v2/session')).json();
   const history = await (await context.request.get('/api/v2/me/account-history', { headers: { 'X-Account-Scope': viewer.scope } })).json();
@@ -97,7 +97,7 @@ test('missing UnionID reauthorization keeps the original account and reports the
   await loginFixture(context, 'auth-owner'); const before = await (await context.request.get('/api/v2/session')).json();
   await fakeQQ(page, 'auth-original-no-union');
   await page.goto('/login?mode=bind&returnTo=%2Fme%2Faccounts'); await authorize(page);
-  await expect(page.getByText('尚未取得 UnionID；原帳號已保留，可在帳號頁重新授權。', { exact: true })).toBeVisible();
+  await expect(page.getByText('尚未取得 UnionID，可在帳號頁重新授權。', { exact: true })).toBeVisible();
   await expect(page.locator('.account-settings .binding-row').first().getByText('舊帳號', { exact: true })).toBeVisible();
   const missing = await (await context.request.get('/api/v2/session')).json(); expect(missing.scope).toBe(before.scope); expect(missing.qq.needsReauth).toBe(true);
   await page.goto('/activities'); await expect(page.getByRole('complementary', { name: 'QQ 資料更新提醒' })).toHaveCount(0);
@@ -126,8 +126,8 @@ for (const status of [429, 500, 503]) test('nickname shows the actual ' + status
     writes++; return route.fulfill({ status, json: { code: 'SERVICE_UNAVAILABLE', message: '服務暫時無法保存稱呼。' } });
   });
   await page.getByRole('button', { name: '保存稱呼', exact: true }).click();
-  await expect(page.getByText('服務暫時無法保存稱呼。 請按「確認修改結果」重試。', { exact: true })).toBeVisible();
-  expect(writes).toBe(1); await expect(page.getByRole('button', { name: '確認修改結果', exact: true })).toBeVisible();
+  await expect(page.getByText('操作失敗：服務暫時無法保存稱呼。', { exact: true })).toBeVisible();
+  expect(writes).toBe(1); await expect(page.getByRole('button', { name: '重試修改', exact: true })).toBeVisible();
 });
 test('nickname save stays successful when refreshing fails and retries the same request', async ({ page, context }) => {
   await loginFixture(context); await page.goto('/me/profile');
@@ -139,9 +139,9 @@ test('nickname save stays successful when refreshing fails and retries the same 
     return route.continue();
   });
   await page.getByRole('button', { name: '保存稱呼', exact: true }).click();
-  await expect(page.getByText('操作已成功，但未能更新畫面。 請按「確認修改結果」重試。', { exact: true })).toBeVisible();
+  await expect(page.getByText('操作已成功。畫面更新失敗，請重新載入頁面。', { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1); failRead = false;
-  await page.getByRole('button', { name: '確認修改結果', exact: true }).click();
+  await page.getByRole('button', { name: '重試修改', exact: true }).click();
   await expect(page.getByText('已保存稱呼。', { exact: true })).toBeVisible();
   expect(writes).toHaveLength(2); expect(writes[1]).toBe(writes[0]);
 });

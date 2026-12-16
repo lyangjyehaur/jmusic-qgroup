@@ -48,7 +48,7 @@ test('turning the switch off restores browsing and skipping; malformed switch wr
     const control = await admin.newPage(); await control.goto('/admin/music-access');
     await control.route('**/api/v2/admin/music-access', async route => { if (route.request().method() !== 'POST') return route.continue(); const response = await route.fetch(); await route.fulfill({ response, body: '{' }); });
     await control.getByRole('checkbox').check(); await control.getByRole('button', { name: '關閉成分門檻', exact: true }).click();
-    await expect(control.getByText('尚未確認修改結果，請重新讀取目前設定後核對。', { exact: true })).toBeVisible();
+    await expect(control.getByText('未收到設定修改的回覆。請重新讀取設定。', { exact: true })).toBeVisible();
     await expect(control.getByRole('button', { name: '關閉成分門檻', exact: true })).toBeDisabled();
     await control.getByRole('button', { name: '重新讀取設定', exact: true }).click();
     await expect(control.getByRole('status')).toHaveText('成分必填：已關閉');

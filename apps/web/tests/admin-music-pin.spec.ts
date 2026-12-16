@@ -5,7 +5,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 const origin=`http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`;
 const confirmation='確認已核對成分及申請人，重設找回口令';
 const success='口令重設已完成，該成分的舊找回授權已失效。';
-const unknown='尚未確認口令重設結果。口令未保存，請先查詢操作結果。';
+const unknown='伺服器回覆無法讀取，無法顯示操作結果。 請按「查詢口令重設結果」再試。';
 async function login(context:BrowserContext,user='registration-admin'){await context.addCookies([{name:'kanban_session',value:'fixture-'+user,url:origin,httpOnly:true,sameSite:'Lax'}]);}
 async function revealPin(page:Page){await expect(page.getByText('重設找回口令',{exact:true})).toBeVisible();if(!await page.getByLabel('新找回口令',{exact:true}).isVisible())await page.getByText('重設找回口令',{exact:true}).click();}
 async function open(page:Page,qq='10001'){

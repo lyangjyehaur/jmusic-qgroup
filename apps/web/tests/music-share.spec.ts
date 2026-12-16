@@ -105,7 +105,7 @@ test('supports a first unsaved profile and preserves pending or damaged draft re
   await page.getByRole('link', { name: '選擇成分', exact: true }).click(); await toggleMusicTerm(page,'YOASOBI'); await page.getByRole('link', { name: '分享圖片', exact: true }).click(); await ready(page); expect((await lines(page)).join('')).toContain('1 項 · 目前草稿'); expect((await lines(page)).join('')).not.toContain('成分 ID');
   await expect(page.getByText('正在保存本機原稿…',{exact:true})).toHaveCount(0);
   const row=(await durableRows(page)).find(row=>row.key.includes('music:v1:'))!, draft=JSON.parse(row.raw);draft.requestKey=crypto.randomUUID();
-  await damageDraft(page,'music:v1:',JSON.stringify(draft)); page.on('dialog', dialog => void dialog.accept()); await page.reload(); await expect(page.getByText('成分保存結果尚未確認，請回到我的成分確認結果。', { exact: true })).toBeVisible(); await expect(image(page)).toHaveCount(0);
+  await damageDraft(page,'music:v1:',JSON.stringify(draft)); page.on('dialog', dialog => void dialog.accept()); await page.reload(); await expect(page.getByText('請回到「我的成分」重試保存。', { exact: true })).toBeVisible(); await expect(image(page)).toHaveCount(0);
   await damageDraft(page,'music:v1:','damaged draft'); await page.reload(); await expect(page.getByText('請先在本機原稿提示中完成恢復或保全，再產生分享內容。', { exact: true })).toBeVisible(); await expect(image(page)).toHaveCount(0); expect((await durableRows(page)).find(row=>row.key.includes('music:v1:'))!.raw).toBe('damaged draft');
 });
 test('erasure removes prior images and rebuilt drafts use a fresh epoch; mobile controls remain legible', async ({ page, context }) => {

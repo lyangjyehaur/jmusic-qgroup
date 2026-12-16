@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import { ActivityPath, ActivityPersonPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
@@ -20,9 +21,9 @@ export function attendanceEntryCapabilities(db:DB,event:EventRow,userId:string,n
 }
 export function attendancePermission(db:DB,id:string,user:User,onsite=false){requireActivityAccess(db,id,user.id);const event=eventRow(db,id)!,scopes=eventScopes(db,event,user.id);if(!scopes.has('attendance')||(onsite&&!scopes.has('roster')))throw withApiError(new DomainError('ATTENDANCE_PERMISSION',onsite?'現場補錄需要名單及出席管理權限':'沒有出席管理權限',403));return event;}
 
-export function activityAttendanceCommands(db:DB,now:()=>Date,defaults:ActivityBotDefaults={},hookError:(id:string)=>void=()=>{}){
+export function activityAttendanceCommands(db:DB,now:()=>Date,defaults:ActivityBotDefaults={},hookError:(id:string,error?:unknown)=>void=()=>{}){
  const bot=createActivityBot(db,now,defaults);
-  function record(event:EventRow,user:User,action:string,before:ReturnType<typeof activityPeopleSnapshot>,reason:string,stamp:string){const delta=rosterDelta(before,activityPeopleSnapshot(db,event.id));if(appendEventAudit(db,event,user,action,{participants:delta.prior},{participants:delta.current},reason,stamp))try{db.transaction(()=>bot.rosterUpdated(event.id,action,delta.prior as {id:string;status:string}[],delta.current as {id:string;status:string}[]))();}catch{hookError(event.id);}}
+  function record(event:EventRow,user:User,action:string,before:ReturnType<typeof activityPeopleSnapshot>,reason:string,stamp:string){const delta=rosterDelta(before,activityPeopleSnapshot(db,event.id));if(appendEventAudit(db,event,user,action,{participants:delta.prior},{participants:delta.current},reason,stamp))optionalEffect(db,()=>bot.rosterUpdated(event.id,action,delta.prior as {id:string;status:string}[],delta.current as {id:string;status:string}[]),error=>{hookError(event.id,error);});}
 
  function prepareChange(event:EventRow,user:User,personId:string,input:Omit<z.infer<typeof ChangeAttendance>,'confirm'>){
   attendancePermission(db,event.id,user);
@@ -60,7 +61,7 @@ export function activityAttendanceCommands(db:DB,now:()=>Date,defaults:ActivityB
  return {prepareChange,change,prepareOnsite,onsite};
 }
 export function registerActivityAttendance(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
-  const commands=activityAttendanceCommands(db,now,defaults,id=>app.log.error({eventId:id},'Attendance bot hook failed; business write preserved')),routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
+  const commands=activityAttendanceCommands(db,now,defaults,(id,error)=>app.log.error({err:error,eventId:id},'Attendance bot hook failed; business write preserved')),routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
   function write(request:FastifyRequest,id:string,personId:string|null,input:unknown,run:(event:EventRow,user:User,stamp:string)=>void){
     return db.transaction(()=>{const user=security.memberWrite(request),event=attendancePermission(db,id,user,!personId),key=z.string().uuid().parse(request.headers['idempotency-key']),signature='activity-attendance:'+encodeURIComponent(id)+':'+(personId?encodeURIComponent(personId):'onsite')+':'+hash(JSON.stringify(input));
       const old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,key) as {signature:string;response_json:string}|undefined;if(old){if(signature!==old.signature)throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於另一份內容',409));return AttendanceResult.parse(JSON.parse(old.response_json));}

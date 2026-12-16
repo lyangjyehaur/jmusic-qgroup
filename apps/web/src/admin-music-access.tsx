@@ -10,7 +10,6 @@ import { AdminGate, type Access } from './admin';
 import { createWebHttpClient } from './http';
 import { Button, Checkbox } from './kimi-ui';
 import { Failure, LoadingNotice, PageIntro } from './shared';
-import { ApiError } from './api';
 import { errorText, uiText } from './language';
 
 export function AdminMusicAccess() {
@@ -26,12 +25,13 @@ function Form({ viewer, initial, reload }: { viewer: Viewer; initial: z.infer<ty
   const client = useQueryClient(), [confirmed, setConfirmed] = useState(false), [busy, setBusy] = useState(false), [blocked, setBlocked] = useState(false), [error, setError] = useState('');
   async function save() {
     if (!confirmed || busy || blocked) return;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); let completed = false;
     try {
       await createWebHttpClient({ context: () => ({ scope: viewer.scope, csrf: viewer.csrf, adminCsrf: initial.adminCsrf }) }).requestContract('POST /api/v2/admin/music-access', { body: { enabled: !initial.enabled, revision: initial.revision, confirm: true } });
+      completed = true;
       await client.invalidateQueries({ queryKey: ['private'], predicate: query => query.queryKey[2] === 'music-access' || query.queryKey[2] === 'search' });
       await reload();
-    } catch (failure) { setBlocked(true); setError(failure instanceof ApiError && failure.status < 500 ? errorText(failure) : uiText('尚未確認修改結果，請重新讀取目前設定後核對。')); }
+    } catch (failure) { setBlocked(true); setError(completed ? uiText("設定已保存。畫面更新失敗，請重新讀取設定。") : failure instanceof Error ? errorText(failure) : uiText('未收到設定修改的回覆。請重新讀取設定。')); }
     finally { setBusy(false); }
   }
   return <Surface className="detail auth-panel"><Text role="status">成分必填：{initial.enabled ? '已開啟' : '已關閉'}</Text>
