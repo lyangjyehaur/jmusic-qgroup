@@ -149,7 +149,7 @@ for(const publish of [false,true]){
     page.on('dialog',dialog=>void dialog.accept());
     await page.reload();
     await page.getByRole('button',{name:retry,exact:true}).click();
-    await expect(page).toHaveURL(publish?/\/beta\/activities\/[^/]+$/:/\/activities\/[a-f0-9]{16}\/edit$/);
+    await expect(page).toHaveURL(publish?/\/beta\/activities\/[a-f0-9]{16}$/:/\/activities\/[a-f0-9]{16}\/edit$/);
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
     expect(bodies[0]).toEqual(bodies[1]);
@@ -158,7 +158,9 @@ for(const publish of [false,true]){
     const headers={'X-Account-Scope':viewer.scope};
     if(publish){
       await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
-      const detail=await (await context.request.get('/api/v2/activities/'+id,{headers})).json();
+      const response=await context.request.get('/api/v2/activities/'+id,{headers});
+      expect(response.status()).toBe(200);
+      const detail=await response.json();
       expect(detail.confirmed).toBe(1);
     }else{
       const drafts=await (await context.request.get('/api/v2/me/activity-drafts',{headers})).json();
