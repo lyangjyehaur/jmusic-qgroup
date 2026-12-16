@@ -45,12 +45,16 @@ it.each([true,false])('preserves native financial failures and write validation 
   ['/settlement',{revision,base_version:0,people:[],reviewed_roster:true,preview_token:'0'.repeat(64),confirm:true}],
  ];
  let index=0;
- for(const [path,input] of cases)for(const h of actors)for(const payload of [input,{}]){
-  const request={method:'POST' as const,url:'/api/v2/activities/listen'+path,headers:{...h,'idempotency-key':randomUUID()},payload,remoteAddress:'127.0.0.'+(1+index++)};
+ for(const id of ['listen','missing','a'.repeat(81)])for(const [path,input] of cases)for(const h of actors)for(const payload of [input,{}]){
+  const request={method:'POST' as const,url:'/api/v2/activities/'+id+path,headers:{...h,'idempotency-key':randomUUID()},payload,remoteAddress:'127.0.0.'+(1+index++)};
   const a=await reference.inject(request),b=await app.inject(request);expect(b.statusCode,path).toBe(a.statusCode);expect(b.rawPayload,path+' actual '+b.body+' baseline '+a.body).toEqual(a.rawPayload);
  }
  const context=requireGroupMember(db,original,'alice'),explicit=await app.inject({method:'POST',url:'/api/v2/groups/'+original+'/activities/listen/finance/preview',headers:{...alice,'x-group-scope':groupAuthorityScope(alice['x-account-scope']!,context)},payload:cases[1]![1]});
  expect(explicit.statusCode).toBe(409);expect(explicit.json().messageDisplay).toBeDefined();
+ for(const path of ['/settlement/preview','/settlement'])for(const groupId of [original,'invalid']){
+  const response=await app.inject({method:'POST',url:'/api/v2/groups/'+groupId+'/activities/'+('a'.repeat(81))+path,payload:{}});
+  expect(response.statusCode).toBe(400);expect(response.json().code).toBe('INVALID_INPUT');
+ }
  expect(db.prepare('SELECT count(*) n FROM groups').get()).toEqual({n:1});
 });
 
