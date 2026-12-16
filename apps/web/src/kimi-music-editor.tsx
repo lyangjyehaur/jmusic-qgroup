@@ -17,12 +17,12 @@ export function KimiSelectionSummary({ selection: form, compact = false, entryId
   const location=useLocation();
   if(compact&&entryId){
     const entry=form.entries.find(item=>item.id===entryId),selected=form.selected.get(entryId);
-    return <aside className="term-selection-controls" aria-label="我的選擇">{selected&&entry&&<div className="term-familiarity"><span>我的熟悉度</span><Select aria-label={entry.name+'喜歡程度'} value={selected} disabled={form.locked} onChange={event=>form.level(entryId,Number(event.target.value))}>{levels.map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select></div>}<Button aria-label={formPendingLabel(form)} loading={form.sending} disabled={!form.dirty||form.unavailable||form.needsRebase} onClick={()=>void form.save()}><Save size={16}/>{form.draft.requestKey?'確認保存結果':form.dirty?'保存成分':'已保存'}</Button>{<div className="page-actions"><Button variant="text" disabled={form.locked||!form.dirty} onClick={()=>form.reset()}>還原未保存修改</Button><Button variant="text" disabled={form.locked||!form.dirty} onClick={()=>void form.rebase()}>核對最新版本，保留我的選擇</Button></div>}</aside>;
+    return <aside className="term-selection-controls" aria-label="我的選擇">{selected&&entry&&<div className="term-familiarity"><span>我的熟悉度</span><Select aria-label={entry.name+'喜歡程度'} value={selected} disabled={form.locked} onChange={event=>form.level(entryId,Number(event.target.value))}>{levels.map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select></div>}<Button aria-label={formPendingLabel(form)} loading={form.sending} disabled={!form.dirty||form.unavailable||form.needsRebase} onClick={()=>void form.save()}><Save size={16}/>{form.draft.requestKey?'重試保存':form.dirty?'保存成分':'已保存'}</Button>{<div className="page-actions"><Button variant="text" disabled={form.locked||!form.dirty} onClick={()=>form.reset()}>還原未保存修改</Button><Button variant="text" disabled={form.locked||!form.dirty} onClick={()=>void form.rebase()}>核對最新版本，保留我的選擇</Button></div>}</aside>;
   }
   return <aside className="selection-summary" aria-label="我的選擇"><div className="summary-count"><strong>{form.selected.size}</strong><span>/ 20 項</span></div><div className="limit-bar"><i style={{width:`${form.selected.size/20*100}%`}}/></div>
     <dl><div><dt>領域</dt><dd>{form.mainCount} / 5</dd></div><div><dt>細分</dt><dd>{form.subCount} / 15</dd></div><div><dt>本命</dt><dd>{form.draft.selections.filter(s=>s.level===4).length}</dd></div></dl>
     <div className="selection-preview-tags">{form.draft.selections.slice(0,6).map(s=><span key={s.entryId}>{form.entries.find(e=>e.id===s.entryId)?.name??uiText('已移除的詞條')}</span>)}{form.selected.size>6&&<small>另 {form.selected.size-6} 項</small>}</div>
-    <div className={form.dirty ? "editor-actions" : "saved-actions"}><Button aria-label={formPendingLabel(form)} className="save" loading={form.sending} disabled={!form.dirty||form.unavailable||form.needsRebase} onClick={()=>void form.save()}><Save size={16}/>{form.draft.requestKey?'確認保存結果':form.dirty?'保存成分':'已保存'}</Button></div>
+    <div className={form.dirty ? "editor-actions" : "saved-actions"}><Button aria-label={formPendingLabel(form)} className="save" loading={form.sending} disabled={!form.dirty||form.unavailable||form.needsRebase} onClick={()=>void form.save()}><Save size={16}/>{form.draft.requestKey?'重試保存':form.dirty?'保存成分':'已保存'}</Button></div>
     {<Button variant="text" disabled={form.locked||!form.dirty} onClick={()=>form.reset()}><RotateCcw size={14}/>還原未保存修改</Button>}
     {<Button variant="text" disabled={form.locked||!form.dirty} onClick={()=>void form.rebase()}>核對最新版本，保留我的選擇</Button>}
     {<p>{form.dirty?'尚有未保存的修改。':form.saved?'所有選擇已保存。':'選擇後即可建立成分。'}</p>}
@@ -54,4 +54,4 @@ export function KimiProfileEditor({ selection: form }: { selection: MusicSelecti
   </div>;
 }
 
-function formPendingLabel(form:MusicSelection){return form.draft.requestKey?uiText('確認保存結果'):uiText('保存我的成分');}
+function formPendingLabel(form:MusicSelection){return form.draft.requestKey?uiText('重試保存'):uiText('保存我的成分');}

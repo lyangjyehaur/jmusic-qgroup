@@ -112,7 +112,7 @@ function ImportDraft({viewer,inventory}:{viewer:Member;inventory:LegacyInventory
       const result=await importLegacyDraft(viewer.scope,plan.epoch,plan.raw,()=>validate(plan.deviceEpoch),()=>active.current);
       await validate(plan.deviceEpoch);
       if(active.current){setPlan(null);setConfirm(false);setMessage(result.added?uiText('已匯入本機。請核對原結果，再帶入新版表單。'):uiText('這份原稿已在本機，未新增副本。'));await client.invalidateQueries({queryKey:['private',viewer.scope,'legacy-local']});}
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('匯入未完成，請保留原檔並重試。'), 'error');}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('匯入失敗，請重試。'), 'error');}
     finally{locked.current=false;if(active.current)setBusy(false);}
   }
   return <div className="legacy-conversion"><Field className="account-field" label={<>舊草稿保全檔</>}><input type="file" accept="application/json,.json" disabled={busy} aria-describedby={help} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void choose(file);}}/></Field>

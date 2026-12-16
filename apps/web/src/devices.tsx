@@ -50,29 +50,29 @@ function DeviceManager({ viewer }: { viewer: Extract<Viewer, { authenticated: tr
   }
   async function issue() {
     if(!authorize||record.value||!record.begin())return;
-    setBusy(true);setMessage('');let sent=false;
+    setBusy(true);setMessage('');let sent=false,accepted=false;
     try {
       const capturedAt=Date.now();
       // Reserve issuance before HTTP: another tab cannot generate a competing link.
       await record.save({token:null,capturedAt,expiresAt:capturedAt+600000});
       const fresh=await current();if(!active.current)return;sent=true;
-      const result=await authHttp(fresh).requestContract('POST /api/v2/me/devices/link',{body:{confirm:true,authorizeOwnDevice:true}});
+      const result=await authHttp(fresh).requestContract('POST /api/v2/me/devices/link',{body:{confirm:true,authorizeOwnDevice:true}});accepted=true;
       if(!active.current)return;
       await record.save({token:result.token,capturedAt,expiresAt:Math.min(Date.parse(result.expiresAt),capturedAt+600000)});
       setAuthorize(false);await refresh();
     } catch(error) {
-      if(active.current)setMessage(sent?uiText("尚未確認產生結果。請先撤銷未使用連結，再重新產生。"):uiText("無法保存或核對裝置操作，尚未產生連結。")+(error instanceof Error?' '+errorText(error):''), 'error');
+      if(active.current)setMessage(accepted?uiText("裝置連結已產生，但顯示失敗。請先撤銷未使用連結，再重新產生。"):sent?uiText("未收到裝置連結。請先撤銷未使用連結，再重新產生。"):uiText("無法保存或核對裝置操作，尚未產生連結。")+(!accepted&&error instanceof Error?' '+errorText(error):''), accepted?'success':'error');
     } finally {record.end();if(active.current)setBusy(false);}
   }
   async function revoke(deviceId?:string) {
-    if(!record.begin())return;setBusy(true);setMessage('');
+    if(!record.begin())return;setBusy(true);setMessage('');let accepted=false;
     try {
       const fresh=await current();if(!active.current)return;
       if(deviceId)await authHttp(fresh).requestContract('POST /api/v2/me/devices/revoke',{body:{confirm:true,deviceId}});
-      else await authHttp(fresh).requestContract('POST /api/v2/me/devices/revoke-link',{body:{confirm:true}});
+      else await authHttp(fresh).requestContract('POST /api/v2/me/devices/revoke-link',{body:{confirm:true}});accepted=true;
       if(!active.current)return;
       await record.save(null);setSelected(null);setAuthorize(false);setMessage(deviceId?uiText("已撤銷該裝置的此帳號授權；其他帳號保留。"):uiText("已撤銷此帳號的未使用連結。"), 'success');await refresh();
-    } catch(error) {if(active.current)setMessage(error instanceof ApiError&&error.status<500?errorText(error):uiText("尚未確認撤銷結果，請重新讀取裝置與紀錄再核對。"), 'error');}
+    } catch(error) {if(active.current)setMessage(accepted?uiText("授權已撤銷。畫面更新失敗，請重新載入頁面。"):error instanceof Error?errorText(error):uiText("未收到撤銷授權的回覆。請重新讀取裝置列表。"), accepted?'success':'error');}
     finally {record.end();if(active.current)setBusy(false);}
   }
   async function copy(){
@@ -83,7 +83,7 @@ function DeviceManager({ viewer }: { viewer: Extract<Viewer, { authenticated: tr
   const link = issued ? location.origin + '/me/devices/accept#token=' + issued.token : '';
   return <>
     {record.error&&<ErrorNotice actions={<>{<><Button variant="secondary" onClick={()=>void record.refresh()}>重新讀取裝置連結</Button></>}{record.damaged&&<Button variant="secondary" onClick={()=>void record.save(null).catch(()=>setMessage(uiText("無法清除本機連結，請重新讀取。"), 'error'))}>清除損壞的本機連結</Button>}</>}>{record.error}</ErrorNotice>}
-    {record.value&&!issued&&<WarningNotice announce>產生結果尚未確認，請先撤銷未使用連結，再重新產生。</WarningNotice>}
+    {record.value&&!issued&&<WarningNotice announce>上次未能顯示裝置連結。請先撤銷未使用連結，再重新產生。</WarningNotice>}
     {record.expired&&<WarningNotice announce>本機連結已到期，請重新產生。</WarningNotice>}
     <Surface className="detail auth-panel form-layout"><Heading level={2}>連接自己的另一台裝置</Heading><Text>「{viewer.nickname}」的連結有效 10 分鐘、僅用一次。持有者可管理此帳號與帳務，只能傳給自己的裝置；產生新連結會撤銷舊連結。</Text>
       <Checkbox className="consent" checked={authorize} disabled={busy} onChange={event => setAuthorize(event.target.checked)} label={<>只授權自己的另一台裝置</>} />
@@ -159,15 +159,15 @@ function AcceptContent({viewer,record}:{viewer:Viewer;record:ReturnType<typeof u
     void record.save({...record.value,expiresAt}).catch(()=>{if(active.current)setMessage(uiText("無法保存原連結的期限，請重新讀取後核對；尚未授權。"), 'error');});
   },[view.data?.expiresAt]);
   async function accept(){
-    if(!accepted||busy||uncertain||!record.begin())return;setBusy(true);setMessage('');let sent=false;
+    if(!accepted||busy||uncertain||!record.begin())return;setBusy(true);setMessage('');let sent=false,completed=false;
     try{
       await record.check();const current=await queryClient.fetchQuery({...sessionQuery,staleTime:0});
       if(!active.current)return;
       if(!current.authenticated||current.scope!==viewer.scope)throw Error('帳號已變更，請重新核對目前帳號及裝置授權。');
       await record.check();if(!active.current)return;sent=true;
-      await authHttp(current).requestContract('POST /api/v2/device-links/accept',{body:{token,confirm:true,acceptAccess:true}});
+      await authHttp(current).requestContract('POST /api/v2/device-links/accept',{body:{token,confirm:true,acceptAccess:true}});completed=true;
       if(!active.current)return;announceAccountChange();await queryClient.invalidateQueries({queryKey:['private',viewer.scope,'accounts']});await view.refetch();
-    }catch(error){if(active.current){const unknown=sent&&(!(error instanceof ApiError)||error.status>=500);setUncertain(unknown);setAccepted(false);setMessage(unknown?uiText("尚未確認授權結果，請先核對授權。"):error instanceof Error?errorText(error):uiText("無法確認授權，請重新讀取。"), 'error');}}
+    }catch(error){if(active.current){const unknown=sent&&(!(error instanceof ApiError)||error.status>=500);setUncertain(unknown);setAccepted(false);setMessage(completed?uiText("裝置授權已完成。畫面更新失敗，請重新讀取授權狀態。"):error instanceof Error?errorText(error):uiText("未收到授權回覆。請重新讀取授權狀態。"), completed?'success':'error');}}
     finally{record.end();if(active.current)setBusy(false);}
   }
   return view.isPending?<LoadingNotice>正在讀取裝置連結…</LoadingNotice>:view.error?<Failure error={view.error} retry={()=>void view.refetch()}/>:<Surface className="detail auth-panel form-layout">

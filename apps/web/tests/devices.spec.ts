@@ -114,7 +114,7 @@ test('an unreadable accept response is checked by its session-bound receipt with
     let accepts = 0;
     await target.route('**/api/v2/device-links/accept', async route => { accepts++; const response = await route.fetch(); await route.fulfill({ response, body: '{' }); });
     await target.getByRole('button', { name: '確認接受授權', exact: true }).click();
-    await expect(target.getByText('尚未確認授權結果，請先核對授權。', { exact: true })).toBeVisible();
+    await expect(target.getByText('未收到授權回覆。請重新讀取授權狀態。', { exact: true })).toBeVisible();
     await expect(target.getByRole('button', { name: '確認接受授權', exact: true })).toBeDisabled();
     await target.getByRole('button', { name: '核對授權結果', exact: true }).click();
     await expect(target.getByText('已授權此裝置。原有帳號保持登入，請到帳號頁明確切換。', { exact: true })).toBeVisible();

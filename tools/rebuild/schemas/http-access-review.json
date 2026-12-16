@@ -4,26 +4,26 @@
   "permissionBindingsComplete": false,
   "sourcePins": {
     "apps/api/src/account-devices.ts": "fd4bcbc58bddac2d86827f08d8891496c395730df077a5528f7556dbc472b732",
-    "apps/api/src/account-nickname.ts": "b0cfebdd3b250d801c65a7d231066f5e2628fd4d8e772bac249f73865eddb1ba",
+    "apps/api/src/account-nickname.ts": "b0ee9a62903d35fce36583a593df8fcd41507c9f49c8675487c64d578e9a93ed",
     "apps/api/src/account-profile.ts": "0e36f9136ebfe97c82ef703f454132e3c71f7aaa3f593b449aafeddaa2bdbedc",
     "apps/api/src/activity-access.ts": "7dd3c764511b498d1582979e2dd96d0be2608966b6a07679a8cd85dd22799094",
     "apps/api/src/activity-arrangements.ts": "26653cea5b35ec86531390e42512181385bc81790aa91a7c462a78d6a264beac",
-    "apps/api/src/activity-attendance.ts": "997c1844888c9d9499f2042171db775d319aa98bbe12d69c56bbce3843c1898f",
+    "apps/api/src/activity-attendance.ts": "5362511b81d0d8b6e86e83b08653ff9d8e886a6fc491f7aaeac74b782f4dd600",
     "apps/api/src/activity-bot.ts": "8f3c46a42a2f6f2213f0debc58ba237f11fe7d03417f3932915686de309b7a4e",
     "apps/api/src/activity-capabilities.ts": "83a6eba430998413759330686acde8854767010aabcf40128e0a66604f0f278c",
-    "apps/api/src/activity-claims.ts": "2e3f308ed02a76a6e9487df8841020191f07151fcc68c7ca6aebebbd3ab58ba4",
+    "apps/api/src/activity-claims.ts": "c3c717785119d989897a51f95e3fc29da8e8456da38841b5502b28b2311c42e0",
     "apps/api/src/activity-create-command.ts": "57c3b0a0cedda4ac755a29a03d7bb35189369ad15b280d82941298b1031e3a57",
-    "apps/api/src/activity-delegation.ts": "14cbcd0ebba3517c1c0a35dbab47757b6876b6c586e8827835812d05e89e615e",
-    "apps/api/src/activity-drafts.ts": "b995de009db87932bc3c894571ac45c6fc4092890737d3b0d98f7166c7f8b8ff",
-    "apps/api/src/activity-edit-command.ts": "5bcb2a73160a8a3814f0ca4e3d600b9bd4cf1ca71b4b562e7b5c6c7f64d4b9cb",
-    "apps/api/src/activity-formation.ts": "9617e334142a446f42771bf1f886289f113ed73bdb5146936a82ec4058e7eb41",
+    "apps/api/src/activity-delegation.ts": "a9af54040795d403d176395d1fac92467ffd18763d91c0236334f031f1592352",
+    "apps/api/src/activity-drafts.ts": "90f6ba082af550a0c51e140fdc354fc3e32f95cb21da7cb016dac15b02e4167f",
+    "apps/api/src/activity-edit-command.ts": "62df3b219980478954a27c7d68f6d948cc64e4951fff4aa53508842506e2b5f5",
+    "apps/api/src/activity-formation.ts": "4b938e6f5d700a294ad4e1ce6addb7bcb7702342262f909d45e72038a4a7cafe",
     "apps/api/src/activity-history.ts": "c595fcf873e97dcc012ecfec049bf19838da31235af8ce371a0d57ce802ea974",
-    "apps/api/src/activity-invitations.ts": "ff8ba015825ac30d0b5396341a876c44d0f09e2c80149cd3e4f8e44d8b422337",
-    "apps/api/src/activity-lifecycle.ts": "8d4a9dfc2638f455b527d818775b891356b197b3a025fd7c35139744d4e7db3d",
-    "apps/api/src/activity-management.ts": "b3e7da039c246e2d586dbafed79fc0c406618e081c4d20decbf0f19021d24c24",
+    "apps/api/src/activity-invitations.ts": "62757f35e682520d8a54c6797f8ef55fac2f383f28c1deb938e854df8bc6c432",
+    "apps/api/src/activity-lifecycle.ts": "7e462e483801b2b749549f35557cfebbe27d768de7818f1f395dd7b88c02bce0",
+    "apps/api/src/activity-management.ts": "7050bd51ec31035149bc0bcf756503551e1df3b3cc92c4d3ba6c9f041b23b51a",
     "apps/api/src/activity-playlist.ts": "46637b3c9360a6f9d734c1c861b1dadbf9b8160030318e0aeb5e96fbb9da76f1",
-    "apps/api/src/activity-publish.ts": "5f34518b170e64bc5b0a2762f4c4c744905f3b1b3c9c5b1de257baf80a6817a5",
-    "apps/api/src/activity-registration.ts": "50bddc306cf9759bae4aa36afaf1811933a2feb08d781e198cc99c0f1b9f6f95",
+    "apps/api/src/activity-publish.ts": "8df3efb15c5088568c7755a82c0b05c4c3ddcf15b6128ff6fd5539c90216c1aa",
+    "apps/api/src/activity-registration.ts": "3448ac3d8d239f2b3b8cd97d134e99914895a61f89343bf8309de20cff27a335",
     "apps/api/src/activity-room-overview.ts": "d449f3eca4d3ada71d0d4005fb9c5b1fd46a766f9aae7b6dcdc46744e599c62a",
     "apps/api/src/activity-roster.ts": "493375bed2487523ce383a65bd3e7250fd4840c9a836932b780e883f8062c212",
     "apps/api/src/admin-backups.ts": "f633fe865b5c0f51f375f7421ffaea308a7552307351bb2d65b2793fb70d8830",
@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "35973b0a598a4aebcdde6f32b1701689ffe6c0744c53022cccf7247b5a3fbb30",
+    "apps/api/src/app.ts": "98c760d42f07800aa60e5af93b7f49ac41dcb6340705b598a4646a71e69e9852",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "24dcb57cbdc966e0d8855f81c467aaae5814d5f73bd207e7347a64ce95cf8756",
     "apps/api/src/blocked-visits.ts": "15a601f900bfa5b1c5c37cb95458ec6296bb38092014ffe32ff5ea1f34b85705",
@@ -48,22 +48,22 @@
     "apps/api/src/client-address.ts": "d4e4dab610f7f09c0cf66fe976eccc1a4201678cc695a7a2721949db30229517",
     "apps/api/src/create-intents.ts": "87a0eebeccfeee1c9b8c2350f1824b92676e44c8c058d99ed14d0b5b7d6b767a",
     "apps/api/src/finance-context.ts": "66f8757393af19b736333bcec5a613ef92f0d21f6b05e3cb27857c17109ab113",
-    "apps/api/src/finance.ts": "752858484b8104b1ed2d768ca9f5c2284a12be16ea5221e1a5b3bce2698248aa",
+    "apps/api/src/finance.ts": "26770fb08052a387fa20a1960117cc7a5217f5ba53c89c0f8767ad8d9a371615",
     "apps/api/src/group-name-webhook.ts": "5d51187886818641e9fa35c6c899a857c8088a73a466e12c0a31544a0d861297",
     "apps/api/src/inbox.ts": "9b76d951ce444a4f7e012ae9a0d1f5d16fee27bc125f3c2606094bfb5e56cd50",
-    "apps/api/src/legacy-activity-create.ts": "6ab62748774965e51fe340aaa2fb90c28b77524850a81e91b4061c326496d33c",
-    "apps/api/src/legacy-activity-patch.ts": "bff9216be4db0827a2545dce8f9ac791ce84b433c055546d83eb6f681f040e77",
-    "apps/api/src/legacy-detailed-settlement.ts": "645ec087b25171709106d48e93bd53f70925a710c6408ab231bcafa7d92436cd",
-    "apps/api/src/legacy-finance.ts": "124ca44439fb44a4e1d70d3668ca6e4d05d9adb66e71a729455ce4aba682af1e",
-    "apps/api/src/legacy-invitations.ts": "1bfff722c864f7ae798937fa7c3874608b0cc42d55a09ee762d7d8e3c06ee2ab",
-    "apps/api/src/legacy-local.ts": "a65e2ccf033d34f81f57754b413e777793eb519d42498d862bca2346f7c05fcb",
-    "apps/api/src/legacy-participants.ts": "10b25ddddd7a0ab047fdac0b47d57f0cb744a014d1b1864b73717062bf3c1e1b",
-    "apps/api/src/legacy-personal.ts": "93dec24dbc23386ade5fbfe0e0594fbfd84a85fbee34d8c45bcc60074c91f4f8",
-    "apps/api/src/legacy-registration.ts": "db30dfc64c7bc19fdd1ce9b141c13b7b9d034d75dac82e249aee59ee42921d43",
-    "apps/api/src/legacy-rooms.ts": "cf814af6380baecb1af2caca64ad6b820a5f197bb93c949069150d65ded9e109",
+    "apps/api/src/legacy-activity-create.ts": "5c76f06b544d4947ddabe398fea5af959a3d6eaacc3d956d337a0f27cd6f1d48",
+    "apps/api/src/legacy-activity-patch.ts": "8d144043549204422736781f76c1c17ca1a8e9ac23050e75f53f0f71b8ba16c6",
+    "apps/api/src/legacy-detailed-settlement.ts": "749523f9118ff49c3217ce27127c30daded86ee0fee28968e876f7ab1d90128f",
+    "apps/api/src/legacy-finance.ts": "1ce2390479ce12b5dd71866db8cb6dcaabf64f0a732dea8160b83575196ba28f",
+    "apps/api/src/legacy-invitations.ts": "93abdd5fd2c0010d11107fdde505fa6b481cdda0d8360483e47ddc55fb9c5ea7",
+    "apps/api/src/legacy-local.ts": "aaca1580f427d9eeb7b9a6153db32dca9994bfb4408c5d66525ed069a4449535",
+    "apps/api/src/legacy-participants.ts": "8a9fabeb510e425310265c0bfd039ad35976845c0abf9413eb046ce99a2abc6b",
+    "apps/api/src/legacy-personal.ts": "d47793463b05bbae2a801063f9798e45e1386573f40e4f4eff9f2b00040c54f5",
+    "apps/api/src/legacy-registration.ts": "51c17e866fcd90c4b609a9d8f452443d101da6ee3d4a35ac6869f6598e7ead75",
+    "apps/api/src/legacy-rooms.ts": "fef96d32a81c9b7fe73b37d0451ec47698e37c36527c7995588ddd74b7bd6d11",
     "apps/api/src/legacy-settlement-token.ts": "42b4bc80c469dd5c3cf1a3653ab9b261eeaead8ee9f88dfc4629edb86a8f53a6",
-    "apps/api/src/legacy-time-poll-create.ts": "224747ffa752801bf434eb5aa060f15fcaf51632f774c9728ad85f9a0775f75d",
-    "apps/api/src/legacy-time-poll.ts": "e867a2b2d1f18da5f333abf7d31224a518cfb2c9c7d9489eed165c648d8e29f4",
+    "apps/api/src/legacy-time-poll-create.ts": "3bc1caf5b6bba1163056c374bf2a6e52c6b7bd32a0af63dfdbf599eb6940aea5",
+    "apps/api/src/legacy-time-poll.ts": "3b96f37d5cd745ff396e561d68a9c64bf979e5fa6d39320ee940afd99dfe02c1",
     "apps/api/src/music-access.ts": "79bb2b7f37f04c97dd63fdcb280c7eb031a479f29761500917527f7c25f0d0fe",
     "apps/api/src/music-catalog.ts": "9719931afdcc5fa943e95fb53c3e2ae740398602a4a352571707763a15630809",
     "apps/api/src/music-circle-jobs.ts": "8af7a3e56c921a14fb7c255596b0a5eee3f03037ebaf3ae74365c824208cc9af",
@@ -109,7 +109,7 @@
     "apps/api/src/time-poll-bot.ts": "49977b47faf839dbc1caf40fc8b1e30b004ddbfe8ec0c37a2ed4b80235c84a76",
     "apps/api/src/time-poll-command.ts": "1df6a91724428e1972fd18d6e6b2a9f09901304120c2ea772a163c4e1c7a0e4c",
     "apps/api/src/time-poll-context.ts": "eb4682c0578caa30a848e533726e323831b7b78dd22ff0709e9023e1e26e3c47",
-    "apps/api/src/time-polls.ts": "aad8cc46a481c3e60f36f25dfa4d484e9cc737ef28d7451cddcd7f2107af0189",
+    "apps/api/src/time-polls.ts": "5c15478cfd8831fa7cb046e60e31aa0f21a8f100499623c7cdc8b74f8f22d77c",
     "packages/contracts/package.json": "e028582daa7820b7ded61d3d5be755f776414c8e15eefa35ee642a0eef35381f",
     "packages/contracts/src/accounts.ts": "d32be306eade773d74b1bcdee105f7751c50354b211a2f6dee84bafa9856b438",
     "packages/contracts/src/activities.ts": "11ba1472b698d22768bfede631085c6d5817ba0917d21e6165ff7f116fa6577f",
@@ -174,7 +174,8 @@
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "apps/api/src/paired-backups.ts": "976f54328c586125ff3d67a522ff4e89c4ce0936c726f63e51b531ebb816ad33",
     "apps/api/src/public-api.ts": "a953bf275142fc942530601ba6257e16b5d8a2043ee649c52f2070a4aceca7ab",
-    "apps/api/src/group-admission.ts": "b4d22770bb472f2db9dcd93f3f124d8df412c6053e02e9ff9c8a1c460124c07f"
+    "apps/api/src/group-admission.ts": "b4d22770bb472f2db9dcd93f3f124d8df412c6053e02e9ff9c8a1c460124c07f",
+    "apps/api/src/optional-effect.ts": "994b50a9508b59ba7f0d7a055df029cccee682a483b38395d548585dd3b57453"
   },
   "operations": [
     {
@@ -262,7 +263,8 @@
         "packages/contracts/src/activity-capabilities.ts",
         "apps/api/src/activity-attendance.ts",
         "apps/api/src/panel-blacklist.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -309,7 +311,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -332,7 +335,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -428,7 +432,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -453,7 +458,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -479,7 +485,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -524,7 +531,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -550,7 +558,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -576,7 +585,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -601,7 +611,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -649,7 +660,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -672,7 +684,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -695,7 +708,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -743,7 +757,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -1159,7 +1174,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -1182,7 +1198,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -1206,7 +1223,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -1273,7 +1291,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -1934,7 +1953,8 @@
         "packages/contracts/src/payment-assets.ts",
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2034,7 +2054,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/account-nickname.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2249,7 +2270,8 @@
         "apps/api/src/security.ts",
         "apps/api/src/account-nickname.ts",
         "apps/api/src/music-fields.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2328,7 +2350,8 @@
         "apps/api/src/qq-provider.ts",
         "apps/api/src/account-nickname.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2634,7 +2657,8 @@
         "apps/api/src/account-nickname.ts",
         "apps/api/src/music-access.ts",
         "apps/api/src/app.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "conditions": [
         "Current device scope is required for every result group.",
@@ -2688,7 +2712,8 @@
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2715,7 +2740,8 @@
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2793,7 +2819,8 @@
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2858,7 +2885,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2882,7 +2910,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2905,7 +2934,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2953,7 +2983,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2976,7 +3007,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -2999,7 +3031,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3022,7 +3055,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3045,7 +3079,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3068,7 +3103,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3091,7 +3127,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3117,7 +3154,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3143,7 +3181,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3166,7 +3205,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3189,7 +3229,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3212,7 +3253,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3235,7 +3277,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3258,7 +3301,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3281,7 +3325,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3304,7 +3349,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3327,7 +3373,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3350,7 +3397,8 @@
         "packages/contracts/src/payment-assets.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -3459,7 +3507,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4075,7 +4124,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4103,7 +4153,8 @@
         "packages/contracts/src/legacy-activity-create.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4130,7 +4181,8 @@
         "packages/contracts/src/activity-arrangements.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4157,7 +4209,8 @@
         "packages/contracts/src/activity-arrangements.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4228,7 +4281,8 @@
         "packages/contracts/src/legacy-invitations.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4254,7 +4308,8 @@
         "packages/contracts/src/legacy-invitations.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4281,7 +4336,8 @@
         "packages/contracts/src/legacy-participants.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4308,7 +4364,8 @@
         "packages/contracts/src/legacy-participants.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4332,7 +4389,8 @@
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/account-nickname.ts",
         "apps/api/src/music-fields.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4356,7 +4414,8 @@
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/account-nickname.ts",
         "apps/api/src/music-fields.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4382,7 +4441,8 @@
         "packages/contracts/src/legacy-registration.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4408,7 +4468,8 @@
         "packages/contracts/src/legacy-registration.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4538,7 +4599,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/time-polls.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4566,7 +4628,8 @@
         "packages/contracts/src/legacy-values.ts",
         "packages/contracts/src/time-polls.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4592,7 +4655,8 @@
         "packages/contracts/src/legacy-time-poll.ts",
         "packages/contracts/src/time-polls.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4618,7 +4682,8 @@
         "packages/contracts/src/legacy-time-poll.ts",
         "packages/contracts/src/time-polls.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4914,7 +4979,8 @@
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4967,7 +5033,8 @@
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -4995,7 +5062,8 @@
         "packages/contracts/src/time-polls.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -5019,7 +5087,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -5045,7 +5114,8 @@
         "apps/api/src/activity-edit-command.ts",
         "packages/contracts/src/legacy-values.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -5106,7 +5176,8 @@
         "apps/api/src/app.ts",
         "apps/api/src/security.ts",
         "apps/api/src/account-nickname.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -5122,7 +5193,8 @@
         "apps/api/src/security.ts",
         "apps/api/src/account-nickname.ts",
         "apps/api/src/music-fields.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -5432,7 +5504,8 @@
         "apps/api/src/repositories.ts",
         "packages/contracts/src/index.ts",
         "apps/api/src/account-nickname.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },
@@ -5455,7 +5528,8 @@
         "packages/contracts/src/index.ts",
         "apps/api/src/account-nickname.ts",
         "apps/api/src/music-access.ts",
-        "apps/api/src/group-admission.ts"
+        "apps/api/src/group-admission.ts",
+        "apps/api/src/optional-effect.ts"
       ],
       "additionalHeaders": []
     },

@@ -47,7 +47,7 @@ test('unknown merge results retain the exact UUID and body across reload even wh
   await login(context);let fail=true;const operations:{key:string;body:string|null}[]=[];
   await page.route('**/api/v2/admin/music-entries',async route=>{if(route.request().method()!=='POST')return route.continue();operations.push({key:route.request().headers()['idempotency-key']!,body:route.request().postData()});const response=await route.fetch();if(fail){fail=false;await route.fulfill({response,body:'{'});}else await route.fulfill({response});});
   await page.goto('/admin/music-entries');await merge(page);await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。',{exact:false})).toBeVisible();await expect(page.getByLabel('合併目標',{exact:true})).toBeDisabled();
-  page.on('dialog',dialog=>void dialog.accept());await page.reload();await expect(review(page)).toContainText('來源詞條已不存在');await page.getByRole('button',{name:'確認原操作結果',exact:true}).click();
+  page.on('dialog',dialog=>void dialog.accept());await page.reload();await expect(review(page)).toContainText('來源詞條已不存在');await page.getByRole('button',{name:'重試',exact:true}).click();
   await expect(page.getByText('已合併詞條，更新 3 份成分。',{exact:true})).toBeVisible();expect(operations).toHaveLength(2);expect(operations[0]).toEqual(operations[1]);await expect(review(page)).toHaveCount(0);
 });
 test('deleting a selected entry requires confirmation and removes every current reference',async({page,context})=>{

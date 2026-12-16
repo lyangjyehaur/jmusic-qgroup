@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import { ActivityClaimPath, ActivityPath, ActivityTokenPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
@@ -35,12 +36,12 @@ export function claimTokenLookup(db:DB,event:EventRow,token:string,now:Date){
 function duplicate(db:DB,id:string,userId:string|null){return !!userId&&!!db.prepare("SELECT 1 FROM attendees WHERE event_id=? AND user_id=? AND status!='withdrawn'").get(id,userId);}
 
 type ClaimUser={id:string;nickname:string};
-export function activityClaimCommands(db:DB,now:()=>Date,defaults:ActivityBotDefaults={},hookError:(id:string)=>void=()=>{}){
+export function activityClaimCommands(db:DB,now:()=>Date,defaults:ActivityBotDefaults={},hookError:(id:string,error?:unknown)=>void=()=>{}){
  const bot=createActivityBot(db,now,defaults);
   function append(event:EventRow,user:{id:string;nickname:string},action:string,before:unknown,after:unknown,reason:string,stamp:string){
-    if(appendEventAudit(db,event,user,action,before,after,reason,stamp))try{db.transaction(()=>bot.rosterUpdated(event.id,action,[],[]))();}catch{hookError(event.id);}
+    if(appendEventAudit(db,event,user,action,before,after,reason,stamp))optionalEffect(db,()=>bot.rosterUpdated(event.id,action,[],[]),error=>{hookError(event.id,error);});
   }
-  function notify(event:EventRow,userId:string,kind:'claim_requested'|'claim_decided',message:string,stamp:string){db.prepare('INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,?,?,?)').run(userId,event.id,kind,message,stamp);try{db.transaction(()=>bot.personal(event.id,userId,kind))();}catch{hookError(event.id);}}
+  function notify(event:EventRow,userId:string,kind:'claim_requested'|'claim_decided',message:string,stamp:string){db.prepare('INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,?,?,?)').run(userId,event.id,kind,message,stamp);optionalEffect(db,()=>bot.personal(event.id,userId,kind),error=>{hookError(event.id,error);});}
 
  function prepareIssue(event:EventRow,user:ClaimUser,input:{revision:number;attendeeId:string;reason:string}){
   claimManagement(db,event,claimPerson(db,event,input.attendeeId),user.id);
@@ -98,7 +99,7 @@ export function activityClaimCommands(db:DB,now:()=>Date,defaults:ActivityBotDef
  return {prepareIssue,issue,prepareRequest,request,prepareDecision,decide};
 }
 export function registerActivityClaims(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
-  const commands=activityClaimCommands(db,now,defaults,id=>app.log.error({eventId:id},'Claim bot hook failed; business write preserved')),routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
+  const commands=activityClaimCommands(db,now,defaults,(id,error)=>app.log.error({err:error,eventId:id},'Claim bot hook failed; business write preserved')),routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
   function write(request:FastifyRequest,id:string,action:'issue'|'request'|'approve'|'reject'|'revoke',target:string,input:unknown,authorize:(event:EventRow,userId:string)=>void,run:(event:EventRow,user:{id:string;nickname:string},stamp:string)=>string){
     return db.transaction(()=>{
       const user=security.memberWrite(request),event=getEvent(db,id),key=z.string().uuid().parse(request.headers['idempotency-key']),signature='attendee-claim:'+encodeURIComponent(id)+':'+action+':'+hash(target)+':'+hash(JSON.stringify(input));

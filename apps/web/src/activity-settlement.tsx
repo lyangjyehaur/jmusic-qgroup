@@ -400,7 +400,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
   const endpoint = base(initial.id) + '/settlement',
     client = useQueryClient(),
     form = useReviewedDraft({
-      retryLabel: uiText('確認原結算發布結果'),
+      retryLabel: uiText('重試發布結算'),
       key: 'qgroup:rebuild:activity-draft:settlement:v1:' + viewer.scope + ':' + initial.id,
       viewer,
       initial,
@@ -836,7 +836,7 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
           loading={form.busy}
           disabled={!!form.readError || (!form.draft.pending && (!preview || !confirmed || stale || !allowed))}
         >
-          {form.draft.pending ? '確認原結算發布結果' : '發布逐人結算'}
+          {form.draft.pending ? '重試發布結算' : '發布逐人結算'}
         </Button></div>
       </form>
 

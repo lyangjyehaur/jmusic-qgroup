@@ -50,13 +50,13 @@ function NicknameEditor({ viewer, initial }: { viewer: Viewer; initial: Value })
       setSaved(latest); setDraft(latest);
       queryClient.setQueryData(['private', viewer.scope, 'account-profile'], latest);
       refreshProfileName(queryClient, viewer.scope);
-      setMessage(latest.revision === result.revision ? uiText("已保存稱呼。") : uiText("原操作已保存，目前稱呼已再次變更；請核對目前資料。"), latest.revision === result.revision ? 'success' : 'info');
+      setMessage(latest.revision === result.revision ? uiText("已保存稱呼。") : uiText("已保存，目前稱呼已再次變更；請核對目前資料。"), latest.revision === result.revision ? 'success' : 'info');
     } catch (failure) {
       if(!active.current)return;
       if (!accepted && failure instanceof ApiError && failure.status < 500 && failure.status !== 429) {
         const next={ nickname: pending.nickname, revision: pending.revision };if(await persist(next))setDraft(next);
         setMessage(errorText(failure), 'error');
-      } else reportOperationFailure(setMessage, failure, accepted, uiText('確認修改結果'));
+      } else reportOperationFailure(setMessage, failure, accepted, uiText('重試修改'));
     } finally { if(active.current)setSending(false); }
   }
   async function rebase() {
@@ -73,7 +73,7 @@ function NicknameEditor({ viewer, initial }: { viewer: Viewer; initial: Value })
     <Surface className="detail auth-panel"><form className="form-layout" onSubmit={event => { event.preventDefault(); void save(); }}>
       <Text>目前稱呼：{saved.nickname}</Text><Field label="站內稱呼"><input value={draft.nickname} maxLength={48} autoComplete="nickname" disabled={locked} onChange={event => { record.change({ ...draft, nickname: event.target.value }); setMessage(''); }} aria-describedby="nickname-help" /></Field>
       <Text id="nickname-help">1–24 字。修改會同步成分稱呼與活動名冊，不更換帳號，也不修改 QQ 暱稱、付款歸屬或既有帳單。</Text>
-      <div className="form-actions">{dirty && !draft.requestKey && <Button type="button" variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前稱呼，保留輸入</Button>}<Button type="submit" loading={sending} disabled={!dirty || unavailable || !SaveNickname.safeParse({ nickname: draft.nickname, revision: draft.revision }).success}>{draft.requestKey ? '確認修改結果' : '保存稱呼'}</Button></div>
+      <div className="form-actions">{dirty && !draft.requestKey && <Button type="button" variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前稱呼，保留輸入</Button>}<Button type="submit" loading={sending} disabled={!dirty || unavailable || !SaveNickname.safeParse({ nickname: draft.nickname, revision: draft.revision }).success}>{draft.requestKey ? '重試修改' : '保存稱呼'}</Button></div>
 
     </form>
     <DraftFeedback form={{...record,message:message||record.message}}/></Surface>

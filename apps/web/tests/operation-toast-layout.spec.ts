@@ -32,7 +32,7 @@ for (const width of [320, 390, 1440]) {
     await page.getByRole('button', { name: '保存稱呼', exact: true }).click();
     await expect(page.locator('.operation-toast-item[data-tone="error"]')).toBeVisible(); await belowHeader(page);
     await page.locator('.topbar').getByRole('link', { name: /^收件匣/ }).click();
-    const confirmation = page.getByRole('dialog', { name: '操作結果尚未確認', exact: true });
+    const confirmation = page.getByRole('dialog', { name: '等待伺服器回覆', exact: true });
     await expect(confirmation.locator(stack)).toBeVisible();
     const dialogBox = await confirmation.boundingBox(), toastBox = await confirmation.locator(stack).boundingBox();
     expect(toastBox!.x).toBeGreaterThanOrEqual(dialogBox!.x + 8);
@@ -41,7 +41,7 @@ for (const width of [320, 390, 1440]) {
     const pending = page.getByRole('region', { name: '未完成操作', exact: true });
     await pending.getByRole('link', { name: '帳號稱呼', exact: true }).click();
     await expect(page.getByLabel('站內稱呼', { exact: true })).toHaveValue('提示位置恢復驗證');
-    await page.getByRole('button', { name: '確認修改結果', exact: true }).click();
+    await page.getByRole('button', { name: '重試修改', exact: true }).click();
     await expect(page.locator('.operation-toast-item[data-tone="success"]')).toContainText('已保存稱呼');
     expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
   });

@@ -20,8 +20,8 @@ test('an administrator without music searches, previews explicit ownership and u
 test('lost linking results survive reload and retry the exact original operation once', async ({ page, context }) => {
   await login(context); await openProfile(page); const keys: string[] = []; let fail = true;
   await page.route('**/api/v2/admin/music/*/link', async route => { keys.push(route.request().headers()['idempotency-key']!); const response = await route.fetch(); if (fail) { fail = false; await route.fulfill({ response, body: '{' }); } else await route.fulfill({ response }); });
-  await preview(page); await save(page); await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認關聯結果」重試。', { exact: true })).toBeVisible(); await expect(page.getByLabel('目標帳號 ID', { exact: true })).toBeDisabled();
-  page.on('dialog', dialog => void dialog.accept()); await page.reload(); await page.getByRole('button', { name: '確認關聯結果', exact: true }).click(); await done(page); expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
+  await preview(page); await save(page); await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「重試關聯」再試。', { exact: true })).toBeVisible(); await expect(page.getByLabel('目標帳號 ID', { exact: true })).toBeDisabled();
+  page.on('dialog', dialog => void dialog.accept()); await page.reload(); await page.getByRole('button', { name: '重試關聯', exact: true }).click(); await done(page); expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
   const viewer = await (await context.request.get('/api/v2/session')).json(); const history = await (await context.request.get('/api/v2/admin/music/' + page.url().split('/').pop() + '/history', { headers: { 'X-Account-Scope': viewer.scope } })).json(); expect(history.history).toHaveLength(1);
 });
 test('concurrent previews require a new explicit confirmation and preserve the original reason', async ({ page, context, browser }) => {

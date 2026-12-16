@@ -31,7 +31,7 @@ function Directory({ viewer, access }: { viewer: Viewer; access: Access }) {
   const [search, setSearch] = useState({ search: '', status: 'all', offset: 0 });
   const query = useQuery({ queryKey: ['private', viewer.scope, 'admin-music', access.scope, search], queryFn: ({signal}) => {
     const parsed = AdminMusicSearch.safeParse(search);
-    if (!parsed.success) throw displayError(parsed.error, '操作資料無法驗證，請核對原操作後再繼續。');
+    if (!parsed.success) throw displayError(parsed.error, '操作資料格式有誤，請重新載入頁面後再試。');
     return adminHttp(viewer, access).requestContract('POST /api/v2/admin/music/search', { signal, body: parsed.data });
   } });
   useAdminFailure(query.error,viewer);
@@ -94,20 +94,20 @@ function Editor({ id, initial, viewer, access }: { id: string; initial: Profile 
       void client.invalidateQueries({ queryKey: ['session'] });void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music'] });announceAccountChange();setMessage(latest ? uiText("關聯操作已完成，請核對目前成分與帳號。") : uiText("原關聯操作已完成；成分目前不存在或已刪除。"));
     }catch(error){if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setPreview(null);setConfirmed(false);setMessage(errorText(error), 'error');}
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認關聯結果'));failed(error);
+      else reportOperationFailure(setMessage, error, accepted, uiText('重試關聯'));failed(error);
     }finally{if(active.current)setBusy(false);}
   }
   function edit(patch: Partial<z.infer<typeof Draft>>) { if(!current||locked||pinDirty)return;record.change({ ...draft, ...patch });setPreview(null);setConfirmed(false); }
   return <><DraftFeedback form={{...record,message:message||record.message,busy:busy||pinBusy,hasPending:record.hasPending||pinPending,leaveHint:pinDirty?uiText('未送出的口令不會保存；已送出的操作編號會保留。'):undefined}}/>
     <Surface className="detail auth-panel form-layout">{current ? <><Heading level={2}>{current.name}</Heading>{current.contactQQ&&<Text>QQ：{current.contactQQ}</Text>}<Text>目前關聯：{ownerLabel(current.owner)}</Text>{current.owner && <Text>關聯狀態：{statusLabels[current.status]}</Text>}<Text>原口令：{current.hasPin ? '已設定' : '未設定'}</Text>
       <ul>{current.selections.map(selection => <li key={selection.entryId}>{selection.name}{`${uiText(" · 程度 ")}${selection.level}`}</li>)}</ul>
-      <Link to={path+'/erase'}>刪除此成分</Link></> : <><WarningNotice announce>成分不存在或已刪除。可核對原操作結果或保留本機原稿。</WarningNotice></>}
+      <Link to={path+'/erase'}>刪除此成分</Link></> : <><WarningNotice announce>成分不存在或已刪除。</WarningNotice></>}
       {current && <Link to="/admin/users" target="_blank" rel="noreferrer">查找目標帳號 ID</Link>}
       {(current || ownershipDirty) && <><Field className="account-field" label={<>目標帳號 ID</>}><input value={draft.target} maxLength={128} disabled={!current || locked || pinDirty} onChange={event => edit({ target: event.target.value })} /></Field>{current && <Text>留空表示解除關聯。只修改這份成分的管理權，不合併帳號、報名或款項；已有成分的目標帳號不能覆蓋。</Text>}
       <Field label="核對原因"><textarea id="music-link-reason" rows={3} value={draft.reason} maxLength={500} disabled={!current || locked || pinDirty} onChange={event => edit({ reason: event.target.value })} /></Field>
       </>}{current && <Button variant="secondary" loading={busy} disabled={pinDirty || locked} onClick={() => void loadPreview()}>預覽關聯變更</Button>}
       {current && preview && <><Text>原帳號：{ownerLabel(preview.profile.owner)}</Text><Text>目標帳號：{ownerLabel(preview.target)}</Text><Text>原選擇、稱呼與聯絡資料保留。舊帳號的保存重試與找回授權將失效。</Text><Checkbox className="consent" checked={confirmed} disabled={!current || locked || pinDirty} onChange={event => setConfirmed(event.target.checked)} label={<><span>確認已核對成分與目標帳號，執行此關聯變更</span></>} /><Button loading={busy} disabled={pinDirty || unavailable || busy || !confirmed || !draft.reason.trim()} onClick={() => void save()}>保存關聯變更</Button></>}
-      {draft.pending && <Button loading={busy} disabled={pinDirty || unavailable || busy} onClick={() => void save()}>確認關聯結果</Button>}
+      {draft.pending && <Button loading={busy} disabled={pinDirty || unavailable || busy} onClick={() => void save()}>重試關聯</Button>}
       {ownershipDirty&&<Button variant="secondary" disabled={locked||pinDirty} onClick={()=>{record.change(fallback());setPreview(null);setConfirmed(false);}}>放棄關聯原稿</Button>}
     </Surface>{(!current || /^[0-9]{4,12}$/.test(current.legacyKey)) && <AdminMusicPin id={id} profile={current} viewer={viewer} access={access} disabled={ownershipDirty || busy || unavailable} onDirty={setPinDirty} onBusy={setPinBusy} onPending={setPinPending} onCurrent={profile => { setCurrent(profile); setPreview(null); setConfirmed(false); }} />}{current && <History id={id} viewer={viewer} access={access} />}
   </>;

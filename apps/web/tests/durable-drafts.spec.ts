@@ -114,7 +114,7 @@ test('migrates exact session payloads only after IDB commits and never imports p
   const clean=await context.newPage(); await clean.goto(origin + '/time-polls');
   await clean.evaluate(({key,raw})=>sessionStorage.setItem(key,raw),{key:row.key,raw:JSON.stringify(pending)});
   await clean.goto(origin + '/time-polls/new');
-  await expect(clean.getByRole('button',{name:'確認原投票建立結果',exact:true})).toBeVisible();
+  await expect(clean.getByRole('button',{name:'重試建立投票',exact:true})).toBeVisible();
   expect(await clean.evaluate(key=>sessionStorage.getItem(key),row.key)).toBeNull();
   expect((await durableRows(clean)).map(r=>r.raw)).toContain(JSON.stringify(pending));
   expect(JSON.stringify(await durableRows(clean))).not.toMatch(/DEVICE_SECRET|RECEIPT_SECRET/);
@@ -158,11 +158,11 @@ test('finds an uncertain operation in a new tab inbox and retries the exact UUID
     const response=await route.fetch();await route.fulfill(keys.length===1?{response,body:'{'}:{response});
   });
   await page.getByRole('button',{name:'建立時間投票',exact:true}).click();
-  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原投票建立結果」重試。',{exact:true})).toBeVisible();
+  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「重試建立投票」再試。',{exact:true})).toBeVisible();
   await page.close();const fresh=await context.newPage();await fresh.goto(origin+'/inbox');
   await fresh.getByRole('link',{name:'建立時間投票',exact:true}).click();
-  await expect(fresh.getByRole('button',{name:'確認原投票建立結果',exact:true})).toBeVisible();expect(keys).toHaveLength(1);
-  await fresh.getByRole('button',{name:'確認原投票建立結果',exact:true}).click();
+  await expect(fresh.getByRole('button',{name:'重試建立投票',exact:true})).toBeVisible();expect(keys).toHaveLength(1);
+  await fresh.getByRole('button',{name:'重試建立投票',exact:true}).click();
   await expect(fresh.getByRole('heading',{name:'關頁後查回',exact:true})).toBeVisible();
   expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toBe(bodies[0]);
 });

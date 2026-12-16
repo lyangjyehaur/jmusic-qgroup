@@ -50,10 +50,10 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
         if (['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'].includes(error.code) && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('qgroup:panel-blocked', { detail: { code: error.code } }));
         throw apiFailureError(error.status, error, error.diagnosticId);
       }
-      if (error instanceof HttpScopeChangedError) throw displayError(new ApiError(409, error.code, error.message), '操作身分已變更，請核對原操作結果再繼續。');
+      if (error instanceof HttpScopeChangedError) throw displayError(new ApiError(409, error.code, error.message), '操作身分已變更，請重新載入頁面後再試。');
       if (error instanceof Error) {
-        if (isModuleLoadError(error)) throw displayError(error, '操作元件未能載入，請連線後重新載入；已保存的草稿會保留。');
-        if (!started) throw displayError(error, '操作資料無法驗證，請核對原操作後再繼續。');
+        if (isModuleLoadError(error)) throw displayError(error, '操作元件載入失敗，請連線後重新載入頁面。');
+        if (!started) throw displayError(error, '操作資料格式有誤，請重新載入頁面後再試。');
         if (!response) throw displayError(error, '連線中斷，未收到伺服器回覆。');
         if (error instanceof HttpProtocolError && error.reason === 'unreadable-json') {
           const original = 'cause' in error ? error.cause : error;

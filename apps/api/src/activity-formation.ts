@@ -1,10 +1,11 @@
+import { optionalEffect } from './optional-effect';
 import type { DB } from '@qgroup/database';
 import { botMoment } from '@qgroup/domain';
 import { appendEventAudit, eventRow, eventSnapshot, legacyStamp } from './activity-arrangements';
 import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
 
 /** Persist the start-time decision so later withdrawals cannot cancel a formed activity. */
-export function finalizeDueActivityFormations(db: DB, time: Date, defaults: ActivityBotDefaults = {}, hookError: (id: string) => void = () => {}) {
+export function finalizeDueActivityFormations(db: DB, time: Date, defaults: ActivityBotDefaults = {}, hookError: (id: string, error?: unknown) => void = () => {}) {
   const ids = db.prepare(`SELECT id,starts_at,timezone,duration_hours,formation_state FROM events WHERE lifecycle='scheduled' AND status!='deleted'
     AND archived_at IS NULL AND actual_started_at IS NULL AND minimum_participants>0
     AND formation_state NOT IN ('confirmed','formed','unformed') ORDER BY starts_at,id`).all() as { id: string; starts_at: string; timezone: string|null; duration_hours: number|null; formation_state: string }[];
@@ -41,8 +42,7 @@ export function finalizeDueActivityFormations(db: DB, time: Date, defaults: Acti
         for (const person of people) db.prepare('INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,?,?,?)')
           .run(person.id,id,'event_cancelled',event.title+'：'+reason,stamp);
         // Existing cancellation payload, group policy, reminder invalidation and deduplication.
-        try { db.transaction(() => createActivityBot(db,()=>time,defaults).lifecycleUpdated(id,'cancel',[]))(); }
-        catch { hookError(id); }
+        optionalEffect(db,() => createActivityBot(db,()=>time,defaults).lifecycleUpdated(id,'cancel',[]),error=>{hookError(id,error);});
       }
       result.push({id,formed});
     }).immediate();

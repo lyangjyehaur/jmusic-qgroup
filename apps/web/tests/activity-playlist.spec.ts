@@ -37,10 +37,10 @@ test('lost save response survives reload and replays the original request once',
   let original='';let complete!:()=>void;const dropped=new Promise<void>(resolve=>{complete=resolve;});await page.route('**/api/v2/activities/listen/playlist',async route=>{
     if(route.request().method()==='POST'&&route.request().postDataJSON().command==='add'){original=route.request().headers()['idempotency-key']??'';await route.fetch();await route.abort('connectionfailed');complete();}else await route.continue();
   });
-  await page.getByRole('button',{name:'加入歌單',exact:true}).click();await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toBeVisible();expect(original).not.toBe('');await dropped;await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toBeEnabled();
-  await page.unroute('**/api/v2/activities/listen/playlist');await page.reload();await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'加入歌單',exact:true}).click();await expect(page.getByRole('button',{name:'重試保存',exact:true})).toBeVisible();expect(original).not.toBe('');await dropped;await expect(page.getByRole('button',{name:'重試保存',exact:true})).toBeEnabled();
+  await page.unroute('**/api/v2/activities/listen/playlist');await page.reload();await expect(page.getByRole('button',{name:'重試保存',exact:true})).toBeVisible();
   let replay='';page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/playlist'))replay=request.headers()['idempotency-key']??'';});
-  await page.getByRole('button',{name:'核對／重試原操作',exact:true}).click();await expect(page.getByRole('heading',{name:'斷線測試歌曲',exact:true})).toHaveCount(1);expect(replay).toBe(original);
+  await page.getByRole('button',{name:'重試保存',exact:true}).click();await expect(page.getByRole('heading',{name:'斷線測試歌曲',exact:true})).toHaveCount(1);expect(replay).toBe(original);
   const viewer=await(await context.request.get('/api/v2/session')).json(),result=await(await context.request.get('/api/v2/activities/listen/playlist',{headers:{'X-Account-Scope':viewer.scope}})).json();expect(result.songs).toHaveLength(1);
 });
 
@@ -106,9 +106,9 @@ test('a direct API selection with a lost response retries the same UUID after re
   let original='',originalBody:unknown;await page.route('**/api/v2/activities/listen/playlist',async route=>{
     if(route.request().method()==='POST'&&route.request().postDataJSON().command==='add'){original=route.request().headers()['idempotency-key']??'';originalBody=route.request().postDataJSON();await route.fetch();await route.abort('connectionfailed');}else await route.continue();
   });
-  await page.getByRole('button',{name:'加入 API 斷線 · 歌手',exact:true}).click();await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toBeEnabled();
+  await page.getByRole('button',{name:'加入 API 斷線 · 歌手',exact:true}).click();await expect(page.getByRole('button',{name:'重試保存',exact:true})).toBeEnabled();
   expect(originalBody).toEqual({command:'add',revision:1,song:{title:'API 斷線',artist:'歌手',version:'',sourceId:'44',durationMs:null}});
   await page.unroute('**/api/v2/activities/listen/playlist');await page.reload();let replay='';page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/playlist'))replay=request.headers()['idempotency-key']??'';});
-  await page.getByRole('button',{name:'核對／重試原操作',exact:true}).click();await expect(page.getByRole('button',{name:'核對／重試原操作',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'重試保存',exact:true}).click();await expect(page.getByRole('button',{name:'重試保存',exact:true})).toHaveCount(0);
   expect(replay).toBe(original);expect(original).not.toBe('');await expect(page.getByRole('heading',{name:'API 斷線',exact:true})).toHaveCount(1);
 });

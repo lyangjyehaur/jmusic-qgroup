@@ -78,8 +78,8 @@ test('a lost direct signup response confirms the same durable request after relo
     if(route.request().method()!=='POST')return route.continue();
     keys.push(route.request().headers()['idempotency-key']!);if(fail){fail=false;await route.fetch();await route.abort('failed');}else await route.continue();
   });
-  await page.goto('/activities/'+id);await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('button',{name:'確認報名操作結果',exact:true})).toBeVisible();
-  await page.reload();await page.getByRole('button',{name:'確認報名操作結果',exact:true}).click();await expect(page.getByRole('button',{name:'確認報名操作結果',exact:true})).toHaveCount(0);
+  await page.goto('/activities/'+id);await page.getByRole('button',{name:'本人報名',exact:true}).click();await expect(page.getByRole('button',{name:'重試報名',exact:true})).toBeVisible();
+  await page.reload();await page.getByRole('button',{name:'重試報名',exact:true}).click();await expect(page.getByRole('button',{name:'重試報名',exact:true})).toHaveCount(0);
   expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
   const data=await(await context.request.get(`/api/v2/activities/${id}/registration`,{headers:await headers(context)})).json();expect(data.people.filter((p:{isMe:boolean})=>p.isMe)).toHaveLength(1);
 });

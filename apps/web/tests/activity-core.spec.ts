@@ -43,8 +43,8 @@ test('full signup opens waitlist review and an unreadable submission reuses the 
   });
   await page.goto('/activities/'+id+'/signup');await page.getByRole('button',{name:'本人報名',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'確認加入候補',exact:true});await expect(dialog).toBeVisible();expect(keys).toHaveLength(0);
-  await dialog.getByRole('button',{name:'確認加入候補',exact:true}).click();await expect(page.getByRole('button',{name:'確認報名操作結果',exact:true})).toBeVisible();
-  page.on('dialog',d=>void d.accept());await page.reload();await page.getByRole('button',{name:'確認報名操作結果',exact:true}).click();
+  await dialog.getByRole('button',{name:'確認加入候補',exact:true}).click();await expect(page.getByRole('button',{name:'重試報名',exact:true})).toBeVisible();
+  page.on('dialog',d=>void d.accept());await page.reload();await page.getByRole('button',{name:'重試報名',exact:true}).click();
   await expect(page).toHaveURL('/activities/'+id);await expect(page.getByRole('heading',{name:'候補第 1 位',exact:true})).toBeVisible();
   await expect(page.getByText('已加入候補，尚未取得正式名額。',{exact:true})).toBeVisible();
   expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toEqual(bodies[0]);

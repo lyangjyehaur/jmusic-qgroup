@@ -41,7 +41,7 @@ function Shouts({viewer,access}:{viewer:Viewer;access:Access}){
       void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-shouts']});void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shouts']});void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shout']});announceAccountChange();
     }catch(error){if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');void target.refetch();if([401,403].includes(error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});}
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認刪除結果'));
+      else reportOperationFailure(setMessage, error, accepted, uiText('查詢刪除結果'));
     }finally{if(active.current)setBusy(false);}
   }
   return <>
@@ -50,7 +50,7 @@ function Shouts({viewer,access}:{viewer:Viewer;access:Access}){
     {draft.id&&<Surface className="shout-card" role="region" aria-label="刪除找搭子確認"><Heading level={2}>確認移除</Heading>
       {target.isPending?<LoadingNotice>正在核對內容…</LoadingNotice>:target.error?<Failure error={target.error} retry={()=>void target.refetch()}/>:<><Text className="shout-body">{target.data.text}</Text><Text>{target.data.name} · {shoutDate(target.data.createdAt)} · {target.data.archivedAt===null?'有效':'已歸檔'}</Text></>}
       <Checkbox className="consent" checked={confirmed} disabled={locked||!!target.error||!target.data} onChange={event=>setConfirmed(event.target.checked)} label={<><span>確認永久移除這則內容，發布者資料不會保留在刪除紀錄中</span></>} />
-      <div className="page-actions"><Button loading={busy} disabled={busy||unavailable||!draft.pending&&(!confirmed||!target.data||!!target.error)} onClick={()=>void remove()}>{draft.pending?'確認刪除結果':'確認刪除找搭子'}</Button><Button variant="secondary" disabled={locked} onClick={()=>{record.change({id:''});setConfirmed(false);}}>取消刪除</Button></div>
+      <div className="page-actions"><Button loading={busy} disabled={busy||unavailable||!draft.pending&&(!confirmed||!target.data||!!target.error)} onClick={()=>void remove()}>{draft.pending?'查詢刪除結果':'確認刪除找搭子'}</Button><Button variant="secondary" disabled={locked} onClick={()=>{record.change({id:''});setConfirmed(false);}}>取消刪除</Button></div>
     </Surface>}
     {list.isPending||!list.isFetchedAfterMount?<LoadingNotice>正在讀取找搭子…</LoadingNotice>:list.error?<Failure error={list.error} retry={()=>void list.refetch()}/>:<section aria-label="管理找搭子名單"><Heading level={2}>{period==='history'?'歷史':'有效'} · {list.data.total} 則</Heading>
       {!list.data.items.length?<EmptyNotice>這一頁沒有找搭子內容。</EmptyNotice>:<ul className="shout-list">{list.data.items.map(item=><li key={item.id}><Surface className="shout-card"><Text className="shout-body">{item.text}</Text><Text>{item.name} · {shoutDate(item.createdAt)}</Text><Button variant="secondary" disabled={locked||dirty} onClick={()=>{record.change({id:item.id});setConfirmed(false);setMessage('');}}>移除這則內容</Button></Surface></li>)}</ul>}

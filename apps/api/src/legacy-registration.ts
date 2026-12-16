@@ -15,7 +15,7 @@ export function registerLegacyRegistration(app:FastifyInstance,db:DB,security:Se
  const limits={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
  function inspect(request:Parameters<Security['memberWrite']>[0],input:ReturnType<typeof LegacyRequestCheck.parse>){
   const user=security.memberWrite(request);let path:ReturnType<typeof legacyRegistrationPath>;
-  try{path=legacyRegistrationPath(input);}catch{throw withApiError(new DomainError('LEGACY_REGISTRATION_UNSUPPORTED','原名冊方法或路徑尚未支援；原請求保留',400));}
+  try{path=legacyRegistrationPath(input);}catch{throw withApiError(new DomainError('LEGACY_REGISTRATION_UNSUPPORTED','原名冊方法或路徑尚未支援。',400));}
   requireActivityAccess(db,path.id,user.id);const event=eventRow(db,path.id)!;
   const person=path.personId?registrationPerson(db,event,path.personId):path.kind==='self'?activityPeople(db,event.id).find(p=>p.user_id===user.id&&p.status!=='withdrawn'):undefined;
   if(path.personId){
@@ -25,18 +25,18 @@ export function registerLegacyRegistration(app:FastifyInstance,db:DB,security:Se
   }
   const signature=originalRequestSignature(input.method,input.path,input.data),old=db.prepare('SELECT signature,response_json,response_status FROM request_results WHERE user_id=? AND request_key=?').get(user.id,input.requestKey) as {signature:string;response_json:string;response_status:number}|undefined;
   if(old){
-   if(old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符；原請求保留',409));
+   if(old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','操作編號與提交內容不符，請重新讀取歷史紀錄。',409));
    let result:unknown;try{result=JSON.parse(old.response_json);}catch{}
-   if(old.response_status!==200||!result||typeof result!=='object'||!('id' in result)||result.id!==event.id||!('starts_at' in result)||typeof result.starts_at!=='string')throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執與活動不一致；原請求保留',409));
+   if(old.response_status!==200||!result||typeof result!=='object'||!('id' in result)||result.id!==event.id||!('starts_at' in result)||typeof result.starts_at!=='string')throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執與活動不一致。',409));
   }
   return {user,event,path,person,signature,old};
  }
  function committed(s:ReturnType<typeof inspect>){return {state:'committed' as const,receipt:{committed:true,target:{kind:'activity' as const,id:s.event.id}},route:s.path.kind==='conditions'?'conditions' as const:'registration' as const};}
  function prepare(s:ReturnType<typeof inspect>,input:ReturnType<typeof LegacyRequestCheck.parse>,time:Date){
   const {event,user,person,path}=s;let command:ReturnType<typeof decodeLegacyRegistration>;
-  try{command=decodeLegacyRegistration(input,person?{id:person.id,name:String(person.name),payer_kind:String(person.payer_kind),user_id:typeof person.user_id==='string'?person.user_id:null}:undefined);}catch{throw withApiError(new DomainError('LEGACY_REGISTRATION_UNSUPPORTED','原名冊欄位尚未支援或缺失；原請求保留',400));}
+  try{command=decodeLegacyRegistration(input,person?{id:person.id,name:String(person.name),payer_kind:String(person.payer_kind),user_id:typeof person.user_id==='string'?person.user_id:null}:undefined);}catch{throw withApiError(new DomainError('LEGACY_REGISTRATION_UNSUPPORTED','原名冊欄位尚未支援或缺失。',400));}
   if(!user.nickname)throw withApiError(new DomainError('NICKNAME_REQUIRED','請先設定稱呼再操作',400));
-  if(path.kind!=='self'&&command.revision===undefined)throw withApiError(new DomainError('ACTIVITY_CHANGED','原名冊請求缺少活動版本；原請求保留',409));
+  if(path.kind!=='self'&&command.revision===undefined)throw withApiError(new DomainError('ACTIVITY_CHANGED','原名冊請求缺少活動版本。',409));
   if(command.revision!==undefined)requireEventRevision(event,command.revision);
   const signup=command.kind==='signup'?prepareRegistrationSignup(db,event,user,command,time,command.originalPreviewRequired,!command.originalPreviewRequired&&(!!event.fee_policy||event.conditions_version>1)):undefined;
   const change=command.kind==='person'?prepareRegistrationChange(db,event,user,command.personId,command,time):undefined;
@@ -52,7 +52,7 @@ export function registerLegacyRegistration(app:FastifyInstance,db:DB,security:Se
   const {confirm,recovery_token,...input}=LegacyRegistrationRetry.parse(request.body);void confirm;
   const s=inspect(request,input);if(s.old)return committed(s);
   const time=now(),p=prepare(s,input,time);if(p.view.recovery_token!==recovery_token)throw withApiError(new DomainError('LEGACY_REGISTRATION_REVIEW_CHANGED','名冊、安排或通知政策已變更；請重新檢查',409));
-  const hookError=(id:string)=>app.log.error({eventId:id},'Registration bot hook failed; required business preserved');
+  const hookError=(id:string,error?:unknown)=>app.log.error({err:error,eventId:id},'Registration bot hook failed; required business preserved');
   if(p.signup)executeRegistrationSignup(db,p.signup,s.user,time,defaults,hookError);
   else if(p.change)executeRegistrationChange(db,p.change,s.user,time,defaults,hookError);
   else if(p.consent)executeActivityConsent(db,p.consent,s.user,time,defaults,hookError);

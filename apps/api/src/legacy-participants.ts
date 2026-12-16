@@ -13,16 +13,16 @@ import { invitationEvent } from './activity-invitations';
 import { activityClaimCommands,claimById,claimPerson,claimManagement,claimTokenLookup } from './activity-claims';
 import { activityAttendanceCommands,attendancePermission } from './activity-attendance';
 export function registerLegacyParticipants(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
- const limits={config:{rateLimit:{max:30,timeWindow:'1 minute'}}},hookError=(id:string)=>app.log.error({eventId:id},'Participant bot hook failed; required business preserved');
+ const limits={config:{rateLimit:{max:30,timeWindow:'1 minute'}}},hookError=(id:string,error?:unknown)=>app.log.error({err:error,eventId:id},'Participant bot hook failed; required business preserved');
  const claims=activityClaimCommands(db,now,defaults,hookError),attendance=activityAttendanceCommands(db,now,defaults,hookError);
  function inspect(request:Parameters<Security['memberWrite']>[0],input:ReturnType<typeof LegacyRequestCheck.parse>){
   const user=security.memberWrite(request);let path:ReturnType<typeof legacyParticipantPath>,command:ReturnType<typeof decodeLegacyParticipant>;
-  try{path=legacyParticipantPath(input);command=decodeLegacyParticipant(input);}catch{throw withApiError(new DomainError('LEGACY_PARTICIPANT_UNSUPPORTED','原認領／出席方法、欄位或版本缺失／尚未支援；原請求保留',400));}
+  try{path=legacyParticipantPath(input);command=decodeLegacyParticipant(input);}catch{throw withApiError(new DomainError('LEGACY_PARTICIPANT_UNSUPPORTED','原認領／出席方法、欄位或版本缺失／尚未支援。',400));}
   const event=invitationEvent(db,path.id),signature=originalRequestSignature(input.method,input.path,input.data),old=db.prepare('SELECT signature,response_json,response_status FROM request_results WHERE user_id=? AND request_key=?').get(user.id,input.requestKey) as {signature:string;response_json:string;response_status:number}|undefined;
   if(old){
-   if(old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符；原請求保留',409));
+   if(old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','操作編號與提交內容不符，請重新讀取歷史紀錄。',409));
    let result:unknown;try{result=JSON.parse(old.response_json);}catch{}
-   if(old.response_status!==200||!result||typeof result!=='object'||!('id' in result)||result.id!==event.id||!('starts_at' in result)||typeof result.starts_at!=='string')throw withApiError(new DomainError('LEGACY_PARTICIPANT_RESULT_MISMATCH','原回執與活動不一致；原請求保留',409));
+   if(old.response_status!==200||!result||typeof result!=='object'||!('id' in result)||result.id!==event.id||!('starts_at' in result)||typeof result.starts_at!=='string')throw withApiError(new DomainError('LEGACY_PARTICIPANT_RESULT_MISMATCH','原回執與活動不一致。',409));
   }
   if(command.kind==='claim-issue')claimManagement(db,event,claimPerson(db,event,command.attendeeId),user.id);
   else if(command.kind==='attendance'||command.kind==='onsite')attendancePermission(db,event.id,user,command.kind==='onsite');
@@ -33,7 +33,7 @@ export function registerLegacyParticipants(app:FastifyInstance,db:DB,security:Se
    else claimManagement(db,event,claimPerson(db,event,claim.attendee_id),user.id);
   }else if(old){
    const claim=db.prepare('SELECT requester_id FROM attendee_claims WHERE event_id=? AND token=?').get(event.id,path.token) as {requester_id:string|null}|undefined;
-   if(claim?.requester_id!==user.id)throw withApiError(new DomainError('CLAIM_PERMISSION','此原認領申請不屬於目前帳號；原請求保留',403));
+   if(claim?.requester_id!==user.id)throw withApiError(new DomainError('CLAIM_PERMISSION','此原認領申請不屬於目前帳號。',403));
   }else claimTokenLookup(db,event,path.token!,now());
   return {user,event,path,command,signature,old,requestKey:input.requestKey};
  }

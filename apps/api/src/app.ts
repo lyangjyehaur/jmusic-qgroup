@@ -189,7 +189,7 @@ export function createApp(options: AppOptions) {
   });
   const finalizeFormations = () => {
     privacy.guard();
-    finalizeDueActivityFormations(db,now(),options.activityBot,id=>app.log.error({eventId:id},'Automatic cancellation bot hook failed; business write preserved'));
+    finalizeDueActivityFormations(db,now(),options.activityBot,(id,error)=>app.log.error({err:error,eventId:id},'Automatic cancellation bot hook failed; business write preserved'));
     groupNameWebhook?.observe();
   };
   if (options.activityFormationScheduling) {
@@ -230,7 +230,7 @@ export function createApp(options: AppOptions) {
       if (error instanceof z.ZodError) return reply.code(400).send(apiFailure(withApiError(new DomainError('INVALID_INPUT','輸入格式不符，請檢查欄位與確認項目'))));
       if (error instanceof Error && 'statusCode' in error && typeof error.statusCode === 'number' && error.statusCode < 500) return reply.code(error.statusCode).send(apiFailure(withApiError(new DomainError('INVALID_REQUEST',error.statusCode === 429 ? '操作太頻繁，請稍後再試' : '請求格式不符'))));
       request.log.error(error);
-      return reply.code(500).send(apiFailure(withApiError(new DomainError('INTERNAL_ERROR','暫時無法完成操作，請保留選擇後重試'))));
+      return reply.code(500).send(apiFailure(withApiError(new DomainError('INTERNAL_ERROR','伺服器發生錯誤，請稍後再試。'))));
     });
     const health=async()=>{try{if(!(db.prepare('SELECT 1 AS alive').get() as {alive:number}).alive)throw Error();return {ok:true,project:'qgroup-unified-rebuild',schema:REBUILD_SCHEMA_VERSION};}catch{throw withApiError(new DomainError('HEALTH_UNAVAILABLE','資料庫無法讀取',503));}};
     app.get('/api/v2/health',health);app.get('/api/health',health);

@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import { z } from 'zod';
 import type { DB } from '@qgroup/database';
 
@@ -25,7 +26,7 @@ function nicknameBotHook(db: DB, eventId: string, enabledDefault: boolean) {
     db.prepare("UPDATE bot_outbox SET status='skipped',last_error='活动已关闭公开群同步' WHERE event_id=? AND channel='group' AND status IN ('pending','sending')").run(eventId);
   }
 }
-export function saveRosterNickname(db:DB,device:{id:string},nickname:string,now:()=>Date,botEnabledDefault=false,hookError:(details:{eventId:string},message:string)=>void=()=>{},forceRevision=false) {
+export function saveRosterNickname(db:DB,device:{id:string},nickname:string,now:()=>Date,botEnabledDefault=false,hookError:(details:{eventId:string;err?:unknown},message:string)=>void=()=>{},forceRevision=false) {
     const before=accountProfile(db,device.id),input={nickname};
     const stamp = now().toISOString();
     if (input.nickname !== before.nickname || forceRevision) {
@@ -43,8 +44,7 @@ export function saveRosterNickname(db:DB,device:{id:string},nickname:string,now:
         db.prepare(`INSERT INTO event_audit(event_id,version,actor_id,actor_name,action,before_json,after_json,reason,created_at)
           VALUES(?,?,?,?,'nickname_changed',?,?,'',?)`).run(event.id, version, device.id, before.nickname, JSON.stringify(prior), JSON.stringify(current), stamp);
         // A failed optional bot hook cannot undo the account or immutable roster audit.
-        try { db.transaction(() => nicknameBotHook(db, event.id, botEnabledDefault))(); }
-        catch { hookError({ eventId: event.id }, 'Nickname bot hook failed; account write preserved'); }
+        optionalEffect(db,() => nicknameBotHook(db, event.id, botEnabledDefault),error=>{ hookError({ err:error,eventId: event.id }, 'Nickname bot hook failed; account write preserved'); });
       }
       db.prepare("INSERT INTO account_audit(user_id,action,details_json,created_at) VALUES(?,'nickname_changed',?,?)").run(device.id, JSON.stringify({ before: before.nickname, after: input.nickname }), stamp);
     }

@@ -168,7 +168,7 @@ function EntryEditor({
   const client = useQueryClient(),
     [confirmed, setConfirmed] = useState(false),
     form = useReviewedDraft({
-      retryLabel: uiText('確認原詞條操作結果'),
+      retryLabel: uiText('重試詞條操作'),
       key:
         'qgroup:rebuild:music:entries:v1:' +
         viewer.scope +
@@ -338,7 +338,7 @@ function EntryEditor({
           }
         >
           {form.draft.pending
-            ? '確認原詞條操作結果'
+            ? '重試詞條操作'
             : command === 'delete'
               ? '刪除詞條'
               : command === 'create'

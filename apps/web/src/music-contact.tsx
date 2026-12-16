@@ -54,11 +54,11 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-comparison'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-share'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-entry-members'] }); announceAccountChange();
-      setMessage(latest.revision === result.revision ? uiText("已保存聯絡 QQ。") : uiText("原操作已保存，聯絡 QQ 已再次變更；請核對目前資料。"), latest.revision === result.revision ? 'success' : 'info');
+      setMessage(latest.revision === result.revision ? uiText("已保存聯絡 QQ。") : uiText("已保存，聯絡 QQ 已再次變更；請核對目前資料。"), latest.revision === result.revision ? 'success' : 'info');
     } catch (error) {
       if(!active.current)return;
       if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) { const next={...pending,requestKey:undefined};if(await persist(next))setDraft(next); setMessage(errorText(error), 'error'); }
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認聯絡 QQ 結果'));
+      else reportOperationFailure(setMessage, error, accepted, uiText('重試保存聯絡 QQ'));
     } finally { if(active.current)setBusy(false); }
   }
   async function rebase() {
@@ -76,7 +76,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Value }) {
       {saved.source === 'legacy' ? <Text>此 QQ 僅由管理員更正。</Text> : <form className="form-layout" onSubmit={event => { event.preventDefault(); void save(); }}>
         <Field className="account-field" label={<>聯絡 QQ</>}><input inputMode="numeric" autoComplete="off" value={draft.contactQQ} maxLength={24} disabled={locked} onChange={event => { record.change({ ...draft, contactQQ: event.target.value }); setMessage(''); }} aria-describedby="music-contact-help" /></Field>
         <Text id="music-contact-help">4–12 位數字，選填，可清空。填寫後同好可用 QQ 查詢和比較你的成分。</Text>
-        <div className="form-actions"><Button type="submit" loading={busy} disabled={!dirty || unavailable}>{draft.requestKey ? '確認聯絡 QQ 結果' : '保存聯絡 QQ'}</Button></div>
+        <div className="form-actions"><Button type="submit" loading={busy} disabled={!dirty || unavailable}>{draft.requestKey ? '重試保存聯絡 QQ' : '保存聯絡 QQ'}</Button></div>
       </form>}
       {dirty && !draft.requestKey && saved.source !== 'legacy' && <Button variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前聯絡 QQ，保留輸入</Button>}
       <DraftFeedback form={{...record,message:message||record.message}}/>

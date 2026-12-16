@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
@@ -48,7 +49,7 @@ export function AdminMusicPin({ id, profile, viewer, access, disabled, onDirty, 
     return latest;
   }
   async function completed() {
-    const latest=await refreshProfile();if(!active.current||!await persist(null,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))return;setPending(null);setNotFound(false);setReason('');setConfirm(false);
+    const latest=await refreshProfile();if(!active.current||!await persist(null,false,uiText("操作已成功，但本機記錄失敗。請重新載入頁面。")))return;setPending(null);setNotFound(false);setReason('');setConfirm(false);
     setMessage(latest ? uiText("口令重設已完成，該成分的舊找回授權已失效。") : uiText("原口令重設已完成；成分目前不存在或已刪除。"));
   }
   async function save() {
@@ -62,7 +63,7 @@ export function AdminMusicPin({ id, profile, viewer, access, disabled, onDirty, 
       if(active.current)await completed();
     }catch(error){if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){if(await persist(null))setPending(null);setMessage(errorText(error), 'error');}
-      else setMessage(uiText("尚未確認口令重設結果。口令未保存，請先查詢操作結果。"), 'error');failed(error);
+      else reportOperationFailure(setMessage,error,accepted,uiText("查詢口令重設結果"));failed(error);
     }finally{if(active.current)setBusy(false);}
   }
   async function check() {
@@ -70,7 +71,7 @@ export function AdminMusicPin({ id, profile, viewer, access, disabled, onDirty, 
     try{
       const result=await adminHttp(viewer,access).requestContract('POST /api/v2/admin/music/:id/pin-result',{params:{id},body:pending});if(!active.current)return;
       if(result.status==='completed')await completed();else{setNotFound(true);setMessage(profile ? uiText("尚未查到完成紀錄。可稍後再查，或核對目前版本後重新輸入口令。") : uiText("尚未查到完成紀錄。可稍後再查，或保全操作編號後結束核對。"));}
-    }catch(error){if(active.current){setMessage(error instanceof Error?errorText(error):uiText("仍無法確認口令重設結果，請稍後再查。"), 'error');failed(error);}}finally{if(active.current)setBusy(false);}
+    }catch(error){if(active.current){setMessage(error instanceof Error?errorText(error):uiText("口令重設結果讀取失敗，請稍後再查。"), 'error');failed(error);}}finally{if(active.current)setBusy(false);}
   }
   async function restart() {
     if(!profile||legacyInvalid!==null||!notFound||!begin())return;

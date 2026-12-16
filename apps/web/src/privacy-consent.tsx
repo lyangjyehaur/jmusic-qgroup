@@ -36,9 +36,9 @@ function ConsentForm({ viewer }: { viewer: Member }) {
     return current;
   }
   async function finish(done: z.infer<typeof PrivacyConsentReceipt>, intent: Intent) {
-    if (done.requestKey !== intent.key || done.version !== intent.input.privacyVersion) throw Error('同意回執與原操作不一致，請保留原紀錄後重新查詢。');
+    if (done.requestKey !== intent.key || done.version !== intent.input.privacyVersion) throw Error('同意結果與提交內容不符，請重新查詢。');
     if (!record.active.current) return;
-    if (!await record.persist(null, false, uiText('同意已完成，但無法保存本機確認狀態；請保留原操作並查詢結果。'))) return;
+    if (!await record.persist(null, false, uiText('已完成同意，但本機記錄失敗。請重新載入頁面。'))) return;
     record.replace(null); setCheckedVersion(null); setMissing(false);
     announceAccountChange();
     await status.refetch();
@@ -55,14 +55,14 @@ function ConsentForm({ viewer }: { viewer: Member }) {
       record.replace(intent); setCheckedVersion(null); setMissing(false);
       const current = await originalAccount(intent);
       if (!record.active.current) return;
-      if (current.privacyVersion !== intent.input.privacyVersion) throw Error('隱私政策版本已變更；請先查詢原同意結果，再閱讀目前版本並重新確認。');
+      if (current.privacyVersion !== intent.input.privacyVersion) throw Error('隱私政策版本已變更；請先查詢同意紀錄，再閱讀目前版本並重新確認。');
       sent = true;
       const done = await authHttp(current).requestContract('POST /api/v2/me/privacy/consent', { body: intent.input, requestId: intent.key, requestScope: intent.scope });
       accepted = done.requestKey === intent.key && done.version === intent.input.privacyVersion;
       await finish(done, intent);
     } catch (failure) {
       if (record.active.current) {
-        if (sent) reportOperationFailure(record.setMessage, failure, accepted, uiText('查詢原同意結果'));
+        if (sent) reportOperationFailure(record.setMessage, failure, accepted, uiText('查詢同意紀錄'));
         else record.setMessage(failure instanceof Error ? errorText(failure) : uiText('尚未送出同意，請核對原紀錄。'), 'error');
       }
     } finally { if (record.active.current) record.setBusy(false); }
@@ -79,7 +79,7 @@ function ConsentForm({ viewer }: { viewer: Member }) {
     } catch (failure) {
       if (!record.active.current) return;
       if (failure instanceof ApiError && failure.status === 404) { setMissing(true); record.setMessage(uiText('尚未找到原同意的完成紀錄。可再查詢，或登入原帳號重新提交原同意。')); }
-      else record.setMessage(failure instanceof Error ? errorText(failure) : uiText('無法確認同意結果，原操作仍保留。'), 'error');
+      else record.setMessage(failure instanceof Error ? errorText(failure) : uiText('同意結果讀取失敗，請稍後再查詢。'), 'error');
     } finally { if (record.active.current) record.setBusy(false); }
   }
   async function reset() {
@@ -101,7 +101,7 @@ function ConsentForm({ viewer }: { viewer: Member }) {
       </form>}
     </>}
     {pending && <><Text>待確認版本：{pending.input.privacyVersion}</Text><Text>本機保留原同意操作；載入頁面不會自動重新提交。</Text>
-      <Button disabled={record.unavailable} loading={record.busy} onClick={() => void check()}>查詢原同意結果</Button>
+      <Button disabled={record.unavailable} loading={record.busy} onClick={() => void check()}>查詢同意紀錄</Button>
       {missing && <><Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void submit(true)}>重新提交原同意</Button>
         <Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void reset()}>保全原操作並重新確認</Button></>}
     </>}

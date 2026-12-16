@@ -181,11 +181,11 @@ for (const kind of ['create', 'vote', 'manage'] as const)
           exact: true,
         })
         .click();
-      await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「'+(kind==='create'?'確認原投票建立結果':kind==='vote'?'確認原填答結果':'確認原管理操作結果')+'」重試。', { exact: true })).toBeVisible();
+      await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「'+(kind==='create'?'重試建立投票':kind==='vote'?'重試提交投票':'重試投票變更')+'」再試。', { exact: true })).toBeVisible();
       page.on('dialog', (d) => void d.accept());
       await page.reload();
       const retry =
-        kind === 'create' ? '確認原投票建立結果' : kind === 'vote' ? '確認原填答結果' : '確認原管理操作結果';
+        kind === 'create' ? '重試建立投票' : kind === 'vote' ? '重試提交投票' : '重試投票變更';
       await expect(page.getByRole('button', { name: retry, exact: true })).toBeVisible();
       expect(keys).toHaveLength(1);
       await page
@@ -342,12 +342,12 @@ test('recovers an uncertain removal from its owner-only management context after
     } else await route.fulfill({ response });
   });
   await page.getByRole('button', { name: '提交管理操作', exact: true }).click();
-  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原管理操作結果」重試。', { exact: true })).toBeVisible();
+  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「重試投票變更」再試。', { exact: true })).toBeVisible();
   page.on('dialog', (d) => void d.accept());
   await page.reload();
-  await expect(page.getByRole('button', { name: '確認原管理操作結果', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重試投票變更', exact: true })).toBeVisible();
   expect(keys).toHaveLength(1);
-  await page.getByRole('button', { name: '確認原管理操作結果', exact: true }).click();
+  await page.getByRole('button', { name: '重試投票變更', exact: true }).click();
   await expect(page).toHaveURL('/time-polls');
   expect(keys[0]).toBe(keys[1]);
   const session = await (await context.request.get('/api/v2/session')).json();

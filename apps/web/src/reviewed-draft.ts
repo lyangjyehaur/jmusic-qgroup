@@ -162,7 +162,7 @@ export function useReviewedDraft<T, S, F>(options: {
       if (!active.current) return false;
       if (!accepted && e instanceof ApiError && e.status < 500 && e.status !== 429) {
         const fresh = { ...next, pending: undefined };
-        if (await persist(fresh, false, uiText("無法保存拒絕結果；原操作仍保留，請重新核對。"))) setDraft(fresh);
+        if (await persist(fresh, false, uiText("操作失敗，本機記錄也未能更新。請重新載入頁面。"))) setDraft(fresh);
         setEpoch(n => n + 1); setMessage(errorText(e), 'error');
       } else reportOperationFailure(setMessage, e, accepted, options.retryLabel);
       return false;

@@ -80,7 +80,7 @@ function CatalogManager({viewer,access}:{viewer:Viewer;access:Access}){
       void client.invalidateQueries({queryKey:['music-catalog']});void client.invalidateQueries({queryKey:['catalog']});void client.invalidateQueries({queryKey:['music-trend']});void client.invalidateQueries({queryKey:['private',viewer.scope]});announceAccountChange();
     }catch(error){if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');void catalog.refetch();if([401,403].includes(error.status))void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-session']});}
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認原操作結果'));
+      else reportOperationFailure(setMessage, error, accepted, uiText('重試'));
     }finally{if(active.current)setBusy(false);}
   }
   const value=draft.value,source=catalog.data?.entries.find(e=>e.id===value.id),target=catalog.data?.entries.find(e=>e.id===value.toId),stale=!!catalog.data&&value.revision!==catalog.data.revision;
@@ -101,7 +101,7 @@ function CatalogManager({viewer,access}:{viewer:Viewer;access:Access}){
         <Text>來源詞條將移除，名稱與別名加入目標。選擇與建立紀錄轉移並去重；重複選擇保留先出現的熟悉度及順序。目標的編輯權不變。</Text></>}
       {stale&&!draft.pending&&<Text role="alert">詞庫或會員資料已更新，請重新核對影響範圍。</Text>}
       <Checkbox className="consent" checked={confirmed} disabled={locked||stale||!!catalog.error} onChange={event=>setConfirmed(event.target.checked)} label={<><span>我已核對詞條及影響範圍</span></>} />
-      <div className="page-actions"><Button loading={busy} disabled={busy||unavailable||!draft.pending&&(!confirmed||stale||!!catalog.error||value.command==='merge'&&!target||value.command!=='create'&&!source)} onClick={()=>void send()}>{draft.pending?'確認原操作結果':'確認詞條變更'}</Button>
+      <div className="page-actions"><Button loading={busy} disabled={busy||unavailable||!draft.pending&&(!confirmed||stale||!!catalog.error||value.command==='merge'&&!target||value.command!=='create'&&!source)} onClick={()=>void send()}>{draft.pending?'重試':'確認詞條變更'}</Button>
       <Button variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新版，保留輸入</Button>
       <Button variant="secondary" disabled={locked} onClick={()=>{record.change(blank());setConfirmed(false);setMessage('');}}>放棄原稿</Button></div>
     </Surface>}

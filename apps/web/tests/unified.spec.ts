@@ -47,9 +47,9 @@ test('scoped draft survives refresh, preserves activity return, and safely retri
     else await route.continue();
   });
   await page.getByRole('button', { name: '保存我的成分', exact: true }).click();
-  await expect(page.getByText('尚未確認保存結果。', { exact: false })).toBeVisible();
+  await expect(page.getByText('尚未重試保存。', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', {name:'移除YOASOBI',exact:true})).toBeDisabled();
-  await page.getByRole('button', { name: '確認保存結果', exact: true }).click();
+  await page.getByRole('button', { name: '重試保存', exact: true }).click();
   await expect(page.getByText('已保存。', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '保存我的成分', exact: true })).toBeDisabled();
   await page.screenshot({ path: 'test-results/unified-music-desktop.png', fullPage: true });

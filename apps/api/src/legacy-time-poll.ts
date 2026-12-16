@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '@qgroup/database';
 import { LegacyRequestCheck, LegacyTimePollRetry, decodeLegacyTimePoll, legacyTimePollId } from '@qgroup/contracts';
@@ -15,21 +16,21 @@ export function registerLegacyTimePoll(app: FastifyInstance, db: DB, security: S
   function inspect(request: Parameters<Security['memberWrite']>[0], input: ReturnType<typeof LegacyRequestCheck.parse>) {
     const user = security.memberWrite(request);
     let route: ReturnType<typeof legacyTimePollId>;
-    try {route = legacyTimePollId(input);} catch {throw withApiError(new DomainError('LEGACY_POLL_UNSUPPORTED','原時間投票方法或路徑尚未支援；請保留原請求，不能重試',400));}
+    try {route = legacyTimePollId(input);} catch {throw withApiError(new DomainError('LEGACY_POLL_UNSUPPORTED','原時間投票方法或路徑尚未支援，無法提交。',400));}
     const poll = pollRow(db,route.id,true);
     // Current owner authority is mandatory even for a matching deleted management receipt.
     if (!route.vote) requirePollOwner(poll,user.id);
     const signature = originalRequestSignature(input.method,input.path,input.data), old = db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,input.requestKey) as {signature:string;response_json:string}|undefined;
-    if (old && old.signature !== signature) throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符，請保留並核對原紀錄',409));
+    if (old && old.signature !== signature) throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','操作編號與提交內容不符，請重新讀取歷史紀錄。',409));
     if (old) {
-      let result: unknown; try {result = JSON.parse(old.response_json);} catch {throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執無法解析，請保留並核對原紀錄',409));}
-      if (!result || typeof result !== 'object' || !('id' in result) || result.id !== poll.id || !('time_poll' in result && result.time_poll === true || 'status' in result && result.status === 'deleted')) throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執投票與原請求不一致，請保留並核對原紀錄',409));
+      let result: unknown; try {result = JSON.parse(old.response_json);} catch {throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','歷史操作結果無法讀取，請重新查詢。',409));}
+      if (!result || typeof result !== 'object' || !('id' in result) || result.id !== poll.id || !('time_poll' in result && result.time_poll === true || 'status' in result && result.status === 'deleted')) throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','歷史操作結果與投票不符，請重新讀取歷史紀錄。',409));
       if (poll.status === 'deleted') requirePollOwner(poll,user.id);
       return {user,poll,signature,old,requestKey:input.requestKey,decoded:undefined};
     }
     if (poll.status === 'deleted') pollRow(db,poll.id);
     let decoded: ReturnType<typeof decodeLegacyTimePoll>;
-    try {decoded = decodeLegacyTimePoll(input,poll);} catch {throw withApiError(new DomainError('LEGACY_POLL_UNSUPPORTED','原時間投票欄位尚未支援或缺失；原請求保留，不能重試',400));}
+    try {decoded = decodeLegacyTimePoll(input,poll);} catch {throw withApiError(new DomainError('LEGACY_POLL_UNSUPPORTED','原時間投票欄位尚未支援或缺失，無法提交。',400));}
     return {user,poll,signature,old,requestKey:input.requestKey,decoded};
   }
   const receipt = (id:string) => ({committed:true,target:{kind:'poll' as const,id}});
@@ -57,7 +58,7 @@ export function registerLegacyTimePoll(app: FastifyInstance, db: DB, security: S
     const s = inspect(request,input); if (s.old) return receipt(s.poll.id);
     const time = now(), p = prepare(s,time);
     if (p.view.recovery_token !== recovery_token) throw withApiError(new DomainError('LEGACY_POLL_REVIEW_CHANGED','原投票核對資料已變更；請重新檢查後確認',409));
-    const hook = (work: () => unknown) => {try {db.transaction(work)();} catch {app.log.error({pollId:s.poll.id},'Poll bot hook failed; required business preserved');}};
+    const hook = (work: () => unknown) => {optionalEffect(db,work,error=>{app.log.error({err:error,pollId:s.poll.id},'Poll bot hook failed; required business preserved');});};
     if ('active' in p.plan) executePollVote(db,p.plan,s.user,time); else executePollManagement(db,p.plan,s.user,time,defaults,hook);
     const poll = pollRow(db,s.poll.id,true), result = poll.status === 'deleted' ? {id:poll.id,status:'deleted'} : {id:poll.id,time_poll:true};
     // Original server refreshes this marker using current visibility and roles.

@@ -20,12 +20,12 @@ async function setup(context:BrowserContext,family:Family){
   return {id:id as string,person:registration.people[0].id as string};
 }
 const flows:{family:Family;path:string;field:string;submit:string;retry:string;label:string;done:string}[]=[
-  {family:'lifecycle',path:'lifecycle',field:'#lifecycle-reason',submit:'提交狀態變更',retry:'確認狀態操作結果',label:'活動狀態',done:'活動狀態已保存。'},
-  {family:'consent',path:'conditions',field:'#condition-reason',submit:'提交安排確認',retry:'確認安排回覆結果',label:'安排回覆',done:'安排確認已保存。'},
-  {family:'attendance',path:'attendance',field:'#attendance-note',submit:'保存出席紀錄',retry:'確認出席操作結果',label:'現場出席',done:'出席紀錄已保存。'},
-  {family:'onsite',path:'attendance',field:'#onsite-name-0',submit:'保存現場補錄',retry:'確認出席操作結果',label:'現場出席',done:'現場補錄已保存。'},
-  {family:'signup',path:'signup',field:'#signup-note-0',submit:'提交報名',retry:'確認報名操作結果',label:'活動報名',done:'報名已保存。'},
-  {family:'manage',path:'registration',field:'#registration-note',submit:'提交報名操作',retry:'確認報名操作結果',label:'活動報名',done:'報名操作已保存。'},
+  {family:'lifecycle',path:'lifecycle',field:'#lifecycle-reason',submit:'提交狀態變更',retry:'重試狀態變更',label:'活動狀態',done:'活動狀態已保存。'},
+  {family:'consent',path:'conditions',field:'#condition-reason',submit:'提交安排確認',retry:'重試安排回覆',label:'安排回覆',done:'安排確認已保存。'},
+  {family:'attendance',path:'attendance',field:'#attendance-note',submit:'保存出席紀錄',retry:'重試保存出席',label:'現場出席',done:'出席紀錄已保存。'},
+  {family:'onsite',path:'attendance',field:'#onsite-name-0',submit:'保存現場補錄',retry:'重試保存出席',label:'現場出席',done:'現場補錄已保存。'},
+  {family:'signup',path:'signup',field:'#signup-note-0',submit:'提交報名',retry:'重試報名',label:'活動報名',done:'報名已保存。'},
+  {family:'manage',path:'registration',field:'#registration-note',submit:'提交報名操作',retry:'重試報名',label:'活動報名',done:'報名操作已保存。'},
 ];
 async function prepare(page:Page,family:Family,id:string,person:string){
   const flow=flows.find(row=>row.family===family)!;await page.goto(origin+'/activities/'+id+'/'+flow.path);
@@ -95,8 +95,8 @@ test('retains a committed signup receipt when local confirmation aborts, then re
     const original=IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put=function(value,key){const r=original.call(this,value,key);if(this.name==='drafts'&&typeof value.raw==='string'&&!JSON.parse(value.raw).pending){const tx=this.transaction;r.addEventListener('success',()=>{IDBObjectStore.prototype.put=original;tx.abort();});}return r;};
   });
-  await page.getByRole('button',{name:'提交報名',exact:true}).click();await expect(page.getByText('操作已送出，但無法保存確認狀態；請保留原操作並核對結果。',{exact:true})).toBeVisible();expect(keys).toHaveLength(1);
+  await page.getByRole('button',{name:'提交報名',exact:true}).click();await expect(page.getByText('操作已成功，但本機記錄失敗。請重新載入頁面。',{exact:true})).toBeVisible();expect(keys).toHaveLength(1);
   const [row]=await durableRows(page);expect(JSON.parse(row!.raw).pending.key).toBe(keys[0]);await page.close();
-  const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await fresh.getByRole('link',{name:'活動報名',exact:true}).click();await fresh.getByRole('button',{name:'確認報名操作結果',exact:true}).click();await expect(fresh.getByText('報名已保存。',{exact:true})).toBeVisible();expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toBe(bodies[0]);
+  const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await fresh.getByRole('link',{name:'活動報名',exact:true}).click();await fresh.getByRole('button',{name:'重試報名',exact:true}).click();await expect(fresh.getByText('報名已保存。',{exact:true})).toBeVisible();expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toBe(bodies[0]);
   const data=await(await context.request.get(origin+'/api/v2/activities/'+id+'/registration',{headers:await headers(context)})).json();expect(data.people).toHaveLength(1);
 });

@@ -164,11 +164,11 @@ for (const command of ['create', 'update', 'delete'] as const)
         })
         .click();
       await expect(
-        page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原詞條操作結果」重試。', { exact: true }),
+        page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「重試詞條操作」再試。', { exact: true }),
       ).toBeVisible();
       page.on('dialog', (dialog) => void dialog.accept());
       await page.reload();
-      await expect(page.getByRole('button', { name: '確認原詞條操作結果', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: '重試詞條操作', exact: true })).toBeVisible();
       expect(keys).toHaveLength(1);
       await page
         .locator('header')
@@ -181,7 +181,7 @@ for (const command of ['create', 'update', 'delete'] as const)
           exact: true,
         })
         .click();
-      await page.getByRole('button', { name: '確認原詞條操作結果', exact: true }).click();
+      await page.getByRole('button', { name: '重試詞條操作', exact: true }).click();
       await expect(page.getByText('已保存。', { exact: true })).toBeVisible();
       expect(keys).toHaveLength(2);
       expect(keys[0]).toBe(keys[1]);

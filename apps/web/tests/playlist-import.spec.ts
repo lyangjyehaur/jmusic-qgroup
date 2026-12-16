@@ -63,8 +63,8 @@ test('retries a lost batch response with the exact original UUID and selected so
     const response = await route.fetch(); if (lose) { lose = false; return route.abort('failed'); } return route.fulfill({ response });
   });
   await page.getByRole('button', { name: '確認匯入', exact: true }).click();
-  await expect(page.getByRole('button', { name: '核對／重試原操作', exact: true })).toBeVisible();
-  await page.reload(); await page.getByRole('button', { name: '核對／重試原操作', exact: true }).click();
+  await expect(page.getByRole('button', { name: '重試保存', exact: true })).toBeVisible();
+  await page.reload(); await page.getByRole('button', { name: '重試保存', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0); await expect(page.locator('.personal-song-list > li')).toHaveCount(2);
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]); expect(payloads[0]).toBe(payloads[1]);
 });

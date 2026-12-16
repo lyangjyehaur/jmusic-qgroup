@@ -11,6 +11,7 @@ import { requireActivityAccess } from './activity-access';
 import { appendEventAudit, arrangementSnapshot, eventRow, eventScopes, legacyStamp, requireEventRevision, type EventRow } from './activity-arrangements';
 import { activityPeople, activityPeopleSnapshot, allocateActivity, rebalanceActivity, rosterDelta } from './activity-publish';
 import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
+import { optionalEffect } from './optional-effect';
 export type RegistrationUser={id:string;nickname:string};
 type Person=ReturnType<typeof activityPeople>[number];
 export function mutableBlocker(db:DB,event:EventRow){
@@ -62,9 +63,9 @@ export function prepareRegistrationSignup(db:DB,event:EventRow,user:Registration
 
   return {event,input,...prepared};
 }
-function registrationEffects(db:DB,now:()=>Date,defaults:ActivityBotDefaults,hookError:(id:string)=>void){
+function registrationEffects(db:DB,now:()=>Date,defaults:ActivityBotDefaults,hookError:(id:string,error?:unknown)=>void){
   const bot=createActivityBot(db,now,defaults);
-  function optional(id:string,run:()=>unknown){try{db.transaction(run)();}catch{hookError(id);}}
+  function optional(id:string,run:()=>unknown){optionalEffect(db,run,error=>hookError(id,error));}
   function notify(id:string,userId:string,kind:'withdrawal_request'|'withdrawal_decision'|'removed',message:string,stamp:string){db.prepare('INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,?,?,?)').run(userId,id,kind,message,stamp);optional(id,()=>bot.personal(id,userId,kind));}
   function record(event:EventRow,user:RegistrationUser,action:string,before:ReturnType<typeof activityPeopleSnapshot>,reason:string,stamp:string){
     const delta=rosterDelta(before,activityPeopleSnapshot(db,event.id));
@@ -73,7 +74,7 @@ function registrationEffects(db:DB,now:()=>Date,defaults:ActivityBotDefaults,hoo
   }
   return {notify,record};
 }
-export function executeRegistrationSignup(db:DB,plan:ReturnType<typeof prepareRegistrationSignup>,user:RegistrationUser,time:Date,defaults:ActivityBotDefaults={},hookError:(id:string)=>void=()=>{}){
+export function executeRegistrationSignup(db:DB,plan:ReturnType<typeof prepareRegistrationSignup>,user:RegistrationUser,time:Date,defaults:ActivityBotDefaults={},hookError:(id:string,error?:unknown)=>void=()=>{}){
  const {event,input,people,statuses}=plan,id=event.id,stamp=legacyStamp(time),now=()=>time,{record}=registrationEffects(db,now,defaults,hookError);
       const before=activityPeopleSnapshot(db,id),party=randomBytes(8).toString('hex');
       db.prepare('INSERT INTO roster_parties(id,event_id,manager_id,queue_mode,created_at) VALUES(?,?,?,?,?)').run(party,id,user.id,input.queueMode,stamp);
@@ -111,7 +112,7 @@ export function prepareRegistrationChange(db:DB,event:EventRow,user:Registration
  }
  return {event,person,input,rosterScope};
 }
-export function executeRegistrationChange(db:DB,plan:ReturnType<typeof prepareRegistrationChange>,user:RegistrationUser,time:Date,defaults:ActivityBotDefaults={},hookError:(id:string)=>void=()=>{}){
+export function executeRegistrationChange(db:DB,plan:ReturnType<typeof prepareRegistrationChange>,user:RegistrationUser,time:Date,defaults:ActivityBotDefaults={},hookError:(id:string,error?:unknown)=>void=()=>{}){
  const stamp=legacyStamp(time),now=()=>time,{notify,record}=registrationEffects(db,now,defaults,hookError);
       const {event,person,input,rosterScope}=plan,id=event.id,personId=person.id,{action,reason}=input,before=activityPeopleSnapshot(db,id);
       if(['edit','confirm','split'].includes(action)){
@@ -142,7 +143,7 @@ export function executeRegistrationChange(db:DB,plan:ReturnType<typeof prepareRe
       db.prepare("UPDATE attendees SET status='withdrawn',withdrawal_requested=0,invitation_token=NULL,updated_at=? WHERE id=?").run(stamp,personId);rebalanceActivity(db,event,now,defaults,hookError);record(event,user,'withdraw',before,reason,stamp);
 }
 export function registerActivityRegistration(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
-  const hookError=(eventId:string)=>app.log.error({eventId},'Registration bot hook failed; business write preserved');
+  const hookError=(eventId:string,error?:unknown)=>app.log.error({err:error,eventId},'Registration bot hook failed; business write preserved');
   function write(request:FastifyRequest,id:string,action:string,input:unknown,run:(event:EventRow,user:RegistrationUser,stamp:string)=>void,personId?:string){
     return db.transaction(()=>{
       const user=security.memberWrite(request),event=authorizeRegistration(db,id,user.id,personId),key=z.string().uuid().parse(request.headers['idempotency-key']);

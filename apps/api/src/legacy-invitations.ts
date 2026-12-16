@@ -12,18 +12,18 @@ import { activityBotPolicy,type ActivityBotDefaults } from './activity-bot';
 import { activityInvitationCommands,invitationEvent,rosterInvitation,rosterInvitationPermission } from './activity-invitations';
 import { activityDelegationCommands,delegationOwner,delegationInvitation,delegationRecipient } from './activity-delegation';
 export function registerLegacyInvitations(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
- const limits={config:{rateLimit:{max:30,timeWindow:'1 minute'}}},hookError=(id:string)=>app.log.error({eventId:id},'Invitation bot hook failed; required business preserved');
+ const limits={config:{rateLimit:{max:30,timeWindow:'1 minute'}}},hookError=(id:string,error?:unknown)=>app.log.error({err:error,eventId:id},'Invitation bot hook failed; required business preserved');
  const roster=activityInvitationCommands(db,now,defaults,hookError),manager=activityDelegationCommands(db,now,defaults,hookError);
- const mismatch=()=>withApiError(new DomainError('LEGACY_INVITATION_RESULT_MISMATCH','原回執與邀請或目前帳號不一致；原請求保留',409));
+ const mismatch=()=>withApiError(new DomainError('LEGACY_INVITATION_RESULT_MISMATCH','原回執與邀請或目前帳號不一致。',409));
  function inspect(request:Parameters<Security['memberWrite']>[0],input:ReturnType<typeof LegacyRequestCheck.parse>){
   const user=security.memberWrite(request);let path:ReturnType<typeof legacyInvitationPath>;
-  try{path=legacyInvitationPath(input);}catch{throw withApiError(new DomainError('LEGACY_INVITATION_UNSUPPORTED','原邀請方法或路徑尚未支援；原請求保留',400));}
+  try{path=legacyInvitationPath(input);}catch{throw withApiError(new DomainError('LEGACY_INVITATION_UNSUPPORTED','原邀請方法或路徑尚未支援。',400));}
   const event=invitationEvent(db,path.id),signature=originalRequestSignature(input.method,input.path,input.data);
   if(path.kind==='roster-issue')rosterInvitationPermission(db,event,user.id);
   else if(!path.kind.endsWith('accept'))delegationOwner(db,event,user.id);
   const old=db.prepare('SELECT signature,response_json,response_status FROM request_results WHERE user_id=? AND request_key=?').get(user.id,input.requestKey) as {signature:string;response_json:string;response_status:number}|undefined;
   if(old){
-   if(old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符；原請求保留',409));
+   if(old.signature!==signature)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','操作編號與提交內容不符，請重新讀取歷史紀錄。',409));
    let result:unknown;try{result=JSON.parse(old.response_json);}catch{}
    if(old.response_status!==200||!result||typeof result!=='object'||!('id' in result)||result.id!==event.id||!('starts_at' in result)||typeof result.starts_at!=='string')throw mismatch();
    requireActivityAccess(db,event.id,user.id);
@@ -40,7 +40,7 @@ export function registerLegacyInvitations(app:FastifyInstance,db:DB,security:Sec
  function committed(s:ReturnType<typeof inspect>){return {state:'committed' as const,receipt:{committed:true,target:{kind:'activity' as const,id:s.event.id}},route:s.path.kind==='roster-accept'?'registration' as const:s.path.kind==='roster-issue'?'invitations' as const:'delegation' as const};}
  function prepare(s:ReturnType<typeof inspect>,input:ReturnType<typeof LegacyRequestCheck.parse>){
   const {event,user,path}=s;let command:ReturnType<typeof decodeLegacyInvitation>;
-  try{command=decodeLegacyInvitation(input);}catch{throw withApiError(new DomainError('LEGACY_INVITATION_UNSUPPORTED','原邀請欄位或版本缺失／尚未支援；原請求保留',400));}
+  try{command=decodeLegacyInvitation(input);}catch{throw withApiError(new DomainError('LEGACY_INVITATION_UNSUPPORTED','原邀請欄位或版本缺失／尚未支援。',400));}
   if(!user.nickname)throw withApiError(new DomainError('NICKNAME_REQUIRED','請先設定稱呼再操作',400));
   const issue=command.kind==='roster-issue'?roster.prepareIssue(event,user,command):undefined;
   const accept=command.kind==='roster-accept'?roster.prepareAccept(event,user,path.token!,command,!!event.fee_policy||event.conditions_version>1):undefined;

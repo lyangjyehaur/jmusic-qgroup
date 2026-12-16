@@ -87,11 +87,11 @@ function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initi
       setSaved(latest);setDraft(next);setConflict(false);setReviewed(false);queryClient.setQueryData(['private',viewer.scope,'music',draft.musicEpoch],latest);
       for(const key of ['music-catalog','music-trend'])void queryClient.invalidateQueries({queryKey:[key]});
       for(const key of ['onboarding','music-trend-members','music-entries','music-entry-members','member-music','profile-card-comparison','music-matches','music-circles','music-comparison','music-share'])void queryClient.invalidateQueries({queryKey:['private',viewer.scope,key]});
-      announceAccountChange();setMessage(latest.revision===result.revision?uiText("已保存。"):uiText("原操作已保存，成分已再次變更；請核對目前選擇。"), latest.revision===result.revision ? 'success' : 'info');
+      announceAccountChange();setMessage(latest.revision===result.revision?uiText("已保存。"):uiText("已保存，成分已再次變更；請核對目前選擇。"), latest.revision===result.revision ? 'success' : 'info');
     }catch(error){
       if(!mounted.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,requestKey:undefined};if(await persist(next))setDraft(next);if(error.code==='REVISION_CONFLICT'){setConflict(true);setMessage('');}else setMessage(errorText(error), 'error');}
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認保存結果'));
+      else reportOperationFailure(setMessage, error, accepted, uiText('重試保存'));
     }finally{if(mounted.current){setSending(false);setOperation(null);}}
   }
   async function rebase(){

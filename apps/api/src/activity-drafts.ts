@@ -1,5 +1,6 @@
 import { prepareActivityEdit,executeActivityEdit } from './activity-edit-command';
 import { prepareActivityCreation, executeActivityCreation } from './activity-create-command';
+import { optionalEffect } from './optional-effect';
 import { ActivityPath, RequestIdPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -77,7 +78,7 @@ export function registerActivityDrafts(app:FastifyInstance,db:DB,security:Securi
       const previous=priorCreateIntent<{id:string;revision:number;removed:boolean}>(db,user.id,'activity',input.clientIntent,input);if(previous)return previous;
       const time=now(),id=executeActivityCreation(db,prepareActivityCreation(input.publish?{...input.values,joinOwner:true}:input.values,time,input.publish?'scheduled':'draft'),user,time,botDefaults,work=>{
         if(!input.publish)return;
-        try{db.transaction(work)();}catch{request.log.error({publication:true},'Creation bot hook failed; business write preserved');}
+        optionalEffect(db,work,error=>request.log.error({err:error,publication:true},'Creation bot hook failed; business write preserved'));
       });
       const result={id,revision:eventRow(db,id)!.revision,removed:false};recordCreateIntent(db,user.id,'activity',input.clientIntent,input,result,stamp);return result;
     });
@@ -88,7 +89,7 @@ export function registerActivityDrafts(app:FastifyInstance,db:DB,security:Securi
       const event=authorize(db,id,user.id,'schedule');requireEventRevision(event,input.revision);
       if(event.archived_at||db.prepare('SELECT 1 FROM settlements WHERE event_id=?').get(id))throw withApiError(new DomainError('ACTIVITY_LOCKED','活動已有歸檔或結算記錄，不能重寫安排',409));
       const time=now(),plan=prepareActivityEdit(db,event,user,input.values,input.reason,time);
-      return executeActivityEdit(db,plan,user,time,botDefaults,eventId=>request.log.error({eventId},'Draft bot hook failed; business write preserved'),true);
+      return executeActivityEdit(db,plan,user,time,botDefaults,(eventId,error)=>request.log.error({err:error,eventId},'Draft bot hook failed; business write preserved'),true);
     },{id,scope:'schedule'});
   });
   app.post('/api/v2/activities/:id/draft/remove',routeOptions,async request=>{
@@ -107,7 +108,7 @@ export function registerActivityDrafts(app:FastifyInstance,db:DB,security:Securi
     return write(request,'/api/v2/activities/'+id+'/draft/publish',input,user=>{
       const event=authorize(db,id,user.id,'owner');requireEventRevision(event,input.revision);
       const arrangement=arrangementValues(storedArrangement(event) as z.infer<typeof CreateActivityDraft>['values'],now(),true,event);
-      return publishActivityDraft(db,event,user,now,arrangement,botDefaults,eventId=>request.log.error({eventId},'Publication bot hook failed; business write preserved'));
+      return publishActivityDraft(db,event,user,now,arrangement,botDefaults,(eventId,error)=>request.log.error({err:error,eventId},'Publication bot hook failed; business write preserved'));
     },{id,scope:'owner'});
   });
 }

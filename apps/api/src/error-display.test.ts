@@ -53,7 +53,7 @@ it('returns both display scripts for actual system/API parsing failures while ke
     }
     db.exec('DROP TABLE music_selections');
     const failure=await app.inject('/api/v2/music/catalog');expect(failure.statusCode).toBe(500);
-    expect(failure.json()).toMatchObject({code:'INTERNAL_ERROR',message:'暫時無法完成操作，請保留選擇後重試',messageDisplay:{hans:'暂时无法完成操作，请保留选择后重试',hant:'暫時無法完成操作，請保留選擇後重試'}});
+    expect(failure.json()).toMatchObject({code:'INTERNAL_ERROR',message:'伺服器發生錯誤，請稍後再試。',messageDisplay:{hans:'伺服器发生错误，请稍后再试。',hant:'伺服器發生錯誤，請稍後再試。'}});
     expect(failure.body).not.toMatch(/SQLITE|table|stack/);
   }finally{await app.close();db.close();}
 });

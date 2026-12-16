@@ -13,6 +13,6 @@ export async function checkAdminReceipt(page: Page, inventory: Locator, key: str
   expect(response.request().headers()['x-admin-scope']).toMatch(/^[a-f0-9]{64}$/);
   expect(await response.json()).toEqual({ committed });
   await expect(inventory.getByText(committed
-    ? '此操作編號已有回執，請回原頁核對內容及目前權限。'
-    : '尚未查到此操作編號的回執，請回原頁確認原操作結果。', { exact: true })).toBeVisible();
+    ? '操作已完成，請回原頁查看結果。'
+    : '沒有查到完成紀錄，請回到操作頁重試。', { exact: true })).toBeVisible();
 }

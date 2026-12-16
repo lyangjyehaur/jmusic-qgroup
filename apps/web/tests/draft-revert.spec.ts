@@ -24,7 +24,7 @@ test('reselecting saved domains/sub terms and restoring levels clears the shared
 test('an older reordered no-op music draft does not ask for restore but an uncertain identical operation remains pending',async({page,context})=>{
  await login(context);await page.goto('/me/music');for(const name of ['J-POP','Aimer'])await toggleMusicTerm(page,name);await page.getByRole('button',{name:'保存我的成分',exact:true}).click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
  const row=(await durableRows(page)).find(row=>row.key.includes('music:v1:'))!,value=JSON.parse(row.raw);value.selections.reverse();await damageDraft(page,'music:v1:',JSON.stringify(value));await page.reload();await expect(restore(page)).toHaveCount(0);await expect(page.getByRole('region',{name:'詞條變動保存',exact:true})).toHaveCount(0);
- value.requestKey=crypto.randomUUID();await damageDraft(page,'music:v1:',JSON.stringify(value));await page.reload();await expect(page.getByRole('button',{name:'確認詞條保存結果',exact:true})).toBeVisible();expect(JSON.parse((await durableRows(page)).find(row=>row.key.includes('music:v1:'))!.raw).requestKey).toBe(value.requestKey);
+ value.requestKey=crypto.randomUUID();await damageDraft(page,'music:v1:',JSON.stringify(value));await page.reload();await expect(page.getByRole('button',{name:'重試保存詞條',exact:true})).toBeVisible();expect(JSON.parse((await durableRows(page)).find(row=>row.key.includes('music:v1:'))!.raw).requestKey).toBe(value.requestKey);
 });
 
 test('poll fields and switches revert to clean, and a new tab has no recovery warning',async({page,context})=>{

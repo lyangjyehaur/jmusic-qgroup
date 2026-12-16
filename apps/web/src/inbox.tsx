@@ -15,7 +15,7 @@ import { ApiError } from './api';
 import { createWebHttpClient } from './http';
 import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
-import { Failure, ErrorNotice, InfoNotice, LoadingNotice, WarningNotice } from './shared';
+import { Failure, ErrorNotice, InfoNotice, LoadingNotice } from './shared';
 import { pendingOperations, type PendingOperation } from './pending-operations';
 import { erasureInventory } from './erasure-store';
 import { listDurableDrafts, listDurableVersions } from './draft-store';
@@ -50,8 +50,8 @@ function usePendingOperations(viewer:Member){
     if(!row.requestKey||busy)return;setBusy(row.id);setResults(prior=>({...prior,[row.id]:''}));
     try{
       const receipt=await createWebHttpClient({context:()=>({scope:viewer.scope,adminScope:row.adminScope||undefined})}).requestContract(row.adminScope?'GET /api/v2/admin/operations/:key':'GET /api/v2/me/operations/:key',{params:{key:row.requestKey}});
-      if(active.current)setResults(prior=>({...prior,[row.id]:receipt.committed?uiText('此操作編號已有回執，請回原頁核對內容及目前權限。'):uiText('尚未查到此操作編號的回執，請回原頁確認原操作結果。')}));
-    }catch(error){if(active.current)setResults(prior=>({...prior,[row.id]:error instanceof ApiError?errorText(error):uiText('無法讀取操作回執，請稍後重試。')}));}
+      if(active.current)setResults(prior=>({...prior,[row.id]:receipt.committed?uiText('操作已完成，請回原頁查看結果。'):uiText('沒有查到完成紀錄，請回到操作頁重試。')}));
+    }catch(error){if(active.current)setResults(prior=>({...prior,[row.id]:error instanceof ApiError?errorText(error):uiText('操作結果讀取失敗，請稍後重試。')}));}
     finally{if(active.current)setBusy('');}
   }
   if(!inventory.error&&!inventory.rows.length)return {hasPending:false,content:<Disclosure title="本機操作與恢復" className="inbox-recovery"><Button variant="secondary" onClick={()=>void read()}>重新檢查本機操作</Button><Link to="/me/local-history">舊看板本機紀錄</Link></Disclosure>};
@@ -79,13 +79,13 @@ function Inbox({viewer}:{viewer:Member}){
       if(!await persist(pending,false,uiText("無法保存已讀操作編號，尚未送出。"))||!active.current)return;
       setOperation(pending);
       await authHttp(viewer).requestContract('POST /api/v2/me/notifications/read',{body:pending.input,requestId:pending.key,requestScope:viewer.scope});committed=true;
-      if(!active.current||!await persist(null,false,uiText("已讀操作已送出，但無法保存本機確認狀態；請保留原操作並核對結果。")))return;
+      if(!active.current||!await persist(null,false,uiText("已標記已讀，但本機記錄失敗。請重新載入頁面。")))return;
       setOperation(null);setMessage(uiText("通知已標為已讀；待辦仍按目前狀態計算。"), 'success');
       await client.invalidateQueries({queryKey:['private',viewer.scope,'notifications']});void client.invalidateQueries({queryKey:['private',viewer.scope,'notification-count']});
     }catch(error){
       if(!active.current)return;
-      if(!committed&&error instanceof ApiError&&error.status<500&&error.status!==429){if(await persist(null,false,uiText("無法保存拒絕結果；原操作仍保留，請重新核對。")))setOperation(null);setMessage(errorText(error), 'error');}
-      else reportOperationFailure(setMessage, error, committed, uiText('確認原已讀操作結果'));
+      if(!committed&&error instanceof ApiError&&error.status<500&&error.status!==429){if(await persist(null,false,uiText("操作失敗，本機記錄也未能更新。請重新載入頁面。")))setOperation(null);setMessage(errorText(error), 'error');}
+      else reportOperationFailure(setMessage, error, committed, uiText('重試標記已讀'));
     }finally{if(active.current)setBusy(false);}
   }
   return <>{event&&<div className="page-actions"><Link to="/inbox">全部待辦</Link><Link to={'/activities/'+encodeURIComponent(event)}>回到活動</Link></div>}
@@ -94,7 +94,7 @@ function Inbox({viewer}:{viewer:Member}){
     <Surface hidden={tab==='unread'} role="region" className="plain-section inbox-section" aria-label="目前待辦"><Heading level={2}>目前待辦{todos.data?.eventTitle?' · '+todos.data.eventTitle:''}</Heading>{todos.isPending?<LoadingNotice>正在核對待辦…</LoadingNotice>:todos.error?<Failure error={todos.error} retry={()=>void todos.refetch()}/>:todos.data.todos.length?<TodoList todos={todos.data.todos}/>:<Text>目前沒有待辦事項。</Text>}<Button variant="secondary" disabled={todos.isFetching} onClick={()=>void todos.refetch()}>重新核對待辦</Button></Surface>
     <Surface hidden={tab==='todo'} role="region" className="plain-section inbox-section" aria-label="站內通知"><Heading level={2}>站內通知{notifications.data?' · '+notifications.data.pages[0]!.unreadCount+' 未讀':''}</Heading>
       <DraftFeedback form={{...record,message:message||record.message}} navigation={false}/>
-      {operation&&<WarningNotice announce actions={<><Button disabled={busy||unavailable} onClick={()=>void mark([])}>確認原已讀操作結果</Button></>}>有一筆已讀操作的結果待確認。</WarningNotice>}
+      {operation&&<><Button disabled={busy||unavailable} onClick={()=>void mark([])}>重試標記已讀</Button></>}
       {notifications.isPending?<LoadingNotice>正在讀取通知…</LoadingNotice>:notifications.error&&!notifications.data?<Failure error={notifications.error} retry={()=>void notifications.refetch()}/>:<>
         {messages.some(n=>!n.readAt)&&<Button variant="secondary" disabled={locked} onClick={()=>void mark(messages.filter(n=>!n.readAt).slice(0,100).map(n=>n.id))}>將已載入的通知標為已讀（最多 100 筆）</Button>}
         {!visibleMessages.length?<Text role="status">{tab==='unread'?(notifications.data?.pages[0]?.unreadCount?'已載入的通知沒有未讀項目，可載入更早通知。':'目前沒有未讀通知。'):'尚未收到站內通知。'}</Text>:<ul className="notification-list inbox-list">{visibleMessages.map(n=><li className={'notification-item'+(!n.readAt?' unread':'')} key={n.id}>

@@ -7,7 +7,7 @@ export { ApiError, apiFailureError } from './api-errors';
 function request(path: string, init?: RequestInit) {
   try { return resolveApiRequest(path, init); }
   catch (error) {
-    throw error instanceof Error ? displayError(error, '操作資料無法驗證，請核對原操作後再繼續。') : error;
+    throw error instanceof Error ? displayError(error, '操作資料格式有誤，請重新載入頁面後再試。') : error;
   }
 }
 

@@ -65,11 +65,11 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-trend-members'] });
       void client.invalidateQueries({ queryKey: ['private', viewer.scope, 'music-entry-members'] });
       void client.invalidateQueries({ queryKey: ['music-catalog'] }); refreshProfileName(client, viewer.scope);
-      setMessage(result.revision === latest.revision ? uiText("成分資料已保存。") : uiText("原操作已保存，資料已再次變更；請核對目前內容。"), result.revision === latest.revision ? 'success' : 'info');
+      setMessage(result.revision === latest.revision ? uiText("成分資料已保存。") : uiText("已保存，資料已再次變更；請核對目前內容。"), result.revision === latest.revision ? 'success' : 'info');
     } catch (error) {
       if(!active.current)return;
       if (!accepted && error instanceof ApiError && error.status < 500 && error.status !== 429) { const next={...pending,pending:undefined};if(await persist(next))setDraft(next); setMessage(errorText(error), 'error'); }
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認成分資料結果'));
+      else reportOperationFailure(setMessage, error, accepted, uiText('重試保存資料'));
     } finally { if(active.current)setBusy(false); }
   }
   async function rebase() {
@@ -87,7 +87,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: Fields }) {
       <Field label="性別"><Select id="music-gender" value={draft.genderChoice === 'custom' ? '' : draft.genderChoice} disabled={locked} onChange={event => { const choice = GenderChoice.parse(event.target.value); edit({ genderChoice: choice, genderPublic: choice ? draft.genderPublic : false }); }}><option value="">不填</option><option value="female">女</option><option value="male">男</option></Select></Field>
       <Checkbox className="consent" checked={draft.genderPublic} disabled={locked || !draft.genderChoice} onChange={event => edit({ genderPublic: event.target.checked })} label={<><span>在成分卡公開性別</span></>} /><Text>未公開的性別不會提供給其他成分會員。</Text>
       <Field className="form-span-full" label="私人留言"><textarea id="music-private-note" rows={3} maxLength={Math.max(280, initial.note.length)} value={draft.note} disabled={locked} onChange={event => edit({ note: event.target.value })} aria-describedby="music-note-help" /></Field><Text id="music-note-help">最多 140 字，可清空。成分會員的所選排序推薦首位可顯示你的留言；成分卡與比較頁僅對預設排序將你列為首位的會員顯示。資料較少的推薦不顯示留言。</Text>
-      <div className="form-actions">{dirty && !draft.pending && <Button type="button" variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前成分資料，保留輸入</Button>}<Button type="submit" loading={busy} disabled={!dirty || unavailable}>{draft.pending ? '確認成分資料結果' : '保存成分資料'}</Button></div>
+      <div className="form-actions">{dirty && !draft.pending && <Button type="button" variant="secondary" disabled={locked} onClick={() => void rebase()}>核對目前成分資料，保留輸入</Button>}<Button type="submit" loading={busy} disabled={!dirty || unavailable}>{draft.pending ? '重試保存資料' : '保存成分資料'}</Button></div>
     </form>
       <DraftFeedback form={{...record,message:message||record.message}}/>
     </Surface></div></>;

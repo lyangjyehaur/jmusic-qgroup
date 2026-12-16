@@ -37,7 +37,7 @@ test('closing a persistent error leaves the pending payload and exact retry avai
     if (!failed) { failed = true; await route.fetch(); return route.abort(); } return route.continue();
   });
   await selectControl(page.getByRole('combobox', { name: '提示驗證觀看狀態', exact: true }), 'watching');
-  const retry = page.getByRole('button', { name: '核對／重試原操作', exact: true }); await expect(retry).toBeVisible();
+  const retry = page.getByRole('button', { name: '重試保存', exact: true }); await expect(retry).toBeVisible();
   await expect(page.locator('.operation-toast-item[data-tone="error"]')).toBeVisible(); await page.clock.fastForward(10000); await expect(page.locator(toast)).toBeVisible();
   await page.getByRole('button', { name: '關閉提示', exact: true }).click(); await expect(page.locator(toast)).toHaveCount(0); await expect(retry).toBeEnabled();
   await retry.click(); await expect(retry).toHaveCount(0); expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]); await expect(page.locator(toast)).toHaveText('已保存。');

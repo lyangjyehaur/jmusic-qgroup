@@ -1,5 +1,6 @@
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
+import { optionalEffect } from './optional-effect';
 import type { DB } from '@qgroup/database';
 import { DomainError } from '@qgroup/domain';
 import { activityState } from '@qgroup/domain';
@@ -21,13 +22,13 @@ export function allocateActivity(existing:readonly {id:string;party_id:string|nu
   for(const group of groups){if(group.mode==='together'&&group.ids.length>remaining)blocked=true;for(const id of group.ids){const status=blocked||remaining<=0?'waiting':'confirmed';result.set(id,status);if(status==='confirmed')remaining--;}}
   return result;
 }
-export function rebalanceActivity(db:DB,event:EventRow,now:()=>Date,defaults:ActivityBotDefaults,hookError:(eventId:string)=>void){
+export function rebalanceActivity(db:DB,event:EventRow,now:()=>Date,defaults:ActivityBotDefaults,hookError:(eventId:string,error?:unknown)=>void){
   if(!activityState(event,now()).registrationOpen)return [];
   const people=activityPeople(db,event.id),assignments=allocateActivity(people,event.capacity),promoted:string[]=[];
   for(const person of people)if(person.status==='waiting'&&assignments.get(person.id)==='confirmed'){
     db.prepare("UPDATE attendees SET status='confirmed',updated_at=? WHERE id=?").run(legacyStamp(now()),person.id);
     db.prepare("INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,'promoted',?,?)").run(person.manager_id,event.id,person.nickname+' 已递补为正式报名',legacyStamp(now()));
-    try{db.transaction(()=>createActivityBot(db,now,defaults).promoted(event.id,person.manager_id))();}catch{hookError(event.id);}
+    optionalEffect(db,()=>createActivityBot(db,now,defaults).promoted(event.id,person.manager_id),error=>hookError(event.id,error));
     promoted.push(person.id);
   }
   return promoted;
@@ -42,7 +43,7 @@ export function prepareActivityPublication(db:DB,event:EventRow,user:{id:string;
   if(db.prepare("SELECT 1 FROM attendees WHERE event_id=? AND user_id=? AND status!='withdrawn'").get(event.id,user.id))throw withApiError(new DomainError('ALREADY_REGISTERED','你已報名或待確認，請先核對原報名',409));
   return arrangement;
 }
-export function publishActivityDraft(db:DB,event:EventRow,user:{id:string;nickname:string},now:()=>Date,values:z.infer<typeof ActivityArrangementInput>,defaults:ActivityBotDefaults,hookError:(eventId:string)=>void){
+export function publishActivityDraft(db:DB,event:EventRow,user:{id:string;nickname:string},now:()=>Date,values:z.infer<typeof ActivityArrangementInput>,defaults:ActivityBotDefaults,hookError:(eventId:string,error?:unknown)=>void){
   prepareActivityPublication(db,event,user,now,values);
   const stamp=legacyStamp(now());
   const before=eventSnapshot(event),rosterBefore=activityPeopleSnapshot(db,event.id);
@@ -61,6 +62,6 @@ export function publishActivityDraft(db:DB,event:EventRow,user:{id:string;nickna
   appendEventAudit(db,published,user,'signup',{participants:delta.prior},{participants:delta.current},'',stamp);
   appendEventAudit(db,event,user,'event_publish',{event:before,participants:delta.prior},{event:eventSnapshot(eventRow(db,event.id)!),participants:delta.current},'',stamp);
   // Publication includes the final auto-signup roster. No duplicate signup broadcast.
-  try{db.transaction(()=>bot.publication(event.id))();}catch{hookError(event.id);}
+  optionalEffect(db,()=>bot.publication(event.id),error=>hookError(event.id,error));
   return {id:event.id,revision:eventRow(db,event.id)!.revision,removed:false};
 }

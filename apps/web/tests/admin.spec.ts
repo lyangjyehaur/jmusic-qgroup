@@ -34,8 +34,8 @@ test('granting and revoking a role changes every request while self-revocation s
 test('unreadable metadata responses retain the exact operation through reload and retry once', async ({ page, context }) => {
   await login(context); await page.goto('/admin/users/bob'); const keys: string[] = []; let fail = true;
   await page.route('**/api/v2/admin/users/bob/metadata', async route => { keys.push(route.request().headers()['idempotency-key']!); const response = await route.fetch(); if (fail) { fail = false; await route.fulfill({ response, body: '{' }); } else await route.fulfill({ response }); });
-  await metadata(page, '保留原操作的內部備註'); await expect(page.getByText('尚未確認修改結果。', { exact: false })).toBeVisible(); await expect(page.getByLabel('內部備註', { exact: true })).toBeDisabled();
-  page.on('dialog', dialog => void dialog.accept()); await page.reload(); await page.getByRole('button', { name: '確認修改結果', exact: true }).click();
+  await metadata(page, '保留原操作的內部備註'); await expect(page.getByText('尚未重試修改。', { exact: false })).toBeVisible(); await expect(page.getByLabel('內部備註', { exact: true })).toBeDisabled();
+  page.on('dialog', dialog => void dialog.accept()); await page.reload(); await page.getByRole('button', { name: '重試修改', exact: true }).click();
   await expect(page.getByText('備註已保存，請核對目前資料。', { exact: true })).toBeVisible(); expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
   const session = await (await context.request.get('/api/v2/session')).json(); const user = await (await context.request.get('/api/v2/admin/users/bob', { headers: { 'X-Account-Scope': session.scope } })).json(); expect(user.metadataRevision).toBe(1);
 });
@@ -59,7 +59,7 @@ test('a lost rescue login response is checked without saving or resending the cr
   await login(context, 'bob'); let logins = 0;
   await page.route('**/api/v2/admin/login', async route => { logins++; const response = await route.fetch(); await route.fulfill({ response, body: '{' }); });
   await page.goto('/admin'); await page.getByLabel('管理救援憑證', { exact: true }).fill(rescueKey); await page.getByRole('button', { name: '使用救援憑證登入', exact: true }).click();
-  await expect(page.getByText('尚未確認登入結果，請先重新確認管理狀態。', { exact: true })).toBeVisible(); await expectControlValue(page.getByLabel('管理救援憑證', { exact: true }), '');
+  await expect(page.getByText('未收到管理員登入回覆。請重新讀取管理狀態。', { exact: true })).toBeVisible(); await expectControlValue(page.getByLabel('管理救援憑證', { exact: true }), '');
   expect(await page.evaluate(key => JSON.stringify({ ...sessionStorage, ...localStorage }).includes(key), rescueKey)).toBe(false);
   await page.getByRole('button', { name: '重新確認管理狀態', exact: true }).click(); await expect(page.getByText('管理授權：救援憑證（1 小時）', { exact: true })).toBeVisible(); expect(logins).toBe(1);
   await page.getByRole('link', { name: '註冊設定', exact: true }).click(); await expect(page.getByText('名稱註冊：已關閉', { exact: true })).toBeVisible();
@@ -77,7 +77,7 @@ for (const mode of ['account', 'credential'] as const) test(`an unreadable ${mod
   if (mode === 'credential') { await page.getByLabel('管理救援憑證', { exact: true }).fill(rescueKey); await page.getByRole('button', { name: '使用救援憑證登入', exact: true }).click(); }
   await expect(page.getByRole('link', { name: '使用者管理', exact: true })).toBeVisible(); let writes = 0;
   await page.route('**/api/v2/admin/logout', async route => { writes++; const response = await route.fetch(); await route.fulfill({ response, body: '{' }); });
-  await page.getByRole('checkbox').check(); await page.getByRole('button', { name: '登出管理', exact: true }).click(); await expect(page.getByText('尚未確認登出結果，請重新確認管理狀態。', { exact: true })).toBeVisible();
+  await page.getByRole('checkbox').check(); await page.getByRole('button', { name: '登出管理', exact: true }).click(); await expect(page.getByText('未收到登出回覆。請重新讀取管理狀態。', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '登出管理', exact: true })).toBeDisabled(); await page.getByRole('button', { name: '重新確認管理狀態', exact: true }).click(); await expect(page.getByLabel('管理救援憑證', { exact: true })).toBeVisible();
   expect(writes).toBe(1); expect((await (await context.request.get('/api/v2/session')).json()).authenticated).toBe(mode === 'credential');
 });

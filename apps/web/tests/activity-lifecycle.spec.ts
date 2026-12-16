@@ -35,10 +35,10 @@ test('finish and settle recovers a lost finish response with the same key before
   });
   await change(context,id,'start');await page.goto('/activities/'+id);await openActivityTool(page,'結束並結算');
   await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
-  await expect(page.getByRole('button',{name:'確認狀態操作結果',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'重試狀態變更',exact:true})).toBeVisible();
   const first=await(await context.request.get('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context)})).json();
   page.on('dialog',dialog=>void dialog.accept());await page.reload();
-  await page.getByRole('button',{name:'確認狀態操作結果',exact:true}).click();
+  await page.getByRole('button',{name:'重試狀態變更',exact:true}).click();
   await expect(page).toHaveURL('/activities/'+id+'/settlement/edit');expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);
   const second=await(await context.request.get('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context)})).json();
   expect(second.actualEndedAt).toBe(first.actualEndedAt);expect(second.revision).toBe(first.revision);
@@ -66,14 +66,14 @@ test('activity lifecycle shares the detail flow, confirms low attendance, record
 });
 test('unknown lifecycle results keep the original key and payload across reload and do not duplicate the actual transition',async({page,context})=>{
   const id=await published(context),keys:string[]=[],bodies:unknown[]=[];let first=true;await page.route('**/api/v2/activities/'+id+'/lifecycle',async route=>{if(route.request().method()!=='POST')return route.continue();keys.push(route.request().headers()['idempotency-key']!);bodies.push(route.request().postDataJSON());const response=await route.fetch();await route.fulfill({response,...(first?{body:'{'}:{})});first=false;});
-  await page.goto('/activities/'+id+'/lifecycle');await choose(page,'cancel','保留原取消原因');await submit(page).click();await expect(page.getByRole('button',{name:'確認狀態操作結果',exact:true})).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.reload();await expectControlValue(page.getByLabel('原因（必填）',{exact:true}), '保留原取消原因');await expect(page.getByLabel('操作',{exact:true})).toBeDisabled();await page.getByRole('button',{name:'確認狀態操作結果',exact:true}).click();await expect(page.getByText('活動狀態已保存。',{exact:true})).toBeVisible();expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);expect(bodies[0]).toEqual(bodies[1]);const h=await headers(context),data=await(await context.request.get('/api/v2/activities/'+id+'/lifecycle',{headers:h})).json();expect(data.revision).toBe(4);
+  await page.goto('/activities/'+id+'/lifecycle');await choose(page,'cancel','保留原取消原因');await submit(page).click();await expect(page.getByRole('button',{name:'重試狀態變更',exact:true})).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.reload();await expectControlValue(page.getByLabel('原因（必填）',{exact:true}), '保留原取消原因');await expect(page.getByLabel('操作',{exact:true})).toBeDisabled();await page.getByRole('button',{name:'重試狀態變更',exact:true}).click();await expect(page.getByText('活動狀態已保存。',{exact:true})).toBeVisible();expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);expect(bodies[0]).toEqual(bodies[1]);const h=await headers(context),data=await(await context.request.get('/api/v2/activities/'+id+'/lifecycle',{headers:h})).json();expect(data.revision).toBe(4);
 });
 test('stale state retains the reason and requires explicit rechecking before another transition',async({page,context})=>{
   const id=await published(context);await page.goto('/activities/'+id+'/lifecycle');await choose(page,'cancel','原取消原因');await change(context,id,'start');await submit(page).click();await expect(page.getByText('活動或名單已有更新；輸入仍保留，請核對目前安排後再保存',{exact:true})).toBeVisible();await expect(page.getByLabel(/^已核對目前狀態，確認/)).not.toBeChecked();await page.getByRole('button',{name:'核對最新狀態，保留輸入',exact:true}).click();await expect(page.getByText('實際進行中',{exact:true})).toBeVisible();await expectControlValue(page.getByLabel('原因（必填）',{exact:true}), '原取消原因');await expect(page.getByLabel(/^已核對目前狀態，確認/)).not.toBeChecked();await page.getByLabel(/^已核對目前狀態，確認/).check();await submit(page).click();await expect(page.getByRole('dialog').getByText('已取消',{exact:true})).toBeVisible();
 });
 test('eligible removal safely recovers after an unreadable response and becomes inaccessible to others',async({page,context})=>{
   const id=await published(context);let first=true;const keys:string[]=[];await page.route('**/api/v2/activities/'+id+'/lifecycle',async route=>{if(route.request().method()!=='POST')return route.continue();keys.push(route.request().headers()['idempotency-key']!);const response=await route.fetch();await route.fulfill({response,...(first?{body:'{'}:{})});first=false;});
-  await page.goto('/activities/'+id+'/lifecycle');await choose(page,'remove');await submit(page).click();await expect(page.getByRole('button',{name:'確認狀態操作結果',exact:true})).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.reload();await expect(page.getByText('已移除',{exact:true})).toBeVisible();await page.getByRole('button',{name:'確認狀態操作結果',exact:true}).click();await expect(page.getByText('活動已移除。',{exact:true})).toBeVisible();expect(keys[0]).toBe(keys[1]);await login(context,'bob');await page.reload();await expect(page.getByRole('alert')).toHaveText('找不到活動或尚未公開');
+  await page.goto('/activities/'+id+'/lifecycle');await choose(page,'remove');await submit(page).click();await expect(page.getByRole('button',{name:'重試狀態變更',exact:true})).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.reload();await expect(page.getByText('已移除',{exact:true})).toBeVisible();await page.getByRole('button',{name:'重試狀態變更',exact:true}).click();await expect(page.getByText('活動已移除。',{exact:true})).toBeVisible();expect(keys[0]).toBe(keys[1]);await login(context,'bob');await page.reload();await expect(page.getByRole('alert')).toHaveText('找不到活動或尚未公開');
 });
 test('blocked and damaged draft storage prevent sending while preserving recovery evidence',async({page,context})=>{
   const id=await published(context);let writes=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/lifecycle'))writes++;});await page.goto('/activities/'+id+'/lifecycle');await choose(page,'pause');await denyDraftWrites(page,'lifecycle:');await submit(page).click();await expect(page.getByText('無法保存原稿及操作編號，尚未送出。',{exact:true})).toBeVisible();expect(writes).toBe(0);
@@ -121,11 +121,11 @@ test('another preset preserves an uncertain cancellation and retries exactly tha
     if(fail){fail=false;await route.fetch();await route.abort('failed');}else await route.continue();
   });
   await page.goto('/activities/'+id+'/lifecycle?preset=cancel');await page.getByLabel('原因（必填）',{exact:true}).fill('保持原取消操作');
-  await page.getByRole('button',{name:'確認取消活動',exact:true}).click();await expect(page.getByRole('button',{name:'確認狀態操作結果',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'確認取消活動',exact:true}).click();await expect(page.getByRole('button',{name:'重試狀態變更',exact:true})).toBeVisible();
   page.on('dialog',dialog=>void dialog.accept());await page.goto('/activities/'+id+'/lifecycle?preset=pause');
   await expect(page.getByText(/已保留另一項未完成操作/)).toBeVisible();
   await expectControlValue(page.getByLabel('操作',{exact:true}),'cancel');await expect(page.getByLabel('操作',{exact:true})).toBeDisabled();
-  await page.getByRole('button',{name:'確認狀態操作結果',exact:true}).click();
+  await page.getByRole('button',{name:'重試狀態變更',exact:true}).click();
   await expect(page.getByText('活動狀態已保存。',{exact:true})).toBeVisible();expect(keys).toHaveLength(2);expect(keys[0]).toBe(keys[1]);expect(bodies[0]).toEqual(bodies[1]);
 });
 test('participants cannot see organizer controls or gain permissions through a preset',async({page,context})=>{

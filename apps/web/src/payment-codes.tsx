@@ -78,11 +78,11 @@ function Library({ viewer }: { viewer: Viewer }) {
     } catch (failure) {
       if (!active.current) return;
       if (!accepted && failure instanceof ApiError && failure.status < 500 && failure.status !== 429) { const cleared={form:draft.form}; if(await record.persist(cleared)) setDraft(cleared); setError(errorText(failure)); }
-      else reportOperationFailure(accepted ? setMessage : setError, failure, accepted, uiText('確認操作結果'));
+      else reportOperationFailure(accepted ? setMessage : setError, failure, accepted, uiText('重試上傳'));
     } finally { if (active.current) setBusy(false); }
   }
   return <>
-    {draft.pending && <Surface role="status"><Text>有待確認的{draft.pending.input.command === 'create' ? '保存' : '移除'}操作。</Text><Button loading={busy} disabled={record.unavailable} onClick={() => void send()}>確認操作結果</Button></Surface>}
+    {draft.pending && <Surface role="status"><Text>有待確認的{draft.pending.input.command === 'create' ? '保存' : '移除'}操作。</Text><Button loading={busy} disabled={record.unavailable} onClick={() => void send()}>重試上傳</Button></Surface>}
     <DraftFeedback form={{...record,message:message||record.message}}/>
     {error && <Text role="alert">{error}</Text>}
     {requestedSource && <Surface className="detail"><Heading level={2}>從結算保存收款碼</Heading>{importQuery.isPending ? <LoadingNotice>正在核對原版收款碼…</LoadingNotice> : importQuery.error ? <Failure error={importQuery.error} retry={() => void importQuery.refetch()} /> : !importQuery.data?.can_save ? <Text role="alert">只能保存自己發布結算時使用的收款碼。</Text> : (() => { const code = importQuery.data.codes.find(code => code.kind === requestedSource.kind); return code ? <><Text>第 {requestedSource.version} 版 · {paymentKindLabels[code.kind]}{code.name ? ' · ' + code.name : ''}</Text><PaymentAssetImage url={code.url} scope={viewer.scope} label="原版收款碼" /><Button disabled={blocked || dirty} onClick={() => { change({ kind: code.kind, name: code.name, image: '', source: requestedSource }); }}>帶入原版收款碼</Button>{dirty && !draft.form.source && <Text>先完成或清除下方圖片草稿，再帶入原版收款碼。</Text>}</> : <Text role="alert">原版收款碼不存在，請重新選擇。</Text>; })()}<Link to={'/activities/' + encodeURIComponent(requestedSource.event_id) + '/settlement/images?version=' + requestedSource.version}>回到結算原圖</Link></Surface>}

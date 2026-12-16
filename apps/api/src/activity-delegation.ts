@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import { ActivityItemPath, ActivityPath, ActivityTokenPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
@@ -29,9 +30,9 @@ export function delegationInvitation(db:DB,event:EventRow,token:string,now:Date)
 }
 export function delegationRecipient(invitation:Invitation,userId:string|null){if(invitation.recipient_id&&invitation.recipient_id!==userId)throw withApiError(new DomainError('MANAGEMENT_RECIPIENT','這份交接邀請屬於另一位報名者，請使用受邀帳號',403));}
 
-export function activityDelegationCommands(db:DB,now:()=>Date,defaults:ActivityBotDefaults={},hookError:(id:string)=>void=()=>{}){
+export function activityDelegationCommands(db:DB,now:()=>Date,defaults:ActivityBotDefaults={},hookError:(id:string,error?:unknown)=>void=()=>{}){
  const bot=createActivityBot(db,now,defaults);
-  function optional(id:string,run:()=>unknown){try{db.transaction(run)();}catch{hookError(id);}}
+  function optional(id:string,run:()=>unknown){optionalEffect(db,run,error=>{hookError(id,error);});}
   function append(event:EventRow,user:User,action:string,before:unknown,after:unknown,reason:string,stamp:string){if(appendEventAudit(db,event,user,action,before,after,reason,stamp))optional(event.id,()=>{bot.rosterUpdated(event.id,action,[],[]);if(action==='ownership_transferred')bot.broadcast(eventRow(db,event.id)!,'ownership_changed');});}
   function notify(event:EventRow,userId:string,kind:'ownership_transferred'|'cohost_accepted'|'cohost_removed',message:string,stamp:string){db.prepare('INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,?,?,?)').run(userId,event.id,kind,message,stamp);optional(event.id,()=>bot.personal(event.id,userId,kind));}
 
@@ -100,7 +101,7 @@ const before=roles(db,id);db.prepare('DELETE FROM event_roles WHERE id=?').run(i
  return {prepareInvite,invite,prepareAccept,accept,prepareRevokeInvitation,revokeInvitation,prepareRevokeRole,revokeRole};
 }
 export function registerActivityDelegation(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
-  const commands=activityDelegationCommands(db,now,defaults,id=>app.log.error({eventId:id},'Delegation bot hook failed; business write preserved')),routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
+  const commands=activityDelegationCommands(db,now,defaults,(id,error)=>app.log.error({err:error,eventId:id},'Delegation bot hook failed; business write preserved')),routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
   function write(request:FastifyRequest,id:string,action:string,target:string,input:unknown,run:(event:EventRow,user:User,stamp:string)=>string){
     return db.transaction(()=>{
       const user=security.memberWrite(request),event=getEvent(db,id),key=z.string().uuid().parse(request.headers['idempotency-key']),signature='activity-delegation:'+encodeURIComponent(id)+':'+action+':'+hash(target)+':'+hash(JSON.stringify(input));

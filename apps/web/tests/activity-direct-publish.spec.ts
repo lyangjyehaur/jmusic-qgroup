@@ -44,7 +44,7 @@ test('keeps a manual cutoff across schedule edits and can restore its end-time l
 test('recovers an unreadable direct publication across reload with the same payload and key',async({page,context})=>{
   await login(context);await page.goto('/activities/new');await fill(page);const keys:string[]=[],bodies:unknown[]=[];
   await page.route('**/api/v2/activities/drafts',async route=>{keys.push(route.request().headers()['idempotency-key']!);bodies.push(route.request().postDataJSON());const response=await route.fetch();await route.fulfill(keys.length===1?{response,body:'{'}:{response});});
-  await page.getByRole('button',{name:'發布活動',exact:true}).click();await expect(page.getByRole('button',{name:'確認發布結果',exact:true})).toBeVisible();
-  page.on('dialog',d=>void d.accept());await page.reload();await page.getByRole('button',{name:'確認發布結果',exact:true}).click();await expect(page).toHaveURL(/\/activities\/[a-f0-9]{16}$/);
+  await page.getByRole('button',{name:'發布活動',exact:true}).click();await expect(page.getByRole('button',{name:'重試發布',exact:true})).toBeVisible();
+  page.on('dialog',d=>void d.accept());await page.reload();await page.getByRole('button',{name:'重試發布',exact:true}).click();await expect(page).toHaveURL(/\/activities\/[a-f0-9]{16}$/);
   expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toEqual(bodies[0]);expect(bodies[0]).toMatchObject({publish:true,confirm:true,acceptConditions:true});
 });

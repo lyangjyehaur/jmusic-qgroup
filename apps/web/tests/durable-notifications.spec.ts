@@ -4,9 +4,9 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { damageDraft, denyDraftWrites, durableRows } from './draft-helpers';
 
 const origin = `http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`, success = '通知已標為已讀；待辦仍按目前狀態計算。';
-const unknown = '伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原已讀操作結果」重試。';
-const disconnected = '連線中斷，未收到伺服器回覆。 請按「確認原已讀操作結果」重試。';
-const retry = (page: Page) => page.getByRole('button', { name: '確認原已讀操作結果', exact: true });
+const unknown = '伺服器回覆無法讀取，無法顯示操作結果。 請按「重試標記已讀」再試。';
+const disconnected = '連線中斷，未收到伺服器回覆。 請按「重試標記已讀」再試。';
+const retry = (page: Page) => page.getByRole('button', { name: '重試標記已讀', exact: true });
 const notices = (page: Page) => page.getByRole('region', { name: '站內通知', exact: true });
 test.use({ inboxExamples: true });
 async function login(context: BrowserContext, user = 'alice') {
@@ -61,7 +61,7 @@ test('a completion transaction abort keeps the accepted original command availab
       if (this.name === 'drafts' && String(value.key).includes('notifications-read:') && value.raw === 'null') result.addEventListener('success', () => this.transaction.abort()); return result;
     };
   });
-  await mark(page); await expect(page.getByText('已讀操作已送出，但無法保存本機確認狀態；請保留原操作並核對結果。', { exact: true })).toBeVisible();
+  await mark(page); await expect(page.getByText('已標記已讀，但本機記錄失敗。請重新載入頁面。', { exact: true })).toBeVisible();
   expect(JSON.parse((await pendingRow(page)).raw).key).toBe(writes[0]!.key); await expect(page.getByText(success, { exact: true })).toHaveCount(0);
   await page.close(); const fresh = await context.newPage(); await fresh.goto(origin + '/inbox'); await retry(fresh).click();
   await expect(fresh.getByText(success, { exact: true })).toBeVisible(); expect(writes).toHaveLength(2); expect(writes[1]).toEqual(writes[0]);
@@ -74,7 +74,7 @@ test('a definitive rejection cannot clear the original command until its local a
   await page.evaluate(() => { const original = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function(value, key) {
     const result = original.call(this, value, key); if (this.name === 'drafts' && String(value.key).includes('notifications-read:') && value.raw === 'null') result.addEventListener('success', () => this.transaction.abort()); return result;
   }; });
-  await mark(page); await expect(page.getByText('無法保存拒絕結果；原操作仍保留，請重新核對。', { exact: true })).toBeVisible(); const before = await pendingRow(page);
+  await mark(page); await expect(page.getByText('操作失敗，本機記錄也未能更新。請重新載入頁面。', { exact: true })).toBeVisible(); const before = await pendingRow(page);
   await expect(retry(page)).toBeVisible(); await page.close(); const fresh = await context.newPage(); await fresh.goto(origin + '/inbox'); expect(await pendingRow(fresh)).toEqual(before);
   await retry(fresh).click(); await expect(fresh.getByText('本次已讀操作被拒絕', { exact: true })).toBeVisible(); await expect(retry(fresh)).toHaveCount(0); expect(writes).toHaveLength(2); expect(writes[1]).toBe(writes[0]);
   expect(await pendingRow(fresh)).toBeUndefined(); await expect(notices(fresh).getByRole('heading', { name: '站內通知 · 105 未讀', exact: true })).toBeVisible();

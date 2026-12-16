@@ -85,7 +85,7 @@ function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setMessage(errorText(error), 'error');}
-      else reportOperationFailure(setMessage, error, accepted, uiText('確認安排回覆結果'));
+      else reportOperationFailure(setMessage, error, accepted, uiText('重試安排回覆'));
     }finally{if(active.current)setBusy(false);}
   }
   return <Surface className="detail activity-editor"><Heading level={2}>我的安排確認</Heading>
@@ -98,7 +98,7 @@ function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:
       <Field className="form-span-full" label="原因（暫不同意時必填）"><textarea id="condition-reason" rows={3} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>
       <Text>暫不同意會保留原報名與原接受版本，通知發起者協調；不自動退出或增加費用責任。</Text>
       <Checkbox className="consent" disabled={stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>已核對第 {draft.conditionsVersion} 版安排，確認提交此人的決定</span></>} />
-    </fieldset><div className="form-actions">{!draft.pending&&<Button type="button" variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新安排，保留輸入</Button>}<Button type="submit" loading={busy} disabled={!!readError||(!draft.pending&&(!confirm||!data.canRespond||!draft.personId))}>{draft.pending?'確認安排回覆結果':'提交安排確認'}</Button></div></form>
+    </fieldset><div className="form-actions">{!draft.pending&&<Button type="button" variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新安排，保留輸入</Button>}<Button type="submit" loading={busy} disabled={!!readError||(!draft.pending&&(!confirm||!data.canRespond||!draft.personId))}>{draft.pending?'重試安排回覆':'提交安排確認'}</Button></div></form>
 
     <DraftFeedback form={{...record,message:message||record.message}}/>
   </Surface>;

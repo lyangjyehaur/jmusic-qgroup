@@ -111,7 +111,7 @@ function CreatePoll({ viewer }: { viewer: Member }) {
   const navigate = useNavigate(),
     client = useQueryClient();
   const form = useReviewedDraft({
-      retryLabel: uiText('確認原投票建立結果'),
+      retryLabel: uiText('重試建立投票'),
     key: 'qgroup:rebuild:activity-draft:poll-create:v1:' + viewer.scope + ':new',
     viewer,
     initial: { id: null as string | null },
@@ -275,7 +275,7 @@ function CreatePoll({ viewer }: { viewer: Member }) {
           </>} />
         </fieldset>
         <Button type="submit" disabled={!!form.readError||alreadyCreated} loading={form.busy}>
-          {form.draft.pending ? '確認原投票建立結果' : '建立時間投票'}
+          {form.draft.pending ? '重試建立投票' : '建立時間投票'}
         </Button>
       </form>
       <DraftFeedback form={form} />
@@ -358,7 +358,7 @@ function VoteEditor({ viewer, initial }: { viewer: Member; initial: Poll }) {
   const client = useQueryClient(),
     key = ['private', viewer.scope, 'time-poll', initial.id];
   const form = useReviewedDraft({
-      retryLabel: uiText('確認原填答結果'),
+      retryLabel: uiText('重試提交投票'),
     key: 'qgroup:rebuild:activity-draft:poll-vote:v1:' + viewer.scope + ':' + initial.id,
     viewer,
     initial,
@@ -455,7 +455,7 @@ function VoteEditor({ viewer, initial }: { viewer: Member; initial: Poll }) {
           loading={form.busy}
           disabled={!!form.readError || (!form.draft.pending && (!p.can_vote || stale || filled !== active.length))}
         >
-          {form.draft.pending ? '確認原填答結果' : p.has_voted ? '保存改票' : '提交填答'}
+          {form.draft.pending ? '重試提交投票' : p.has_voted ? '保存改票' : '提交填答'}
         </Button>
       <Button
         variant="text" type="button"
@@ -525,7 +525,7 @@ function PollManager({ viewer, initial }: { viewer: Member; initial: Poll }) {
     [confirmed, setConfirmed] = useState(false),
     [removed, setRemoved] = useState(false);
   const form = useReviewedDraft({
-      retryLabel: uiText('確認原管理操作結果'),
+      retryLabel: uiText('重試投票變更'),
     key: 'qgroup:rebuild:activity-draft:poll-manage:v1:' + viewer.scope + ':' + initial.id,
     viewer,
     initial,
@@ -682,7 +682,7 @@ function PollManager({ viewer, initial }: { viewer: Member; initial: Poll }) {
           }
           loading={form.busy}
         >
-          {form.draft.pending ? '確認原管理操作結果' : '提交管理操作'}
+          {form.draft.pending ? '重試投票變更' : '提交管理操作'}
         </Button>
       </form>
       <Button

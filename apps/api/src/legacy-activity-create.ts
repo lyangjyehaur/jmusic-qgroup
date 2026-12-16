@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '@qgroup/database';
 import { LegacyRequestCheck, LegacyActivityCreationRetry, decodeLegacyActivityCreation } from '@qgroup/contracts';
@@ -20,21 +21,21 @@ export function registerLegacyActivityCreation(app:FastifyInstance,db:DB,securit
  const committed=(id:string,userId:string)=>{const d=destination(id,userId);return {state:'committed' as const,receipt:{committed:true,target:{kind:'activity' as const,id}},route:d.route};};
  function inspect(request:Parameters<Security['memberWrite']>[0],input:ReturnType<typeof LegacyRequestCheck.parse>){
   const user=security.memberWrite(request);
-  if(input.method!=='POST'||input.path!=='/api/events')throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_UNSUPPORTED','原建立活動方法或路徑尚未支援；原請求保留',400));
+  if(input.method!=='POST'||input.path!=='/api/events')throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_UNSUPPORTED','原建立活動方法或路徑尚未支援。',400));
   const signature=originalRequestSignature(input.method,input.path,input.data),old=db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id,input.requestKey) as {signature:string;response_json:string}|undefined;
   if(old?.signature===signature){
-   let result:unknown;try{result=JSON.parse(old.response_json);}catch{throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執無法解析；原請求保留',409));}
-   if(!result||typeof result!=='object'||!('id' in result)||typeof result.id!=='string'||!('starts_at' in result)||typeof result.starts_at!=='string')throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執不是建立活動結果；原請求保留',409));
+   let result:unknown;try{result=JSON.parse(old.response_json);}catch{throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','歷史操作結果無法讀取，請重新查詢。',409));}
+   if(!result||typeof result!=='object'||!('id' in result)||typeof result.id!=='string'||!('starts_at' in result)||typeof result.starts_at!=='string')throw withApiError(new DomainError('LEGACY_REQUEST_RESULT_MISMATCH','原回執不是建立活動結果。',409));
    return {user,signature,alias:undefined,outcome:committed(result.id,user.id)};
   }
-  let alias:string|undefined;try{alias=originalCreationKey(input.data.client_intent,'activity',hash);}catch{throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_UNSUPPORTED','原建立識別尚未支援；原請求保留',400));}
-  if(old&&input.requestKey!==alias)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','原操作編號與內容不符；原請求保留',409));
+  let alias:string|undefined;try{alias=originalCreationKey(input.data.client_intent,'activity',hash);}catch{throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_UNSUPPORTED','原建立識別尚未支援。',400));}
+  if(old&&input.requestKey!==alias)throw withApiError(new DomainError('LEGACY_REQUEST_CONFLICT','操作編號與提交內容不符，請重新讀取歷史紀錄。',409));
   const target=alias?viewActivityCreationKey(db,user.id,alias):undefined;
   const outcome=target?{state:'existing' as const,target:{kind:'activity' as const,id:target.id},route:destination(target.id,user.id).route}:undefined;
   return {user,signature,alias,outcome};
  }
  function prepare(s:ReturnType<typeof inspect>,input:ReturnType<typeof LegacyRequestCheck.parse>,time:Date){
-  let command:ReturnType<typeof decodeLegacyActivityCreation>;try{command=decodeLegacyActivityCreation(input);}catch{throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_UNSUPPORTED','原建立活動欄位尚未支援或缺失；原請求保留，不能重試',400));}
+  let command:ReturnType<typeof decodeLegacyActivityCreation>;try{command=decodeLegacyActivityCreation(input);}catch{throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_UNSUPPORTED','原建立活動欄位尚未支援或缺失，無法提交。',400));}
   if(!s.user.nickname)throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_NAME_REQUIRED','請先設定稱呼，再核對建立活動',400));
   const plan=prepareActivityCreation(command.values,time,command.lifecycle,true),v=plan.values,policy=activityBotPolicy(db,defaults).config;
   const publicBot=command.lifecycle==='scheduled'&&v.visibility==='public'&&v.botEnabled&&policy.enabled;
@@ -54,7 +55,7 @@ export function registerLegacyActivityCreation(app:FastifyInstance,db:DB,securit
   const {confirm,recovery_token,...input}=LegacyActivityCreationRetry.parse(request.body);void confirm;
   const s=inspect(request,input);if(s.outcome)return s.outcome;
   const time=now(),p=prepare(s,input,time);if(p.view.recovery_token!==recovery_token)throw withApiError(new DomainError('LEGACY_ACTIVITY_CREATE_REVIEW_CHANGED','建立活動核對資料已變更；請重新檢查後確認',409));
-  const hook=(work:()=>unknown)=>{try{db.transaction(work)();}catch{app.log.error('Activity creation bot hook failed; required business preserved');}};
+  const hook=(work:()=>unknown)=>{optionalEffect(db,work,error=>{app.log.error({err:error},'Activity creation bot hook failed; required business preserved');});};
   const id=executeActivityCreation(db,p.plan,s.user,time,defaults,hook),result=JSON.stringify({id,starts_at:p.plan.values.startsAt}),stamp=legacyStamp(time);
   for(const key of new Set([input.requestKey,...(s.alias?[s.alias]:[])]))db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(s.user.id,key,s.signature,result,201,stamp);
   return committed(id,s.user.id);

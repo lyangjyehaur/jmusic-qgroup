@@ -1,3 +1,4 @@
+import { useOperationMessage } from './operation-message';
 import './kimi/generated/account.css';
 import { errorText, uiText, displayLocale } from './language';
 import { useState } from 'react';
@@ -53,6 +54,7 @@ export function AuthConfirm() {
   const viewer = session.data;
   const [params] = useSearchParams();
   const changed = useAccountChange();
+  const [, setMessage] = useOperationMessage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [uncertain, setUncertain] = useState(false);
@@ -60,25 +62,33 @@ export function AuthConfirm() {
   const result = status.data;
   async function finish() {
     if (!viewer || result?.status !== 'verified') return;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); let completed = false;
+    const completion = result.mode === 'bind' ? uiText('QQ 授權已完成。') : uiText('登入已完成。');
     try {
       const done = await authHttp(viewer).requestContract('POST /api/v2/auth/qq/finish', { body: { confirm: true, attemptId: result.attemptId } });
-      const message = result.mode === 'bind' && viewer.authenticated && viewer.qq.needsReauth ? done.qqUnionidBound ? uiText('QQ 資料已更新；bot 個人功能仍依實際開放狀態。') : uiText('尚未取得 UnionID；原帳號已保留，可在帳號頁重新授權。') : undefined;
-      await changed(done.returnTo, false, message, result.mode === 'login' && done.newAccount);
+      completed = true;
+      const message = result.mode === 'bind' && viewer.authenticated && viewer.qq.needsReauth ? done.qqUnionidBound ? uiText('QQ 資料已更新；bot 個人功能仍依實際開放狀態。') : uiText('尚未取得 UnionID，可在帳號頁重新授權。') : undefined;
+      const refreshing = changed(done.returnTo, false, message, result.mode === 'login' && done.newAccount);
+      setMessage(completion, 'success');
+      await refreshing;
     } catch (failure) {
       const unknown = !(failure instanceof ApiError) || failure.status >= 500;
-      setUncertain(unknown);
-      setError(unknown ? uiText("尚未確認登入結果，請先核對目前帳號。") : errorText(failure));
+      setUncertain(completed || unknown);
+      if (completed) setMessage(completion + uiText("畫面載入失敗，請查看目前帳號。"), 'success');
+      setError(completed ? '' : failure instanceof ApiError ? errorText(failure) : unknown ? uiText("未收到登入回覆。請查看目前帳號。") : errorText(failure));
       setBusy(false);
     }
   }
   async function cancel() {
     if (!viewer) return;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); let completed = false;
     try {
       const done = await authHttp(viewer).requestContract('POST /api/v2/auth/qq/cancel', { body: { confirm: true } });
-      await changed(done.returnTo);
-    } catch (failure) { setError(failure instanceof Error ? errorText(failure) : uiText("取消失敗")); setBusy(false); }
+      completed = true;
+      const refreshing = changed(done.returnTo);
+      setMessage(uiText('授權已取消。'), 'success');
+      await refreshing;
+    } catch (failure) { if (completed) { setUncertain(true); setMessage(uiText('授權已取消。畫面載入失敗，請重新載入頁面。'), 'success'); } else setError(failure instanceof Error ? errorText(failure) : uiText("取消失敗")); setBusy(false); }
   }
   const statusText = { expired: uiText("授權已過期，請重新登入。"), pending: uiText("QQ 授權尚未完成。"), exchanging: uiText("正在確認 QQ 授權，請稍後重新讀取。"), failed: uiText("QQ 授權未完成或已取消，請重新登入。"), used: uiText("此授權已使用，請查看目前帳號。") };
   return <><PageIntro title="確認 QQ 授權" />{session.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : params.has('status') ? <WarningNotice announce>授權已失效或瀏覽器帳號已變更，請重新登入。</WarningNotice> : !viewer?.qqEnabled ? <WarningNotice>QQ 登入尚未配置。</WarningNotice> : status.isPending ? <LoadingNotice>正在讀取授權結果…</LoadingNotice> : status.error ? <Failure error={status.error} retry={() => void status.refetch()} /> : !result ? <LoadingNotice>正在讀取授權結果…</LoadingNotice> : <Surface className="detail auth-panel">
@@ -100,14 +110,15 @@ export function Accounts() {
   const [cleanup, setCleanup] = useState(false);
   const viewer = session.data;
   const changed = useAccountChange();
+  const [, setMessage] = useOperationMessage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [params] = useSearchParams();
   const accounts = useQuery({ queryKey: ['private', viewer?.scope, 'accounts'], enabled: !!viewer?.authenticated, queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer!.scope }) }).requestContract('GET /api/v2/me/accounts', {}) });
   async function switchTo(scope: string) {
-    if (!viewer) return; setBusy(true); setError('');
-    try { await authHttp(viewer).requestContract('POST /api/v2/me/accounts/switch', { body: { scope, confirm: true } }); await changed('/me/accounts'); }
-    catch (failure) { setError(failure instanceof Error ? errorText(failure) : uiText("切換失敗")); } finally { setBusy(false); }
+    if (!viewer) return; setBusy(true); setError(''); setMessage(''); let completed = false;
+    try { await authHttp(viewer).requestContract('POST /api/v2/me/accounts/switch', { body: { scope, confirm: true } }); completed = true; const refreshing = changed('/me/accounts'); setMessage(uiText('帳號已切換。'), 'success'); await refreshing; }
+    catch (failure) { if (completed) setMessage(uiText('帳號已切換。畫面載入失敗，請重新載入頁面。'), 'success'); else setError(failure instanceof Error ? errorText(failure) : uiText("切換失敗")); } finally { setBusy(false); }
   }
   async function logout() {
     if (!viewer) return; setBusy(true); setError('');

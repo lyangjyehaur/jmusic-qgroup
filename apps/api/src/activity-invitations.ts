@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import { ActivityPath, ActivityTokenPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
@@ -31,13 +32,12 @@ function allocation(db:DB,event:EventRow,now:Date){
 }
 
 type InvitationUser={id:string;nickname:string};
-export function activityInvitationCommands(db:DB,now:()=>Date,defaults:ActivityBotDefaults={},hookError:(id:string)=>void=()=>{}){
+export function activityInvitationCommands(db:DB,now:()=>Date,defaults:ActivityBotDefaults={},hookError:(id:string,error?:unknown)=>void=()=>{}){
  const bot=createActivityBot(db,now,defaults);
   function record(event:EventRow,user:{id:string;nickname:string},action:string,before:ReturnType<typeof activityPeopleSnapshot>,reason:string,stamp:string){
     const delta=rosterDelta(before,activityPeopleSnapshot(db,event.id));
     if(appendEventAudit(db,event,user,action,{participants:delta.prior},{participants:delta.current},reason,stamp)){
-      try{db.transaction(()=>bot.rosterUpdated(event.id,action,delta.prior as {id:string;status:string}[],delta.current as {id:string;status:string}[]))();}
-      catch{hookError(event.id);}
+      optionalEffect(db,()=>bot.rosterUpdated(event.id,action,delta.prior as {id:string;status:string}[],delta.current as {id:string;status:string}[]),error=>{hookError(event.id,error);});
     }
   }
 
@@ -69,7 +69,7 @@ export function activityInvitationCommands(db:DB,now:()=>Date,defaults:ActivityB
  return {prepareIssue,prepareAccept,issue,accept};
 }
 export function registerActivityInvitations(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
-  const commands=activityInvitationCommands(db,now,defaults,id=>app.log.error({eventId:id},'Invitation bot hook failed; business write preserved'));
+  const commands=activityInvitationCommands(db,now,defaults,(id,error)=>app.log.error({err:error,eventId:id},'Invitation bot hook failed; business write preserved'));
   const routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
   function write(request:FastifyRequest,id:string,action:'issue'|'accept',token:string,input:unknown,run:(event:EventRow,user:{id:string;nickname:string},stamp:string)=>string|null){
     return db.transaction(()=>{

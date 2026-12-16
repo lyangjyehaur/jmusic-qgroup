@@ -1,3 +1,4 @@
+import { optionalEffect } from './optional-effect';
 import { ActivityPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -100,11 +101,9 @@ export function registerTimePolls(
           return result;
         }
         const hook = (work: () => unknown) => {
-          try {
-            db.transaction(work)();
-          } catch {
-            request.log.error({ pollId: id }, 'Poll bot hook failed; required business preserved');
-          }
+          optionalEffect(db,work,error=>{
+            request.log.error({ err:error,pollId: id }, 'Poll bot hook failed; required business preserved');
+          });
         };
         const intent=!id&&input&&typeof input==='object'&&'client_intent' in input&&typeof input.client_intent==='string'?input.client_intent:undefined;
         const oldIntent=priorCreateIntent<z.infer<typeof TimePollResult>>(db,user.id,'poll',intent,input);

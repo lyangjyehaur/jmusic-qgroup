@@ -113,9 +113,9 @@ test('a lost signup response stays in the operation until the same request is co
   await page.goto('/activities/' + id + '/signup');
   await submit(page);
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('button', { name: '確認報名操作結果', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '重試報名', exact: true })).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: '確認報名操作結果', exact: true }).click();
+  await page.getByRole('button', { name: '重試報名', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
   const info = await (await context.request.get(`/api/v2/activities/${id}/registration`, { headers: await headers(context) })).json();
