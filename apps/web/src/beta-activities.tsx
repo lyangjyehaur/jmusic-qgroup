@@ -166,7 +166,7 @@ function Roster({event,people}:{event:ActivityView;people:Participants}) {
       <small>{p.status==='waiting'?'候補 '+(p.waitingPosition??''):p.status==='tentative'?'待確認':''}</small></li>)}</ul>
   </details>;
 }
-function Back({label}:{label:string}) {
+function Back({label}:{label:React.ReactNode}) {
   const navigate=useNavigate(),location=useLocation();
   return <div className="row top"><button className="quiet" onClick={()=>{
     if(location.state?.betaList)void navigate(-1);
@@ -246,7 +246,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
         <Link className="btn" state={{betaList:true}} to={base+'/new'}><Plus className="icon"/>發起活動</Link></div>}
     </header>
     <main id="main" ref={main} tabIndex={-1} key={location.pathname} className={list?'':'nav-in'}>
-      {create?<div className="formbox"><Back label=""/><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
+      {create?<div className="compose"><Back label={<Link className="quiet" to="/me/activities/drafts">活動草稿</Link>}/><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
         id?<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
           <div className="row heading"><h1>活動</h1><div className="segments" role="group" aria-label="活動範圍">
             <div className="switch" style={{transform:'translateX('+tab*100+'%)'}}/>

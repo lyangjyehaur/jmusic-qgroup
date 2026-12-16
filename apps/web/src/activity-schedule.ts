@@ -42,8 +42,11 @@ export function schedulePreview(start:Date,end:Date,zone?:string|null){
   const crossDay=startValue.slice(0,10)!==endValue.slice(0,10);
   const lines=[uiText('開始：')+full(startValue),uiText('結束：')+full(endValue)+(crossDay?uiText('（跨日）'):'')];
   if(isEarlyTime(startValue.slice(11)))lines.unshift(calendarLabel(shiftCalendarDate(startValue.slice(0,10),-1))+uiText('晚上過後的凌晨場。'));
-  if(!['Asia/Shanghai','Asia/Taipei','Asia/Hong_Kong'].includes(activityZone(zone)))lines.push(activityZone(zone));
-  return {text:lines.join('\n'),requiresConfirmation:crossDay||isEarlyTime(startValue.slice(11))};
+  const zoneLabel=['Asia/Shanghai','Asia/Taipei','Asia/Hong_Kong'].includes(activityZone(zone))?'':activityZone(zone);
+  if(zoneLabel)lines.push(zoneLabel);
+  const range=full(startValue)+' – '+(crossDay?full(endValue):endValue.slice(11,endValue.endsWith(':00')?16:19))
+    +(zoneLabel?' · '+zoneLabel:'');
+  return {range,text:lines.join('\n'),requiresConfirmation:crossDay||isEarlyTime(startValue.slice(11))};
 }
 export function startCountdownText(start:string|number|Date,now=Date.now()){
   const difference=new Date(start).getTime()-now;if(!Number.isFinite(difference))return '';

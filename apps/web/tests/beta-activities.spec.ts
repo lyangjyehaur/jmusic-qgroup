@@ -89,9 +89,37 @@ test('beta retains activity defaults, distinguishes both nights and protects a l
   await button('活動列表').click();
   await button('保留原稿並離開').click();
   await page.getByRole('link',{name:'發起活動'}).click();
-  await button('恢復本機原稿').click();
+  const local=page.getByRole('region',{name:'本機草稿'});
+  await expect(local.getByRole('heading',{name:'週末凌晨'})).toBeVisible();
+  await expect(local).toContainText('東口');
+  await expect(local).toContainText('2100年1月1日');
+  await expect(page.getByLabel('活動名稱')).toHaveCount(0);
+  await button('捨棄草稿').click();
+  await expect(dialog).toHaveClass(/beta-dialog/);
+  await button('保留草稿').click();
+  await local.getByRole('button',{name:'繼續編輯'}).click();
   await expect(page.getByLabel('活動名稱')).toHaveValue('週末凌晨');
   await button('活動列表').click();
   await button('捨棄並離開').click();
   await expect(page).toHaveURL(/\/beta\/activities$/);
+});
+
+test('beta fits a narrow screen and keeps local discard separate from server drafts',async({page,context})=>{
+  await login(context,'alice');
+  await page.setViewportSize({width:320,height:720});
+  await page.goto('/beta/activities/new');
+  await page.getByLabel('活動名稱').fill('同好聚餐');
+  await page.getByRole('button',{name:'進階設定'}).click();
+  await page.getByLabel('可見性').selectOption('invitation');
+  await expect(page.getByLabel('發布後同步到 QQ 群')).toBeDisabled();
+  await expect(page.getByLabel('發布後同步到 QQ 群')).not.toBeChecked();
+  await expect(page.getByLabel('報名截止',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole('button',{name:'活動列表'}).click();
+  await page.getByRole('button',{name:'保留原稿並離開'}).click();
+  await page.getByRole('link',{name:'發起活動'}).click();
+  await page.getByRole('button',{name:'捨棄草稿'}).click();
+  await page.getByRole('button',{name:'確認捨棄'}).click();
+  await expect(page.getByLabel('活動名稱')).toHaveValue('');
+  await expect(page.getByRole('region',{name:'本機草稿'})).toHaveCount(0);
 });

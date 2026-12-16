@@ -11,7 +11,7 @@ import { sessionQuery } from './shared';
 import { deviceDraftEpoch } from './draft-store';
 
 /** Read the current target without retiring the local draft or replaying a create. */
-export function CreateIntentLookup({viewer,kind,intent,disabled=false,validate,onExisting}:{viewer:Member;kind:'activity'|'poll';intent:string;disabled?:boolean;validate?:()=>Promise<void>;onExisting?:(id:string)=>void}) {
+export function CreateIntentLookup({viewer,kind,intent,disabled=false,validate,onExisting,label}:{label?:string;viewer:Member;kind:'activity'|'poll';intent:string;disabled?:boolean;validate?:()=>Promise<void>;onExisting?:(id:string)=>void}) {
   const client=useQueryClient(),active=useRef(false);
   const [epoch]=useState(()=>validate?Promise.resolve(undefined):deviceDraftEpoch().catch(()=>undefined));
   const [busy,setBusy]=useState(false),[,setMessage]=useOperationMessage(),[result,setResult]=useState<ReturnType<typeof CreateIntentResult.parse>|null>(null);
@@ -37,5 +37,5 @@ export function CreateIntentLookup({viewer,kind,intent,disabled=false,validate,o
   }
   const target=result?.state==='existing'?result:null;
   const path=target?(target.kind==='poll'?'/time-polls/'+encodeURIComponent(target.id):'/activities/'+encodeURIComponent(target.id)+(target.canEdit?(target.route==='draft'?'/edit':'/arrangements'):'')):'';
-  return <div className="page-actions"><Button variant="secondary" disabled={disabled||busy} onClick={()=>void check()}>核對原{kind==='activity'?'活動':'投票'}建立識別</Button>{target&&<Link to={path}>開啟原{kind==='activity'?'活動':'投票'}，保留本機原稿</Link>}</div>;
+  return <div className="page-actions"><Button variant="secondary" disabled={disabled||busy} onClick={()=>void check()}>{label??<>核對原{kind==='activity'?'活動':'投票'}建立識別</>}</Button>{target&&<Link to={path}>開啟原{kind==='activity'?'活動':'投票'}，保留本機原稿</Link>}</div>;
 }
