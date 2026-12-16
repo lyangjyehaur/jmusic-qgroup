@@ -88,7 +88,7 @@ function ConsentForm({ viewer }: { viewer: Member }) {
       // Archive the exact old version/key; a new checkbox is always unchecked.
       if (!await record.persist(null, true) || !record.active.current) return;
       record.replace(null); setMissing(false); setCheckedVersion(null); await record.refreshVersions(); await status.refetch();
-      record.setMessage(uiText('原操作已保全。請閱讀目前版本後重新勾選確認。'));
+      record.setMessage(uiText('請閱讀目前政策版本，再勾選確認。'));
     } finally { if (record.active.current) record.setBusy(false); }
   }
   return <Surface className="detail auth-panel"><Text>{viewer.nickname}</Text>

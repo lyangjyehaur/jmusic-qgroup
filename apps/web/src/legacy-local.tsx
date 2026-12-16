@@ -154,8 +154,8 @@ function Snapshot({viewer,inventory,row}:{viewer:Member;inventory:LegacyInventor
     try{
       const fresh=await original();if(!active.current)return;
       const result=await authHttp(fresh).requestContract('POST /api/v2/me/legacy-requests/check', { body: description.request });
-      await original();if(active.current){setReceipt(result);setMessage(result.committed?uiText("原操作已提交。請查看目前資料與權限；不會重送。"):uiText("尚未查到原回執。原 payload 與編號保留，不能據此認定未建立。"));}
-    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("無法查詢原結果，請保留原紀錄。"), 'error');}
+      await original();if(active.current){setReceipt(result);setMessage(result.committed?uiText("操作成功，請查看目前資料。"):uiText("尚未查到完成紀錄，請稍後再查詢。"));}
+    }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("操作結果讀取失敗，請重試查詢。"), 'error');}
     finally{if(active.current)setBusy(false);}
   }
   async function download(){

@@ -84,7 +84,7 @@ function Compose({viewer,profileId,nextAllowedAt,serverTime,onDenied}:{viewer:Me
         setDenied(true);onDenied();void client.invalidateQueries({queryKey:['session']});void client.invalidateQueries({queryKey:['private',viewer.scope,'music']});return;
       }
       if(!accepted&&error instanceof ApiError&&error.status<500&&(error.status!==429||error.code==='SHOUT_COOLDOWN')){
-        if(await persist({text:pending.text},false,uiText("無法保存拒絕結果；原發布操作仍保留，請重新核對。"))&&active.current)replace({text:pending.text});
+        if(await persist({text:pending.text},false,uiText("發布失敗。本機記錄保存失敗，請重新載入頁面後重試發布。"))&&active.current)replace({text:pending.text});
         setMessage(errorText(error), 'error');void client.invalidateQueries({queryKey:['private',viewer.scope,'music-shouts']});
       }else reportOperationFailure(setMessage, error, accepted, uiText('重試發布'));
     }finally{if(active.current)setBusy(false);}
