@@ -1,6 +1,6 @@
 # 操作結果提示與交易中止防護
 
-發布範圍 `web`（frontend、api）。本輪開發從 `84ceb5c515ec58555f754f2e4aa366849db0fcea` 起步；尚未發布。
+發布範圍 `web`（frontend、api）。本輪開發從 `84ceb5c515ec58555f754f2e4aa366849db0fcea` 起步；已發布，實際版本與結果見[發布紀錄](releases/2026-12-16-clear-operation-results.md)。
 
 2026-12-16 16:31:18–16:35:02（Asia/Taipei）的正式 web 日誌記錄 7 次報名提交 HTTP 500，例外為 `cannot commit - no transaction is active`；其間有同頁重試 HTTP 200。通知 hook 先報錯，但原日誌沒有保存該 hook 的例外，無法據此判定最初是哪些 SQLite 條件讓交易失效。不能把 200 或健康檢查當作每次報名都成功。
 
