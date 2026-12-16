@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-16 08:04:23（Asia/Taipei），公開 HTTPS 2026-12-16 08:04:04。[未放行頁面引導](releases/2026-12-16-group-access-guidance.md)已發布，範圍 `web`（frontend），前端來源 `ff43a142578b2f06c46aa47fe2945a2fbf214379`；API 保持 `de164f7e892df9c1932ecb89c9a445020d1bf6e3`、PID 1552673，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`、PID 1391792。固定 Node v22.22.3、schema 21、完整 manifest／exe／cwd／current 與健康核對一致。
+網站／官方 bot 最後核對：2026-12-16 09:26:19（Asia/Taipei），公開 HTTPS 2026-12-16 09:27:13。[操作結果提示修正](releases/2026-12-16-operation-feedback.md)已發布，範圍 `web`（frontend），前端來源 `b1faf9981597ad111550b5247cce55181a44f62e`；API 保持 `de164f7e892df9c1932ecb89c9a445020d1bf6e3`、PID 1552673，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`、PID 1391792。固定 Node v22.22.3、schema 21、完整 manifest／exe／cwd／current 與健康核對一致。
 
 沿用 server2 官方 bot、網站與私人觀測 SQLite，沒有新端口或常駐服務。放行依據長期保存，重啟／重連／READY／序號缺口不清除，REMOVE 回收、拉黑仍優先。bot 離線暫停受保護功能核對，後台仍顯示已保存名單；恢復後無須重新發消息。完整名單 API 仍為 `11253`，離線漏收的退出事件尚無補漏保證。
 
@@ -106,7 +106,7 @@ flowchart LR
 | --- | --- | --- |
 | server2 web API | `de164f7e892df9c1932ecb89c9a445020d1bf6e3`；schema 21；長期群准入 enforce、統一受限訪問紀錄、配對備份 v3 | `releases/web-de164f7e892df9c1932ecb89c9a445020d1bf6e3-7906c8672dad45ec` |
 | server2 官方 bot | `867e40008afbc4817bcfc62d06fa68cc080d096e`；schema 21 相容；群事件／身份／資格 status，保留既有指令與投遞 | `releases/bot-867e40008afbc4817bcfc62d06fa68cc080d096e-59a4c7d99a37f88c` |
-| server2 前端 | source `ff43a142578b2f06c46aa47fe2945a2fbf214379`；API pin `de164f7e892df9c1932ecb89c9a445020d1bf6e3`；未放行全頁引導 | `releases/ff43a142578b2f06c46aa47fe2945a2fbf214379-155d5c887fff4259` |
+| server2 前端 | source `b1faf9981597ad111550b5247cce55181a44f62e`；API pin `de164f7e892df9c1932ecb89c9a445020d1bf6e3`；操作成功／錯誤與安全重試提示 | `releases/b1faf9981597ad111550b5247cce55181a44f62e-2ff4dca5000cf2ab` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -115,7 +115,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次僅切換前端靜態包，web／官方 bot 均 active／healthy，PID 1552673／1391792、restart 0 保持。完整 manifest、exe／cwd、固定 Node、API／frontend 來源與唯一 bot 投遞者核對通過。最新群事件採樣與相容組合見[本次發布](releases/2026-12-16-group-access-guidance.md)；長期資格及未開放全量名單的限制沿用[原有規則](releases/2026-12-16-group-admission-persistent.md)，其他依賴沿用各自原核對快照。
+本次僅切換前端靜態包，web／官方 bot 均 active／healthy，PID 1552673／1391792、restart 0 保持。完整 manifest、exe／cwd、固定 Node、API／frontend 來源與唯一 bot 投遞者核對通過。最新群事件採樣與相容組合見[本次發布](releases/2026-12-16-operation-feedback.md)；長期資格及未開放全量名單的限制沿用[原有規則](releases/2026-12-16-group-admission-persistent.md)，其他依賴沿用各自原核對快照。
 
 ## 先查什麼
 

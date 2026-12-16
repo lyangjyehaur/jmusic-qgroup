@@ -1,6 +1,6 @@
 # 操作結果提示修正
 
-發布範圍：`web`（`frontend`）。本機修改，尚未發布。
+發布範圍：`web`（`frontend`）。已正式發布，見[發布紀錄](releases/2026-12-16-operation-feedback.md)。
 
 原提示將三種情況合併：伺服器回傳錯誤、請求回覆無法讀取，以及寫入已確認成功但後續刷新或本機確認紀錄失敗。「原操作已保留」實際指瀏覽器保存提交內容與防重複編號，不是活動、報名或管理設定的業務狀態。
 
@@ -12,7 +12,7 @@
 
 驗證：完整 TypeScript、HTTP／browser bindings 檢查與前端建置通過；34 項單元測試通過。37 項隔離瀏覽器回歸通過：前台稱呼 11 項、後台 bot 設定 19 項、成分資料 7 項。前台證據在主工作目錄 `artifacts/private/bounded-stage-nqqfs8jz/command.log`；剩餘 26 項的完整成功輸出在 `bounded-stage-55ayut65/command.log`，兩輪來源相同，前一輪整體仍維持失敗紀錄。瀏覽器案例使用最小隔離資料，驗證成功／失敗回饋、遺失回覆及沿用原編號重試；不冒稱最新正式資料副本的全功能驗收。
 
-私人依賴核對與執行命令保存在本工作樹的 `artifacts/private/operation-feedback/`。共享既有相容依賴，逐檔核對 14,530 個 regular inode 的內容、權限及連結，保留本工作樹自己的 `@qgroup` 綁定；可重建快取使用自己的目錄。首次啟動因舊快取連結的目標已清理而失敗，原日誌保存在主工作目錄 `artifacts/private/bounded-stage-riyvvtzn/`。第一輪瀏覽器回歸達到 48 MiB 新增預算而中止，原結果保存在 `bounded-stage-yc2dcs6o/`；1,615 個瀏覽器結果以相鄰 fixture manifest 保全，兩輪各逐檔獨立還原核對後退役展開結果，實際淨減少 28,479,488 bytes。含 Chromium runtime 連結的 2.5 MiB 中止暫存仍保留，沒有將特殊檔案或登入／Local Storage 當成可再生快取刪除。下一輪前台 11 項通過，後台篩選未匹配而停止，原結果在 `bounded-stage-nqqfs8jz/`。各失敗與中止均未改記為整輪通過；後續拆分執行相同案例，env、情境及期限保持；保留原業務、防重複及帳號隔離斷言，僅同步修改後的提示文案斷言。
+私人依賴核對與執行命令原存於本工作樹的 `artifacts/private/operation-feedback/`；整合結束後保全於主工作目錄 `artifacts/private/operation-feedback-release-20261216/local-validation/`。共享既有相容依賴，逐檔核對 14,530 個 regular inode 的內容、權限及連結，保留本工作樹自己的 `@qgroup` 綁定；可重建快取使用自己的目錄。首次啟動因舊快取連結的目標已清理而失敗，原日誌保存在主工作目錄 `artifacts/private/bounded-stage-riyvvtzn/`。第一輪瀏覽器回歸達到 48 MiB 新增預算而中止，原結果保存在 `bounded-stage-yc2dcs6o/`；1,615 個瀏覽器結果以相鄰 fixture manifest 保全，兩輪各逐檔獨立還原核對後退役展開結果，實際淨減少 28,479,488 bytes。含 Chromium runtime 連結的 2.5 MiB 中止暫存仍保留，沒有將特殊檔案或登入／Local Storage 當成可再生快取刪除。下一輪前台 11 項通過，後台篩選未匹配而停止，原結果在 `bounded-stage-nqqfs8jz/`。各失敗與中止均未改記為整輪通過；後續拆分執行相同案例，env、情境及期限保持；保留原業務、防重複及帳號隔離斷言，僅同步修改後的提示文案斷言。
 
 本輪私人記錄僅供本次驗證與整合前檢查；重建使用本分支來源與固定 lockfile，依相鄰封存引用還原失敗暫存。整合且不再需要核對後退役成功產物與依賴連結；保留原失敗結果和必要來源引用。
 
