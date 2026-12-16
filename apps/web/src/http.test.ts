@@ -65,7 +65,7 @@ it.each(['unreadable success','wrong success shape','unreadable failure','wrong 
     // Literal display pairs are injected by the Vite build. Browser cases
     // verify both languages; unbuilt unit source retains canonical text.
     vi.stubGlobal('document',{documentElement:{lang:'zh-Hant'}});
-    expect(errorText(error)).toBe(unreadable?'伺服器回應無法讀取，請先核對結果後重試。':wrongShape?'回應資料格式不符，請先核對結果後重試。':'回應資料尚未核對，請先確認操作結果再重試。');
+    expect(errorText(error)).toBe(unreadable?'伺服器回覆無法讀取，無法顯示操作結果。':wrongShape?'伺服器回覆格式有誤，無法顯示操作結果。':'伺服器回覆有誤，無法顯示操作結果。');
   }
 });
 it('rejects a changed request scope before fetch and reports no server outcome',async()=>{
@@ -135,6 +135,6 @@ it('keeps a missing post-save profile as a parse failure inside the UI observati
   let calls=0;const http=createWebHttpClient({fetch:async()=>{calls++;return new Response('null');}});
   const error=await http.requestNarrowed('GET /api/v2/me/music',{},Profile.unwrap()).catch(error=>error);
   expect(error).toBeInstanceOf(z.ZodError);expect(calls).toBe(1);
-  expect(errorText(error)).toBe('回應資料格式不符，請先核對結果後重試。');
+  expect(errorText(error)).toBe('伺服器回覆格式有誤，無法顯示操作結果。');
   expect(analyticsRequest).toHaveBeenCalledExactlyOnceWith('/api/v2/me/music','GET',200,'parse_error');
 });

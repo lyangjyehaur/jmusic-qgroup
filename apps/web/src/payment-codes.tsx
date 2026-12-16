@@ -1,5 +1,6 @@
 import './kimi/generated/account.css';
 import { useOperationMessage } from './operation-message';
+import { reportOperationFailure } from './operation-failure';
 import { errorText, uiText } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
@@ -70,14 +71,14 @@ function Library({ viewer }: { viewer: Viewer }) {
       accepted=true;
       if (!active.current) return;
       const cleared = input.command === 'create' ? blank() : { form: draft.form };
-      if (!await record.persist(cleared,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。"))) throw Error('storage'); setDraft(cleared);
+      if (!await record.persist(cleared,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。"))) throw Error('storage'); setDraft(cleared);
       if ('id' in result) queryClient.setQueryData(queryKey, (previous: z.infer<typeof PaymentCodeLibrary> | undefined) => previous ? { codes: [result, ...previous.codes.filter(code => code.id !== result.id)] } : undefined);
       else if (input.command === 'archive') queryClient.setQueryData(queryKey, (previous: z.infer<typeof PaymentCodeLibrary> | undefined) => previous ? { codes: previous.codes.filter(code => code.id !== input.id) } : undefined);
       void queryClient.invalidateQueries({ queryKey }); setMessage(input.command === 'create' ? uiText("收款碼已保存。") : uiText("已從我的收款碼移除。"), 'success');
     } catch (failure) {
       if (!active.current) return;
       if (!accepted && failure instanceof ApiError && failure.status < 500 && failure.status !== 429) { const cleared={form:draft.form}; if(await record.persist(cleared)) setDraft(cleared); setError(errorText(failure)); }
-      else setError(uiText("尚未確認操作結果。原圖與操作編號已保留，請按「確認操作結果」安全重試。"));
+      else reportOperationFailure(accepted ? setMessage : setError, failure, accepted, uiText('確認操作結果'));
     } finally { if (active.current) setBusy(false); }
   }
   return <>

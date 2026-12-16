@@ -10,7 +10,7 @@ test('a form result stays visible without scrolling or shifting the editor',asyn
   });
   const save=page.getByRole('button',{name:'保存稱呼',exact:true});await save.scrollIntoViewIfNeeded();
   const scroll=await page.evaluate(()=>scrollY),before=await field.boundingBox();await save.click();
-  const result=page.getByText('尚未確認修改結果。操作編號已保留，請按「確認修改結果」安全重試。',{exact:true});await expect(result).toBeVisible();
+  const result=page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認修改結果」重試。',{exact:true});await expect(result).toBeVisible();
   expect(await page.evaluate(()=>scrollY)).toBe(scroll);expect((await field.boundingBox())!.y).toBe(before!.y);
   expect((await result.boundingBox())!.y).toBeGreaterThanOrEqual(0);expect((await result.boundingBox())!.y).toBeLessThan(500);
   await expect(page.getByRole('button',{name:'確認修改結果',exact:true})).toBeVisible();

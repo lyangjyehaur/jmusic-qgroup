@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/inbox.css';
 import { useOperationMessage } from './operation-message';
 import { Badge, Disclosure, PageHeader, Tabs } from './kimi-ui';
@@ -84,7 +85,7 @@ function Inbox({viewer}:{viewer:Member}){
     }catch(error){
       if(!active.current)return;
       if(!committed&&error instanceof ApiError&&error.status<500&&error.status!==429){if(await persist(null,false,uiText("無法保存拒絕結果；原操作仍保留，請重新核對。")))setOperation(null);setMessage(errorText(error), 'error');}
-      else setMessage(uiText("尚未確認已讀結果，原操作已保留，請確認原操作結果。"), 'error');
+      else reportOperationFailure(setMessage, error, committed, uiText('確認原已讀操作結果'));
     }finally{if(active.current)setBusy(false);}
   }
   return <>{event&&<div className="page-actions"><Link to="/inbox">全部待辦</Link><Link to={'/activities/'+encodeURIComponent(event)}>回到活動</Link></div>}

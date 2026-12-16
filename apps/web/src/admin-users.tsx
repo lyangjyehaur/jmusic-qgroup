@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { displayError, errorText, uiText } from './language';
@@ -80,7 +81,7 @@ function UserEditor({ viewer, access, initial }: { viewer: Viewer; access: Acces
       accepted=true;
       const latest=await adminReadHttp(viewer).requestContract('GET /api/v2/admin/users/:id',{params:{id:initial.id}});
       const updated=operation.kind==='metadata'?{note:latest.note,manualQQ:latest.manualQQ,revision:latest.metadataRevision}:{...draft,pending:undefined};
-      if(!active.current)return;if(!await persist(updated,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');
+      if(!active.current)return;if(!await persist(updated,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');
       setDraft(updated);setUser(latest);setConfirmed(false);setBlockConfirmed(false);
       client.setQueryData(['private',viewer.scope,'admin-user',access.scope,initial.id],latest);
       void history.refetch();announceAccountChange();void client.invalidateQueries({queryKey:['private',viewer.scope,'admin-users']});
@@ -88,7 +89,7 @@ function UserEditor({ viewer, access, initial }: { viewer: Viewer; access: Acces
     }catch(error){
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirmed(false);setMessage(errorText(error), 'error');}
-      else setMessage(uiText("尚未確認修改結果。原操作已保留，請按「確認修改結果」安全重試。"), 'error');
+      else reportOperationFailure(setMessage, error, accepted, uiText('確認修改結果'));
     }finally{if(active.current)setBusy(false);}
   }
   async function rebase(){

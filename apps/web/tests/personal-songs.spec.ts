@@ -50,7 +50,7 @@ test('lost responses survive reload and inbox recovery with the exact original U
     const response = await route.fetch(); if (fail) { fail = false; await route.fulfill({ response, body: '{' }); } else await route.fulfill({ response });
   });
   await page.goto('/me/songs'); await manual(page, '保留原操作'); await page.getByRole('button', { name: '加入歌單', exact: true }).click();
-  await expect(page.getByText('尚未確認歌單操作結果，原操作已保留，請核對／重試。', { exact: true })).toBeVisible();
+  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「核對／重試原操作」重試。', { exact: true })).toBeVisible();
   page.on('dialog', dialog => void dialog.accept()); await page.reload();
   await page.getByRole('button', { name: '關閉歌曲編輯', exact: true }).click();
   await page.getByRole('link', { name: /^收件匣/ }).click();

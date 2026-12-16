@@ -1,5 +1,6 @@
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
+import { reportOperationFailure } from './operation-failure';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -40,9 +41,10 @@ function Access({viewer,id,token}:{viewer:Member;id:string;token:string}){
     try{
       if(!await persist(operation,false,uiText("無法保存邀請操作編號，尚未送出授權。"))||!active.current)return;
       replace(operation);
-      const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/access/:token/accept', { params: { id: id, token }, body: operation.input, requestId: operation.key, requestScope: viewer.scope, signal: cancel.current.signal });accepted=true;
+      const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/access/:token/accept', { params: { id: id, token }, body: operation.input, requestId: operation.key, requestScope: viewer.scope, signal: cancel.current.signal });
       if(!active.current)return;
       if(result.id!==id)throw Error('原邀請回執的活動不符，請保全紀錄後核對。');
+      accepted=true;
       if(!await persist(null,false,uiText("已取得查看權限，但無法保存本機確認狀態；請保留原操作並核對結果。"))||!active.current)return;
       replace(null);setConfirmed(false);setDone(true);void client.invalidateQueries({queryKey:['private',viewer.scope,'activity',id]});
     }catch(error){
@@ -51,7 +53,8 @@ function Access({viewer,id,token}:{viewer:Member;id:string;token:string}){
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){
         if(await persist(null,false,uiText("無法保存拒絕結果；原邀請操作仍保留，請重新核對。"))&&active.current)replace(null);
         setConfirmed(false);setMessage(errorText(error), 'error');void view.refetch();
-      }else setMessage(error instanceof Error&&error.message==='原邀請回執的活動不符，請保全紀錄後核對。'?errorText(error):uiText("尚未確認邀請結果，原操作已保留，請確認原邀請操作結果。"), 'error');
+      }else if(error instanceof Error&&error.message==='原邀請回執的活動不符，請保全紀錄後核對。')setMessage(errorText(error), 'error');
+      else reportOperationFailure(setMessage, error, accepted, uiText('確認原邀請操作結果'));
     }finally{if(active.current)setBusy(false);}
   }
   if(denied)return <WarningNotice announce actions={<><Button onClick={()=>window.location.reload()}>重新確認權限</Button></>}>目前帳號或邀請權限已變更。</WarningNotice>;

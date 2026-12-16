@@ -15,6 +15,7 @@ import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { errorText, uiText } from './language';
+import { reportOperationFailure } from './operation-failure';
 import { PendingPrivacyConsent as Pending, parsePrivacyConsent } from './privacy-consent-record';
 
 type Intent = z.infer<typeof Pending>;
@@ -48,7 +49,7 @@ function ConsentForm({ viewer }: { viewer: Member }) {
     if (retry ? !pending || !missing : !!pending || !checked || !status.data || status.data.accepted) return;
     if (!record.begin()) return;
     const intent = pending ?? Pending.parse({ scope: viewer.scope, key: crypto.randomUUID(), input: { acceptPrivacy: true, privacyVersion: status.data!.version } });
-    record.setMessage(''); let sent = false;
+    record.setMessage(''); let sent = false, accepted = false;
     try {
       if (!await record.persist(intent) || !record.active.current) return;
       record.replace(intent); setCheckedVersion(null); setMissing(false);
@@ -57,9 +58,13 @@ function ConsentForm({ viewer }: { viewer: Member }) {
       if (current.privacyVersion !== intent.input.privacyVersion) throw Error('隱私政策版本已變更；請先查詢原同意結果，再閱讀目前版本並重新確認。');
       sent = true;
       const done = await authHttp(current).requestContract('POST /api/v2/me/privacy/consent', { body: intent.input, requestId: intent.key, requestScope: intent.scope });
+      accepted = done.requestKey === intent.key && done.version === intent.input.privacyVersion;
       await finish(done, intent);
     } catch (failure) {
-      if (record.active.current) record.setMessage(sent ? uiText('尚未確認同意結果。原操作已保留，請先查詢結果。') + (failure instanceof ApiError && failure.status < 500 ? ' ' + errorText(failure) : '') : failure instanceof Error ? errorText(failure) : uiText('尚未送出同意，請核對原紀錄。'), 'error');
+      if (record.active.current) {
+        if (sent) reportOperationFailure(record.setMessage, failure, accepted, uiText('查詢原同意結果'));
+        else record.setMessage(failure instanceof Error ? errorText(failure) : uiText('尚未送出同意，請核對原紀錄。'), 'error');
+      }
     } finally { if (record.active.current) record.setBusy(false); }
   }
   async function check() {

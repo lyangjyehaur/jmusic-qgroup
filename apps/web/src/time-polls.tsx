@@ -111,6 +111,7 @@ function CreatePoll({ viewer }: { viewer: Member }) {
   const navigate = useNavigate(),
     client = useQueryClient();
   const form = useReviewedDraft({
+      retryLabel: uiText('確認原投票建立結果'),
     key: 'qgroup:rebuild:activity-draft:poll-create:v1:' + viewer.scope + ':new',
     viewer,
     initial: { id: null as string | null },
@@ -357,6 +358,7 @@ function VoteEditor({ viewer, initial }: { viewer: Member; initial: Poll }) {
   const client = useQueryClient(),
     key = ['private', viewer.scope, 'time-poll', initial.id];
   const form = useReviewedDraft({
+      retryLabel: uiText('確認原填答結果'),
     key: 'qgroup:rebuild:activity-draft:poll-vote:v1:' + viewer.scope + ':' + initial.id,
     viewer,
     initial,
@@ -523,6 +525,7 @@ function PollManager({ viewer, initial }: { viewer: Member; initial: Poll }) {
     [confirmed, setConfirmed] = useState(false),
     [removed, setRemoved] = useState(false);
   const form = useReviewedDraft({
+      retryLabel: uiText('確認原管理操作結果'),
     key: 'qgroup:rebuild:activity-draft:poll-manage:v1:' + viewer.scope + ':' + initial.id,
     viewer,
     initial,

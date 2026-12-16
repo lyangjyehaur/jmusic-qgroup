@@ -71,6 +71,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
     client = useQueryClient(),
     [confirmed, setConfirmed] = useState(false),
     form = useReviewedDraft({
+      retryLabel: uiText('確認原包間保存結果'),
       key: 'qgroup:rebuild:activity-draft:rooms:v1:' + viewer.scope + ':' + initial.id,
       viewer,
       initial,

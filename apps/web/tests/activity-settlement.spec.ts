@@ -190,7 +190,7 @@ test('keeps original UUID and body through uncertain save, reload and inbox reco
   });
   await page.getByRole('checkbox', { name: /已核對本版金額/ }).check();
   await page.getByRole('button', { name: '發布逐人結算', exact: true }).click();
-  await expect(page.getByText('尚未確認操作結果。原操作已保留，請確認原操作結果。', { exact: true })).toBeVisible();
+  await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原結算發布結果」重試。', { exact: true })).toBeVisible();
   page.on('dialog', (d) => void d.accept());
   await page.reload();
   await expect(page.getByRole('button', { name: '確認原結算發布結果', exact: true })).toBeVisible();

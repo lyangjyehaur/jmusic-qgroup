@@ -26,7 +26,7 @@ async function prepare(page: Page, context: BrowserContext, accepted = true) {
   });
   await page.getByRole('checkbox', { name: '我已核對發送模式、群政策與設定變更', exact: true }).check();
   await page.getByRole('button', { name: '確認 bot 設定', exact: true }).click();
-  await expect(page.getByText('尚未確認 bot 設定結果，原稿與操作編號已保留，請確認原操作結果。', { exact: true })).toBeVisible();
+  await expect(page.getByText(accepted ? '伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原操作結果」重試。' : '連線中斷，未收到伺服器回覆。 請按「確認原操作結果」重試。', { exact: true })).toBeVisible();
   const row = (await durableRows(page)).find(row => row.key.includes('admin-bot:'))!;
   return { row, key: JSON.parse(row.raw).pending.key as string, writes: () => writes };
 }

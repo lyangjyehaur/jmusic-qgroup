@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
@@ -17,6 +18,7 @@ export function useReviewedDraft<T, S, F>(options: {
   after?: (fresh: F, result?: unknown) => void; afterRefresh?: (fresh: F) => void;
   beforeSubmit?: () => Promise<void>;
   preserveBeforeSubmit?: boolean;
+  retryLabel: string;
   sameValue?: (value: T, baseline: T) => boolean;
 }) {
   const { key, viewer } = options,
@@ -153,7 +155,7 @@ export function useReviewedDraft<T, S, F>(options: {
       const fresh = await options.latest(result);
       if (!active.current) return false;
       const cleared = { value: options.blank(fresh), dirty: false };
-      if (!await persist(cleared, false, uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。"))) throw Error('storage');
+      if (!await persist(cleared, false, uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。"))) throw Error('storage');
       baseline.current = cleared.value; setDraft(cleared); setData(fresh); setEpoch(n => n + 1); setMessage(uiText("已保存。"), 'success');
       options.after?.(fresh, result); return true;
     } catch (e) {
@@ -162,7 +164,7 @@ export function useReviewedDraft<T, S, F>(options: {
         const fresh = { ...next, pending: undefined };
         if (await persist(fresh, false, uiText("無法保存拒絕結果；原操作仍保留，請重新核對。"))) setDraft(fresh);
         setEpoch(n => n + 1); setMessage(errorText(e), 'error');
-      } else setMessage(uiText("尚未確認操作結果。原操作已保留，請確認原操作結果。"), 'error');
+      } else reportOperationFailure(setMessage, e, accepted, options.retryLabel);
       return false;
     } finally { submitting.current = false; if (active.current) setBusy(false); }
   }

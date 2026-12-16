@@ -47,7 +47,7 @@ test('keeps a created operation recoverable when its atomic local move aborts, t
   const keys:string[]=[],bodies:string[]=[];
   await context.route('**/api/v2/activities/drafts',async route=>{keys.push(route.request().headers()['idempotency-key']!);bodies.push(route.request().postData()!);await route.continue();});
   await page.getByRole('button',{name:'建立活動草稿',exact:true}).click();
-  await expect(page.getByText('尚未確認活動草稿操作結果。原操作已保留，請按「確認草稿操作結果」安全重試。',{exact:true})).toBeVisible();
+  await expect(page.getByText('操作已成功，但本機未能記錄結果。 請按「確認草稿操作結果」重試。',{exact:true})).toBeVisible();
   const rows=await durableRows(page);expect(rows).toHaveLength(1);expect(JSON.parse(rows[0]!.raw).pending.key).toBe(keys[0]);expect(rows[0]!.key.endsWith(':new')).toBe(true);
   await page.close();const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await fresh.getByRole('link',{name:'活動草稿',exact:true}).click();
   expect(keys).toHaveLength(1);await fresh.getByRole('button',{name:'確認草稿操作結果',exact:true}).click();
@@ -70,7 +70,7 @@ test('recovers a copy creation from the new-tab inbox without re-reading its ori
   await login(context);await page.goto('/activities/new?copyFrom=listen');await fill(page,'再約的原操作');
   const keys:string[]=[],bodies:string[]=[];
   await context.route('**/api/v2/activities/drafts',async route=>{keys.push(route.request().headers()['idempotency-key']!);bodies.push(route.request().postData()!);const response=await route.fetch();await route.fulfill(keys.length===1?{response,body:'{'}:{response});});
-  await page.getByRole('button',{name:'建立活動草稿',exact:true}).click();await expect(page.getByText('尚未確認活動草稿操作結果。原操作已保留，請按「確認草稿操作結果」安全重試。',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'建立活動草稿',exact:true}).click();await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認草稿操作結果」重試。',{exact:true})).toBeVisible();
   await page.close();let sourceReads=0;await context.route('**/api/v2/activities/listen/copy-source',route=>{sourceReads++;return route.abort();});
   const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await expect(fresh.getByRole('link',{name:'活動草稿',exact:true})).toHaveAttribute('href','/activities/new?copyFrom=listen');await fresh.getByRole('link',{name:'活動草稿',exact:true}).click();
   await expectControlValue(title(fresh), '再約的原操作');expect(sourceReads).toBe(0);expect(keys).toHaveLength(1);

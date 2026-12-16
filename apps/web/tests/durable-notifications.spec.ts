@@ -4,7 +4,8 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { damageDraft, denyDraftWrites, durableRows } from './draft-helpers';
 
 const origin = `http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`, success = '通知已標為已讀；待辦仍按目前狀態計算。';
-const unknown = '尚未確認已讀結果，原操作已保留，請確認原操作結果。';
+const unknown = '伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原已讀操作結果」重試。';
+const disconnected = '連線中斷，未收到伺服器回覆。 請按「確認原已讀操作結果」重試。';
 const retry = (page: Page) => page.getByRole('button', { name: '確認原已讀操作結果', exact: true });
 const notices = (page: Page) => page.getByRole('region', { name: '站內通知', exact: true });
 test.use({ inboxExamples: true });
@@ -85,7 +86,7 @@ test('two tabs preserve competing read commands and send only the saved operatio
   await context.route('**/api/v2/me/notifications/read', route => {
     writes.push({ key: route.request().headers()['idempotency-key']!, body: route.request().postData()! }); return writes.length === 1 ? route.abort() : route.continue();
   });
-  await mark(page); await expect(page.getByText(unknown, { exact: true })).toBeVisible(); const original = await pendingRow(page);
+  await mark(page); await expect(page.getByText(disconnected, { exact: true })).toBeVisible(); const original = await pendingRow(page);
   await mark(other, true); await expect(other.getByText(/其他分頁已更新原稿/)).toBeVisible(); expect(writes).toHaveLength(1);
   const preserved = (await durableRows(other, 'versions')).filter(row => row.key.includes('notifications-read:')); expect(preserved).toHaveLength(1); expect(JSON.parse(preserved[0]!.raw).input.ids).toHaveLength(100);
   await other.getByRole('button', { name: '讀取已保存版本', exact: true }).click(); expect((await pendingRow(other)).raw).toBe(original.raw);
@@ -110,7 +111,7 @@ test('session migration retains its source on abort and transfers the exact pend
 });
 
 test('malformed saved commands are preserved for download without sending, including mobile recovery', async ({ page, context }) => {
-  await open(page, context); await page.route('**/api/v2/me/notifications/read', route => route.abort()); await mark(page); await expect(page.getByText(unknown, { exact: true })).toBeVisible();
+  await open(page, context); await page.route('**/api/v2/me/notifications/read', route => route.abort()); await mark(page); await expect(page.getByText(disconnected, { exact: true })).toBeVisible();
   const raw = JSON.stringify({ key: crypto.randomUUID(), input: { ids: ['PRIVATE_INVALID_ID'] } }); await damageDraft(page, 'notifications-read:', raw);
   await page.reload(); await expect(page.getByText('無法讀取原稿，請先保全原稿再繼續。', { exact: false })).toBeVisible(); let writes = 0; page.on('request', request => { if (request.url().endsWith('/notifications/read') && request.method() === 'POST') writes++; });
   await page.getByRole('button', { name: '保全原稿後繼續', exact: true }).click(); expect((await durableRows(page, 'versions')).map(row => row.raw)).toContain(raw); expect(writes).toBe(0);
@@ -125,7 +126,7 @@ test('malformed saved commands are preserved for download without sending, inclu
 });
 
 test('a different account never acquires an earlier account’s pending read command', async ({ page, context }) => {
-  await open(page, context); await context.route('**/api/v2/me/notifications/read', route => route.abort()); await mark(page); await expect(page.getByText(unknown, { exact: true })).toBeVisible(); const original = await pendingRow(page);
+  await open(page, context); await context.route('**/api/v2/me/notifications/read', route => route.abort()); await mark(page); await expect(page.getByText(disconnected, { exact: true })).toBeVisible(); const original = await pendingRow(page);
   await page.close(); await login(context, 'bob'); const other = await context.newPage(); await other.goto(origin + '/inbox'); await settled(other); await expect(retry(other)).toHaveCount(0); expect(await pendingRow(other)).toEqual(original); await expect(other.getByText('小白專屬通知', { exact: true })).toBeVisible();
   await other.close(); await login(context); const fresh = await context.newPage(); await fresh.goto(origin + '/inbox'); await expect(retry(fresh)).toBeVisible(); expect((await pendingRow(fresh)).raw).toBe(original.raw);
 });

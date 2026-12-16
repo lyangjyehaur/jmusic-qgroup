@@ -33,7 +33,7 @@ test('unknown create results preserve exact input and UUID across reload, appear
     if (route.request().method() !== 'POST') return route.continue(); keys.push(route.request().headers()['idempotency-key']!); bodies.push(route.request().postData()!); const response = await route.fetch();
     if (fail) { fail = false; await route.fulfill({ response, body: '{' }); } else await route.fulfill({ response });
   });
-  await upload(page, '\ufeff斷線原圖\ufeff'); await page.getByRole('button', { name: '保存收款碼', exact: true }).click(); await expect(page.getByText('尚未確認操作結果。原圖與操作編號已保留，請按「確認操作結果」安全重試。', { exact: true })).toBeVisible();
+  await upload(page, '\ufeff斷線原圖\ufeff'); await page.getByRole('button', { name: '保存收款碼', exact: true }).click(); await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認操作結果」重試。', { exact: true })).toBeVisible();
   expect(JSON.parse(bodies[0]!).name).toBe('\ufeff斷線原圖\ufeff');
   await expect(page.getByLabel('名稱（選填）', { exact: true })).toBeDisabled();
   const serialized = (await durableRows(page)).filter(row=>row.key.includes('payment-codes:')).map(row=>JSON.parse(row.raw));

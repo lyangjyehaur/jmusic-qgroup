@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/account.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
@@ -45,7 +46,7 @@ function NicknameEditor({ viewer, initial }: { viewer: Viewer; initial: Value })
     try {
       const result = await http.requestContract('PUT /api/v2/me/profile', { body:parsed.data, requestId:pending.requestKey, requestScope:viewer.scope });accepted=true;
       const latest = await http.requestContract('GET /api/v2/me/profile', {});
-      if(!active.current)return;if(!await persist(latest,false,uiText("操作已送出，但無法保存確認狀態；請保留原操作並核對結果。")))throw Error('storage');
+      if(!active.current)return;if(!await persist(latest,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');
       setSaved(latest); setDraft(latest);
       queryClient.setQueryData(['private', viewer.scope, 'account-profile'], latest);
       refreshProfileName(queryClient, viewer.scope);
@@ -55,7 +56,7 @@ function NicknameEditor({ viewer, initial }: { viewer: Viewer; initial: Value })
       if (!accepted && failure instanceof ApiError && failure.status < 500 && failure.status !== 429) {
         const next={ nickname: pending.nickname, revision: pending.revision };if(await persist(next))setDraft(next);
         setMessage(errorText(failure), 'error');
-      } else setMessage(uiText("尚未確認修改結果。操作編號已保留，請按「確認修改結果」安全重試。"), 'error');
+      } else reportOperationFailure(setMessage, failure, accepted, uiText('確認修改結果'));
     } finally { if(active.current)setSending(false); }
   }
   async function rebase() {

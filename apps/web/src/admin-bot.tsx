@@ -1,3 +1,4 @@
+import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { botKindLabels } from './bot-kind-labels';
@@ -255,7 +256,7 @@ function Manager({ viewer, access }: { viewer: Viewer; access: Access }) {
         if (await persist(next, false, uiText("無法保存拒絕結果；原操作仍保留，請重新核對。"))) setDraft(next);
         setConfirmed(false); setPreview(null); setMessage(errorText(error), 'error');
         void catalog.refetch();
-      } else setMessage(uiText("尚未確認 bot 設定結果，原稿與操作編號已保留，請確認原操作結果。"), 'error');
+      } else reportOperationFailure(setMessage, error, accepted, uiText('確認原操作結果'));
       failed(error);
     } finally { if (active.current) setBusy(false); }
   }

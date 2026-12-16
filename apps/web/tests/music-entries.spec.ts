@@ -164,7 +164,7 @@ for (const command of ['create', 'update', 'delete'] as const)
         })
         .click();
       await expect(
-        page.getByText('尚未確認操作結果。原操作已保留，請確認原操作結果。', { exact: true }),
+        page.getByText('伺服器回覆無法讀取，無法顯示操作結果。 請按「確認原詞條操作結果」重試。', { exact: true }),
       ).toBeVisible();
       page.on('dialog', (dialog) => void dialog.accept());
       await page.reload();
