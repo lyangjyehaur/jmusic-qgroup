@@ -10,9 +10,9 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Badge, Button, Field, Disclosure, IconButton, Select, Checkbox, Modal } from './kimi-ui';
-import { CalendarDays, MapPin, Plus, X } from 'lucide-react';
+import { Check, CalendarDays, MapPin, Plus, X } from 'lucide-react';
 import { z } from 'zod';
-import { ChangeRegistration, RegistrationAction, RegistrationContext, RegistrationPreview, RegistrationValues, SubmitRegistration } from '@qgroup/contracts';
+import { type ActivityView, type ActivityRoster, ChangeRegistration, RegistrationAction, RegistrationContext, RegistrationPreview, RegistrationValues, SubmitRegistration } from '@qgroup/contracts';
 import { ApiError } from './api';
 import { scopedHttp } from './http';
 import { authHttp } from './auth-session';
@@ -50,18 +50,28 @@ function Loader({viewer,id,manage}:{viewer:Member;id:string;manage:boolean}){
 export function ActivitySelfRegistration({viewer,initial,waiting=false}:{viewer:Member;initial:Context;waiting?:boolean}) {
   return <Editor viewer={viewer} initial={initial} manage={false} quick waiting={waiting}/>;
 }
+type BetaOptions={event:ActivityView;self:z.infer<typeof ActivityRoster>['participants'][number]|undefined};
+export function BetaRegistration({viewer,waiting,...beta}:BetaOptions & {viewer:Member;waiting:boolean}) {
+  const id=beta.event.id;
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-registration',id],
+    queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/registration',{params:{id}})});
+  if(query.isPending)return <LoadingNotice>正在讀取報名資料…</LoadingNotice>;
+  if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
+  return <Editor viewer={viewer} initial={query.data} manage={false} quick waiting={waiting} beta={beta}/>;
+}
 function when(value:string,timezone:string|null){
   if(!/(?:Z|[+-]\d{2}:\d{2})$/.test(value)||!timezone)return value.replace('T',' ');
   try{return new Intl.DateTimeFormat(displayLocale(),{dateStyle:'medium',timeStyle:'short',timeZone:timezone}).format(new Date(value));}catch{return value;}
 }
-function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean}){
+function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:BetaOptions;viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean}){
   const navigate=useNavigate(),inActivity=useActivityAction();
-  const [search]=useSearchParams(),client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:registration:v1:'+viewer.scope+':'+initial.id+':'+(manage?'manage':'signup');
+  const [search]=useSearchParams(),client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:registration:v1:'+viewer.scope+':'+initial.id+':'+(beta?'beta-self':manage?'manage':'signup');
   const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[partial,setPartial]=useState(false),[preview,setPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
   const [completionMessage,setCompletionMessage]=useState('');
   const [waitlistPreview,setWaitlistPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
   const seed=():DraftValue=>{
     const next=empty(data);
+    if(beta)return next;
     if(!manage){if(search.get('preset')==='party')next.values.people=[companion()];if(search.get('preset')==='tentative')next.values.intent='tentative';}
     else {const person=data.people.find(item=>item.id===search.get('person'))??(data.people.length===1?data.people[0]:undefined);if(person)Object.assign(next,{personId:person.id,name:person.name,note:person.note,payerKind:person.payerKind,action:preferredAction(person,search.get('preset'))});}
     return next;
@@ -77,7 +87,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
       .some(blank=>normalized===JSON.stringify(blank));
   };
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed,parse:raw=>{
-    const saved=Draft.parse(JSON.parse(raw));if(saved.pending&&((saved.pending.kind==='person')!==manage))throw Error('operation target');
+    const saved=Draft.parse(JSON.parse(raw));if(saved.pending&&!beta&&((saved.pending.kind==='person')!==manage))throw Error('operation target');
     return isClean(saved)?seed():saved;
   },needsRestore:raw=>!isClean(Draft.parse(JSON.parse(raw))),dirty:value=>!isClean(value),pending:value=>!!value.pending,
     // The dialog continues this same scoped draft; don't block its own entry.
@@ -177,6 +187,55 @@ function Editor({viewer,initial,manage,quick=false,waiting=false}:{viewer:Member
       await send({kind:'signup',key:crypto.randomUUID(),input},true);
     }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText('加入候補失敗，請重試。'), 'error');}
     finally{if(active.current)setBusy(false);}
+  }
+  if(beta){
+    const {event,self}=beta, own=data.people.find(person=>person.isMe);
+    const base='/activities/'+encodeURIComponent(data.id);
+    const needsReason=own?.needsWithdrawalRequest||own?.requiresReason;
+    const feedback=<DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>;
+    if(record.unavailable)return <>{record.loading&&<LoadingNotice>正在讀取報名資料…</LoadingNotice>}{feedback}</>;
+    if(draft.pending)return <><button className="btn big" disabled={busy} onClick={()=>void submit()}>確認報名操作結果</button>{feedback}</>;
+    if(stale||event.conditionsVersion!==data.conditionsVersion)return <>
+      <p>活動安排或名單已有更新，請重新核對。</p>
+      <button className="btn big" disabled={busy} onClick={()=>{void client.invalidateQueries({queryKey:['private',viewer.scope,'activity',data.id]});void rebase();}}>讀取最新安排</button>{feedback}</>;
+    if(waitlistPreview)return <>
+      <h2>加入候補？</h2><p>目前沒有正式名額，遞補後才算報名成功。確認即接受第 {waitlistPreview.conditionsVersion} 版安排與費用規則。</p>
+      <button className="btn big" disabled={locked} onClick={()=>void joinWaitlist()}>確認加入候補</button>
+      <button className="quiet" disabled={busy} onClick={()=>setWaitlistPreview(null)}>返回</button>{feedback}</>;
+    if(own){
+      const queue=own.status==='waiting';
+      const leave=own.needsWithdrawalRequest?'申請退出':queue?'離開候補':'退出報名';
+      if(confirm&&own.canWithdraw&&!own.withdrawalRequested)return <>
+        <h2>{own.needsWithdrawalRequest?'申請退出這場活動？':queue?'離開候補？':'退出這場活動？'}</h2>
+        {own.needsWithdrawalRequest&&<p>已過退出期限，需等待管理者同意。</p>}
+        {needsReason&&<label>退出原因<textarea maxLength={200} value={draft.reason} disabled={locked} onChange={e=>record.change({...draft,reason:e.target.value})}/></label>}
+        <button className="btn big" disabled={locked||(!!needsReason&&!draft.reason.trim())} onClick={()=>{
+          const input=ChangeRegistration.safeParse({revision:data.revision,action:'withdraw',name:own.name,note:own.note,payerKind:own.payerKind,reason:draft.reason,confirm:true});
+          if(!input.success){setMessage(uiText('請檢查報名資料及原因長度。'),'error');return;}
+          void send({kind:'person',personId:own.id,key:crypto.randomUUID(),input:input.data});
+        }}>{own.needsWithdrawalRequest?'送出退出申請':'確認退出'}</button>
+        <button className="quiet" disabled={busy} onClick={()=>edit({reason:''})}>保留報名</button>{feedback}</>;
+      return <>
+        <div className="success"><Check className="icon"/>{queue&&self?.waitingPosition?'候補第 '+self.waitingPosition+' 位':own.status==='confirmed'?'已報名':statusLabels[own.status]}</div>
+        {queue&&<p>尚未取得正式名額。</p>}
+        {self&&['pending','declined'].includes(self.confirmationState)&&<Link className="btn big" to={base+'/conditions?'+new URLSearchParams({person:own.id})}>確認新安排</Link>}
+        {own.status==='tentative'&&own.canChange&&<Link className="btn big" to={base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'})}>確認參加</Link>}
+        {own.withdrawalRequested?<p>退出申請已提交，等待管理者處理。</p>:own.canWithdraw&&<button className="btn secondary big" disabled={locked} onClick={()=>setConfirm(true)}>{leave}</button>}
+        {feedback}</>;
+    }
+    if(data.signupBlocker||data.selfRegistered||!selfOnly)return <><p>{data.signupBlocker||'請核對目前的報名資料。'}</p><Link className="quiet" to={base+'/registration'}>查看我的報名</Link>{feedback}</>;
+    return <>
+      <h2>{waiting?'目前已滿額':'參加活動'}</h2>
+      {event.minimumParticipants>event.confirmed&&event.phase==='scheduled'&&<p>{event.minimumParticipants} 人成團，開始時人數不足會自動取消。</p>}
+      <p>報名截止於 {activityDisplayDate(event.deadline,event.timezone)}</p>
+      <button className="btn big" disabled={locked} onClick={()=>void directSignup()}>{busy?'處理中…':waiting?'加入候補':'我要報名'}</button>
+      <p>提交即接受第 {data.conditionsVersion} 版安排與費用規則。</p>
+      <details className="more"><summary>備註與退出期限</summary>
+        <textarea rows={2} aria-label="報名備註（活動內可見）" placeholder="報名備註（活動內可見）" maxLength={100} disabled={locked}
+          value={draft.values.people[0]!.note} onChange={e=>edit({values:{...draft.values,people:[{...draft.values.people[0]!,note:e.target.value}]}})}/>
+        <p>{when(data.arrangement.withdrawal_deadline,data.arrangement.timezone)} 後退出需申請。</p>
+      </details>
+      {message&&<button className="quiet" disabled={locked} onClick={()=>void rebase()}>讀取最新安排</button>}{feedback}</>;
   }
   const waitlistDialog=waitlistPreview&&<Modal title="確認加入候補" closeLabel="取消加入候補" onClose={()=>setWaitlistPreview(null)} footer={<><Button variant="secondary" onClick={()=>setWaitlistPreview(null)}>返回修改</Button><Button loading={busy} disabled={locked||stale} onClick={()=>void joinWaitlist()}>確認加入候補</Button></>}>
     <div className="waitlist-confirmation-copy">

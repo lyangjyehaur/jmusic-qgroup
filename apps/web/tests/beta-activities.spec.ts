@@ -1,0 +1,61 @@
+import { test, expect } from './fixtures';
+import type { BrowserContext } from '@playwright/test';
+
+const origin = 'http://127.0.0.1:' + (process.env.REBUILD_TEST_PORT ?? 5082);
+async function login(context: BrowserContext, account: string) {
+  await context.addCookies([{name: 'kanban_session', value: 'fixture-' + account, url: origin}]);
+}
+
+test('beta keeps the signup, waiting list and withdrawal on the event page', async ({page, context}) => {
+  await login(context, 'alice');
+  await page.setViewportSize({width: 360, height: 760});
+  await page.goto('/beta');
+  await expect(page).toHaveURL(/\/beta\/activities$/);
+  await page.getByRole('link', {name:'發起活動'}).click();
+  await page.getByLabel('活動名稱').fill('週末唱歌');
+  await page.getByLabel('日期', {exact:true}).fill('2099-12-12');
+  await page.getByLabel('集合地點').fill('車站東口');
+  await page.getByLabel('發布後同步到 QQ 群').uncheck();
+  await page.getByText('人數上限、費用與說明').click();
+  await page.getByLabel('人數上限', {exact:true}).fill('1');
+  await page.getByLabel('費用', {exact:true}).fill('平分');
+  const action = (name: string) => page.getByRole('button', {name, exact:true});
+  await action('發布活動').click();
+  await expect(page.getByRole('heading', {name:'週末唱歌'})).toBeVisible();
+  await expect(page.getByText('平分', {exact:true})).toBeVisible();
+  await expect(action('退出報名')).toBeVisible();
+  const eventURL = page.url();
+  expect(eventURL).toMatch(/\/beta\/activities\/[^/]+$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await login(context, 'bob');
+  await page.reload();
+  await action('加入候補').click();
+  await action('返回').click();
+  await action('加入候補').click();
+  await action('確認加入候補').click();
+  await expect(action('離開候補')).toBeVisible();
+  await action('離開候補').click();
+  await action('確認退出').click();
+  await expect(action('加入候補')).toBeVisible();
+  await login(context, 'alice');
+  await page.reload();
+  await action('退出報名').click();
+  await action('保留報名').click();
+  await action('退出報名').click();
+  await action('確認退出').click();
+  await action('我要報名').click();
+  await expect(action('退出報名')).toBeVisible();
+  await expect(page).toHaveURL(eventURL);
+  await action('活動列表').click();
+  await action('已報名').click();
+  await action('搜尋活動').click();
+  await page.getByRole('searchbox').fill('車站東口');
+  await expect(page).toHaveURL(/q=/);
+  await page.getByRole('link', {name:/週末唱歌/}).click();
+  await action('活動列表').click();
+  await expect(page.getByRole('searchbox')).toHaveValue('車站東口');
+  await expect(action('已報名')).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('link', {name:/舊版/}).click();
+  await expect(page).toHaveURL(/\/activities$/);
+  await expect(page.locator('.beta-app')).toHaveCount(0);
+});

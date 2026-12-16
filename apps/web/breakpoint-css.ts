@@ -3,6 +3,8 @@ import type { Plugin } from 'postcss';
 /** Named content and shell boundaries. Media queries cannot read CSS variables. */
 export const frontendBreakpoints: Record<string, string> = {
   'phone-narrow': '(max-width: 360px)', phone: '(max-width: 390px)',
+  'beta-narrow': '(max-width: 368px)', 'beta-mobile': '(max-width: 730px)',
+  'access-phone': '(max-width: 480px)',
   'phone-wide': '(max-width: 430px)', 'form-phone': '(max-width: 520px)',
   'dialog-phone': '(max-width: 560px)', 'content-narrow': '(max-width: 640px)',
   mobile: '(max-width: 768px)', split: '(max-width: 860px)',

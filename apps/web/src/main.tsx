@@ -7,12 +7,13 @@ import React, { startTransition } from 'react';
 import { lazyPage } from './lazy-page';
 import { bootstrapRoutePrefetch } from './route-prefetch';
 import type { Root } from 'react-dom/client';
-import { createBrowserRouter, Link, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Link, Navigate, RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EmptyState } from 'yahha-ui';
 import { LegacyLocalGuard } from './legacy-local-guard';
 // Activity styles are already in the initial entry. Workspace editor styles
 // remain deferred until a route that actually uses them is opened.
+const BetaActivities = lazyPage(() => import('./beta-activities'), {workspaceStyles:false});
 const Activities = lazyPage(() => import('./kimi-activities').then(module => ({default:module.KimiActivitiesPage})),{workspaceStyles:false});
 import { LegacyEntryLayout } from './activity-entry';
 const MusicWorkspace = lazyPage(() => import('./music-selection').then(module => ({ default: module.MusicWorkspace })));
@@ -114,6 +115,10 @@ function createAppRouter() { return createBrowserRouter([{ element: <LegacyEntry
   { path: 'me/appearance', element: <AppearancePage /> },
   { path: 'inbox', element: <InboxPage /> },
   { path: 'me/local-history', element: <LegacyLocalPage /> },
+  { path: 'beta', element: <Navigate replace to="/beta/activities" /> },
+  { path: 'beta/activities', element: <BetaActivities /> },
+  { path: 'beta/activities/new', element: <BetaActivities create /> },
+  { path: 'beta/activities/:id', element: <BetaActivities /> },
   { index: true, element: <Activities /> }, { path: 'activities', element: <Activities /> }, { path: 'activities/:id', element: <ActivityWorkspace />, children: [
     { index: true },
     { path: 'share', element: <ActivitySharePage/> },

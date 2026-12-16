@@ -54,6 +54,7 @@ export function Layout() {
     return () => observer.disconnect();
   }, [location.pathname, overlay]);
   useEffect(() => {
+    if (location.pathname.startsWith('/beta/')) return;
     const shortcut = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing) return;
       const target = event.target as HTMLElement;
@@ -66,6 +67,9 @@ export function Layout() {
     };
     window.addEventListener('keydown', shortcut); return () => window.removeEventListener('keydown', shortcut);
   }, [navigate, location.pathname, location.search, location.hash]);
+  if (location.pathname.startsWith('/beta/')) {
+    return <><SessionMaintenance/><GroupAccessBoundary><SessionPageContent location={location}>{outlet}</SessionPageContent></GroupAccessBoundary></>;
+  }
   const navigation = navItems.map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav-item' + (isActive || to === '/activities' && (location.pathname === '/' || location.pathname.startsWith('/time-polls')) ? ' active' : '')}><InterfaceIcon name={icon}/><span>{label}</span></NavLink>);
   return <><SessionMaintenance/><GroupAccessBoundary><div className="app-shell kimi-shell" ref={shell}><WallpaperLayer/><a className="skip" href="#main">跳至主要內容</a>
     <aside className="sidebar"><Link to="/activities" className="brand" aria-label={siteTitle+uiText('首頁')} title={siteTitle}><BrandMark/><span>{siteTitle}</span></Link>

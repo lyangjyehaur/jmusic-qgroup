@@ -45,7 +45,8 @@ export function LegacyLocalGuard({children}:{children:ReactNode}){
   if(session.isPending)return <LoadingNotice>正在確認帳號…</LoadingNotice>;
   if(session.error)return <Failure error={session.error} retry={()=>void session.refetch()}/>;
   if(!session.data.authenticated)return children;
-  return <Guard key={session.data.scope+':'+route.pathname} viewer={session.data} path={route.pathname}>{children}</Guard>;
+  const path=route.pathname==='/beta/activities/new'?'/activities/new':route.pathname;
+  return <Guard key={session.data.scope+':'+path} viewer={session.data} path={path}>{children}</Guard>;
 }
 function Guard({viewer,path,children}:{viewer:Member;path:string;children:ReactNode}){
   const query=useOriginals(viewer);
