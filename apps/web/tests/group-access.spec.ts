@@ -3,8 +3,8 @@ const origin = `http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}`;
 const states = [
   ['login_required', '請先登入 QQ', 'QQ 登入'],
   ['qq_required', '請綁定群內的 QQ 帳號', '綁定 QQ'],
-  ['pending', '群組資格尚未確認', '加入 QQ 群'],
-  ['removed', '已離開群組', '重新加入 QQ 群'],
+  ['pending', '群組資格尚未確認', ''],
+  ['removed', '已離開群組', ''],
   ['unavailable', '暫時無法核對群組資格', ''],
   ['conflict', 'QQ 身分需要核對', '聯絡營運者'],
 ] as const;
@@ -14,6 +14,8 @@ for (const [state, title, action] of states) test(`guides ${state} without expos
   await page.goto('/anime?marker=kept#guide');
   await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
   await expect(page.locator('.app-shell')).toHaveCount(0);
+  await expect(page.getByRole('link',{name:/^(?:重新)?加入 QQ 群$|^切換 QQ 帳號$/})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'登出',exact:true})).toHaveCount(state === 'login_required' ? 0 : 1);
   if (action) await expect(page.getByRole('link',{name:action,exact:true})).toBeVisible();
   if (state === 'login_required' || state === 'qq_required') {
     const url = new URL(await page.getByRole('link',{name:action,exact:true}).getAttribute('href') ?? '',origin);

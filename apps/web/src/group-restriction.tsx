@@ -5,7 +5,7 @@ import { ActionLink } from './action-link';
 import { ErrorNotice } from './notices';
 import { loginLink } from './auth-session';
 import { uiText } from './language';
-import { CONTACT_EMAIL, QQ_GROUP_URL } from './site-links';
+import { CONTACT_EMAIL } from './site-links';
 import './panel-access.css';
 
 type State = Exclude<NonNullable<Viewer['groupAccess']>['state'], 'allowed'>;
@@ -46,7 +46,7 @@ export default function GroupRestriction({ state, viewer, returnTo, checking, bu
   state: State; viewer: Viewer; returnTo: string; checking: boolean; busy: boolean;
   retry: () => void; logout: () => void; error: string; checkResult: string;
 }) {
-  const guide = guidance[state], login = state === 'login_required', bind = state === 'qq_required', join = state === 'removed';
+  const guide = guidance[state], login = state === 'login_required', bind = state === 'qq_required';
   return <main className="kimi panel-access group-access" aria-labelledby="group-access-title">
     <section className="panel-access-content">
       <ShieldAlert className="panel-access-icon" size={32} aria-hidden="true" />
@@ -59,15 +59,13 @@ export default function GroupRestriction({ state, viewer, returnTo, checking, bu
       <div className="panel-access-actions" aria-busy={checking || busy}>
         {login && <ActionLink variant="primary" to={loginLink(returnTo)}>QQ 登入</ActionLink>}
         {bind && <ActionLink variant="primary" to={loginLink(returnTo) + '&mode=bind'}>綁定 QQ</ActionLink>}
-        {join && <ActionLink variant="primary" to={QQ_GROUP_URL} target="_blank" rel="noopener noreferrer">重新加入 QQ 群</ActionLink>}
-        <Button variant={login || bind || join ? 'secondary' : 'primary'} loading={checking} disabled={busy} onClick={retry}>重新核對資格</Button>
-        {(login || bind || state === 'pending') && <ActionLink to={QQ_GROUP_URL} target="_blank" rel="noopener noreferrer">加入 QQ 群</ActionLink>}
+        <Button variant={login || bind ? 'secondary' : 'primary'} loading={checking} disabled={busy} onClick={retry}>重新核對資格</Button>
         {state === 'conflict' && <ActionLink to={'mailto:' + CONTACT_EMAIL}>聯絡營運者</ActionLink>}
       </div>
       {checkResult && <p className="group-access-result" role="status">{checkResult}</p>}
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {viewer.authenticated && <div className="group-access-account-actions">
-        <ActionLink variant="ghost" to={loginLink(returnTo)}>切換 QQ 帳號</ActionLink><Button variant="text" loading={busy} disabled={checking} onClick={logout}>登出</Button>
+        <Button variant="text" loading={busy} disabled={checking} onClick={logout}>登出</Button>
       </div>}
     </section>
   </main>;
