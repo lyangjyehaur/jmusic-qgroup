@@ -46,7 +46,7 @@ describe('panel blacklist', () => {
     for (const device of [s.bob, second]) {
       for (const url of ['/api/v2/activities','/api/v2/music','/api/v2/music/catalog','/api/v2/me/music','/api/v2/search?q=music','/api/events','/music/api/state','/api/v2/admin/session','/api/public/v1/activities','/api/v2/nonexistent','/auth/qq/callback']) {
         const result = await s.get(device, url);
-        expect(result.statusCode, url).toBe(403); expect(result.json().code).toBe('ACCOUNT_BLOCKED');
+        expect(result.statusCode, url).toBe(403); expect(result.json().code).toBe('ACCOUNT_BLOCKED'); expect(result.json().message).toContain('看板'); expect(result.json().message).not.toContain('面板');
       }
       for (const url of ['/api/v2/me/music','/api/v2/auth/qq/start','/api/v2/admin/login','/music/api/save']) expect((await s.post(device, url, {})).statusCode).toBe(403);
       expect((await s.browser(device.cookie)).viewer).toMatchObject({ authenticated: true, blocked: true });

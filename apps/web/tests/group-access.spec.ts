@@ -14,6 +14,7 @@ for (const [state, title, action] of states) test(`guides ${state} without expos
   await page.goto('/anime?marker=kept#guide');
   await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
   await expect(page.locator('.app-shell')).toHaveCount(0);
+  await expect(page.locator('.group-access')).not.toContainText('面板');
   await expect(page.getByRole('link',{name:/^(?:重新)?加入 QQ 群$|^切換 QQ 帳號$/})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'登出',exact:true})).toHaveCount(state === 'login_required' ? 0 : 1);
   if (action) await expect(page.getByRole('link',{name:action,exact:true})).toBeVisible();
@@ -25,7 +26,7 @@ for (const [state, title, action] of states) test(`guides ${state} without expos
     await expect(page.locator('.group-access')).toHaveCount(0);
     await page.goBack();await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
   }
-  if (state === 'pending') { await expect(page.getByRole('listitem').nth(1)).toHaveText('在群裡發送任意一條消息，讓系統確認你的群組資格。');await expect(page.getByText('確認後資格會長期保存，退群時收回。',{exact:true})).toBeVisible(); }
+  if (state === 'pending') { await expect(page.getByRole('listitem').nth(1)).toHaveText('在群裡發送任意一條消息，讓系統確認你的群組資格。');await expect(page.getByText('確認後資格會長期保存，退群時收回。',{exact:true})).toHaveCount(0); }
   if (state === 'removed') await expect(page.getByRole('listitem').first()).toHaveText('先重新加入「霧都日音約K」QQ 群。');
   if (state === 'unavailable') { await expect(page.getByText('已保存的放行資格會保留，核對恢復後即可繼續使用；不必重新入群或重做 QQ 授權。',{exact:true})).toBeVisible();await expect(page.getByRole('link',{name:'加入 QQ 群',exact:true})).toHaveCount(0); }
   if (state === 'conflict') await expect(page.getByRole('link',{name:action,exact:true})).toHaveAttribute('href','mailto:203008876@qq.com');
@@ -56,7 +57,7 @@ test('blacklist takes priority over group guidance', async ({ page, context }) =
   await page.route('**/api/v2/session',async route=>{const response=await route.fetch();await route.fulfill({response,json:{...await response.json(),blocked,groupAccess:{mode:'enforce',state:'pending',allowed:false}}});});
   await page.goto('/activities');await expect(page.getByRole('heading',{name:'群組資格尚未確認',exact:true})).toBeVisible();
   blocked=true;await page.evaluate(()=>window.dispatchEvent(new CustomEvent('qgroup:panel-blocked',{detail:{code:'ACCOUNT_BLOCKED'}})));
-  await expect(page.getByRole('heading',{name:'帳號已被拉黑',exact:true})).toBeVisible();await expect(page.locator('.group-access')).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:'帳號已被拉黑',exact:true})).toBeVisible();await expect(page.getByText('此帳號無法使用看板，包括活動、成分站及我的同好。',{exact:true})).toBeVisible();await expect(page.locator('.group-access')).toHaveCount(0);
 });
 test('logout keeps the original return destination', async ({ page, context }) => {
   await context.addCookies([{name:'kanban_session',value:'fixture-registration-admin',url:origin}]);

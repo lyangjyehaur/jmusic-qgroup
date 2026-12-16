@@ -127,7 +127,7 @@ describe('official group admission and all-device revocation',()=>{
     s.site.prepare('INSERT INTO browser_sessions VALUES(?,?,?)').run(hash('second'),'bob','before');const second=await s.browser('kanban_session=second');
     expect((await s.get(first,'/api/v2/me/music')).statusCode).toBe(200);s.advance();s.event('GROUP_MEMBER_REMOVE',{union_openid:undefined});
     for(const b of[first,second])for(const url of['/api/v2/activities','/api/v2/music','/api/v2/me/music','/api/v2/search?q=x','/api/events','/music/api/state','/api/public/v1/activities','/api/v2/nonexistent'])expect((await s.get(b,url)).statusCode,url).toBe(403);
-    expect((await s.browser(first.cookie)).groupAccess.state).toBe('removed');expect((await s.post(first,'/music/api/save',{})).statusCode).toBe(403);
+    expect((await s.browser(first.cookie)).groupAccess.state).toBe('removed');const denied=await s.post(first,'/music/api/save',{});expect(denied.statusCode).toBe(403);expect(denied.json().message).toContain('看板');expect(denied.json().message).not.toContain('面板');
     const logout=await s.post(second,'/api/v2/auth/logout',{confirm:true});expect(logout.statusCode).toBe(200);const guest=await s.browser();expect((await s.get(guest,'/api/v2/activities')).statusCode).toBe(403);
     expect(s.site.prepare("SELECT count(*) n FROM panel_blocked_visits WHERE user_id='bob'").get()).toMatchObject({n:expect.any(Number)});
   });
@@ -174,7 +174,7 @@ describe('official group admission and all-device revocation',()=>{
     const s=await setup();s.site.exec("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')");const admin=await s.browser('kanban_session=fixture-alice'),b=await s.browser('kanban_session=fixture-bob');
     expect((await s.get(admin,'/api/v2/admin/users')).statusCode).toBe(200);expect((await s.get(b,'/api/v2/admin/users',{'x-admin':'1'})).statusCode).toBe(403);
     const guest=await s.browser();expect((await s.post(guest,'/api/v2/admin/login',{key:'R'.repeat(32),confirm:true})).statusCode).toBe(200);
-    expect((await s.get(admin,'/api/v2/me/music')).statusCode).toBe(403);expect((await s.get(admin,'/api/v2/admin/blocked-visits')).statusCode).toBe(200);
+    const denied=await s.get(admin,'/api/v2/me/music');expect(denied.statusCode).toBe(403);expect(denied.json().message).not.toContain('面板');expect((await s.get(admin,'/api/v2/admin/blocked-visits')).statusCode).toBe(200);
   });
   it('does not enforce or log group denials in off/observe mode',async()=>{
     for(const mode of['off','observe'] as const){const s=await setup(mode),b=await s.browser('kanban_session=fixture-bob');expect((await s.get(b,'/api/v2/me/music')).statusCode).toBe(200);expect(s.site.prepare('SELECT count(*) n FROM panel_blocked_visits').get()).toEqual({n:0});}

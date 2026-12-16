@@ -7,5 +7,5 @@ export function panelAccess(db: DB, userId: string) {
   return { blocked: !!row?.blocked, blockRevision: row?.revision ?? 0 };
 }
 export function assertPanelAccess(db: DB, userId: string) {
-  if (panelAccess(db, userId).blocked) throw withApiError(new DomainError('ACCOUNT_BLOCKED', '此帳號已被拉黑，無法使用面板及成分功能。請聯絡管理員。', 403));
+  if (panelAccess(db, userId).blocked) throw withApiError(new DomainError('ACCOUNT_BLOCKED', '此帳號已被拉黑，無法使用看板及成分功能。請聯絡管理員。', 403));
 }
