@@ -160,9 +160,9 @@ export function BetaComposer(props:ComposerProps){
                   <small>日期與時間依此時區輸入。</small></label>
               </div>}
             </fieldset>
-            <p className="compose-consent">{pending?'操作結果待確認':'發布即以本人報名，並接受以上安排與費用規則。'}</p>
+            {!pending&&<p className="compose-consent">發布即以本人報名，並接受以上安排與費用規則。</p>}
             <button className="btn" type="submit" disabled={submitLocked} aria-busy={busy}>
-              {pending?(confirmPublish?'確認發布結果':'確認草稿操作結果'):'發布活動'}
+              {pending?(confirmPublish?'重試發布':'重試保存草稿'):'發布活動'}
             </button>
             {!pending&&<button type="button" className="quiet" disabled={locked||!!legacySource?.reviewRequired} onClick={()=>void submit('save')}>建立活動草稿</button>}
           </section>

@@ -99,7 +99,7 @@ function PendingResult({viewer,id,published=false}:{viewer:Member;id:string;publ
       else {setCompleted(result.state==='completed'&&result.result.id===id);setMessage(result.state==='not_found'?uiText("查不到這次操作的完成紀錄。請恢復活動存取後重試。"):uiText("已保存。活動目前無法以草稿開啟，請開啟活動頁面。"));}
     }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
-  return <Surface><DraftFeedback form={{...record,message:message||record.message}}/><Button loading={busy} onClick={()=>void check()}>{published?'重試保存安排':'重試保存草稿'}</Button>{completed&&<Link to={'/activities/'+encodeURIComponent(id)}>開啟活動，原稿仍保留</Link>}</Surface>;
+  return <Surface><DraftFeedback form={{...record,message:message||record.message}}/><Button loading={busy} onClick={()=>void check()}>{pending.kind==='remove'?'查詢刪除結果':pending.kind==='publish'?'查詢發布結果':'查詢保存結果'}</Button>{completed&&<Link to={'/activities/'+encodeURIComponent(id)}>開啟活動，原稿仍保留</Link>}</Surface>;
 }
 function Comparison({saved}:{saved:Saved}){
   const v=saved.values;
@@ -211,7 +211,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
       if(!active.current)return;
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);if(published)setAdvanced(true);setMessage(errorText(error), 'error');}
       else if(published&&accepted)setMessage(recorded?uiText('活動安排已保存，但未能更新畫面。請按「重新讀取已保存安排」。'):uiText('活動安排已保存，但本機未能記錄結果；請重新載入頁面。'), 'info');
-      else reportOperationFailure(setMessage, error, accepted, operation.kind==='create'&&operation.input.publish?uiText('重試發布'):published?uiText('重試保存安排'):uiText('重試保存草稿'));
+      else reportOperationFailure(setMessage, error, accepted, operation.kind==='remove'?uiText('重試刪除草稿'):operation.kind==='publish'||operation.kind==='create'&&operation.input.publish?uiText('重試發布'):published?uiText('重試保存安排'):uiText('重試保存草稿'));
     }finally{if(active.current)setBusy(false);}
   }
   async function rebase(){
@@ -302,9 +302,9 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
       {saved&&<Field label={published?'修改原因（重要安排變更必填）':'修改原因（選填）'} hint={published?'時間、地點、費用等安排變更時填寫；其他參加者需重新確認。最多 200 字。':'最多 200 字。'} className="span-2"><input value={draft.reason} maxLength={400} onChange={e=>{record.change({...draft,reason:limitText(e.target.value,200)});setMessage('');}}/></Field>}
       </fieldset>
       {!saved&&<p className="activity-publish-consent">發布即以本人報名，並接受以上安排與費用規則。</p>}
-      <div className="draft-save-bar sticky-save-bar"><Text>{draft.pending?.kind==='save'&&draft.pending.result?'已保存，等待更新畫面':draft.pending?'操作結果待確認':dirty?'有未保存修改':saved?'目前安排已保存':'尚未發布'}</Text>
+      <div className="draft-save-bar sticky-save-bar">{(!draft.pending||draft.pending.kind==='save'&&draft.pending.result)&&<Text>{draft.pending?'已保存，等待更新畫面':dirty?'有未保存修改':saved?'目前安排已保存':'尚未發布'}</Text>}
       {!saved&&!draft.pending&&<Button variant="secondary" disabled={locked||!!draft.legacySource?.reviewRequired} onClick={()=>void submit('save')}>建立活動草稿</Button>}
-      <Button type="submit" loading={busy} disabled={alreadyCreated||record.unavailable||!!draft.legacySource?.reviewRequired||(!draft.pending&&saved?.canEdit===false)||(!dirty&&!!saved)}>{draft.pending?(draft.pending.kind==='create'&&draft.pending.input.publish?'重試發布':published?(draft.pending.kind==='save'&&draft.pending.result?'重新讀取已保存安排':'重試保存安排'):'重試保存草稿'):saved?(published?'保存活動安排':'保存活動草稿'):'發布活動'}</Button>{published&&saved&&!dirty&&!draft.pending&&<Button variant="secondary" onClick={()=>setDestination('/activities/'+encodeURIComponent(saved.id))}>完成，返回活動</Button>}</div>
+      <Button type="submit" loading={busy} disabled={alreadyCreated||record.unavailable||!!draft.legacySource?.reviewRequired||(!draft.pending&&saved?.canEdit===false)||(!dirty&&!!saved)}>{draft.pending?(draft.pending.kind==='remove'?'重試刪除草稿':draft.pending.kind==='publish'||draft.pending.kind==='create'&&draft.pending.input.publish?'重試發布':published?(draft.pending.kind==='save'&&draft.pending.result?'重新讀取已保存安排':'重試保存安排'):'重試保存草稿'):saved?(published?'保存活動安排':'保存活動草稿'):'發布活動'}</Button>{published&&saved&&!dirty&&!draft.pending&&<Button variant="secondary" onClick={()=>setDestination('/activities/'+encodeURIComponent(saved.id))}>完成，返回活動</Button>}</div>
     </form>{saved&&saved.canEdit&&!draft.pending&&<Button variant="secondary" disabled={busy||!!readError} onClick={()=>void rebase()}>核對目前安排，保留輸入</Button>}
     {!published&&saved&&<><InfoNotice>草稿尚未發布，尚未開放報名。</InfoNotice>{saved.isOwner&&!draft.pending&&<div className="draft-publish"><Checkbox className="consent" checked={confirmPublish} disabled={locked||dirty} onChange={e=>setConfirmPublish(e.target.checked)} label={<><span>已核對保存的安排與費用規則，同意以本人報名並發布活動</span></>} />{dirty&&<Text>請先保存修改，再核對並發布。</Text>}<Button disabled={!!draft.legacySource?.reviewRequired||!confirmPublish||locked||dirty} onClick={()=>void submit('publish')}>發布活動</Button></div>}{saved.canRemove&&!draft.pending?<div className="draft-remove"><Checkbox className="consent" checked={confirmRemove} disabled={busy||!!readError} onChange={e=>setConfirmRemove(e.target.checked)} label={<><span>確認刪除此活動草稿；保存的紀錄仍會保留</span></>} /><Button variant="secondary" disabled={!!draft.legacySource?.reviewRequired||!confirmRemove||busy||!!readError} onClick={()=>void submit('remove')}>刪除活動草稿</Button></div>:saved.isOwner&&saved.removalBlocker&&<WarningNotice>{saved.removalBlocker}</WarningNotice>}</>}
     {completedId&&<Link to={'/activities/'+encodeURIComponent(completedId)}>開啟活動，原稿仍保留</Link>}

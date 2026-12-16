@@ -123,3 +123,46 @@ test('beta fits a narrow screen and keeps local discard separate from server dra
   await expect(page.getByLabel('活動名稱')).toHaveValue('');
   await expect(page.getByRole('region',{name:'本機草稿'})).toHaveCount(0);
 });
+
+for(const publish of [false,true]){
+  test(`beta retries ${publish?'publishing':'saving a draft'} with the same request after an unreadable reply`,async({page,context})=>{
+    await login(context,'alice');
+    const keys:string[]=[],bodies:unknown[]=[];
+    await page.route('**/api/v2/activities/drafts',async route=>{
+      keys.push(route.request().headers()['idempotency-key']!);
+      bodies.push(route.request().postDataJSON());
+      const response=await route.fetch();
+      await route.fulfill(keys.length===1?{response,body:'{'}:{response});
+    });
+    await page.goto('/beta/activities/new');
+    const title=publish?'重試發布活動':'重試保存活動';
+    await page.getByLabel('活動名稱').fill(title);
+    await page.getByLabel('活動日期').fill('2099-12-12');
+    await page.getByLabel('地點').fill('車站東口');
+    await page.getByRole('button',{name:'進階設定'}).click();
+    await page.getByLabel('發布後同步到 QQ 群').uncheck();
+    await page.getByRole('button',{name:publish?'發布活動':'建立活動草稿',exact:true}).click();
+    const retry=publish?'重試發布':'重試保存草稿';
+    await expect(page.getByText(`伺服器回覆無法讀取，無法顯示操作結果。 請按「${retry}」再試。`,{exact:true})).toBeVisible();
+    await expect(page.getByText('操作結果待確認',{exact:true})).toHaveCount(0);
+    await expect(page.getByLabel('活動名稱')).toBeDisabled();
+    page.on('dialog',dialog=>void dialog.accept());
+    await page.reload();
+    await page.getByRole('button',{name:retry,exact:true}).click();
+    await expect(page).toHaveURL(publish?/\/beta\/activities\/[^/]+$/:/\/activities\/[a-f0-9]{16}\/edit$/);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
+    expect(bodies[0]).toEqual(bodies[1]);
+    const id=new URL(page.url()).pathname.split('/')[publish?3:2]!;
+    const viewer=await (await context.request.get('/api/v2/session')).json();
+    const headers={'X-Account-Scope':viewer.scope};
+    if(publish){
+      await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
+      const detail=await (await context.request.get('/api/v2/activities/'+id,{headers})).json();
+      expect(detail.confirmed).toBe(1);
+    }else{
+      const drafts=await (await context.request.get('/api/v2/me/activity-drafts',{headers})).json();
+      expect(drafts.drafts.filter((draft:{title:string})=>draft.title===title)).toHaveLength(1);
+    }
+  });
+}

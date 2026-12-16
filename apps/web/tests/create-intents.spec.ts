@@ -42,7 +42,7 @@ for(const kind of ['activity','poll'] as const) {
 }
 test('read-only intent lookups retain incomplete input and ignore a response arriving after logout',async({page,context})=>{
   await login(context);await page.goto('/activities/new');await page.getByLabel('活動名稱',{exact:true}).fill('未完成原稿');
-  await page.getByRole('button',{name:'核對原活動建立識別',exact:true}).click();await expect(page.getByText(/不能據此認定未建立/)).toBeVisible();await expectControlValue(page.getByLabel('活動名稱',{exact:true}), '未完成原稿');
+  await page.getByRole('button',{name:'核對原活動建立識別',exact:true}).click();await expect(page.getByText('尚未查到建立結果，請稍後再查。',{exact:true})).toBeVisible();await expectControlValue(page.getByLabel('活動名稱',{exact:true}), '未完成原稿');
   let release!:()=>void,seen!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;}),arrived=new Promise<void>(resolve=>{seen=resolve;});
   await page.route('**/api/v2/me/create-intents/view',async route=>{seen();await gate;await route.fulfill({json:{state:'existing',kind:'activity',id:'listen',revision:0,route:'arrangements',canEdit:true}});});
   await page.getByRole('button',{name:'核對原活動建立識別',exact:true}).click();await arrived;
@@ -53,7 +53,7 @@ test('preserving an unreadable poll draft uses the same fresh intent in storage 
   const original=(await durableRows(page,'versions')).map(row=>row.raw);expect(original).toContain('unreadable preserved poll');const stored=JSON.parse((await durableRows(page)).find(row=>row.key===key('poll'))!.raw).value.client_intent;
   await page.reload();await expect(page.getByLabel('投票名稱',{exact:true})).toBeEnabled();
   expect(JSON.parse((await durableRows(page)).find(row=>row.key===key('poll'))!.raw).value.client_intent).toBe(stored);
-  let checked:unknown;page.on('request',r=>{if(r.url().endsWith('/me/create-intents/view'))checked=r.postDataJSON();});await page.getByRole('button',{name:'核對原投票建立識別',exact:true}).click();await expect(page.getByText(/不能據此認定未建立/)).toBeVisible();expect(checked).toEqual({kind:'poll',intent:stored});
+  let checked:unknown;page.on('request',r=>{if(r.url().endsWith('/me/create-intents/view'))checked=r.postDataJSON();});await page.getByRole('button',{name:'核對原投票建立識別',exact:true}).click();await expect(page.getByText('尚未查到建立結果，請稍後再查。',{exact:true})).toBeVisible();expect(checked).toEqual({kind:'poll',intent:stored});
   let creates=0;await page.route('**/api/v2/time-polls',async route=>{if(route.request().method()==='POST'){creates++;expect(route.request().postDataJSON().client_intent).toBe(stored);}await route.continue();});
   await fill(page,'poll');await page.getByRole('button',{name:button('poll'),exact:true}).click();await expect(page).toHaveURL(/\/time-polls\/[a-f0-9]{16}$/);expect(creates).toBe(1);
 });
