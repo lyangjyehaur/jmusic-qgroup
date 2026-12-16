@@ -59,7 +59,7 @@ import { registerAuth } from './auth';
 import { registerAccountDevices } from './account-devices';
 import { registerRegistrationSettings } from './registration-settings';
 import { registerMusicAccess } from './music-access';
-import { activityCapabilities } from './activity-capabilities';
+import { memberActivityDetails } from './activity-capabilities';
 import { registerAccountProfile } from './account-profile';
 import { registerPersonalSongs } from './personal-songs';
 import { createPlaylistParser, type PlaylistParser } from './playlist-parser';
@@ -314,7 +314,7 @@ export function createApp(options: AppOptions) {
       const { id } = ActivityPath.parse(request.params);
       return db.transaction(()=>{
         const viewer=activityViewer(security,request),time=now(),event=getActivity(db,id,time,viewer);
-        return viewer ? {...event,capabilities:activityCapabilities(db,id,viewer,time)} : event;
+        return viewer ? {...event,...memberActivityDetails(db,id,viewer,time,options.qq?.clientId??options.qqProfileClientId)} : event;
       })();
     });
     app.get('/api/v2/music/entries', async () => ({ entries: catalog(db) }));

@@ -1,3 +1,4 @@
+import { BetaDialog } from './beta-dialog';
 import { invalidateActivityLists } from './activity-list-cache';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
@@ -8,7 +9,7 @@ import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { openDraft } from './draft-store';
 import { requireLegacyAvailable } from './legacy-local-availability';
-import { useEffect, useRef, useState } from 'react';
+import { isValidElement, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
@@ -22,7 +23,7 @@ import { scopedHttp } from './http';
 import { authHttp } from './auth-session';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, EmptyNotice, InfoNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
-import { Button, Field, Modal, PageHeader, Select, Switch, Checkbox } from './kimi-ui';
+import { Button, Field as StandardField, Modal, PageHeader, Select, Switch, Checkbox } from './kimi-ui';
 import { ActionLink } from './action-link';
 import { eventStartValue, isEarlyTime, schedulePreview, shiftCalendarDate, startCountdownText, wallDate, wallToISO } from './activity-schedule';
 import { arrangementShortcut, arrangementShortcuts } from './activity-arrangement-shortcuts';
@@ -103,8 +104,17 @@ function Comparison({saved}:{saved:Saved}){
   const v=saved.values;
   return <Surface aria-label="目前已保存的活動安排"><h2>目前已保存的活動安排</h2><dl className="draft-comparison"><dt>活動名稱</dt><dd>{v.title}</dd><dt>活動類型</dt><dd>{categories.find(([key])=>key===v.category)?.[1]??v.category}</dd><dt>地點</dt><dd>{v.location}</dd><dt>開始時間</dt><dd>{localTime(v.startsAt,v.timezone)}</dd><dt>報名截止</dt><dd>{localTime(v.deadline,v.timezone)}</dd><dt>持續時間</dt><dd>{v.durationHours} 小時</dd><dt>人數上限／最低成團人數</dt><dd>{v.capacity||'不限'}／{v.minimumParticipants}</dd><dt>退出期限</dt><dd>{localTime(v.withdrawalDeadline,v.timezone)||'依報名截止時間'}</dd><dt>可見性</dt><dd>{v.visibility==='public'?'公開':'邀請可見'}</dd><dt>顯示時區</dt><dd>{v.timezone||'未指定'}</dd><dt>群同步</dt><dd>{v.botEnabled?'開啟':'關閉'}</dd><dt>費用規則</dt><dd>{v.feePolicy||'未填寫'}</dd><dt>活動說明</dt><dd>{v.description||'未填寫'}</dd></dl></Surface>;
 }
+// Share the editor and its field definitions. Beta only changes the controls' presentation.
+function BetaField({children,label,required,hint,className}:ComponentProps<typeof StandardField>){
+  const control=isValidElement<ComponentProps<'select'>>(children)&&children.type===Select
+    ? <select {...children.props}/> : children;
+  return <label className={className}><span>{label}{required&&<span className="required">必填</span>}</span>
+    {control}{hint&&<small>{hint}</small>}
+  </label>;
+}
 export function BetaCreate(){
-  return <MemberAccess>{viewer=><Editor key={viewer.scope} viewer={viewer} initial={null} beta/>}</MemberAccess>;
+  return <section className="sheet beta-editor"><div className="row editor-heading"><h1>發起活動</h1><Link className="quiet" to="/me/activities/drafts">活動草稿</Link></div>
+    <MemberAccess>{viewer=><Editor key={viewer.scope} viewer={viewer} initial={null} beta/>}</MemberAccess></section>;
 }
 function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:boolean;viewer:Member;initial:Saved|null;published?:boolean;copy?:z.infer<typeof ActivityCopy>;copyId?:string}){
   const client=useQueryClient(),navigate=useNavigate();
@@ -129,7 +139,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
   function edit(patch:Partial<FormValue>){
     if(locked)return;
     const before=draft.form;
-    if(!beta&&patch.category&&before.durationHours===(durations[before.category]??'3'))patch.durationHours=durations[patch.category]??'3';
+    if(patch.category&&before.durationHours===(durations[before.category]??'3'))patch.durationHours=durations[patch.category]??'3';
     if(patch.startTime!==undefined){
       if(isEarlyTime(patch.startTime)&&!isEarlyTime(before.startTime??before.startsAt.slice(11)))patch.startDayOffset='';
       if(!isEarlyTime(patch.startTime))patch.startDayOffset='0';
@@ -154,7 +164,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
         operation={kind:'remove',key:crypto.randomUUID(),input:{revision:draft.revision,confirm:true}};
       }else{
         try{
-          const values=inputValues(draft.form,!saved&&!beta);
+          const values=inputValues(draft.form,!saved);
           if(kind==='publish'){
             if(saved&&(!saved.isOwner||!confirmPublish||dirty))return;
             const preview=schedulePreview(new Date(values.startsAt),new Date(Date.parse(values.startsAt)+values.durationHours*3600000),values.timezone);
@@ -231,63 +241,12 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
   let preview:ReturnType<typeof schedulePreview>|null=null,countdown='';
   try{const start=new Date(wallToISO(formStart(f),f.timezone));preview=schedulePreview(start,new Date(+start+Number(f.durationHours)*3600000),f.timezone);countdown=startCountdownText(start,now);}catch{}
   const [advanced,setAdvanced]=useState(requestedField==='capacity'||requestedField==='deadline'||requestedField==='withdrawal');
-  const [invalidEnd,setInvalidEnd]=useState<string|null>(null);
-  if(beta){
-    const end=invalidEnd??(preview?formEnd(f).slice(11,16):'');
-    const minutes=(value:string)=>Number(value.slice(0,2))*60+Number(value.slice(3,5));
-    function changeEnd(value:string){
-      const difference=minutes(value)-minutes(startTime);
-      if(!value||!startTime||difference%60!==0){setInvalidEnd(value);setTimeCheck(false);return;}
-      setInvalidEnd(null);
-      edit({durationHours:String((difference>0?difference:difference+1440)/60)});
-    }
-    const restoreOld=draft.legacySource||f.visibility!=='public'||f.timezone!=='Asia/Shanghai'||draft.pending?.kind==='create'&&!draft.pending.input.publish;
-    const feedback=<DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>;
-    if(restoreOld)return <div className="sheet"><p>請在舊版核對原稿和未完成的操作。</p><Link className="quiet" to="/activities/new">開啟原稿</Link>{feedback}</div>;
-    return <form className="sheet" autoComplete="off" onInvalid={e=>{if((e.target as HTMLElement).closest('.more'))setAdvanced(true);}} onSubmit={e=>{e.preventDefault();if(invalidEnd===null)void submit('publish',timeCheck);}}>
-      <h1>發起活動</h1>
-      <fieldset disabled={locked}>
-        <div className="fields">
-          <input className="name" aria-label="活動名稱" placeholder="活動名稱" required maxLength={60} value={f.title} onChange={e=>edit({title:e.target.value})}/>
-          <label>日期<input type="date" min={wallDate(now,f.timezone).slice(0,10)} required value={eventDate} onChange={e=>edit({eventDate:e.target.value})}/></label>
-          <div className="twocol">
-            <label>開始<input type="time" required value={startTime} onChange={e=>{setInvalidEnd(null);edit({startTime:e.target.value});}}/></label>
-            <label>結束{preview?.requiresConfirmation&&end<=startTime?'（次日）':''}<input type="time" required value={end} onChange={e=>changeEnd(e.target.value)}/></label>
-          </div>
-          {invalidEnd!==null&&<p className="error" role="alert">活動時長須為整小時，最多 24 小時。</p>}
-          {early&&<label>凌晨場日期<select required value={f.startDayOffset??''} onChange={e=>edit({startDayOffset:e.target.value})}>
-            <option value="">請選擇</option><option value="0">當日凌晨</option><option value="1">次日凌晨</option>
-          </select></label>}
-          <label>集合地點<input required maxLength={120} placeholder="輸入店名或集合地點" value={f.location} onChange={e=>edit({location:e.target.value})}/></label>
-          <label className="check"><input type="checkbox" checked={f.botEnabled} onChange={e=>edit({botEnabled:e.target.checked})}/>發布後同步到 QQ 群</label>
-        </div>
-        <details className="more" open={advanced} onToggle={e=>setAdvanced(e.currentTarget.open)}>
-          <summary>人數上限、費用與說明<ChevronDown className="icon"/></summary>
-          <div className="fields">
-            <label>活動類型<select value={f.category} onChange={e=>edit({category:e.target.value})}>{categories.map(([key,name])=><option value={key} key={key}>{name}</option>)}</select></label>
-            <div className="twocol">
-              <label>人數上限<input type="number" min="1" max="500" placeholder="不限" value={f.capacity==='0'?'':f.capacity} onChange={e=>edit({capacity:e.target.value||'0'})}/></label>
-              <label>最低成團人數<input type="number" min="1" max="500" placeholder="不限" value={f.minimumParticipants==='0'?'':f.minimumParticipants} onChange={e=>edit({minimumParticipants:e.target.value||'0'})}/></label>
-            </div>
-            <label>費用<input maxLength={1000} placeholder="選填" value={f.feePolicy} onChange={e=>edit({feePolicy:e.target.value})}/></label>
-            <label>活動說明<textarea rows={3} maxLength={3000} placeholder="選填" value={f.description} onChange={e=>edit({description:e.target.value})}/></label>
-            <label>報名截止<input type="datetime-local" required value={f.deadline} onChange={e=>edit({deadline:e.target.value})}/></label>
-            {!f.deadlineFollowsEnd&&preview&&<button className="quiet" type="button" onClick={()=>edit({deadline:formEnd(f),deadlineFollowsEnd:true})}>跟隨活動結束時間</button>}
-            <label>退出期限（預設同報名截止）<input type="datetime-local" value={f.withdrawalDeadline} onChange={e=>edit({withdrawalDeadline:e.target.value})}/></label>
-          </div>
-        </details>
-      </fieldset>
-      <footer>
-        {timeCheck&&preview&&<p className="para" role="alert">{preview.text}</p>}
-        {feedback}
-        <button className="btn big" type="submit" disabled={alreadyCreated||record.unavailable||busy||invalidEnd!==null}>
-          {busy?'處理中…':draft.pending?'確認發布結果':timeCheck?'日期無誤，發布活動':'發布活動'}
-        </button>
-        <p className="hint">公開發布後，你也會報名並接受活動安排與費用規則。</p>
-      </footer>
-      {draft.clientIntent&&draft.pending&&<CreateIntentLookup viewer={viewer} kind="activity" intent={draft.clientIntent} disabled={busy}/>}
-    </form>;
-  }
+  const Field=beta?BetaField:StandardField;
+  const [choosingNight,setChoosingNight]=useState(false);
+  const nightDate=(offset:number)=>{
+    try{return shiftCalendarDate(eventDate,offset);}catch{return '';}
+  };
+  const nightLabel=(offset:number)=>offset===0?uiText('當天凌晨（前一晚過後）'):uiText('次日凌晨（相約當晚過後）');
   return <>
     {compact&&<div className="page-actions"><Text>{saved?.values.title}</Text><Button variant="secondary" onClick={()=>setExpanded(true)}>編輯其他安排</Button></div>}
     {requested&&!expanded&&otherChanges&&<WarningNotice>原稿還有其他未保存的安排，已一併顯示，請核對後保存。</WarningNotice>}
@@ -307,7 +266,12 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
         <Field label="活動日期" required><input id="activity-date" type="date" value={eventDate} onChange={e=>edit({eventDate:e.target.value,startTime})}/></Field>
         <Field label="開始時間" required><input type="time" step="1" value={startTime} onChange={e=>edit({startTime:e.target.value,eventDate})}/></Field>
         <Field label="持續時間" required><Select value={f.durationHours} onChange={e=>edit({durationHours:e.target.value})}>{Array.from({length:24},(_,i)=><option key={i+1} value={String(i+1)}>{i+1} 小時</option>)}</Select></Field>
-        {early&&<Field label="凌晨屬於哪一晚" required className="span-2"><Select value={f.startDayOffset??'0'} onChange={e=>edit({startDayOffset:e.target.value,eventDate,startTime})}><option value="">請選擇</option><option value="0">當天凌晨（前一晚過後）</option><option value="1">次日凌晨（相約當晚過後）</option></Select></Field>}
+        {early&&beta&&<div className="span-2 night-field">
+          <button type="button" aria-haspopup="dialog" onClick={()=>setChoosingNight(true)}>
+            <span>凌晨屬於哪一晚</span><span>{f.startDayOffset===''?'請選擇':nightLabel(Number(f.startDayOffset??0))}<ChevronDown className="icon"/></span>
+          </button>
+        </div>}
+        {early&&!beta&&<Field label="凌晨屬於哪一晚" required className="span-2"><Select value={f.startDayOffset??'0'} onChange={e=>edit({startDayOffset:e.target.value,eventDate,startTime})}><option value="">請選擇</option><option value="0">當天凌晨（前一晚過後）</option><option value="1">次日凌晨（相約當晚過後）</option></Select></Field>}
       </div>
       <div className="activity-schedule-preview" aria-live="polite">{preview?<><p className="activity-schedule-lines">{preview.text}</p><p>{countdown}</p></>:<p>{early?uiText('請選擇凌晨屬於哪一晚，核對完整開始與結束日期。'):uiText('請填寫有效的活動日期、時間與時長。')}</p>}</div>
       </section>}
@@ -319,7 +283,9 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
       </section>}
       {(!compact||show('time')||show('deadline')||show('withdrawal'))&&<section className={'advanced-section'+(advanced||compact?' open':'')}>{!compact&&<Button variant="ghost" type="button" className="advanced-toggle" aria-expanded={advanced} onClick={()=>setAdvanced(value=>!value)}><span><ChevronDown size={17}/>進階設定</span></Button>}<div hidden={!advanced&&!compact} className="advanced-content form-grid">
         {!compact&&<Field label="可見性"><Select value={f.visibility} disabled={!owner||locked} onChange={e=>edit({visibility:e.target.value as FormValue['visibility'],botEnabled:e.target.value==='public'?f.botEnabled:false})}><option value="public">公開</option><option value="invitation">邀請可見</option></Select></Field>}
-        {!compact&&<Switch className="span-2" aria-label={published?'同步到 QQ 群':'發布後同步到 QQ 群'} checked={f.botEnabled} disabled={!owner||f.visibility!=='public'||locked} onChange={e=>edit({botEnabled:e.target.checked})} label={published?'同步到 QQ 群':'發布後同步到 QQ 群'} hint={f.visibility!=='public'?'邀請可見活動不能同步到公開群。':undefined}/>}
+        {beta&&<label className="check span-2"><input type="checkbox" disabled={f.visibility!=='public'||locked} checked={f.botEnabled} onChange={e=>edit({botEnabled:e.target.checked})}/>發布後同步到 QQ 群</label>}
+        {beta&&f.visibility!=='public'&&<p className="hint span-2">邀請可見活動不能同步到公開群。</p>}
+        {!beta&&!compact&&<Switch className="span-2" aria-label={published?'同步到 QQ 群':'發布後同步到 QQ 群'} checked={f.botEnabled} disabled={!owner||f.visibility!=='public'||locked} onChange={e=>edit({botEnabled:e.target.checked})} label={published?'同步到 QQ 群':'發布後同步到 QQ 群'} hint={f.visibility!=='public'?'邀請可見活動不能同步到公開群。':undefined}/>}
         {(show('time')||show('deadline'))&&<Field label="報名截止" hint="預設與活動結束時間一致；可手動提前。"><input id="activity-deadline" type="datetime-local" step="1" value={f.deadline} onChange={e=>edit({deadline:e.target.value})}/></Field>}
         {(show('time')||show('withdrawal')||compact&&requestedField==='deadline'&&!!saved?.assisted)&&<Field label="退出期限" hint="留空依報名截止時間；發起者與管理員可修改。"><input id="activity-withdrawal" type="datetime-local" step="1" value={f.withdrawalDeadline} disabled={!owner||locked} onChange={e=>edit({withdrawalDeadline:e.target.value})}/></Field>}
         {(show('time')||show('deadline'))&&<Button variant="secondary" disabled={locked} onClick={()=>{try{edit({deadline:formEnd(f),deadlineFollowsEnd:true});}catch{setMessage(uiText('請先填寫有效的活動時間。'), 'error');}}}>截止跟隨活動結束</Button>}
@@ -335,7 +301,19 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
     {!published&&saved&&<><InfoNotice>草稿尚未發布，尚未開放報名。</InfoNotice>{saved.isOwner&&!draft.pending&&<div className="draft-publish"><Checkbox className="consent" checked={confirmPublish} disabled={locked||dirty} onChange={e=>setConfirmPublish(e.target.checked)} label={<><span>已核對保存的安排與費用規則，同意以本人報名並發布活動</span></>} />{dirty&&<Text>請先保存修改，再核對並發布。</Text>}<Button disabled={!!draft.legacySource?.reviewRequired||!confirmPublish||locked||dirty} onClick={()=>void submit('publish')}>發布活動</Button></div>}{saved.canRemove&&!draft.pending?<div className="draft-remove"><Checkbox className="consent" checked={confirmRemove} disabled={busy||!!readError} onChange={e=>setConfirmRemove(e.target.checked)} label={<><span>確認刪除此活動草稿；保存的紀錄仍會保留</span></>} /><Button variant="secondary" disabled={!!draft.legacySource?.reviewRequired||!confirmRemove||busy||!!readError} onClick={()=>void submit('remove')}>刪除活動草稿</Button></div>:saved.isOwner&&saved.removalBlocker&&<WarningNotice>{saved.removalBlocker}</WarningNotice>}</>}
     {completedId&&<Link to={'/activities/'+encodeURIComponent(completedId)}>開啟活動，原稿仍保留</Link>}
     {!saved&&draft.clientIntent&&!record.loading&&!readError&&<CreateIntentLookup key={viewer.scope+':'+draft.clientIntent+':'+record.epoch} viewer={viewer} kind="activity" intent={draft.clientIntent} disabled={busy} onExisting={id=>setLookedUp({id,scope:viewer.scope,intent:draft.clientIntent!,epoch:record.epoch})}/>}
-    {timeCheck&&preview&&<Modal title="核對活動時間" onClose={()=>setTimeCheck(false)} footer={<><Button variant="secondary" onClick={()=>setTimeCheck(false)}>返回修改</Button><Button loading={busy} disabled={locked} onClick={()=>void submit('publish',true)}>日期無誤，發布活動</Button></>}><p className="activity-schedule-lines">{preview.text}</p><p>發布即以本人報名，並接受以上安排與費用規則。</p></Modal>}
-    <DraftFeedback form={{...record,message:message||record.message}}/>
+    {beta&&early&&choosingNight&&<BetaDialog title="凌晨屬於哪一晚" closeLabel="取消選擇" onClose={()=>setChoosingNight(false)}>
+      {[0,1].map(offset=><button key={offset} type="button" className="night-option"
+        aria-pressed={String(offset)===f.startDayOffset} disabled={locked}
+        onClick={()=>{edit({startDayOffset:String(offset),eventDate,startTime});setChoosingNight(false);}}>
+        <b>{nightLabel(offset)}</b><span>{nightDate(offset)} {startTime}</span>
+      </button>)}
+    </BetaDialog>}
+    {beta&&timeCheck&&preview&&<BetaDialog title="核對活動時間" closeLabel="關閉時間確認" onClose={()=>setTimeCheck(false)} locked={busy}
+      footer={<><button type="button" className="btn" disabled={locked} onClick={()=>void submit('publish',true)}>日期無誤，發布活動</button>
+        <button type="button" className="btn secondary" disabled={busy} onClick={()=>setTimeCheck(false)}>返回修改</button></>}>
+      <p className="para">{preview.text}</p><p>發布即以本人報名，並接受以上安排與費用規則。</p>
+    </BetaDialog>}
+    {!beta&&timeCheck&&preview&&<Modal title="核對活動時間" onClose={()=>setTimeCheck(false)} footer={<><Button variant="secondary" onClick={()=>setTimeCheck(false)}>返回修改</Button><Button loading={busy} disabled={locked} onClick={()=>void submit('publish',true)}>日期無誤，發布活動</Button></>}><p className="activity-schedule-lines">{preview.text}</p><p>發布即以本人報名，並接受以上安排與費用規則。</p></Modal>}
+    <DraftFeedback placement={beta?'inline':'floating'} form={{...record,message:message||record.message}}/>
     </div></>;
 }

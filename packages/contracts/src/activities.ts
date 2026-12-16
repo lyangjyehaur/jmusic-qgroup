@@ -12,6 +12,7 @@ export const Activity = z.object({
   archived: z.boolean(), confirmed: z.number().int(), waiting: z.number().int(), tentative: z.number().int(),
   feePolicy:z.string(),withdrawalDeadline:z.string().nullable(),conditionsVersion:z.number().int(),changeSummary:z.string(),visibility:z.string(),
   capabilities: ActivityCapabilities.optional(),
+  ownerAvatarUrl: z.string().optional(),
 });
 export type ActivityView = z.infer<typeof Activity>;
 /** Browse classification; leaves actual lifecycle and registration state unchanged. */

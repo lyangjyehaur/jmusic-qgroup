@@ -75,6 +75,24 @@ describe('activity roster and attendee music',()=>{
     expect((await s.get('listen/roster')).json().participants[0].avatarUrl).toBe('');s.db.exec("UPDATE external_profiles SET avatar_url='http://q1.qlogo.cn/synthetic.png' WHERE client_id='current-app'");
     const response=await s.get('listen/roster');expect(response.json().participants[0].avatarUrl).toBe('https://q1.qlogo.cn/synthetic.png');expect(response.body).not.toMatch(/subject|external nickname|wrong.png/);
   });
+  it('scopes the owner avatar to the authorized event and configured QQ app, independent of the roster',async()=>{
+    const s=await setup();
+    s.db.exec(`INSERT INTO external_identities VALUES('qq','current-app','alice-subject','alice','A','before');
+      INSERT INTO external_profiles VALUES('qq','current-app','alice','http://q1.qlogo.cn/alice.png');
+      INSERT INTO external_identities VALUES('qq','other-app','bob-subject','bob','B','before');
+      INSERT INTO external_profiles VALUES('qq','other-app','bob','https://q1.qlogo.cn/other.png');
+      UPDATE events SET owner_id='alice' WHERE id='listen';`);
+    expect((await s.get('listen')).json()).not.toHaveProperty('ownerAvatarUrl');
+    const detail=async()=> (await s.get('listen',s.bob)).json();
+    expect((await detail()).ownerAvatarUrl).toBe('https://q1.qlogo.cn/alice.png');
+    s.db.exec("UPDATE events SET owner_id='bob' WHERE id='listen'");
+    expect((await detail()).ownerAvatarUrl).toBe('');
+    s.db.exec(`INSERT INTO external_identities VALUES('qq','current-app','bob-current','bob','B','before');
+      INSERT INTO external_profiles VALUES('qq','current-app','bob','https://q1.qlogo.cn/bob.png');`);
+    expect((await detail()).ownerAvatarUrl).toBe('https://q1.qlogo.cn/bob.png');
+    s.db.exec("UPDATE external_profiles SET avatar_url='https://example.org/bad.png' WHERE user_id='bob'");
+    expect((await detail()).ownerAvatarUrl).toBe('');
+  });
   it('matches original Python roster positions and never writes roster, identity, claims, history, music or bot work during reads',async()=>{
     const s=await setup();await s.profile();await s.profile(s.bob);const folder=mkdtempSync(join(tmpdir(),'qgroup-roster-probe-'));const path=join(folder,'synthetic.sqlite3');
     try{

@@ -1,3 +1,4 @@
+import { BetaSurface } from './beta-dialog';
 import './beta-activities.css';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams, useViewTransitionState } from 'react-router-dom';
@@ -88,7 +89,7 @@ function Card({event:e,viewer}:{event:Event;viewer:Viewer}) {
     className={'card'+(past(e)?' past':'')+(moving?' moving':'')}>
     <div className="row"><span className="time">{calendar(e).range}</span><Badge event={e}/></div>
     <h2>{e.title}</h2>
-    {viewer.authenticated && <div className="meta host">{owner && <><Avatar size={18} url={detail.data?.capabilities?.isOwner?viewer.qq.avatarUrl:undefined} name={owner}/><span>{owner} 發起</span></>}</div>}
+    {viewer.authenticated && <div className="meta host">{owner && <><Avatar size={18} url={detail.data?.ownerAvatarUrl} name={owner}/><span>{owner} 發起</span></>}</div>}
     <div className="meta"><MapPin className="icon"/><span>{e.location||'地點待定'}</span></div>
     <div className="row bottom"><span className="flex"><Faces people={roster.data?.participants??[]}/><span className="count">{count(e)}</span></span>
       <span className="action">{past(e)||e.myRegistration||!e.registrationOpen?'查看詳情':full(e)?'加入候補':'報名'}<ChevronRight className="icon"/></span>
@@ -184,7 +185,7 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
       <section className={'sheet info'+(moving?' moving':'')}><h1>{event.title}</h1>
         <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div><b>{d.label} · {d.week}</b><small>{d.range}</small></div></div>
         <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b>{event.location||'地點待定'}</b></div>
-        {owner&&<div className="detailrow"><Avatar size={40} url={viewer.authenticated&&event.capabilities?.isOwner?viewer.qq.avatarUrl:undefined} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
+        {owner&&<div className="detailrow"><Avatar size={40} url={event.ownerAvatarUrl} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
         {(event.description||event.feePolicy)&&<div className="divider"/>}
         <Description title="費用" text={event.feePolicy}/><Description title="活動說明" text={event.description}/>
       </section>
@@ -237,7 +238,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     window.addEventListener('keydown',shortcut);return ()=>window.removeEventListener('keydown',shortcut);
   });
   if(!viewer)return session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:null;
-  return <div className="beta-app">
+  return <BetaSurface.Provider value={true}><div className="beta-app">
     <header className="row beta-header">
       <div className="flex"><Link className="beta-brand" to={base}><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><g transform="rotate(-14 16 16)" fill="currentColor"><rect x="2" y="11" width="4.2" height="11" rx="2.1"/><rect x="8" y="5" width="4.2" height="23" rx="2.1"/><rect x="14" y="1" width="4.2" height="30" rx="2.1"/><rect x="20" y="7" width="4.2" height="19" rx="2.1"/><rect x="26" y="12" width="4.2" height="9" rx="2.1"/></g></svg>群聚</Link>
         <span className="tag">Beta · <Link title="切換至舊版" to={location.pathname.slice(5)}>舊版</Link></span></div>
@@ -260,5 +261,5 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
           <Timeline viewer={viewer} tab={tab} q={q.trim()}/>
         </>}
     </main>
-  </div>;
+  </div></BetaSurface.Provider>;
 }
