@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-網站／官方 bot 最後核對：2026-12-16 11:26:53（Asia/Taipei），公開 HTTPS 2026-12-16 11:20:29。[受限頁面按鈕精簡](releases/2026-12-16-group-access-actions.md)已發布，範圍 `web`（frontend），前端來源 `e2e9facbaf0e9dda2876f26b3cd2143cefa5ca67`；API 保持 `b9550a0ff83fd41352ee552f7a006126d76fae2b`、PID 1626454，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`、PID 1391792。固定 Node v22.22.3、schema 21、完整 manifest／exe／cwd／current 與健康核對一致。
+網站／官方 bot 最後核對：2026-12-16 12:35:21（Asia/Taipei），公開 HTTPS 2026-12-16 12:40:15。[看板存取文案統一](releases/2026-12-16-kanban-access-copy.md)已發布，範圍 `web`（API + frontend），兩者來源 `4ac40c3d8f46c2b1f2973d8f585128ae2bc7cca2`，API PID 1669500；bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`、PID 1391792。固定 Node v22.22.3、schema 21、完整 manifest／exe／cwd／current 與健康核對一致。服務位置、端口、依賴及資料／憑證位置保持。
 
 沿用 server2 官方 bot、網站與私人觀測 SQLite，沒有新端口或常駐服務。放行依據長期保存，重啟／重連／READY／序號缺口不清除，REMOVE 回收、拉黑仍優先。bot 離線暫停受保護功能核對，後台仍顯示已保存名單；恢復後無須重新發消息。完整名單 API 仍為 `11253`，離線漏收的退出事件尚無補漏保證。
 
