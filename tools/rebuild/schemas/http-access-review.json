@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
-    "apps/api/src/app.ts": "e6cea0ba21b987239f260db7bc06bf6e231061f80dfee44e9591629b95561a18",
+    "apps/api/src/app.ts": "76b6cab4be32654af06bede57c00bfbb9bc1ba0183f912a55e22ee8e186d03bf",
     "apps/api/src/appearance.ts": "440b069abe5f10d8481fdfbd8eb018d72cdb90b1df3cd9abf916d5b3fa6417c2",
     "apps/api/src/auth.ts": "24dcb57cbdc966e0d8855f81c467aaae5814d5f73bd207e7347a64ce95cf8756",
     "apps/api/src/blocked-visits.ts": "15a601f900bfa5b1c5c37cb95458ec6296bb38092014ffe32ff5ea1f34b85705",

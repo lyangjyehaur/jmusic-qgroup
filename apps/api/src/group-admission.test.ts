@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync, readFileSync, chmodSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, chmodSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import Database from 'better-sqlite3';
@@ -15,7 +15,7 @@ import { loadBotConfig } from '../../bot/src/config';
 import { createBotObserver } from '../../bot/src/observability';
 const cleanups: (()=>Promise<void>|void)[]=[];
 afterEach(async()=>{for(const close of cleanups.splice(0).reverse())await close();});
-async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: ReturnType<typeof createApp>)=>void) {
+async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: ReturnType<typeof createApp>)=>void, frontend=false) {
   const root=mkdtempSync(join(tmpdir(),'group-access-')),site=openDatabase(join(root,'site.sqlite3'));fixture(site);
   let time=new Date('2026-12-15T12:00:00.000Z'),seq=0;
   const config=loadBotConfig({QQBOT_APP_ID:'synthetic-bot',QQBOT_APP_SECRET:'synthetic',KANBAN_DB:join(root,'site.sqlite3'),KANBAN_BOT_GROUP:'synthetic-group',KANBAN_BOT_LOG_DIR:join(root,'logs'),KANBAN_BOT_MEMBER_OBSERVE:'1',KANBAN_BOT_BOUND_QQ_APP_ID:'12345'});
@@ -25,7 +25,14 @@ async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: Re
   const reader=createGroupAdmission(site,settings,()=>time);
   const subject='A'.repeat(32),origin='https://test.example';
   const provider={clientId:'12345',authorize:(state:string)=>'https://qq.test/?state='+state,exchange:async()=>({subject,nickname:'New QQ member',avatarUrl:'',unionId:''})};
-  const app=createApp({db:site,origin,now:()=>time,qq:provider,groupAdmission:settings,pairedBackupScheduling:false,adminCredentialHash:()=>hash('R'.repeat(32))});route?.(app);await app.ready();
+  const frontendRoot=frontend?join(root,'frontend'):undefined;
+  if(frontendRoot){
+    const directory=join(frontendRoot,'releases','fixture');mkdirSync(directory,{recursive:true});
+    writeFileSync(join(directory,'frontend-release.json'),JSON.stringify({version:1,source:'origin-main',commit:'b'.repeat(40),tree:'c'.repeat(40),apiCommit:'a'.repeat(40),buildId:hash('auth-shell')}));
+    writeFileSync(join(directory,'index.html'),`<html lang="zh-Hant"><head><meta name="qgroup-build" content="${hash('auth-shell')}" /></head><body>auth-shell</body></html>`);
+    symlinkSync(directory,join(frontendRoot,'current'));
+  }
+  const app=createApp({db:site,origin,now:()=>time,qq:provider,groupAdmission:settings,frontendRoot,runtimeInfo:frontend?{service:'web',runtime:'typescript',version:1,source:'origin-main',commit:'a'.repeat(40),tree:'d'.repeat(40)}:undefined,pairedBackupScheduling:false,adminCredentialHash:()=>hash('R'.repeat(32))});route?.(app);await app.ready();
   cleanups.push(async()=>{await app.close();store.close();site.close();rmSync(root,{recursive:true,force:true});});
   const advance=(n=1000)=>{time=new Date(time.getTime()+n);};
   const event=(type:string,extra:Record<string,unknown>={},step=1)=>{seq+=step;store.record({op:0,t:type,s:seq,id:'event-'+seq,d:{group_openid:config.group,member_openid:'person',timestamp:Math.floor(time.getTime()/1000),union_openid:subject,...extra}});};
@@ -37,6 +44,31 @@ async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: Re
   return{now:()=>time,site,root,store,settings,reader,app,event,message,bind,advance,browser,get,post};
 }
 describe('official group admission and all-device revocation',()=>{
+  it.each(['guest','qq_required','pending','removed','unavailable'] as const)('serves the QQ confirmation shell for %s without granting panel access',async state=>{
+    const s=await setup('enforce',undefined,true);
+    if(['pending','removed','unavailable'].includes(state))s.bind();
+    if(state==='removed'){s.event('GROUP_MEMBER_ADD');s.advance();s.event('GROUP_MEMBER_REMOVE');}
+    if(state==='unavailable')s.store.state({connected:false,last_ack:null,last_ready:null,sequence:null,reconnects:1});
+    const browser=await s.browser(state==='guest'?'':'kanban_session=fixture-bob');
+    expect(browser.groupAccess.state).toBe(state==='guest'?'login_required':state);
+    const callback=await s.get(browser,'/auth/qq/callback?state=invalid');expect(callback.statusCode).toBe(303);
+    for(const url of[String(callback.headers.location),'/auth/confirm','/auth/confirm?status=invalid']){
+      const page=await s.get(browser,url);expect(page.statusCode).toBe(200);expect(page.headers['content-type']).toMatch(/text\/html/);expect(page.body).toContain('auth-shell');expect(page.headers['cache-control']).toBe('no-store');
+    }
+    for(const url of['/api/v2/activities','/api/v2/me/music','/auth/confirm/other','/auth/other'])expect((await s.get(browser,url)).json().code).toBe('GROUP_ACCESS_REQUIRED');
+    expect(s.site.prepare('SELECT count(*) n FROM login_attempts').get()).toEqual({n:0});
+  });
+  it.each(['login','bind'] as const)('completes QQ %s through the confirmation shell while qualification is pending',async mode=>{
+    const s=await setup('enforce',undefined,true),browser=await s.browser(mode==='login'?'':'kanban_session=fixture-bob');
+    const start=await s.post(browser,'/api/v2/auth/qq/start',{mode,confirm:true,acceptPrivacy:true,privacyVersion:PRIVACY_VERSION,returnTo:'/anime?from=login#kept'});expect(start.statusCode).toBe(200);
+    const state=new URL(start.json().authorizeUrl).searchParams.get('state')!;
+    const callback=await s.get(browser,'/auth/qq/callback?'+new URLSearchParams({state,code:'synthetic'}));expect(callback.statusCode).toBe(303);
+    expect((await s.get(browser,String(callback.headers.location))).statusCode).toBe(200);
+    const status=(await s.get(browser,'/api/v2/auth/qq/status')).json();expect(status.status).toBe('verified');
+    const finish=await s.post(browser,'/api/v2/auth/qq/finish',{attemptId:status.attemptId,confirm:true});expect(finish.statusCode).toBe(200);expect(finish.json().returnTo).toBe('/anime?from=login#kept');
+    const member=await s.browser(String(finish.headers['set-cookie']).split(';')[0]);expect(member.authenticated).toBe(true);expect(member.groupAccess).toMatchObject({state:'pending',allowed:false});
+    expect((await s.get(member,'/api/v2/me/music')).json().code).toBe('GROUP_ACCESS_REQUIRED');
+  });
   it('queries current admitted accounts, with blacklist/closure priority and independently readable blocked accounts',async()=>{
     const s=await setup();s.site.exec("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')");s.bind();s.message();
     const admin=await s.browser('kanban_session=fixture-alice');

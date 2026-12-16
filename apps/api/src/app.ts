@@ -153,7 +153,8 @@ export function createApp(options: AppOptions) {
     const device = security.read(request);
     if (device?.kind === 'member') assertPanelAccess(db, device.id);
     if (!admission.enabled) return;
-    const bootstrap = new Set(['/api/v2/session','/api/v2/health','/api/health','/api/v2/version','/api/v2/admin/session','/api/v2/admin/login','/api/v2/admin/logout','/api/v2/auth/logout','/api/v2/auth/qq/start','/api/v2/auth/qq/status','/api/v2/auth/qq/finish','/api/v2/auth/qq/cancel','/auth/qq/callback','/api/v2/privacy/receipt']);
+    // QQ callbacks redirect to this shell before the user can finish login or binding.
+    const bootstrap = new Set(['/api/v2/session','/api/v2/health','/api/health','/api/v2/version','/api/v2/admin/session','/api/v2/admin/login','/api/v2/admin/logout','/api/v2/auth/logout','/api/v2/auth/qq/start','/api/v2/auth/qq/status','/api/v2/auth/qq/finish','/api/v2/auth/qq/cancel','/auth/qq/callback','/auth/confirm','/api/v2/privacy/receipt']);
     if (bootstrap.has(path) || /^\/api\/v2\/me\/privacy(?:\/|$)/.test(path)) return;
     if (path.startsWith('/api/v2/admin/')) { try { admin.authority(request); return; } catch { /* No URL-only bypass. */ } }
     if (path.startsWith('/api/public/v1/') && partnerAuthorized(request,(options.publicAPIKeys ?? (() => process.env.KANBAN_PUBLIC_API_KEYS ?? ''))())) return;
