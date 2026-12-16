@@ -12,7 +12,7 @@
 
 實際正式來源的 248 個 HTTP 契約均存在於候選的 454 個靜態契約中；原 248 份生成 method／path／body／query／params 宣告逐行一致。僅能證明契約宣告保全，不能取代執行時、schema 內部、全部頁面、bot 或業務對照。`permissionBindingsComplete:false` 保持。
 
-最初瀏覽器預檢因盤點不完整拒絕，案例未啟動；後續完整盤點通過，不推定原具體原因。第一次整檔執行超過 48 MiB，在第 10／23 個案例附近中止，原 runner／log／暫存保持失敗；沒有把進度行當成通過。其暫存含 link／special file，現有 fixture 保全器拒絕，約 50 MiB 的展開資料保持，須逐項保全後退役，不能稱為永久必要資料。來源審核 helper 第一次誤期待 generated display pair 也在 source pin map 中，失敗保持；實際只更改兩份 runtime pin，生成顯示另經完整檢查。未放寬 operation policy 或 required coverage。
+最初瀏覽器預檢因盤點不完整拒絕，案例未啟動；後續完整盤點通過，不推定原具體原因。第一次整檔執行超過 48 MiB，在第 10／23 個案例附近中止，原 runner／log／暫存保持失敗；沒有把進度行當成通過。原約 50 MiB 主要是 146 個 trace／診斷 regular 檔，原配置 48,332,800 bytes；已保全全部 bytes／SHA／mode／owner／奈秒时间／xattrs，兩次完整獨立還原通過後退役展開樹。原失敗 result、log 與 parent-stage pins 不變。另約 2.2 MiB 的 profile、307,200 bytes 編譯快取與其他暫存含特殊 links，仍逐項保留核對，不稱為永久必要資料；新計量把 Playwright compiler cache 納入展開及封存預算，3 項計量測試通過。完整保全成本與本階段另外更正的歷史共享來源物件均須扣除，精確淨差見私人閉合索引。來源審核 helper 第一次誤期待 generated display pair 也在 source pin map 中，失敗保持；實際只更改兩份 runtime pin，生成顯示另經完整檢查。未放寬 operation policy 或 required coverage。
 
 私人 `current-original-admin-access-20261216-v1/current-formal-verification.json`、`source-current.json.gz`、`formal-operation-coverage.json`、`formal-wire-declaration-review.json` 與 `probe-output.json` 保留完整固定來源與原結果；原失敗、成功 stages 均保留，小型索引不複製既有完整來源／資料清單。收尾 `phase-final.json` 引用最新清理與全專案容量，後續用途審查不能把原失敗改成通過。
 
