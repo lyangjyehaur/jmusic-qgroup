@@ -2,7 +2,7 @@
 
 多群候選只在本機，尚未正式發布。新群22與單群21的指定遷移、原訪問查詢及20檔217項通過，完整原群切換驗收仍阻擋，見[目前資料格式進度](multi-group-current-schema-progress-20261214.md)。以下實際版本沿用最新正式發布的唯讀核對；main與本機候選不代表正式版本。本段文件範圍 `none`。
 
-網站／官方 bot 最後核對：2026-12-16 10:39:33（Asia/Taipei），loopback 與公開 HTTPS 一致。[QQ 登入確認頁修正](releases/2026-12-16-qq-login-confirmation.md)已發布，範圍 `web`（api、frontend）；API／frontend 來源 `b9550a0ff83fd41352ee552f7a006126d76fae2b`，API PID 1626454，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`、PID 1391792。固定 Node v22.22.3、schema 21、完整 manifest／exe／cwd／current 與健康核對一致。
+網站／官方 bot 最新完整唯讀核對：2026-12-16T04:44:50.158879+00:00。API／frontend 均為 `4ac40c3d8f46c2b1f2973d8f585128ae2bc7cca2`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`；兩邊各 4,921 個原生 manifest 項目、完整 bytes／SHA／mode／內部連結、固定 Node v22.22.3 與實際 exe／cwd／PID 均一致，661 個實際前端檔案及 loopback 版本一致。私人 `current-original-admin-access-20261216-v1/probe-output.json` 保留核對；本輪沒有部署、重啟或 QQ 投遞，外部服務未重驗。多群候選仍未正式發布，本段文件範圍 `none`。
 
 沿用 server2 官方 bot、網站與私人觀測 SQLite，沒有新端口或常駐服務。放行依據長期保存，重啟／重連／READY／序號缺口不清除，REMOVE 回收、拉黑仍優先。bot 離線暫停受保護功能核對，後台仍顯示已保存名單；恢復後無須重新發消息。完整名單 API 仍為 `11253`，離線漏收的退出事件尚無補漏保證。
 
@@ -86,7 +86,7 @@ flowchart LR
 | 主機／服務 | 運行與版本入口 | 私人配置／憑證入口 | 持久資料 |
 | --- | --- | --- | --- |
 | server2 web／官方 bot | `/opt/qgroup/release-manifest.json`；`/opt/qgroup-native/<web或bot>/current` 指向固定版本包，工具 `/opt/qgroup-native/tools` | `/etc/qgroup-native/web.env`、`bot.env`（root 0600），保留原私人配置 | `/var/lib/qgroup-unified/data` 掛到私人 namespace `/var/lib/qgroup`，含 SQLite、圖片與 bot 狀態；官方成員觀測在 `bot-logs/membership-observation/events.sqlite3` 與同目錄 `status.json`（私人 0700／0600），web 與 bot 使用相同 owner 讀取；網站配對備份在 `paired-backups`；健康紀錄 `/var/lib/qgroup-native-health` |
-| server2 前端 | `/opt/qgroup-frontend/current` 指向 `releases/<commit>-<manifest摘要前16位>`；唯讀掛載父目錄到 web | 無瀏覽器服務金鑰 | 不可變靜態 releases、manifest 與 activation receipt |
+| server2 前端 | source／API pin `4ac40c3d8f46c2b1f2973d8f585128ae2bc7cca2`；661 個實際檔案、PWA build ID 與 loopback 一致 | manifest SHA `fc24cca13814ea716b1c5097b9386c8027f4982c1b51068617ed692cc5cfe33d` |
 | server2 刪除保全 | release manifest 的 authority／checkpoint 紀錄 | 獨立保全配置 | `/var/lib/qgroup-erasure`、`/var/lib/qgroup-checkpoint`；恢復業務資料不得回退最新刪除權威 |
 | server2 imgproxy | `/opt/qgroup-releases/anime-imgproxy-20261129-463969d/anime-imgproxy-compose.yaml` | 同目錄 `imgproxy.env` | 唯讀原圖 `/var/lib/qgroup-unified/data/anime-posters` |
 | server2 備份 | `/etc/systemd/system/qgroup-backup.service` 與 `unified.conf`；`/opt/qgroup-releases/unified-20261125-54107b8/backup-unified.py`；圖片工具 `anime-media-20261129-790bca2/backup.py`，來源 `790bca235a1fe05b6e5431f47ae677814855a45b` | root 權限及私人保全設定；依賴 `unified-20261125-54107b8/source/tools` 的固定 `54107b8a3c07444b1a3bd31188824bcfadaad4a8` Python 工具與原 preparation receipt，清理時須保留 | `/var/backups/qgroup-unified`；`.complete.json` 才是完整備份成功憑據 |
@@ -106,9 +106,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `b9550a0ff83fd41352ee552f7a006126d76fae2b`；schema 21；QQ 確認頁可在群准入前完成登入，長期准入與受限訪問紀錄保持 | `releases/web-b9550a0ff83fd41352ee552f7a006126d76fae2b-9dbd29c268fec0e3` |
+| server2 web API | `4ac40c3d8f46c2b1f2973d8f585128ae2bc7cca2`；完整原生及來源核對通過 | manifest SHA `250b0418073cea8bf39a988895462ecad7a2123c118707bfc030f5f7b73fc842` |
 | server2 官方 bot | `867e40008afbc4817bcfc62d06fa68cc080d096e`；schema 21 相容；群事件／身份／資格 status，保留既有指令與投遞 | `releases/bot-867e40008afbc4817bcfc62d06fa68cc080d096e-59a4c7d99a37f88c` |
-| server2 前端 | source `b9550a0ff83fd41352ee552f7a006126d76fae2b`；API pin `b9550a0ff83fd41352ee552f7a006126d76fae2b`；原操作結果提示與群准入指引保持 | `releases/b9550a0ff83fd41352ee552f7a006126d76fae2b-d042cdddaea9bb87` |
+| server2 前端 | source／API pin `4ac40c3d8f46c2b1f2973d8f585128ae2bc7cca2`；661 個實際檔案、PWA build ID 與 loopback 一致 | manifest SHA `fc24cca13814ea716b1c5097b9386c8027f4982c1b51068617ed692cc5cfe33d` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -117,7 +117,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-本次更新 API 與相容前端；web／官方 bot 均 active／healthy，API PID 1626454，bot PID 1391792 保持，restart 0。完整 manifest、exe／cwd、固定 Node、API／frontend 來源與唯一 bot 投遞者核對通過。相容組合見[本次發布](releases/2026-12-16-qq-login-confirmation.md)；長期資格及未開放全量名單的限制沿用[原有規則](releases/2026-12-16-group-admission-persistent.md)。
+最新版本取自本輪實際服務與逐檔核對，不能以 main 或本機候選代替；本輪沒有部署。bot 保持原固定版本，原群全部業務與投遞、在途及回退相容性仍須完整驗收。長期資格及未開放全量名單的限制沿用[原有規則](releases/2026-12-16-group-admission-persistent.md)。
 
 ## 先查什麼
 
@@ -167,7 +167,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | 對象 | 操作依據 | 必須保全／核對 |
 | --- | --- | --- |
 | server2 API／官方 bot | [發布政策](deployment-policy.md)、[server2 保全流程](../README.md#server2-部署与保全) | 先確定 web／bot／both，固定來源與版本包 manifest／Node 摘要，驗證 schema／outbox、前端綁定及實際未更新服務的組合；不並行啟動兩個投遞者 |
-| server2 前端 | [前端獨立發布](frontend-release.md)、[本輪實際版本](releases/2026-12-16-group-access-guidance.md) | 核對靜態 manifest／逐檔摘要與 API pin，保留舊分頁 assets 及必要回退包；純前端修改不重啟 API／bot |
+| server2 前端 | source／API pin `4ac40c3d8f46c2b1f2973d8f585128ae2bc7cca2`；661 個實際檔案、PWA build ID 與 loopback 一致 | manifest SHA `fc24cca13814ea716b1c5097b9386c8027f4982c1b51068617ed692cc5cfe33d` |
 | server2 imgproxy | [海報指南](anime-music-posters.md)、[基礎發布紀錄](releases/2026-11-29-server2-anime-imgproxy.md) | 原圖目錄、私人簽名配置、固定上游映像；僅操作其獨立 Compose |
 | server4 番劇轉送 | [番劇模組資料出口](anime-module.md#私人網路資料出口)、[快取轉送紀錄](releases/2026-11-29-anime-cached-proxy.md) | 原 unit／current、金鑰、access；公開快取不等同本站業務資料 |
 | server4 Spotify／server5 parser | [解析服務指南](playlist-parser.md)、[實際發布與回退](releases/2026-12-03-playlist-resilience.md)、[故障排查](playlist-parser-troubleshooting.md) | 兩個 manifest、固定來源／映像、私人金鑰與網路規則；舊 parser 的 Spotify 直連仍有已知出網問題，不能稱為四平台完整回退 |

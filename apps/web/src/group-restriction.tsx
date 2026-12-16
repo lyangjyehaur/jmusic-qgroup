@@ -12,7 +12,7 @@ type State = Exclude<NonNullable<Viewer['groupAccess']>['state'], 'allowed'>;
 const guidance = {
   login_required: {
     title: uiText('請先登入 QQ'),
-    description: uiText('面板僅開放「霧都日音約K」群成員使用，包括活動、成分站及我的同好。'),
+    description: uiText('看板僅開放「霧都日音約K」群成員使用，包括活動、成分站及我的同好。'),
     steps: [uiText('加入「霧都日音約K」QQ 群。'), uiText('使用入群的同一個 QQ 帳號登入網站。'), uiText('若登入後仍未放行，在群裡發送任意一條消息，再回來重新核對。')],
   },
   qq_required: {
@@ -22,12 +22,12 @@ const guidance = {
   },
   pending: {
     title: uiText('群組資格尚未確認'),
-    description: uiText('目前尚未確認這個 QQ 帳號的群組資格，暫時無法使用面板。'),
+    description: uiText('目前尚未確認這個 QQ 帳號的群組資格，暫時無法使用看板。'),
     steps: [uiText('確認目前登入的是已加入「霧都日音約K」群的 QQ 帳號。'), uiText('在群裡發送任意一條消息，讓系統確認你的群組資格。'), uiText('回到本頁，按「重新核對資格」。')],
   },
   removed: {
     title: uiText('已離開群組'),
-    description: uiText('退群或被移出群組後，面板存取資格已取消。'),
+    description: uiText('退群或被移出群組後，看板存取資格已取消。'),
     steps: [uiText('先重新加入「霧都日音約K」QQ 群。'), uiText('使用重新入群的同一個 QQ 帳號，按「重新核對資格」。'), uiText('若仍未確認，在群裡發送任意一條消息，再回來核對。')],
   },
   unavailable: {
@@ -54,7 +54,6 @@ export default function GroupRestriction({ state, viewer, returnTo, checking, bu
       <p role="status">{guide.description}</p>
       {viewer.authenticated && <p className="panel-access-help">目前網站帳號：{viewer.nickname}</p>}
       {guide.steps.length > 0 && <ol className="group-access-steps">{guide.steps.map(step => <li key={step}>{step}</li>)}</ol>}
-      {state === 'pending' && <p className="panel-access-help">確認後資格會長期保存，退群時收回。</p>}
       {state === 'unavailable' && <p className="panel-access-help">已保存的放行資格會保留，核對恢復後即可繼續使用；不必重新入群或重做 QQ 授權。</p>}
       <div className="panel-access-actions" aria-busy={checking || busy}>
         {login && <ActionLink variant="primary" to={loginLink(returnTo)}>QQ 登入</ActionLink>}

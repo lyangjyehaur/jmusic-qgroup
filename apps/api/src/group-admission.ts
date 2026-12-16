@@ -120,7 +120,7 @@ export function createGroupAdmission(site: DB, config: GroupAdmissionOptions | u
   }
   function assert(userId?: string) {
     const access = check(userId);
-    if (access?.mode==='enforce' && !access.allowed) throw withApiError(new DomainError('GROUP_ACCESS_REQUIRED', access.state==='removed' ? '已離開群組，面板存取已取消。' : access.state==='unavailable' ? '暫時無法核對群組資格，請稍後重新整理。' : '請使用入群的 QQ 帳號登入；群組資格尚未確認。', access.state==='unavailable'?503:403));
+    if (access?.mode==='enforce' && !access.allowed) throw withApiError(new DomainError('GROUP_ACCESS_REQUIRED', access.state==='removed' ? '已離開群組，看板存取已取消。' : access.state==='unavailable' ? '暫時無法核對群組資格，請稍後重新整理。' : '請使用入群的 QQ 帳號登入；群組資格尚未確認。', access.state==='unavailable'?503:403));
   }
   function snapshot(): Buffer | undefined {
     if (!config || config.mode === 'off') return undefined;

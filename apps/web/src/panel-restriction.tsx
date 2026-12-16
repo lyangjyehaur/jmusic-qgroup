@@ -9,7 +9,7 @@ export default function PanelRestriction({ busy, checking, canLogout, retry, log
     <section className="panel-access-content">
       <ShieldBan className="panel-access-icon" size={32} aria-hidden="true" />
       <h1 id="panel-access-title">帳號已被拉黑</h1>
-      <p role="status">此帳號無法使用面板，包括活動、成分站及我的同好。</p>
+      <p role="status">此帳號無法使用看板，包括活動、成分站及我的同好。</p>
       <p className="panel-access-help">如需解除限制，請聯絡管理員。解除後，按「重新確認狀態」即可恢復使用。</p>
       <div className="panel-access-actions" aria-busy={busy || checking}>
         <Button loading={checking} disabled={busy} onClick={retry}>重新確認狀態</Button>
