@@ -128,15 +128,15 @@ test('an unreadable finish response blocks repeats and checks the actual account
 });
 
 test('a completed account switch remains successful when its session refresh fails', async ({ page }) => {
-  await authorize(page, 'switch-refresh-first'); await page.getByRole('button', { name: '確認登入', exact: true }).click();
+  await authorize(page, 'switch-first'); await page.getByRole('button', { name: '確認登入', exact: true }).click();
   await expect(page.getByRole('heading', { name: '成分設定', exact: true })).toBeVisible();
-  await authorize(page, 'switch-refresh-second'); await page.getByRole('button', { name: '確認登入', exact: true }).click();
+  await authorize(page, 'switch-second'); await page.getByRole('button', { name: '確認登入', exact: true }).click();
   await expect(page.getByRole('heading', { name: '成分設定', exact: true })).toBeVisible();
   await page.goto('/me/accounts'); let writes = 0, failed = false;
   await page.route('**/api/v2/me/accounts/switch', async route => { writes++; const response = await route.fetch(); failed = true; await route.fulfill({ response }); });
   await page.route('**/api/v2/session', route => failed ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'READ_FAILED', message: '帳號讀取失敗。' }) }) : route.continue());
-  await page.getByRole('button', { name: '切換至 測試帳號 switch-refresh-first', exact: true }).click();
+  await page.getByRole('button', { name: '切換至 測試帳號 switch-first', exact: true }).click();
   await expect(page.getByText(/^帳號已切換。/)).toBeVisible();
   expect(writes).toBe(1); const current = await (await page.request.get('/api/v2/session')).json();
-  expect(current.nickname).toBe('測試帳號 switch-refresh-first');
+  expect(current.nickname).toBe('測試帳號 switch-first');
 });

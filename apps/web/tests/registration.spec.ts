@@ -28,7 +28,7 @@ test('default closure, administrator confirmation and independent registration r
     const control = await admin.newPage(); await control.goto('/admin/registration');
     await expect(control.getByRole('button', { name: '開放名稱註冊', exact: true })).toBeDisabled();
     await control.getByRole('checkbox').check(); await control.getByRole('button', { name: '開放名稱註冊', exact: true }).click();
-    await expect(control.getByRole('status')).toHaveText('名稱註冊：已開放');
+    await expect(control.getByRole('status').filter({ hasText: /^名稱註冊：/ })).toHaveText('名稱註冊：已開放');
     await control.setViewportSize({ width: 360, height: 800 });
     expect(await control.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await control.screenshot({ path: 'test-results/unified-registration-settings-mobile.png', fullPage: true });
@@ -78,7 +78,7 @@ test('stale admin pages cannot overwrite newer settings and unreadable writes re
     await expect(page.getByText('註冊設定已被修改，請重新讀取後確認', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '開放名稱註冊', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: '重新讀取設定', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('名稱註冊：已開放');
+    await expect(page.getByRole('status').filter({ hasText: /^名稱註冊：/ })).toHaveText('名稱註冊：已開放');
     await expect(page.getByRole('checkbox')).not.toBeChecked();
     await page.route('**/api/v2/admin/registration', async route => {
       if (route.request().method() !== 'POST') return route.continue();
@@ -88,7 +88,7 @@ test('stale admin pages cannot overwrite newer settings and unreadable writes re
     await expect(page.getByText('伺服器回覆無法讀取，無法顯示操作結果。', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '關閉名稱註冊', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: '重新讀取設定', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('名稱註冊：已關閉'); await expect(page.getByRole('checkbox')).not.toBeChecked();
+    await expect(page.getByRole('status').filter({ hasText: /^名稱註冊：/ })).toHaveText('名稱註冊：已關閉'); await expect(page.getByRole('checkbox')).not.toBeChecked();
   } finally { await setting(context, false); }
 });
 
