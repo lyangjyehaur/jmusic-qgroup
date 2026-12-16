@@ -86,7 +86,7 @@
     "apps/api/src/music-shouts.ts": "c7d0902519f166da0a276288fd0118d98da2a5fc366dd138a82ac1720d75ccf1",
     "apps/api/src/music-trend.ts": "a9d629cdc25e1a051e73ba2ce8e387a772bd8c3cce3dcc16cd178ab61df2bc07",
     "apps/api/src/onboarding.ts": "d4119ffeba5bd51bd57a249abfb2636eb7ffadcb83b76cb5ee59ff30c7442e51",
-    "apps/api/src/panel-blacklist.ts": "bf560c9bb130089b39a4459ce81a740b475e0554551bac6e0bc14d02c9659820",
+    "apps/api/src/panel-blacklist.ts": "b444bec1a0687ef110de99c9642d45b4502d1137fba56520eb26b38a150d332c",
     "apps/api/src/participation.ts": "2c8e434dd72880c61c028023d0d74342bcefa752924d1acf772c38b08bc6d73d",
     "apps/api/src/payment-codes.ts": "c9991b09208e86084cac36292afe2629ef2aa666241b7e513e5d3623b6699f20",
     "apps/api/src/payment-media.ts": "e6a5661767834fab3cb6ae91fe9038896ea76ebcaed3cb52660c57391c3a62f9",
@@ -174,7 +174,7 @@
     "packages/domain/src/music-text.ts": "222efa7b8ea8b42ca0ab260d35b64210b7febd2cae7b626f097939567390c0dc",
     "apps/api/src/paired-backups.ts": "976f54328c586125ff3d67a522ff4e89c4ce0936c726f63e51b531ebb816ad33",
     "apps/api/src/public-api.ts": "a953bf275142fc942530601ba6257e16b5d8a2043ee649c52f2070a4aceca7ab",
-    "apps/api/src/group-admission.ts": "d079a126f5b4f1203574eacb6cdaddc33eaf55baa6014918d853e2b3c50759c2"
+    "apps/api/src/group-admission.ts": "b4d22770bb472f2db9dcd93f3f124d8df412c6053e02e9ff9c8a1c460124c07f"
   },
   "operations": [
     {

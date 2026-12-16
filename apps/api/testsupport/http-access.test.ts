@@ -75,7 +75,7 @@ it.each(['apps/api/src/security.ts', 'apps/api/src/admin-security.ts', 'apps/api
 it('checks current device scope, origin and CSRF before member writes without giving visitor sessions member access', () => {
   const db = openDatabase(':memory:');fixture(db);cleanups.push(() => { db.close(); });
   const security = createSecurity(db, 'https://rebuild.example', () => new Date('2026-11-17T08:00:00.000Z'), 'synthetic-http-access');
-  const member = { cookies: { kanban_session: 'fixture-alice' }, headers: {} } as unknown as FastifyRequest;
+  const member = { url: '/api/v2/me/music', cookies: { kanban_session: 'fixture-alice' }, headers: {} } as unknown as FastifyRequest;
   const device = security.read(member)!;
   member.headers = { 'x-account-scope': device.scope, origin: 'https://rebuild.example', 'x-csrf-token': security.csrf(device) };
   expect(security.memberWrite(member).id).toBe('alice');
