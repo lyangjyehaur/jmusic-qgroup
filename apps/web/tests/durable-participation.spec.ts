@@ -95,7 +95,7 @@ test('retains a committed signup receipt when local confirmation aborts, then re
     const original=IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put=function(value,key){const r=original.call(this,value,key);if(this.name==='drafts'&&typeof value.raw==='string'&&!JSON.parse(value.raw).pending){const tx=this.transaction;r.addEventListener('success',()=>{IDBObjectStore.prototype.put=original;tx.abort();});}return r;};
   });
-  await page.getByRole('button',{name:'提交報名',exact:true}).click();await expect(page.getByText('操作已成功，但本機記錄失敗。請重新載入頁面。',{exact:true})).toBeVisible();expect(keys).toHaveLength(1);
+  await page.getByRole('button',{name:'提交報名',exact:true}).click();await expect(page.getByText('操作已成功。本機記錄失敗，請重新載入頁面。',{exact:true})).toBeVisible();expect(keys).toHaveLength(1);
   const [row]=await durableRows(page);expect(JSON.parse(row!.raw).pending.key).toBe(keys[0]);await page.close();
   const fresh=await context.newPage();await fresh.goto(origin+'/inbox');await fresh.getByRole('link',{name:'活動報名',exact:true}).click();await fresh.getByRole('button',{name:'重試報名',exact:true}).click();await expect(fresh.getByText('報名已保存。',{exact:true})).toBeVisible();expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);expect(bodies[1]).toBe(bodies[0]);
   const data=await(await context.request.get(origin+'/api/v2/activities/'+id+'/registration',{headers:await headers(context)})).json();expect(data.people).toHaveLength(1);
