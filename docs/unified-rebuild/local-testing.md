@@ -1,6 +1,6 @@
 # 本機測試指南
 
-本指南使用隔離資料及合成 QQ 登入。P0–P6 的實作及完整本機驗收已完成，166 個既有功能與 U01–U03 全部通過，見[第 241 批](241-complete-local-acceptance.md)。沒有合併 main 或部署，線上網站與 bot 繼續使用原版本。
+本指南使用隔離資料及合成 QQ 登入。首次啟動可先看 [README 的本機預覽](../../README.md#本機啟動)。P0–P6 的歷史驗收見[第 241 批](241-complete-local-acceptance.md)，目前線上版本見[服務分布](../service-map.md)。
 
 ## 啟動可操作預覽
 

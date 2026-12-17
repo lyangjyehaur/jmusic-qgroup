@@ -1,0 +1,89 @@
+# 接手 Beta
+
+**目前範圍是活動列表、發起活動、活動詳情與報名。** 這四個流程已經上線，原版並行。先重現使用者提到的操作，再改對應畫面。未確認的新功能留在原版，避免把整個網站一次搬進 Beta。
+
+| 接手時想知道 | 先看 |
+| --- | --- |
+| 畫面和動效要做到什麼程度 | [設計規範](beta-design.md) · [表單控件](beta-form-controls.md) |
+| 如何跑起來 | [本機啟動](../README.md#本機啟動) · [本機回歸](#本機回歸) |
+| 哪一版可以拿來對照 | [2026-12-17 首頁入口與驗收](releases/2026-12-17-beta-entry.md) · [整卡轉場](releases/2026-12-17-beta-cards.md) · [日期與時間](releases/2026-12-17-beta-fields.md) · [導航](releases/2026-12-17-beta-ui.md) · [名冊](releases/2026-12-16-beta-roster.md) |
+| 目前正式環境跑什麼 | [服務分布](service-map.md) · [發布紀錄](releases/) |
+
+上述設計基準的前端提交為 `b748704d2ffea4631b2d561a1d15f79f886ba3d3`。可用 `git show b748704d2ffea4631b2d561a1d15f79f886ba3d3:apps/web/src/beta-activities.css` 查當時的樣式。繼續開發時從最新 `main` 建立新分支，保留其後已合入的修正。
+
+## 五分鐘走一次介面
+
+1. 完成[範例預覽](../README.md#本機啟動)後，從 [5082 首頁](http://127.0.0.1:5082/)點「體驗新版」。先看 390px 下同日多場活動，記住類型、發起人、頭像和人數各自的位置。
+2. 在「往期」捲到較下方，打開詳情再返回。檢查整張卡的雙向轉場與返回位置。從網址直接開詳情，再用頁內返回，應留在 Beta。
+3. 用本機模擬 QQ 登入，依提示完成成分設定。在可報名的場次測試不填備註直接報名，再新增、修改及清空。展開名冊，開關成分預覽。記錄哪個步驟需要離開活動頁，以及返回時的焦點。
+4. 發起活動，手動改時長，再切換類型。選凌晨和次日，核對實際日期。保留本機草稿、離開、再進入。比較原版同欄位的預設、限制與提交結果。
+
+這是合成資料的開發檢查。測試正式資料分布、驗收或展示效果時，另依[專案規則](../AGENTS.md)取得最新清理一致性副本，記錄時間和範圍，在隔離環境操作。正式站的 Beta 會寫入真實資料。
+
+## 路由和返回
+
+[路由表](../apps/web/src/main.tsx)管理可直接開啟的網址。[導航設定](../apps/web/src/beta-navigation.ts)只列已有可用頁面的模組。
+
+| 目前已啟用 | 行為 |
+| --- | --- |
+| `/`、`/activities` | 原版預設入口。「體驗新版」進列表，保留原版「發起活動」 |
+| `/beta` | 以 replace 轉到 `/beta/activities` |
+| `/beta/activities` | 預設近期。`tab=mine` 為已報名，`tab=past` 為往期。`q` 保存搜尋詞 |
+| `/beta/activities/new` | 發起活動。「活動草稿」接原版 `/me/activities/drafts` |
+| `/beta/activities/:id` | 詳情、報名和名冊在同一頁。`#participants` 定位名冊 |
+
+從列表前往詳情或發起頁，傳遞 `state.betaFrom`。當 [BetaBack](../apps/web/src/beta-shell.tsx) 確認來源符合預期，才回上一筆歷史，否則 replace 到活動列表。保留列表的 `location.key`、捲動位置、連結焦點與查詢參數。登入或轉到原版成分頁時保留返回目的地。對話框只處理當前選擇，關閉後回到觸發處，不增加一層空頁。
+
+### 預留導航
+
+[BetaShell](../apps/web/src/beta-shell.tsx) 已有桌面和手機導航。`betaNavigation(['activities'])` 只有一個入口，正常情況看不到主導航。當至少兩個主入口可用時才顯示。詳情與發起用 `focusPage` 收起導航。
+
+| 主入口 | 路徑與開放條件 |
+| --- | --- |
+| 活動 | `/beta/activities`，已開放 |
+| 興趣 | 音樂 `/beta/interests/music`、番劇 `/beta/interests/anime`、未來可能加入的遊戲 `/beta/interests/games` **同級**。直接進第一個可用分類，有兩個以上才顯示分類列 |
+| 同好 | 預留 `/beta/people` |
+| 我的 | 預留 `/beta/me` |
+
+後三項是導航規劃。等對應頁面和返回流程完成後才啟用。興趣不依賴音樂先上線。新增模組時沿用同一個 `/beta` 命名空間，避免空白佔位頁和多一層入口選單。
+
+## 依問題找程式
+
+| 問題 | 先查這裡 | 保留的行為 |
+| --- | --- | --- |
+| 卡片、時間軸、狀態或返回 | [Timeline、Card、Badge、Detail](../apps/web/src/beta-activities.tsx) · [樣式](../apps/web/src/beta-activities.css) | 卡片用實際發起人頭像。整卡可點，返回不重播入場 |
+| 日期、時段、發起表單 | [BetaComposer](../apps/web/src/beta-composer.tsx) · [排程](../apps/web/src/activity-schedule.ts) | 原版欄位與連動，Beta 控件，分鐘精度和凌晨歸屬 |
+| 草稿、離開與發布 | [BetaCreate、Editor](../apps/web/src/activity-drafts.tsx) · [離開確認](../apps/web/src/draft-navigation.tsx) | 捨棄本機草稿不刪伺服器草稿。回應不明時以原請求重試，不重複發布 |
+| 報名、候補、備註、退出 | [BetaRegistration](../apps/web/src/activity-registration.tsx) · [名冊契約](roster-contract.md) | 共用現有權限及提交邏輯，依本人狀態更新。核對原版路徑也能用 |
+| 名冊、成分和返回 | [BetaRoster](../apps/web/src/beta-roster.tsx) · [成分權限](music-access-policy.md) | 共同喜好優先，未獲准前不透露連結或私人資料 |
+| 共用外觀或浮層 | [共用元件索引](beta-design.md#共用元件) · [主題](../apps/web/src/beta-shell.css) | 沿用 Base UI 封裝，包含選單、時間、確認和 toast，樣式限制在 Beta 內 |
+
+## 本機回歸
+
+在根目錄執行。首次先依 [README](../README.md#本機啟動)備好依賴及測試瀏覽器，關閉手動預覽。若工作區另有磁碟預檢與隔離測試規則，按當地 `AGENTS.md` 透過對應工具執行。
+
+```sh
+npm run build:frontend
+npm run test:rebuild -- --maxWorkers=1 apps/web/src/beta-navigation.test.ts apps/web/src/beta-datetime.test.ts
+npm run test:e2e:rebuild -- apps/web/tests/beta-activities.spec.ts apps/web/tests/beta-roster.spec.ts
+```
+
+[導航](../apps/web/src/beta-navigation.test.ts)與[時間](../apps/web/src/beta-datetime.test.ts)測試覆蓋模組顯隱和日期運算。[活動](../apps/web/tests/beta-activities.spec.ts)與[名冊](../apps/web/tests/beta-roster.spec.ts)測試覆蓋主要操作。變更共用程式時依影響補跑原版、契約與 API 測試。
+
+| 人工核對 | 通過條件 |
+| --- | --- |
+| 320、390、1440px，淺色及深色 | 長標題、不同發起人、無頭像、滿額和候補皆可辨識，無水平溢出。浮層不被裁切 |
+| 滑鼠、鍵盤、觸控 | 頭像展開不推動人數。Tab 可抵達操作，Escape 可取消未套用選擇，焦點回原處 |
+| 正常與減少動態效果 | 同日多張卡依序入場，`.card.moving` 和 `.sheet.info.moving` 雙向銜接。返回第六張卡也保持位置。減少動態效果時仍可順利返回 |
+| 失敗與身份切換 | 無權限不洩漏名冊，切帳號不殘留舊資料。弱網下不重複提交、不丟稿，錯誤旁可恢復 |
+| 新舊並行 | 首頁入口與切回正常。對照相同活動的時間、名額、費用、報名結果和限制 |
+
+## 下一步建議
+
+先觀察一位發起人從發布後回來改時間、找草稿或取消活動時，在哪一步需要切回原版。按活動狀態與權限列出必要入口，先評估能否直接從詳情進入既有流程。這是待確認的方向，尚未決定新增管理頁或開始搬遷興趣功能。
+
+交接時更新本頁的實際路由、驗證範圍和剩餘問題。視覺決策寫入設計規範，發布結果記在[發布紀錄](releases/)。只更新文件時發布範圍為 `none`。
+
+### 可直接交給下一個 Agent
+
+> 請先讀 AGENTS.md、docs/beta-handoff.md、docs/beta-design.md 和 docs/beta-form-controls.md，跑本機預覽並重現這次要改的操作。沿用現有 Beta 活動頁的設計、Base UI 元件與整卡轉場，保留原版業務規則和新舊並行。只處理這次指定的範圍。完成後回報改動、桌機與手機驗證、資料來源、尚未驗證項目和發布範圍。
