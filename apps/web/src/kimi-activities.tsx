@@ -10,6 +10,8 @@ import { ListedActivity, ActivitiesQuery, activityListStatus } from '@qgroup/con
 import { Badge, EmptyState, PageHeader, SearchInput, Select, Button } from './kimi-ui';
 import { Failure, ErrorNotice, LoadingNotice, WarningNotice, useSession } from './shared';
 import { scopedHttp } from './http';
+import { ActionLink } from './action-link';
+import { betaActivities } from './beta-navigation';
 import { ActivityBrowseTabs } from './activity-browse-tabs';
 import { activityDisplayTimeParts } from './activity-summary';
 import { ActivityNumbers } from './activity-numbers';
@@ -60,7 +62,11 @@ export function KimiActivitiesPage({ mine = false }: { mine?: boolean }) {
   if(!list.isPending) presentation.current.ready=true;
   if(list.data?.summary) presentation.current.summary=list.data.summary;
   if (parsed.success && !session.error && (session.isPending || list.isPending && !presentation.current.ready && (!mine || !!viewer?.authenticated))) return <PageLoading message="正在讀取活動…" layout="list"/>;
-  return <div className="kimi page activities-page"><PageHeader inlineActions title={mine?'我的活動':rooms?'選擇活動分析成分':'活動'} actions={<Button onClick={()=>navigate('/activities/new')}><CalendarPlus size={17}/>發起活動</Button>}/>
+  return <div className="kimi page activities-page">
+    <PageHeader inlineActions title={mine?'我的活動':rooms?'選擇活動分析成分':'活動'} actions={<>
+      {!mine&&!rooms&&<ActionLink to={betaActivities} variant="ghost" size="sm">體驗新版</ActionLink>}
+      <Button onClick={()=>navigate('/activities/new')}><CalendarPlus size={17}/>發起活動</Button>
+    </>}/>
     <div className="list-toolbar"><ActivityBrowseTabs value={mine?'mine':period==='history'?'past':'all'} onChange={value=>{if(value==='stats'){navigate('/activities/participation');return;}if(value==='polls'){navigate('/time-polls');return;}const next=new URLSearchParams(params);next.delete('page');next.delete('status');if(value==='past')next.set('period','history');else next.delete('period');if(value==='mine')next.delete('period');const target=value==='mine'?'/me/activities':'/activities';navigateTab(target,next);}}/>
       <form className="filter-row" role="search" onSubmit={event=>{event.preventDefault();change({q:input.trim()});}}><SearchInput value={input} onChange={value=>{setInput(value);if(!value)change({q:''});}} placeholder="搜尋活動或地點"/><Button variant="ghost" className="sr-only" type="submit">搜尋活動</Button><Select value={queryValue?.status??'all'} onChange={event=>change({status:event.target.value})} aria-label="篩選活動狀態">{statuses.map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select></form>
     </div>

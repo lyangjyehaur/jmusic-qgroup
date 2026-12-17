@@ -6,6 +6,25 @@ async function login(context: BrowserContext, account: string) {
   await context.addCookies([{name: 'kanban_session', value: 'fixture-' + account, url: origin}]);
 }
 
+test('legacy homepage links directly to Beta without changing the default page',async({page,context})=>{
+  await login(context,'alice');
+  await page.setViewportSize({width:320,height:720});
+  const entry=page.getByRole('link',{name:'體驗新版',exact:true});
+  await page.goto('/');
+  await expect(entry).toHaveAttribute('href','/beta/activities');
+  await expect(entry).toBeInViewport();
+  await expect(page.getByRole('button',{name:'發起活動',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await entry.click();
+  await expect(page).toHaveURL(/\/beta\/activities$/);
+  await page.getByRole('link',{name:'舊版',exact:true}).click();
+  await expect(page).toHaveURL(/\/activities$/);
+  await expect(entry).toBeVisible();
+  await page.goto('/activities?task=rooms');
+  await expect(page.getByRole('heading',{name:'選擇活動分析成分'})).toBeVisible();
+  await expect(entry).toHaveCount(0);
+});
+
 test('beta keeps the signup, waiting list and withdrawal on the event page', async ({page, context}) => {
   await login(context, 'alice');
   await page.setViewportSize({width: 360, height: 760});
