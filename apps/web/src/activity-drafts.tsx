@@ -134,7 +134,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
     const before=draft.form;
     if(patch.category&&before.durationHours===(durations[before.category]??'3'))patch.durationHours=durations[patch.category]??'3';
     if(patch.startTime!==undefined){
-      if(isEarlyTime(patch.startTime)&&!isEarlyTime(before.startTime??before.startsAt.slice(11)))patch.startDayOffset='';
+      if(patch.startDayOffset===undefined&&isEarlyTime(patch.startTime)&&!isEarlyTime(before.startTime??before.startsAt.slice(11)))patch.startDayOffset='';
       if(!isEarlyTime(patch.startTime))patch.startDayOffset='0';
     }
     if(patch.deadline!==undefined&&patch.deadlineFollowsEnd===undefined)patch.deadlineFollowsEnd=false;
@@ -234,29 +234,16 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
   let preview:ReturnType<typeof schedulePreview>|null=null,countdown='';
   try{const start=new Date(wallToISO(formStart(f),f.timezone));preview=schedulePreview(start,new Date(+start+Number(f.durationHours)*3600000),f.timezone);countdown=startCountdownText(start,now);}catch{}
   const [advanced,setAdvanced]=useState(requestedField==='capacity'||requestedField==='deadline'||requestedField==='withdrawal');
-  const [choosingNight,setChoosingNight]=useState(false);
-  const nightDate=(offset:number)=>{
-    try{return shiftCalendarDate(eventDate,offset);}catch{return '';}
-  };
-  const nightLabel=(offset:number)=>offset===0?uiText('當天凌晨（前一晚過後）'):uiText('次日凌晨（相約當晚過後）');
   if(beta)return <>
     <BetaComposer record={record} locked={locked} alreadyCreated={alreadyCreated} edit={edit}
       notes={creationNotes(f)} limit={limitText} eventDate={eventDate} startTime={startTime}
-      night={early?(f.startDayOffset===''?uiText('請選擇'):nightLabel(Number(f.startDayOffset??0))):null}
-      chooseNight={()=>setChoosingNight(true)} preview={preview} countdown={countdown}
+      preview={preview} countdown={countdown}
       advanced={advanced} toggleAdvanced={()=>setAdvanced(value=>!value)}
       followEnd={()=>{try{edit({deadline:formEnd(f),deadlineFollowsEnd:true});}catch{setMessage(uiText('請先填寫有效的活動時間。'), 'error');}}}
       submit={submit}>
       {completedId&&<Link to={'/activities/'+encodeURIComponent(completedId)}>開啟活動，原稿仍保留</Link>}
     {!saved&&draft.clientIntent&&!record.loading&&!readError&&<CreateIntentLookup label="查詢活動是否已建立" key={viewer.scope+':'+draft.clientIntent+':'+record.epoch} viewer={viewer} kind="activity" intent={draft.clientIntent} disabled={busy} onExisting={id=>setLookedUp({id,scope:viewer.scope,intent:draft.clientIntent!,epoch:record.epoch})}/>}
     </BetaComposer>
-    {early&&choosingNight&&<BetaDialog title="凌晨屬於哪一晚" closeLabel="取消選擇" onClose={()=>setChoosingNight(false)}>
-      {[0,1].map(offset=><BetaButton key={offset} variant="plain" className="night-option"
-        aria-pressed={String(offset)===f.startDayOffset} disabled={locked}
-        onClick={()=>{edit({startDayOffset:String(offset),eventDate,startTime});setChoosingNight(false);}}>
-        <b>{nightLabel(offset)}</b><span>{nightDate(offset)} {startTime}</span>
-      </BetaButton>)}
-    </BetaDialog>}
     {timeCheck&&preview&&<BetaDialog title="核對活動時間" closeLabel="關閉時間確認" onClose={()=>setTimeCheck(false)} locked={busy}
       footer={<><BetaButton disabled={locked} onClick={()=>void submit('publish',true)}>日期無誤，發布活動</BetaButton>
         <BetaButton variant="secondary" disabled={busy} onClick={()=>setTimeCheck(false)}>返回修改</BetaButton></>}>

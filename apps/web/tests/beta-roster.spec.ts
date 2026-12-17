@@ -19,10 +19,12 @@ test('signup and editing a note stay on the activity, including clearing it',asy
   const action=(name:string)=>page.getByRole('button',{name,exact:true});
   await page.goto('/beta/activities/new');
   await page.getByLabel('活動名稱').fill('日音下午場');
-  await page.getByLabel('活動日期').fill('2099-12-12');
+  await page.getByRole('button',{name:'活動日期',exact:true}).click();
+  await page.getByLabel('輸入日期').fill('2099-12-12');
+  await page.getByRole('button',{name:'完成',exact:true}).click();
   await page.getByLabel('地點').fill('東口');
   await action('進階設定').click();
-  await page.getByLabel('發布後同步到 QQ 群').uncheck();
+  await page.getByRole('switch',{name:'發布後同步到 QQ 群'}).click();
   await action('發布活動').click();
   await expect(page.getByRole('heading',{name:'日音下午場'})).toBeVisible();
   await login(context,'bob');
