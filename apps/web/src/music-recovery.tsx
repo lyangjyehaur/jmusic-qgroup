@@ -69,7 +69,9 @@ function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null 
   async function complete(result:z.infer<typeof MusicClaimStatus>){
     if(!active.current)return false;
     const message=result.status==='completed'?uiText('找回成功。本機記錄保存失敗，請重新載入頁面。'):pending?.action==='cancel'?uiText('已取消找回。本機記錄保存失敗，請重新載入頁面。'):uiText('找回完成紀錄不存在。本機記錄保存失敗，請重新載入頁面。');
-    if(!await persist(null,false,message)){if(active.current)setMessage(message,'success');return false;}
+    // Group recovery can resolve an old-authority lookup pointer. Archive the
+    // stored envelope in the same transaction before replacing it with null.
+    if(!await persist(null,!!pageBinding(viewer),message)){if(active.current)setMessage(message,'success');return false;}
     if(!active.current)return false;
     update(result);setPending(null);setConfirm(false);setUncertain(false);setPin('');
     if(result.status==='completed'){announceAccountChange();void client.invalidateQueries({queryKey:['session']});void client.invalidateQueries({queryKey:['private',viewer.scope,'music']});}
