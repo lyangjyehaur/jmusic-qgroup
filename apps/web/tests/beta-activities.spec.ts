@@ -53,10 +53,14 @@ test('beta keeps the signup, waiting list and withdrawal on the event page', asy
   await action('搜尋活動').click();
   await page.getByRole('searchbox').fill('車站東口');
   await expect(page).toHaveURL(/q=/);
-  await page.getByRole('link', {name:/週末唱歌/}).click();
+  const card=page.getByRole('link', {name:/週末唱歌/});
+  await expect(card.locator('.category')).toHaveText('約 K');
+  await expect(card.locator('.badge')).toContainText('已報名');
+  await card.click();
   await action('活動列表').click();
   await expect(page.getByRole('searchbox')).toHaveValue('車站東口');
-  await expect(page.getByRole('link', {name:/週末唱歌/})).toBeFocused();
+  await expect(card).toBeFocused();
+  await expect(page.locator('.slot.snap')).toHaveCount(0);
   await expect(action('已報名')).toHaveAttribute('aria-pressed','true');
   await page.getByRole('link', {name:/舊版/}).click();
   await expect(page).toHaveURL(/\/activities$/);

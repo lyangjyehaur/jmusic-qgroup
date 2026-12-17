@@ -4,10 +4,10 @@ import { BetaRoster } from './beta-roster';
 import { BetaBack, BetaShell } from './beta-shell';
 import { betaActivities as base } from './beta-navigation';
 import './beta-activities.css';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Link, useLocation, useParams, useSearchParams, useViewTransitionState } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigationType, useParams, useSearchParams, useViewTransitionState } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, Search, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoster, ActivityView, ListedActivity, Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
@@ -28,6 +28,15 @@ const past = (e:ActivityView) => e.archived || e.estimatedOver || ['ended','canc
 const full = (e:ActivityView) => e.waiting>0 || (e.capacity>0 && e.confirmed>=e.capacity);
 const count = (e:ActivityView) => e.confirmed+(e.capacity?' / '+e.capacity:'')+uiText(' 人參加');
 const motion = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const categoryIcons=new Map([
+  ['约K',MicVocal],['聚餐',Utensils],['运动',Dumbbell],['出游',Compass],['游戏',Gamepad2],
+]);
+
+function CardCategory({category}:{category:string}){
+  const Icon=categoryIcons.get(category)??Calendar;
+  return <span className="category"><Icon className="icon" aria-hidden="true"/>{activityCategoryLabel(category)||uiText('其他')}</span>;
+}
 
 function calendar(event:ActivityView) {
   let date=event.startsAt.slice(0,10), today=wallDate(Date.now()).slice(0,10);
@@ -71,7 +80,7 @@ function useEvent(viewer:Viewer,id:string,visible=true) {
     queryFn:({signal})=>http.requestContract('GET /api/v2/activities/:id/roster',{params:{id},signal})});
   return {detail,roster};
 }
-function Card({event:e,viewer}:{event:Event;viewer:Viewer}) {
+function Card({event:e,viewer,range}:{event:Event;viewer:Viewer;range:string}) {
   const node=useRef<HTMLAnchorElement>(null),[visible,setVisible]=useState(false);
   useEffect(()=>{
     const observer=new IntersectionObserver(([entry])=>setVisible(!!entry?.isIntersecting),{rootMargin:'130px'});
@@ -83,7 +92,10 @@ function Card({event:e,viewer}:{event:Event;viewer:Viewer}) {
   const url=base+'/'+encodeURIComponent(e.id),moving=useViewTransitionState(url);
   return <Link ref={node} to={url} viewTransition={motion()} state={{betaFrom:base}}
     className={'card'+(past(e)?' past':'')+(moving?' moving':'')}>
-    <div className="row"><span className="time">{calendar(e).range}</span><Badge event={e}/></div>
+    <div className="row card-head">
+      <div className="time"><CardCategory category={e.category}/><span>{range}</span></div>
+      <Badge event={e}/>
+    </div>
     <h2>{e.title}</h2>
     {viewer.authenticated && <div className="meta host">{owner && <><Avatar size={18} url={detail.data?.ownerAvatarUrl} name={owner}/><span>{owner} 發起</span></>}</div>}
     <div className="meta"><MapPin className="icon"/><span>{e.location||'地點待定'}</span></div>
@@ -93,8 +105,24 @@ function Card({event:e,viewer}:{event:Event;viewer:Viewer}) {
   </Link>;
 }
 
+function groupEvents(pages:readonly {events:Event[]}[],mine:boolean) {
+  const events=new Map<string,Event>();
+  for(const page of pages)for(const e of page.events){
+    if(!mine||(!past(e)&&e.phase!=='draft'&&e.myRegistration))events.set(e.id,e);
+  }
+  const ordered=Array.from(events.values());
+  if(mine)ordered.sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
+  const groups=new Map<string,{event:Event;day:ReturnType<typeof calendar>}[]>();
+  for(const event of ordered){
+    const day=calendar(event),date=day.date;
+    if(!groups.has(date))groups.set(date,[]);
+    groups.get(date)!.push({event,day});
+  }
+  return groups;
+}
+
 function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
-  const mine=tab===1,location=useLocation();
+  const mine=tab===1,location=useLocation(),navigation=useNavigationType();
   const list=useInfiniteQuery({
     queryKey:['private',viewer.scope,'kimi-activities','beta',tab,q],
     initialPageParam:1,refetchInterval:60000,enabled:!mine||viewer.authenticated,
@@ -110,7 +138,11 @@ function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
   useEffect(()=>{
     if(mine&&list.hasNextPage&&!list.isFetching&&!list.isError)void list.fetchNextPage();
   },[mine,list.hasNextPage,list.isFetching,list.isError,list.fetchNextPage]);
+  // Reuse the same wall time in the day heading and the card. Refresh today
+  // on the minute refetch, even when React Query shares the previous data.
+  const groups=useMemo(()=>groupEvents(list.data?.pages??[],mine),[list.data,list.dataUpdatedAt,mine]);
   const ready=!!list.data;
+  const returning=navigation==='POP'&&positions.has(location.key);
   useLayoutEffect(()=>{
     if(!ready)return;
     const saved=positions.get(location.key);
@@ -126,30 +158,18 @@ function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
     };
   },[ready,location.key]);
   if(mine&&!viewer.authenticated)return <Link className="quiet" to={loginLink(base+location.search)}>登入查看已報名活動</Link>;
-  if(list.isPending)return <LoadingNotice>正在讀取活動…</LoadingNotice>;
-  const events=new Map<string,Event>();
-  for(const page of list.data?.pages??[])for(const e of page.events){
-    if(!mine||(!past(e)&&e.phase!=='draft'&&e.myRegistration))events.set(e.id,e);
-  }
-  const ordered=Array.from(events.values());
-  if(mine)ordered.sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
-  const groups=new Map<string,Event[]>();
-  for(const event of ordered){
-    const {date}=calendar(event);
-    if(!groups.has(date))groups.set(date,[]);
-    groups.get(date)!.push(event);
-  }
+  if(list.isPending)return <div className="timeline-loading"><LoadingNotice>正在讀取活動…</LoadingNotice></div>;
   return <>
     {Array.from(groups,([date,items],i)=>{
-      const d=calendar(items[0]!);
-      return <section key={tab+date} className="slot snap" style={{'--i':i} as CSSProperties}>
+      const d=items[0]!.day;
+      return <section key={tab+date} className={i<3&&!returning?'slot snap':'slot'}>
         <div className={'day'+(d.today?' today':'')}><b>{d.today?'今天':d.label}</b><small>{d.today?d.label+' · ':''}{d.week}</small></div>
-        <div className="stack">{items.map(e=><Card key={e.id} event={e} viewer={viewer}/>)}</div>
+        <div className="stack">{items.map(({event,day})=><Card key={event.id} event={event} range={day.range} viewer={viewer}/>)}</div>
       </section>;
     })}
     {list.error?<Failure error={list.error} retry={()=>void (list.isFetchNextPageError?list.fetchNextPage():list.refetch())}/>:
       list.hasNextPage?<BetaButton variant="quiet" className="more-events" disabled={list.isFetching} onClick={()=>void list.fetchNextPage()}>{list.isFetching?'正在讀取…':'更多活動'}</BetaButton>:
-      !events.size&&<div className="blank">{q?'找不到符合的活動':mine?'你還沒有報名近期活動':'目前沒有活動'}</div>}
+      !groups.size&&<div className="blank">{q?'找不到符合的活動':mine?'你還沒有報名近期活動':'目前沒有活動'}</div>}
   </>;
 }
 const positions=new Map<string,{y:number;href:string|undefined}>();
@@ -231,7 +251,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     <div className="flex">
       <BetaButton ref={trigger} variant="icon" aria-label={searching?'收起搜尋':'搜尋活動'} aria-expanded={searching}
         onClick={()=>searching?closeSearch():setSearching(true)}><Search className="icon"/></BetaButton>
-      <Link className="btn" state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/>發起活動</Link>
+      <Link className="btn" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/>發起活動</Link>
     </div>}>
       {create?<div className="compose"><Back label={<Link className="quiet" to="/me/activities/drafts">活動草稿</Link>}/><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
         id?<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
