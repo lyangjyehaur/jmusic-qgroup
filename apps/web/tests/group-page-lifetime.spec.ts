@@ -1,15 +1,22 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page,type Route} from '@playwright/test';
 import {build} from 'esbuild';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../../',import.meta.url)),a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32),scope='a'.repeat(64);
 let code='',styles='';
+const fixtureHTML='<link rel="stylesheet" href="/fixture.css"><div id="root"></div><script src="/fixture.js"></script>';
+async function fixtureAsset(route:Route,path:string){
+ if(path==='/fixture.js'){await route.fulfill({contentType:'text/javascript',body:code});return true;}
+ if(path==='/fixture.css'){await route.fulfill({contentType:'text/css',body:styles});return true;}
+ return false;
+}
 test.beforeAll(async()=>{const result=await build({absWorkingDir:root,entryPoints:['apps/web/testsupport/group-page-lifetime.tsx'],outdir:'group-page-lifetime-fixture',bundle:true,write:false,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'layout-probe',setup(build){build.onResolve({filter:/^virtual:qgroup-vendor-pages\.css$/},()=>({path:root+'node_modules/yahha-ui/dist/style.css'}));build.onResolve({filter:/^\.\/layout$/},args=>args.importer.endsWith('/group-entry.tsx')?{path:fileURLToPath(new URL('../testsupport/group-page-lifetime.tsx',import.meta.url))}:undefined);build.onLoad({filter:/\/analytics\.ts$/},()=>({contents:'export const analyticsRequest=()=>{};',loader:'ts'}));}}]});code=result.outputFiles.find(file=>file.path.endsWith('.js'))!.text;styles=result.outputFiles.find(file=>file.path.endsWith('.css'))!.text;});
 // Only minimal isolated data is used here to exercise React lifetime, not business acceptance.
 async function setup(page:Page,start?:string,admin=false){
  const requests:string[]=[],saves:{path:string;body:unknown;requestId:string|undefined}[]=[],administration:{path:string;scope:string|undefined}[]=[],directoryQueries:string[]=[];let nickname='A member',revision=1;
  await page.route('https://lifetime.invalid/**',async route=>{
   const path=new URL(route.request().url()).pathname;
-  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+styles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  if(await fixtureAsset(route,path))return;
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:fixtureHTML});return;}
   requests.push(path);
   if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:true,scope,csrf:'csrf',nickname:'global',administrator:admin,musicEpoch:0,qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0},qq:{bound:false,nickname:'',avatarUrl:'',unionidBound:false,needsReauth:false}}});return;}
   if(path==='/api/v2/me/groups'){await route.fulfill({json:{groups:[a,b].map(id=>({id,name:id===a?'A':'B',revision:1,status:'active',role:admin?'admin':'member',membershipRevision:1}))}});return;}
@@ -133,8 +140,8 @@ test('keeps the actual switcher open through its authority refetch and follows t
 });
 test('anonymous invitation pages mount without a group-membership session and preserve their login destination',async({page})=>{
  const token='t'.repeat(32),destination='/g/'+a+'/activities/listen/access/'+token,requests:string[]=[];
- await page.route('https://lifetime.invalid/**',async route=>{const path=new URL(route.request().url()).pathname;requests.push(path);
-  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+styles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  await page.route('https://lifetime.invalid/**',async route=>{const path=new URL(route.request().url()).pathname;if(await fixtureAsset(route,path))return;requests.push(path);
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:fixtureHTML});return;}
   if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:false,scope,csrf:'csrf',qqEnabled:true,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
   if(path.endsWith('/access/'+token)){await route.fulfill({json:{id:'listen',title:'公開邀請',revision:1,scope:null}});return;}
   await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有本群資格'}});
@@ -144,8 +151,8 @@ test('anonymous invitation pages mount without a group-membership session and pr
 });
 test('anonymous catalog deep links mount through the public catalog without granting membership',async({page})=>{
  const destination='/g/'+a+'/music/entries/entry',requests:string[]=[];
- await page.route('https://lifetime.invalid/**',async route=>{const path=new URL(route.request().url()).pathname;requests.push(path);
-  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+styles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  await page.route('https://lifetime.invalid/**',async route=>{const path=new URL(route.request().url()).pathname;if(await fixtureAsset(route,path))return;requests.push(path);
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:fixtureHTML});return;}
   if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:false,scope,csrf:'csrf',qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
   if(path==='/api/v2/groups/'+a+'/music/catalog'){await route.fulfill({json:{entries:[],categories:[],stats:{members:0,entries:0,recentMembers24h:0,recentEntries24h:0,asOf:0}}});return;}
   await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有本群資格'}});
