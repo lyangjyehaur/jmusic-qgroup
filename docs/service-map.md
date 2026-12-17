@@ -84,7 +84,7 @@ flowchart LR
 | 主機／服務 | 運行與版本入口 | 私人配置／憑證入口 | 持久資料 |
 | --- | --- | --- | --- |
 | server2 web／官方 bot | `/opt/qgroup/release-manifest.json`；`/opt/qgroup-native/<web或bot>/current` 指向固定版本包，工具 `/opt/qgroup-native/tools` | `/etc/qgroup-native/web.env`、`bot.env`（root 0600），保留原私人配置 | `/var/lib/qgroup-unified/data` 掛到私人 namespace `/var/lib/qgroup`，含 SQLite、圖片與 bot 狀態；官方成員觀測在 `bot-logs/membership-observation/events.sqlite3` 與同目錄 `status.json`（私人 0700／0600），web 與 bot 使用相同 owner 讀取；網站配對備份在 `paired-backups`；健康紀錄 `/var/lib/qgroup-native-health` |
-| server2 前端 | `/opt/qgroup-frontend/current` 指向 `releases/<commit>-<manifest摘要前16位>`；唯讀掛載父目錄到 web | 無瀏覽器服務金鑰 | 不可變靜態 releases、manifest 與 activation receipt |
+| server2 前端 | source／API pin `4ac40c3d8f46c2b1f2973d8f585128ae2bc7cca2`；661 個實際檔案、PWA build ID 與 loopback 一致 | manifest SHA `fc24cca13814ea716b1c5097b9386c8027f4982c1b51068617ed692cc5cfe33d` |
 | server2 刪除保全 | release manifest 的 authority／checkpoint 紀錄 | 獨立保全配置 | `/var/lib/qgroup-erasure`、`/var/lib/qgroup-checkpoint`；恢復業務資料不得回退最新刪除權威 |
 | server2 imgproxy | `/opt/qgroup-releases/anime-imgproxy-20261129-463969d/anime-imgproxy-compose.yaml` | 同目錄 `imgproxy.env` | 唯讀原圖 `/var/lib/qgroup-unified/data/anime-posters` |
 | server2 備份 | `/etc/systemd/system/qgroup-backup.service` 與 `unified.conf`；`/opt/qgroup-releases/unified-20261125-54107b8/backup-unified.py`；圖片工具 `anime-media-20261129-790bca2/backup.py`，來源 `790bca235a1fe05b6e5431f47ae677814855a45b` | root 權限及私人保全設定；依賴 `unified-20261125-54107b8/source/tools` 的固定 `54107b8a3c07444b1a3bd31188824bcfadaad4a8` Python 工具與原 preparation receipt，清理時須保留 | `/var/backups/qgroup-unified`；`.complete.json` 才是完整備份成功憑據 |

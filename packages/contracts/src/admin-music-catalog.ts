@@ -15,3 +15,7 @@ export const AdminMusicEntryCommand=z.discriminatedUnion('command',[
   z.object({command:z.literal('merge'),...common,id,toId:id}).strict(),
 ]);
 export const AdminMusicEntryResult=z.object({id:z.string(),command:z.enum(['create','update','delete','merge']),targetId:z.string(),affectedProfiles:z.number().int().nonnegative()});
+export const GroupAdminMusicEntryOperationResult=z.union([
+ z.object({state:z.literal('completed'),result:AdminMusicEntryResult}).strict(),
+ z.object({state:z.literal('not_found')}).strict(),
+]);

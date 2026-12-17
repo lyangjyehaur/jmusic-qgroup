@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync,readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +65,16 @@ it('validates Number coercion while preserving accepted version strings and deli
  await client.requestRaw('GET /api/v2/admin/bot/deliveries/:deliveryId',{params:{deliveryId:'9223372036854775807'}});
  expect(urls).toEqual(['%201e0%20','0x1','%2B01','9007199254740991'].map(v=>'/api/v2/activities/%E5%90%88%E6%88%90%2Fa%3Fb/settlement/history/'+v).concat('/api/v2/admin/bot/deliveries/9223372036854775807'));
 });
+it('retains resource IDs and their constraints when a query gate and handler bind overlapping path validators',async()=>{
+ const groupId='g_'+'a'.repeat(32),memberId='b'.repeat(64),shoutId='c'.repeat(32),urls:string[]=[];
+ const client=createHttpClient({fetch:async url=>{urls.push(String(url));return new Response('{}');}});
+ await client.requestRaw('GET /api/v2/groups/:groupId/activities/participation/members/:id',{params:{groupId,id:memberId}});
+ await client.requestRaw('GET /api/v2/groups/:groupId/music/shouts/:id',{params:{groupId,id:shoutId}});
+ expect(urls).toEqual(['/api/v2/groups/'+groupId+'/activities/participation/members/'+memberId,'/api/v2/groups/'+groupId+'/music/shouts/'+shoutId]);
+ await expect(client.requestRaw('GET /api/v2/groups/:groupId/music/shouts/:id',{params:{groupId,id:'z'.repeat(129)}})).rejects.toBeInstanceOf(z.ZodError);
+ await expect(client.requestRaw('GET /api/v2/groups/:groupId/activities/participation/members/:id',{params:{groupId,id:'x'.repeat(81)}})).rejects.toBeInstanceOf(z.ZodError);
+ expect(urls).toHaveLength(2);
+});
 it.each(['zero version','fractional version','overflow version','overflow delivery','malformed token','malformed profile','overlong identifier'])('rejects %s before transport',async mode=>{
  let calls=0;const client=createHttpClient({fetch:async()=>{calls++;return new Response('{}');}});
  let key:keyof typeof HttpOperations='GET /api/v2/activities/:id/settlement/history/:version',params:Record<string,string>={id:'listen',version:'0'};
@@ -92,4 +102,38 @@ it('preserves server validation, administrator priority and exact string lookup 
   const invalid=await app.inject({url:'/api/v2/activities/listen/rooms/history/'+version});expect(invalid.statusCode).toBe(400);expect(invalid.json().code).toBe('INVALID_INPUT');
  }
  expect((await app.inject({url:'/api/v2/activities/listen/rooms/history/0x1'})).json().code).toBe('ROOM_PLAN_NOT_FOUND');
+});
+
+it('binds generated reset routes only to their own group path while preserving the profile validator for deletion',()=>{
+ const rows=inventory(`import {GroupPath,GroupMusicProfilePath} from '@qgroup/contracts/http-paths';
+ for(const reset of [false,true]){const path=reset?'/api/v2/groups/:groupId/admin/music-reset':'/api/v2/groups/:groupId/admin/music/:id/erase';
+ app.get(path,request=>{GroupPath.parse(request.params);return reset?null:GroupMusicProfilePath.parse(request.params);});}`);
+ expect(rows.find(row=>row.path.endsWith('music-reset'))!.params).toEqual(['GroupPath']);
+ expect(rows.find(row=>row.path.endsWith('/erase'))!.params).toEqual(['GroupMusicProfilePath','GroupPath']);
+});
+
+function originalInjectionInventory(transform:(source:string)=>string){
+ const directory=mkdtempSync(join(tmpdir(),'qgroup-original-path-source-'));cleanups.push(()=>rmSync(directory,{recursive:true,force:true}));
+ mkdirSync(join(directory,'apps/api/src'),{recursive:true});
+ writeFileSync(join(directory,'apps/api/src/group-original-http.ts'),transform(readFileSync(join(root,'apps/api/src/group-original-http.ts'),'utf8')));
+ writeFileSync(join(directory,'apps/api/src/routes.ts'),"app.get('/api/v2/health',()=>({ok:true,project:'qgroup-unified-rebuild',schema:20}));");
+ return readHttpOperationSources(directory);
+}
+it('audits original path injection while retaining normal handler path bindings',()=>{
+ expect(originalInjectionInventory(source=>source).map(row=>row.id)).toEqual(['GET /api/v2/health']);
+});
+it.each([
+ ['caller source',"originalGroupSource(db)","originalGroupSource(request.headers)"],
+ ['missing guard',"if(!source)return;",""],
+ ['untrusted binder',"'./group-original-request'","'./other-request'"],
+ ['wrong database',"bindOriginalGroupRequest(request,db,source.groupId)","bindOriginalGroupRequest(request,otherDB,source.groupId)"],
+ ['missing binding',"bindOriginalGroupRequest(request,db,source.groupId);",""],
+ ['caller group',"groupId:source.groupId","groupId:request.headers['x-group-id']"],
+ ['changed resource',"groupId:source.groupId","groupId:source.groupId,id:'other'"],
+ ['dropped path',"...(request.params as Record<string,unknown>),", ""],
+ ['extra path use',"bindOriginalGroupRequest(request,db,source.groupId);","bindOriginalGroupRequest(request,db,source.groupId);request.params.id='other';"],
+ ['unbound query',"bindOriginalGroupRequest(request,db,source.groupId);","bindOriginalGroupRequest(request,db,source.groupId);request.query;"],
+ ['shadowed source',"bindOriginalGroupRequest(request,db,source.groupId);","const source=other;bindOriginalGroupRequest(request,db,source.groupId);"],
+])('rejects original path injection with %s',(_mode,original,replacement)=>{
+ expect(()=>originalInjectionInventory(source=>{expect(source).toContain(original);return source.replace(original,replacement);})).toThrow(Error);
 });

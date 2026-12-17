@@ -9,6 +9,7 @@ export const Onboarding = z.object({
   reminder: z.enum(['enabled', 'snoozed', 'dismissed']), reminderAfter: z.string().nullable(),
   basicsDone: z.boolean(), profile: Profile, fields: MusicFields.nullable(), contact: MusicContact.nullable(),
 });
+export const StoredOnboarding = Onboarding.omit({ revision: true, profile: true, fields: true, contact: true }).extend({ version: z.literal(1), profileId: z.string().nullable() }).strict();
 const target = { revision: z.number().int().nonnegative(), musicEpoch: z.number().int().nonnegative() };
 export const OnboardingCommand = z.discriminatedUnion('command', [
   z.object({ ...target, command: z.literal('start') }).strict(),

@@ -1,9 +1,10 @@
 import './kimi/generated/account.css';
+import {useGroupPage} from './group-page-context';
 // The prototype's profile, activity rows and settings now share a single navigation hierarchy.
 import type { ReactNode } from 'react';
 import { useContext } from 'react';
 import { InactivePageContext } from './inactive-page';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Bell, ChevronRight, KeyRound, MapPin, Music2, Palette, QrCode, Smartphone, ShieldCheck, UserRound, Monitor } from 'lucide-react';
 import { Avatar, PageHeader, Tabs, Badge } from './kimi-ui';
@@ -33,13 +34,14 @@ const settingGroups = [
 ] as const;
 
 function SettingsLinks({ compact = false }: { compact?: boolean }) {
+  const page=useGroupPage();
   const { pathname } = useLocation();
   return <nav className={compact ? 'me-settings-nav' : 'me-settings-groups'} aria-label="我的設定">
     {settingGroups.map(group => <section className="me-section" key={group.title}>
       <h2>{group.title}</h2>
       <div className="me-link-list">{group.items.map(({ to, label, icon: Icon }) =>
         <Link key={to} to={to} aria-current={pathname === to || pathname.startsWith(to + '/') ? 'page' : undefined}>
-          <Icon size={18} aria-hidden="true"/><span>{label}</span><ChevronRight size={16} aria-hidden="true"/>
+          <Icon size={18} aria-hidden="true"/><span>{page&&to==='/me/profile'?'本群稱呼':label}</span><ChevronRight size={16} aria-hidden="true"/>
         </Link>)}</div>
     </section>)}
   </nav>;
@@ -53,13 +55,13 @@ export function KimiMePage({ activeTab, panel }: { activeTab?: string; panel?: R
   const tab = ['settings', 'account', 'privacy', 'danger'].includes(requestedTab) ? 'settings' : requestedTab === 'drafts' ? 'drafts' : 'overview';
   const overview = !panel && tab === 'overview', authenticated = !!viewer?.authenticated;
   const activities = useQuery({ queryKey: ['private', viewer?.scope, 'my-activities', 1], staleTime: 60000, refetchInterval: inactive ? false : 60000, enabled: !inactive && authenticated && overview,
-    queryFn: ({ signal }) => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/activities', { signal }) });
+    queryFn: ({ signal }) => scopedHttp(viewer!).requestContract('GET /api/v2/me/activities', { signal }) });
   const profile = useQuery({ queryKey: ['private', viewer?.scope, 'music', viewer?.authenticated ? viewer.musicEpoch : undefined], enabled: !inactive && authenticated && overview,
-    queryFn: ({ signal }) => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/music', { signal }) });
+    queryFn: ({ signal }) => scopedHttp(viewer!).requestContract('GET /api/v2/me/music', { signal }) });
   const contact = useQuery({ queryKey: ['private', viewer?.scope, 'music-contact', viewer?.authenticated ? viewer.musicEpoch : undefined], enabled: !inactive && authenticated && overview && !!profile.data,
-    queryFn: ({ signal }) => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/music/contact', { signal }), refetchOnMount: 'always' });
+    queryFn: ({ signal }) => scopedHttp(viewer!).requestContract('GET /api/v2/me/music/contact', { signal }), refetchOnMount: 'always' });
   const drafts = useQuery({ queryKey: ['private', viewer?.scope, 'activity-drafts', 1], refetchOnMount: 'always', enabled: !inactive && authenticated && !panel && tab !== 'settings',
-    queryFn: ({ signal }) => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/activity-drafts', { signal }) });
+    queryFn: ({ signal }) => scopedHttp(viewer!).requestContract('GET /api/v2/me/activity-drafts', { signal }) });
   const nickname = authenticated ? viewer!.nickname : uiText('尚未登入');
   const currentActivities = activities.data?.events.filter(event => event.lifecycle !== 'draft' && !['archived', 'ended', 'unformed', 'cancelled'].includes(listedActivityStatus(event))) ?? [];
   const draftCount = drafts.data ? (drafts.data.hasMore ? '20+' : drafts.data.drafts.length) : '—';
@@ -111,7 +113,7 @@ export function KimiMePage({ activeTab, panel }: { activeTab?: string; panel?: R
             })}
           </div> : <EmptyNotice>目前沒有與你相關的近期活動。</EmptyNotice>}
         </section>}
-        <div className="me-overview-side">{authenticated && <ParticipationSummary scope={viewer!.scope}/>}
+        <div className="me-overview-side">{authenticated && <ParticipationSummary viewer={viewer!}/>}
           <section className="me-section me-shortcuts"><div className="section-title-row"><h2>常用功能</h2><Link className="text-link" to="/me?tab=settings">全部設定<ChevronRight size={14} aria-hidden="true"/></Link></div>
             <div className="me-link-list"><Link to="/me/songs"><Music2 size={18} aria-hidden="true"/><span>我的歌單</span><ChevronRight size={16} aria-hidden="true"/></Link><Link to="/me/payment-codes"><QrCode size={18} aria-hidden="true"/><span>我的收款碼</span><ChevronRight size={16} aria-hidden="true"/></Link><Link aria-label="帳號" to="/me/accounts"><KeyRound size={18} aria-hidden="true"/><span>帳號與 QQ 綁定</span><ChevronRight size={16} aria-hidden="true"/></Link><Link to="/inbox"><Bell size={18} aria-hidden="true"/><span>收件匣</span><ChevronRight size={16} aria-hidden="true"/></Link></div>
           </section>

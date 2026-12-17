@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import type {DB} from '@qgroup/database';
-import {createPrivacy} from '../../apps/api/src/privacy';
+import {replayOfflinePrivacy} from '../../apps/api/src/privacy';
 import {digest} from './music-codec';
 import type {RollbackPackage} from './rollback-package-codec';
 import {verifyRollbackBoard} from './rollback-board-reconciliation';
@@ -47,7 +47,7 @@ export function verifyRollbackBoardHistory(pkg:RollbackPackage,result:RollbackBo
     same(result.metadata,opened.metadata);verifyRollbackBoard(actual,actual);const entries=historicalClosures(pkg.state.erasures.boardJournal);
     const before=new Map((opened.db.prepare('SELECT id,token_hash FROM users').all() as {id:string;token_hash:string}[]).map(row=>[row.id,row.token_hash]));
     const known=new Set([...before.values(),...(opened.db.prepare('SELECT token_hash FROM browser_sessions').all() as {token_hash:string}[]).map(row=>row.token_hash),...(latest.prepare('SELECT token_hash FROM users UNION SELECT token_hash FROM browser_sessions').all() as {token_hash:string}[]).map(row=>row.token_hash)]);
-    if(opened.metadata.source==='native_board')createPrivacy(opened.db,{read:()=>structuredClone(pkg.state.journal),append(){throw Error('Read-only history verification');}});
+    if(opened.metadata.source==='native_board')replayOfflinePrivacy(opened.db,{read:()=>structuredClone(pkg.state.journal),append(){throw Error('Read-only history verification');}});
     expectedClosures(opened.db,entries,result.preparedAt);assertClosed(actual,entries);
     const fresh=new Set<string>();
     for(const row of opened.db.prepare('SELECT id,token_hash FROM users').all() as {id:string;token_hash:string}[]){

@@ -7,7 +7,7 @@ import { Avatar, Badge, Select, Disclosure } from './kimi-ui';
 import { ActionLink } from './action-link';
 import { musicEntryPath } from './music-entry';
 import { uiText } from './language';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import type { z } from 'zod';
@@ -25,7 +25,7 @@ export function MusicRecommendations({ viewer }: { viewer: Member }) {
   const inactive = useContext(InactivePageContext);
   const { sort, change } = useMusicMatchSort();
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-matches', viewer.musicEpoch, sort],
-    queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/matches', { signal, query: { sort } }), refetchOnMount: 'always', enabled: !inactive, refetchInterval: inactive ? false : 60000 });
+    queryFn: ({ signal }) => scopedHttp(viewer).requestContract('GET /api/v2/music/matches', { signal, query: { sort } }), refetchOnMount: 'always', enabled: !inactive, refetchInterval: inactive ? false : 60000 });
   return <section aria-label="同好推薦" className="music-recommendations"><MusicQQPrompt viewer={viewer}/><div className="recommend-toolbar"><div><Heading level={2}>推薦名單</Heading>{query.data&&<p>依已保存成分計算，共 {query.data.matches.length} 位有共同喜好</p>}</div>
     <Select aria-label="排序" value={sort} onChange={event => change(event.target.value === 'familiar' ? 'familiar' : 'rare')}>
       <option value="rare">共同項／冷門優先</option><option value="familiar">我的熟悉度優先</option>
@@ -67,7 +67,7 @@ export function MusicComparisonPage() {
 }
 function Comparison({ viewer, id }: { viewer: Member; id: string }) {
   const query = useQuery({ queryKey: ['private', viewer.scope, 'music-comparison', viewer.musicEpoch, id],
-    queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/music/profiles/:id/comparison', { signal, params: { id } }), refetchOnMount: 'always', refetchInterval: 10000 });
+    queryFn: ({ signal }) => scopedHttp(viewer).requestContract('GET /api/v2/music/profiles/:id/comparison', { signal, params: { id } }), refetchOnMount: 'always', refetchInterval: 10000 });
   if (query.isPending || !query.isFetchedAfterMount) return <LoadingNotice>正在比較成分…</LoadingNotice>;
   if (query.error) return <Failure error={query.error} retry={() => void query.refetch()} />;
   const result = query.data;

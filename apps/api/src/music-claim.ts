@@ -1,4 +1,5 @@
-import {musicProfileActiveSQL} from '@qgroup/database';
+import {assertOfflineLegacyImage} from './offline-legacy-image';
+import {musicProfileActiveSQL,assertDatabaseUsable} from '@qgroup/database';
 import { withApiError } from './error-display';
 import { clientAddress } from './client-address';
 import { timingSafeEqual } from 'node:crypto';
@@ -16,7 +17,9 @@ interface Intent { id: string; current_token_hash: string; target_user_id: strin
 interface Legacy { id: string; user_id: string | null; revision: number; name: string; legacy_key: string; pin_hash: string }
 const unavailable = () => withApiError(new DomainError('CLAIM_UNAVAILABLE', '找回請求已失效、成分已變更或已有關聯；請重新找回或聯絡管理員', 409));
 const uid = (device: Device) => device.kind === 'member' ? device.id : null;
-export function createMusicClaims(db: DB, now: () => Date) {
+/** Shared read semantics; the runtime constructor and offline verifier apply
+ * their own storage boundary before using this reader. */
+function claimReader(db:DB,now:()=>Date){
   const epoch = (id: string) => (db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(id) as { epoch: number } | undefined)?.epoch ?? 0;
   const legacy = (id: string) => db.prepare(`SELECT p.id,p.user_id,p.revision,COALESCE(NULLIF(f.name,''),l.name) AS name,l.legacy_key,l.pin_hash FROM music_profiles p JOIN music_legacy_profiles l ON l.profile_id=p.id LEFT JOIN music_profile_fields f ON f.profile_id=p.id
     WHERE p.id=? AND ${musicProfileActiveSQL('p')}`).get(id) as Legacy | undefined;
@@ -30,6 +33,25 @@ export function createMusicClaims(db: DB, now: () => Date) {
     if (row.target_user_id && (getProfile(db, row.target_user_id) || epoch(row.target_user_id) !== row.music_epoch || db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(row.target_user_id))) throw unavailable();
     return profile;
   }
+  function status(device: Device, id?: string): z.infer<typeof MusicClaimStatus> {
+    const row = current(device, id); if (!row) return { status: 'none' };
+    const profile = legacy(row.profile_id);
+    let stage: 'unavailable' | Intent['stage'] = row.stage;
+    if (row.stage === 'completed') { if (!profile || profile.user_id !== uid(device)) stage = 'unavailable'; }
+    else try { valid(row); } catch { stage = 'unavailable'; }
+    return { status: stage, claimId: row.id, expiresAt: row.expires_at, profileId: row.profile_id, name: profile?.name ?? '', legacyQQ: profile?.legacy_key ?? '', targetNickname: device.kind === 'member' ? device.nickname : '' };
+  }
+  return {epoch,legacy,current,valid,status};
+}
+/** Inspect one original device proof on a disposable recovery image. This
+ * returns only the status projection and never a claim mutation service. */
+export function inspectOfflineMusicClaim(db:DB,now:()=>Date,device:Device,id?:string){
+  assertOfflineLegacyImage(db);
+  return claimReader(db,now).status(device,id);
+}
+export function createMusicClaims(db: DB, now: () => Date) {
+  assertDatabaseUsable(db);
+  const {epoch,current,valid,status}=claimReader(db,now);
   function charge(qq: string, ip: string) {
     // Commit separately: wrong PIN and later business conflicts still consume attempts.
     db.transaction(() => {
@@ -63,14 +85,6 @@ export function createMusicClaims(db: DB, now: () => Date) {
       return status(device, input.requestId);
     }).immediate();
   }
-  function status(device: Device, id?: string): z.infer<typeof MusicClaimStatus> {
-    const row = current(device, id); if (!row) return { status: 'none' };
-    const profile = legacy(row.profile_id);
-    let stage: 'unavailable' | Intent['stage'] = row.stage;
-    if (row.stage === 'completed') { if (!profile || profile.user_id !== uid(device)) stage = 'unavailable'; }
-    else try { valid(row); } catch { stage = 'unavailable'; }
-    return { status: stage, claimId: row.id, expiresAt: row.expires_at, profileId: row.profile_id, name: profile?.name ?? '', legacyQQ: profile?.legacy_key ?? '', targetNickname: device.kind === 'member' ? device.nickname : '' };
-  }
   function attach(device: Device, id: string, attemptId: string, mode: string) {
     const row = current(device, id); if (!row || row.stage === 'completed') throw unavailable(); valid(row);
     if (mode !== (device.kind === 'member' ? 'bind' : 'login')) throw withApiError(new DomainError('CLAIM_AUTH_MODE', '請授權目前帳號；找回過程不切換到其他帳號', 409));
@@ -83,7 +97,7 @@ export function createMusicClaims(db: DB, now: () => Date) {
     if (row.target_user_id && row.target_user_id !== userId || getProfile(db, userId) || db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(userId)) throw unavailable();
     return row;
   }
-  function authorize(row: Intent, tokenHash: string, userId: string, appId: string, subject: string) {
+  function authorize(row: { id: string }, tokenHash: string, userId: string, appId: string, subject: string) {
     db.prepare("UPDATE music_claim_intents SET current_token_hash=?,target_user_id=?,music_epoch=?,stage='authorized',app_id=?,subject=? WHERE id=?")
       .run(tokenHash, userId, epoch(userId), appId, subject, row.id);
   }
@@ -115,10 +129,17 @@ export function createMusicClaims(db: DB, now: () => Date) {
   return { charge, start, status, attach, forAttempt, authorize, finish, cancel };
 }
 export type MusicClaims = ReturnType<typeof createMusicClaims>;
-export function registerMusicClaims(app: FastifyInstance, db: DB, security: Security, claims: MusicClaims) {
+export interface MusicClaimHooks {
+  attach(device:Device,id:string,attemptId:string,mode:string,groupId?:string):void;
+  returnPath?(device:Device,id:string,groupId?:string):string;
+  forAttempt(device:Device,attemptId:string,userId:string):{id:string}|undefined;
+  authorize(row:{id:string},tokenHash:string,userId:string,appId:string,subject:string):void;
+}
+type MusicClaimRoutes = Pick<MusicClaims,'start'|'status'|'finish'|'cancel'> & {charge(qq:string,ip:string,device:Device):void};
+export function registerMusicClaims(app: FastifyInstance, db: DB, security: Security, claims: MusicClaimRoutes) {
   app.get('/api/v2/music/claim', async request => {const device=security.scoped(request),query=MusicClaimQuery.parse(request.query);return claims.status(device,query.requestId);});
   app.post('/api/v2/music/claim/start', { config: { rateLimit: { max: 40, timeWindow: '1 minute' } } }, async request => {
-    security.write(request); const input = StartMusicClaim.parse(request.body); claims.charge(input.legacyQQ, clientAddress(request));
+    const device=security.write(request); const input = StartMusicClaim.parse(request.body); claims.charge(input.legacyQQ, clientAddress(request),device);
     return claims.start(security.write(request), input);
   });
   app.post('/api/v2/music/claim/finish', async request => db.transaction(() => {

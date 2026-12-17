@@ -3,14 +3,15 @@ import { join } from 'node:path';
 import { readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { openDatabase, REBUILD_SCHEMA_VERSION, type DB } from '@qgroup/database';
+import { openDatabase, migrateGroupIsolation, REBUILD_SCHEMA_VERSION,GROUP_SCHEMA_VERSION, type DB } from '@qgroup/database';
 import { decodeErasureJournal, readVerifiedErasureJournal } from './erasure-journal';
+import {decodeGroupErasureJournal,readVerifiedGroupErasureJournal,readVerifiedGroupRecoveryErasureJournal} from './group-erasure-journal';
 import { authorityDomains, ErasureAuthorityHead, encode, privateDirectory, privateFile, type AuthorityFileGuard, type readRollbackErasureAuthority } from './erasure-authority-protocol';
 import { digest, parseJson } from '../../../packages/runtime/src/strict-json';
 
 const sha = z.string().regex(/^[a-f0-9]{64}$/), lineage = z.string().regex(/^[a-f0-9]{32}$/);
 const service = z.object({ runtime: z.enum(['typescript','python']), commit: z.string().regex(/^[a-f0-9]{40}$/), imageId: z.string().regex(/^sha256:[a-f0-9]{64}$/) }).strict();
-export const RecoveryActivationReview = z.object({
+const legacyReview = z.object({
   version: z.literal(1), kind: z.literal('qgroup-private-recovery-review'), reviewedAt: z.iso.datetime(),
   checkpointSha256: sha, journalSha256: sha, authorityManifestSha256: sha, authorityHeadSha256: sha, lineageId: lineage,
   botStateSha256: sha,
@@ -19,14 +20,20 @@ export const RecoveryActivationReview = z.object({
   deliveries: z.array(z.object({ id: z.string().regex(/^[1-9]\d*$/), rowSha256: sha, decision: z.literal('preserve') }).strict())
     .refine(rows => new Set(rows.map(row=>row.id)).size===rows.length),
 }).strict();
+const groupService=z.object({runtime:z.literal('typescript'),manager:z.literal('systemd'),commit:z.string().regex(/^[a-f0-9]{40}$/),tree:z.string().regex(/^[a-f0-9]{40}$/),manifestSha256:sha,nodeSha256:sha}).strict();
+const groupReview=legacyReview.extend({version:z.literal(2),schema:z.literal(GROUP_SCHEMA_VERSION),isolationSourceDigest:sha,authorityCheckpointSha256:sha,services:z.object({web:groupService,bot:groupService}).strict()}).strict();
+export const RecoveryActivationReview=z.discriminatedUnion('version',[legacyReview,groupReview]);
 export type RecoveryReview = z.infer<typeof RecoveryActivationReview>;
-const file = z.object({path:z.enum(['review.json','activated-checkpoint.sqlite3','unified.erasures.jsonl','source-review.json','capture-review.json','version-review.json','bot-review.json']),size:z.number().int().nonnegative().safe().max(512*1024*1024),sha256:sha}).strict();
-export const RecoveryActivationManifest = z.object({
+const filePaths=['review.json','activated-checkpoint.sqlite3','unified.erasures.jsonl','source-review.json','capture-review.json','version-review.json','bot-review.json'] as const;
+const file = z.object({path:z.enum(filePaths),size:z.number().int().nonnegative().safe().max(512*1024*1024),sha256:sha}).strict();
+const legacyManifest = z.object({
   version:z.literal(1),kind:z.literal('qgroup-private-recovery-activation'),createdAt:z.iso.datetime(),
   sourcePackageSha256:sha,botStateSha256:sha,reviewSha256:sha,checkpointSha256:sha,activatedCheckpointSha256:sha,journalSha256:sha,lineageId:lineage,
   authorityHead:ErasureAuthorityHead,files:z.array(file).length(7),schema:z.literal(REBUILD_SCHEMA_VERSION),schemaSha256:sha,
   tables:z.record(z.string(),sha),deploymentPerformed:z.literal(false),releaseEligible:z.literal(false),
-}).strict().refine(row=>new Set(row.files.map(f=>f.path)).size===7);
+}).strict();
+const groupManifest=legacyManifest.extend({version:z.literal(2),schema:z.literal(GROUP_SCHEMA_VERSION),isolationSourceDigest:sha,authorityCheckpointSha256:sha,files:z.array(file.extend({path:z.enum([...filePaths,'source-checkpoint.sqlite3'])})).length(8)}).strict();
+export const RecoveryActivationManifest=z.discriminatedUnion('version',[legacyManifest,groupManifest]).refine(row=>new Set(row.files.map(f=>f.path)).size===(row.version===2?8:7));
 
 const quote=(name:string)=>'"'+name.replaceAll('"','""')+'"';
 function canonical(value:unknown):string {
@@ -41,6 +48,14 @@ function canonical(value:unknown):string {
   return JSON.stringify(normalize(value));
 }
 function ddl(db:DB){return db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").all();}
+const referenceSchemas=new Map<number,string>();
+function referenceSchema(grouped:boolean){
+ const version=grouped?GROUP_SCHEMA_VERSION:REBUILD_SCHEMA_VERSION,cached=referenceSchemas.get(version);if(cached!==undefined)return cached;
+ const reference=openDatabase(':memory:');try{
+  if(grouped)migrateGroupIsolation(reference,{sourceId:'schema-reference',groupId:'g_'+'f'.repeat(32),name:'Schema reference',membershipBasis:'existing_site_accounts',actorRef:'offline:schema-reference'});
+  const value=canonical(ddl(reference));referenceSchemas.set(version,value);return value;
+ }finally{reference.close();}
+}
 function tableHash(db:DB,name:string){
   const columns=db.prepare('PRAGMA table_xinfo('+quote(name)+')').all() as {name:string;hidden:number}[];
   if(columns.some(c=>c.hidden))throw Error('Unsupported recovery storage columns');
@@ -56,16 +71,20 @@ export function recoveryDeliveryReview(db:DB){
 function standalone(bytes:Buffer){
   if(!Buffer.isBuffer(bytes)||bytes.length<100||bytes.length>512*1024*1024||bytes.subarray(0,16).toString('binary')!=='SQLite format 3\0'||bytes[18]!==1||bytes[19]!==1)throw Error('Recovery requires a standalone SQLite image');
 }
-function inspected(bytes:Buffer,journal:Buffer,required:number,expectedLineage:string){
+function inspected(bytes:Buffer,journal:Buffer,required:number,review:RecoveryReview){
   standalone(bytes);const db=new Database(bytes);
   try{
     db.pragma('foreign_keys=ON');
-    const reference=openDatabase(':memory:');try{if(canonical(ddl(db))!==canonical(ddl(reference)))throw Error('Recovery schema requires explicit migration');}finally{reference.close();}
+    if(canonical(ddl(db))!==referenceSchema(review.version===2))throw Error('Recovery schema requires explicit migration');
     const storage=db.prepare('SELECT * FROM rebuild_storage').all() as {id:number;lineage_id:string;recovery_required:number}[];
-    if(storage.length!==1||storage[0]?.id!==1||storage[0].lineage_id!==expectedLineage||storage[0].recovery_required!==required)throw Error('Recovery activation storage state differs');
+    if(storage.length!==1||storage[0]?.id!==1||storage[0].lineage_id!==review.lineageId||storage[0].recovery_required!==required)throw Error('Recovery activation storage state differs');
     if(db.pragma('integrity_check',{simple:true})!=='ok'||(db.pragma('foreign_key_check') as unknown[]).length)throw Error('Recovery activation integrity failure');
-    const entries=decodeErasureJournal(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(journal));
-    readVerifiedErasureJournal(db,{read:()=>entries,append(){throw Error('Read-only activation journal');}});
+    const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(journal);
+    if(review.version===2){
+      if((db.prepare('SELECT source_digest FROM group_isolation_migration WHERE id=1').get() as {source_digest:string}|undefined)?.source_digest!==review.isolationSourceDigest)throw Error('Recovery isolation source differs');
+      const entries=decodeGroupErasureJournal(text),source={read:()=>entries,append(){throw Error('Read-only activation journal');}};
+      if(required===1)readVerifiedGroupRecoveryErasureJournal(db,source);else readVerifiedGroupErasureJournal(db,source);
+    }else{const entries=decodeErasureJournal(text);readVerifiedErasureJournal(db,{read:()=>entries,append(){throw Error('Read-only activation journal');}});}
     return db;
   }catch(error){db.close();throw error;}
 }
@@ -73,7 +92,7 @@ function inspected(bytes:Buffer,journal:Buffer,required:number,expectedLineage:s
 export function createActivatedRecoveryImage(checkpoint:Buffer,journal:Buffer,reviewInput:RecoveryReview){
   const review=RecoveryActivationReview.parse(reviewInput);
   if(digest(checkpoint)!==review.checkpointSha256||digest(journal)!==review.journalSha256)throw Error('Recovery review source pin differs');
-  const db=inspected(checkpoint,journal,1,review.lineageId);
+  const db=inspected(checkpoint,journal,1,review);
   try{
     if(canonical(recoveryDeliveryReview(db))!==canonical(review.deliveries))throw Error('Every uncertain delivery requires exact preservation review');
     const trigger=(db.prepare("SELECT sql FROM sqlite_master WHERE name='rebuild_storage_no_update'").get() as {sql:string}).sql;
@@ -86,9 +105,9 @@ export function createActivatedRecoveryImage(checkpoint:Buffer,journal:Buffer,re
 export function verifyRecoveryActivationImage(checkpoint:Buffer,activated:Buffer,journal:Buffer,reviewInput:RecoveryReview){
   const review=RecoveryActivationReview.parse(reviewInput);
   if(digest(checkpoint)!==review.checkpointSha256||digest(journal)!==review.journalSha256)throw Error('Recovery review source pin differs');
-  const before=inspected(checkpoint,journal,1,review.lineageId);let after:DB|undefined;
+  const before=inspected(checkpoint,journal,1,review);let after:DB|undefined;
   try{
-    after=inspected(activated,journal,0,review.lineageId);
+    after=inspected(activated,journal,0,review);
     if(canonical(recoveryDeliveryReview(before))!==canonical(review.deliveries))throw Error('Uncertain delivery review differs');
     for(const pragma of ['application_id','user_version','encoding','auto_vacuum'])if(before.pragma(pragma,{simple:true})!==after.pragma(pragma,{simple:true}))throw Error('Recovery SQLite metadata changed');
     if(canonical(ddl(before))!==canonical(ddl(after)))throw Error('Recovery DDL changed');
@@ -99,7 +118,7 @@ export function verifyRecoveryActivationImage(checkpoint:Buffer,activated:Buffer
       if(name==='rebuild_storage')continue;
       const expected=tableHash(before,name);if(expected!==tableHash(after,name))throw Error('Recovery activation changed a data table');tables[name]=expected;
     }
-    return {schemaSha256:digest(canonical(ddl(before))),tables};
+    return {schema:review.version===2?GROUP_SCHEMA_VERSION:REBUILD_SCHEMA_VERSION,schemaSha256:digest(canonical(ddl(before))),tables};
   }finally{before.close();after?.close();}
 }
 type Authority=ReturnType<typeof readRollbackErasureAuthority>;
@@ -124,14 +143,28 @@ export function readRecoveryActivation(root:string,pin:string,checkpoint:Buffer,
   const held=manifest.files.map(f=>{const saved=privateFile(join(root,f.path),f.size,guard);if(!saved.bytes||saved.bytes.length!==f.size||saved.sha256!==f.sha256)throw Error('Recovery activation file pin differs');return {path:f.path,saved};});
   const get=(path:string)=>held.find(f=>f.path===path)!.saved.bytes!;
   const review=RecoveryActivationReview.parse(parseJson(get('review.json').toString('utf8')));
+  if(review.version!==manifest.version||review.version===2&&(manifest.version!==2||review.isolationSourceDigest!==manifest.isolationSourceDigest||review.authorityCheckpointSha256!==manifest.authorityCheckpointSha256))throw Error('Recovery activation schema review differs');
   if(review.botStateSha256!==manifest.botStateSha256)throw Error('Recovery bot state review differs');
   if(digest(get('review.json'))!==manifest.reviewSha256||review.checkpointSha256!==manifest.checkpointSha256||review.journalSha256!==manifest.journalSha256||review.lineageId!==manifest.lineageId||digest(get('activated-checkpoint.sqlite3'))!==manifest.activatedCheckpointSha256||digest(encode(manifest.authorityHead))!==review.authorityHeadSha256||review.authorityManifestSha256!==manifest.authorityHead.authoritySha256||Date.parse(manifest.createdAt)<Date.parse(review.reviewedAt))throw Error('Recovery activation review binding differs');
   for(const name of ['source','capture','versions','bot'] as const){const raw=get(name==='versions'?'version-review.json':name+'-review.json');parseJson(raw.toString('utf8'));if(digest(raw)!==review.evidence[name])throw Error('Recovery review evidence differs');}
   const journal=get('unified.erasures.jsonl');if(!recoveryAuthorityJournal(authority,manifest.authorityHead).equals(journal)||digest(journal)!==manifest.journalSha256)throw Error('Recovery activation lost reviewed erasures');
-  if(authority.manifest.sourcePackageSha256!==manifest.sourcePackageSha256||authority.manifest.checkpointSha256!==manifest.checkpointSha256)throw Error('Recovery activation belongs to another retained source');
-  const verified=verifyRecoveryActivationImage(checkpoint,get('activated-checkpoint.sqlite3'),journal,review);
+  if(authority.manifest.sourcePackageSha256!==manifest.sourcePackageSha256||authority.manifest.checkpointSha256!==(manifest.version===2?manifest.authorityCheckpointSha256:manifest.checkpointSha256))throw Error('Recovery activation belongs to another retained source');
+  let inspectedCheckpoint=checkpoint;
+  if(manifest.version===2){
+    if(digest(checkpoint)!==manifest.authorityCheckpointSha256)throw Error('Recovery authority checkpoint differs');
+    const baseline=new Database(checkpoint);try{if((baseline.prepare('SELECT lineage_id FROM rebuild_storage WHERE id=1').get() as {lineage_id:string}|undefined)?.lineage_id!==manifest.lineageId)throw Error('Recovery retained baseline lineage differs');}finally{baseline.close();}
+    inspectedCheckpoint=get('source-checkpoint.sqlite3');
+  }
+  const verified=verifyRecoveryActivationImage(inspectedCheckpoint,get('activated-checkpoint.sqlite3'),journal,review);
   if(canonical(verified.tables)!==canonical(manifest.tables)||verified.schemaSha256!==manifest.schemaSha256)throw Error('Recovery activation reconciliation differs');
   const view=digest(canonical({manifest,review}));
   function assertUnchanged(){const current=privateDirectory(root);if(current.dev!==directory.dev||current.ino!==directory.ino||JSON.stringify(readdirSync(root).sort())!==JSON.stringify(['activation-manifest.json',...manifest.files.map(f=>f.path)].sort())||digest(canonical({manifest,review}))!==view)throw Error('Recovery activation changed');manifestFile.assertUnchanged();for(const file of held)file.saved.assertUnchanged();}
-  assertUnchanged();return {manifest,review,assertUnchanged};
+  assertUnchanged();return {manifest,review,assertUnchanged,
+    assertGroupContinuation(db:DB){
+      if(manifest.version!==2)throw Error('Group recovery continuation requires scoped activation');
+      const source=new Database(inspectedCheckpoint);try{
+        if((db.prepare('SELECT source_digest FROM group_isolation_migration WHERE id=1').get() as {source_digest:string}|undefined)?.source_digest!==manifest.isolationSourceDigest||tableHash(db,'group_operation_security')!==tableHash(source,'group_operation_security'))throw Error('Group recovery continuation source differs');
+      }finally{source.close();}
+      assertUnchanged();
+    }};
 }

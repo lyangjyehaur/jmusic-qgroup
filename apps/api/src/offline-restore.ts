@@ -2,10 +2,12 @@ import { posterExtension } from './anime-poster-storage';
 import { createHash, randomBytes } from 'node:crypto';
 import { constants, closeSync, existsSync, fstatSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
-import { openDatabase, REBUILD_SCHEMA_VERSION, type DB } from '@qgroup/database';
-import { decodeErasureJournal, erasureRequestId, readVerifiedErasureJournal, type StoredIntent } from './erasure-journal';
-import { openPairedBackup } from './paired-backups';
+import { openDatabase, migrateGroupIsolation, REBUILD_SCHEMA_VERSION, GROUP_SCHEMA_VERSION, type DB } from '@qgroup/database';
+import { decodeErasureJournal, readVerifiedErasureJournal, type StoredIntent } from './erasure-journal';
+import { openPairedBackup, openGroupPairedBackup } from './paired-backups';
 import { createPrivacy } from './privacy';
+import {decodeGroupErasureJournal,groupStoredErasureMarker,readVerifiedGroupErasureJournal,type GroupStoredIntent} from './group-erasure-journal';
+import {createGroupMusicPrivacy} from './group-music-erasure';
 
 const digest = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
 const quote = (name: string) => '"' + name.replaceAll('"', '""') + '"';
@@ -47,10 +49,10 @@ function readBotEvidence(root: string) {
     return { name, bytes, sha256: digest(bytes), size: bytes.length };
   });
 }
-function ledger(raw: Buffer) {
-  const entries = decodeErasureJournal(decode(raw)), ids = new Map<string, string>();
+function ledger(raw: Buffer, grouped=false) {
+  const entries:GroupStoredIntent[] = grouped?decodeGroupErasureJournal(decode(raw)):decodeErasureJournal(decode(raw)), ids = new Map<string, string>();
   for (const entry of entries) {
-    const id = erasureRequestId(entry), value = JSON.stringify(entry);
+    const id = groupStoredErasureMarker(entry), value = JSON.stringify(entry);
     if (ids.has(id) && ids.get(id) !== value) throw new Error('Conflicting latest erasure intent');
     ids.set(id, value);
   }
@@ -69,17 +71,20 @@ function tableDigest(db: DB, table: string) {
   for (const row of db.prepare('SELECT ' + fields.join(',') + ' FROM ' + quote(table) + ' ORDER BY ' + fields.map(field => field + ' COLLATE BINARY').join(',')).safeIntegers(true).raw(true).iterate()) hash.update(encode(row) + '\n');
   return hash.digest('hex');
 }
-function revokeAuth(db: DB) {
+function revokeAuth(db: DB, grouped=false) {
   db.transaction(() => {
     for (const table of authTables) db.exec('DELETE FROM ' + quote(table));
     // Keep rate limits, PINs, linked identities, durable business receipts and invitation tokens.
-    db.exec("UPDATE migration_map SET status='erased' WHERE source='music-identity' AND entity_type IN ('sessions','entry_intents'); DELETE FROM music_legacy_identity WHERE table_name IN ('sessions','entry_intents')");
+    if(grouped)db.exec(`UPDATE migration_map SET status='erased' WHERE source='music-identity' AND entity_type IN ('sessions','entry_intents') AND EXISTS(
+      SELECT 1 FROM group_music_identity_sources x WHERE x.table_name=migration_map.entity_type AND CAST(x.row_number AS TEXT)=migration_map.source_id AND x.map_target_id=migration_map.target_id AND x.map_payload_digest=migration_map.payload_digest)`);
+    else db.exec("UPDATE migration_map SET status='erased' WHERE source='music-identity' AND entity_type IN ('sessions','entry_intents')");
+    db.exec("DELETE FROM music_legacy_identity WHERE table_name IN ('sessions','entry_intents')");
     const update = db.prepare('UPDATE users SET token_hash=? WHERE id=?');
     for (const {id} of db.prepare('SELECT id FROM users').all() as {id:string}[]) update.run(randomBytes(32).toString('hex'), id);
   }).immediate();
 }
-function reconcileBot(before: DB, latest: DB) {
-  const identity = ['event_id', 'poll_id', 'kind', 'dedupe_key', 'channel', 'target', 'payload_json', 'due_at', 'created_at', 'recipient_user_id'];
+function reconcileBot(before: DB, latest: DB, grouped=false) {
+  const identity = ['event_id', 'poll_id', 'kind', 'dedupe_key', 'channel', 'target', 'payload_json', 'due_at', 'created_at', 'recipient_user_id',...(grouped?['group_id']:[])];
   for (const row of before.prepare('SELECT * FROM bot_outbox').safeIntegers(true).iterate() as Iterable<Record<string, unknown>>) {
     const next = latest.prepare('SELECT * FROM bot_outbox WHERE id=?').safeIntegers(true).get(row.id) as Record<string, unknown>|undefined;
     if (!next || identity.some(key => encode(next[key]) !== encode(row[key])) || (next.attempts as bigint) < (row.attempts as bigint)) throw new Error('Checkpoint lost or changed bot delivery identity');
@@ -88,8 +93,12 @@ function reconcileBot(before: DB, latest: DB) {
     if (row.simulated_at !== null && encode(next) !== encode(row)) throw new Error('Checkpoint changed a simulated bot delivery');
     if (row.delivered_payload_json !== null && row.delivered_payload_json !== next.delivered_payload_json) throw new Error('Checkpoint lost frozen bot delivery');
   }
-  for (const row of before.prepare('SELECT * FROM bot_settings_history').iterate() as Iterable<{revision:number}>) {
-    if (encode(latest.prepare('SELECT * FROM bot_settings_history WHERE revision=?').get(row.revision)) !== encode(row)) throw new Error('Checkpoint lost bot configuration history');
+  for (const row of before.prepare('SELECT * FROM bot_settings_history').iterate() as Iterable<{revision:number;group_id?:string}>) {
+    const next=grouped?latest.prepare('SELECT * FROM bot_settings_history WHERE group_id=? AND revision=?').get(row.group_id,row.revision):latest.prepare('SELECT * FROM bot_settings_history WHERE revision=?').get(row.revision);
+    if (encode(next) !== encode(row)) throw new Error('Checkpoint lost bot configuration history');
+  }
+  if(grouped)for(const [table,keys] of [['group_delivery_contracts',['group_id','outbox_id']],['group_bot_binding_history',['group_id','provider','revision']]] as const)for(const row of before.prepare('SELECT * FROM '+table).safeIntegers(true).iterate() as Iterable<Record<string,unknown>>){
+    if(encode(latest.prepare('SELECT * FROM '+table+' WHERE '+keys.map(key=>key+'=?').join(' AND ')).safeIntegers(true).get(...keys.map(key=>row[key])))!==encode(row))throw Error('Checkpoint lost group bot destination evidence');
   }
 }
 export interface RecoveryInput {
@@ -98,30 +107,36 @@ export interface RecoveryInput {
   quiescent: true;
 }
 /** Build a private, blocked candidate. Never start a worker or overwrite a service DB. */
-export function restorePairedBackup(input: RecoveryInput, now = new Date()) {
+export function restorePairedBackup(input: RecoveryInput, now = new Date()) {return restoreArchive(input,now,false);}
+export function restoreGroupPairedBackup(input:RecoveryInput,now=new Date()){return restoreArchive(input,now,true);}
+function restoreArchive(input:RecoveryInput,now:Date,grouped:boolean){
   if (input.quiescent !== true) throw new Error('An explicit quiescent-copy assertion is required');
   const backupPath = canonical(input.backup, true), checkpointPath = canonical(input.checkpoint, true);
   const ledgerPath = canonical(input.latestLedger, false), evidencePath = canonical(input.botEvidence, true), destination = resolve(input.destination);
   if (existsEntry(destination)) throw new Error('Refusing existing recovery destination');
   canonical(dirname(destination), true);
   for (const source of [backupPath, checkpointPath, ledgerPath, evidencePath]) if (destination === source || destination.startsWith(source + sep) || source.startsWith(destination + sep)) throw new Error('Recovery source and destination must be isolated');
-  const rawLedger = read(ledgerPath), entries = ledger(rawLedger), evidence = readBotEvidence(evidencePath);
-  const before = openPairedBackup(backupPath, entries);
-  let latest: ReturnType<typeof openPairedBackup>|undefined, stage: string|undefined;
+  const rawLedger = read(ledgerPath), entries = ledger(rawLedger,grouped), evidence = readBotEvidence(evidencePath);
+  const open=(path:string)=>grouped?openGroupPairedBackup(path,entries):openPairedBackup(path,entries as StoredIntent[]);
+  const before = open(backupPath);
+  let latest: ReturnType<typeof open>|undefined, stage: string|undefined;
   try {
-    latest = openPairedBackup(checkpointPath, entries);
-    if (before.manifest.version !== 2 || latest.manifest.version !== 2 || before.manifest.lineageId !== latest.manifest.lineageId) throw new Error('Recovery requires matching version 2 storage lineage');
+    latest = open(checkpointPath);
+    if(grouped){if(before.manifest.schema!==GROUP_SCHEMA_VERSION||latest.manifest.schema!==GROUP_SCHEMA_VERSION||!('isolationSourceDigest' in before.manifest)||!('isolationSourceDigest' in latest.manifest)||before.manifest.lineageId!==latest.manifest.lineageId||before.manifest.isolationSourceDigest!==latest.manifest.isolationSourceDigest)throw Error('Recovery requires matching group storage lineage and isolation source');}
+    else if (before.manifest.version !== 2 || latest.manifest.version !== 2 || before.manifest.lineageId !== latest.manifest.lineageId) throw new Error('Recovery requires matching version 2 storage lineage');
     if (latest.manifest.sequence < before.manifest.sequence || Date.parse(latest.manifest.createdAt) < Date.parse(before.manifest.createdAt)) throw new Error('Checkpoint predates selected backup');
     const reference = openDatabase(':memory:');
-    try { if (schema(before.db) !== schema(reference) || schema(latest.db) !== schema(reference)) throw new Error('Recovery schema requires explicit review'); }
+    try { if(grouped)migrateGroupIsolation(reference,{sourceId:'schema-reference',groupId:'g_'+'f'.repeat(32),name:'Schema reference',membershipBasis:'existing_site_accounts',actorRef:'offline:schema-reference'});if (schema(before.db) !== schema(reference) || schema(latest.db) !== schema(reference)) throw new Error('Recovery schema requires explicit review'); }
     finally { reference.close(); }
-    replay(before.db, entries); replay(latest.db, entries);
-    reconcileBot(before.db, latest.db);
+    const reconcile=(db:DB)=>{if(grouped){const journal={read:()=>entries,append(){throw Error('Read-only recovery journal');}};createGroupMusicPrivacy(db,journal);readVerifiedGroupErasureJournal(db,journal);}else replay(db,entries as StoredIntent[]);};
+    reconcile(before.db); reconcile(latest.db);
+    reconcileBot(before.db, latest.db,grouped);
     // Normalize ephemeral proofs only on disposable images. Neither input is edited.
-    revokeAuth(before.db); revokeAuth(latest.db);
+    revokeAuth(before.db,grouped); revokeAuth(latest.db,grouped);
     const domain: Record<string,string> = {};
     const tables = (latest.db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as {name:string}[]).map(row => row.name);
-    for (const table of tables.filter(table => !authTables.includes(table) && !botTables.includes(table))) {
+    const transient=[...authTables,...botTables,...(grouped?['group_login_admissions','group_music_claim_authorities','group_bot_runtime','bot_platform_pacing','group_bot_bindings','group_bot_binding_history','group_delivery_contracts']:[])];
+    for (const table of tables.filter(table => !transient.includes(table))) {
       const current = tableDigest(latest.db, table);
       if (tableDigest(before.db, table) !== current) throw new Error('Selected backup would lose newer business data; select the latest complete checkpoint');
       domain[table] = current;
@@ -160,7 +175,7 @@ export function restorePairedBackup(input: RecoveryInput, now = new Date()) {
     }
     sync(join(stage,'bot-evidence')); sync(join(stage,'bot-logs'));
     const review = latest.db.prepare("SELECT id,status,attempts,simulated_at FROM bot_outbox WHERE status IN ('sending','failed') OR (status='skipped' AND simulated_at IS NULL) ORDER BY id").all();
-    const report = {version:1,schema:REBUILD_SCHEMA_VERSION,createdAt:now.toISOString(),lineageId:latest.manifest.lineageId,backup:before.fingerprint,checkpoint:latest.fingerprint,ledger:digest(rawLedger),
+    const report = {version:grouped?2:1,schema:grouped?GROUP_SCHEMA_VERSION:REBUILD_SCHEMA_VERSION,createdAt:now.toISOString(),lineageId:latest.manifest.lineageId,...('isolationSourceDigest' in latest.manifest?{isolationSourceDigest:latest.manifest.isolationSourceDigest}:{}),backup:before.fingerprint,checkpoint:latest.fingerprint,ledger:digest(rawLedger),
       domain,files,authenticationRevoked:true,recoveryRequired:true,releaseEligible:false,botDeliveryReview:review,
       remaining:['verify_actual_web_bot_versions','verify_quiescent_complete_sources','review_platform_delivery_uncertainty','verify_group_authorization_and_external_config','verify_database_and_runtime_compatibility','offline_activation_procedure']};
     write(join(stage,'recovery-manifest.json'), JSON.stringify(report,null,2) + '\n'); sync(stage);

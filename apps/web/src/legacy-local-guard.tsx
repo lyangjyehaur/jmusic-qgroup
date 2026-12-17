@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from './router';
 import { Failure, LoadingNotice, useSession } from './shared';
 import { markModuleLoadError } from './module-load-error';
 

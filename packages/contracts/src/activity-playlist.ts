@@ -20,6 +20,10 @@ export const PlaylistCommand = z.discriminatedUnion('command', [
   z.object({ command: z.literal('copy'), revision, sourceEventId: z.string().min(1).max(80) }).strict(),
 ]);
 export const PlaylistResult = z.object({ id: z.string(), revision, songId: z.string().nullable(), duplicate: z.boolean(), added: revision.optional(), duplicates: revision.optional() });
+export const PlaylistOperationResult = z.discriminatedUnion('state', [
+  z.object({state:z.literal('completed'),result:PlaylistResult}).strict(),
+  z.object({state:z.literal('not_found')}).strict(),
+]);
 export const PlaylistSearchQuery = z.object({ term: z.string().trim().min(2).max(100) }).strict();
 // Artwork is optional display metadata; it never becomes part of a song write.
 export const SongArtworkURL = z.string().max(2048).regex(/^https:\/\/is[1-9][0-9]*-ssl\.mzstatic\.com\/image\/[^\s?#]+$/);

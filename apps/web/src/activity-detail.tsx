@@ -6,7 +6,7 @@ import { ActivityPlaylistSection } from './activity-playlist-loader';
 import { activityCategoryLabel } from './activity-categories';
 import { uiText } from './language';
 import { useState, type ReactNode } from 'react';
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { scopedHttp } from './http';
@@ -32,8 +32,8 @@ export function ActivityDetail({ panel, activeTab }: { panel?: ReactNode; active
   const { id = '' } = useParams();
   const [search]=useSearchParams();const task=search.get('task'),participationBack=participationReturn(search.get('from'));
   const session = useSession(); const viewer = session.data;
-  const query = useQuery({ queryKey: ['private', viewer?.scope, 'activity', id], queryFn: () => scopedHttp(viewer!.scope).requestContract('GET /api/v2/activities/:id', { params: { id } }), enabled:!!viewer });
-  const arrangements = useQuery({ queryKey: ['private', viewer?.scope, 'activity-arrangements', id], queryFn: () => scopedHttp(viewer!.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id } }), enabled: !!viewer?.authenticated && !!query.data && !query.data.capabilities });
+  const query = useQuery({ queryKey: ['private', viewer?.scope, 'activity', id], queryFn: () => scopedHttp(viewer!).requestContract('GET /api/v2/activities/:id', { params: { id } }), enabled:!!viewer });
+  const arrangements=useQuery({queryKey:['private',viewer?.scope,'activity-arrangements',id],queryFn:()=>scopedHttp(viewer!).requestContract('GET /api/v2/activities/:id/arrangements',{params:{id}}),enabled:!!viewer?.authenticated&&!!query.data&&!query.data.capabilities});
   useActivityDetailRefresh(id,viewer?.scope,location.pathname==='/activities/'+encodeURIComponent(id),!!query.data?.capabilities);
   if(task==='settlement'||task==='finance') {
     const next = new URLSearchParams(search); next.delete('task');

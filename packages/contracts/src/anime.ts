@@ -53,3 +53,8 @@ export const AnimeMatches = z.object({ shared: z.boolean(), matches: z.array(z.o
   anime: z.array(z.object({ id: z.string(), title: z.string(), myStatus: AnimeStatus, theirStatus: AnimeStatus, bothLiked: z.boolean() })),
   songs: z.array(z.object({ id: z.string(), title: z.string(), artist: z.string(), myLevel: AnimeSongLevel, theirLevel: AnimeSongLevel })),
 })) });
+
+export const GroupAnimeOperationResult = z.discriminatedUnion('state', [
+ z.object({state:z.literal('completed'),result:AnimeResult}).strict(),
+ z.object({state:z.literal('not_found')}).strict(),
+]);

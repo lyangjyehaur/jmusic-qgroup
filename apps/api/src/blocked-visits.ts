@@ -26,7 +26,7 @@ export function recordBlockedVisit(db: DB, request: FastifyRequest, userId: stri
 export function registerBlockedVisits(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
   const recorded = new WeakSet<FastifyRequest>();
   function record(request: FastifyRequest, userId: string, kind: Kind) {
-    const access = security.groupAccess(userId), groupDenied = access?.mode === 'enforce' && !access.allowed;
+    const access = security.groupAccess(userId,request), groupDenied = access?.mode === 'enforce' && !access.allowed;
     if (recorded.has(request) || !panelAccess(db,userId).blocked && !groupDenied) return;
     recordBlockedVisit(db, request, userId, kind, now(), groupDenied);
     recorded.add(request);

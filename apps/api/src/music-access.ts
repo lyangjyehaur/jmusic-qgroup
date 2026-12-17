@@ -6,6 +6,7 @@ import type { AdminSecurity } from './admin-security';
 import type { Security } from './security';
 import { getProfile } from './repositories';
 import { withApiError } from './error-display';
+import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
 
 const action = 'music_access_required';
 /** Like onboarding progress, keep the setting in existing append-only history.
@@ -40,17 +41,31 @@ export function registerMusicAccess(app: FastifyInstance, db: DB, security: Secu
     const member = device?.kind === 'member' ? security.scopedMember(request) : null;
     return db.transaction(() => readMusicAccess(db, member?.id ?? null))();
   });
-  app.get('/api/v2/admin/music-access', async request => {
+  registerAdminMusicAccess(app,db,admin,now);
+}
+export function registerAdminMusicAccess(app:FastifyInstance,db:DB,admin:AdminSecurity,now:()=>Date,original?:OriginalAdministrationBinding){
+  if(original)originalAdministrationGroup(db,original);
+  const hook=original?{onRequest:original.onRequest}:{};
+  const setting=(request:Parameters<AdminSecurity['authority']>[0])=>{
+    if(!original)return musicAccessSetting(db);
+    const groupId=originalAdministrationGroup(db,original,request),row=db.prepare('SELECT id,after_value FROM admin_audit WHERE group_id=? AND action=? ORDER BY id DESC LIMIT 1').get(groupId,action) as {id:number;after_value:number}|undefined;
+    return {enabled:row?.after_value===1,revision:row?.id??0};
+  };
+  app.get('/api/v2/admin/music-access', hook, async request => {
     const authority = admin.authority(request);
-    return { ...musicAccessSetting(db), adminCsrf: authority.adminCsrf };
+    return { ...setting(request), adminCsrf: authority.adminCsrf };
   });
-  app.post('/api/v2/admin/music-access', async request => db.transaction(() => {
-    const authority = admin.authority(request, true), input = UpdateRegistrationSettings.parse(request.body), current = musicAccessSetting(db);
+  app.post('/api/v2/admin/music-access', hook, async request => db.transaction(() => {
+    const authority = admin.authority(request, true), input = UpdateRegistrationSettings.parse(request.body), current = setting(request);
     if (current.revision !== input.revision) throw withApiError(new DomainError('SETTINGS_CHANGED', '成分門檻已被修改，請重新讀取後確認。', 409));
     if (current.enabled !== input.enabled) {
       admin.preserve(request);
-      db.prepare('INSERT INTO admin_audit(action,before_value,after_value,created_at) VALUES(?,?,?,?)').run(action, Number(current.enabled), Number(input.enabled), now().toISOString());
+      if(original){
+        const groupId=originalAdministrationGroup(db,original,request);
+        db.prepare('INSERT INTO admin_audit(group_id,action,before_value,after_value,created_at) VALUES(?,?,?,?,?)').run(groupId,action,Number(current.enabled),Number(input.enabled),now().toISOString());
+        original.policy(request,'musicAccessRequired',input.enabled,authority.actorRef);
+      }else db.prepare('INSERT INTO admin_audit(action,before_value,after_value,created_at) VALUES(?,?,?,?)').run(action, Number(current.enabled), Number(input.enabled), now().toISOString());
     }
-    return { ...musicAccessSetting(db), adminCsrf: authority.adminCsrf };
+    return { ...setting(request), adminCsrf: authority.adminCsrf };
   }).immediate());
 }

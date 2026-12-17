@@ -1,9 +1,10 @@
+import {pageBinding} from './page-binding';
 import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect,useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery,useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Checkbox } from './kimi-ui';
@@ -31,7 +32,7 @@ export function AdminAppearancePage(){return <><PageIntro title="網站外觀"/>
 function Manager({viewer,access}:{viewer:Viewer;access:Access}){
   const client=useQueryClient(),storageKey='qgroup:rebuild:admin-appearance:v1:'+viewer.scope+':'+access.scope;
   const [confirmed,setConfirmed]=useState(false),[message,setMessage]=useOperationMessage();
-  const catalog=useQuery({queryKey:['private',viewer.scope,'admin-appearance',access.scope],queryFn:({signal})=>adminReadHttp(viewer).requestContract('GET /api/v2/admin/appearance',{signal}),refetchOnMount:'always',refetchOnWindowFocus:'always'});
+  const catalog=useQuery({queryKey:['private',viewer.scope,'admin-appearance',access.scope],queryFn:({signal})=>pageBinding(viewer)?pageBinding(viewer)!.http.requestContract('GET /api/v2/groups/:groupId/admin/appearance',{params:{groupId:pageBinding(viewer)!.client.id},signal}):adminReadHttp(viewer).requestContract('GET /api/v2/admin/appearance',{signal}),refetchOnMount:'always',refetchOnWindowFocus:'always'});
   function isDirty(draft:Draft){
     const value=draft.value;
     if(value.command==='none')return false;

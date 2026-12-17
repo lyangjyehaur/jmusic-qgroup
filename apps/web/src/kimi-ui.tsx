@@ -28,7 +28,7 @@ import {
   type ButtonProps as YahhaButtonProps,
 } from 'yahha-ui';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from './router';
 import { uiText, displayLocale } from './language';
 type User = { name: string; avatar: string; color: string; avatarUrl?:string };
 

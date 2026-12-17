@@ -1,7 +1,7 @@
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect,useId,useRef,useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { Text } from 'yahha-ui';
 import { Button, Field, Checkbox } from './kimi-ui';
 import { ErrorNotice, InfoNotice, WarningNotice } from './shared';

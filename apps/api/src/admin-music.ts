@@ -1,5 +1,6 @@
+import {assertOfflineLegacyImage} from './offline-legacy-image';
 import { MusicProfilePath } from '@qgroup/contracts/http-paths';
-import {musicProfileActiveSQL} from '@qgroup/database';
+import {musicProfileActiveSQL,assertDatabaseUsable} from '@qgroup/database';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
 import type { DB } from '@qgroup/database';
@@ -12,6 +13,8 @@ import { invalidateMusicOwnership } from './music-ownership';
 import { getProfile } from './repositories';
 import { musicOwnershipHistory } from './music-admin-history';
 import { musicNameJoins, musicNameSQL } from './music-fields';
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalAdminMusicProfile} from './group-original-privacy';
 
 type Profile = z.infer<typeof AdminMusicProfile>;
 export const musicAdminProfileId = (params: unknown) => MusicProfilePath.parse(params).id;
@@ -26,6 +29,12 @@ function serialize(db: DB, row: { id: string; name: string; legacyKey: string; c
     selections: db.prepare(`SELECT s.entry_id AS entryId,e.name,e.kind,s.level FROM music_selections s JOIN music_entries e ON e.id=s.entry_id WHERE s.profile_id=? ORDER BY s.position`).all(row.id) as Profile['selections'] };
 }
 export function adminMusicProfile(db: DB, id: string, includeRetired=false) {
+  assertDatabaseUsable(db);return readAdminMusicProfile(db,id,includeRetired);
+}
+export function inspectOfflineAdminMusicProfile(db:DB,id:string,includeRetired=false){
+  assertOfflineLegacyImage(db);return readAdminMusicProfile(db,id,includeRetired);
+}
+function readAdminMusicProfile(db: DB, id: string, includeRetired=false) {
   const row = db.prepare(projection + ` WHERE p.id=? AND ${includeRetired?'p.erased_at IS NULL':musicProfileActiveSQL('p')}`).get(id) as Parameters<typeof serialize>[1] | undefined;
   if (!row) throw withApiError(new DomainError('PROFILE_NOT_FOUND', '成分不存在或已刪除', 404));
   return serialize(db, row);
@@ -41,7 +50,12 @@ function preview(db: DB, id: string, targetUserId: string | null) {
   const epochs = [music.owner?.id, target?.id].map(userId => userId ? (db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(userId) ?? null) : null);
   return { profile: music, target: target ?? null, revision: hash(JSON.stringify({ music, target, epochs })) };
 }
+export function registerAdminMusicProfile(app:FastifyInstance,db:DB,admin:AdminSecurity,original?:OriginalAdministrationBinding){
+ const bound=original?{onRequest:original.onRequest}:{};
+ app.get('/api/v2/admin/music/:id',bound,async request=>{admin.authority(request);const id=MusicProfilePath.parse(request.params).id;return original?originalAdminMusicProfile(db,original,request,id):adminMusicProfile(db,id);});
+}
 export function registerAdminMusic(app: FastifyInstance, db: DB, admin: AdminSecurity, now: () => Date) {
+  assertDatabaseUsable(db);
   // Search keys may contain contact QQs; never put them into URLs or browser history.
   app.post('/api/v2/admin/music/search', async request => {
     admin.authority(request, true); const input = AdminMusicSearch.parse(request.body);
@@ -54,7 +68,7 @@ export function registerAdminMusic(app: FastifyInstance, db: DB, admin: AdminSec
     const rows = db.prepare(sql + ' ORDER BY id LIMIT 20 OFFSET ?').all(...bindings, input.offset) as Parameters<typeof serialize>[1][];
     return { profiles: rows.map(row => serialize(db, row)), total, offset: input.offset, limit: 20 };
   });
-  app.get('/api/v2/admin/music/:id', async request => { admin.authority(request); return adminMusicProfile(db, MusicProfilePath.parse(request.params).id); });
+  registerAdminMusicProfile(app,db,admin);
   app.post('/api/v2/admin/music/:id/link-preview', async request => db.transaction(() => {
     admin.authority(request, true); return preview(db, MusicProfilePath.parse(request.params).id, PreviewMusicLink.parse(request.body).targetUserId);
   }).deferred());

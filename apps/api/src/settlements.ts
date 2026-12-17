@@ -36,6 +36,11 @@ import {
 import { settlementNotice } from './settlement-notice';
 import { executeRoomPlan, requireRoomOwner, roomPlanBlocker } from './room-plan-command';
 import { publishSettlement } from './settlement-command';
+import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityAccessMusicGate,requireOriginalActivityAccess} from './group-original-activity-access';
+import {createOriginalRoomPlan} from './group-original-room-plan';
+import {originalRoomMusicSource} from './group-original-room-music-source';
+import {readOriginalActivityCommandReceipt,adoptOriginalActivityCommandReceipt,recordOriginalActivityCommandReceipt} from './group-original-activity-command-receipts';
 export function registerSettlements(
   app: FastifyInstance,
   db: DB,
@@ -53,7 +58,6 @@ export function registerSettlements(
     return { event: eventRow(db, id)!, viewer };
   }
   const canManage = (event: EventRow, id: string | null) => !!id && eventScopes(db, event, id).has('settlement');
-  const planBlocker = (event: EventRow) => roomPlanBlocker(db, event);
   app.get('/api/v2/activities/:id/settlement', async (request) =>
     db.transaction(() => {
       const { event, viewer } = access(request);
@@ -167,21 +171,40 @@ export function registerSettlements(
       })
       .immediate(),
   );
-  app.get('/api/v2/activities/:id/rooms', async (request) =>
+  registerRoomPlans(app,db,security,now);
+}
+
+export function registerRoomPlans(app:FastifyInstance,db:DB,security:Security,now:()=>Date,original?:OriginalAdministrationBinding){
+  if(original)originalAdministrationGroup(db,original);
+  const bound=original?{onRequest:original.onRequest,preHandler:async(request:FastifyRequest)=>{originalActivityAccessMusicGate(db,original,security,request);}}:{},
+    limits={...bound,config:{rateLimit:{max:30,timeWindow:'1 minute'}},bodyLimit:10*1024*1024};
+  const retained=(request:FastifyRequest)=>original?createOriginalRoomPlan(db,original,request):undefined;
+  function access(request:FastifyRequest){
+    const {id}=ActivityPath.parse(request.params),device=security.read(request);
+    if(request.headers['x-account-scope']||device)security.scoped(request);
+    const viewer=device?.kind==='member'?device.id:null;
+    if(original)requireOriginalActivityAccess(db,original,request,id,viewer);else requireActivityAccess(db,id,viewer);
+    return {event:retained(request)?.current(id)??eventRow(db,id)!,viewer};
+  }
+  app.get('/api/v2/activities/:id/rooms',bound, async (request) =>
     db.transaction(() => {
       const user = security.scopedMember(request),
         { event } = access(request);
-      requireSettlement(db, event, user.id);
-      const plan = roomPlan(db, event.id);
+      const scoped=retained(request);
+      if(scoped)scoped.settlement(event,user.id);else requireSettlement(db, event, user.id);
+      const plan = scoped?scoped.plan(event.id):roomPlan(db, event.id),
+        roster=()=>scoped?scoped.roster(event,user):settlementRoster(db,event,user),
+        scopes=()=>scoped?scoped.scopes(event,user.id):eventScopes(db,event,user.id),
+        planBlocker=()=>scoped?scoped.blocker(event):roomPlanBlocker(db,event);
       return RoomPlanView.parse({
-        ...settlementRoster(db, event, user),
-        people: settlementRoster(db, event, user).people.filter((p) => p.status !== 'withdrawn'),
+        ...roster(),
+        people: roster().people.filter((p) => p.status !== 'withdrawn'),
         id: event.id,
         title: event.title,
         revision: event.revision,
         version: plan.version,
-        can_manage: eventScopes(db, event, user.id).has('owner') && !planBlocker(event),
-        blocked_reason: !eventScopes(db, event, user.id).has('owner') ? '只有發起者或管理員可以分配包間及指定付款人' : planBlocker(event),
+        can_manage: scopes().has('owner') && !planBlocker(),
+        blocked_reason: !scopes().has('owner') ? '只有發起者或管理員可以分配包間及指定付款人' : planBlocker(),
         rooms: plan.rooms,
       });
     })(),
@@ -194,16 +217,21 @@ export function registerSettlements(
           input = SaveRoomPlan.parse(request.body),
           key = z.string().uuid().parse(request.headers['idempotency-key']),
           signature = 'rooms:' + encodeURIComponent(event.id) + ':' + hash(JSON.stringify(input));
-        requireRoomOwner(db, event, user.id);
+        const scoped=retained(request);
+        if(scoped)scoped.owner(event,user.id);else requireRoomOwner(db, event, user.id);
         const old = db
           .prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?')
           .get(user.id, key) as { signature: string; response_json: string } | undefined;
         if (old) {
           if (old.signature !== signature) fail('這個操作編號已用於另一份內容', 409);
-          return SettlementResult.parse(JSON.parse(old.response_json));
+          const result=SettlementResult.parse(JSON.parse(old.response_json));
+          if(original){const receipt=readOriginalActivityCommandReceipt(db,original,request,user.id,key,signature)!;adoptOriginalActivityCommandReceipt(db,original,request,receipt,event.id,'rooms');}
+          return result;
         }
-        const time = now(), result = executeRoomPlan(db, event, user, input, time), stamp = legacyStamp(time);
-        db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(
+        if(original)readOriginalActivityCommandReceipt(db,original,request,user.id,key,signature);
+        const time = now(), result = scoped?scoped.execute(event,user,input,time,()=>originalRoomMusicSource(db,original!,request,user.id,event.id).source.sourceVersion):executeRoomPlan(db, event, user, input, time), stamp = legacyStamp(time);
+        if(original)recordOriginalActivityCommandReceipt(db,original,request,user.id,key,signature,result,stamp,event.id,'rooms');
+        else db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(
           user.id,
           key,
           signature,

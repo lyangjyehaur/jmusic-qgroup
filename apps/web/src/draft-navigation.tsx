@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 import { BetaDialog, BetaSurface } from './beta-dialog';
 import { Dialog, Text } from 'yahha-ui';
-import type { useBlocker } from 'react-router-dom';
+import type { useBlocker } from './router';
 import { Button } from './kimi-ui';
 
 export type DraftNavigation = {

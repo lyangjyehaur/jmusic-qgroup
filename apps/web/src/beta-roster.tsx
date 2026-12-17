@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Headphones, Music2 } from 'lucide-react';
 import type { z } from 'zod';
@@ -17,7 +17,7 @@ const levels=[null,uiText('只聽過幾首'),uiText('聽過一些'),uiText('常�
 function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:Member;id:string;from:string;close:()=>void}) {
   const music=useQuery({
     queryKey:['private',viewer.scope,'attendee-music',id,person.id,viewer.musicEpoch],
-    queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/attendees/:attendeeId/music',
+    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/attendees/:attendeeId/music',
       {params:{id,attendeeId:person.id},signal}),
     refetchOnMount:'always',gcTime:0,retry:false,
   });

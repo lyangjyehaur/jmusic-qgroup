@@ -11,33 +11,11 @@ import { z } from 'zod';
 import { hash, type Security } from './security';
 import { getProfile } from './repositories';
 import { musicStats } from './music-stats';
-import { musicEntryNames, musicEntryTranslations, removeMusicEntryNames } from './music-entry-names';
+import { musicEntryNames, removeMusicEntryNames } from './music-entry-names';
 import { backfillMusicEntryLocks, lockedMusicEntries, removeMusicEntryLock } from './music-entry-locks';
-import type { MusicNames } from '@qgroup/domain';
+import {entryCategories,musicCatalogRevision as revision,serializeMusicCatalogEntry as serialize,musicTextOrder as textOrder,type MusicCatalogRow as Row} from './music-catalog-model';
+export {entryCategories} from './music-catalog-model';
 import { musicNameJoins, musicNameSQL } from './music-fields';
-export const entryCategories = [
-  '歌手',
-  '乐队',
-  '组合',
-  '偶像',
-  'Vocaloid P',
-  '作曲家',
-  '社团',
-  '企划',
-  '其他',
-];
-type Row = {
-  id: string;
-  name: string;
-  kind: 'main' | 'sub';
-  category: string;
-  aliases_json: string;
-  created_by: string;
-  created_at_json: string;
-  updated_at_json: string;
-  count: number;
-  names?: MusicNames;
-};
 const rows = (db: DB) => {
   const names=musicEntryNames(db);
   return (db
@@ -49,20 +27,6 @@ const rows = (db: DB) => {
     )
     .all() as Row[]).map(row=>({...row,...names.has(row.id)?{names:names.get(row.id)}:{}}));
 };
-const revision = (row: Row) =>
-  hash(
-    JSON.stringify([
-      row.id,
-      row.name,
-      row.kind,
-      row.category,
-      row.aliases_json,
-      row.created_by,
-      row.created_at_json,
-      row.updated_at_json,
-      ...(row.names ? [row.names] : []),
-    ]),
-  );
 function labels(db: DB) {
   const result = new Map<string, string>([['admin', '管理員']]);
   for (const row of db
@@ -74,31 +38,6 @@ function labels(db: DB) {
     if (row.legacy_key) result.set(row.legacy_key, row.name);
   }
   return result;
-}
-const serialize = (row: Row, names: Map<string, string>) => ({
-  id: row.id,
-  name: row.name,
-  kind: row.kind,
-  category: row.category || '其他',
-  ...(row.names ? {names:row.names,translations:musicEntryTranslations(row.names)} : {}),
-  aliases: z
-    .array(z.string())
-    .parse(JSON.parse(row.aliases_json))
-    .filter((v) => musicText(v)),
-  count: row.count,
-  creatorName: names.get(row.created_by) ?? '',
-  createdAt:
-    typeof JSON.parse(row.created_at_json) === 'number' ? (JSON.parse(row.created_at_json) as number) : null,
-});
-// Python string order compares Unicode code points, independently of host locale.
-function textOrder(a: string, b: string) {
-  const x = Array.from(a),
-    y = Array.from(b);
-  for (let i = 0; i < Math.min(x.length, y.length); i++) {
-    const d = x[i]!.codePointAt(0)! - y[i]!.codePointAt(0)!;
-    if (d) return d;
-  }
-  return x.length - y.length;
 }
 export function musicCatalog(db: DB, now = new Date()) {
   const names = labels(db), all = rows(db),

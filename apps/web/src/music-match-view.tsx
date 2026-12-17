@@ -1,6 +1,6 @@
 import { Disclosure } from './kimi-ui';
 import { uiText } from './language';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from './router';
 import { Heading, Text } from 'yahha-ui';
 import type { z } from 'zod';
 import type { MusicMatchStats, MusicComparePick, MusicSharedPick } from '@qgroup/contracts';

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { Link, type LinkProps } from 'react-router-dom';
+import { Link, type LinkProps } from './router';
 
 export type ActivityOperationReturn = { base: string; path: string; scope: string; musicEpoch: number | null };
 export const ActivityOperationReturnContext = createContext<ActivityOperationReturn | null>(null);
