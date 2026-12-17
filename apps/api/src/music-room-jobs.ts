@@ -11,13 +11,13 @@ export function createRoomJobs(budget: MusicComputeBudget = createMusicComputeBu
   const busy = () => withApiError(new DomainError('ROOM_BUSY', '分房試算忙碌中，請稍後重試', 503));
   const stopped = () => withApiError(new DomainError('ROOM_FAILED', '分房計算已停止，請重試', 503));
   const failed = () => withApiError(new DomainError('ROOM_FAILED', '分房計算失敗，請重試', 503));
-  const available = () => { if (closed || !budget.available()) throw busy(); };
+  const available = (taskBudget:MusicComputeBudget=budget) => { if (closed || !taskBudget.available()) throw busy(); };
   return {
     available,
-    run(task: RoomTask, signal?: AbortSignal) {
-      available();
+    run(task: RoomTask, signal?: AbortSignal, taskBudget:MusicComputeBudget=budget) {
+      available(taskBudget);
       if (signal?.aborted) return Promise.reject(stopped());
-      const release = budget.acquire();
+      const release = taskBudget.acquire();
       if (!release) throw busy();
       return new Promise<ReturnType<typeof RoomLabResult.parse>>((resolve, reject) => {
         let worker: Worker;
@@ -44,7 +44,7 @@ export function createRoomJobs(budget: MusicComputeBudget = createMusicComputeBu
               if (result.success) resolve(result.data);
               else reject(withApiError(new DomainError('ROOM_FAILED', '分房計算失敗，請重試', 503)));
             }
-          }, () => { reject(failed()); });
+          }, () => { workers.delete(worker); release(); reject(failed()); });
         };
         const abort = () => finish(stopped());
         const timer = setTimeout(

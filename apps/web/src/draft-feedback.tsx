@@ -4,6 +4,7 @@ import { Dialog } from 'yahha-ui';
 import { displayLocale, uiText } from './language';
 import { Button } from './kimi-ui';
 import { DraftLeaveConfirmation, type DraftNavigation } from './draft-navigation';
+import {Link} from './router';
 
 // Share one stack per page or dialog, reserving space instead of covering controls.
 const feedbackHosts = new WeakMap<Element, { node: HTMLDivElement; users: number }>();
@@ -14,6 +15,7 @@ type DraftForm = DraftNavigation & {
   conflict: boolean; expired: boolean; versions: import('./draft-store').DraftVersion[];
   restoreVersion: (id: string) => Promise<void>;
   discard?: () => Promise<boolean>;
+  legacyRecoveryTo?:string;
 };
 
 export function DraftFeedback({ form, navigation = true, showProgress = false, placement = 'floating',
@@ -46,7 +48,7 @@ export function DraftFeedback({ form, navigation = true, showProgress = false, p
       </div></>}
       {form.storageError && <p role="alert">{form.storageError}</p>}
       {form.readError && <><p role="alert">{form.readError}</p><div className="draft-feedback-actions">
-        {form.expired ? <Button size="sm" onClick={() => window.location.reload()}>重新載入頁面</Button> : <Button size="sm" disabled={form.busy || form.loading} onClick={form.recover}>{form.conflict ? '讀取已保存版本' : '保全原稿後繼續'}</Button>}
+        {form.legacyRecoveryTo?<Link to={form.legacyRecoveryTo}>唯讀核對舊操作結果</Link>:form.expired ? <Button size="sm" onClick={() => window.location.reload()}>重新載入頁面</Button> : <Button size="sm" disabled={form.busy || form.loading} onClick={form.recover}>{form.conflict ? '讀取已保存版本' : '保全原稿後繼續'}</Button>}
       </div></>}
     </section>}
     {!!form.versions.length && <Button variant="ghost" size="sm" className="draft-versions-button" onClick={() => setVersionsOpen(true)}>草稿版本（{form.versions.length}）</Button>}

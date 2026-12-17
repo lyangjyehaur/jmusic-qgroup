@@ -1,17 +1,21 @@
 import { panelAccess } from './panel-blacklist';
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance,FastifyRequest,FastifyReply } from 'fastify';
 import type { DB } from '@qgroup/database';
-import { AccountList, Confirm, PRIVACY_VERSION, QQFinish, QQStart, RegisterName, SwitchAccount, type Viewer } from '@qgroup/contracts';
+import { AccountList, Confirm, PRIVACY_VERSION, QQFinish, QQStart,GroupQQStart, RegisterName, SwitchAccount,EmptyHttpQuery, type Viewer } from '@qgroup/contracts';
+import {GroupPath} from '@qgroup/contracts/http-paths';
+import type {z} from 'zod';
+import {createGroupRegistration} from './group-registration';
 import { DomainError } from '@qgroup/domain';
 import { accountScope, hash, type Device, type Security } from './security';
 import { QQIdentity, safeAvatar, safeUnionId, type QQProvider } from './qq-provider';
 import { administratorRevision, nameRegistration } from './registration-settings';
 import { clearMusicClaimAuthorization, clearMusicClaims } from './music-claim-state';
-import type { MusicClaims } from './music-claim';
+import type { MusicClaimHooks } from './music-claim';
 import { consentState, recordConsent } from './privacy-consent';
 import { readMusicAccess } from './music-access';
+import {createOriginalGroupAuth} from './group-original-auth';
 
 interface Attempt { id: string; token_hash: string; user_id: string | null; app_id: string; mode: 'bind' | 'login'; status: string; expires_at: string; openid: string; nickname: string; return_path: string; privacy_version: string; avatar_url: string; union_id: string }
 interface External { user_id: string; subject: string; nickname: string }
@@ -26,7 +30,10 @@ export function safeReturnTo(value: string): string {
   if (url.origin !== 'https://local.invalid' || decodedUrl.origin !== url.origin || /%[a-f0-9]{2}/i.test(decodedUrl.pathname) || /^\/(?:api|auth|login)(?:\/|$)/i.test(decodedUrl.pathname)) throw withApiError(new DomainError('INVALID_RETURN', '返回地址不正確'));
   return url.pathname + url.search + url.hash;
 }
-export function registerAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: QQProvider | undefined, musicClaims: MusicClaims, recordBlockedLogin?: (request: FastifyRequest, userId: string) => void) {
+export function registerAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: QQProvider | undefined, musicClaims: MusicClaimHooks, recordBlockedLogin?: (request: FastifyRequest, userId: string) => void) {
+  const groupStorage=!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").get();
+  const groupRegistration=createGroupRegistration(db,security,now);
+  const originalAuth=createOriginalGroupAuth(db,now);
   const stamp = () => now().toISOString();
   const uid = (device: Device) => device.kind === 'member' ? device.id : null;
   function requiredProvider() { if (!provider) throw withApiError(new DomainError('QQ_NOT_CONFIGURED', 'QQ 登入尚未配置', 503)); return provider; }
@@ -56,46 +63,57 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
   app.get('/api/v2/session', async (request, reply): Promise<Viewer> => {
     const device = security.ensure(request, reply);
     return db.transaction((): Viewer => {
-      const groupAccess = security.groupAccess(uid(device) ?? undefined);
-      const base = { ...(groupAccess ? {groupAccess} : {}), blocked: device.kind === 'member' && panelAccess(db, device.id).blocked, scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), nameRegistrationEnabled: nameRegistration(db).enabled, musicAccess: readMusicAccess(db, uid(device)) };
+      const groupAccess=security.groupAccess(uid(device)??undefined,request);
+      const original=originalAuth.metadata(device);
+      const base = { ...(groupAccess?{groupAccess}:{}), blocked: device.kind === 'member' && panelAccess(db, device.id).blocked, scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), ...groupStorage&&!original?{navigationMode:'group_isolated' as const}:{},nameRegistrationEnabled: original?.nameRegistrationEnabled??(groupStorage?false:nameRegistration(db).enabled), musicAccess: original?.musicAccess??(groupStorage?{enabled:false,revision:0,ready:false}:readMusicAccess(db, uid(device))) };
       if (device.kind === 'visitor') return { authenticated: false, ...base };
       const bound = provider ? db.prepare(`SELECT e.display_name,p.avatar_url,EXISTS(SELECT 1 FROM external_unionids x WHERE x.provider=e.provider AND x.client_id=e.client_id AND x.subject=e.subject) AS unionid_bound
         FROM external_identities e LEFT JOIN external_profiles p ON p.provider=e.provider AND p.client_id=e.client_id AND p.user_id=e.user_id
         WHERE e.provider='qq' AND e.client_id=? AND e.user_id=?`).get(provider.clientId, device.id) as { display_name: string; avatar_url: string | null; unionid_bound: number } | undefined : undefined;
-      return { authenticated: true, musicEpoch: (db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(device.id) as { epoch: number } | undefined)?.epoch ?? 0, nickname: device.nickname, administrator: administratorRevision(db, device.id) !== undefined, ...base, qq: { bound: !!bound, nickname: bound?.display_name ?? '', avatarUrl: safeAvatar(bound?.avatar_url ?? ''), unionidBound: !!bound?.unionid_bound, needsReauth: !!bound && !bound.unionid_bound } };
+      return { authenticated: true, musicEpoch: original?.musicEpoch??(groupStorage?0:(db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(device.id) as { epoch: number } | undefined)?.epoch ?? 0), nickname: original?.nickname??device.nickname, administrator: original?.administrator??(!groupStorage&&administratorRevision(db, device.id) !== undefined), ...base, qq: { bound: !!bound, nickname: bound?.display_name ?? '', avatarUrl: safeAvatar(bound?.avatar_url ?? ''), unionidBound: !!bound?.unionid_bound, needsReauth: !!bound && !bound.unionid_bound } };
     })();
   });
-  app.post('/api/v2/auth/register-name', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (request, reply) => {
+  async function registerName(request:FastifyRequest,reply:FastifyReply,data:z.infer<typeof RegisterName>,groupId?:string){
     const result = db.transaction(() => {
       const device = security.write(request);
       if (device.kind !== 'visitor') throw withApiError(new DomainError('ALREADY_LOGGED_IN', '目前已登入；名稱註冊不會建立另一份帳號或合併資料', 409));
-      if (!nameRegistration(db).enabled) throw withApiError(new DomainError('REGISTRATION_CLOSED', '名稱註冊尚未開放，請使用 QQ 登入', 403));
-      const data = RegisterName.parse(request.body);
-      const returnTo = safeReturnTo(data.returnTo);
+      const c=groupId?groupRegistration.write(request,groupId).context:originalAuth.context(device);
+      if (!c&&(groupStorage||!nameRegistration(db).enabled)) throw withApiError(new DomainError('REGISTRATION_CLOSED', '名稱註冊尚未開放，請使用 QQ 登入', 403));
+      const returnTo = groupId?groupRegistration.returnPath(groupId,data.returnTo):safeReturnTo(data.returnTo);
       const userId = randomBytes(16).toString('hex');
       db.prepare('INSERT INTO users VALUES(?,?,?,?)').run(userId, randomBytes(32).toString('hex'), data.nickname, stamp());
       recordConsent(db, userId, stamp(), 'name');
+      if(c)groupRegistration.named(device,c,userId);
       const token = rotate(device, userId);
       audit(userId, 'name_registered', {});
       return { token, response: { returnTo, switched: true, newAccount: true } };
     }).immediate();
     security.setCookie(reply, result.token);
     return result.response;
-  });
-  app.post('/api/v2/auth/qq/start', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async request => db.transaction(() => {
-    const device = security.write(request); const qq = requiredProvider(); const data = QQStart.parse(request.body);
+  }
+  app.post('/api/v2/auth/register-name', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (request,reply)=>registerName(request,reply,RegisterName.parse(request.body)));
+  app.post('/api/v2/groups/:groupId/auth/register-name', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async (request,reply)=>{const {groupId}=GroupPath.parse(request.params);EmptyHttpQuery.parse(request.query);reply.header('Cache-Control','no-store');return registerName(request,reply,RegisterName.parse(request.body),groupId);});
+  app.get('/api/v2/groups/:groupId/auth/session',{exposeHeadRoute:false},async(request,reply)=>{const {groupId}=GroupPath.parse(request.params);EmptyHttpQuery.parse(request.query);reply.header('Cache-Control','no-store');return groupRegistration.session(request,groupId,!!provider);});
+  function startQQ(request:FastifyRequest,data:z.infer<typeof QQStart>,groupId?:string){return db.transaction(() => {
+    const device = security.write(request); const qq = requiredProvider();
+    const c=groupId?groupRegistration.write(request,groupId).context:undefined;
     if (data.mode === 'bind' && device.kind !== 'member') throw withApiError(new DomainError('LOGIN_REQUIRED', '請先登入後再綁定 QQ', 401));
     // A login may target a different account; never transfer the current account's consent.
     if (data.privacyVersion !== PRIVACY_VERSION || ((data.mode === 'login' || !accepted(device)) && !data.acceptPrivacy)) throw withApiError(new DomainError('PRIVACY_REQUIRED', '請閱讀並同意隱私政策'));
-    const returnTo = data.musicClaimId ? '/me/music/recover' : safeReturnTo(data.returnTo); const state = randomBytes(32).toString('base64url');
+    if(data.musicClaimGroupId&&!musicClaims.returnPath)throw withApiError(new DomainError('CLAIM_UNAVAILABLE','找回請求已失效、成分已變更或已有關聯；請重新找回或聯絡管理員',409));
+    const returnTo = groupId?groupRegistration.returnPath(groupId,data.returnTo):data.musicClaimId ? musicClaims.returnPath?.(device,data.musicClaimId,data.musicClaimGroupId)??'/me/music/recover' : safeReturnTo(data.returnTo); const state = randomBytes(32).toString('base64url');
     db.prepare('DELETE FROM login_attempts WHERE expires_at<=?').run(stamp());
     invalidate(device.tokenHash);
     clearMusicClaimAuthorization(db, device.tokenHash);
-    if (data.musicClaimId) musicClaims.attach(device, data.musicClaimId, hash(state), data.mode);
+    if (data.musicClaimId) musicClaims.attach(device, data.musicClaimId, hash(state), data.mode,data.musicClaimGroupId);
     db.prepare(`INSERT INTO login_attempts(id,token_hash,user_id,provider,app_id,mode,status,expires_at,created_at,return_path,privacy_version)
       VALUES(?,?,?,'qq',?,?,'pending',?,?,?,?)`).run(hash(state), device.tokenHash, uid(device), qq.clientId, data.mode, new Date(now().getTime() + 600000).toISOString(), stamp(), returnTo, PRIVACY_VERSION);
+    if(c)groupRegistration.begin(hash(state),device,c);
+    else if(!data.musicClaimGroupId)originalAuth.begin(hash(state),device);
     return { authorizeUrl: qq.authorize(state) };
-  }).immediate());
+  }).immediate();}
+  app.post('/api/v2/auth/qq/start', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async request=>startQQ(request,QQStart.parse(request.body)));
+  app.post('/api/v2/groups/:groupId/auth/qq/start', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async (request,reply)=>{const {groupId}=GroupPath.parse(request.params);EmptyHttpQuery.parse(request.query);reply.header('Cache-Control','no-store');return startQQ(request,GroupQQStart.parse(request.body),groupId);});
   app.get('/auth/qq/callback', async (request, reply) => {
     reply.header('Cache-Control', 'no-store').header('Referrer-Policy', 'no-referrer');
     const query = request.query as Record<string, unknown>;
@@ -114,6 +132,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
       db.transaction(() => {
         const current = security.read(request);
         if (!current || current.scope !== device.scope || current.tokenHash !== device.tokenHash) { invalidate(device.tokenHash); return; }
+        if(groupStorage){originalAuth.attempt(attempt.id,current);const target=db.prepare("SELECT user_id FROM external_identities WHERE provider='qq' AND client_id=? AND subject=?").get(attempt.app_id,profile.subject) as {user_id:string}|undefined;groupRegistration.verify(attempt.id,current,attempt.mode==='bind'&&current.kind==='member'?current.id:target?.user_id??null);}
         db.prepare("UPDATE login_attempts SET status='verified',openid=?,nickname=?,avatar_url=?,union_id=? WHERE id=? AND status='exchanging' AND expires_at>?")
           .run(profile.subject, profile.nickname, safeAvatar(profile.avatarUrl), safeUnionId(profile.unionId), attempt.id, stamp());
       }).immediate();
@@ -129,7 +148,8 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
     const linked = target(row);
     const currentBinding = device.kind === 'member' ? db.prepare("SELECT subject FROM external_identities WHERE provider='qq' AND client_id=? AND user_id=?").get(row.app_id, device.id) as { subject: string } | undefined : undefined;
     const conflict = row.mode === 'bind' && ((!!linked && linked.user_id !== uid(device)) || (!!currentBinding && currentBinding.subject !== row.openid));
-    return { status: 'verified', attemptId: row.id, mode: row.mode, qqNickname: row.nickname, currentNickname: device.kind === 'member' ? device.nickname : '', targetNickname: linked?.nickname ?? '', existingAccount: !!linked, conflict, returnTo: row.return_path };
+    const original=originalAuth.attempt(row.id,device);
+    return { status: 'verified', attemptId: row.id, mode: row.mode, qqNickname: row.nickname, currentNickname: device.kind === 'member' ? (original?originalAuth.nickname(device.id):undefined)??device.nickname : '', targetNickname: linked?(original?originalAuth.nickname(linked.user_id):undefined)??linked.nickname:'', existingAccount: !!linked, conflict, returnTo: row.return_path };
   });
   app.post('/api/v2/auth/qq/finish', async (request, reply) => {
     const result = db.transaction(() => {
@@ -155,8 +175,10 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
       db.prepare("INSERT OR REPLACE INTO external_profiles VALUES('qq',?,?,?)").run(row.app_id, userId, safeAvatar(row.avatar_url));
       const unionId = safeUnionId(row.union_id);
       if (unionId) db.prepare("INSERT OR IGNORE INTO external_unionids VALUES('qq',?,?,?,?)").run(row.app_id, row.openid, unionId, stamp());
-      const access = security.groupAccess(userId);
+      const access = security.groupAccess(userId,request,row.id);
       claim = panelAccess(db,userId).blocked || access?.mode === 'enforce' && !access.allowed ? undefined : musicClaims.forAttempt(device,row.id,userId);
+      if(groupStorage)groupRegistration.complete(row.id,device,userId,row.mode==='bind'?userId:linked?.user_id??null);
+      originalAuth.complete(row.id,device,userId);
       recordConsent(db, userId, stamp(), 'qq');
       const token = rotate(device, userId, claim?.id);
       recordBlockedLogin?.(request, userId);
@@ -179,7 +201,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
     const device = security.scopedMember(request);
     const rows = db.prepare(`SELECT u.id,u.nickname FROM users u WHERE (u.id=? OR u.id IN(SELECT user_id FROM browser_accounts WHERE token_hash=?))
       AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id) ORDER BY u.id`).all(device.id, device.tokenHash) as { id: string; nickname: string }[];
-    return AccountList.parse({ accounts: rows.map(row => ({ scope: accountScope(row.id), nickname: row.nickname, current: row.id === device.id })) });
+    return AccountList.parse({ accounts: rows.map(row => ({ scope: accountScope(row.id), nickname: originalAuth.nickname(row.id)??row.nickname, current: row.id === device.id })) });
   });
   app.post('/api/v2/me/accounts/switch', async request => db.transaction(() => {
     const device = security.memberWrite(request); const data = SwitchAccount.parse(request.body);
@@ -187,7 +209,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
       AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=u.id)`).all(device.id, device.tokenHash) as { id: string }[];
     const selected = rows.find(row => accountScope(row.id) === data.scope);
     if (!selected) throw withApiError(new DomainError('ACCESS_DENIED', '此裝置沒有該帳號的授權', 403));
-    security.assertAllowed(selected.id);
+    security.assertAllowed(selected.id,request);
     db.prepare('INSERT OR IGNORE INTO browser_accounts VALUES(?,?,?)').run(device.tokenHash, device.id, stamp());
     db.prepare('UPDATE browser_sessions SET user_id=? WHERE token_hash=?').run(selected.id, device.tokenHash);
     invalidate(device.tokenHash); clearMusicClaims(db, device.tokenHash); audit(device.id, 'account_switched', { target_scope: data.scope });

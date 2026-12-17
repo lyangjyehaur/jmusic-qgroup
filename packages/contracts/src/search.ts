@@ -14,6 +14,6 @@ export const SearchResults = z.object({
   }).strict()),
   music: group(z.object({ id: z.string(), name: z.string(), kind: z.enum(['main', 'sub']), category: z.string(), names:MusicEntryNames.optional(),translations:MusicEntryTranslations.optional() }).strict()),
   people: group(z.object({ id: z.string(), name: z.string() }).strict()).extend({
-    access: z.enum(['ready', 'login_required', 'music_required']),
+    access: z.enum(['ready', 'login_required', 'group_required', 'music_required']),
   }).strict(),
 }).strict();

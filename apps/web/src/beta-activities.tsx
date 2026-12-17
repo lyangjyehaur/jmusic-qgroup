@@ -5,7 +5,7 @@ import { BetaBack, BetaShell } from './beta-shell';
 import { betaActivities as base } from './beta-navigation';
 import './beta-activities.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigationType, useParams, useSearchParams, useViewTransitionState } from 'react-router-dom';
+import { Link, useLocation, useNavigationType, useParams, useSearchParams, useViewTransitionState, useHref } from './router';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar } from 'lucide-react';
 import type { z } from 'zod';
@@ -73,7 +73,7 @@ function Badge({event:e}:{event:Event}) {
 // Only visible cards need the member-only metadata. Share the authorized
 // detail and roster caches so opening a card doesn't start another waterfall.
 function useEvent(viewer:Viewer,id:string,visible=true) {
-  const http=scopedHttp(viewer.scope);
+  const http=scopedHttp(viewer);
   const detail=useQuery({queryKey:['private',viewer.scope,'activity',id],enabled:visible,staleTime:30000,
     queryFn:({signal})=>http.requestContract('GET /api/v2/activities/:id',{params:{id},signal})});
   const roster=useQuery({queryKey:['private',viewer.scope,'activity-roster',id],enabled:visible,staleTime:30000,
@@ -92,7 +92,7 @@ function Card({event:e,viewer,range,delay}:{event:Event;viewer:Viewer;range:stri
   },[]);
   const {detail,roster}=useEvent(viewer,e.id,visible && viewer.authenticated);
   const owner=detail.data?.capabilities?.ownerName;
-  const url=base+'/'+encodeURIComponent(e.id),moving=useViewTransitionState(url);
+  const url=base+'/'+encodeURIComponent(e.id),href=useHref(url),moving=useViewTransitionState(href);
   return <Link ref={node} to={url} viewTransition={motion()} state={{betaFrom:base}}
     style={delay?{animationDelay:delay}:undefined}
     className={'card'+(past(e)?' past':'')+(moving?' moving':'')+(delay?' snap':'')}>
@@ -131,7 +131,7 @@ function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
     queryKey:['private',viewer.scope,'kimi-activities','beta',tab,q],
     initialPageParam:1,refetchInterval:60000,enabled:!mine||viewer.authenticated,
     queryFn:async({pageParam:page,signal})=>{
-      const http=scopedHttp(viewer.scope);
+      const http=scopedHttp(viewer);
       if(mine) return http.requestContract('GET /api/v2/me/activities',{query:{page,q,status:'all'},signal});
       return http.requestContract('GET /api/v2/activities',{query:{page,q,status:'all',period:tab===2?'history':'upcoming'},signal});
     },
@@ -195,7 +195,7 @@ function Back({label}:{label:React.ReactNode}) {
 function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   const {detail,roster}=useEvent(viewer,id);
   useActivityDetailRefresh(id,viewer.scope,viewer.authenticated,true);
-  const moving=useViewTransitionState(base+'/'+encodeURIComponent(id));
+  const href=useHref(base+'/'+encodeURIComponent(id)),moving=useViewTransitionState(href);
   const event=detail.data;
   if(!event)return <><Back label="活動詳情"/>{detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:<LoadingNotice>正在讀取活動…</LoadingNotice>}</>;
   const d=calendar(event),owner=event.capabilities?.ownerName;

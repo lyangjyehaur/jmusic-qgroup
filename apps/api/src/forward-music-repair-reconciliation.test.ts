@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {afterEach,expect,it} from 'vitest';
 import {fixture} from '../testsupport/fixture';
 import {adminCatalogFixture,catalogProfiles} from '../testsupport/admin-catalog-fixture';
+import {musicRetirementFixture} from '../testsupport/music-retirement-fixture';
 import {createPrivacy,replayMusicErasure} from './privacy';
 import {hash} from './security';
 import type {ErasureIntent,ErasureJournal} from './erasure-journal';
@@ -11,7 +12,7 @@ import {forwardHash,forwardRows} from '../../../tools/migration/forward-board-st
 import {reconcileAppliedMusicRepair,type MusicRepairContext} from '../../../tools/migration/forward-music-repair-reconciliation';
 
 const cleanup:(()=>void)[]=[];afterEach(()=>cleanup.splice(0).reverse().forEach(close=>close()));
-function setup(){
+function setup(backwardsIntent=false){
   const db=openDatabase(':memory:');cleanup.push(()=>db.close());fixture(db);adminCatalogFixture(db);const id=catalogProfiles.bob;
   db.exec("INSERT INTO music_account_epochs VALUES('alice',7); INSERT INTO music_account_epochs VALUES('bob',9007199254740993); INSERT INTO bot_outbox(event_id,kind,dedupe_key,payload_json,created_at) VALUES('listen','activity_published','private-oracle','{}','before')");
   db.prepare("INSERT INTO music_profile_contacts VALUES(?,'10002','legacy',1,'before')").run(id);
@@ -28,12 +29,13 @@ function setup(){
   db.prepare("INSERT INTO migration_map VALUES('music','profile','10002',?,'revision','digest','imported')").run(id);
   db.exec("INSERT INTO migration_map VALUES('music','entry','original-entry','sub-1','revision','digest','imported'); INSERT INTO migration_map VALUES('music','shouts','0','original-shout','revision','digest','imported')");
   db.prepare("INSERT INTO music_documents VALUES('profile_source',0,?)").run(JSON.stringify({profileId:id,legacyKey:'10002',private:'original'}));
-  db.prepare("INSERT INTO music_documents VALUES('profile_retirement',0,?)").run(JSON.stringify({profileId:id,private:'original'}));
+  musicRetirementFixture(db,id,'10002');
   db.exec("INSERT INTO music_documents VALUES('entry_source',0,'{\"entryId\":\"sub-1\",\"entry\":{\"createdBy\":\"10002\"},\"large\":9007199254740993,\"exponent\":1e+05}'); INSERT INTO music_documents VALUES('shouts',0,'{\"id\":\"original-shout\",\"qq\":\"10002\"}')");
   db.prepare("INSERT INTO music_shouts VALUES('original-shout',?,'10002','原成分','原留言',1000.25,NULL,0)").run(id);db.prepare('INSERT INTO music_shout_authors VALUES(?,1000.25)').run(id);
   db.prepare("INSERT INTO music_shouts VALUES('unrelated-shout',?,'10001','其他成分','其他留言',1000.5,NULL,1)").run(catalogProfiles.alice);
   const before=db.serialize(),rows:ErasureIntent[]=[],journal:ErasureJournal={read:()=>structuredClone(rows),append:entry=>rows.push(structuredClone(entry))},privacy=createPrivacy(db,journal);
   const intent:ErasureIntent={version:1,kind:'music',userId:'bob',profileId:id,requestId:randomUUID(),createdAt:'2026-11-21T12:00:00.000Z',secretHash:hash('synthetic-private-repair'),signature:hash(randomUUID())};privacy.submit(intent);privacy.guard();
+  if(backwardsIntent){privacy.submit({...intent,requestId:randomUUID(),createdAt:'2026-11-21T11:00:00.000Z',secretHash:hash('later-secret'),signature:hash(randomUUID())});privacy.guard();}
   const original=new Database(before);cleanup.push(()=>original.close());
   const restore=(table:string)=>{
     const columns=(original.prepare(`PRAGMA table_xinfo("${table}")`).all() as {name:string}[]).map(r=>r.name),insert=db.prepare(`INSERT OR REPLACE INTO "${table}"(rowid,${columns.join(',')}) VALUES(${Array(columns.length+1).fill('?').join(',')})`);
@@ -100,8 +102,7 @@ it('rejects a legacy override which rebinds an original key to another profile',
 });
 
 it('uses latest applied journal order even when its wall-clock timestamp goes backwards',()=>{
-  const s=setup(),later:ErasureIntent={version:1,kind:'music',userId:'bob',profileId:s.id,requestId:randomUUID(),createdAt:'2026-11-21T11:00:00.000Z',secretHash:hash('later-secret'),signature:hash(randomUUID())};
-  for(const db of [s.source,s.candidate]){const journal:ErasureJournal={read:()=>[...s.rows],append:()=>{}};createPrivacy(db,journal).submit(later);}s.rows.push(later);
+  const s=setup(true),later=s.rows.at(-1)!;
   // Both disposable images now contain the later applied intent. The oracle
   // must preserve its exact timestamp even when a replay is already idempotent.
   s.repair();expect(s.check().allRowsVerified).toBe(true);expect(s.candidate.prepare('SELECT erased_at FROM music_profiles WHERE id=?').get(s.id)).toEqual({erased_at:later.createdAt});

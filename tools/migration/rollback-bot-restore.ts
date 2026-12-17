@@ -59,8 +59,12 @@ export function writeRollbackBotRestore(packageRoot:string,packageSha256:string,
   try{
     write(join(destination,marker),incomplete);sync(destination);sync(dirname(destination));for(const folder of restoredDirectories(state)){owned();const path=join(destination,folder);mkdirSync(path,{mode:0o700});directories.set(path,privateDirectory(path));}
     const environment={...process.env};for(const name of ['PYTHONPATH','PYTHONHOME','PYTHONSTARTUP'])delete environment[name];
+    const times:string[][]=[];
     for(const file of state.files){owned();const path=join(destination,targetPath(file.path));privateDirectory(dirname(path));write(path,file.bytes);const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW);let identity;try{identity=fstatSync(fd,{bigint:true});}finally{closeSync(fd);}
-      execFileSync('python3',['-I',fileURLToPath(new URL('./restore-bot-file-times.py',import.meta.url)),path,identity.dev.toString(),identity.ino.toString(),file.mtimeNs],{timeout:5000,maxBuffer:1024,stdio:['ignore','pipe','pipe'],env:environment});owned();
+      times.push([path,identity.dev.toString(),identity.ino.toString(),file.mtimeNs]);
+    }
+    if(times.length){owned();execFileSync('python3',['-I',fileURLToPath(new URL('./restore-bot-file-times.py',import.meta.url)),'--batch'],{input:JSON.stringify(times),timeout:5000,maxBuffer:1024,stdio:['pipe','pipe','pipe'],env:environment});owned();}
+    for(const file of state.files){owned();const path=join(destination,targetPath(file.path));
       const held=privateFile(path,file.bytes.length);if(!held.bytes?.equals(file.bytes)||lstatSync(path,{bigint:true}).mtimeNs.toString()!==file.mtimeNs)throw Error('Bot restore original time differs');
     }
     stateFromManifest(manifest,destination);inventory(destination,state,[marker,...manifest.files.map(file=>file.path)]);for(const folder of restoredDirectories(state))sync(join(destination,folder));sync(destination);owned();sourcesHeld();

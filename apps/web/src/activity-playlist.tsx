@@ -4,7 +4,7 @@ import { useOperationMessage } from './operation-message';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Copy, Ellipsis, ListMusic, LockKeyhole, Mic2, Music2, Plus, Settings2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { Dialog, Heading, Text } from 'yahha-ui';
 import { z } from 'zod';
 import { PlaylistCommand, PlaylistSongInput, SongLevel, PlaylistImportDraft, blankPlaylistImport, type Viewer, type ActivityPlaylist } from '@qgroup/contracts';
@@ -34,7 +34,7 @@ function SongCover({url}:{url?:string|null}){
 }
 
 export function ActivityPlaylistSection({eventId,viewer}:{eventId:string;viewer:Viewer}){
-  const query=useQuery({queryKey:['private',viewer.scope,'playlist',eventId],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/playlist',{params:{id:eventId}})});
+  const query=useQuery({queryKey:['private',viewer.scope,'playlist',eventId],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/playlist',{params:{id:eventId}})});
   if(query.isPending)return <LoadingNotice>正在讀取歌單…</LoadingNotice>;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
   return <Playlist key={viewer.scope+':'+eventId} data={query.data} viewer={viewer}/>;
@@ -49,9 +49,9 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
   const own=data.people.filter(p=>p.canReply),person=own.find(p=>p.id===personId)??own[0];
   const selected=data.songs.filter(s=>s.status==='selected'),proposed=data.songs.filter(s=>s.status==='proposed');
   const blocked=!!data.blocker||data.locked||!data.enabled;
-  const search=useQuery({queryKey:['private',viewer.scope,'song-search',data.id,searched],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/playlist/search',{params:{id:data.id},query:{term:searched}}),enabled:!!searched,staleTime:3600000});
+  const search=useQuery({queryKey:['private',viewer.scope,'song-search',data.id,searched],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/playlist/search',{params:{id:data.id},query:{term:searched}}),enabled:!!searched,staleTime:3600000});
   const sourceIds=[...new Set(data.songs.flatMap(s=>s.sourceId?[s.sourceId]:[]))].sort();
-  const artwork=useQuery({queryKey:['private',viewer.scope,'playlist-artwork',data.id,sourceIds],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/playlist/artwork',{params:{id:data.id}}),enabled:sourceIds.length>0,staleTime:3600000,retry:false});
+  const artwork=useQuery({queryKey:['private',viewer.scope,'playlist-artwork',data.id,sourceIds],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/playlist/artwork',{params:{id:data.id}}),enabled:sourceIds.length>0,staleTime:3600000,retry:false});
   const covers=new Map(artwork.data?.songs.map(s=>[s.sourceId,s.artworkUrl]));
   for(const song of search.data?.songs??[])if(song.sourceId&&song.artworkUrl)covers.set(song.sourceId,song.artworkUrl);
   function edit(song:DraftValue['song'],editId=''){record.change({...record.value,song,editId});setShowAdd(true);setEditorMode('manual');setMessage('');}

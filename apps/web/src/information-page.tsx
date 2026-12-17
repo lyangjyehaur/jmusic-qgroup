@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from './router';
 import { PageHeader } from './kimi-ui';
 
 export function InformationPage({ title, children }: {

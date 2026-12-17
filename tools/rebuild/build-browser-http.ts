@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkHttpOperations, type HttpOperationSource } from './build-http-contracts';
@@ -13,6 +13,12 @@ const core = new Set([
 function group(row: HttpOperationSource) {
   if (core.has(row.id)) return 'core';
   const parts = row.path.slice('/api/v2/'.length).split('/');
+  if(parts[0]==='groups'&&parts[1]===':groupId'){
+    const scoped=parts.slice(2);
+    if(scoped[0]==='activities')return 'groups-activities-'+(scoped[1]?.startsWith(':')?scoped[2]??'detail':scoped[1]??'list');
+    if(scoped[0]==='me'||scoped[0]==='admin')return 'groups-'+scoped.filter(part=>!part.startsWith(':')).slice(0,3).join('-');
+    return 'groups-'+scoped.filter(part=>!part.startsWith(':')).slice(0,2).join('-');
+  }
   if (parts[0] === 'me' && parts[1] === 'legacy-requests') return 'legacy-' + (parts[2] ?? 'check');
   if (parts[0] === 'activities') return 'activities-' + (parts[1]?.startsWith(':') ? parts[2] ?? 'detail' : parts[1] ?? 'list');
   return parts.filter(part => !part.startsWith(':')).slice(0, 2).join('-');
@@ -64,7 +70,11 @@ export function checkBrowserHttp(sourceRoot = root) {
   return files.size;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  if (process.argv[2] === '--write') { mkdirSync(join(root, directory), {recursive:true}); for (const [path, source] of browserHttpSources()) writeFileSync(join(root,path),source); }
+  if (process.argv[2] === '--write') {
+    mkdirSync(join(root, directory), {recursive:true});const sources=browserHttpSources();
+    for(const file of readdirSync(join(root,directory)))if(file.endsWith('.generated.ts')&&!sources.has(directory+'/'+file))unlinkSync(join(root,directory,file));
+    for (const [path, source] of sources) writeFileSync(join(root,path),source);
+  }
   else if (process.argv[2] === '--check') console.log(JSON.stringify({browserHttpBindingFiles:checkBrowserHttp()}));
   else throw Error('Use --write or --check');
 }

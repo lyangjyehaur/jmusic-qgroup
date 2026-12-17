@@ -1,3 +1,7 @@
+import {draftKeyIdentity} from './group-draft-key';
+import {inspectPageDraft,isLegacyPageDraft} from './page-draft';
+import {groupPagePath} from '@qgroup/domain/group-navigation';
+import {administrationTarget,readAdministrationDraft} from './group-administration-record';
 import { uiText } from './language';
 import { PersonalSongsDraft, personalSongsDirty } from './personal-songs-record';
 import { z } from 'zod';
@@ -7,12 +11,12 @@ import { musicShoutDraftTarget,parseMusicShoutDraft } from './music-shout-record
 import { activityAccessDraftRoute, PendingActivityAccess } from './activity-access-record';
 import { botDeliveryDraftRoute, PendingBotDelivery } from './bot-delivery-record';
 import { parsePrivacyConsent } from './privacy-consent-record';
-export type PendingOperation={id:string;label:string;to:string;damaged:boolean;requestKey?:string;adminScope?:string};
+export type PendingOperation={id:string;label:string;to:string;damaged:boolean;requestKey?:string;adminScope?:string;groupId?:string;authorityScope?:string;recoveryOnly?:true};
 const root='qgroup:rebuild:';
 const uuid=z.string().uuid(),token=/^[A-Za-z0-9_-]{32}$/;
 const segment=(value:string)=>encodeURIComponent(value);
 /** Inventory only. Stored payloads, names, PINs, secrets and arbitrary URLs never leave the original form. */
-export function pendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>,scope:string):PendingOperation[]{
+function legacyPendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>,scope:string):PendingOperation[]{
   const rows:PendingOperation[]=[];
   for(let i=0;i<storage.length;i++){
     const key=storage.key(i);if(!key||!key.startsWith(root)||key.includes(':recovery:'))continue;
@@ -67,6 +71,7 @@ export function pendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>
       try{const raw=JSON.parse(storage.getItem(key)??'null');if(typeof raw?.scope!=='string'||!/^[a-f0-9]{64}$/.test(raw.scope))throw Error('scope');if(raw.scope!==scope)continue;}catch{rows.push({id:key,label:uiText("無法辨識帳號的刪除紀錄"),to:'/me/privacy',damaged:true});continue;}
       label=uiText("資料刪除");to='/me/privacy';standalone=true;
     }else if(key===root+'notifications-read:v1:'+scope){continue;/* Recovered directly in the inbox. */}
+    else if(new RegExp('^qgroup:rebuild:admin-policy:v1:'+scope+':[a-f0-9]{64}:(nameRegistrationAllowed|musicAccessRequired)$').test(key)){label=uiText('群設定');to=key.endsWith(':musicAccessRequired')?'/admin/music-access':'/admin/registration';adminScope=key.split(':')[5]!;}
     else if(key===root+'music:v1:'+scope){label=uiText("成分選擇");to='/me/music';}
     else if(key===root+'account-profile:v1:'+scope){label=uiText("帳號稱呼");to='/me/profile';}
     else if(key===root+'payment-codes:v1:'+scope){label=uiText("我的收款碼");to='/me/payment-codes';}
@@ -96,12 +101,13 @@ export function pendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>
         }
       }else if(admin&&admin[2]===scope){
         label={privacy:uiText("隱私審查"),music:uiText("成分關聯"),user:uiText("帳號管理"),'music-pin':uiText("成分口令")}[admin[1]!]!;
-        to='/admin/'+(admin[1]==='user'?'users':admin[1]==='privacy'?'privacy':'music')+'/'+segment(admin[4]!);standalone=admin[1]==='music-pin';adminScope=admin[3]!;
+        to=admin[1]==='user'&&admin[4]==='members'?'/admin/users':'/admin/'+(admin[1]==='user'?'users':admin[1]==='privacy'?'privacy':'music')+'/'+segment(admin[4]!);standalone=admin[1]==='music-pin';adminScope=admin[3]!;
       }else continue;
     }
     try{
       const value:unknown=JSON.parse(storage.getItem(key)??'null');if(value===null&&(key.startsWith(root+'admin-music-pin:v1:'+scope+':')||new RegExp('^qgroup:rebuild:admin-bot:v1:'+scope+':[a-f0-9]{64}$').test(key)))continue;if(!value||Array.isArray(value)||typeof value!=='object')throw Error('draft');
       const data=value as Record<string,unknown>,pending=data.pending;
+      if(key.startsWith(root+'admin-policy:')||key.startsWith(root+'admin-user:')&&key.endsWith(':members')){rows.push({id:key,label,to,damaged:false,requestKey:uuid.parse(data.key),...adminScope?{adminScope}:{}});continue;}
       if(standalone){rows.push({id:key,label,to,damaged:!('input' in data)&&!uuid.safeParse(data.requestId).success});continue;}
       if(pending===undefined&&data.requestKey===undefined)continue;
       if(pending!==undefined&&(!pending||typeof pending!=='object'||!('input' in pending)))throw Error('pending');
@@ -110,4 +116,28 @@ export function pendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>
     }catch{rows.push({id:key,label,to,damaged:true});}
   }
   return rows;
+}
+
+const sharedDraft=/^qgroup:rebuild:(?:personal-songs|payment-codes|privacy-consent|devices|account-close):/;
+export function pendingOperations(storage:Pick<Storage,'length'|'key'|'getItem'>,scope:string,groupId?:string):PendingOperation[]{
+ const rows:PendingOperation[]=[];
+ for(let index=0;index<storage.length;index++){
+  const key=storage.key(index);if(!key?.startsWith(root))continue;
+  const identity=draftKeyIdentity(key);
+  if(groupId&&(identity.groupId?identity.groupId!==groupId:!sharedDraft.test(key)))continue;
+  const administration=administrationTarget(key,scope);
+  if(administration){
+   try{
+    const data=readAdministrationDraft(key,storage.getItem(key)??'null',scope);if(!data)continue;const {pending}=data;
+    if(!pending.resolved)rows.push({id:key,label:uiText('群管理操作'),to:groupPagePath(administration.groupId,'/me/operation-results/'+pending.key),damaged:false,requestKey:pending.key,groupId:administration.groupId,authorityScope:administration.authorityScope,recoveryOnly:true});
+   }catch{rows.push({id:key,label:uiText('群管理原稿'),to:groupPagePath(administration.groupId,administration.field==='members'?'/admin/users':administration.field==='musicAccessRequired'?'/admin/music-access':'/admin/registration'),damaged:true,groupId:administration.groupId});}
+   continue;
+  }
+  let captured:{raw:string;groupId?:string;authorityScope?:string;recoveryOnly?:true};
+  try{captured=inspectPageDraft(storage.getItem(key)??'null',key,scope);}
+  catch{const recoveryOnly=isLegacyPageDraft(storage.getItem(key));const candidates=legacyPendingOperations({length:1,key:()=>identity.key,getItem:()=>'{"pending":{}}'},scope);rows.push(...candidates.map(row=>({...row,id:key,damaged:true,...recoveryOnly?{recoveryOnly:true as const}:{},...identity.groupId?{groupId:identity.groupId,to:groupPagePath(identity.groupId,recoveryOnly?'/me/legacy-operation-results':row.to)}:{}})));continue;}
+  const candidates=legacyPendingOperations({length:1,key:()=>identity.key,getItem:()=>captured.raw},scope);
+  rows.push(...candidates.map(row=>({...row,id:key,...captured.groupId?{groupId:captured.groupId,authorityScope:captured.authorityScope,...captured.recoveryOnly?{recoveryOnly:true as const}:{},to:groupPagePath(captured.groupId,captured.recoveryOnly?'/me/legacy-operation-results'+(row.requestKey?'/'+row.requestKey:''):row.to)}:{}})));
+ }
+ return rows;
 }

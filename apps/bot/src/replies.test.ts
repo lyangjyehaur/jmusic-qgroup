@@ -31,7 +31,7 @@ function setup(){
   return {db,dir,path,answer};
 }
 function python(path:string,program:string,input:unknown={}) {
-  return JSON.parse(execFileSync('python3',['-c',`import datetime,json,sqlite3,sys
+  const result=JSON.parse(execFileSync('python3',['-c',`import datetime,json,sqlite3,sys
 from qgroup_bot import replies
 from qgroup_core import bot_views,bot_outbox
 stamp='${stamp}'
@@ -45,6 +45,7 @@ class FrozenDB(sqlite3.Connection):
 db=sqlite3.connect(sys.argv[1],factory=FrozenDB);db.row_factory=sqlite3.Row
 values=json.load(sys.stdin)
 ${program}`,path],{input:JSON.stringify(input),encoding:'utf8',timeout:10000,env:{PATH:process.env.PATH,PYTHONPATH:process.cwd(),KANBAN_BOT_BASE_URL:'https://example.test'}}));
+  return result as any;
 }
 function roster(db:DB){
   for(const [i,status] of ['confirmed','waiting','tentative','withdrawn','invited','confirmed'].entries()){

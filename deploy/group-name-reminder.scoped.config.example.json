@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "api_url": "https://kanban.danndann.cn/api/public/v2",
+  "onebot_url": "http://127.0.0.1:3001",
+  "onebot_token": "REPLACE_WITH_PRIVATE_LOCAL_ONEBOT_TOKEN",
+  "account_id": 123456789,
+  "poll_seconds": 300,
+  "timezone": "Asia/Shanghai",
+  "max_name_bytes": 96,
+  "groups": [
+    {
+      "source_group_id": "g_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "api_key": "REPLACE_WITH_GROUP_A_GROUP_NAME_SERVICE_KEY",
+      "webhook_secret": "REPLACE_WITH_GROUP_A_RANDOM_64_HEX_SECRET",
+      "group_id": 987654321,
+      "base_name": "測試群 A",
+      "initial_name": "測試群 A",
+      "enabled": true
+    },
+    {
+      "source_group_id": "g_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "api_key": "REPLACE_WITH_GROUP_B_GROUP_NAME_SERVICE_KEY",
+      "webhook_secret": "REPLACE_WITH_GROUP_B_RANDOM_64_HEX_SECRET",
+      "group_id": 987654322,
+      "base_name": "測試群 B",
+      "initial_name": "測試群 B",
+      "enabled": true
+    }
+  ],
+  "webhook_host": "127.0.0.1",
+  "webhook_port": 3002,
+  "webhook_sources": ["127.0.0.1"]
+}

@@ -1,7 +1,7 @@
 import { ActivityPath, PaymentHistoryKindPath, PaymentHistoryPath, PaymentHistoryReceiptPath, PaymentLibraryPath } from '@qgroup/contracts/http-paths';
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { DB } from '@qgroup/database';
+import { REBUILD_SCHEMA_VERSION,type DB } from '@qgroup/database';
 import { MinVersionQuery, ArchivePaymentCode, CreatePaymentCode, PaymentCode, PaymentCodeId, PaymentKind, PaymentCodeSource, SettlementPaymentChoices, SettlementReceiptChoice } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
@@ -67,11 +67,17 @@ function sourceAuthority(db: DB, userId: string, source: z.infer<typeof PaymentC
   const event = db.prepare("SELECT 1 FROM events WHERE id=? AND status!='deleted'").get(source.event_id);
   if (!event || !settlementPublishedBy(db, source.event_id, source.version, userId)) fail('只能保存自己發布結算時使用的收款碼', 403);
 }
+export type PaymentCodeSourceReader=(db:DB,userId:string,source:z.infer<typeof PaymentCodeSource>)=>{raw:Buffer;authorityScope?:string};
+export const legacyPaymentCodeSource:PaymentCodeSourceReader=(db,userId,source)=>{
+ if(![19,20,REBUILD_SCHEMA_VERSION].includes((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}).version))throw Error('Legacy payment source reader requires schema 19');
+ sourceAuthority(db,userId,source);
+ const raw=existingPaymentCodes(db,source.event_id,source.version).find(code=>code.meta.kind===source.kind)?.raw;
+ if(!raw)fail('原版收款碼不存在，請重新選擇');return {raw};
+};
 type CreateCodeInput={kind:Kind;name:string}&({image:string}|{source:z.infer<typeof PaymentCodeSource>});
-export function preparePaymentCode(db:DB,userId:string,input:CreateCodeInput){
- if('source' in input)sourceAuthority(db,userId,input.source);
- const raw='image' in input?paymentImage(input.image):existingPaymentCodes(db,input.source.event_id,input.source.version).find(code=>code.meta.kind===input.source.kind)?.raw;
- if(!raw)fail('原版收款碼不存在，請重新選擇');return {input,raw};
+export function preparePaymentCode(db:DB,userId:string,input:CreateCodeInput,readSource:PaymentCodeSourceReader=legacyPaymentCodeSource){
+ const resolved='image' in input?{raw:paymentImage(input.image)}:readSource(db,userId,input.source);
+ return {input,...resolved};
 }
 export function createPaymentCode(db:DB,user:{id:string},prepared:ReturnType<typeof preparePaymentCode>,now:()=>Date){
  const {input,raw}=prepared;
@@ -89,23 +95,22 @@ export function archivePaymentCode(db:DB,row:ReturnType<typeof ownedPaymentCode>
  if(row.archived_at)fail('收款碼已移除',404);
  db.prepare('UPDATE user_payment_codes SET archived_at=? WHERE id=?').run(stamp,row.id);
 }
-export function registerPaymentAssets(app: FastifyInstance, db: DB, security: Security, now: () => Date) {
-
+/** One account library registration, with a schema-specific activity source reader. */
+export function registerPaymentCodeLibrary(app:FastifyInstance,db:DB,security:Security,now:()=>Date,readSource:PaymentCodeSourceReader=legacyPaymentCodeSource){
   const limits = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } };
-  function eventAccess(request: FastifyRequest, legacy = false) {
-    const { id } = ActivityPath.parse(request.params), device = security.read(request);
-    if (request.headers['x-account-scope'] || (!legacy && device)) security.scoped(request);
-    requireActivityAccess(db, id, device?.kind === 'member' ? device.id : null);
-    return { id, userId: device?.kind === 'member' ? device.id : null };
-  }
   app.get('/api/v2/me/payment-codes', async request => paymentCodeLibrary(db, security.scopedMember(request).id));
   app.post('/api/v2/me/payment-codes', { ...limits, bodyLimit: 3 * 1024 * 1024 }, async request => db.transaction(() => {
     const user = security.memberWrite(request), input = CreatePaymentCode.parse(request.body), key = z.string().uuid().parse(request.headers['idempotency-key']);
-    if ('source' in input) sourceAuthority(db, user.id, input.source);
+    const prepared=preparePaymentCode(db,user.id,input,readSource);
     const signature = 'payment-code:create:' + hash(JSON.stringify(input));
     const old = db.prepare('SELECT signature,response_json FROM request_results WHERE user_id=? AND request_key=?').get(user.id, key) as { signature: string; response_json: string } | undefined;
-    if (old) { if (old.signature !== signature) fail('這個操作編號已用於另一份內容', 409); return PaymentCode.parse(JSON.parse(old.response_json)); }
-    const prepared=preparePaymentCode(db,user.id,input),stamp=legacyStamp(now()),result=createPaymentCode(db,user,prepared,now);
+    if (old) {
+      if (old.signature !== signature) fail('這個操作編號已用於另一份內容', 409);
+      const result=PaymentCode.parse(JSON.parse(old.response_json)),row=ownedPaymentCode(db,user.id,result.id,true);
+      if(row.kind!==input.kind||row.name!==input.name||row.digest!==imageDigest(prepared.raw)||result.kind!==row.kind||result.name!==row.name||result.created_at!==row.created_at||result.url!==codeView(row).url)fail('原回執與收款碼不一致，請保留原操作',409);
+      return result;
+    }
+    const stamp=legacyStamp(now()),result=createPaymentCode(db,user,prepared,now);
     db.prepare('INSERT INTO request_results VALUES(?,?,?,?,?,?)').run(user.id, key, signature, JSON.stringify(result), 200, stamp); return result;
   }).immediate());
   app.delete('/api/v2/me/payment-codes/:codeId', limits, async request => db.transaction(() => {
@@ -118,8 +123,17 @@ export function registerPaymentAssets(app: FastifyInstance, db: DB, security: Se
   }).immediate());
   app.get('/api/v2/me/payment-codes/:codeId/image', async (request, reply) => {
     const user = security.scopedMember(request), { codeId } = PaymentLibraryPath.parse(request.params), row = ownedPaymentCode(db, user.id, codeId);
-    return reply.header('Vary', 'Cookie, X-Account-Scope').header('Content-Disposition', 'inline; filename="payment-code.png"').type('image/png').send(readPaymentImage(db, row.digest));
+    return reply.header('Cache-Control','private, no-store').header('Vary', 'Cookie, X-Account-Scope').header('Content-Disposition', 'inline; filename="payment-code.png"').type('image/png').send(readPaymentImage(db, row.digest));
   });
+}
+export function registerPaymentAssets(app: FastifyInstance, db: DB, security: Security, now: () => Date,readSource:PaymentCodeSourceReader=legacyPaymentCodeSource) {
+  registerPaymentCodeLibrary(app,db,security,now,readSource);
+  function eventAccess(request: FastifyRequest, legacy = false) {
+    const { id } = ActivityPath.parse(request.params), device = security.read(request);
+    if (request.headers['x-account-scope'] || (!legacy && device)) security.scoped(request);
+    requireActivityAccess(db, id, device?.kind === 'member' ? device.id : null);
+    return { id, userId: device?.kind === 'member' ? device.id : null };
+  }
   app.get('/api/v2/activities/:id/settlement/history/:version/assets', async request => db.transaction(() => {
     const { id, userId } = eventAccess(request), { version } = PaymentHistoryPath.parse(request.params);
     if (!db.prepare('SELECT 1 FROM settlement_history WHERE event_id=? AND version=?').get(id, version)) fail('結算版本不存在', 404);

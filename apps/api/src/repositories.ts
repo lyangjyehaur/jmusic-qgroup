@@ -23,7 +23,7 @@ const eventProjection = `SELECT e.*,
  (SELECT COUNT(*) FROM attendees a WHERE a.event_id=e.id AND a.status='tentative') AS tentative
  FROM events e`;
 const publicEvents = eventProjection + " WHERE e.visibility='public' AND e.lifecycle!='draft' AND e.status!='deleted'";
-function serializeEvent(row: EventRow, now: Date): ActivityView {
+export function serializeEvent(row: EventRow, now: Date): ActivityView {
   return { id: row.id, title: row.title, category: row.category, location: row.location, startsAt: row.starts_at,
     deadline: row.deadline, durationHours: row.duration_hours, timezone: row.timezone,
     description: row.description, capacity: row.capacity, minimumParticipants: row.minimum_participants,

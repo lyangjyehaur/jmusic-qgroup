@@ -2,11 +2,11 @@ import './kimi/generated/music.css';
 import { MusicTranslation } from './music-name-display';
 // Adapted from kimi/src/pages/MusicPage.tsx. Catalog/selection controllers are retained.
 import { useContext, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, BookOpen, Check, Grid3x3, ListMusic, Plus, UsersRound } from 'lucide-react';
 import { rankMusic, musicRankLimit } from '@qgroup/domain';
-import { musicCatalogQuery } from './music-catalog-query';
+import { useMusicCatalogQuery } from './music-catalog-query';
 import { Failure, EmptyNotice, LoadingNotice, WarningNotice } from './shared';
 import { useMusicSearch, useMusicSearchShortcut } from './music-search';
 import { MusicWorkspaceFeedback, useMusicWorkspace } from './music-selection';
@@ -24,6 +24,7 @@ import { OverviewStats } from './overview-stats';
 import { MusicBrowseTabs } from './music-browse-tabs';
 import { MusicLevelPicker, musicLevelLabel } from './music-level-picker';
 export function KimiMusicPage() {
+  const musicCatalogQuery=useMusicCatalogQuery();
   const inactive=useContext(InactivePageContext);
   const query=useQuery({...musicCatalogQuery,enabled:!inactive,refetchInterval:inactive?false:120000});
   const filters=useMusicSearch(query.data?.entries??[]), {params,update}=filters;

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import type { DB } from '@qgroup/database';
-import { Onboarding, OnboardingCommand } from '@qgroup/contracts';
+import {assertDatabaseUsable,type DB} from '@qgroup/database';
+import { Onboarding, OnboardingCommand, StoredOnboarding } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
 import { z } from 'zod';
 import { withApiError } from './error-display';
@@ -12,9 +12,10 @@ import { hash, type Security } from './security';
 import { requireSavedMusic } from './music-access';
 
 type State = z.infer<typeof Onboarding>;
-const Stored = Onboarding.omit({ revision: true, profile: true, fields: true, contact: true }).extend({ version: z.literal(1), profileId: z.string().nullable() }).strict();
+const Stored=StoredOnboarding;
 const action = 'music_onboarding';
 export function onboardingState(db: DB, userId: string): State {
+  assertDatabaseUsable(db);
   const musicEpoch = (db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(userId) as { epoch: number } | undefined)?.epoch ?? 0;
   const profile = getProfile(db, userId), fields = profile ? profileFields(db, profile.id) : null, contact = profile ? musicContact(db, userId) : null;
   // Existing account history already has the correct erasure and backup behavior.

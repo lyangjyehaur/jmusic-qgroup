@@ -1,8 +1,9 @@
+import {pageBinding} from './page-binding';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Checkbox } from './kimi-ui';
@@ -32,7 +33,7 @@ function Downloads({ viewer, access }: { viewer: Viewer; access: Access }) {
     if (busy || !confirmed) return;
     setBusy(true); setMessage(''); const request = new AbortController(); controller.current = request;
     try {
-      const response = await createWebHttpClient({context:()=>({scope:viewer.scope})}).requestRaw('GET /api/v2/admin/music-export', { query:{backup:id}, signal:request.signal });
+      const response = await (pageBinding(viewer)?.http??createWebHttpClient({context:()=>({scope:viewer.scope})})).requestRaw('GET /api/v2/admin/music-export', { query:{backup:id}, signal:request.signal });
       if (!response.headers.get('content-type')?.startsWith('application/json')) throw new Error('下載格式不符，請稍後重試。');
       const blob = await response.blob();
       // A late download must not survive an account switch or revoked authority.

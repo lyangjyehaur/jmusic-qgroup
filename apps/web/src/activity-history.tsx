@@ -1,7 +1,7 @@
 import './kimi/generated/activity.css';
 import { uiText, displayLocale } from './language';
 import { Fragment } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from './router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Disclosure } from './kimi-ui';
@@ -37,6 +37,6 @@ function Entry({entry}:{entry:ActivityHistoryEntry}){
 }
 export function ActivityHistoryPage(){
   const {id=''}=useParams(),session=useSession();const viewer=session.data;
-  const query=useInfiniteQuery({queryKey:['private',viewer?.scope,'activity-history',id],enabled:!!viewer,initialPageParam:null as string|null,queryFn:({pageParam})=>scopedHttp(viewer!.scope).requestContract('GET /api/v2/activities/:id/history',{params:{id},query:{before:pageParam||undefined}}),getNextPageParam:last=>last.nextBefore??undefined});
+  const query=useInfiniteQuery({queryKey:['private',viewer?.scope,'activity-history',id],enabled:!!viewer,initialPageParam:null as string|null,queryFn:({pageParam})=>scopedHttp(viewer!).requestContract('GET /api/v2/activities/:id/history',{params:{id},query:{before:pageParam||undefined}}),getNextPageParam:last=>last.nextBefore??undefined});
   return <><PageIntro title="活動歷史"/><Link className="back" to={'/activities/'+encodeURIComponent(id)}>回到活動</Link>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:query.isPending?<LoadingNotice>正在讀取活動歷史…</LoadingNotice>:query.error&&!query.data?<Failure error={query.error} retry={()=>void query.refetch()}/>:query.data&&<Surface className="detail"><Heading level={2}>{query.data.pages[0]!.title}</Heading>{query.data.pages.flatMap(page=>page.entries).map(entry=><Entry key={entry.id} entry={entry}/>)}{!query.data.pages[0]!.entries.length&&<EmptyNotice>尚無修改記錄；舊報名仍按原順序保留。</EmptyNotice>}{query.error&&<Failure error={query.error} retry={()=>void (query.isFetchNextPageError?query.fetchNextPage():query.refetch())}/>} {query.hasNextPage&&<Button variant="secondary" disabled={query.isFetching} onClick={()=>void query.fetchNextPage()}>載入更早記錄</Button>}</Surface>}</>;
 }
