@@ -1,11 +1,13 @@
+import { BetaButton, BetaInput, BetaSegments } from './beta-ui';
 import { Avatar } from './beta-avatar';
 import { BetaRoster } from './beta-roster';
-import { BetaSurface } from './beta-dialog';
+import { BetaBack, BetaShell } from './beta-shell';
+import { betaActivities as base } from './beta-navigation';
 import './beta-activities.css';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams, useViewTransitionState } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams, useViewTransitionState } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, Search, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, Search, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoster, ActivityView, ListedActivity, Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
@@ -20,7 +22,6 @@ import { LegacyLocalGuard } from './legacy-local-guard';
 import { loginLink } from './auth-session';
 import { uiText } from './language';
 
-const base = '/beta/activities';
 type Event = z.infer<typeof ListedActivity>;
 type Participants = z.infer<typeof ActivityRoster>['participants'];
 const past = (e:ActivityView) => e.archived || e.estimatedOver || ['ended','cancelled'].includes(e.phase);
@@ -80,7 +81,7 @@ function Card({event:e,viewer}:{event:Event;viewer:Viewer}) {
   const {detail,roster}=useEvent(viewer,e.id,visible && viewer.authenticated);
   const owner=detail.data?.capabilities?.ownerName;
   const url=base+'/'+encodeURIComponent(e.id),moving=useViewTransitionState(url);
-  return <Link ref={node} to={url} viewTransition={motion()} state={{betaList:true}}
+  return <Link ref={node} to={url} viewTransition={motion()} state={{betaFrom:base}}
     className={'card'+(past(e)?' past':'')+(moving?' moving':'')}>
     <div className="row"><span className="time">{calendar(e).range}</span><Badge event={e}/></div>
     <h2>{e.title}</h2>
@@ -113,8 +114,16 @@ function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
   useLayoutEffect(()=>{
     if(!ready)return;
     const saved=positions.get(location.key);
-    if(saved!==undefined)window.scrollTo(0,saved);
-    return ()=>{ if(positions.size>40)positions.clear(); positions.set(location.key,window.scrollY); };
+    if(saved){
+      window.scrollTo(0,saved.y);
+      if(saved.href)Array.from(document.querySelectorAll<HTMLAnchorElement>('.beta-app a'))
+        .find(link=>link.href===saved.href)?.focus({preventScroll:true});
+    }
+    return ()=>{
+      if(positions.size>40)positions.clear();
+      const active=document.activeElement;
+      positions.set(location.key,{y:window.scrollY,href:active instanceof HTMLAnchorElement?active.href:undefined});
+    };
   },[ready,location.key]);
   if(mine&&!viewer.authenticated)return <Link className="quiet" to={loginLink(base+location.search)}>登入查看已報名活動</Link>;
   if(list.isPending)return <LoadingNotice>正在讀取活動…</LoadingNotice>;
@@ -139,11 +148,11 @@ function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
       </section>;
     })}
     {list.error?<Failure error={list.error} retry={()=>void (list.isFetchNextPageError?list.fetchNextPage():list.refetch())}/>:
-      list.hasNextPage?<button className="quiet more-events" disabled={list.isFetching} onClick={()=>void list.fetchNextPage()}>{list.isFetching?'正在讀取…':'更多活動'}</button>:
+      list.hasNextPage?<BetaButton variant="quiet" className="more-events" disabled={list.isFetching} onClick={()=>void list.fetchNextPage()}>{list.isFetching?'正在讀取…':'更多活動'}</BetaButton>:
       !events.size&&<div className="blank">{q?'找不到符合的活動':mine?'你還沒有報名近期活動':'目前沒有活動'}</div>}
   </>;
 }
-const positions=new Map<string,number>();
+const positions=new Map<string,{y:number;href:string|undefined}>();
 
 function Description({title,text}:{title:string;text:string}) {
   const [expanded,setExpanded]=useState(false);
@@ -151,15 +160,11 @@ function Description({title,text}:{title:string;text:string}) {
   const long=text.length>100||text.split('\n').length>4;
   return <section className="desc"><h2>{title}</h2>
     <p className={'para'+(long&&!expanded?' clamped':'')}>{text}</p>
-    {long&&<button className="read-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'收起':'展開全部'}<ChevronDown className="icon"/></button>}
+    {long&&<BetaButton variant="plain" className="read-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'收起':'展開全部'}<ChevronDown className="icon"/></BetaButton>}
   </section>;
 }
 function Back({label}:{label:React.ReactNode}) {
-  const navigate=useNavigate(),location=useLocation();
-  return <div className="row top"><button className="quiet" onClick={()=>{
-    if(location.state?.betaList)void navigate(-1);
-    else void navigate(base,{replace:true});
-  }}><ArrowLeft className="icon"/>活動列表</button><small>{label}</small></div>;
+  return <BetaBack to={base} label={label}>活動列表</BetaBack>;
 }
 function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   const {detail,roster}=useEvent(viewer,id);
@@ -195,11 +200,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
   const tab=params.get('tab')==='mine'?1:params.get('tab')==='past'?2:0;
   const list=!id&&!create,q=params.get('q')?.slice(0,100)??'';
   const [searching,setSearching]=useState(!!q),[input,setInput]=useState(q);
-  const field=useRef<HTMLInputElement>(null),main=useRef<HTMLElement>(null);
-  useLayoutEffect(()=>{
-    if(!list&&location.hash!=='#participants')window.scrollTo(0,0);
-    main.current?.focus({preventScroll:true});
-  },[location.pathname,list]);
+  const field=useRef<HTMLInputElement>(null),trigger=useRef<HTMLElement>(null);
   useEffect(()=>{setInput(q);if(q)setSearching(true);},[q]);
   useEffect(()=>{
     if(!list||!searching||input===q)return;
@@ -211,7 +212,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     return ()=>clearTimeout(timer);
   },[input,q,list,searching,params,setParams]);
   function closeSearch(){
-    setSearching(false);setInput('');
+    setSearching(false);setInput('');trigger.current?.focus();
     const next=new URLSearchParams(params);next.delete('q');setParams(next,{replace:true});
   }
   useEffect(()=>{
@@ -226,28 +227,24 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     window.addEventListener('keydown',shortcut);return ()=>window.removeEventListener('keydown',shortcut);
   });
   if(!viewer)return session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:null;
-  return <BetaSurface.Provider value={true}><div className="beta-app">
-    <header className="row beta-header">
-      <div className="flex"><Link className="beta-brand" to={base}><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><g transform="rotate(-14 16 16)" fill="currentColor"><rect x="2" y="11" width="4.2" height="11" rx="2.1"/><rect x="8" y="5" width="4.2" height="23" rx="2.1"/><rect x="14" y="1" width="4.2" height="30" rx="2.1"/><rect x="20" y="7" width="4.2" height="19" rx="2.1"/><rect x="26" y="12" width="4.2" height="9" rx="2.1"/></g></svg>群聚</Link>
-        <span className="tag">Beta · <Link title="切換至舊版" to={location.pathname.slice(5)}>舊版</Link></span></div>
-      {list&&<div className="flex"><button className="quiet circle" aria-label="搜尋活動" aria-expanded={searching} onClick={()=>searching?closeSearch():setSearching(true)}><Search className="icon"/></button>
-        <Link className="btn" state={{betaList:true}} to={base+'/new'}><Plus className="icon"/>發起活動</Link></div>}
-    </header>
-    <main id="main" ref={main} tabIndex={-1} key={location.pathname} className={list?'':'nav-in'}>
+  return <BetaShell focusPage={!list} legacy={location.pathname.slice(5)} actions={list&&
+    <div className="flex">
+      <BetaButton ref={trigger} variant="icon" aria-label={searching?'收起搜尋':'搜尋活動'} aria-expanded={searching}
+        onClick={()=>searching?closeSearch():setSearching(true)}><Search className="icon"/></BetaButton>
+      <Link className="btn" state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/>發起活動</Link>
+    </div>}>
       {create?<div className="compose"><Back label={<Link className="quiet" to="/me/activities/drafts">活動草稿</Link>}/><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
         id?<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
-          <div className="row heading"><h1>活動</h1><div className="segments" role="group" aria-label="活動範圍">
-            <div className="switch" style={{transform:'translateX('+tab*100+'%)'}}/>
-            {[uiText('近期'),uiText('已報名'),uiText('往期')].map((label,i)=><button key={label} aria-pressed={tab===i} onClick={()=>{
+          <div className="row heading"><h1>活動</h1>
+            <BetaSegments label="活動範圍" options={[uiText('近期'),uiText('已報名'),uiText('往期')]} index={tab} onSelect={i=>{
               const next=new URLSearchParams(params);
               if(i)next.set('tab',i===1?'mine':'past');else next.delete('tab');
               setParams(next,{replace:true});
-            }}>{label}</button>)}
-          </div></div>
-          {searching&&<div className="find"><Search className="icon"/><input type="search" ref={field} autoFocus value={input} onChange={e=>setInput(e.target.value)} maxLength={100} placeholder="搜尋活動或地點" aria-label="搜尋活動或地點"/>
-            <button className="quiet circle" aria-label="關閉搜尋" onClick={closeSearch}><X className="icon"/></button></div>}
+            }}/>
+          </div>
+          {searching&&<div className="find"><Search className="icon"/><BetaInput type="search" ref={field} autoFocus value={input} onChange={e=>setInput(e.target.value)} maxLength={100} placeholder="搜尋活動或地點" aria-label="搜尋活動或地點"/>
+            <BetaButton variant="icon" aria-label="關閉搜尋" onClick={closeSearch}><X className="icon"/></BetaButton></div>}
           <Timeline viewer={viewer} tab={tab} q={q.trim()}/>
         </>}
-    </main>
-  </div></BetaSurface.Provider>;
+  </BetaShell>;
 }

@@ -1,0 +1,59 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { BetaSurface } from './beta-dialog';
+import { BetaButton } from './beta-ui';
+import { betaActivities, betaMenu } from './beta-navigation';
+import './beta-shell.css';
+
+export function BetaBack({to,children,label}:{to:string;children:ReactNode;label:ReactNode}) {
+  const navigate=useNavigate(),location=useLocation();
+  return <div className="row top"><BetaButton variant="quiet" onClick={()=>{
+    if(location.state?.betaFrom===to)void navigate(-1);
+    else void navigate(to,{replace:true});
+  }}><ArrowLeft className="icon"/>{children}</BetaButton><small>{label}</small></div>;
+}
+
+function BetaNavigation({menu}:{menu:typeof betaMenu}) {
+  const {pathname}=useLocation();
+  if(menu.primary.length<2)return null;
+  const category=menu.categories.find(item=>item.to===pathname);
+  return <nav className="beta-nav" aria-label="主導航">
+    {menu.primary.map(({key,label,icon:Icon,to})=>
+      <NavLink key={key} to={key==='interests'&&category?category.to:to} end>
+        <Icon className="icon" aria-hidden="true"/>{label}
+      </NavLink>)}
+  </nav>;
+}
+
+export function BetaShell({children,legacy,actions,focusPage=false,menu=betaMenu}:{
+  children:ReactNode; legacy:string; actions?:ReactNode; focusPage?:boolean; menu?:typeof betaMenu;
+}) {
+  const surface=useRef<HTMLDivElement>(null), main=useRef<HTMLElement>(null);
+  const {pathname,hash}=useLocation();
+  const showNav=!focusPage&&menu.primary.length>1;
+  const showCategories=!focusPage&&menu.categories.length>1&&menu.categories.some(item=>item.to===pathname);
+  useLayoutEffect(()=>{
+    if(focusPage&&!hash)window.scrollTo(0,0);
+    if(!main.current?.contains(document.activeElement))main.current?.focus({preventScroll:true});
+  },[pathname,focusPage,hash]);
+
+  return <BetaSurface.Provider value={surface}>
+    <div className="beta-app" ref={surface} data-dock={showNav||undefined}>
+      <header className="row beta-header">
+        <div className="flex">
+          <Link className="beta-brand" to={betaActivities}><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><g transform="rotate(-14 16 16)" fill="currentColor"><rect x="2" y="11" width="4.2" height="11" rx="2.1"/><rect x="8" y="5" width="4.2" height="23" rx="2.1"/><rect x="14" y="1" width="4.2" height="30" rx="2.1"/><rect x="20" y="7" width="4.2" height="19" rx="2.1"/><rect x="26" y="12" width="4.2" height="9" rx="2.1"/></g></svg>群聚</Link>
+          <span className="tag">Beta · <Link title="切換至舊版" to={legacy}>舊版</Link></span>
+        </div>
+        {showNav&&<BetaNavigation menu={menu}/>}
+        {actions}
+      </header>
+      <main id="main" ref={main} tabIndex={-1} key={pathname} className={focusPage?'nav-in':undefined}>
+        {showCategories&&<nav className="beta-categories" aria-label="興趣類別">
+          {menu.categories.map(item=><NavLink key={item.key} to={item.to} end>{item.label}</NavLink>)}
+        </nav>}
+        {children}
+      </main>
+    </div>
+  </BetaSurface.Provider>;
+}

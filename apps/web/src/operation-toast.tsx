@@ -1,3 +1,4 @@
+import { BetaButton } from './beta-ui';
 import { Check, CircleAlert, Info, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
@@ -27,7 +28,7 @@ function OperationToast({ message, beta }: { message: OperationMessage; beta:boo
     onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
     {beta?<><SymbolIcon aria-hidden="true" className="icon"/>
       <span className="operation-toast" role={message.tone==='error'?'alert':'status'}>{message.text}</span>
-      <button className="circle quiet" aria-label="關閉提示" onClick={close}><X className="icon"/></button>
+      <BetaButton variant="icon" aria-label="關閉提示" onClick={close}><X className="icon"/></BetaButton>
     </>:<><Toast open title={message.text} tone={message.tone} onClose={close} className="operation-toast"/>
     <IconButton variant="ghost" size="sm" aria-label={uiText('關閉提示')} title={uiText('關閉提示')} className="operation-toast-close" onClick={close}><CloseIcon size="sm"/></IconButton></>}
   </div>;

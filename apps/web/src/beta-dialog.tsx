@@ -1,24 +1,28 @@
-import { createContext, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode, type RefObject } from 'react';
+import { Dialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 
-export const BetaSurface = createContext(false);
+// Portal into the themed shell, outside animated pages and disabled fieldsets.
+export const BetaSurface = createContext<RefObject<HTMLDivElement|null>|null>(null);
 
 export function BetaDialog({title, children, onClose, closeLabel, footer, locked=false}:{
   title:string; children:ReactNode; onClose:()=>void; closeLabel:string; footer?:ReactNode; locked?:boolean;
 }) {
-  const ref=useRef<HTMLDialogElement>(null);
-  const heading=useId();
-  useLayoutEffect(()=>{
-    const element=ref.current!;
-    element.showModal();
-    return ()=>element.close();
-  },[]);
-  return <dialog className="beta-dialog" ref={ref} aria-labelledby={heading}
-    onCancel={e=>{e.preventDefault();if(!locked)onClose();}}>
-    <div className="row"><h2 id={heading}>{title}</h2>
-      <button type="button" className="quiet circle" aria-label={closeLabel} disabled={locked} onClick={onClose}><X className="icon"/></button>
-    </div>
-    <div className="beta-dialog-body">{children}</div>
-    {footer&&<div className="beta-dialog-actions">{footer}</div>}
-  </dialog>;
+  const container=useContext(BetaSurface);
+  return <Dialog.Root open disablePointerDismissal onOpenChange={(open,details)=>{
+    if(locked)details.cancel();
+    else if(!open)onClose();
+  }}>
+    <Dialog.Portal container={container}>
+      <Dialog.Backdrop className="beta-backdrop"/>
+      <Dialog.Popup className="beta-dialog">
+        <div className="row">
+          <Dialog.Title>{title}</Dialog.Title>
+          <Dialog.Close className="quiet circle" aria-label={closeLabel} disabled={locked}><X className="icon"/></Dialog.Close>
+        </div>
+        <div className="beta-dialog-body">{children}</div>
+        {footer&&<div className="beta-dialog-actions">{footer}</div>}
+      </Dialog.Popup>
+    </Dialog.Portal>
+  </Dialog.Root>;
 }

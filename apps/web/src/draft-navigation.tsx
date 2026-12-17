@@ -1,3 +1,4 @@
+import { BetaButton } from './beta-ui';
 import { useContext } from 'react';
 import { BetaDialog, BetaSurface } from './beta-dialog';
 import { Dialog, Text } from 'yahha-ui';
@@ -26,9 +27,9 @@ export function DraftLeaveConfirmation({ form }: { form: DraftNavigation }) {
   if(beta)return <BetaDialog title={pending?'等待伺服器回覆':'尚未提交的修改'}
     closeLabel="取消離開" locked={locked} onClose={()=>form.blocker?.reset?.()}
     footer={<>
-      <button type="button" className="btn" disabled={locked} onClick={()=>form.blocker?.reset?.()}>繼續編輯</button>
-      <button type="button" className="btn secondary" disabled={locked} onClick={()=>void form.leave?.()}>{pending?'保留操作並離開':'保留原稿並離開'}</button>
-      {!pending&&form.discardAndLeave&&<button type="button" className="quiet discard" disabled={locked||!form.canDiscard} onClick={()=>void form.discardAndLeave?.()}>捨棄並離開</button>}
+      <BetaButton disabled={locked} onClick={()=>form.blocker?.reset?.()}>繼續編輯</BetaButton>
+      <BetaButton variant="secondary" disabled={locked} onClick={()=>void form.leave?.()}>{pending?'保留操作並離開':'保留原稿並離開'}</BetaButton>
+      {!pending&&form.discardAndLeave&&<BetaButton variant="quiet" className="discard" disabled={locked||!form.canDiscard} onClick={()=>void form.discardAndLeave?.()}>捨棄並離開</BetaButton>}
     </>}>
     <p>{pending?'伺服器尚未回覆。可以離開，回到此頁後請重試取得結果。':'保留原稿後，可以在這台裝置上繼續編輯。捨棄後，這次未提交的修改會消失。'}</p>
     {form.leaveHint&&<p>{form.leaveHint}</p>}

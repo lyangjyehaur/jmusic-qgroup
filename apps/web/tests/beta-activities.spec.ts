@@ -54,6 +54,7 @@ test('beta keeps the signup, waiting list and withdrawal on the event page', asy
   await page.getByRole('link', {name:/週末唱歌/}).click();
   await action('活動列表').click();
   await expect(page.getByRole('searchbox')).toHaveValue('車站東口');
+  await expect(page.getByRole('link', {name:/週末唱歌/})).toBeFocused();
   await expect(action('已報名')).toHaveAttribute('aria-pressed','true');
   await page.getByRole('link', {name:/舊版/}).click();
   await expect(page).toHaveURL(/\/activities$/);
@@ -75,6 +76,10 @@ test('beta retains activity defaults, distinguishes both nights and protects a l
   await night.click();
   const dialog=page.getByRole('dialog');
   await expect(dialog).toHaveClass(/beta-dialog/);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(night).toBeFocused();
+  await night.click();
   await dialog.getByRole('button',{name:/當天凌晨.*2099-12-31/}).click();
   await night.click();
   await dialog.getByRole('button',{name:/次日凌晨.*2100-01-01/}).click();
@@ -168,3 +173,24 @@ for(const publish of [false,true]){
     }
   });
 }
+
+test('Beta keeps keyboard filters, search and direct entry inside activities',async({page,context})=>{
+  await login(context,'alice');
+  await page.goto('/beta/activities');
+  await expect(page.locator('.beta-app nav')).toHaveCount(0);
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  await button('近期').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(button('已報名')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/tab=mine/);
+  await button('已報名').click();
+  await expect(button('已報名')).toHaveAttribute('aria-pressed','true');
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(button('搜尋活動')).toBeFocused();
+  await page.goto('/beta/activities/new');
+  await button('活動列表').click();
+  await expect(page).toHaveURL(/\/beta\/activities$/);
+});

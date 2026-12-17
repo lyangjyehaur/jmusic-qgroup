@@ -1,3 +1,4 @@
+import { BetaButton } from './beta-ui';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -33,7 +34,7 @@ function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:M
       <div><b>{person.name}</b>{ready?.name&&ready.name!==person.name&&<p>{ready.name}</p>}</div>
     </div>
     {music.isFetching||music.isPending?<p role="status">正在讀取成分…</p>:music.isError?
-      <><p role="alert">無法讀取成分，請重試。</p><button className="btn secondary" onClick={()=>void music.refetch()}>重新讀取</button></>:
+      <><p role="alert">無法讀取成分，請重試。</p><BetaButton variant="secondary" onClick={()=>void music.refetch()}>重新讀取</BetaButton></>:
       data?.state==='viewer_unlinked'?<><p>先保存自己的成分，就能查看彼此的共同喜好。</p>
         <Link className="btn" to={'/me/music?from='+encodeURIComponent(from)}>保存成分</Link></>:
       data?.state==='unlinked'?<p>這位報名者尚未關聯成分。</p>:
@@ -76,11 +77,11 @@ export function BetaRoster({id,people,viewer,count}:{id:string;people:Participan
         <span className="music-affordance"><Music2 className="icon"/>成分</span>
       </>;
       return <li key={p.id}>{viewer.authenticated?
-        <button className="person-link" aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{content}</button>:
+        <BetaButton variant="plain" className="person-link" aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{content}</BetaButton>:
         <Link className="person-link" aria-describedby={'participant-'+p.id} aria-label={'登入查看 '+p.name+' 的成分'} to={loginLink(from)}>{content}</Link>}</li>;
     })}</ul>}
-    {people.length>previewSize&&<button className="quiet roster-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
-      {expanded?'收起名單':'查看全部 '+people.length+' 人'}<ChevronDown className="icon"/></button>}
+    {people.length>previewSize&&<BetaButton variant="quiet" className="roster-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
+      {expanded?'收起名單':'查看全部 '+people.length+' 人'}<ChevronDown className="icon"/></BetaButton>}
     {person&&viewer.authenticated&&<MusicPreview key={person.id+':'+viewer.musicEpoch} person={person} viewer={viewer} id={id} from={from} close={()=>setSelected(null)}/>}
   </section>;
 }

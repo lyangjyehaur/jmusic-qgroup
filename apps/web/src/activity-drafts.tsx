@@ -1,3 +1,4 @@
+import { BetaButton } from './beta-ui';
 import { BetaComposer } from './beta-composer';
 import { BetaDialog } from './beta-dialog';
 import { invalidateActivityLists } from './activity-list-cache';
@@ -250,15 +251,15 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
     {!saved&&draft.clientIntent&&!record.loading&&!readError&&<CreateIntentLookup label="查詢活動是否已建立" key={viewer.scope+':'+draft.clientIntent+':'+record.epoch} viewer={viewer} kind="activity" intent={draft.clientIntent} disabled={busy} onExisting={id=>setLookedUp({id,scope:viewer.scope,intent:draft.clientIntent!,epoch:record.epoch})}/>}
     </BetaComposer>
     {early&&choosingNight&&<BetaDialog title="凌晨屬於哪一晚" closeLabel="取消選擇" onClose={()=>setChoosingNight(false)}>
-      {[0,1].map(offset=><button key={offset} type="button" className="night-option"
+      {[0,1].map(offset=><BetaButton key={offset} variant="plain" className="night-option"
         aria-pressed={String(offset)===f.startDayOffset} disabled={locked}
         onClick={()=>{edit({startDayOffset:String(offset),eventDate,startTime});setChoosingNight(false);}}>
         <b>{nightLabel(offset)}</b><span>{nightDate(offset)} {startTime}</span>
-      </button>)}
+      </BetaButton>)}
     </BetaDialog>}
     {timeCheck&&preview&&<BetaDialog title="核對活動時間" closeLabel="關閉時間確認" onClose={()=>setTimeCheck(false)} locked={busy}
-      footer={<><button type="button" className="btn" disabled={locked} onClick={()=>void submit('publish',true)}>日期無誤，發布活動</button>
-        <button type="button" className="btn secondary" disabled={busy} onClick={()=>setTimeCheck(false)}>返回修改</button></>}>
+      footer={<><BetaButton disabled={locked} onClick={()=>void submit('publish',true)}>日期無誤，發布活動</BetaButton>
+        <BetaButton variant="secondary" disabled={busy} onClick={()=>setTimeCheck(false)}>返回修改</BetaButton></>}>
       <p className="para">{preview.text}</p><p>發布即以本人報名，並接受以上安排與費用規則。</p>
     </BetaDialog>}
   </>;
