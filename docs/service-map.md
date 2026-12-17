@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-網站與官方 bot 於 2026-12-17 09:27:30（Asia/Taipei）完成核對，公開 HTTPS 於 2026-12-17 09:27:32 通過。前端[Beta 共用元件與導航](releases/2026-12-17-beta-ui.md) 為 `d7b21ed436a1a8ccea12640b4d7a79dcb1d7c1ee`，[操作結果提示與交易中止防護](releases/2026-12-16-clear-operation-results.md) 的 API 為 `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`。
+網站與官方 bot 於 2026-12-17 11:35:23（Asia/Taipei）完成核對，公開 HTTPS 於 2026-12-17 11:35:25 通過。前端[Beta 表單與時間選擇](releases/2026-12-17-beta-fields.md) 為 `9422c51b70dfd7021658dba78b9c77985e9801d4`，[操作結果提示與交易中止防護](releases/2026-12-16-clear-operation-results.md) 的 API 為 `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`。
 
 沿用 server2 官方 bot、網站與私人觀測 SQLite，沒有新端口或常駐服務。放行依據長期保存，重啟／重連／READY／序號缺口不清除，REMOVE 回收、拉黑仍優先。bot 離線暫停受保護功能核對，後台仍顯示已保存名單；恢復後無須重新發消息。完整名單 API 仍為 `11253`，離線漏收的退出事件尚無補漏保證。
 
@@ -106,7 +106,7 @@ flowchart LR
 | --- | --- | --- |
 | server2 web API | `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，schema 21，操作結果提示與交易中止防護 | `releases/web-8931990f72714353c3c3a30d6a4fa91dc0f57db7-57cb5ec56d9eb483` |
 | server2 官方 bot | `867e40008afbc4817bcfc62d06fa68cc080d096e`；schema 21 相容；群事件／身份／資格 status，保留既有指令與投遞 | `releases/bot-867e40008afbc4817bcfc62d06fa68cc080d096e-59a4c7d99a37f88c` |
-| server2 前端 | `d7b21ed436a1a8ccea12640b4d7a79dcb1d7c1ee`，API pin `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，Beta 共用元件與導航，活動 Beta 與舊版並行 | `releases/d7b21ed436a1a8ccea12640b4d7a79dcb1d7c1ee-0994f9f744b9c3cd` |
+| server2 前端 | `9422c51b70dfd7021658dba78b9c77985e9801d4`，API pin `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，Beta 表單與時間選擇，活動 Beta 與舊版並行 | `releases/9422c51b70dfd7021658dba78b9c77985e9801d4-7d6891e5f16d1777` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -115,7 +115,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-2026-12-17 09:27:11 更新 Beta 前端。API PID 為 1874344，官方 bot PID 為 1391792，均未重啟。已核對 manifest、exe、cwd、固定 Node、前端版本與唯一 bot 投遞程序。詳見[前端發布](releases/2026-12-17-beta-ui.md)、[API 發布](releases/2026-12-16-clear-operation-results.md)與[原有准入規則](releases/2026-12-16-group-admission-persistent.md)。
+2026-12-17 11:35:03 更新 Beta 前端。API PID 為 1874344，官方 bot PID 為 1391792，均未重啟。已核對 manifest、exe、cwd、固定 Node、前端版本與唯一 bot 投遞程序。詳見[前端發布](releases/2026-12-17-beta-fields.md)、[API 發布](releases/2026-12-16-clear-operation-results.md)與[原有准入規則](releases/2026-12-16-group-admission-persistent.md)。
 
 ## 先查什麼
 
@@ -165,7 +165,7 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | 對象 | 操作依據 | 必須保全／核對 |
 | --- | --- | --- |
 | server2 API／官方 bot | [發布政策](deployment-policy.md)、[server2 保全流程](../README.md#server2-部署与保全) | 先確定 web／bot／both，固定來源與版本包 manifest／Node 摘要，驗證 schema／outbox、前端綁定及實際未更新服務的組合；不並行啟動兩個投遞者 |
-| server2 前端 | [前端獨立發布](frontend-release.md)、[本輪實際版本](releases/2026-12-17-beta-ui.md) | 核對靜態 manifest／逐檔摘要與 API pin，保留舊分頁 assets 及必要回退包；純前端修改不重啟 API／bot |
+| server2 前端 | [前端獨立發布](frontend-release.md)、[本輪實際版本](releases/2026-12-17-beta-fields.md) | 核對靜態 manifest／逐檔摘要與 API pin，保留舊分頁 assets 及必要回退包；純前端修改不重啟 API／bot |
 | server2 imgproxy | [海報指南](anime-music-posters.md)、[基礎發布紀錄](releases/2026-11-29-server2-anime-imgproxy.md) | 原圖目錄、私人簽名配置、固定上游映像；僅操作其獨立 Compose |
 | server4 番劇轉送 | [番劇模組資料出口](anime-module.md#私人網路資料出口)、[快取轉送紀錄](releases/2026-11-29-anime-cached-proxy.md) | 原 unit／current、金鑰、access；公開快取不等同本站業務資料 |
 | server4 Spotify／server5 parser | [解析服務指南](playlist-parser.md)、[實際發布與回退](releases/2026-12-03-playlist-resilience.md)、[故障排查](playlist-parser-troubleshooting.md) | 兩個 manifest、固定來源／映像、私人金鑰與網路規則；舊 parser 的 Spotify 直連仍有已知出網問題，不能稱為四平台完整回退 |
