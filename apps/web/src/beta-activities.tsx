@@ -80,7 +80,10 @@ function useEvent(viewer:Viewer,id:string,visible=true) {
     queryFn:({signal})=>http.requestContract('GET /api/v2/activities/:id/roster',{params:{id},signal})});
   return {detail,roster};
 }
-function Card({event:e,viewer,range}:{event:Event;viewer:Viewer;range:string}) {
+// Cap the stagger at the first few cards, including on days with many events.
+const entranceDelay=(index:number)=>index<5?index*26+'ms':undefined;
+
+function Card({event:e,viewer,range,delay}:{event:Event;viewer:Viewer;range:string;delay?:string}) {
   const node=useRef<HTMLAnchorElement>(null),[visible,setVisible]=useState(false);
   useEffect(()=>{
     const observer=new IntersectionObserver(([entry])=>setVisible(!!entry?.isIntersecting),{rootMargin:'130px'});
@@ -91,7 +94,8 @@ function Card({event:e,viewer,range}:{event:Event;viewer:Viewer;range:string}) {
   const owner=detail.data?.capabilities?.ownerName;
   const url=base+'/'+encodeURIComponent(e.id),moving=useViewTransitionState(url);
   return <Link ref={node} to={url} viewTransition={motion()} state={{betaFrom:base}}
-    className={'card'+(past(e)?' past':'')+(moving?' moving':'')}>
+    style={delay?{animationDelay:delay}:undefined}
+    className={'card'+(past(e)?' past':'')+(moving?' moving':'')+(delay?' snap':'')}>
     <div className="row card-head">
       <div className="time"><CardCategory category={e.category}/><span>{range}</span></div>
       <Badge event={e}/>
@@ -112,11 +116,11 @@ function groupEvents(pages:readonly {events:Event[]}[],mine:boolean) {
   }
   const ordered=Array.from(events.values());
   if(mine)ordered.sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
-  const groups=new Map<string,{event:Event;day:ReturnType<typeof calendar>}[]>();
-  for(const event of ordered){
+  const groups=new Map<string,{event:Event;day:ReturnType<typeof calendar>;index:number}[]>();
+  for(const [index,event] of ordered.entries()){
     const day=calendar(event),date=day.date;
     if(!groups.has(date))groups.set(date,[]);
-    groups.get(date)!.push({event,day});
+    groups.get(date)!.push({event,day,index});
   }
   return groups;
 }
@@ -160,11 +164,13 @@ function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
   if(mine&&!viewer.authenticated)return <Link className="quiet" to={loginLink(base+location.search)}>登入查看已報名活動</Link>;
   if(list.isPending)return <div className="timeline-loading"><LoadingNotice>正在讀取活動…</LoadingNotice></div>;
   return <>
-    {Array.from(groups,([date,items],i)=>{
-      const d=items[0]!.day;
-      return <section key={tab+date} className={i<3&&!returning?'slot snap':'slot'}>
-        <div className={'day'+(d.today?' today':'')}><b>{d.today?'今天':d.label}</b><small>{d.today?d.label+' · ':''}{d.week}</small></div>
-        <div className="stack">{items.map(({event,day})=><Card key={event.id} event={event} range={day.range} viewer={viewer}/>)}</div>
+    {Array.from(groups,([date,items])=>{
+      const {day:d,index}=items[0]!;
+      const delay=returning?undefined:entranceDelay(index);
+      return <section key={tab+date} className="slot">
+        <div className={'day'+(d.today?' today':'')+(delay?' snap':'')} style={delay?{animationDelay:delay}:undefined}><b>{d.today?'今天':d.label}</b><small>{d.today?d.label+' · ':''}{d.week}</small></div>
+        <div className="stack">{items.map(({event,day,index})=>
+          <Card key={event.id} event={event} range={day.range} viewer={viewer} delay={returning?undefined:entranceDelay(index)}/>)}</div>
       </section>;
     })}
     {list.error?<Failure error={list.error} retry={()=>void (list.isFetchNextPageError?list.fetchNextPage():list.refetch())}/>:

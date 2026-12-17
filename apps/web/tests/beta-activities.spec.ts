@@ -56,11 +56,26 @@ test('beta keeps the signup, waiting list and withdrawal on the event page', asy
   const card=page.getByRole('link', {name:/週末唱歌/});
   await expect(card.locator('.category')).toHaveText('約 K');
   await expect(card.locator('.badge')).toContainText('已報名');
+  await expect(card).toHaveCSS('animation-name','beta-card-in');
+  const transitions:string[]=[];
+  await page.exposeFunction('recordCardTransition',(name:string)=>transitions.push(name));
+  const supported=await page.evaluate(()=>{
+    document.addEventListener('animationstart',event=>{
+      if(event.pseudoElement==='::view-transition-group(beta-card)'){
+        const record=(window as Window & {recordCardTransition?:(name:string)=>void}).recordCardTransition;
+        record?.(location.pathname);
+      }
+    });
+    return 'startViewTransition' in document;
+  });
   await card.click();
+  await expect(page.locator('.info h1')).toHaveText('週末唱歌');
+  if(supported)await expect.poll(()=>transitions).toEqual([new URL(eventURL).pathname]);
   await action('活動列表').click();
   await expect(page.getByRole('searchbox')).toHaveValue('車站東口');
   await expect(card).toBeFocused();
-  await expect(page.locator('.slot.snap')).toHaveCount(0);
+  await expect(page.locator('.beta-app .snap')).toHaveCount(0);
+  if(supported)await expect.poll(()=>transitions).toEqual([new URL(eventURL).pathname,'/beta/activities']);
   await expect(action('已報名')).toHaveAttribute('aria-pressed','true');
   await page.getByRole('link', {name:/舊版/}).click();
   await expect(page).toHaveURL(/\/activities$/);
