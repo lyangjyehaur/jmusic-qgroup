@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {afterEach,expect,it,vi} from 'vitest';
 import {fixture} from '../testsupport/fixture';
 import {adminCatalogFixture,catalogProfiles} from '../testsupport/admin-catalog-fixture';
+import {musicRetirementFixture} from '../testsupport/music-retirement-fixture';
 import {createPrivacy} from './privacy';
 import {musicErasureScope} from './admin-music-erasure';
 import {hash} from './security';
@@ -43,7 +44,7 @@ function setup(){
   }
   db.prepare("INSERT INTO music_documents VALUES('profile_source',0,?)").run(JSON.stringify({profileId:catalogProfiles.bob,legacyKey:'10002',private:'erase'}));
   db.prepare("INSERT INTO music_documents VALUES('profile_source',1,'{\"legacyKey\":\"alias-orphan\",\"private\":true}')").run();
-  db.prepare("INSERT INTO music_documents VALUES('profile_retirement',0,?)").run(JSON.stringify({profileId:catalogProfiles.orphan,private:'erase'}));
+  musicRetirementFixture(db,catalogProfiles.orphan,'10003');
   // A stray source document has no live entry. Preserve its opaque numeric
   // lexemes exactly as SQLite json_set does while redacting its creator.
   db.prepare("INSERT INTO music_documents VALUES('entry_source',0,?)").run('{"entryId":"absent-term","entry":{"createdBy":"alias-orphan"},"large":9007199254740993,"exponent":1e+05,"negative":-0}');

@@ -1,9 +1,9 @@
 import { reportOperationFailure } from './operation-failure';
 import './kimi/people.css';
 import './kimi/generated/people.css';
-import { musicCatalogQuery } from './music-catalog-query';
+import { useMusicCatalogQuery } from './music-catalog-query';
 import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { AnimeCreate, AnimeEdit, AnimeSongInput, SaveMyAnime, type AnimeCatalog, type AnimeEntry, type AnimeMetadata, type AnimeSong, type MyAnime, type Viewer } from '@qgroup/contracts';
@@ -55,6 +55,7 @@ export function AnimePage() {
   return <AnimeWorkspace key={session.data.scope + ":" + window.location.pathname} viewer={session.data}/>;
 }
 function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
+  const musicCatalogQuery=useMusicCatalogQuery();
   const embedded = useContext(EmbeddedPageContext);
   const { id: entryId } = useParams(), location = useLocation(), navigate = useNavigate(), client = useQueryClient();
   const [params, setParams] = useSearchParams(), isNew = location.pathname === '/anime/new', isMatches = location.pathname === '/people/anime', onlyMine = location.pathname === '/me/anime';
@@ -84,7 +85,7 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
   const [linkSong, setLinkSong] = useState<string | null>(null);
   const record = useDurableRecord({ key: 'qgroup:rebuild:anime-draft:v1:' + viewer.scope + ':' + (entryId ?? (isNew ? 'new' : 'home')), scope: viewer.scope, seed: blank, parse: raw => Draft.parse(JSON.parse(raw)), dirty: value => !!value.progress || !!value.themeSelection?.keys.length || value.mode !== 'none' && (!!value.fields.title || value.mode === 'metadata'), pending: value => !!value.pending });
   useEffect(() => { if (destination && !record.dirty && !record.busy && !record.saving) { setDestination(null); void navigate(destination.path, { state: destination.musicLookup ? { animeMusicLookup: destination.musicLookup } : null }); } }, [destination, record.dirty, record.busy, record.saving, navigate]);
-  const http = scopedHttp(viewer.scope);
+  const http = scopedHttp(viewer);
   const catalog = useQuery({ queryKey: ['private', viewer.scope, 'anime-catalog'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime', { signal }) });
   const own = useQuery({ queryKey: ['private', viewer.scope, 'anime'], queryFn: ({ signal }) => http.requestContract('GET /api/v2/me/anime', { signal }), enabled: viewer.authenticated, staleTime: 0 });
   const detail = useQuery({ queryKey: ['private', viewer.scope, 'anime-entry', entryId], queryFn: ({ signal }) => http.requestContract('GET /api/v2/anime/:id', { params: { id: entryId! }, signal }), enabled: !!entryId, staleTime: 0 });

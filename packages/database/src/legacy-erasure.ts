@@ -1,4 +1,4 @@
-import type { DB } from './index';
+import {assertUnscopedStorage,type DB} from './index';
 
 function markIdentity(db: DB, status: string, predicate: string, values: string[]) {
   db.prepare(`UPDATE migration_map SET status=? WHERE source='music-identity' AND EXISTS (
@@ -10,12 +10,14 @@ function deleteIdentity(db: DB, predicate: string, values: string[]) {
   db.prepare(`DELETE FROM music_legacy_identity WHERE ${predicate}`).run(...values);
 }
 export function retireLegacyProfileProofs(db: DB, profileId: string) {
+  assertUnscopedStorage(db);
   const row = db.prepare('SELECT legacy_key FROM music_legacy_profiles WHERE profile_id=?').get(profileId) as { legacy_key: string } | undefined;
   if (row) deleteIdentity(db, "table_name IN ('sessions','entry_intents') AND json_extract(payload_json,'$.qq')=?", [row.legacy_key]);
 }
 
 /** Remove imported private fields and recovery proofs together with the live profile. */
 export function eraseLegacyProfile(db: DB, profileId: string, stamp: string) {
+  assertUnscopedStorage(db);
   const keys=db.prepare(`SELECT legacy_key FROM music_legacy_profiles WHERE profile_id=? UNION
     SELECT source_id AS legacy_key FROM migration_map WHERE source='music' AND entity_type='profile' AND target_id=?`).all(profileId,profileId) as {legacy_key:string}[];
   // Source evidence must disappear even if a prior replay already removed the
@@ -43,6 +45,7 @@ export function eraseLegacyProfile(db: DB, profileId: string, stamp: string) {
 }
 
 export function detachLegacyAccount(db: DB, userId: string) {
+  assertUnscopedStorage(db);
   const keys = db.prepare(`SELECT DISTINCT json_extract(payload_json,'$.qq') AS legacy_key FROM music_legacy_identity
     WHERE table_name IN ('links','prelinks') AND json_extract(payload_json,'$.user_id')=?`).all(userId) as { legacy_key: string }[];
   for (const { legacy_key: key } of keys) {

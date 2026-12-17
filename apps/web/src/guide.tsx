@@ -1,7 +1,7 @@
 import './kimi/generated/information.css';
 import './information.css';
 import { Disclosure } from './kimi-ui';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from './router';
 import { Surface } from 'yahha-ui';
 import { InformationPage } from './information-page';
 export function GuidePage(){

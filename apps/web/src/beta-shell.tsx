@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from './router';
 import { ArrowLeft } from 'lucide-react';
 import { BetaSurface } from './beta-dialog';
 import { BetaButton } from './beta-ui';

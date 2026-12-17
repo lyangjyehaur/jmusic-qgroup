@@ -2,18 +2,22 @@ import {musicProfileActiveSQL} from '@qgroup/database';
 import type { DB } from '@qgroup/database';
 import { keys, object, profileId, cloneJson, type Json, type ObjectValue } from '../../../packages/database/src/legacy-music-codec';
 import type { StoredIntent } from './erasure-journal';
+import type {FastifyRequest} from 'fastify';
+import {originalAdministrationGroup,type OriginalAdministrationBinding} from './group-original-admin-binding';
+import {groupMusicProfileActiveSQL} from './group-music-profile-data';
 
 const memberFields = ['qq','name','consent','selection','created','createdAt','pinHash','lastJoinAt','boardUserId','gender','genderPublic','note','noteAt','lastShoutAt','contactQQ'];
 function list(value: Json | undefined) { if (value === undefined) return []; if (!Array.isArray(value)) throw Error('Invalid historical list'); return value; }
 /** Historical JSON is data, never an identity source or restoration package.
  * Legacy files have no unified applied markers: replay scoped IDs, never infer
  * completion from a filename, nickname, mtime or clock. */
-export function exportLegacyMusic(raw: Json, db: DB, intents: StoredIntent[], legacyErased: ReadonlySet<string>) {
+export function exportLegacyMusic(raw: Json, db: DB, intents: StoredIntent[], legacyErased: ReadonlySet<string>,original?:{binding:OriginalAdministrationBinding;request:FastifyRequest}) {
+  const groupId=original?originalAdministrationGroup(db,original.binding,original.request):undefined;
   const data = cloneJson(object(raw, 'historical music'));
   keys(data, ['entries','members','settings','shouts','shoutHistory','trend'], 'historical music');
   const entries = object(data.entries, 'historical entries'), members = object(data.members, 'historical members');
-  const erasedKeys = new Set([...legacyErased, ...(db.prepare('SELECT legacy_key FROM music_legacy_erasures').all() as {legacy_key:string}[]).map(row=>row.legacy_key)]);
-  const erasedIds = new Set((db.prepare('SELECT id FROM music_profiles WHERE erased_at IS NOT NULL').all() as {id:string}[]).map(row=>row.id));
+  const erasedKeys = new Set([...legacyErased, ...(db.prepare('SELECT legacy_key FROM music_legacy_erasures'+(groupId?' WHERE group_id=?':'')).all(...groupId?[groupId]:[]) as {legacy_key:string}[]).map(row=>row.legacy_key)]);
+  const erasedIds = new Set((db.prepare('SELECT id FROM music_profiles WHERE erased_at IS NOT NULL'+(groupId?' AND group_id=?':'')).all(...groupId?[groupId]:[]) as {id:string}[]).map(row=>row.id));
   for(const key of erasedKeys)erasedIds.add(profileId(key));
   const erasedEntries = new Set<string>(); let resetHistory = false;
   for (const intent of intents) if ('version' in intent) {
@@ -49,9 +53,9 @@ export function exportLegacyMusic(raw: Json, db: DB, intents: StoredIntent[], le
       return !erasedEntries.has(String(item.id || item.entryId || ''));
     });
     member.created = list(member.created).filter(id=>{ if(typeof id !== 'string')throw Error('Invalid historical creation');return !erasedEntries.has(id); });
-    const live = db.prepare(`SELECT p.id,p.user_id,l.pin_hash FROM music_profiles p JOIN music_legacy_profiles l ON l.profile_id=p.id
-      WHERE l.legacy_key=? AND ${musicProfileActiveSQL('p')}`).get(key) as {id:string;user_id:string|null;pin_hash:string}|undefined;
-    const contact = live && db.prepare('SELECT contact_qq FROM music_profile_contacts WHERE profile_id=?').get(live.id) as {contact_qq:string}|undefined;
+    const live = db.prepare(`SELECT p.id,p.user_id,l.pin_hash FROM music_profiles p JOIN music_legacy_profiles l ON l.profile_id=p.id${groupId?' AND l.group_id=p.group_id':''}
+      WHERE l.legacy_key=?${groupId?' AND p.group_id=?':''} AND ${groupId?groupMusicProfileActiveSQL('p'):musicProfileActiveSQL('p')}`).get(key,...groupId?[groupId]:[]) as {id:string;user_id:string|null;pin_hash:string}|undefined;
+    const contact = live && db.prepare('SELECT contact_qq FROM music_profile_contacts WHERE profile_id=?'+(groupId?' AND group_id=?':'')).get(live.id,...groupId?[groupId]:[]) as {contact_qq:string}|undefined;
     member.boardUserId = live?.user_id ?? '';
     member.pinHash = live?.pin_hash ?? '';
     member.contactQQ = contact?.contact_qq ?? '';

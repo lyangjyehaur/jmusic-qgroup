@@ -2,7 +2,7 @@ import './kimi/generated/search.css';
 import { MusicTranslation } from './music-name-display';
 import { uiText } from './language';
 import { useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Heading } from 'yahha-ui';
 import { ActionLink } from './action-link';
@@ -39,7 +39,7 @@ function SearchContent() {
   // The keyed route child restores the submitted URL value on browser Back.
   const query = parsed.success ? parsed.data : null;
   const result = useQuery({ queryKey: ['private', viewer?.scope, 'search', viewer?.authenticated ? viewer.musicEpoch : null, query?.q, query?.group, query?.page],
-    queryFn: ({ signal }) => scopedHttp(viewer!.scope).requestContract('GET /api/v2/search', { signal, query: query! }),
+    queryFn: ({ signal }) => scopedHttp(viewer!).requestContract('GET /api/v2/search', { signal, query: query! }),
     enabled: !!viewer && !!query, staleTime: 0, refetchOnMount: 'always' });
   const back = query ? searchPath(query.q, query.group, query.page) : '/search';
   const target = (path: string) => path + '?' + new URLSearchParams({ from: back });
@@ -83,7 +83,7 @@ function SearchContent() {
             <header className="search-group-header"><Heading level={2}>同好{result.data.people.access === 'ready' && <> <span className="search-result-count">{result.data.people.total}</span></>}</Heading>
               {query.group === 'all' && result.data.people.access === 'ready' && result.data.people.hasMore && <Link className="search-more" state={location.state} to={searchPath(query.q, 'people')}>查看所有同好結果<ChevronRight size={14} aria-hidden="true"/></Link>}
             </header>
-            {result.data.people.access === 'login_required' ? <div className="search-access"><p className="search-empty" role="status">登入後可搜尋同好。</p><ActionLink variant="ghost" to={loginLink(back)}>登入</ActionLink></div> : result.data.people.access === 'music_required' ? <div className="search-access"><p className="search-empty" role="status">保存成分後可搜尋同好。</p><ActionLink variant="ghost" to={'/me/music?' + new URLSearchParams({ from: back })}>建立或找回成分</ActionLink></div> : result.data.people.items.length ? <ul>{result.data.people.items.map(item => <li key={item.id}>
+            {result.data.people.access === 'login_required' ? <div className="search-access"><p className="search-empty" role="status">登入後可搜尋同好。</p><ActionLink variant="ghost" to={loginLink(back)}>登入</ActionLink></div> : result.data.people.access === 'group_required' ? <p className="search-empty" role="status">需要本群資格才能搜尋同好。</p> : result.data.people.access === 'music_required' ? <div className="search-access"><p className="search-empty" role="status">保存成分後可搜尋同好。</p><ActionLink variant="ghost" to={'/me/music?' + new URLSearchParams({ from: back })}>建立或找回成分</ActionLink></div> : result.data.people.items.length ? <ul>{result.data.people.items.map(item => <li key={item.id}>
               <Link className="global-result" aria-label={item.name} to={target('/people/' + encodeURIComponent(item.id))}>
                 <span className="search-result-icon" aria-hidden="true"><UserRound size={18}/></span><span className="search-result-copy"><strong>{item.name}</strong></span><ChevronRight className="search-result-arrow" size={16} aria-hidden="true"/>
               </Link>

@@ -26,8 +26,8 @@ async function lookup(viewer:Member,source:MoneySource){
 }
 export async function prepareMoney(viewer:Member,inventory:LegacyInventory,row:LegacySnapshot,zone:string):Promise<MoneyPlan>{
  const source=decodeMoney(row,viewer.scope),path='/activities/'+encodeURIComponent(source.eventId)+'/'+source.kind;
- if(source.kind==='rooms'){const current=await scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/rooms', { params: { id: source.eventId } });if(!current.can_manage)throw Error('目前不能修改預分包間；原稿保留。');}
- else {const current=await scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/finance', { params: { id: source.eventId } });if(!current.summary.can_manage&&!['report','withdraw'].includes(source.command))throw Error('目前沒有此款項操作的管理權限；原稿保留。');}
+ if(source.kind==='rooms'){const current=await scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms', { params: { id: source.eventId } });if(!current.can_manage)throw Error('目前不能修改預分包間；原稿保留。');}
+ else {const current=await scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/finance', { params: { id: source.eventId } });if(!current.summary.can_manage&&!['report','withdraw'].includes(source.command))throw Error('目前沒有此款項操作的管理權限；原稿保留。');}
  const origin=await lookup(viewer,source),originState=origin?.state==='existing'?origin.status:origin?.state??null;
  const raw=moneyDraft(row,source,zone,origin?.state==='existing'),key='qgroup:rebuild:activity-draft:'+source.kind+':v1:'+viewer.scope+':'+source.eventId,saved=await openDraft(key,viewer.scope);
  let pending=false;try{pending=!!JSON.parse(saved.raw??'null')?.pending;}catch{/* Existing unreadable bytes require explicit preservation. */}

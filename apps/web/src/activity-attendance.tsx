@@ -6,7 +6,7 @@ import { errorText, uiText } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Select, Checkbox } from './kimi-ui';
@@ -53,14 +53,14 @@ export function ActivityAttendancePage(){
   const {id=''}=useParams();return <><PageIntro title="現場出席"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/delegation'}>管理分工</Link></div><MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id}/>}</MemberAccess></>;
 }
 function Loader({viewer,id}:{viewer:Member;id:string}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-attendance',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/attendance', { params: { id: id } }),refetchOnWindowFocus:false});
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-attendance',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/attendance', { params: { id: id } }),refetchOnWindowFocus:false});
   return query.isPending?<LoadingNotice>正在讀取出席名單…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
 }
 function Editor({viewer,initial}:{viewer:Member;initial:z.infer<typeof ActivityAttendance>}){
   const [data,setData]=useState(initial),s=useDraft(viewer,data),client=useQueryClient(),stale=s.draft.revision!==data.revision;
   const person=data.people.find(person=>person.id===s.draft.personId),onsite=s.draft.mode==='onsite',excess=!!data.capacity&&data.confirmed+s.draft.people.length>data.capacity;
   const blocked=onsite?!data.canAdd:!data.canObserve||!person,ready=s.confirm&&(!onsite||(s.conditions&&(!excess||s.excess)&&(!data.waiting||s.queue)));
-  const latest=()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/attendance', { params: { id: data.id } });
+  const latest=()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/attendance', { params: { id: data.id } });
   function choose(personId:string){const current=data.people.find(person=>person.id===personId);s.edit({mode:'observe',personId,attendance:current?.attendance??'unknown',note:current?.note??'',arrivedAt:localTime(current?.arrivedAt??null),leftAt:localTime(current?.leftAt??null),reason:''});}
   function update(fresh:typeof data){setData(fresh);client.setQueryData(['private',viewer.scope,'activity-attendance',data.id],fresh);}
   async function rebase(){if(s.locked||!s.begin())return;try{const fresh=await latest();if(!s.active.current)return;const next={...s.draft,revision:fresh.revision};if(!await s.persist(next))return;update(fresh);s.setDraft(next);s.reset();s.setMessage(uiText("已取得最新出席與安排；原輸入保留，請重新核對。"));}catch(error){if(s.active.current)s.setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(s.active.current)s.setBusy(false);}}

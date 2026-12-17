@@ -3,7 +3,7 @@ import type {DB} from '@qgroup/database';
 import {join} from 'node:path';
 import {z} from 'zod';
 import {decodeErasureJournal,erasureRequestId,readVerifiedErasureJournal,type StoredIntent} from '../../apps/api/src/erasure-journal';
-import {createPrivacy,replayMusicErasure} from '../../apps/api/src/privacy';
+import {replayForwardPrivacy,replayForwardMusicErasure} from './forward-privacy-replay';
 import {ErasureAuthorityRecord,privateFile,readRollbackErasureAuthority,validateAuthorityLedger} from '../../apps/api/src/erasure-authority-protocol';
 import {digest,parseJson,type Json} from '../../packages/runtime/src/strict-json';
 import {profileId} from '../../packages/database/src/legacy-music-codec';
@@ -120,7 +120,7 @@ export function projectNativeForwardErasures(input:ForwardErasureInput,assertBou
     const rawJournal={read:()=>merged.filter(intent=>rawApplied.has(erasureRequestId(intent))),append(){throw Error('Raw forward journal is read-only');}};
     for(const source of orphanSources)assertAppliedNativeResetCandidateBoundary(db,rawJournal,source,false);
     for(const source of fullSources)assertAppliedNativeResetCandidateBoundary(db,rawJournal,source);
-    createPrivacy(db,mergedJournal);
+    replayForwardPrivacy(db,mergedJournal);
     const repairSource=new Database(db.serialize());
     let report;
     try{
@@ -159,7 +159,7 @@ export function projectNativeForwardErasures(input:ForwardErasureInput,assertBou
           // audits or manufacturing a new intent. Reset entry repair has its own
           // committed pre-repair source and independent full-row oracle below.
           const scopedIds=new Set(musicContext.legacyScopes.map(value=>value.profileId));
-          for(const [id,stamp] of nativeScopes)if(!scopedIds.has(id))replayMusicErasure(db,id,null,stamp);
+          for(const [id,stamp] of nativeScopes)if(!scopedIds.has(id))replayForwardMusicErasure(db,id,null,stamp);
           const projected:{legacyKey:string;profileId:string;stamp:string;originalTime:Json;source:'baseline'|'old-service'}[]=[];
           for(const verified of musicContext.legacyScopes){
             const {legacyKey:key,profileId:id,stamp,originalTimeJson:savedTime}=verified,value=scope.get(key);
@@ -168,7 +168,7 @@ export function projectNativeForwardErasures(input:ForwardErasureInput,assertBou
             if(prior&&prior.target_id!==value.id)throw Error('Forward music source mapping conflicts');
             if(!prior)db.prepare("INSERT INTO migration_map VALUES('music','profile',?,?,?,?,'erased')").run(key,value.id,'',digest(canonical({authority:input.manifestSha256,head:authority.head.recordSha256,key,profileId:value.id})));
             const old=oldMusic.has(key);
-            replayMusicErasure(db,id,null,stamp);
+            replayForwardMusicErasure(db,id,null,stamp);
             // Retain exact original JSON time independently from the native marker.
             db.prepare('INSERT INTO music_legacy_erasures VALUES(?,?) ON CONFLICT(legacy_key) DO UPDATE SET erased_at_json=excluded.erased_at_json').run(key,savedTime);
             projected.push({legacyKey:key,profileId:value.id,stamp,originalTime:value.raw,source:old?'old-service':'baseline'});

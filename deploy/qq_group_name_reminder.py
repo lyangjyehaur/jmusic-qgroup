@@ -57,6 +57,9 @@ class Group:
     group_id: int
     base_name: str
     initial_name: str
+    source_group_id: str = ''
+    api_key: str = field(default='', repr=False)
+    webhook_secret: str = field(default='', repr=False)
 
 
 @dataclass(frozen=True)
@@ -74,17 +77,23 @@ class Config:
     webhook_secret: str = field(default='', repr=False)
     webhook_sources: tuple = ('127.0.0.1',)
     max_name_bytes: int = 96
+    version: int = 1
 
     @classmethod
     def load(cls, path):
         if path.stat().st_mode & 0o077:
             raise Failure('config_permissions')
         try:
-            raw = json.loads(path.read_text())
+            raw = json.loads(path.read_text(), object_pairs_hook=unique_object)
+            version = raw.get('version', 1)
+            if type(version) is not int or version not in (1, 2):
+                raise ValueError()
             api, ob = urllib.parse.urlsplit(raw['api_url']), urllib.parse.urlsplit(raw['onebot_url'])
             if api.scheme != 'https' or not api.hostname or api.username or api.password or api.query or api.fragment:
                 raise ValueError()
             if ob.scheme != 'http' or ob.hostname not in ('127.0.0.1', '::1') or ob.username or ob.password or ob.query or ob.fragment:
+                raise ValueError()
+            if version == 2 and (api.path.rstrip('/') != '/api/public/v2' or 'api_key' in raw or 'webhook_secret' in raw):
                 raise ValueError()
             groups = []
             for item in raw['groups']:
@@ -94,13 +103,21 @@ class Config:
                 initial = item.get('initial_name', base)
                 if type(gid) is not int or gid <= 0 or not all(isinstance(n, str) and n.strip() and not any(ord(c) < 32 for c in n) for n in (base, initial)):
                     raise ValueError()
-                groups.append(Group(gid, base, initial))
-            if not groups or len({g.group_id for g in groups}) != len(groups):
+                if version == 2:
+                    source, key, group_secret = item['source_group_id'], item['api_key'], item.get('webhook_secret', '')
+                    if not isinstance(source, str) or not re.fullmatch('g_[a-f0-9]{32}', source) or not isinstance(key, str) or not re.fullmatch('[A-Za-z0-9_-]{32,128}', key) or group_secret and not re.fullmatch('[a-f0-9]{64}', group_secret):
+                        raise ValueError()
+                    groups.append(Group(gid, base, initial, source, key, group_secret))
+                else:
+                    if any(k in item for k in ('source_group_id', 'api_key', 'webhook_secret')):
+                        raise ValueError()
+                    groups.append(Group(gid, base, initial))
+            if not groups or len(groups) > 100 or len({g.group_id for g in groups}) != len(groups) or version == 2 and len({g.source_group_id for g in groups}) != len(groups):
                 raise ValueError()
             poll, account = raw.get('poll_seconds', 300), raw['account_id']
             if type(poll) is not int or poll < 1 or type(account) is not int or account <= 0:
                 raise ValueError()
-            if not all(isinstance(raw.get(k), str) and raw[k] and not any(c.isspace() for c in raw[k]) for k in ('api_key', 'onebot_token')):
+            if not all(isinstance(raw.get(k), str) and raw[k] and not any(c.isspace() for c in raw[k]) for k in (('api_key', 'onebot_token') if version == 1 else ('onebot_token',))):
                 raise ValueError()
             zone = raw.get('timezone', 'Asia/Shanghai')
             ZoneInfo(zone)
@@ -115,11 +132,12 @@ class Config:
             secret, sources = raw.get('webhook_secret', ''), raw.get('webhook_sources', ['127.0.0.1'])
             if type(port) is not int or not 0 <= port <= 65535 or ipaddress.ip_address(host).version != 4:
                 raise ValueError()
-            if port and (not re.fullmatch('[a-f0-9]{64}', secret) or not isinstance(sources, list) or not sources):
+            secrets_valid = bool(re.fullmatch('[a-f0-9]{64}', secret)) if version == 1 else all(re.fullmatch('[a-f0-9]{64}', g.webhook_secret) for g in groups) and len({g.webhook_secret for g in groups}) == len(groups)
+            if port and (not secrets_valid or not isinstance(sources, list) or not sources):
                 raise ValueError()
             if any(ipaddress.ip_address(source).version != 4 for source in sources):
                 raise ValueError()
-            return cls(raw['api_url'].rstrip('/'), raw['api_key'], raw['onebot_url'].rstrip('/') + '/', raw['onebot_token'], account, tuple(groups), poll, zone, host, port, secret, tuple(sources), max_name_bytes)
+            return cls(raw['api_url'].rstrip('/'), raw.get('api_key', ''), raw['onebot_url'].rstrip('/') + '/', raw['onebot_token'], account, tuple(groups), poll, zone, host, port, secret, tuple(sources), max_name_bytes, version)
         except (KeyError, TypeError, ValueError, OSError, AttributeError):
             raise Failure('config_invalid') from None
 
@@ -255,7 +273,7 @@ class API:
                 body = response.read(4 * 1024 * 1024 + 1)
                 if len(body) > 4 * 1024 * 1024:
                     raise Failure('response_too_large')
-                return json.loads(body)
+                return json.loads(body, object_pairs_hook=unique_object)
         except urllib.error.HTTPError as error:
             code = error.code
             error.close()
@@ -263,7 +281,11 @@ class API:
         except (urllib.error.URLError, TimeoutError, OSError, ValueError):
             raise Failure('request_failed') from None
 
-    def events(self):
+    def events(self, group=None):
+        if self.config.version == 2:
+            return self.scoped_events(group)
+        if group is not None:
+            raise Failure('activity_source_scope_invalid')
         found, total, offset, seen = [], None, 0, set()
         deadline = time.monotonic() + 30
         while True:
@@ -287,6 +309,25 @@ class API:
             raise Failure('activity_snapshot_incomplete')
         return found
 
+    def scoped_events(self, group):
+        if group not in self.config.groups or not group.source_group_id:
+            raise Failure('activity_source_scope_invalid')
+        page = self.request(self.config.api_url + '/groups/' + group.source_group_id + '/group-name/events', group.api_key)
+        fields = {'group_id', 'id', 'location', 'starts_at', 'ends_at', 'lifecycle', 'status', 'archived_at', 'bot_enabled'}
+        if not isinstance(page, dict) or set(page) != {'api_version', 'group_id', 'snapshot', 'events'} or type(page['api_version']) is not int or page['api_version'] != 2 or page['group_id'] != group.source_group_id or not isinstance(page['snapshot'], str) or not re.fullmatch('[a-f0-9]{64}', page['snapshot']) or not isinstance(page['events'], list) or len(page['events']) > 10000:
+            raise Failure('activity_response_invalid')
+        events = page['events']
+        if any(not isinstance(e, dict) or set(e) != fields or e['group_id'] != group.source_group_id or not isinstance(e['id'], str) or not re.fullmatch('[A-Za-z0-9_-]{1,128}', e['id']) or type(e['bot_enabled']) is not bool or e['bot_enabled'] is not True for e in events) or len({e['id'] for e in events}) != len(events):
+            raise Failure('activity_source_scope_invalid')
+        for event in events:
+            if event['lifecycle'] not in ('scheduled', 'ongoing', 'ended', 'cancelled') or event['status'] not in ('open', 'closed', 'cancelled') or event['archived_at'] is not None and not isinstance(event['archived_at'], str):
+                raise Failure('activity_response_invalid')
+            location_name(event)
+            start = moment(event['starts_at'])
+            if event['ends_at'] is not None and moment(event['ends_at']) < start:
+                raise Failure('activity_time_invalid')
+        return events
+
     def onebot(self, action, params=None):
         result = self.request(self.config.onebot_url, self.config.onebot_token, {'action': action, 'params': params or {}})
         if not isinstance(result, dict) or result.get('status') != 'ok' or result.get('retcode') != 0:
@@ -300,7 +341,10 @@ class Reminder:
         self.config, self.directory, self.api = config, directory, api or API(config)
         self.log = logger or (lambda event, **fields: print(json.dumps({'at': stamp(), 'event': event, **fields}, ensure_ascii=False), flush=True))
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-        self.state_path, self.status_path = directory / 'state.json', directory / 'status.json'
+        scoped = config.version == 2
+        self.state_path, self.status_path = directory / ('scoped-state.json' if scoped else 'state.json'), directory / ('scoped-status.json' if scoped else 'status.json')
+        if directory.stat().st_mode & 0o077:
+            raise Failure('state_directory_permissions')
         self.lock = (directory / '.lock').open('a')
         os.chmod(directory / '.lock', 0o600)
         try:
@@ -309,13 +353,24 @@ class Reminder:
             self.lock.close()
             raise Failure('another_worker_running') from None
         try:
-            self.state = json.loads(self.state_path.read_text()) if self.state_path.exists() else {'version': 1, 'groups': {}}
-            if self.state.get('version') != 1 or not isinstance(self.state.get('groups'), dict):
+            self.state = json.loads(self.state_path.read_text()) if self.state_path.exists() else {'version': config.version, 'groups': {}}
+            if self.state.get('version') != config.version or not isinstance(self.state.get('groups'), dict) or self.state_path.exists() and self.state_path.stat().st_mode & 0o077:
                 raise ValueError()
             for item in self.state['groups'].values():
                 if not isinstance(item, dict) or not isinstance(item.get('managed_name'), str) or type(item.get('paused')) is not bool or ('pending_name' in item and not isinstance(item['pending_name'], str)):
                     raise ValueError()
-        except (ValueError, OSError, AttributeError):
+            if scoped:
+                binding = hashlib.sha256(json.dumps({'api_url': config.api_url, 'account_id': config.account_id}, sort_keys=True).encode()).hexdigest()
+                if self.state_path.exists() and self.state.get('binding') != binding:
+                    raise ValueError()
+                self.state['binding'] = binding
+                by_destination = {g.group_id: g.source_group_id for g in config.groups}
+                by_source = {g.source_group_id: g.group_id for g in config.groups}
+                for source, item in self.state['groups'].items():
+                    destination = item.get('group_id')
+                    if not re.fullmatch('g_[a-f0-9]{32}', source) or type(destination) is not int or destination <= 0 or source in by_source and destination != by_source[source] or destination in by_destination and source != by_destination[destination]:
+                        raise ValueError()
+        except (TypeError, ValueError, OSError, AttributeError):
             self.close()
             raise Failure('state_invalid') from None
 
@@ -331,10 +386,28 @@ class Reminder:
             raise Failure('group_list_invalid')
         return {g['group_id']: g['group_name'] for g in result if isinstance(g, dict) and type(g.get('group_id')) is int and isinstance(g.get('group_name'), str)}
 
-    def cycle(self, now=None, dry_run=False, resume=None):
+    def cycle(self, now=None, dry_run=False, resume=None, source_groups=None):
         now = now or datetime.now(timezone.utc)
-        events = self.api.events()
-        plans = {g.group_id: plan_name(events, g.base_name, now, self.config.timezone, self.config.max_name_bytes) for g in self.config.groups}
+        selected = self.config.groups
+        source_failures, source_counts = {}, {}
+        if self.config.version == 2:
+            if source_groups is not None:
+                if not set(source_groups).issubset({g.source_group_id for g in selected}):
+                    raise Failure('activity_source_scope_invalid')
+                selected = tuple(g for g in selected if g.source_group_id in source_groups)
+            plans = {}
+            for group in selected:
+                try:
+                    events = self.api.events(group)
+                    plans[group.group_id] = plan_name(events, group.base_name, now, self.config.timezone, self.config.max_name_bytes)
+                    source_counts[group.source_group_id] = len(events)
+                except Failure as error:
+                    source_failures[group.group_id] = error
+        else:
+            if source_groups is not None:
+                raise Failure('activity_source_scope_invalid')
+            events = self.api.events()
+            plans = {g.group_id: plan_name(events, g.base_name, now, self.config.timezone, self.config.max_name_bytes) for g in selected}
         login, status = self.api.onebot('get_login_info'), self.api.onebot('get_status')
         if not isinstance(login, dict) or str(login.get('user_id')) != str(self.config.account_id):
             raise Failure('wrong_qq_account')
@@ -343,10 +416,15 @@ class Reminder:
         current = self.names()
         states = json.loads(json.dumps(self.state)) if dry_run else self.state
         outcomes = []
-        for group in self.config.groups:
-            key, plan = str(group.group_id), plans[group.group_id]
+        for group in selected:
+            if group.group_id in source_failures:
+                error = source_failures[group.group_id]
+                outcomes.append({'group_id': group.group_id, 'source_group_id': group.source_group_id, 'status': 'failed', 'kind': error.kind})
+                continue
+            key = group.source_group_id if self.config.version == 2 else str(group.group_id)
+            plan = plans[group.group_id]
             actual = current.get(group.group_id)
-            item = states['groups'].setdefault(key, {'managed_name': group.initial_name, 'paused': False})
+            item = states['groups'].setdefault(key, {'managed_name': group.initial_name, 'paused': False, **({'group_id': group.group_id} if self.config.version == 2 else {})})
             if actual is None:
                 outcomes.append({'group_id': group.group_id, 'status': 'missing'})
                 continue
@@ -402,9 +480,13 @@ class Reminder:
                 self.save()
                 self.log('rename_failed', group_id=group.group_id, kind=error.kind, code=error.code)
                 outcomes.append({'group_id': group.group_id, 'status': 'failed', 'kind': error.kind})
-        boundary = min(p.next_boundary for p in plans.values())
+        if self.config.version == 2:
+            sources = {g.group_id: g.source_group_id for g in selected}
+            for outcome in outcomes:
+                outcome['source_group_id'] = sources[outcome['group_id']]
+        boundary = min((p.next_boundary for p in plans.values()), default=now + timedelta(seconds=self.config.poll_seconds))
         healthy = all(o['status'] in ('unchanged', 'renamed', 'preview') for o in outcomes)
-        result = {'checked_at': stamp(now), 'healthy': healthy, 'dry_run': dry_run, 'source_events': len(events), 'next_boundary': stamp(boundary), 'groups': outcomes}
+        result = {'checked_at': stamp(now), 'healthy': healthy, 'dry_run': dry_run, 'source_events': source_counts if self.config.version == 2 else len(events), 'next_boundary': stamp(boundary), 'groups': outcomes}
         write_json(self.status_path, result)
         if not dry_run:
             self.save()
@@ -455,6 +537,74 @@ class WebhookInbox:
             self.state = value
 
 
+class ScopedWebhookInbox:
+    """Group-scoped durable wake-ups; legacy dedupe files remain untouched."""
+    def __init__(self, directory, wake, log, config):
+        self.path, self.wake, self.log = directory / 'scoped-webhook-state.json', wake, log
+        self.lock = threading.Lock()
+        self.secrets = {g.source_group_id: g.webhook_secret for g in config.groups}
+        self.binding = hashlib.sha256(json.dumps({'api_url': config.api_url, 'account_id': config.account_id, 'groups': sorted((g.source_group_id, g.group_id) for g in config.groups)}, sort_keys=True).encode()).hexdigest()
+        self.state = {'version': 2, 'binding': self.binding, 'groups': {}}
+        if self.path.exists():
+            try:
+                saved = json.loads(self.path.read_text())
+                if self.path.stat().st_mode & 0o077 or saved['version'] != 2 or saved['binding'] != self.binding or not isinstance(saved['groups'], dict) or not set(saved['groups']).issubset(self.secrets):
+                    raise ValueError()
+                for item in saved['groups'].values():
+                    if not isinstance(item, dict) or not isinstance(item['recent'], dict) or len(item['recent']) > 128 or item['pending_id'] is not None and not valid_signal_id(item['pending_id']) or any(not valid_signal_id(identity) or type(received) not in (int, float) for identity, received in item['recent'].items()):
+                        raise ValueError()
+                self.state = saved
+            except (KeyError, TypeError, ValueError, OSError):
+                raise Failure('webhook_state_invalid') from None
+
+    def accept(self, group_id, identity):
+        if group_id not in self.secrets or not valid_signal_id(identity):
+            raise ValueError()
+        with self.lock:
+            item = self.state['groups'].get(group_id, {'pending_id': None, 'recent': {}})
+            if identity in item['recent']:
+                return False
+            recent = dict(list({**item['recent'], identity: time.time()}.items())[-128:])
+            current = {**item, 'pending_id': identity, 'recent': recent, 'received_at': stamp()}
+            value = {**self.state, 'groups': {**self.state['groups'], group_id: current}}
+            write_json(self.path, value)
+            self.state = value
+        self.wake.set()
+        self.log('webhook_received', source_group_id=group_id)
+        return True
+
+    def pending(self):
+        with self.lock:
+            return {group: item['pending_id'] for group, item in self.state['groups'].items() if item['pending_id']}
+
+    def complete(self, identities, successful):
+        with self.lock:
+            groups = {**self.state['groups']}
+            for group in successful:
+                if group not in identities or group not in groups:
+                    continue
+                item = {**groups[group], 'processed_at': stamp()}
+                if item['pending_id'] == identities[group]:
+                    item['pending_id'] = None
+                groups[group] = item
+            value = {**self.state, 'groups': groups}
+            write_json(self.path, value)
+            self.state = value
+
+
+def valid_signal_id(value):
+    return isinstance(value, str) and bool(re.fullmatch('[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}', value))
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError()
+        result[key] = value
+    return result
+
+
 class WebhookServer(HTTPServer):
     allow_reuse_address = True
     request_queue_size = 8
@@ -480,19 +630,35 @@ class WebhookHandler(BaseHTTPRequestHandler):
             if any(len(self.headers.get_all(key, [])) != 1 for key in keys) or self.headers.get('Transfer-Encoding'):
                 return self.respond(400)
             length, timestamp, signature, content_type = (self.headers[key] for key in keys)
-            if not re.fullmatch('[0-9]{1,3}', length) or not 1 <= int(length) <= 128 or content_type != 'application/json':
+            maximum = 256 if isinstance(self.server.secret, dict) else 128
+            if not re.fullmatch('[0-9]{1,3}', length) or not 1 <= int(length) <= maximum or content_type != 'application/json':
                 return self.respond(400)
             if not re.fullmatch('[0-9]{10}', timestamp) or abs(time.time() - int(timestamp)) > 60:
                 return self.respond(401)
             body = self.rfile.read(int(length))
-            expected = hmac.new(self.server.secret.encode(), timestamp.encode() + b'\n' + body, hashlib.sha256).hexdigest()
-            if len(body) != int(length) or not re.fullmatch('[a-f0-9]{64}', signature) or not hmac.compare_digest(expected, signature):
-                return self.respond(401)
-            value = json.loads(body)
-            if set(value) != {'version', 'id'} or type(value['version']) is not int or value['version'] != 1 or not isinstance(value['id'], str) or not re.fullmatch('[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}', value['id']):
+            if len(body) != int(length):
                 return self.respond(400)
-            self.server.inbox.accept(value['id'])
-            ack = hmac.new(self.server.secret.encode(), b'ack\n' + timestamp.encode() + b'\n' + body, hashlib.sha256).hexdigest()
+            value = json.loads(body, object_pairs_hook=unique_object)
+            scoped = isinstance(self.server.secret, dict)
+            fields = {'version', 'groupId', 'id'} if scoped else {'version', 'id'}
+            if not isinstance(value, dict) or set(value) != fields or type(value['version']) is not int or value['version'] != (2 if scoped else 1) or not valid_signal_id(value['id']):
+                return self.respond(400)
+            if scoped:
+                if not isinstance(value['groupId'], str) or not re.fullmatch('g_[a-f0-9]{32}', value['groupId']):
+                    return self.respond(400)
+                secret = self.server.secret.get(value['groupId'])
+                if not secret:
+                    return self.respond(401)
+            else:
+                secret = self.server.secret
+            expected = hmac.new(secret.encode(), timestamp.encode() + b'\n' + body, hashlib.sha256).hexdigest()
+            if not re.fullmatch('[a-f0-9]{64}', signature) or not hmac.compare_digest(expected, signature):
+                return self.respond(401)
+            if scoped:
+                self.server.inbox.accept(value['groupId'], value['id'])
+            else:
+                self.server.inbox.accept(value['id'])
+            ack = hmac.new(secret.encode(), b'ack\n' + timestamp.encode() + b'\n' + body, hashlib.sha256).hexdigest()
             return self.respond(202, ack)
         except (ValueError, KeyError, TypeError, UnicodeDecodeError):
             self.respond(400)
@@ -536,12 +702,13 @@ def main():
             signal.signal(signum, stop)
         inbox = None
         if config.webhook_port and not args.once:
-            inbox = WebhookInbox(args.state_directory, wake, worker.log)
-            server = WebhookServer((config.webhook_host, config.webhook_port), config.webhook_secret, config.webhook_sources, inbox)
+            inbox = ScopedWebhookInbox(args.state_directory, wake, worker.log, config) if config.version == 2 else WebhookInbox(args.state_directory, wake, worker.log)
+            secret = inbox.secrets if config.version == 2 else config.webhook_secret
+            server = WebhookServer((config.webhook_host, config.webhook_port), secret, config.webhook_sources, inbox)
             server_thread = threading.Thread(target=server.serve_forever, daemon=True)
             server_thread.start()
             worker.log('webhook_listening')
-        failures, last_started = 0, 0
+        failures, last_started, next_poll = 0, 0, 0
         worker.log('started', dry_run=args.dry_run, poll_seconds=config.poll_seconds, configured_groups=len(config.groups))
         while not stopped.is_set():
             if stopped.wait(max(0, 1 - (time.monotonic() - last_started))):
@@ -551,14 +718,24 @@ def main():
             pending = inbox.pending() if inbox else None
             delay = config.poll_seconds
             try:
-                result = worker.cycle(dry_run=args.dry_run, resume=args.resume_group)
-                if pending and result['healthy']:
+                subset = tuple(pending) if config.version == 2 and pending and time.monotonic() < next_poll else None
+                result = worker.cycle(dry_run=args.dry_run, resume=args.resume_group, source_groups=subset)
+                if config.version == 2:
+                    if subset is None:
+                        next_poll = time.monotonic() + config.poll_seconds
+                    if pending and not args.dry_run:
+                        successful = [g['source_group_id'] for g in result['groups'] if g['status'] in ('unchanged', 'renamed')]
+                        inbox.complete(pending, successful)
+                elif pending and result['healthy'] and not args.dry_run:
                     inbox.complete(pending)
                     worker.log('webhook_processed')
                 failures = failures + 1 if any(g['status'] == 'failed' for g in result['groups']) else 0
                 until_boundary = (moment(result['next_boundary']) - datetime.now(timezone.utc)).total_seconds()
-                if not failures:
+                if not failures or config.version == 2:
                     delay = min(delay, max(0.1, until_boundary))
+                if config.version == 2:
+                    next_poll = min(next_poll, time.monotonic() + max(0.1, until_boundary))
+                    delay = min(delay, max(0.1, next_poll - time.monotonic()))
                 if args.once:
                     print(json.dumps(result, ensure_ascii=False))
                     return 0 if result['healthy'] else 1
@@ -569,10 +746,12 @@ def main():
                 worker.log('check_failed', kind=error.kind, code=error.code)
                 if args.once:
                     return 1
-            if failures:
+            if failures and config.version == 1:
                 delay = min(3600, config.poll_seconds * 2 ** min(failures - 1, 6))
                 if inbox and inbox.pending():
                     delay = min(delay, 30)
+            if config.version == 2 and inbox and inbox.pending():
+                delay = min(delay, 30)
             # A burst of authenticated invalidations coalesces into latest data.
             wake.wait(max(0.1, delay))
         worker.log('stopped')

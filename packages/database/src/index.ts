@@ -56,7 +56,10 @@ function migratePrivacy(db: DB) {
   } finally { db.pragma('foreign_keys = ON'); }
 }
 /** Recovery candidates require an offline review, including the Python bot. */
-export function assertDatabaseUsable(db: DB) {
+function assertUnscopedLineage(db: DB, requireActive:boolean) {
+  // Unscoped services must never open an isolation candidate during the staged conversion.
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").get())
+    throw new Error('Group isolation storage requires scoped services; unscoped runtime refused');
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rebuild_storage'").get()) {
     if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rebuild_schema'").get() &&
       [14, 15, 16, 17, 18, 19, 20, REBUILD_SCHEMA_VERSION].includes((db.prepare('SELECT version FROM rebuild_schema').get() as {version:number}|undefined)?.version ?? 0)) throw new Error('Missing storage lineage');
@@ -64,9 +67,14 @@ export function assertDatabaseUsable(db: DB) {
   }
   const storage = db.prepare('SELECT lineage_id,recovery_required FROM rebuild_storage WHERE id=1').get() as {lineage_id:string;recovery_required:number}|undefined;
   if (!storage || !/^[a-f0-9]{32}$/.test(storage.lineage_id)) throw new Error('Invalid storage lineage');
-  if (storage.recovery_required !== 0) throw new Error('Recovery candidate requires offline review; service startup refused');
-  readMusicRetirements(db);
+  if(![0,1].includes(storage.recovery_required))throw new Error('Invalid storage recovery state');
+  if (requireActive&&storage.recovery_required !== 0) throw new Error('Recovery candidate requires offline review; service startup refused');
+  if(requireActive)readMusicRetirements(db);
 }
+export function assertDatabaseUsable(db:DB){assertUnscopedLineage(db,true);}
+/** Pure legacy erasure helpers may operate on offline candidates. They still
+ * reject group storage; service construction always uses assertDatabaseUsable. */
+export function assertUnscopedStorage(db:DB){assertUnscopedLineage(db,false);}
 /** Upgrade an owned file or disposable memory image; never an arbitrary legacy DB. */
 export function migrateDatabase(db: DB): DB {
   assertDatabaseUsable(db);
@@ -133,3 +141,12 @@ export * from './bot-policy';
 export * from './music-retirements';
 
 export {musicSourceOrderSQL} from './music-source-order';
+export * from './groups';
+export * from './group-management';
+export * from './group-original-login';
+export * from './group-bot';
+export * from './group-original-outbox';
+export {originalOutboxIdentitySQL} from './group-original-outbox-schema';
+export { migrateGroupIsolation, GroupMigrationInput } from './group-migration';
+export { GROUP_SCHEMA_VERSION } from './group-schema';
+export {openRuntimeStorage,RuntimeStorageSchemaError,type RuntimeStorage} from './runtime-storage';

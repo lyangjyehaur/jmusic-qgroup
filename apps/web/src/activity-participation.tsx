@@ -1,6 +1,6 @@
 import './kimi/generated/activity.css';
 import { useQuery } from '@tanstack/react-query';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from './router';
 import { Text } from 'yahha-ui';
 import type { ActivityView, Viewer } from '@qgroup/contracts';
 import { ActionLink } from './action-link';
@@ -18,11 +18,11 @@ const statusLabels: Record<string, string> = {
 export function ActivityParticipation({ event, viewer }: { event: ActivityView; viewer: Viewer }) {
   const base = '/activities/' + encodeURIComponent(event.id);
   const query = useQuery({ queryKey: ['private', viewer.scope, 'activity-registration', event.id],
-    queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/registration', { params: { id: event.id } }),
+    queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/registration', { params: { id: event.id } }),
     enabled: viewer.authenticated });
   const data = query.data, own = data?.people.find(person => person.isMe);
   const location=useLocation();
-  const roster=useQuery({queryKey:['private',viewer.scope,'activity-roster',event.id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/roster',{params:{id:event.id}}),enabled:viewer.authenticated&&!!own});
+  const roster=useQuery({queryKey:['private',viewer.scope,'activity-roster',event.id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/roster',{params:{id:event.id}}),enabled:viewer.authenticated&&!!own});
   const ownRoster=roster.data?.participants.find(person=>person.isMe);
   const waitingPosition=ownRoster?.waitingPosition;
   const pendingArrangement=ownRoster?.confirmationState==='pending';

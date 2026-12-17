@@ -1,11 +1,12 @@
+import {pageBinding} from './page-binding';
 import { reportOperationFailure } from './operation-failure';
 import './music-save-dock.css';
 import './kimi/generated/music.css';
-import { musicCatalogQuery } from './music-catalog-query';
+import { useMusicCatalogQuery } from './music-catalog-query';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { createContext, useContext, useEffect, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { MusicCatalog, Profile, SaveProfile, Selection, type MusicProfile } from '@qgroup/contracts';
@@ -28,7 +29,7 @@ const isWorkspace = (pathname: string) => pathname === '/search' || pathname ===
 const Draft = z.object({ profileId: z.string().nullable().default(null), musicEpoch: z.number().int().min(0).default(0), revision: z.number().int().min(0), selections: z.array(Selection).max(20), requestKey: z.string().uuid().optional() }).strict();
 type DraftValue = z.infer<typeof Draft>;
 function useMusicSelection({ viewer, initial, entries }: { viewer: Member; initial: MusicProfile; entries: CatalogEntry[] }) {
-  const http=createWebHttpClient({context:()=>({scope:viewer.scope,csrf:viewer.csrf})});
+  const http=(pageBinding(viewer)?.http??createWebHttpClient({context:()=>({scope:viewer.scope,csrf:viewer.csrf})}));
   const storageKey = 'qgroup:rebuild:music:v1:' + viewer.scope;
   const [saved,setSaved]=useState(initial),[message,setMessage]=useOperationMessage();
   const [conflict,setConflict]=useState(false),[reviewed,setReviewed]=useState(false);
@@ -114,8 +115,9 @@ type Workspace = { state: 'ready'; selection: MusicSelection } | { state: 'pendi
 const Context = createContext<Workspace>({ state: 'pending' });
 export const useMusicWorkspace = () => useContext(Context);
 export function MusicWorkspace() {
+  const musicCatalogQuery=useMusicCatalogQuery();
   const session = useSession(), viewer = session.data?.authenticated ? session.data : null;
-  const http=createWebHttpClient({context:()=>({scope:viewer?.scope})});
+  const http=(pageBinding(viewer)?.http??createWebHttpClient({context:()=>({scope:viewer?.scope})}));
   const profile = useQuery({ queryKey: ['private', viewer?.scope, 'music', viewer?.musicEpoch],
     queryFn: () => http.requestContract('GET /api/v2/me/music', {}), enabled: !!viewer, refetchOnMount: 'always' });
   const catalog = useQuery(musicCatalogQuery);

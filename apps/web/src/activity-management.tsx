@@ -1,7 +1,7 @@
 import './kimi/generated/activity.css';
 import { ActivityLink as Link, useActivityOperationState } from './activity-operation-link';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from './router';
 import type { ActivityView } from '@qgroup/contracts';
 import { ActionLink } from './action-link';
 import { ActivityLifecycleLink } from './activity-lifecycle-entry';
@@ -15,12 +15,12 @@ export function ActivityManagement({ event, viewer, advanced = false, navigation
   const navigate=useNavigate();
   const base = '/activities/' + encodeURIComponent(event.id);
   const caps=event.capabilities;
-  const lifecycle = useQuery({ queryKey: ['private', viewer.scope, 'activity-lifecycle', event.id], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/lifecycle', { params: { id: event.id } }), enabled: !caps });
-  const arrangements = useQuery({ queryKey: ['private', viewer.scope, 'activity-arrangements', event.id], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: event.id } }), enabled: !caps });
+  const lifecycle = useQuery({ queryKey: ['private', viewer.scope, 'activity-lifecycle', event.id], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/lifecycle', { params: { id: event.id } }), enabled: !caps });
+  const arrangements = useQuery({ queryKey: ['private', viewer.scope, 'activity-arrangements', event.id], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: event.id } }), enabled: !caps });
   const terminal = ['ended', 'cancelled'].includes(event.phase);
-  const settlement = useQuery({ queryKey: ['private', viewer.scope, 'settlement', event.id], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/settlement', { params: { id: event.id } }), enabled: !caps && (advanced || terminal) });
-  const delegation = useQuery({ queryKey: ['private', viewer.scope, 'activity-delegation', event.id], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/delegation', { params: { id: event.id } }), enabled: !caps });
-  const registration = useQuery({ queryKey: ['private', viewer.scope, 'activity-registration', event.id], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/registration', { params: { id: event.id } }) });
+  const settlement = useQuery({ queryKey: ['private', viewer.scope, 'settlement', event.id], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement', { params: { id: event.id } }), enabled: !caps && (advanced || terminal) });
+  const delegation = useQuery({ queryKey: ['private', viewer.scope, 'activity-delegation', event.id], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/delegation', { params: { id: event.id } }), enabled: !caps });
+  const registration = useQuery({ queryKey: ['private', viewer.scope, 'activity-registration', event.id], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/registration', { params: { id: event.id } }) });
   const state = caps?.lifecycle ?? lifecycle.data;
   const canEdit=caps?.canEditArrangements??arrangements.data?.canEdit;
   const canSettle=caps?.canManageSettlement??settlement.data?.can_manage;

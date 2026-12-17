@@ -1,6 +1,6 @@
 import './kimi/generated/activity.css';
 import { useContext, useRef } from 'react';
-import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate, useParams } from './router';
 import { Dialog, Heading } from 'yahha-ui';
 import { ActivityDetail } from './activity-detail';
 import { ActivityActionContext } from './activity-action-context';

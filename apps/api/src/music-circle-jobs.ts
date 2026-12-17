@@ -13,13 +13,13 @@ export function createCircleJobs(budget: MusicComputeBudget = createMusicCompute
   const busy = () => withApiError(new DomainError('CIRCLE_BUSY', '同好圈子分析忙碌中，請稍後重試', 503));
   const failed = () => withApiError(new DomainError('CIRCLE_FAILED', '同好圈子分析失敗，請重試', 503));
   const cancelled = () => withApiError(new DomainError('CIRCLE_CANCELLED', '同好圈子分析已停止，請重新讀取', 503));
-  const available = () => { if (closed || !budget.available()) throw busy(); };
+  const available = (limits:MusicComputeBudget=budget) => { if (closed || !limits.available()) throw busy(); };
   return {
     available,
-    run(task: CircleTask, signal?: AbortSignal) {
-      available();
+    run(task: CircleTask, signal?: AbortSignal, limits:MusicComputeBudget=budget) {
+      available(limits);
       if (signal?.aborted) return Promise.reject(cancelled());
-      const release = budget.acquire();
+      const release = limits.acquire();
       if (!release) throw busy();
       return new Promise<ReturnType<typeof MusicCircles.parse>>((resolve, reject) => {
         let worker: Worker;

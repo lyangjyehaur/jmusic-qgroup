@@ -262,3 +262,5 @@ export const SettlementView = z.object({
   can_manage: z.boolean(),
   bill: SettlementBill.nullable(),
 });
+
+export const SettlementOperationResult=z.discriminatedUnion('state',[z.object({state:z.literal('completed'),result:SettlementResult}).strict(),z.object({state:z.literal('not_found')}).strict()]);

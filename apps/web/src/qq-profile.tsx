@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { Text } from 'yahha-ui';
 import { Button } from './kimi-ui';
 import type { Viewer } from '@qgroup/contracts';

@@ -35,6 +35,7 @@ export function activateRecoveryCopy(raw:RecoveryActivationInputValue,now=new Da
   const authority=readRollbackErasureAuthority(input.authorityRoot,input.authoritySha256);
   const reviewedFile=privateFile(input.review.path,4*1024*1024);if(!reviewedFile.bytes||reviewedFile.sha256!==input.review.sha256)throw Error('Recovery review external pin differs');
   const review=RecoveryActivationReview.parse(parseJson(decode(reviewedFile.bytes)));
+  if(review.version!==1)throw Error('Scoped recovery requires the group recovery activation tool');
   const evidence=Object.fromEntries((['source','capture','versions','bot'] as const).map(name=>{
     const spec=input.evidence[name],saved=privateFile(spec.path,4*1024*1024);
     if(!saved.bytes||saved.sha256!==spec.sha256||spec.sha256!==review.evidence[name])throw Error('Recovery evidence external pin differs');

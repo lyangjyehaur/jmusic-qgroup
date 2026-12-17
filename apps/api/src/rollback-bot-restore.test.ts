@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import {dirname,join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {tmpdir} from 'node:os';
 import {afterEach,expect,it} from 'vitest';
 import {legacyHistoryFixture} from '../testsupport/legacy-history-fixture';
 import {erasureJournal} from './erasure-journal';
@@ -26,14 +27,33 @@ import {GROUP_PUSH_BLOCK,readBotAuthorizationBlock} from '../../bot/src/group-st
 
 const cleanup:(()=>void)[]=[];afterEach(()=>{for(const close of cleanup.splice(0).reverse())close();});
 const stamp=new Date('2026-11-19T09:00:00Z'),token='a'.repeat(24),expired='b'.repeat(24),group='synthetic-group',groupHash=createHash('sha256').update(group).digest('hex'),body='已讀🙂續讀正文',revision='c'.repeat(12);
+function timestampBatchFixture(){
+  const root=fs.realpathSync(fs.mkdtempSync(join(tmpdir(),'qgroup-bot-times-')));cleanup.push(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const paths=['first','last'].map(name=>join(root,name));for(const path of paths)fs.writeFileSync(path,'original-'+path.slice(path.lastIndexOf('/')+1),{mode:0o600});
+  const before=paths.map(path=>fs.lstatSync(path,{bigint:true})),rows=paths.map((path,i)=>[path,before[i]!.dev.toString(),before[i]!.ino.toString(),String(1001000000123+i)]);
+  const run=(input=rows)=>execFileSync('python3',['-I','tools/migration/restore-bot-file-times.py','--batch'],{input:JSON.stringify(input),stdio:['pipe','pipe','pipe'],timeout:5000});
+  return {root,paths,before,rows,run};
+}
+it('restores a complete timestamp batch with exact original nanoseconds, independent inodes and unchanged bytes',()=>{
+  const s=timestampBatchFixture(),bytes=s.paths.map(path=>fs.readFileSync(path));s.run();
+  for(const [i,path]of s.paths.entries()){const after=fs.lstatSync(path,{bigint:true});expect(after.mtimeNs.toString()).toBe(s.rows[i]![3]);expect(after.ino).toBe(s.before[i]!.ino);expect(after.nlink).toBe(1n);expect(after.mode&0o777n).toBe(0o600n);expect(fs.readFileSync(path)).toEqual(bytes[i]);}
+});
+it.each(['wrong inode','symlink','hardlink','public file','duplicate','invalid timestamp','invalid row'])('rejects a batch with a later %s before changing any earlier timestamp',change=>{
+  const s=timestampBatchFixture(),last=s.paths[1]!;
+  if(change==='wrong inode')s.rows[1]![2]='0';if(change==='symlink'){fs.renameSync(last,last+'-original');fs.symlinkSync(last+'-original',last);}if(change==='hardlink')fs.linkSync(last,last+'-alias');if(change==='public file')fs.chmodSync(last,0o644);if(change==='duplicate')s.rows[1]=[...s.rows[0]!];if(change==='invalid timestamp')s.rows[1]![3]='invalid';if(change==='invalid row')s.rows[1]!.pop();
+  expect(()=>s.run()).toThrow();expect(fs.lstatSync(s.paths[0]!,{bigint:true}).mtimeNs).toBe(s.before[0]!.mtimeNs);expect(fs.readFileSync(s.paths[0]!,'utf8')).toBe('original-first');
+});
 async function setup(options:{version?:1|2|3;absent?:boolean;empty?:boolean}={}){
   const s=await legacyHistoryFixture();cleanup.push(()=>s.close());const data=dirname(s.db.name),logs=join(data,'bot-logs'),results=join(data,'bot-abbreviation-results'),words=join(data,'sensitive-words.json'),packageRoot=join(s.root,'private-package'),destination=join(s.root,'restored-bot');
-  function save(folder:string,name:string,text:string,time='1001000000123') {const path=join(folder,name);fs.writeFileSync(path,text,{mode:0o600});execFileSync('python3',['-I','-c','import os,sys; os.utime(sys.argv[1], ns=(int(sys.argv[2]),int(sys.argv[2])))',path,time]);}
+  const savedTimes:[string,string][]=[];
+  function save(folder:string,name:string,text:string,time='1001000000123') {const path=join(folder,name);fs.writeFileSync(path,text,{mode:0o600});savedTimes.push([path,time]);}
   if(!options.absent){fs.mkdirSync(logs,{mode:0o700});fs.mkdirSync(results,{mode:0o700});if(!options.empty){
     save(logs,'bot-group-state.json','{"push_authorized":false,"code":40034105}');save(logs,'bot-group-state-'+'e'.repeat(20)+'.json','{"push_authorized":false}');save(logs,'bot-health.json','{"last_ack":1000,"runtime_state":"stopped"}');
     for(const suffix of ['','.1','.2','.3','.4'])save(logs,'bot-events.jsonl'+suffix,'{"private":"synthetic-history"}\n');save(logs,'.bot-health-aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa.tmp','{"incomplete":');
     save(results,token+'.json',JSON.stringify({group:groupHash,created:1000,offset:Buffer.byteLength('已讀🙂'),budget:2000,uncertain:true,body:token+'.'+revision+'.txt',section_ends:[Buffer.byteLength(body)]}));save(results,token+'.'+revision+'.txt',body);save(results,token+'.txt','inactive original body');save(results,token+'.json.'+'d'.repeat(12)+'.tmp','{"incomplete":');save(results,expired+'.json',JSON.stringify({group:groupHash,created:0,offset:0,budget:2000,uncertain:true}),'1000000001');save(results,expired+'.txt','expired body','1000000001');save(data,'sensitive-words.json','["合成屏蔽詞"]');
   }}
+  if(savedTimes.length)execFileSync('python3',['-I','-c','import json,os,sys\nfor path,time in json.loads(sys.argv[1]):\n value=int(time);os.utime(path, ns=(value,value))',JSON.stringify(savedTimes)]);
+  for(const [path,time] of savedTimes)expect(fs.lstatSync(path,{bigint:true}).mtimeNs).toBe(BigInt(time));
   const input={database:s.db.name,logDirectory:logs,sensitiveWordsFile:options.absent||options.empty?null:words},bot=captureRollbackBotState(input,stamp),native={root:join(data,'paired-backups'),manifests:[]},historyConfig={capture:s.config,native};let packageSha256:string;
   if(options.version===3){
     fs.writeFileSync(rollbackJournalPath(s.db.name),'',{mode:0o600});const owner=new BotOwnership(s.db.name);owner.close();
@@ -115,4 +135,4 @@ it.each(['time renewal','path traversal','duplicate file','lost file','eligible 
   if(change==='time renewal')manifest.sourceIndex.files[0].mtimeNs='2000000000000';if(change==='path traversal')manifest.sourceIndex.files[0].path='logs/../../sensitive-words.json';if(change==='duplicate file')manifest.sourceIndex.files.push(manifest.sourceIndex.files[0]);if(change==='lost file')manifest.files.pop();if(change==='eligible claim')manifest.rollbackEligible=true;if(change==='source pin')manifest.sourceBotStateSha256='0'.repeat(64);
   const raw=Buffer.from(JSON.stringify(manifest)+'\n');fs.writeFileSync(path,raw);expect(()=>readRollbackBotRestore(s.destination,digest(raw))).toThrow();s.bot.assertUnchanged();
 });
-it('runs the redacted restore CLI with fixed source pin and retains a verifiable private result',async()=>{const s=await setup(),output=execFileSync(process.execPath,['--import','tsx','tools/migration/rollback-bot-restore.ts',s.packageRoot,s.packageSha256,s.destination],{encoding:'utf8'}),result=JSON.parse(output);expect(result).toMatchObject({status:'restored_private_bot_evidence',rollbackEligible:false});expect(output).not.toMatch(/\/tmp|\/Users|uncertain|push_authorized|合成|markIncomplete/);readRollbackBotRestore(s.destination,result.manifestSha256).assertUnchanged();const verified=execFileSync(process.execPath,['--import','tsx','tools/migration/read-rollback-bot-restore.ts',s.destination,result.manifestSha256],{encoding:'utf8'});expect(JSON.parse(verified)).toMatchObject({status:'verified_private_bot_restore',sourcePackageSha256:s.packageSha256,rollbackEligible:false});expect(verified).not.toMatch(/private-claim|uncertain|push_authorized|合成|\/tmp|\/Users/);try{execFileSync(process.execPath,['--import','tsx','tools/migration/rollback-bot-restore.ts',s.packageRoot,'0'.repeat(64),join(s.root,'rejected')],{encoding:'utf8',stdio:['ignore','pipe','pipe']});throw Error('Expected rejection');}catch(error){expect(error).toHaveProperty('status',1);expect(String((error as {stderr?:string}).stderr)).not.toContain(s.root);expect(String((error as {stderr?:string}).stderr)).toContain('Bot restore rejected');}});
+it('runs the redacted restore CLI with fixed source pin and retains a verifiable private result',async()=>{const s=await setup(),output=execFileSync(process.execPath,['--import','tsx','tools/migration/rollback-bot-restore.ts',s.packageRoot,s.packageSha256,s.destination],{encoding:'utf8',timeout:15000}),result=JSON.parse(output);expect(result).toMatchObject({status:'restored_private_bot_evidence',rollbackEligible:false});expect(output).not.toMatch(/\/tmp|\/Users|uncertain|push_authorized|合成|markIncomplete/);readRollbackBotRestore(s.destination,result.manifestSha256).assertUnchanged();const verified=execFileSync(process.execPath,['--import','tsx','tools/migration/read-rollback-bot-restore.ts',s.destination,result.manifestSha256],{encoding:'utf8',timeout:15000});expect(JSON.parse(verified)).toMatchObject({status:'verified_private_bot_restore',sourcePackageSha256:s.packageSha256,rollbackEligible:false});expect(verified).not.toMatch(/private-claim|uncertain|push_authorized|合成|\/tmp|\/Users/);try{execFileSync(process.execPath,['--import','tsx','tools/migration/rollback-bot-restore.ts',s.packageRoot,'0'.repeat(64),join(s.root,'rejected')],{encoding:'utf8',timeout:15000,stdio:['ignore','pipe','pipe']});throw Error('Expected rejection');}catch(error){expect(error).toHaveProperty('status',1);expect(String((error as {stderr?:string}).stderr)).not.toContain(s.root);expect(String((error as {stderr?:string}).stderr)).toContain('Bot restore rejected');}},60000);

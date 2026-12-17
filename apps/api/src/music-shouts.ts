@@ -3,7 +3,7 @@ import { Identifier128Path } from '@qgroup/contracts/http-paths';
 import {musicProfileActiveSQL} from '@qgroup/database';
 import { withApiError } from './error-display';
 import { randomUUID } from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { removeMusicShout, type DB } from '@qgroup/database';
 import { AdminMusicShoutsQuery,EmptyHttpQuery,MusicShoutsQuery, MusicShout, MusicShouts, PublishMusicShout, AdminMusicShouts, DeleteMusicShout } from '@qgroup/contracts';
 import { DomainError, shoutTTL, shoutCooldown, shoutHistoryMax, shoutText } from '@qgroup/domain';
@@ -12,7 +12,16 @@ import { getProfile } from './repositories';
 import { musicNameJoins, musicNameSQL } from './music-fields';
 import { hash, type Security } from './security';
 import type { AdminSecurity } from './admin-security';
-type Row={id:string;profile_id:string|null;legacy_key:string;name:string;body:string;created_at:number;archived_at:number|null;ordinal:number};
+export type MusicShoutRow={id:string;profile_id:string|null;legacy_key:string;name:string;body:string;created_at:number;archived_at:number|null;ordinal:number};
+type Row=MusicShoutRow;
+export interface ShoutModerationSource {
+  archive:(time:number)=>void;
+  list:(history:boolean,offset:number,limit:number,time:number)=>z.infer<typeof MusicShouts>;
+  row:(id:string)=>Row|undefined;
+  view:(row:Row)=>z.infer<typeof MusicShout>;
+  remove:(id:string)=>void;
+  recordDeletion:(id:string,actorRef:string,stamp:string)=>void;
+}
 
 function ordinal(db:DB){return (db.prepare('SELECT COALESCE(max(ordinal),-1)+1 n FROM music_shouts').get() as {n:number}).n;}
 export function archiveMusicShouts(db:DB,time:number,replaceProfile?:string){
@@ -56,24 +65,36 @@ export function registerMusicShouts(app:FastifyInstance,db:DB,security:Security,
     const result={id};db.prepare('INSERT INTO request_results VALUES(?,?,?,?,200,?)').run(member.id,key,signature,JSON.stringify(result),now().toISOString());
     db.prepare('INSERT INTO music_profile_receipts VALUES(?,?,?)').run(member.id,key,profile.id);return result;
   }).immediate());
-  app.get('/api/v2/admin/shouts',{exposeHeadRoute:false},async request=>db.transaction(()=>{
-    admin.authority(request);const {period,...page}=AdminMusicShoutsQuery.parse(request.query),time=now().getTime()/1000;archiveMusicShouts(db,time);
-    const result=listing(db,'',period==='history',page.offset,page.limit,time,musicAvatars(db,clientId),true);
-    return AdminMusicShouts.parse({...result,items:result.items.map(item=>({...item,revision:hash(JSON.stringify(db.prepare('SELECT * FROM music_shouts WHERE id=?').get(item.id)))}))});
+  registerMusicShoutModeration(app,db,admin,now,()=>({
+    archive:time=>archiveMusicShouts(db,time),
+    list:(history,offset,limit,time)=>listing(db,'',history,offset,limit,time,musicAvatars(db,clientId),true),
+    row:id=>db.prepare('SELECT * FROM music_shouts WHERE id=?').get(id) as Row|undefined,
+    view:row=>view(db,row,'',musicAvatars(db,clientId)),
+    remove:id=>{removeMusicShout(db,id,'deleted');},
+    recordDeletion:(id,actorRef,stamp)=>{db.prepare('INSERT INTO music_shout_deletions(shout_id,actor_ref,created_at) VALUES(?,?,?)').run(id,actorRef,stamp);},
+  }));
+}
+/** The original and migrated namespace share authority, validation and receipt order. */
+export function registerMusicShoutModeration(app:FastifyInstance,db:DB,admin:AdminSecurity,now:()=>Date,source:(request:FastifyRequest)=>ShoutModerationSource,onRequest?:(request:FastifyRequest)=>Promise<void>){
+  const options={exposeHeadRoute:false,...onRequest?{onRequest}:{}};
+  app.get('/api/v2/admin/shouts',options,async request=>db.transaction(()=>{
+    admin.authority(request);const {period,...page}=AdminMusicShoutsQuery.parse(request.query),time=now().getTime()/1000,store=source(request);store.archive(time);
+    const result=store.list(period==='history',page.offset,page.limit,time);
+    return AdminMusicShouts.parse({...result,items:result.items.map(item=>({...item,revision:hash(JSON.stringify(store.row(item.id)))}))});
   }).immediate());
-  app.post('/api/v2/admin/shouts/:id/delete',async request=>db.transaction(()=>{
+  app.post('/api/v2/admin/shouts/:id/delete',onRequest?{onRequest}:{},async request=>db.transaction(()=>{
     const access=admin.authority(request,true),{id}=Identifier128Path.parse(request.params),input=DeleteMusicShout.parse(request.body),key=z.string().uuid().parse(request.headers['idempotency-key']),signature=hash('v2:delete-shout:'+id+':'+JSON.stringify(input));
     const prior=db.prepare('SELECT signature FROM auth_requests WHERE token_hash=? AND request_key=?').get(access.receiptScope,key) as {signature:string}|undefined;
     if(prior){if(prior.signature!==signature)throw withApiError(new DomainError('REQUEST_CONFLICT','這個操作編號已用於其他內容',409));return{ok:true};}
-    const row=db.prepare('SELECT * FROM music_shouts WHERE id=?').get(id);if(!row)throw withApiError(new DomainError('SHOUT_NOT_FOUND','這則找搭子內容不存在或已移除',404));
+    const store=source(request),row=store.row(id);if(!row)throw withApiError(new DomainError('SHOUT_NOT_FOUND','這則找搭子內容不存在或已移除',404));
     if(hash(JSON.stringify(row))!==input.revision)throw withApiError(new DomainError('SHOUT_CHANGED','內容狀態已變更，請重新讀取後確認',409));
     admin.preserve(request);
-    removeMusicShout(db,id,'deleted');db.prepare('INSERT INTO music_shout_deletions(shout_id,actor_ref,created_at) VALUES(?,?,?)').run(id,access.actorRef,now().toISOString());
+    store.remove(id);store.recordDeletion(id,access.actorRef,now().toISOString());
     db.prepare('INSERT INTO auth_requests VALUES(?,?,?,?,?)').run(access.receiptScope,key,signature,'{"ok":true}',now().toISOString());return{ok:true};
   }).immediate());
-  app.get('/api/v2/admin/shouts/:id',{exposeHeadRoute:false},async request=>db.transaction(()=>{
+  app.get('/api/v2/admin/shouts/:id',options,async request=>db.transaction(()=>{
     admin.authority(request);EmptyHttpQuery.parse(request.query);const {id}=Identifier128Path.parse(request.params);
-    archiveMusicShouts(db,now().getTime()/1000);const row=db.prepare('SELECT * FROM music_shouts WHERE id=?').get(id) as Row|undefined;
-    if(!row)throw withApiError(new DomainError('SHOUT_NOT_FOUND','這則找搭子內容不存在或已移除',404));return{...view(db,row,'',musicAvatars(db,clientId)),revision:hash(JSON.stringify(row))};
+    const store=source(request);store.archive(now().getTime()/1000);const row=store.row(id);
+    if(!row)throw withApiError(new DomainError('SHOUT_NOT_FOUND','這則找搭子內容不存在或已移除',404));return{...store.view(row),revision:hash(JSON.stringify(row))};
   }).immediate());
 }

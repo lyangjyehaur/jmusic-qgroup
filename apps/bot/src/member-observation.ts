@@ -2,12 +2,13 @@ import Database from 'better-sqlite3';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { closeSync, constants, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { assertDatabaseUsable } from '@qgroup/database';
+import { assertDatabaseUsable, assertGroupSchema, requireBotGroup } from '@qgroup/database';
 import type { BotConfig } from './config';
 import type { GatewayDispatch, GatewayState } from './gateway';
 import { object, validPlatformId, validReplyToken } from './protocol';
 import type { BotObserver } from './observability';
 import type { QQBotAPI } from './api';
+import { originalMaintenanceGroup } from './maintenance-original';
 
 const TYPES = new Set(['GROUP_MEMBER_ADD', 'GROUP_MEMBER_REMOVE', 'GROUP_JOIN_REQUEST']);
 const MESSAGES = new Set(['GROUP_MESSAGE_CREATE', 'GROUP_AT_MESSAGE_CREATE']);
@@ -38,6 +39,7 @@ export class MemberObservation {
   #closed = false;
   #connected: boolean | undefined;
   constructor(readonly config: BotConfig, readonly observer: BotObserver, readonly now = () => new Date()) {
+    this.config = Object.freeze({ ...config });
     if (!config.memberObservation || !validPlatformId(config.appId) || !validPlatformId(config.group) || !/^\d+$/.test(config.boundQQAppId ?? '')) throw Error('Invalid membership observation configuration');
     this.#client = config.boundQQAppId!;
     const directory = join(config.logDirectory, 'membership-observation');
@@ -205,12 +207,19 @@ export class MemberObservation {
       site = new Database(this.config.database, { readonly: true, fileMustExist: true });
       site.pragma('busy_timeout = 100'); site.pragma('query_only = ON');
       site.transaction(() => {
-        assertDatabaseUsable(site!);
+        let groupId: string | undefined;
+        if (site!.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").get()) {
+          assertGroupSchema(site!);
+          // The sole original namespace retains its account lookup, including
+          // suspended/left memberships. Other sources require their own binding.
+          if (!originalMaintenanceGroup(site!, this.config)) groupId = requireBotGroup(site!, this.config.appId, this.config.group).groupId;
+        } else assertDatabaseUsable(site!);
         const lookup = site!.prepare("SELECT user_id FROM external_identities WHERE provider='qq' AND client_id=? AND subject=?");
         for (const identity of identities) {
           if (identity.conflict) continue;
           const row = lookup.get(this.#client, identity.subject) as { user_id: string } | undefined;
-          if (row && !site!.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(row.user_id)) matched++; else pending++;
+          const member = row && (!groupId || site!.prepare("SELECT 1 FROM group_memberships WHERE group_id=? AND user_id=? AND status='active'").get(groupId, row.user_id));
+          if (member && !site!.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(row!.user_id)) matched++; else pending++;
         }
       })();
     } catch { matched = 0; pending = 0; unavailable = true; }

@@ -13,15 +13,15 @@ import {getProfile,saveProfile} from './repositories';
 import {musicMatchData,musicNoteAllowed} from './music-match-data';
 import {profileFields} from './music-fields';
 import {resolveMusicProfileId} from './music-profile-id';
-import {adminMusicProfile} from './admin-music';
-import {musicErasureScope} from './admin-music-erasure';
-import {exportMusic} from './music-export';
+import {inspectOfflineAdminMusicProfile as adminMusicProfile} from './admin-music';
+import {inspectOfflineMusicErasureScope as musicErasureScope} from './admin-music-erasure';
+import {exportOfflineMusic as exportMusic} from './music-export';
 import {exportLegacyMusic} from './legacy-music-export';
 import {rollbackMusicKeys} from '../../../tools/migration/rollback-music';
 import {projectRollbackStateFromCheckpoint} from '../../../tools/migration/rollback-state';
 import {verifyRollbackState} from '../../../tools/migration/rollback-state-reconciliation';
 import {decodeErasureJournal,type ErasureJournal} from './erasure-journal';
-import {createPrivacy} from './privacy';
+import {replayForwardPrivacy} from '../../../tools/migration/forward-privacy-replay';
 import {hash,type Security} from './security';
 import type {AdminSecurity} from './admin-security';
 import {registerMusicShouts} from './music-shouts';
@@ -122,8 +122,8 @@ it('retains historical shouts for review while hiding current retired-author pos
 it('allows a subsequent real privacy erasure of retained content and preserves its own durable erasure semantics',()=>{
   const db=new Database(bundle.nativeImage),entries=decodeErasureJournal(bundle.nativeJournal.toString()),journal:ErasureJournal={read:()=>structuredClone(entries),append:entry=>{entries.push(structuredClone(entry));}};
   try{
-    const scope=musicErasureScope(db,id),privacy=createPrivacy(db,journal),secret='synthetic-retired-delete',entry={version:2 as const,kind:'admin_music' as const,command:'delete_profile' as const,actorRef:'account:alice',profiles:scope.profiles,entries:[],requestId:randomUUID(),secretHash:hash(secret),signature:hash('retired-delete'),createdAt:input.retiredAt};
-    db.transaction(()=>privacy.submit(entry)).immediate();privacy.guard();expect(privacy.receipt(entry.requestId,secret)).toMatchObject({status:'completed',profiles:1});
+    const scope=musicErasureScope(db,id),secret='synthetic-retired-delete',entry={version:2 as const,kind:'admin_music' as const,command:'delete_profile' as const,actorRef:'account:alice',profiles:scope.profiles,entries:[],requestId:randomUUID(),secretHash:hash(secret),signature:hash('retired-delete'),createdAt:input.retiredAt};
+    entries.push(entry);replayForwardPrivacy(db,journal);expect(JSON.parse((db.prepare('SELECT result_json FROM privacy_receipts WHERE request_id=?').get(entry.requestId) as {result_json:string}).result_json)).toMatchObject({status:'completed',profiles:1});
     expect(readMusicRetirements(db)).toEqual([]);expect(db.prepare('SELECT erased_at FROM music_profiles WHERE id=?').get(id)).toEqual({erased_at:input.retiredAt});
     for(const table of ['music_profile_fields','music_profile_contacts','music_selections','music_legacy_profiles','music_profile_audit'])expect(db.prepare('SELECT * FROM '+table+' WHERE profile_id=?').all(id)).toEqual([]);
     const result=projectRollbackStateFromCheckpoint(db.serialize(),journal.read());expect(result.music.keys.find(row=>row.profileId===id)).toMatchObject({erased:true});expect(result.erasures.musicJournal).toContain('10001');

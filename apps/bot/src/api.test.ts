@@ -178,6 +178,33 @@ describe('isolated QQ OpenAPI transport', () => {
     expect(calls.slice(before)).toHaveLength(1);
     expect(calls.at(-1)?.method).toBe('GET');
   });
+  it('checks scoped panel associations across pages without adopting or modifying other groups',async()=>{
+    const commands=[{name:'帮助',desc:'指令'}],items=[{type:'command',...commands[0]}],calls:{method:string;url:string;body:unknown}[]=[];
+    let target='other-group';
+    const api=client(async(method,url,body)=>{
+      calls.push({method,url,body});if(url.includes('/app/'))return token;
+      if(url.includes('cursor=next'))return {status:200,data:{records:[{scope:'group',target_type:'specific',panel_id:'second'}],next_cursor:'',is_end:true}};
+      if(url.includes('/v2/panels?'))return {status:200,data:{records:[{scope:'group',target_type:'all',panel_id:'shared'}],next_cursor:'next',is_end:false}};
+      if(url.endsWith('/second'))return {status:200,data:{panel_id:'second',scope:'group',target_type:'specific',group_openids:[target],panel:{items}}};
+      return {status:200,data:{panel_id:'created'}};
+    });
+    expect(await api.setupGroupPanels(commands,'group-a')).toBe(true);
+    expect(calls.filter(c=>c.method==='POST'&&!c.url.includes('/app/'))).toEqual([{method:'POST',url:'https://primary.invalid/v2/panels',body:{scope:'group',target_type:'specific',group_openids:['group-a'],panel:{items}}}]);
+    const before=calls.length;target='group-a';expect(await api.setupGroupPanels(commands,'group-a')).toBe(true);
+    expect(calls.slice(before).every(c=>c.method==='GET')).toBe(true);
+  });
+  it('does not create scoped panels after ambiguous query or token-delayed authority loss',async()=>{
+    for(const data of [{records:[]},{records:[],next_cursor:'loop',is_end:false},{records:[{scope:'group',target_type:'specific',panel_id:'x'}],next_cursor:'',is_end:true}]){
+      const request=vi.fn<BotRequest>(async(_method,url)=>url.includes('/app/')?token:{status:200,data});
+      expect(await client(request).setupGroupPanels([],'group-a')).toBe(false);
+      expect(request.mock.calls.filter(c=>c[0]==='POST'&&!c[1].includes('/app/'))).toEqual([]);
+    }
+    let authorized=true,release!:(value:HTTPResult)=>void;
+    const request=vi.fn<BotRequest>(()=>new Promise(resolve=>{release=resolve;})),api=client(request);
+    const work=api.setupGroupPanels([],'group-a',undefined,()=>{if(!authorized)throw Error('Revoked');});
+    await new Promise(resolve=>setImmediate(resolve));authorized=false;release(token);
+    expect(await work).toBe(false);expect(request).toHaveBeenCalledTimes(1);
+  });
   it('bounds a non-cooperative transport and stops cancelled/closed requests without a second send', async () => {
     const request = vi.fn<BotRequest>(async (_, url) => (url.includes('/app/') ? token : new Promise(() => {})));
     const api = client(request, { timeoutMs: 25 });

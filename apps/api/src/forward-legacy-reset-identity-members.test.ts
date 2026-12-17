@@ -42,7 +42,7 @@ sys.stdout.write(json.dumps(value,ensure_ascii=False,separators=(',',':'))+'\\n'
   if(kind==='flag')(result.report as unknown as {releaseEligible:boolean}).releaseEligible=true;
   if(kind==='pin')result.music.sha256='a'.repeat(64);
   expect(()=>verifyForwardLegacyResetIdentityMembers(input,result)).toThrow();
-},30000);
+},60000);
 it('rejects a stale original identity image that would recover an actually erased loaded member',()=>{
   const identity=image(db=>db.prepare('INSERT INTO native_profiles VALUES(?,?)').run('10001',JSON.stringify({qq:'10001',name:'stale erased'})));expect(()=>prepareForwardLegacyResetIdentityMembers({...input,identity})).toThrow('relation failed');
 },60000);

@@ -13,9 +13,9 @@ import { activityDisplayDate } from './activity-summary';
 export function ActivityDetailStatus({event,viewer}:{event:ActivityView;viewer:Member}) {
   const base='/activities/'+encodeURIComponent(event.id);
   const caps=event.capabilities;
-  const lifecycle=useQuery({queryKey:['private',viewer.scope,'activity-lifecycle',event.id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/lifecycle',{params:{id:event.id}}),enabled:!caps});
-  const delegation=useQuery({queryKey:['private',viewer.scope,'activity-delegation',event.id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/delegation',{params:{id:event.id}}),enabled:!caps});
-  const roster=useQuery({queryKey:['private',viewer.scope,'activity-roster',event.id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/roster',{params:{id:event.id}})});
+  const lifecycle=useQuery({queryKey:['private',viewer.scope,'activity-lifecycle',event.id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/lifecycle',{params:{id:event.id}}),enabled:!caps});
+  const delegation=useQuery({queryKey:['private',viewer.scope,'activity-delegation',event.id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/delegation',{params:{id:event.id}}),enabled:!caps});
+  const roster=useQuery({queryKey:['private',viewer.scope,'activity-roster',event.id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/roster',{params:{id:event.id}})});
   const pending=roster.data?.participants.filter(person=>person.confirmationState==='pending').length??0;
   const declined=roster.data?.participants.filter(person=>person.confirmationState==='declined').length??0;
   const ownerName=caps?.ownerName??delegation.data?.ownerName;

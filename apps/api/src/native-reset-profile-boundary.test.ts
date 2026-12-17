@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import {openDatabase} from '@qgroup/database';
+import {openDatabase,musicRetirementDigest} from '@qgroup/database';
 import {randomUUID} from 'node:crypto';
 import {afterEach,expect,it} from 'vitest';
 import {fixture} from '../testsupport/fixture';
@@ -29,7 +29,10 @@ function setup(){
   db.exec("INSERT INTO music_legacy_identity VALUES('sessions',0,'{\"qq\":\"10002\",\"large\":9007199254740993,\"exponent\":1e+05}'); INSERT INTO migration_map VALUES('music-identity','sessions','0','original-target','revision','digest','imported')");
   db.exec("INSERT INTO music_legacy_identity VALUES('sessions',9007199254740993,'{\"qq\":\"10002\",\"large\":9007199254740993}'); INSERT INTO migration_map VALUES('music-identity','sessions','9007199254740993','large-original-target','revision','digest','imported')");
   db.prepare("INSERT INTO music_documents VALUES('profile_source',0,?)").run(JSON.stringify({profileId:id,legacyKey:'10002',private:'original'}));
-  db.prepare("INSERT INTO music_documents VALUES('profile_retirement',0,?)").run(JSON.stringify({profileId:id,private:'original'}));
+  const retiredAt='2026-11-21T11:00:00.000Z',item={version:1 as const,kind:'legacy_reset_removed' as const,profileId:id,legacyKey:'10002',retiredAt,originalProfileSha256:'a'.repeat(64),occurrences:[{sequence:1,memberSha256:'b'.repeat(64),authorityRecordSha256:'c'.repeat(64),completionSha256:'d'.repeat(64)}]},manifest={version:1 as const,kind:'forward_reset_member_retirement' as const,sourcePins:{fixture:'e'.repeat(64)},retiredAt,profiles:[item]},runSha256=musicRetirementDigest(manifest);
+  db.prepare('UPDATE music_profiles SET user_id=NULL WHERE id=?').run(id);
+  db.prepare("INSERT INTO music_documents VALUES('profile_retirement',0,?)").run(JSON.stringify({...item,runSha256}));
+  db.prepare('INSERT INTO migration_runs VALUES(?,?,?,?)').run(runSha256,JSON.stringify(manifest),'{}',retiredAt);
   db.prepare("INSERT INTO music_documents VALUES('entry_source',0,?)").run('{"entryId":"absent-entry","entry":{"createdBy":"10002"},"large":9007199254740993,"exponent":1e+05}');
   db.prepare("INSERT INTO music_shouts VALUES('original-shout',?,'10002','原成分','原留言',1000.25,NULL,0)").run(id);
   db.prepare('INSERT INTO music_shout_authors VALUES(?,1000.25)').run(id);
