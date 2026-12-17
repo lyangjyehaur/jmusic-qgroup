@@ -1,5 +1,7 @@
 # 多群瀏覽器進展（2026-12-17）
 
+後續 v4 已承接固定 main 的 31 個提交，新增首頁 Beta 原入口與 A／B 群專項、兩套型別通過；最新副本的財務／結算指定對照亦完成。見[本輪固定來源與剩餘驗收](multi-group-current-original-parity-20261217.md)。以下 51 個案例仍屬原 f450 固定來源。
+
 成分找回修正發布範圍 `web frontend`，測試與文件為 `none`；多群整體仍按 `both` 驗收。固定產品來源 `f450c267ac5e13ad54d5a6fdfbd4603912ca73ee`，本機分支 `codex/multi-group-main-20261217-v3`，未推送、合入 main、部署或進行真實 QQ 投遞。
 
 ## 已修正與驗證

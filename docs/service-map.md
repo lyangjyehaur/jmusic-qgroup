@@ -117,6 +117,8 @@ flowchart LR
 
 2026-12-17 16:31:25 更新 Beta 前端。API PID 為 1874344，官方 bot PID 為 1391792，均未重啟。已核對 manifest、exe、cwd、固定 Node、前端版本與唯一 bot 投遞程序。詳見[前端發布](releases/2026-12-17-beta-entry.md)、[API 發布](releases/2026-12-16-clear-operation-results.md)與[原有准入規則](releases/2026-12-16-group-admission-persistent.md)。
 
+2026-12-17 19:44:17 再次唯讀核對 server2：上述 API／bot／frontend 來源保持；web／bot 各 4,921 個 native 項目的 bytes、mode、內部連結、Node、exe／cwd／PID，以及前端 675 檔、build ID、API pin 與 loopback 版本一致。這輪沒有發布或重啟，未重新核對外部服務；見[本輪固定正式來源核對](multi-group-current-original-parity-20261217.md)。
+
 ## 先查什麼
 
 官方成員事件與身份計數查詢見[觀測指南](official-membership-observation.md)，使用固定發布工具進入正在運行 bot 的 mount namespace，以服務 uid／gid 唯讀查詢。群事件本身使用此維運入口，沒有新增網站群事件頁；受限帳號的網站訪問則在管理後台同一個「受限訪問紀錄」查詢。
