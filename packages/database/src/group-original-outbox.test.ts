@@ -17,6 +17,26 @@ it('preserves every original table while recording all original jobs, including 
  expect(s.db.prepare('SELECT COUNT(*) AS n FROM group_original_outbox_sources').get()).toEqual({n:5});
  const before=rows(s.db);s.bind();expect(adoptOriginalGroupOutbox(s.db,'app',time)).toBe(0);expect(claimGroupOutbox(s.db,'app',time,100)).toEqual([]);expect(rows(s.db)).toEqual(before);
 });
+it('retains original jobs without a runtime row and grants no delivery authority',()=>{
+ const states=['pending','sending','sent','failed','skipped'];
+ const s=setup(db=>{
+  db.prepare('DELETE FROM bot_runtime WHERE id=1').run();
+  for(const status of states)originalJob(db,status,{status,error:status==='pending'?'請先核對，不確定是否已送出':''});
+ });
+ expect(s.compareTables().filter(row=>JSON.stringify(row.old)!==JSON.stringify(row.candidate))).toEqual([]);
+ expect(s.db.pragma('foreign_key_check')).toEqual([]);
+ expect(s.db.prepare('SELECT * FROM group_bot_runtime WHERE group_id=?').get(group)).toBeUndefined();
+ expect(s.db.prepare('SELECT deployment_group,config_json FROM group_original_bot_sources WHERE group_id=?').get(group))
+  .toEqual({deployment_group:'',config_json:(s.old.prepare('SELECT config_json FROM bot_settings WHERE id=1').get() as {config_json:string}).config_json});
+ expect(s.db.prepare('SELECT COUNT(*) AS n FROM group_original_outbox_sources WHERE group_id=?').get(group)).toEqual({n:states.length});
+ const before=rows(s.db);s.bind();
+ expect(adoptOriginalGroupOutbox(s.db,'app',time)).toBe(0);
+ expect(claimGroupOutbox(s.db,'app',time,100)).toEqual([]);
+ expect(rows(s.db)).toEqual(before);
+ const id=originalJob(s.db,'later-original',{groupId:group});
+ expect(s.db.prepare('SELECT outbox_id FROM group_original_outbox_sources WHERE group_id=? AND outbox_id=?').get(group,id)).toEqual({outbox_id:id});
+ expect(s.db.pragma('foreign_key_check')).toEqual([]);
+});
 it('requires the exact original source, policy, deployment, app and binding before explicit handover',()=>{
  const s=setup(db=>originalJob(db,'pending'));s.bind();
  for(const patch of [{sourceId:'other'},{sourceDigest:'0'.repeat(64)},{sourcePolicyDigest:'0'.repeat(64)},{sourceDeploymentGroup:'new-fallback'},{appId:'other'},{platformGroupId:'foreign'},{bindingRevision:2},{groupId:'g_'+'b'.repeat(32)}]){

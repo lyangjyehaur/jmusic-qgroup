@@ -470,8 +470,10 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       db.prepare('INSERT INTO group_migration_sources VALUES(?,?,?,?)').run(input.sourceId, input.groupId, sourceDigest, stamp);
       db.prepare('INSERT INTO group_original_import_sources SELECT ?,?,source_digest,manifest_json FROM migration_runs').run(input.groupId,input.sourceId);
       for(const namespace of ['rebuild_v2','python_board_v1'])db.prepare('INSERT INTO group_legacy_browser_sources VALUES(?,?,?)').run(namespace,input.sourceId,input.groupId);
-      db.prepare(`INSERT INTO group_original_bot_sources SELECT ?,?,?,s.config_json,r.deployment_group
-       FROM bot_settings s JOIN group_bot_runtime r ON r.group_id=s.group_id WHERE s.group_id=? AND s.id=1`)
+      // Original policy and jobs can exist before a worker has recorded runtime.
+      // Preserve their source without inventing runtime or a delivery binding.
+      db.prepare(`INSERT INTO group_original_bot_sources SELECT ?,?,?,s.config_json,COALESCE(r.deployment_group,'')
+       FROM bot_settings s LEFT JOIN group_bot_runtime r ON r.group_id=s.group_id WHERE s.group_id=? AND s.id=1`)
        .run(input.groupId,input.sourceId,sourceDigest,input.groupId);
       db.prepare(`INSERT INTO group_original_outbox_sources SELECT group_id,id,?,${originalOutboxIdentitySQL('o')}
        FROM bot_outbox o WHERE group_id=?`).run(input.sourceId,input.groupId);
