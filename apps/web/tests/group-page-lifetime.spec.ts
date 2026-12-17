@@ -1,17 +1,15 @@
 import {test,expect,type Page} from '@playwright/test';
 import {build} from 'esbuild';
 import {fileURLToPath} from 'node:url';
-import {readFileSync} from 'node:fs';
 const root=fileURLToPath(new URL('../../../',import.meta.url)),a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32),scope='a'.repeat(64);
-const dialogStyles=readFileSync(root+'node_modules/yahha-ui/dist/style.css','utf8');
-let code='';
-test.beforeAll(async()=>{const result=await build({absWorkingDir:root,entryPoints:['apps/web/testsupport/group-page-lifetime.tsx'],bundle:true,write:false,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'layout-probe',setup(build){build.onResolve({filter:/^virtual:qgroup-vendor-pages\.css$/},()=>({path:root+'node_modules/yahha-ui/dist/style.css'}));build.onResolve({filter:/^\.\/layout$/},args=>args.importer.endsWith('/group-entry.tsx')?{path:fileURLToPath(new URL('../testsupport/group-page-lifetime.tsx',import.meta.url))}:undefined);build.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));build.onLoad({filter:/\/analytics\.ts$/},()=>({contents:'export const analyticsRequest=()=>{};',loader:'ts'}));}}]});code=result.outputFiles[0]!.text;});
+let code='',styles='';
+test.beforeAll(async()=>{const result=await build({absWorkingDir:root,entryPoints:['apps/web/testsupport/group-page-lifetime.tsx'],outdir:'group-page-lifetime-fixture',bundle:true,write:false,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'layout-probe',setup(build){build.onResolve({filter:/^virtual:qgroup-vendor-pages\.css$/},()=>({path:root+'node_modules/yahha-ui/dist/style.css'}));build.onResolve({filter:/^\.\/layout$/},args=>args.importer.endsWith('/group-entry.tsx')?{path:fileURLToPath(new URL('../testsupport/group-page-lifetime.tsx',import.meta.url))}:undefined);build.onLoad({filter:/\/analytics\.ts$/},()=>({contents:'export const analyticsRequest=()=>{};',loader:'ts'}));}}]});code=result.outputFiles.find(file=>file.path.endsWith('.js'))!.text;styles=result.outputFiles.find(file=>file.path.endsWith('.css'))!.text;});
 // Only minimal isolated data is used here to exercise React lifetime, not business acceptance.
 async function setup(page:Page,start?:string,admin=false){
  const requests:string[]=[],saves:{path:string;body:unknown;requestId:string|undefined}[]=[],administration:{path:string;scope:string|undefined}[]=[],directoryQueries:string[]=[];let nickname='A member',revision=1;
  await page.route('https://lifetime.invalid/**',async route=>{
   const path=new URL(route.request().url()).pathname;
-  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+dialogStyles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+styles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
   requests.push(path);
   if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:true,scope,csrf:'csrf',nickname:'global',administrator:admin,musicEpoch:0,qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0},qq:{bound:false,nickname:'',avatarUrl:'',unionidBound:false,needsReauth:false}}});return;}
   if(path==='/api/v2/me/groups'){await route.fulfill({json:{groups:[a,b].map(id=>({id,name:id===a?'A':'B',revision:1,status:'active',role:admin?'admin':'member',membershipRevision:1}))}});return;}
