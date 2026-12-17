@@ -1,11 +1,10 @@
 import {test,expect,type Page} from '@playwright/test';
 import {build} from 'esbuild';
 import {fileURLToPath} from 'node:url';
-import {readFileSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 const root=fileURLToPath(new URL('../../../',import.meta.url)),a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32),scope='a'.repeat(64),authority='b'.repeat(64),id='11111111-1111-4111-8111-111111111111';
-const styles=readFileSync(root+'node_modules/yahha-ui/dist/style.css','utf8');let code='';
-test.beforeAll(async()=>{const result=await build({absWorkingDir:root,entryPoints:['apps/web/testsupport/group-page-lifetime.tsx'],bundle:true,write:false,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'layout-probe',setup(build){build.onResolve({filter:/^\.\/layout$/},args=>args.importer.endsWith('/group-entry.tsx')?{path:fileURLToPath(new URL('../testsupport/group-page-lifetime.tsx',import.meta.url))}:undefined);build.onLoad({filter:/\.css$/},()=>({contents:'',loader:'js'}));build.onLoad({filter:/\/analytics\.ts$/},()=>({contents:'export const analyticsRequest=()=>{};',loader:'ts'}));}}]});code=result.outputFiles[0]!.text;});
+let code='',styles='';
+test.beforeAll(async()=>{const result=await build({absWorkingDir:root,entryPoints:['apps/web/testsupport/group-page-lifetime.tsx'],outdir:'group-music-recovery-fixture',bundle:true,write:false,format:'iife',platform:'browser',define:{'process.env.NODE_ENV':'"development"'},plugins:[{name:'layout-probe',setup(build){build.onResolve({filter:/^virtual:qgroup-vendor-pages\.css$/},()=>({path:root+'node_modules/yahha-ui/dist/style.css'}));build.onResolve({filter:/^\.\/layout$/},args=>args.importer.endsWith('/group-entry.tsx')?{path:fileURLToPath(new URL('../testsupport/group-page-lifetime.tsx',import.meta.url))}:undefined);build.onLoad({filter:/\/analytics\.ts$/},()=>({contents:'export const analyticsRequest=()=>{};',loader:'ts'}));}}]});code=result.outputFiles.find(file=>file.path.endsWith('.js'))!.text;styles=result.outputFiles.find(file=>file.path.endsWith('.css'))!.text;});
 const result=(status='authorized')=>({status,claimId:id,expiresAt:'2027-01-01T00:00:00Z',profileId:status==='unavailable'?'':'m_'+'1'.repeat(24),name:status==='unavailable'?'':'原成分',legacyQQ:status==='unavailable'?'':'10001',targetNickname:status==='unavailable'?'':'本群帳號'});
 async function setup(page:Page,authenticated=true){
  const requests:{path:string;method:string;query:string;body:any}[]=[],state={status:{status:'none'} as any,authority,fail:false,authenticated,member:authenticated};

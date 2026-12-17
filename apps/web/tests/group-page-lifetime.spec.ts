@@ -134,7 +134,7 @@ test('keeps the actual switcher open through its authority refetch and follows t
 test('anonymous invitation pages mount without a group-membership session and preserve their login destination',async({page})=>{
  const token='t'.repeat(32),destination='/g/'+a+'/activities/listen/access/'+token,requests:string[]=[];
  await page.route('https://lifetime.invalid/**',async route=>{const path=new URL(route.request().url()).pathname;requests.push(path);
-  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+dialogStyles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+styles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
   if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:false,scope,csrf:'csrf',qqEnabled:true,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
   if(path.endsWith('/access/'+token)){await route.fulfill({json:{id:'listen',title:'公開邀請',revision:1,scope:null}});return;}
   await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有本群資格'}});
@@ -145,7 +145,7 @@ test('anonymous invitation pages mount without a group-membership session and pr
 test('anonymous catalog deep links mount through the public catalog without granting membership',async({page})=>{
  const destination='/g/'+a+'/music/entries/entry',requests:string[]=[];
  await page.route('https://lifetime.invalid/**',async route=>{const path=new URL(route.request().url()).pathname;requests.push(path);
-  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+dialogStyles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
+  if(path==='/'){await route.fulfill({contentType:'text/html',body:'<style>'+styles+'</style><div id="root"></div><script>'+code.replaceAll('</script>','<\\/script>')+'</script>'});return;}
   if(path==='/api/v2/session'){await route.fulfill({json:{authenticated:false,scope,csrf:'csrf',qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,navigationMode:'group_isolated',musicAccess:{enabled:false,ready:false,revision:0}}});return;}
   if(path==='/api/v2/groups/'+a+'/music/catalog'){await route.fulfill({json:{entries:[],categories:[],stats:{members:0,entries:0,recentMembers24h:0,recentEntries24h:0,asOf:0}}});return;}
   await route.fulfill({status:404,json:{code:'GROUP_NOT_FOUND',message:'沒有本群資格'}});
