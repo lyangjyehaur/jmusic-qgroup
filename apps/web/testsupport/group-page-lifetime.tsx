@@ -22,6 +22,7 @@ import {AuthConfirm} from '../src/auth';
 import {MusicRecovery} from '../src/music-recovery';
 import {ActivityAccessPage} from '../src/activity-access';
 import BetaActivities from '../src/beta-activities';
+import {KimiActivitiesPage} from '../src/kimi-activities';
 import {AdminAccessPage} from '../src/admin-users';
 import {z} from 'zod';
 const a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32);
@@ -44,6 +45,7 @@ export function Layout(){
  useEffect(()=>{state.pages.push(page);},[page]);
  useEffect(()=>{state.bindings.push(pageBinding(session.data)?.client.id);},[session.data]);
  const music=useQuery({queryKey:['music'],queryFn:()=>page.http.requestContract('GET /api/v2/me/music',{})});
+ if(location.pathname==='/activities'&&new URLSearchParams(location.search).has('homeProbe'))return <KimiActivitiesPage/>;
  if(location.pathname.startsWith('/beta/activities'))return <Routes><Route path="beta/activities" element={<BetaActivities/>}/><Route path="beta/activities/:id" element={<BetaActivities/>}/></Routes>;
  if(location.pathname==='/admin/access')return <main><AdminAccessPage/></main>;
  if(location.pathname==='/me/music/recover')return <main><MusicRecovery/></main>;
@@ -55,5 +57,5 @@ export function Layout(){
  if(location.pathname.startsWith('/me/legacy-operation-results'))return <main><GroupLegacyRecovery/></main>;
  return <main><GroupSwitcher/><p data-testid="group">{page.client.id}</p><p data-testid="local">{location.pathname}</p><p data-testid="name">{session.data?.authenticated?session.data.nickname:'guest'}</p><p data-testid="music" data-error={String(music.error)}>{music.isSuccess?'loaded':music.error?'failed':'pending'}</p><Link to={'/g/'+(page.client.id===a?b:a)+'/activities'}>切群</Link><Link to="/music">音樂</Link><Link to="/me/accounts">帳號</Link><button onClick={()=>void session.refetch()}>刷新</button></main>;
 }
-const router=createMemoryRouter([{path:'/auth/confirm',element:<main><AuthConfirm/></main>},{path:'/admin/access',element:<main><AdminAccessPage/></main>},{path:'/g/:groupId/*',element:<GroupEntry/>},{path:'/me/accounts',element:<p>共用帳號</p>}],{initialEntries:[new URLSearchParams(location.search).get('start')??'/g/'+a+'/activities']});state.router=router;
+const router=createMemoryRouter([{path:'/activities',element:<KimiActivitiesPage/>},{path:'/beta/activities',element:<BetaActivities/>},{path:'/auth/confirm',element:<main><AuthConfirm/></main>},{path:'/admin/access',element:<main><AdminAccessPage/></main>},{path:'/g/:groupId/*',element:<GroupEntry/>},{path:'/me/accounts',element:<p>共用帳號</p>}],{initialEntries:[new URLSearchParams(location.search).get('start')??'/g/'+a+'/activities']});state.router=router;
 createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={new QueryClient()}><OperationToasts/><RouterProvider router={router}/></QueryClientProvider></StrictMode>);

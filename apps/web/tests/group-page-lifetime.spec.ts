@@ -332,3 +332,25 @@ test('a delayed source lookup cannot adopt originals after switching the capture
  await expect.poll(()=>page.evaluate(async({scope,a})=>(await (window as any).groupLifetime.listDurableDrafts(scope,a)).length,{scope,a})).toBe(0);
  expect(await page.evaluate(async scope=>(await (window as any).groupLifetime.openDraft('qgroup:rebuild:music:v1:'+scope,scope)).raw,scope)).toBe(raw);
 });
+
+// The latest main adds this entry to the legacy homepage. Exercise the real
+// anchor and destination through the captured group router and shared route.
+test('legacy homepage Beta entry preserves original and A B group destinations',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ const calls:string[]=[];
+ await page.route('https://lifetime.invalid/api/v2/**activities**',async route=>{
+  calls.push(new URL(route.request().url()).pathname);
+  await route.fulfill({json:{events:[],page:1,hasMore:false}});
+ });
+ for(const group of [a,b,null]){
+  const prefix=group?'/g/'+group:'';
+  const before=calls.length;
+  await page.goto('https://lifetime.invalid/?homeProbe=1&start='+encodeURIComponent(prefix+'/activities'));
+  const entry=page.getByRole('link',{name:'體驗新版',exact:true});
+  await expect(entry).toHaveAttribute('href',prefix+'/beta/activities');
+  await entry.click();
+  await expect.poll(()=>page.evaluate(()=>(window as any).groupLifetime.router.state.location.pathname)).toBe(prefix+'/beta/activities');
+  await expect.poll(()=>calls.slice(before).length).toBeGreaterThan(0);
+  expect(calls.slice(before).every(path=>path===('/api/v2'+(group?'/groups/'+group:'')+'/activities'))).toBe(true);
+ }
+});
