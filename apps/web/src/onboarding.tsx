@@ -1,11 +1,13 @@
+import {pageDraftKey} from './page-binding';
+import {decodeViewerDraft} from './page-draft';
+import { useMusicCatalogQuery } from './music-catalog-query';
 import { reportOperationFailure } from './operation-failure';
-import { musicCatalogQuery } from './music-catalog-query';
 import { onboardingQuery } from './onboarding-reminder';
 import { musicAccessQuery } from './music-access';
 import { refreshProfileName } from './profile-name-cache';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, Plus } from 'lucide-react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { AnimePreference, MusicCatalog, Onboarding, OnboardingCommand, SaveMyAnime } from '@qgroup/contracts';
@@ -47,13 +49,14 @@ export function WelcomePage() {
   return <MemberAccess>{viewer => <Loader key={viewer.scope + ':' + viewer.musicEpoch} viewer={viewer}/>}</MemberAccess>;
 }
 function Loader({ viewer }: { viewer: Member }) {
+  const musicCatalogQuery=useMusicCatalogQuery();
   const state = useQuery(onboardingQuery(viewer));
   const access = useQuery(musicAccessQuery(viewer));
   const editorDraft = useQuery({ queryKey: ['private', viewer.scope, 'onboarding-editor-draft', viewer.musicEpoch], queryFn: async () => {
-    const row = await openDraft('qgroup:rebuild:music:v1:' + viewer.scope, viewer.scope);
+    const row = await openDraft(pageDraftKey(viewer,'qgroup:rebuild:music:v1:' + viewer.scope), viewer.scope);
     if (!row.raw) return false;
     try {
-      const value = z.object({ musicEpoch: z.number(), selections: z.array(z.object({ entryId: z.string(), level: z.number() })), requestKey: z.string().optional() }).parse(JSON.parse(row.raw));
+      const value = decodeViewerDraft(row.raw,viewer,raw=>z.object({ musicEpoch: z.number(), selections: z.array(z.object({ entryId: z.string(), level: z.number() })), requestKey: z.string().optional() }).parse(JSON.parse(raw)),value=>!!value.requestKey);
       return value.musicEpoch === viewer.musicEpoch && (!!value.requestKey || !sameMusicSelections(value.selections, state.data?.profile?.selections ?? []));
     } catch { return true; }
   }, enabled: !!state.data });
@@ -105,9 +108,9 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
     if (record.dirty || record.busy) { if (!record.busy) setServerChanged(true); return; }
     updateSaved(initial); record.change(draftFor(initial, viewer.nickname, draft.returnTo)); setStep(initial.step);
   }, [initial]);
-  const mine = useQuery({ queryKey: ['private', viewer.scope, 'music-entries', viewer.musicEpoch], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/entries', {}), enabled: step === 'main' || step === 'sub' });
-  const animeCatalog = useQuery({ queryKey: ['private', viewer.scope, 'anime-catalog'], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/anime', {}), enabled: step === 'anime' });
-  const anime = useQuery({ queryKey: ['private', viewer.scope, 'anime'], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/anime', {}), enabled: step === 'anime' });
+  const mine = useQuery({ queryKey: ['private', viewer.scope, 'music-entries', viewer.musicEpoch], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/music/entries', {}), enabled: step === 'main' || step === 'sub' });
+  const animeCatalog = useQuery({ queryKey: ['private', viewer.scope, 'anime-catalog'], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/anime', {}), enabled: step === 'anime' });
+  const anime = useQuery({ queryKey: ['private', viewer.scope, 'anime'], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/anime', {}), enabled: step === 'anime' });
   const rank = useMemo(() => createMusicSearchRank(entries), [entries]);
   const kind = step === 'main' ? 'main' : 'sub', selected = new Map(draft.selections.map(row => [row.entryId, row.level]));
   const mainCount = entries.filter(entry => entry.kind === 'main' && selected.has(entry.id)).length, subCount = entries.filter(entry => entry.kind === 'sub' && selected.has(entry.id)).length;
@@ -140,7 +143,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
         : pending.kind === 'entry' ? await http.requestContract('POST /api/v2/me/music/entries', { body: pending.input, requestId: pending.key, requestScope: viewer.scope })
         : await http.requestContract('POST /api/v2/me/anime', { body: pending.input, requestId: pending.key, requestScope: viewer.scope });
       accepted = true;
-      const next = await scopedHttp(viewer.scope).requestContract('GET /api/v2/me/onboarding', {});
+      const next = await scopedHttp(viewer).requestContract('GET /api/v2/me/onboarding', {});
       if (!record.active.current) return false;
       const baseline = draftFor(next, viewer.nickname, returnTo);
       let value: Value = { ...original, profileId: baseline.profileId, revision: baseline.revision,
@@ -200,7 +203,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
   async function rebase() {
     if (!record.begin()) return;
     try {
-      const next = await scopedHttp(viewer.scope).requestContract('GET /api/v2/me/onboarding', {});
+      const next = await scopedHttp(viewer).requestContract('GET /api/v2/me/onboarding', {});
       if (next.musicEpoch !== draft.musicEpoch || draft.profileId !== null && next.profile?.id !== draft.profileId) { setMessage(uiText('目前成分已改變。請保全原稿後重新開啟引導。')); return; }
       const value = { ...draft, profileId: next.profile?.id ?? null, revision: next.profile?.revision ?? 0, fieldsRevision: next.fields?.revision ?? 0, contactRevision: next.contact?.revision ?? 0 };
       if (await record.persist(value)) { updateSaved(next); replace(value); setServerChanged(false); client.setQueryData(onboardingQuery(viewer).queryKey, next); setMessage(uiText('已核對最新資料，原輸入保留；請確認後再保存。')); }

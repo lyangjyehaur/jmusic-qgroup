@@ -1,7 +1,8 @@
+import {assertOfflineLegacyImage} from './offline-legacy-image';
 import { withApiError } from './error-display';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import { eraseLegacyProfile, detachLegacyAccount, removeMusicShout, type DB } from '@qgroup/database';
+import { assertDatabaseUsable,assertUnscopedStorage,eraseLegacyProfile, detachLegacyAccount, removeMusicShout, type DB } from '@qgroup/database';
 import { AdminMusicErasureResult, EraseData, ErasureProof, type ErasureResult } from '@qgroup/contracts';
 import { z } from 'zod';
 import { DomainError } from '@qgroup/domain';
@@ -13,9 +14,11 @@ import { prunePrivateImages } from './privacy-assets';
 import { clearMusicClaims } from './music-claim-state';
 import { retainMusicSelectionLocks } from './music-entry-locks';
 import { invalidateMusicOwnership } from './music-ownership';
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalPrivacySummary} from './group-original-privacy';
 
 type Result = z.infer<typeof ErasureResult>;
-const sharedChecks: Record<string, string[]> = {
+export const sharedChecks: Readonly<Record<string, readonly string[]>> = {
   appearance_actions: ['actor_id'],
   music_catalog_actions: ['actor_id'],
   events: ['owner_id'], registrations: ['user_id'], roster_parties: ['manager_id'], attendees: ['user_id', 'manager_id'],
@@ -44,6 +47,7 @@ function activeWork(db: DB, userId: string) {
   return { activeEvents, activePolls };
 }
 export function replayMusicErasure(db: DB, profileId: string, userId: string | null, createdAt: string) {
+  assertUnscopedStorage(db);
   const current = db.prepare('SELECT user_id FROM music_profiles WHERE id=?').get(profileId) as {user_id:string|null}|undefined;
   const owners = [...new Set([userId,current?.user_id].filter((id):id is string=>!!id&&!!db.prepare('SELECT 1 FROM users WHERE id=?').get(id)))];
   retainMusicSelectionLocks(db,profileId);
@@ -106,6 +110,16 @@ function closeAccount(db: DB, userId: string, requestId: string, createdAt: stri
   return status;
 }
 export function createPrivacy(db: DB, journal: ErasureJournal = erasureJournal(db)) {
+  assertDatabaseUsable(db);
+  return createPrivacyState(db,journal);
+}
+/** Only apply an existing ledger to a disposable legacy memory image. This
+ * never returns a service, submits intents, or alters the activation fence. */
+export function replayOfflinePrivacy(db:DB,journal:ErasureJournal){
+  assertOfflineLegacyImage(db);
+  createPrivacyState(db,{read:()=>journal.read(),append(){throw Error('Offline privacy replay cannot submit new intents');}});
+}
+function createPrivacyState(db:DB,journal:ErasureJournal){
   let recoveryRequired = false;
   let journalFailed = false;
   function apply(entry: StoredIntent) {
@@ -198,20 +212,18 @@ export function createPrivacy(db: DB, journal: ErasureJournal = erasureJournal(d
   };
 }
 export type PrivacyService = ReturnType<typeof createPrivacy>;
+export function registerPrivacySummary(app:FastifyInstance,db:DB,security:Security,original?:OriginalAdministrationBinding){
+ const bound=original?{onRequest:original.onRequest}:{};
+ app.get('/api/v2/me/privacy',bound,async request=>{const device=security.scopedMember(request);return original?originalPrivacySummary(db,original,request,device.id):{profile:getProfile(db,device.id),...activeWork(db,device.id)};});
+}
 export function registerPrivacy(app: FastifyInstance, db: DB, security: Security, now: () => Date, privacy: PrivacyService) {
-  app.get('/api/v2/me/privacy', async request => {
-    const device = security.scopedMember(request);
-    return { profile: getProfile(db, device.id), ...activeWork(db, device.id) };
-  });
-  app.post('/api/v2/privacy/receipt', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async request => {
-    // Possession of a random 256-bit receipt secret proves access even after login revocation.
-    // The secret is sent only in a JSON body, never a URL or log.
-    const proof = ErasureProof.parse(request.body);
-    const result=privacy.receipt(proof.requestId, proof.secret);
-    if(result.target==='admin_music')throw withApiError(new DomainError('RECEIPT_NOT_FOUND','尚未找到此操作的結果',404));
-    return result;
-  });
-  app.post('/api/v2/me/privacy/erase', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async request => {
+  assertDatabaseUsable(db);
+  registerPrivacySummary(app,db,security);
+  registerPrivacyReceipt(app,(_request,id,secret)=>privacy.receipt(id,secret));
+  registerPrivacyErasureSubmissions(app,db,security,now,{guard:privacy.guard,submit:privacy.submit,receipt:(_request,id,secret)=>privacy.receipt(id,secret)});
+}
+export function registerPrivacyErasureSubmissions(app:FastifyInstance,db:DB,security:Security,now:()=>Date,privacy:{guard:()=>void;submit:(entry:Extract<ErasureIntent,{version:1}>)=>void;receipt:ErasureReceiptReader},original?:OriginalAdministrationBinding){
+  app.post('/api/v2/me/privacy/erase', { ...(original?{onRequest:original.onRequest}:{}),config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async request => {
     const input = EraseData.parse(request.body);
     db.transaction(() => {
       const device = security.memberWrite(request);
@@ -221,10 +233,13 @@ export function registerPrivacy(app: FastifyInstance, db: DB, security: Security
         if (previous.signature !== signature) throw withApiError(new DomainError('REQUEST_CONFLICT', '這個操作編號已用於另一份內容', 409));
         return;
       }
-      const profile = getProfile(db, device.id);
+      const summary=original?originalPrivacySummary(db,original,request,device.id):undefined;
+      const profile = summary?summary.profile:getProfile(db, device.id);
       if ((profile?.id ?? null) !== input.profileId || (profile?.revision ?? 0) !== input.profileRevision) throw withApiError(new DomainError('PROFILE_CHANGED', '成分已變更，請重新讀取並核對刪除範圍', 409));
       if (input.target !== 'account' && !profile) throw withApiError(new DomainError('NO_PROFILE', '目前沒有可刪除的成分', 409));
       if (input.target !== 'music') {
+        // Account closure retires the global identity, including work in other
+        // groups. The original group profile/revision check stays above it.
         const active = activeWork(db, device.id);
         if (active.activePolls) throw withApiError(new DomainError('ACTIVE_POLLS', '請先定案或取消仍由你管理的時間投票，再關閉帳號', 409));
         if (active.activeEvents) throw withApiError(new DomainError('ACTIVE_EVENTS', '請先轉交、結束或取消仍由你管理的活動，再關閉帳號', 409));
@@ -232,6 +247,15 @@ export function registerPrivacy(app: FastifyInstance, db: DB, security: Security
       privacy.submit({ version: 1, kind: input.target, userId: device.id, profileId: input.profileId, requestId: input.requestId, secretHash: hash(input.secret), signature, createdAt: now().toISOString() });
     }).immediate();
     privacy.guard(); // Finish committed image pruning before acknowledging completion.
-    return privacy.receipt(input.requestId, input.secret);
+    return privacy.receipt(request,input.requestId, input.secret);
   });
+}
+export type ErasureReceiptReader=(request:import('fastify').FastifyRequest,requestId:string,secret:string)=>ReturnType<PrivacyService['receipt']>;
+export function registerPrivacyReceipt(app:FastifyInstance,receipt:ErasureReceiptReader,original?:OriginalAdministrationBinding){
+ app.post('/api/v2/privacy/receipt',{...(original?{onRequest:original.onRequest}:{}),config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async request=>{
+  // The body-only secret proves access even after login revocation.
+  const proof=ErasureProof.parse(request.body),result=receipt(request,proof.requestId,proof.secret);
+  if(result.target==='admin_music')throw withApiError(new DomainError('RECEIPT_NOT_FOUND','尚未找到此操作的結果',404));
+  return result;
+ });
 }

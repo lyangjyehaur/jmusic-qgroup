@@ -1,7 +1,9 @@
+import {useGroupPage} from './group-page-context';
+import {GroupPrivacy} from './group-privacy';
 import './kimi/generated/account.css';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Checkbox, RadioGroup } from './kimi-ui';
@@ -11,14 +13,15 @@ import { ApiError } from './api';
 import { authHttp, loginLink } from './auth-session';
 import { createWebHttpClient, scopedHttp } from './http';
 import { announceAccountChange, announceMusicErasure, clearDeviceDrafts } from './account-session';
-import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
+import { Failure, LoadingNotice, PageIntro, usePageSessionQuery } from './shared';
 import { MemberErasure, type MemberErasureValue } from './erasure-record';
 import { ErasureConflict } from './erasure-store';
 import { ErasureStorageFeedback, useErasureLocal } from './erasure-local';
 const Pending = z.object({ scope: z.string().regex(/^[a-f0-9]{64}$/), input: EraseData }).strict();
 type PendingValue = z.infer<typeof Pending>;
 type Result = z.infer<typeof ErasureResult>;
-export function MyPrivacy() {
+function LegacyMyPrivacy() {
+  const sessionQuery=usePageSessionQuery();
   const viewer = useQuery(sessionQuery), client = useQueryClient();
   const record = useErasureLocal<MemberErasureValue>('member', 'qgroup:rebuild:privacy-pending:v1', raw => MemberErasure.parse({ ...Pending.parse(JSON.parse(raw)), kind: 'member', result: null, cleaned: false }));
   const [error, setError] = useState(''), [notFound, setNotFound] = useState(false), [observed, setObserved] = useState<MemberErasureValue | null>(null);
@@ -97,7 +100,7 @@ export function MyPrivacy() {
   </>;
 }
 function PrivacyOptions({ viewer, busy, submit }: { viewer: Extract<Viewer, { authenticated: true }>; busy: boolean; submit: (value: PendingValue) => void }) {
-  const summary = useQuery({ queryKey: ['private', viewer.scope, 'privacy'], queryFn: () => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/privacy', {}) });
+  const summary = useQuery({ queryKey: ['private', viewer.scope, 'privacy'], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/privacy', {}) });
   const [target, setTarget] = useState<'music' | 'account' | 'both'>('music');
   const [confirmed, setConfirmed] = useState(false);
   if (summary.isPending) return <LoadingNotice>正在確認資料範圍…</LoadingNotice>;
@@ -115,3 +118,5 @@ function PrivacyOptions({ viewer, busy, submit }: { viewer: Extract<Viewer, { au
     }}>{target === 'music' ? '確認刪除成分' : target === 'account' ? '確認關閉帳號' : '確認關閉並刪除'}</Button>
   </section></div>;
 }
+
+export function MyPrivacy(){const page=useGroupPage();return page?<GroupPrivacy/>:<LegacyMyPrivacy/>;}

@@ -1,7 +1,7 @@
 import './kimi/generated/activity.css';
 import { uiText } from './language';
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface } from 'yahha-ui';
 import { Button, Checkbox } from './kimi-ui';
@@ -38,7 +38,7 @@ function Loader({ viewer, id }: { viewer: Member; id: string }) {
   const query = useQuery({
     queryKey: ['private', viewer.scope, 'room-plan', id],
     queryFn: () =>
-      scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/rooms', { params: { id } }),
+      scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms', { params: { id } }),
     refetchOnWindowFocus: false,
   });
   return query.isPending ? (
@@ -62,7 +62,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
       queryKey: ['private', viewer.scope, 'room-lab-adoption', initial.id, suggestion?.sourceVersion],
       enabled: !!suggestion && !imported,
       queryFn: ({ signal }) =>
-        scopedHttp(viewer.scope).requestContract('GET /api/v2/music/rooms/source', { signal, query: { eventId: initial.id } }),
+        scopedHttp(viewer).requestContract('GET /api/v2/music/rooms/source', { signal, query: { eventId: initial.id } }),
       staleTime: 0,
       refetchOnMount: 'always',
       refetchOnWindowFocus: 'always',
@@ -91,7 +91,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
       send: (input, requestId) => authHttp(viewer).requestContract('POST /api/v2/activities/:id/rooms', { params: { id: initial.id }, body: input, requestId, requestScope: viewer.scope }),
       beforeSubmit:()=>requireLegacyAvailable(viewer.scope,endpoint),
       latest: () =>
-        scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/rooms', { params: { id: initial.id } }),
+        scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms', { params: { id: initial.id } }),
       fromPending: ({ confirm, ...value }): z.infer<typeof Editable> => {
         void confirm;
         return value;

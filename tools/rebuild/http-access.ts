@@ -48,6 +48,7 @@ export const httpSecuritySchemes = {
   DeviceCSRF: header('x-csrf-token', 'Current device CSRF token, bound to the session and account scope.'),
   AdminCSRF: header('x-admin-csrf', 'Current administrator CSRF token, bound to the authority method and revision or rescue credential.'),
   AdminScope: header('x-admin-scope', 'Must equal the current administrator authority scope for the operation receipt.'),
+  GroupScope: header('x-group-scope', 'Must equal the current group, account, membership and policy revision scope.'),
 };
 type Requirement = Record<string, never[]>;
 const requirement = (...names: string[]): Requirement => Object.fromEntries(names.map(name => [name, []]));
@@ -72,8 +73,9 @@ export function httpAccessDescription(access: HttpAccessSource) {
     case 'erasure-proof': break;
   }
   for (const name of access.additionalHeaders) {
-    if (name !== 'x-admin-scope' || !security) throw Error('Unsupported access header');
-    for (const alternative of security) alternative['AdminScope'] = [];
+    const scheme = name === 'x-admin-scope' ? 'AdminScope' : name === 'x-group-scope' ? 'GroupScope' : undefined;
+    if (!scheme || !security) throw Error('Unsupported access header');
+    for (const alternative of security) alternative[scheme] = [];
   }
   return {
     ...(security ? { security } : {}),

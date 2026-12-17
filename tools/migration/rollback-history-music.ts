@@ -1,6 +1,6 @@
 import type {DB} from '@qgroup/database';
-import {createPrivacy} from '../../apps/api/src/privacy';
-import {exportMusic} from '../../apps/api/src/music-export';
+import {replayOfflinePrivacy} from '../../apps/api/src/privacy';
+import {exportOfflineMusic} from '../../apps/api/src/music-export';
 import {exportLegacyMusic} from '../../apps/api/src/legacy-music-export';
 import {digest,object,parseJson,stringifyJson,jsonObjectKeys,jsonObjectFromEntries,type Json,type ObjectValue} from './music-codec';
 import type {StoredIntent} from '../../apps/api/src/erasure-journal';
@@ -14,7 +14,7 @@ const oldKey=/^(?:[0-9]{4,12}|m_[a-f0-9]{24})$/;
 export function projectNativeHistory(current:DB,music:RollbackMusic,archive:HistorySources['native'][number],pins:HistoryPins,intents:StoredIntent[]):HistoryProjection{
   const opened=openHistoryNative(current,archive,pins,intents),copy=opened.db;
   try{
-    createPrivacy(copy,{read:()=>structuredClone(intents),append(){throw Error('Read-only history export');}});
+    replayOfflinePrivacy(copy,{read:()=>structuredClone(intents),append(){throw Error('Read-only history export');}});
     const keys:{profileId:string;legacyKey:string}[]=[],byId=new Map(music.keys.map(row=>[row.profileId,row.legacyKey])),reserved=new Map(music.keys.map(row=>[row.legacyKey,row.profileId]));
     const rows=copy.prepare('SELECT p.id,l.legacy_key FROM music_profiles p LEFT JOIN music_legacy_profiles l ON l.profile_id=p.id ORDER BY p.rowid').all() as {id:string;legacy_key:string|null}[];
     for(const row of rows){
@@ -23,7 +23,7 @@ export function projectNativeHistory(current:DB,music:RollbackMusic,archive:Hist
       if(!oldKey.test(key)||row.legacy_key!==null&&row.legacy_key!==key||reserved.has(key)&&reserved.get(key)!==row.id)throw Error('Historical rollback profile key collision');
       reserved.set(key,row.id);byId.set(row.id,key);keys.push({profileId:row.id,legacyKey:key});
     }
-    const data=object(parseJson(stringifyJson(exportMusic(copy,current))),'native history export'),members=object(data.members,'native historical members'),active=object(music.data.members,'current rollback members');
+    const data=object(parseJson(stringifyJson(exportOfflineMusic(copy,current))),'native history export'),members=object(data.members,'native historical members'),active=object(music.data.members,'current rollback members');
     const renamedPairs:[string,Json][]=[],renamedKeys=new Set<string>();
     const profilesByKey=new Map(rows.map(row=>[row.legacy_key??row.id,row]));
     for(const oldKey of jsonObjectKeys(members)){const row=profilesByKey.get(oldKey);if(!row)throw Error('Unmapped historical native member');const member=members[oldKey]!;const key=byId.get(row.id)!;if(renamedKeys.has(key))throw Error('Historical native member collision');renamedKeys.add(key);

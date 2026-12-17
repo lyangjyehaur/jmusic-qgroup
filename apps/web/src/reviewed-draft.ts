@@ -2,12 +2,15 @@ import { reportOperationFailure } from './operation-failure';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { useBlocker } from 'react-router-dom';
+import { useBlocker } from './router';
 import { z } from 'zod';
 import type { Member } from './member-access';
 import { ApiError } from './api';
 import { DraftConflict, DraftExpired, discardDraft, draftVersions, openDraft, saveDraft, type DraftHandle, type DraftVersion } from './draft-store';
 import { sameDraftValue } from './draft-equality';
+import {pageBinding,pageDraftKey} from './page-binding';
+import {encodePageDraft,decodePageDraft,LegacyDraftRecoveryRequired,isLegacyPageDraft} from './page-draft';
+import {openPageDraft,legacyDraftRecoveryPath} from './group-legacy-drafts';
 /** Persist the exact account-scoped payload before sending; uncertain delivery requires an explicit retry. */
 export function useReviewedDraft<T, S, F>(options: {
   key: string; viewer: Member; initial: F;
@@ -21,7 +24,7 @@ export function useReviewedDraft<T, S, F>(options: {
   retryLabel: string;
   sameValue?: (value: T, baseline: T) => boolean;
 }) {
-  const { key, viewer } = options,
+  const viewer=options.viewer,key=pageDraftKey(viewer,options.key),page=pageBinding(viewer),
     active = useRef(true), handle = useRef<DraftHandle | null>(null), queue = useRef(Promise.resolve()),
     halted = useRef(false), revoked = useRef(false), submitting = useRef(false),
     schema = z.object({
@@ -29,7 +32,7 @@ export function useReviewedDraft<T, S, F>(options: {
       pending: z.object({ key: z.string().uuid(), input: options.saveSchema }).strict().optional(),
     }).strict().refine(v => !v.pending || options.matches(v.value, v.pending.input));
   type Draft = z.infer<typeof schema>;
-  function parse(raw: string): Draft {
+  function parseValue(raw: string): Draft {
     let saved = JSON.parse(raw);
     if (saved && saved.value === undefined) {
       const compact = z.object({ dirty: z.boolean(), pending: z.object({ key: z.string().uuid(), input: options.saveSchema }).strict() }).strict().parse(saved);
@@ -37,9 +40,12 @@ export function useReviewedDraft<T, S, F>(options: {
     }
     return schema.parse(saved);
   }
+  function parse(raw:string):Draft{return decodePageDraft(raw,page,parseValue,value=>!!value.pending);}
   const [draft, setDraft] = useState<Draft>(() => ({ value: options.blank(options.initial), dirty: false })),
     [data, setData] = useState(options.initial), [loading, setLoading] = useState(true),
     [needsRestore, setNeedsRestore] = useState(false), [readError, setReadError] = useState(''),
+    [legacyRecoveryTo,setLegacyRecoveryTo]=useState<string|undefined>(),
+    [legacyRecoveryOnly,setLegacyRecoveryOnly]=useState(false),
     [storageError, setStorageError] = useState(''), [message, setMessage] = useOperationMessage(),
     [busy, setBusy] = useState(false), [saving, setSaving] = useState(0), [epoch, setEpoch] = useState(0),
     [conflict, setConflict] = useState(false), [expired, setExpired] = useState(false), [versions, setVersions] = useState<DraftVersion[]>([]);
@@ -54,6 +60,8 @@ export function useReviewedDraft<T, S, F>(options: {
     if (active.current) setVersions(rows);
   }
   function applyRaw(raw: string | null) {
+    setLegacyRecoveryOnly(isLegacyPageDraft(raw));
+    setLegacyRecoveryTo(legacyDraftRecoveryPath(raw,page?.client.id));
     setConflict(false);
     try {
       const saved: Draft = raw === null ? { value: baseline.current, dirty: false } : parse(raw);
@@ -66,13 +74,13 @@ export function useReviewedDraft<T, S, F>(options: {
       }
       setDraft(next); setNeedsRestore(next.dirty && !next.pending); setReadError(''); setConflict(false);
       setEpoch(n => n + 1);
-    } catch { setReadError(uiText("無法讀取原稿，請先保全原稿再繼續。")); }
+    } catch(error) { setReadError(error instanceof LegacyDraftRecoveryRequired?error.message:uiText("無法讀取原稿，請先保全原稿再繼續。")); }
   }
   useEffect(() => {
     active.current = true; let cancelled = false;
     void (async () => {
       try {
-        const saved = await openDraft(key, viewer.scope);
+        const saved = await openPageDraft(key, viewer.scope,page,parseValue,value=>!!value.pending);
         if (cancelled) return;
         handle.current = saved.handle; halted.current = false; applyRaw(saved.raw);
         await loadVersions();
@@ -82,7 +90,7 @@ export function useReviewedDraft<T, S, F>(options: {
     return () => { cancelled = true; active.current = false; };
   }, [key, viewer.scope]);
   function persist(next: Draft, preserve = false, failureText = uiText("無法保存原稿及操作編號，尚未送出。")) {
-    const raw = JSON.stringify(next.pending ? { dirty: next.dirty, pending: next.pending } : next);
+    const raw = encodePageDraft(JSON.stringify(next.pending ? { dirty: next.dirty, pending: next.pending } : next),page);
     setSaving(n => n + 1);
     const work = queue.current.then(async () => {
       // Writes already queued before a conflict must also be preserved. Revoked data must never return.
@@ -169,6 +177,7 @@ export function useReviewedDraft<T, S, F>(options: {
     } finally { submitting.current = false; if (active.current) setBusy(false); }
   }
   async function recover() {
+    if(legacyRecoveryOnly)return;
     if (busy || loading) return;
     setBusy(true);
     try {
@@ -182,7 +191,7 @@ export function useReviewedDraft<T, S, F>(options: {
         const blank: Draft = { value: options.blank(data), dirty: false };
         if (!await persist(blank, true)) return;
         baseline.current = blank.value;
-        applyRaw(JSON.stringify(blank));
+        applyRaw(encodePageDraft(JSON.stringify(blank),page));
       }
       await loadVersions();
     } catch { setStorageError(uiText("仍無法保全原稿，請檢查瀏覽器儲存設定。")); }
@@ -231,9 +240,9 @@ export function useReviewedDraft<T, S, F>(options: {
   }
   async function discardAndLeave() { const proceed = blocker.proceed; if (await discard()) proceed?.(); }
   return {
-    draft, data, locked, busy, dirty, blocker, readError, storageError, message, setMessage,
+    draft, data, locked, busy, dirty, blocker, readError, storageError, message, setMessage,legacyRecoveryTo,
     edit, refresh, submit, recover, epoch, active, setBusy, leave, discard, discardAndLeave,
-    hasPending:!!draft.pending, canDiscard:!loading&&!busy&&!readError&&!draft.pending,
+    hasPending:!!draft.pending||legacyRecoveryOnly, canDiscard:!loading&&!busy&&!readError&&!draft.pending,
     loading, saving: saving > 0, needsRestore, restore: () => setNeedsRestore(false), conflict, expired, versions, restoreVersion,
   };
 }

@@ -1,3 +1,4 @@
+import {pageBinding} from './page-binding';
 import { reportOperationFailure } from './operation-failure';
 import { invalidateActivityLists } from './activity-list-cache';
 import './kimi/generated/activity.css';
@@ -6,7 +7,7 @@ import { errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Select, Checkbox } from './kimi-ui';
@@ -46,12 +47,12 @@ export function ActivityDelegationPage(){
   const {id=''}=useParams();return <><PageIntro title="管理分工"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to="/me/activities/drafts">活動草稿</Link></div><MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id}/>}</MemberAccess></>;
 }
 function Loader({viewer,id}:{viewer:Member;id:string}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-delegation',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/delegation', { params: { id: id } }),refetchOnWindowFocus:false});
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-delegation',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/delegation', { params: { id: id } }),refetchOnWindowFocus:false});
   return query.isPending?<LoadingNotice>正在讀取管理分工…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
 }
 function Editor({viewer,initial}:{viewer:Member;initial:z.infer<typeof ActivityDelegation>}){
   const [data,setData]=useState(initial),s=useDraft(viewer,initial.id,'manage',initial.revision),client=useQueryClient(),stale=s.draft.revision!==data.revision;
-  const latest=()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/delegation', { params: { id: data.id } });
+  const latest=()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/delegation', { params: { id: data.id } });
   const selected=s.draft.target.startsWith('roles:')?data.roles.find(item=>'roles:'+item.id===s.draft.target):data.invitations.find(item=>'invitations:'+item.id===s.draft.target);
   const blocked=!data.isOwner||(s.draft.action==='revoke'?!selected:!!data.blocker);
   function update(fresh:typeof data){setData(fresh);client.setQueryData(['private',viewer.scope,'activity-delegation',data.id],fresh);}
@@ -90,7 +91,7 @@ export function AcceptActivityDelegationPage(){
 }
 function Recipient({viewer,id,token}:{viewer:Member;id:string;token:string}){
   const s=useDraft(viewer,id,'accept:'+token),[done,setDone]=useState(false),client=useQueryClient();
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-delegation-preview',id,token],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/delegation/preview/:token', { params: { id, token } }),refetchOnWindowFocus:false,enabled:!done}),data=query.data;
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-delegation-preview',id,token],queryFn:()=>(pageBinding(viewer)?scopedHttp(viewer).requestContract('GET /api/v2/groups/:groupId/activities/:id/delegation/preview/:token',{params:{groupId:pageBinding(viewer)!.client.id,id,token}}):scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/delegation/preview/:token', { params: { id, token } })),refetchOnWindowFocus:false,enabled:!done}),data=query.data;
   useEffect(()=>{s.reset();},[data?.revision]);
   async function submit(){
     if(s.busy||s.unavailable)return;let operation=s.draft.pending;

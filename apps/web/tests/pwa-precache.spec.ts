@@ -10,10 +10,15 @@ test.use({serviceWorkers:'allow'});
 const dist=new URL('../../../.rebuild-dist/web/',import.meta.url);
 const worker=readFileSync(new URL('sw.js',dist),'utf8');
 const build=readFileSync(new URL('index.html',dist),'utf8').match(/name="qgroup-build" content="([a-f0-9]{64})"/)![1]!;
-const paths=[...readdirSync(new URL('assets/',dist)).filter(name=>! /\.(?:br|gz|deflate)$/.test(name)).map(name=>'/assets/'+name),'/icon.svg','/icon-192.png','/icon-512.png'].sort();
+// The final load diagnostic describes this build but is not an offline page
+// dependency. All compiled JS, CSS, fonts and icons remain byte-checked.
+const paths=[...readdirSync(new URL('assets/',dist)).filter(name=>! /\.(?:br|gz|deflate)$/.test(name)&&!/^frontend-budget-[a-f0-9]{16}\.json$/.test(name)).map(name=>'/assets/'+name),'/icon.svg','/icon-192.png','/icon-512.png'].sort();
 const digest=(bytes:Buffer)=>createHash('sha256').update(bytes).digest('hex');
 const originals=paths.map(path=>{const bytes=readFileSync(new URL(path.slice(1),dist));return {path,bytes:bytes.length,sha256:digest(bytes)};});
 const cacheName=(version:string)=>'qgroup-unified-shell-'+version;
+// Hundreds of real split assets are downloaded in sequential batches of four;
+// keep a bounded deadline for the complete download, including cache writes.
+const installTimeout=20000;
 
 /** Only an empty document, the real compiled worker and public build files are
  * served here. The upstream API is the isolated native preview fixture. */
@@ -45,9 +50,11 @@ async function host(){
     async close(){for(const gate of gates.values())gate.release();server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));}};
 }
 async function install(page:Page,origin:string){
+  const started=Date.now();
   await page.goto(origin+'/blank');
   await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'});});
-  await expect.poll(()=>version(page)).toBe(build);
+  await expect.poll(()=>version(page),{timeout:installTimeout}).toBe(build);
+  return Date.now()-started;
 }
 async function version(page:Page){return page.evaluate(async()=>{
   const controller=navigator.serviceWorker.controller;if(!controller)return '';
@@ -63,11 +70,11 @@ async function update(page:Page){await page.evaluate(async()=>{const registratio
 test('precache bounds download overlap and retains every original split asset byte',async({page},testInfo)=>{
   const h=await host();
   try{
-    await install(page,h.origin);
+    const installationMs=await install(page,h.origin);
     expect(h.state.peak).toBeLessThanOrEqual(4);expect(h.state.inFlight).toBe(0);
     expect([...h.state.requests].sort()).toEqual(paths);expect(h.state.bytes).toBe(originals.reduce((sum,row)=>sum+row.bytes,0));
     const cache=await snapshot(page,build);expect(cache).toEqual({keys:paths,rows:originals});
-    await testInfo.attach('precache-resources',{contentType:'application/json',body:JSON.stringify({build,assetCount:paths.length,identityBodyBytes:h.state.bytes,peakRequests:h.state.peak,requests:h.state.requests,cache})});
+    await testInfo.attach('precache-resources',{contentType:'application/json',body:JSON.stringify({build,installationMs,assetCount:paths.length,identityBodyBytes:h.state.bytes,peakRequests:h.state.peak,requests:h.state.requests,cache})});
   }finally{await page.goto('about:blank');await h.close();}
 });
 
@@ -76,11 +83,11 @@ test('a held final batch cannot become a waiting version and leaves the complete
   try{
     await install(page,h.origin);const original=await snapshot(page,build);h.reset();h.state.version=next;
     const gate=h.hold('/icon-512.png');await update(page);
-    await expect.poll(()=>gate.reached).toBe(true);
+    await expect.poll(()=>gate.reached,{timeout:installTimeout}).toBe(true);
     expect(await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration('/');return {installing:reg?.installing?.state,waiting:reg?.waiting?.state??null};})).toEqual({installing:'installing',waiting:null});
     expect(await version(page)).toBe(build);expect(await snapshot(page,build)).toEqual(original);
-    await expect.poll(()=>h.state.requests.length).toBe(paths.length);expect((await snapshot(page,next)).rows.filter(row=>'missing' in row).map(row=>row.path)).toEqual(h.state.requests.slice(Math.floor((paths.length-1)/4)*4).sort()); // Verify the actual final download batch, including its other resources.
-    gate.release();await expect.poll(()=>page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration('/');return reg?.waiting?.state??'';})).toBe('installed');
+    await expect.poll(()=>h.state.requests.length,{timeout:installTimeout}).toBe(paths.length);expect((await snapshot(page,next)).rows.filter(row=>'missing' in row).map(row=>row.path)).toEqual(h.state.requests.slice(Math.floor((paths.length-1)/4)*4).sort()); // Verify the actual final download batch, including its other resources.
+    gate.release();await expect.poll(()=>page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration('/');return reg?.waiting?.state??'';}),{timeout:installTimeout}).toBe('installed');
     expect(await snapshot(page,next)).toEqual({keys:paths,rows:originals});expect(await version(page)).toBe(build);expect(h.state.peak).toBeLessThanOrEqual(4);
   }finally{await page.goto('about:blank');await h.close();}
 });
@@ -89,11 +96,11 @@ test('late batch failure removes all partial new assets, preserves the active ve
   const h=await host(),next='b'.repeat(64);
   try{
     await install(page,h.origin);const original=await snapshot(page,build);h.reset();h.state.version=next;h.state.failPath='/icon-512.png';await update(page);
-    await expect.poll(()=>h.state.requests.includes('/icon-512.png')).toBe(true);
+    await expect.poll(()=>h.state.requests.includes('/icon-512.png'),{timeout:installTimeout}).toBe(true);
     await expect.poll(()=>page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration('/');return {installing:!!reg?.installing,waiting:!!reg?.waiting,caches:await caches.keys()};})).toEqual({installing:false,waiting:false,caches:[cacheName(build)]});
     expect(await version(page)).toBe(build);expect(await snapshot(page,build)).toEqual(original);expect(h.state.peak).toBeLessThanOrEqual(4);
     h.reset();h.state.failPath='';await update(page);
-    await expect.poll(()=>page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration('/');return reg?.waiting?.state??'';})).toBe('installed');
+    await expect.poll(()=>page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration('/');return reg?.waiting?.state??'';}),{timeout:installTimeout}).toBe('installed');
     expect(await snapshot(page,next)).toEqual({keys:paths,rows:originals});expect([...h.state.requests].sort()).toEqual(paths);expect(await version(page)).toBe(build);expect(h.state.peak).toBeLessThanOrEqual(4);
   }finally{await page.goto('about:blank');await h.close();}
 });

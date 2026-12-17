@@ -10,12 +10,12 @@ import { clearMusicClaims } from './music-claim-state';
 export function administratorRevision(db: DB, userId: string): number | undefined {
   return (db.prepare('SELECT revision FROM user_admin_roles WHERE user_id=? AND is_admin=1').get(userId) as { revision: number } | undefined)?.revision;
 }
-export function createAdminSecurity(db: DB, security: Security, origin: string, now: () => Date, configured: () => string = () => '', beforeWrite: (request: FastifyRequest) => void = () => {}) {
+export function createAdminSecurity(db: DB, security: Security, origin: string, now: () => Date, configured: () => string = () => '', beforeWrite: (request: FastifyRequest) => void = () => {}, accountRevision: (userId: string) => number | undefined = userId => administratorRevision(db, userId)) {
   const credential = () => { const value = configured(); return /^[a-f0-9]{64}$/.test(value) ? value : ''; };
   const cookieHash = (request: FastifyRequest) => { const token = request.cookies.kanban_admin; return token && token.length <= 512 ? hash(token) : ''; };
   function authority(request: FastifyRequest, write = false) {
     const device = write ? security.write(request) : security.scoped(request);
-    const revision = device.kind === 'member' ? administratorRevision(db, device.id) : undefined;
+    const revision = device.kind === 'member' ? accountRevision(device.id) : undefined;
     let method: 'account' | 'credential'; let digest: string; let userId: string | null;
     let adminCsrf: string;
     if (revision !== undefined && device.kind === 'member') {

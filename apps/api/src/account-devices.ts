@@ -1,6 +1,6 @@
 import { withApiError } from './error-display';
 import { randomBytes } from 'node:crypto';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { DB } from '@qgroup/database';
 import { OptionalPositiveCursorQuery, AcceptDeviceLink, Confirm, IssueDeviceLink, ReadDeviceLink, RevokeDevice } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
@@ -26,12 +26,12 @@ export function registerAccountDevices(app: FastifyInstance, db: DB, security: S
     return !!db.prepare(`SELECT 1 FROM browser_sessions s WHERE s.token_hash=? AND
       (s.user_id=? OR EXISTS(SELECT 1 FROM browser_accounts b WHERE b.token_hash=s.token_hash AND b.user_id=?))`).get(tokenHash, userId, userId);
   }
-  function lookup(token: string): DeviceLink {
+  function lookup(token: string, request: FastifyRequest): DeviceLink {
     // New links store a digest; unexpired legacy links retain their original semantics.
     const row = db.prepare(`SELECT l.id,l.user_id,l.status,l.used_by,l.expires_at,u.nickname FROM device_links l JOIN users u ON u.id=l.user_id
       WHERE l.token IN (?,?) AND NOT EXISTS(SELECT 1 FROM privacy_requests p WHERE p.user_id=l.user_id)`).get('sha256:' + hash(token), token) as DeviceLink | undefined;
     if (!row || Date.parse(row.expires_at) <= now().getTime() || !Number.isFinite(Date.parse(row.expires_at))) throw withApiError(new DomainError('LINK_UNAVAILABLE', '連結已過期、使用或撤銷，請重新產生', 404));
-    security.assertAllowed(row.user_id);
+    security.assertAllowed(row.user_id, request);
     return row;
   }
   app.get('/api/v2/me/devices', async request => {
@@ -58,13 +58,13 @@ export function registerAccountDevices(app: FastifyInstance, db: DB, security: S
   }).immediate());
   // Token in a POST body, never a URL path/query. Reading never consumes a grant.
   app.post('/api/v2/device-links/view', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async request => {
-    const viewer = security.write(request); const { token } = ReadDeviceLink.parse(request.body); const row = lookup(token);
+    const viewer = security.write(request); const { token } = ReadDeviceLink.parse(request.body); const row = lookup(token, request);
     const allowed = viewer.kind === 'member' && granted(viewer.tokenHash, row.user_id);
     if (row.status !== 'pending' && !(row.status === 'used' && row.used_by === viewer.tokenHash && allowed)) throw withApiError(new DomainError('LINK_UNAVAILABLE', '連結已過期、使用或撤銷，請重新產生', 404));
     return { status: row.status === 'used' ? 'accepted' : 'pending', nickname: row.nickname, expiresAt: row.expires_at, alreadyAuthorized: allowed };
   });
   app.post('/api/v2/device-links/accept', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async request => db.transaction(() => {
-    const viewer = security.memberWrite(request); const { token } = AcceptDeviceLink.parse(request.body); const row = lookup(token);
+    const viewer = security.memberWrite(request); const { token } = AcceptDeviceLink.parse(request.body); const row = lookup(token, request);
     if (row.status !== 'pending') throw withApiError(new DomainError('LINK_UNAVAILABLE', '連結已過期、使用或撤銷，請重新產生', 404));
     if (granted(viewer.tokenHash, row.user_id)) throw withApiError(new DomainError('ALREADY_AUTHORIZED', '此裝置已授權該帳號，請到帳號頁切換', 409));
     db.prepare('INSERT OR IGNORE INTO browser_accounts VALUES(?,?,?)').run(viewer.tokenHash, viewer.id, stamp());

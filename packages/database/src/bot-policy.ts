@@ -53,17 +53,16 @@ export function recordBotIgnore(db: DB, id: string, reason: string, stamp: strin
   ).run();
 }
 export function botGroupStatus(db: DB, config: BotPolicy, fallback = '') {
-  const deployment = deploymentBotGroup(db, fallback),
-    configured = new Map(resolvedBotGroups(config, deployment).map((g) => [g.id, g]));
-  type Seen = {
-    group_id: string;
-    first_seen: string | null;
-    last_seen: string | null;
-    last_event: string;
-    membership: string;
-  };
+  return composeBotGroupStatus(config,deploymentBotGroup(db,fallback),
+    db.prepare('SELECT * FROM bot_groups ORDER BY last_seen DESC LIMIT 200').all() as BotGroupObservation[],
+    db.prepare('SELECT group_id,reason,created_at FROM bot_group_ignores ORDER BY id DESC LIMIT 20').all());
+}
+export type BotGroupObservation = {group_id:string;first_seen:string|null;last_seen:string|null;last_event:string;membership:string};
+/** Shared original wire projection. Callers supply only their authorized observations. */
+export function composeBotGroupStatus(config:BotPolicy,deployment:string,observations:BotGroupObservation[],ignores:unknown[]) {
+  const configured = new Map(resolvedBotGroups(config, deployment).map((g) => [g.id, g]));
   const discovered = new Map(
-    (db.prepare('SELECT * FROM bot_groups ORDER BY last_seen DESC LIMIT 200').all() as Seen[]).map((g) => [
+    observations.map((g) => [
       g.group_id,
       g,
     ]),
@@ -84,7 +83,7 @@ export function botGroupStatus(db: DB, config: BotPolicy, fallback = '') {
       reference: createHash('sha256').update(id).digest('hex').slice(0, 20),
       deployment_default: id === deployment,
     })),
-    ignores: db.prepare('SELECT group_id,reason,created_at FROM bot_group_ignores ORDER BY id DESC LIMIT 20').all(),
+    ignores,
   };
 }
 /** Caller owns BEGIN IMMEDIATE, covering pacing reservation and the corresponding outbox check. */

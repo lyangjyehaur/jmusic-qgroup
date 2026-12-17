@@ -114,7 +114,7 @@ function activityContext(context:BotCardContext){
   return ['活动名称：'+botPlainText(context.title),BOT_BLANK,botFact('时间：'+context.when),
     ...(context.countdown?['**'+botPlainText(context.countdown)+'**']:[])];
 }
-export function renderBotHelp(commands: readonly {name:string;desc:string}[], site:string, shortcuts:string, prefix='') {
+export function renderBotHelp(commands: readonly {name:string;desc:string}[], site:string, shortcuts:string, prefix='',homeURL=site+'/activities') {
   const lines=['## 使用帮助'];
   if(prefix)lines.push('> '+botPlainText(prefix));
   lines.push(BOT_BLANK,'在群里 @ 机器人后发送指令，简繁均可。');
@@ -135,7 +135,7 @@ export function renderBotHelp(commands: readonly {name:string;desc:string}[], si
   }));
   lines.push(BOT_BLANK,'多场活动点对应链接，或发送 **/名额 2** 选择第 2 场。',BOT_BLANK,
     '> 机器人尚未绑定站内身份，不会替你报名、确认安排或登记付款；请登录网站核对提交。',BOT_BLANK,
-    '[查看活动]('+site+'/activities) · [隐私政策]('+site+'/privacy) · [问题反馈]('+site+'/contact)');
+    '[查看活动]('+homeURL+') · [隐私政策]('+site+'/privacy) · [问题反馈]('+site+'/contact)');
   return lines.join('\n');
 }
 export function renderBotCommand(command:string,head:string,body:readonly string[],url:string,context?:BotCardContext,items:readonly string[]=[]) {
@@ -162,17 +162,17 @@ export function renderBotTasks(title:string,when:string,tasks:readonly string[],
     '> 这是活动公开状态摘要，不是你的个人待办。',BOT_BLANK,...(tasks.length?tasks.map(botListItem):['暂无公开状态提醒']),BOT_BLANK,
     '认领、退出审批、款项申报及个人补退款，请登录网站按权限查看。',BOT_BLANK,'[查看待办]('+url+')'].join('\n');
 }
-export function renderBotSelection(items:readonly (readonly [string,string,string])[],command:string,site:string,more=false) {
+export function renderBotSelection(items:readonly (readonly [string,string,string])[],command:string,site:string,more=false,homeURL=site+'/') {
   const cmd=botPlainText(command),lines=['## 选择活动','点击活动链接，或发送 **/'+cmd+' 序号**（例如 **/'+cmd+' 1**）。',BOT_BLANK];
   items.forEach(([title,when,url],index)=>{
     if(index)lines.push(BOT_BLANK);
     lines.push((index+1)+'. ['+botPlainText(title)+']('+url+')',botFact('时间：'+when));
   });
   lines.push(BOT_BLANK,'> 序号以最近一次 **/'+cmd+'** 清单为准；活动增减后请重新查询。也可输入 8 位活动短码。');
-  if(more)lines.push(BOT_BLANK,'[查看更多活动]('+site+'/)');return lines.join('\n');
+  if(more)lines.push(BOT_BLANK,'[查看更多活动]('+homeURL+')');return lines.join('\n');
 }
-export function renderBotNoEvents(site:string) {
-  return ['## 暂无可查询的活动','目前没有进行中的公开活动，或该分类暂无已发布的公开活动。',BOT_BLANK,'[查看网站活动]('+site+'/)'].join('\n');
+export function renderBotNoEvents(site:string,homeURL=site+'/') {
+  return ['## 暂无可查询的活动','目前没有进行中的公开活动，或该分类暂无已发布的公开活动。',BOT_BLANK,'[查看网站活动]('+homeURL+')'].join('\n');
 }
 export function renderBotSelectionError(message:string,command:string){
   const reason=botPlainText(message),cmd=botPlainText(command);

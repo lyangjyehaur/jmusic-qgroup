@@ -1,11 +1,12 @@
 import './kimi/generated/account.css';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Failure, LoadingNotice } from './shared';
 import { AppearanceControls } from './appearance-controls';
-import { appearanceQuery } from './appearance';
+import { useAppearanceQuery } from './appearance';
 
 export function AppearancePage(){
+  const appearanceQuery=useAppearanceQuery();
   const walls=useQuery(appearanceQuery);
   return <><div className="settings-grid appearance-settings"><section className="form-section"><div className="section-heading"><span>外觀</span><div><h2>外觀設定</h2></div></div>
     <AppearanceControls/><p className="settings-help">偏好只保存在這個瀏覽器，套用至所有頁面。</p>

@@ -2,7 +2,7 @@ import './kimi/generated/music.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { Button, Field, Select, Checkbox } from './kimi-ui';
@@ -27,7 +27,7 @@ function ShareEditor({ selection }: { selection: MusicSelection }) {
   const [params] = useSearchParams(), { sort, change } = useMusicMatchSort();
   const viewer = selection.viewer;
   const context = useQuery({ queryKey: ['private', viewer.scope, 'music-share', viewer.musicEpoch, sort],
-    queryFn: ({ signal }) => scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music/share', { signal, query: { sort } }),
+    queryFn: ({ signal }) => scopedHttp(viewer).requestContract('GET /api/v2/me/music/share', { signal, query: { sort } }),
     refetchOnMount: 'always', refetchOnWindowFocus: 'always', staleTime: 0, refetchInterval: 10000 });
   const picks = musicSharePicks(selection.draft.selections, selection.entries), text = musicSelectionText(picks);
   const [contact, setContact] = useState(false), [topMatch, setTopMatch] = useState(true), [topContact, setTopContact] = useState(false), [dark, setDark] = useState(true);

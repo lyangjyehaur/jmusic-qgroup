@@ -13,6 +13,8 @@ import { activityViewer } from './activity-roster';
 import { appendEventAudit, eventRow, eventScopes, legacyStamp, requireEventRevision, type EventRow } from './activity-arrangements';
 import { activityPeople, activityPeopleSnapshot, rosterDelta } from './activity-publish';
 import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityTokenPreview,originalActivityTokenPreviewOptions} from './group-original-activity-token-previews';
 type Person=ReturnType<typeof activityPeople>[number];
 type Claim={id:string;event_id:string;attendee_id:string;token:string;issuer_id:string;requester_id:string|null;status:string;expires_at:string;created_at:string;decided_at:string|null};
 function getEvent(db:DB,id:string){const event=eventRow(db,id);if(!event||event.status==='deleted')throw withApiError(new DomainError('NOT_FOUND','找不到活動或尚未公開',404));return event;}
@@ -98,6 +100,15 @@ export function activityClaimCommands(db:DB,now:()=>Date,defaults:ActivityBotDef
  }
  return {prepareIssue,issue,prepareRequest,request,prepareDecision,decide};
 }
+export function registerActivityClaimPreview(app:FastifyInstance,db:DB,security:Security,now:()=>Date,original?:OriginalAdministrationBinding){
+  app.get('/api/v2/activities/:id/claims/preview/:token',originalActivityTokenPreviewOptions(db,security,original),async request=>db.transaction(()=>{
+    const {id,token}=ActivityTokenPath.parse(request.params),facts=original?originalActivityTokenPreview(db,original,request):undefined,event=facts?facts.event(id):getEvent(db,id),viewer=activityViewer(security,request);
+    const completed=facts?facts.completedClaim(id,token,viewer):db.prepare("SELECT attendee_id FROM attendee_claims WHERE event_id=? AND token=? AND status='approved' AND requester_id=?").get(id,token,viewer??'') as {attendee_id:string}|undefined;
+    if(completed){const person=facts?facts.person(event,completed.attendee_id):claimPerson(db,event,completed.attendee_id);return {state:'claimed' as const,id,title:event.title,name:person.nickname};}
+    const {claim,person}=facts?facts.claimToken(event,token,now(),claimBlocker):claimTokenLookup(db,event,token,now());return {state:'open' as const,id,title:event.title,name:person.nickname,status:person.status,payerName:person.payer_kind==='manager'?person.manager_name:person.nickname,payerKind:person.payer_kind,revision:event.revision,expiresAt:claim.expires_at,claimStatus:claim.status,requestedByMe:!!viewer&&claim.requester_id===viewer,duplicate:facts?facts.duplicate(id,viewer):duplicate(db,id,viewer),isManager:person.manager_id===viewer};
+  })());
+}
+
 export function registerActivityClaims(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
   const commands=activityClaimCommands(db,now,defaults,(id,error)=>app.log.error({err:error,eventId:id},'Claim bot hook failed; business write preserved')),routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
   function write(request:FastifyRequest,id:string,action:'issue'|'request'|'approve'|'reject'|'revoke',target:string,input:unknown,authorize:(event:EventRow,userId:string)=>void,run:(event:EventRow,user:{id:string;nickname:string},stamp:string)=>string){
@@ -126,12 +137,7 @@ export function registerActivityClaims(app:FastifyInstance,db:DB,security:Securi
       const usable=active(claim,now());return [{id:claim.id,attendeeId:claim.attendee_id,name:person?.nickname??'',status:!usable&&['invited','requested'].includes(claim.status)?'expired':claim.status,requesterName:claim.requester_name,expiresAt:claim.expires_at,token:manager&&usable&&claim.status==='invited'?claim.token:null,canDecide:manager&&usable&&claim.status==='requested'&&person?.status!=='withdrawn',canRevoke:manager&&usable&&person?.status!=='withdrawn'}];
     })};
   })());
-  app.get('/api/v2/activities/:id/claims/preview/:token',routeOptions,async request=>db.transaction(()=>{
-    const {id,token}=ActivityTokenPath.parse(request.params),event=getEvent(db,id),viewer=activityViewer(security,request);
-    const completed=db.prepare("SELECT attendee_id FROM attendee_claims WHERE event_id=? AND token=? AND status='approved' AND requester_id=?").get(id,token,viewer??'') as {attendee_id:string}|undefined;
-    if(completed){const person=claimPerson(db,event,completed.attendee_id);return {state:'claimed' as const,id,title:event.title,name:person.nickname};}
-    const {claim,person}=claimTokenLookup(db,event,token,now());return {state:'open' as const,id,title:event.title,name:person.nickname,status:person.status,payerName:person.payer_kind==='manager'?person.manager_name:person.nickname,payerKind:person.payer_kind,revision:event.revision,expiresAt:claim.expires_at,claimStatus:claim.status,requestedByMe:!!viewer&&claim.requester_id===viewer,duplicate:duplicate(db,id,viewer),isManager:person.manager_id===viewer};
-  })());
+  registerActivityClaimPreview(app,db,security,now);
   app.post('/api/v2/activities/:id/claims',routeOptions,async request=>{
     const {id}=ActivityPath.parse(request.params),input=IssueAttendeeClaim.parse(request.body);
     return write(request,id,'issue',input.attendeeId,input,(event,userId)=>claimManagement(db,event,claimPerson(db,event,input.attendeeId),userId),(event,user,stamp)=>{

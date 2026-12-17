@@ -6,9 +6,7 @@ import type {RollbackState} from './rollback-state';
 import type {RollbackMedia,MediaSourceFile} from './rollback-media';
 import type {RollbackHistory} from './rollback-history';
 import type {HistoryPins} from './rollback-history-source';
-import {verifyRollbackState} from './rollback-state-reconciliation';
-import {verifyRollbackMedia} from './rollback-media-reconciliation';
-import {verifyRollbackHistory} from './rollback-history-reconciliation';
+import {verifyRollbackPackageProjections} from './rollback-history-reconciliation';
 import {BotStateIndex,encodeRollbackBotIndex,pinRollbackBotState,verifyRollbackBotState,type RollbackBotState} from './rollback-bot-state';
 import {RollbackCaptureBoundary,encodeRollbackBoundary,verifyRollbackCaptureBoundary,type RollbackCaptureBoundaryValue} from './rollback-capture-boundary';
 
@@ -46,7 +44,7 @@ export function verifyRollbackPackage(result:RollbackPackage){
   const bot=result.version!==1?verifyRollbackBotState(result.bot,result.sourcePins.botStateSha256):null;
   if(digest(result.state.checkpointImage)!==pins.checkpointSha256||!result.media.checkpointImage.equals(result.state.checkpointImage)||JSON.stringify(descriptors(result.media.originalFiles))!==JSON.stringify(pins.mediaFiles))throw Error('Rollback package capture pins differ');
   const fixed=new Database(result.state.checkpointImage);try{return fixed.transaction(()=>{
-    const state=verifyRollbackState(fixed,result.state,result.state.journal),media=verifyRollbackMedia(fixed,result.media,result.media.originalFiles,result.state.journal),history=verifyRollbackHistory(fixed,result.state,result.history,result.history.sources,{captureManifestSha256:pins.captureManifestSha256,native:pins.native});
+    const {state,media,history}=verifyRollbackPackageProjections(fixed,result.state,result.media,result.history,{captureManifestSha256:pins.captureManifestSha256,native:pins.native});
     const boundary=result.version===3?verifyRollbackCaptureBoundary(fixed,result.boundary,result.captureInput,result.sourceJournal,result.bot,result.state.journal,result.sourcePins):null;
     return {version:result.version,checkpointDigest:pins.checkpointSha256,state,media,history,bot,boundary,rollbackEligible:false as const,remaining:['quiescent_capture_boundary',...(result.version===3?['external_deployment_retention_coordination']:[]),...(result.version===1?['latest_external_bot_state']:[]),'fixed_bot_external_state_restore','old_history_namespace_adapter','board_history_restore_latest_erasure_rehearsal','browser_requests_proof_recovery','fixed_old_web_music_bot_rehearsal','forward_restore_mapping','resource_scale','actual_candidate_version_pair']};
   }).immediate();}finally{fixed.close();}
@@ -57,7 +55,13 @@ export function assembleRollbackPackageV3(state:RollbackState,media:RollbackMedi
 /** Explicit paths keep raw credentials/deleted data and old-readable projections
  * in separate private namespaces. Nothing is a service-ready activation folder. */
 export function encodeRollbackPackage(input:RollbackPackage){
-  verifyRollbackPackage(input);const files:MediaSourceFile[]=[];
+  verifyRollbackPackage(input);return encodeVerifiedRollbackPackage(input);
+}
+// Only public encoding or the locally reconstructed decoder can reach this
+// serializer, immediately after complete semantic verification. It is not an
+// exported validation bypass and accepts no caller-provided verification flag.
+function encodeVerifiedRollbackPackage(input:RollbackPackage){
+  const files:MediaSourceFile[]=[];
   const save=(path:string,bytes:Buffer)=>{safePackagePath(path);if(files.some(file=>file.path===path))throw Error('Duplicate rollback package path');files.push({path,bytes:Buffer.from(bytes)});};
   const {state,media,history}=input;
   if(input.version!==1){save('private/latest/bot-state-index.json',encodeRollbackBotIndex(input.bot));for(const file of input.bot.files)save('private/latest/bot/'+file.path,file.bytes);}
@@ -98,7 +102,7 @@ export function decodeRollbackPackage(manifest:PackageManifestValue,files:MediaS
     if(m.version===3){const boundary=RollbackCaptureBoundary.parse(value('private/latest/capture-boundary.json'));result={version:3,sourcePins:m.sourcePins,state,media,history,bot,boundary,captureInput:read('private/latest/capture-input.json'),sourceJournal:boundary.journal.present?read('private/latest/source-unified.erasures.jsonl'):null};}
     else result={version:2,sourcePins:m.sourcePins,state,media,history,bot};
   }else result={version:1,sourcePins:m.sourcePins,state,media,history};
-  const report=verifyRollbackPackage(result),encoded=encodeRollbackPackage(result);
+  const report=verifyRollbackPackage(result),encoded=encodeVerifiedRollbackPackage(result);
   if(JSON.stringify(encoded.map(file=>file.path))!==JSON.stringify([...all.keys()].sort()))throw Error('Unclassified rollback package component');
   for(const file of encoded)if(!file.bytes.equals(read(file.path)))throw Error('Noncanonical rollback package component');return {...result,report};
 }

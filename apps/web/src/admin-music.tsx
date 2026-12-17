@@ -3,7 +3,7 @@ import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { displayError, errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from './router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Select, Checkbox } from './kimi-ui';

@@ -4,7 +4,7 @@ import {assertDatabaseUsable} from '@qgroup/database';
 import {legacyResetRecoveryFixture} from '../testsupport/legacy-reset-recovery-fixture';
 import {reconstructForwardRetiredResetRecovery,verifyForwardRetiredResetRecovery} from '../../../tools/migration/forward-retired-reset-recovery';
 import {forwardHash,forwardRows} from '../../../tools/migration/forward-board-storage';
-import {createMusicClaims} from './music-claim';
+import {inspectOfflineMusicClaim} from './music-claim';
 import {getProfile} from './repositories';
 
 it.each(['pending','authorized','completed'] as const)('preserves genuine original %s claim evidence through retirement and full reset recovery without restoring access',async stage=>{
@@ -30,7 +30,7 @@ it.each(['pending','authorized','completed'] as const)('preserves genuine origin
       }finally{forged.close();}
     }else expect(row).toBeUndefined();
     if(original.attemptId){expect(db.prepare('SELECT * FROM login_attempts WHERE id=?').get(original.attemptId)).toEqual(s.native.prepare('SELECT * FROM login_attempts WHERE id=?').get(original.attemptId));expect(db.prepare("SELECT * FROM external_identities WHERE user_id='reset-claimant'").all()).toEqual(s.native.prepare("SELECT * FROM external_identities WHERE user_id='reset-claimant'").all());}
-    expect(createMusicClaims(db,()=>new Date(s.recoveryInput.reconciledAt)).status(original.device,original.claimId)).toEqual({status:'none'});expect(getProfile(db,'reset-claimant')).toBeNull();
+    expect(inspectOfflineMusicClaim(db,()=>new Date(s.recoveryInput.reconciledAt),original.device,original.claimId)).toEqual({status:'none'});expect(getProfile(db,'reset-claimant')).toBeNull();
     for(const table of ['music_profile_audit','music_ownership_history','music_pin_history','music_field_history','music_contact_history','bot_outbox','bot_settings','bot_runtime'])expect([...forwardRows(db,table)],table).toEqual([...forwardRows(s.native,table)]);
     expect(()=>assertDatabaseUsable(db!)).toThrow('offline review');expect(s.db.serialize()).toEqual(s.before);
   }finally{retained?.close();retired?.close();db?.close();s.close();}

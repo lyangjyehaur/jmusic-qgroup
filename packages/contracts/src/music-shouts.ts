@@ -8,3 +8,7 @@ export const PublishedMusicShout = z.object({ id: z.string() });
 export const AdminMusicShout=MusicShout.extend({revision:z.string()});
 export const AdminMusicShouts = z.object({items:z.array(AdminMusicShout),total:z.number().int().nonnegative(),offset:z.number().int().nonnegative(),limit:z.number().int().min(1).max(50),now:z.number()});
 export const DeleteMusicShout = z.object({revision:z.string().regex(/^[a-f0-9]{64}$/),confirm:z.literal(true)}).strict();
+export const GroupShoutModerationResult = z.union([
+  z.object({state:z.literal('completed'),result:z.object({ok:z.literal(true)})}).strict(),
+  z.object({state:z.literal('not_found')}).strict(),
+]);

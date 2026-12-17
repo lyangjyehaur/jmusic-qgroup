@@ -9,6 +9,7 @@ import * as pathContracts from '@qgroup/contracts/http-paths';
 import { HttpResponses } from '@qgroup/contracts/http';
 import { assertHttpOpenAPI,httpOpenAPI } from './http-openapi';
 import { readHttpAccessBindings,type HttpAccessSource } from './http-access';
+import {originalHttpPathInjectionNodes} from './http-original-path-injection';
 const contracts = { ...baseContracts, ...pathContracts };
 
 type SyntaxNode={type:string;[key:string]:unknown};
@@ -159,14 +160,15 @@ export function readHttpOperationSources(root:string):HttpOperationSource[]{
    const parameters=requestBindings(args.slice(1),[...parents,n],imports,file,'params',coveredPaths);
    const location=n.loc as {start:{line:number}};
    for(const path of paths){
-    const names=[...path.matchAll(/:([^/]+)/g)].map(match=>match[1]!),params=names.length?[...parameters].sort(order):[];
+    const names=[...path.matchAll(/:([^/]+)/g)].map(match=>match[1]!),params=names.length?[...parameters].filter(schema=>Object.entries((contracts[schema as keyof typeof contracts] as z.ZodObject).shape).every(([name,field])=>names.includes(name)||field.isOptional())).sort(order):[];
     if(names.some(name=>!params.some(schema=>Object.hasOwn((contracts[schema as keyof typeof contracts] as z.ZodObject).shape,name))))throw Error('Missing shared path validation: '+file+' '+path);
     const id=method+' '+path;rows.push({id,method,path,body:[...bindings][0]??null,query:[...queries][0]??null,params,file:'apps/api/src/'+file,line:location.start.line,response:responseSource(id)});
    }
   });
+  const originalInjections=originalHttpPathInjectionNodes(ast,file);
   walk(ast,child=>{
    if(child.type==='MemberExpression'&&node(child.object)?.name==='request'&&node(child.property)?.name==='query'&&!coveredQueries.has(child)&&!externalQueries.has(child))throw Error('Query read is outside the audited local route graph: '+file);
-   if(child.type==='MemberExpression'&&node(child.object)?.name==='request'&&node(child.property)?.name==='params'&&!coveredPaths.has(child)&&!externalPaths.has(child))throw Error('Path read is outside the audited local route graph: '+file);
+   if(child.type==='MemberExpression'&&node(child.object)?.name==='request'&&node(child.property)?.name==='params'&&!coveredPaths.has(child)&&!externalPaths.has(child)&&!originalInjections.has(child))throw Error('Path read is outside the audited local route graph: '+file);
   });
  }
  rows.sort((a,b)=>order(a.id,b.id));
@@ -230,7 +232,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
    mkdirSync(args[1]!,{mode:0o700});writeFileSync(join(args[1]!,'schemas.json'),JSON.stringify(catalog)+'\n',{flag:'wx'});
    writeFileSync(join(args[1]!,'openapi.json'),JSON.stringify(document)+'\n',{flag:'wx'});
    const apiFiles=readdirSync(join(defaultRoot,'apps/api/src')).filter(file=>file.endsWith('.ts')&&!file.endsWith('.test.ts')).map(file=>'apps/api/src/'+file);
-   const inputPaths=[...apiFiles,...sharedContractFiles(defaultRoot),'package.json','package-lock.json','packages/contracts/package.json','packages/domain/src/legacy-timezones.json','tools/rebuild/build-http-contracts.ts','tools/rebuild/http-openapi.ts','tools/rebuild/http-access.ts','tools/rebuild/schemas/http-access-review.json','tools/rebuild/schemas/openapi-3.1.json'];
+   const inputPaths=[...apiFiles,...sharedContractFiles(defaultRoot),'package.json','package-lock.json','packages/contracts/package.json','packages/domain/src/legacy-timezones.json','tools/rebuild/build-http-contracts.ts','tools/rebuild/http-original-path-injection.ts','tools/rebuild/http-openapi.ts','tools/rebuild/http-access.ts','tools/rebuild/schemas/http-access-review.json','tools/rebuild/schemas/openapi-3.1.json'];
    const inputs=[...new Set(inputPaths)].sort(order).map(path=>({path,sha256:hash(path)}));
    writeFileSync(join(args[1]!,'request-operations.json'),JSON.stringify({version:1,operations:rows,inputs,
     requestBodiesBound:true,pathOperations:rows.filter(row=>row.params.length).length,pathValidationBound:true,pathBindingMethod:'source-local-call-graph',pathWireValues:'decoded-strings',pathZodValidationRequired:true,querySchemasBound:true,queryBindingMethod:'source-local-call-graph',queryWireValues:'strings',queryZodValidationRequired:true,boundaryReviewedOperations:rows.filter(row=>row.access).length,boundaryCoverageComplete:rows.every(row=>row.access?.boundaryReviewed),permissionBindingsComplete:false,responseSchemasBound:true,successTransportBound:true,structuredDownloadSchemaBound:true,openapiGenerated:true,openapiComplete:false,releaseEligible:false})+'\n',{flag:'wx'});

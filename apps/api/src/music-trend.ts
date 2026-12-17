@@ -7,10 +7,9 @@ import { EmptyHttpQuery, MusicTrend, MusicTrendMembers, MusicTrendPoint } from '
 import { DomainError, musicTrendPoints, type TrendPoint } from '@qgroup/domain';
 import type { Security } from './security';
 import { getProfile } from './repositories';
-import { musicStats, musicTimestamp } from './music-stats';
+import { musicStats } from './music-stats';
+import {musicTrendIntegerTime as integerTime,musicTrendInterval as interval,musicTrendKeep as keep,musicTrendNativeKind as nativeKind} from './music-trend-model';
 import { musicNameJoins, musicNameSQL } from './music-fields';
-const interval = 1800, keep = 48;
-const nativeKind = 'trend_sample';
 function countsNow(db: DB): Record<string, number> {
   // Source dictionaries first encounter IDs in member/selection order. The chart
   // retains that order for equal gains, so GROUP BY's implicit key order is wrong.
@@ -30,12 +29,6 @@ function history(db: DB): TrendPoint[] {
     if (!point.success) throw withApiError(new DomainError('TREND_HISTORY_INVALID', '趨勢快照格式不符，請管理員核對匯入資料；原始資料仍保留', 409));
     return [point.data];
   }).slice(-keep);
-}
-function integerTime(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return 0;
-  if (typeof value === 'string' && !/^[+-]?\p{Decimal_Number}(?:_?\p{Decimal_Number})*$/u.test(value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, ''))) return null;
-  if (!['number', 'string', 'boolean'].includes(typeof value)) return null;
-  const time = Math.trunc(musicTimestamp(value)); return Number.isSafeInteger(time) ? time : null;
 }
 function profiles(db: DB) {
   return (db.prepare(`SELECT p.id,${musicNameSQL} name,l.fields_json,c.created_at FROM music_profiles p ${musicNameJoins}

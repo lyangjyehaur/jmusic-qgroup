@@ -18,8 +18,8 @@ const actors = [
   { id: 'settlement', member: true, access: true, roster: false, manager: false, scopes: ['settlement'] },
   { id: 'combined', member: true, access: true, roster: true, manager: false, scopes: ['roster', 'attendance'] },
   { id: 'viewer', member: true, access: true, roster: false, manager: false, scopes: [] },
-  { id: 'admin', member: true, access: false, roster: false, manager: false, scopes: [] },
-  { id: 'invited-admin', member: true, access: true, roster: false, manager: false, scopes: [] },
+  { id: 'admin', member: true, access: true, roster: true, manager: false, scopes: [] },
+  { id: 'invited-admin', member: true, access: true, roster: true, manager: false, scopes: [] },
   { id: 'outsider', member: true, access: false, roster: false, manager: false, scopes: [] },
   { id: 'visitor', member: false, access: false, roster: false, manager: false, scopes: [] },
   { id: 'anonymous', member: false, access: false, roster: false, manager: false, scopes: [] },
@@ -39,7 +39,7 @@ async function setup() {
   }
   for (const state of states) {
     for (const a of actors.filter(a => a.member && a.id !== 'alice')) {
-      if (a.access) db.prepare('INSERT INTO event_access VALUES(?,?,?)').run(state, a.id, stamp);
+      if (a.access && a.id !== 'admin' && a.id !== 'invited-admin') db.prepare('INSERT INTO event_access VALUES(?,?,?)').run(state, a.id, stamp);
       if (a.scopes.length) db.prepare('INSERT INTO event_roles VALUES(?,?,?,?,?)').run(state + '-' + a.id, state, a.id, JSON.stringify(a.scopes), stamp);
     }
     for (const kind of ['guest', 'second', 'linked', 'invited']) {
@@ -120,7 +120,7 @@ describe('participation authority and private projections', () => {
 });
 
 describe('per-person commands and revoked receipt authority', () => {
-  for (const id of ['alice', 'roster', 'manager']) for (const action of ['edit', 'confirm', 'split', 'withdraw', 'approve', 'reject']) {
+  for (const id of ['alice', 'roster', 'manager', 'admin', 'invited-admin']) for (const action of ['edit', 'confirm', 'split', 'withdraw', 'approve', 'reject']) {
     if (id === 'manager' && ['approve', 'reject'].includes(action)) continue;
     it(id + ' can ' + action + ' an eligible managed registration', async () => {
       const s = await setup(), person = personId('listen', 'guest');

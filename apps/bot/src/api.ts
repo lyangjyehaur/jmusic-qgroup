@@ -363,6 +363,43 @@ export class QQBotAPI {
     if (options.keyboard) body.keyboard = options.keyboard;
     return this.sendGroup(id, body, options.signal, options.beforeSend);
   }
+  /** Scoped registration reads all list pages and the detail's association.
+   * It never edits a shared/all-groups panel or guesses a target from the list.
+   * Query ambiguity prevents a create, preserving existing groups' panels. */
+  async setupGroupPanels(commands: { name: string; desc: string }[], group: string, signal?: AbortSignal, beforeSend?: () => void | Promise<void>) {
+    if (!validPlatformId(group)) throw new BotTransportError();
+    const items=commands.slice(0,20).map(({name,desc})=>({type:'command',name,desc}));
+    const get=async(path:string)=>{
+      const auth=await this.auth(signal);await beforeSend?.();aborted(signal);
+      const result=await this.#http('GET',this.#base+path,null,{Authorization:auth},signal);
+      await beforeSend?.();aborted(signal);
+      if(result.status!==200||!object(result.data)||Number(result.data.err_code??result.data.code??0)!==0)throw new BotTransportError();
+      return result.data;
+    };
+    try {
+      let cursor='',ended=false;const cursors=new Set<string>();
+      for(let page=0;page<100&&!ended;page++){
+        const data=await get('/v2/panels?scope=group&limit=50'+(cursor?'&cursor='+encodeURIComponent(cursor):''));
+        if(!Array.isArray(data.records)||data.records.length>50)throw new BotTransportError();
+        for(const record of data.records){
+          if(!object(record)||record.scope!=='group'||!['all','specific'].includes(String(record.target_type))||!validPlatformId(record.panel_id))throw new BotTransportError();
+          if(record.target_type!=='specific')continue;
+          const detail=await get('/v2/panels/'+record.panel_id);
+          if(detail.panel_id!==record.panel_id||detail.scope!=='group'||detail.target_type!=='specific'||!Array.isArray(detail.group_openids)||!object(detail.panel)||!Array.isArray(detail.panel.items))throw new BotTransportError();
+          if(detail.group_openids.length===1&&detail.group_openids[0]===group&&detail.panel.items.length===items.length&&detail.panel.items.every((item,index)=>object(item)&&item.type===items[index]!.type&&item.name===items[index]!.name&&item.desc===items[index]!.desc)){
+            this.#observer.event('panels_existing');return true;
+          }
+        }
+        if(typeof data.next_cursor!=='string'||typeof data.is_end!=='boolean'||data.is_end!==(data.next_cursor===''))throw new BotTransportError();
+        ended=data.is_end;cursor=data.next_cursor;
+        if(!ended){if(cursors.has(cursor))throw new BotTransportError();cursors.add(cursor);}
+      }
+      if(!ended)throw new BotTransportError();
+    } catch(error){aborted(signal);this.#observer.event('panels_query_failed',safeError(error));return false;}
+    const result=await this.post('/v2/panels',{scope:'group',panel:{items},target_type:'specific',group_openids:[group]},signal,beforeSend);
+    this.#observer.event('panels_result',{ok:result.ok,api_code:result.code,items:items.length,panel_ref:reference(result.data.panel_id)});
+    return result.ok;
+  }
   async setupPanels(commands: { name: string; desc: string }[], group = '', signal?: AbortSignal, beforeSend?: () => void | Promise<void>) {
     await beforeSend?.();
     try {

@@ -3,7 +3,7 @@ import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Checkbox, Field, Select, Disclosure } from './kimi-ui';
@@ -68,7 +68,7 @@ function Loader({ viewer, eventId }: { viewer: Member; eventId: string }) {
   const query = useQuery({
       queryKey: ['private', viewer.scope, 'room-lab-source', eventId, viewer.musicEpoch],
       queryFn: async ({ signal }) => {
-        const source=await scopedHttp(viewer.scope).requestContract('GET /api/v2/music/rooms/source', { query: eventId?{eventId}:{}, signal: signal });
+        const source=await scopedHttp(viewer).requestContract('GET /api/v2/music/rooms/source', { query: eventId?{eventId}:{}, signal: signal });
         if(source.eventId!==(eventId||null))throw Error('分房來源與目前活動不符，請重新核對。');
         return source;
       },

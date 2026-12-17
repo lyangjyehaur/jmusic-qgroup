@@ -1,6 +1,7 @@
+import {pageBinding} from './page-binding';
 import './kimi/generated/account.css';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { Button, Checkbox } from './kimi-ui';
@@ -11,7 +12,7 @@ import { createWebHttpClient } from './http';
 import { authHttp } from './auth-session';
 import { announceAccountChange } from './account-session';
 import { MemberAccess, type Member } from './member-access';
-import { Failure, LoadingNotice, PageIntro, sessionQuery } from './shared';
+import { Failure, LoadingNotice, PageIntro, usePageSessionQuery } from './shared';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { errorText, uiText } from './language';
@@ -24,9 +25,10 @@ export function PrivacyConsentPage() {
     <MemberAccess>{viewer => <ConsentForm key={viewer.scope} viewer={viewer} />}</MemberAccess></>;
 }
 function ConsentForm({ viewer }: { viewer: Member }) {
+  const sessionQuery=usePageSessionQuery();
   const client = useQueryClient(), [checkedVersion, setCheckedVersion] = useState<string | null>(null), [missing, setMissing] = useState(false);
-  const status = useQuery({ queryKey: ['private', viewer.scope, 'privacy-consent'], queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer.scope }) }).requestContract('GET /api/v2/me/privacy/consent', {}) });
-  const record = useDurableRecord<Intent | null>({ key: 'qgroup:rebuild:privacy-consent:v1:' + viewer.scope, scope: viewer.scope, seed: () => null,
+  const status = useQuery({ queryKey: ['private', viewer.scope, 'privacy-consent'], queryFn: () => (pageBinding(viewer)?.http??createWebHttpClient({ context: () => ({ scope: viewer.scope }) })).requestContract('GET /api/v2/me/privacy/consent', {}) });
+  const record = useDurableRecord<Intent | null>({ sharedAccount:true,key: 'qgroup:rebuild:privacy-consent:v1:' + viewer.scope, scope: viewer.scope, seed: () => null,
     parse: raw => parsePrivacyConsent(raw, viewer.scope), dirty: value => !!value, pending: value => !!value });
   const pending = record.value;
   const checked = !!status.data && checkedVersion === status.data.version;
@@ -74,7 +76,7 @@ function ConsentForm({ viewer }: { viewer: Member }) {
       if (!await record.persist(pending) || !record.active.current) return;
       const current = await originalAccount(pending);
       if (!record.active.current) return;
-      const done = await createWebHttpClient({ context: () => ({ scope: current.scope }) }).requestContract('GET /api/v2/me/privacy/consent/receipts/:key', { params: { key: pending.key } });
+      const done = await (pageBinding(current)?.http??createWebHttpClient({ context: () => ({ scope: current.scope }) })).requestContract('GET /api/v2/me/privacy/consent/receipts/:key', { params: { key: pending.key } });
       await finish(done, pending);
     } catch (failure) {
       if (!record.active.current) return;
