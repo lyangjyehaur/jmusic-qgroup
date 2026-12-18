@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import {originalBackupTemplate} from './group-original-backup-template';
 import { z } from 'zod';
 import { assertDatabaseUsable, type DB } from './index';
 import { GroupId, GroupPolicy, StoredOnboarding } from '@qgroup/contracts';
@@ -120,7 +121,8 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       digest: projectionDigest(db, table.name, names) };
   });
   const rowidDigests=new Map(before.map(table=>[table.table,projectionDigest(db,table.table,table.columns,true)]));
-  const sourceDigest = digest(db.serialize());
+  const originalImage=db.serialize(),sourceDigest = digest(originalImage);
+  const originalBackupSource=originalBackupTemplate(originalImage,sourceDigest);
   // sqlite_sequence has no INTEGER affinity: binding a JS number changes an
   // integer to REAL and can round large historical counters. Keep the exact storage value.
   const sequences = db.prepare('SELECT name,seq FROM sqlite_sequence').safeIntegers(true).all() as { name: string; seq: bigint | number | string | null }[];
@@ -508,6 +510,7 @@ export function migrateGroupIsolation(db: DB, rawInput: z.input<typeof GroupMigr
       if ((db.pragma('foreign_key_check') as unknown[]).length) throw Error('Group migration foreign key check failed');
       if (db.pragma('integrity_check', { simple: true }) !== 'ok') throw Error('Group migration integrity check failed');
       const report = { sourceId: input.sourceId, sourceDigest, groupId: input.groupId, schema: GROUP_SCHEMA_VERSION,
+        originalBackupSource,
         migratedTables: groupOwnedTables.length, members: members.length, tables: before.map(({ columns: _columns, ...table }) => table),
         unresolvedReceipts: (db.prepare("SELECT count(*) AS n FROM group_request_result_scopes WHERE scope_kind='unresolved'").get() as { n: number }).n,
         releaseEligible: false, remaining: ['scoped_business_api', 'frontend_and_drafts', 'bot_and_external_services', 'acceptance_and_safe_rollback'] };

@@ -6,6 +6,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {inflateRawSync} from 'node:zlib';
 import {afterEach,expect,it} from 'vitest';
 import {fixture} from '../testsupport/fixture';
 import {adminCatalogFixture,catalogProfiles} from '../testsupport/admin-catalog-fixture';
@@ -13,7 +14,7 @@ import {legacyHistoryFixture} from '../testsupport/legacy-history-fixture';
 import {createGroupRehearsalApp} from '../testsupport/group-app';
 import {createApp} from './app';
 import {hash,accountScope} from './security';
-import {createPairedBackups} from './paired-backups';
+import {createPairedBackups,openPairedBackup,openGroupPairedBackup} from './paired-backups';
 import {erasureJournal} from './erasure-journal';
 import {createPrivacy} from './privacy';
 import {groupErasureLineage,replayGroupBackupPrivacy} from './group-music-erasure';
@@ -130,16 +131,45 @@ it.each([false,true])('retains original V2 deletion in native 19 and native 20 h
  const expected=await s.read(old.id,s.headers(),s.reference),actual=await s.read(current.id);expect(actual.statusCode,actual.body).toBe(200);expect(actual.rawPayload).toEqual(expected.rawPayload);
 });
 
-it('exports newly captured native 20 history and preserves post-RESET data with actual metadata',async()=>{
- const s=await setup();s.erase(true);
+it('exports newly captured native 21 history and preserves post-RESET data with actual metadata',async()=>{
+ const s=await setup();s.erase(true,true);
  s.old.prepare("INSERT INTO music_entries VALUES('after-reset','新詞條','sub')").run();
  s.db.prepare("INSERT INTO music_entries(group_id,id,name,kind) VALUES(?,'after-reset','新詞條','sub')").run(groupId);
  const old=s.oldBackups.capture(),current=s.services.backups!.capture(),archives=inventory(join(dirname(s.db.name),'paired-backups')),before=s.db.serialize();
  const expected=await s.read(old.id,s.headers(),s.reference),actual=await s.read(current.id);
  expect(actual.statusCode,actual.body).toBe(200);expect(actual.rawPayload).toEqual(expected.rawPayload);expect(actual.json().entries['after-reset'].text).toBe('新詞條');
- const list=(await s.get('/admin/backups')).json();expect(list.backups.find((r:{id:string})=>r.id===current.id)).toMatchObject({schema:22,size:current.size});
- // Native 20 schema/size are real, so new-capture metadata parity remains a cutover gate.
+ const list=(await s.get('/admin/backups')).json();expect(list.backups.find((r:{id:string})=>r.id===current.id)).toMatchObject({schema:21,size:old.size});
+ const base=join(dirname(s.db.name),'paired-backups',current.id),native=openPairedBackup(join(base,'original',current.id)),complete=openGroupPairedBackup(base);
+ try{
+  expect(native.manifest.schema).toBe(21);expect(native.manifest.files.reduce((size,f)=>size+f.size,0)).toBe(old.size);
+  expect(native.db.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:21});
+  expect(native.db.prepare("SELECT name FROM sqlite_master WHERE name='groups'").get()).toBeUndefined();
+  expect(native.db.prepare('PRAGMA table_info(music_profiles)').all().some((c:unknown)=>(c as {name:string}).name==='group_id')).toBe(false);
+  expect(native.entries).toEqual(s.oldJournal.read());
+  expect(complete.manifest.schema).toBe(22);expect(complete.db.prepare('SELECT * FROM group_memberships').all()).toEqual(s.db.prepare('SELECT * FROM group_memberships').all());
+  native.assertUnchanged();complete.assertUnchanged();
+ }finally{native.db.close();complete.db.close();}
  expect(s.db.serialize()).toEqual(before);expect(inventory(join(dirname(s.db.name),'paired-backups'))).toEqual(archives);
+});
+
+it('retains only a native schema template and its original allocation, with no old account or credential payload',async()=>{
+ const s=await setup(),report=JSON.parse((s.db.prepare('SELECT report_json FROM group_isolation_migration').get() as {report_json:string}).report_json),source=report.originalBackupSource;
+ const raw=inflateRawSync(Buffer.from(source.data,'base64'));expect(sha(raw)).toBe(source.sha256);expect(raw.length).toBe(source.bytes);
+ const template=new Database(raw);
+ try{
+  expect(template.pragma('integrity_check',{simple:true})).toBe('ok');expect(template.prepare('SELECT version FROM rebuild_schema').get()).toEqual({version:21});
+  for(const table of template.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all() as {name:string}[])
+   if(!['rebuild_schema','rebuild_storage'].includes(table.name))expect(template.prepare('SELECT count(*) n FROM "'+table.name+'"').get()).toEqual({n:0});
+  expect(raw.includes(Buffer.from('fixture-alice'))).toBe(false);expect(raw.includes(Buffer.from('retained-rescue'))).toBe(false);
+ }finally{template.close();}
+});
+
+it.each(['manifest','database','journal','symlink'])('rejects an altered original companion %s without changing either source',async kind=>{
+ const s=await setup(),current=s.services.backups!.capture(),base=join(dirname(s.db.name),'paired-backups',current.id),native=join(base,'original',current.id),before=s.db.serialize();
+ const path=join(native,kind==='manifest'?'manifest.json':kind==='database'?'state.sqlite3':'state.erasures.jsonl');
+ if(kind==='symlink'){rmSync(path);symlinkSync(join(base,'state.erasures.jsonl'),path);}else writeFileSync(path,Buffer.from('corrupt-native-companion'));
+ expect(()=>openGroupPairedBackup(base)).toThrow();
+ const response=await s.get('/admin/music-export?backup='+current.id);expect(response.statusCode).toBe(503);expect(s.db.serialize()).toEqual(before);
 });
 
 it('retains account-only closure on native history without deleting its music',async()=>{
