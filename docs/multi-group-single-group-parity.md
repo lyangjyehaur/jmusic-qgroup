@@ -1,5 +1,7 @@
 # 原群單群一致性驗收
 
+2026-12-18 備份續驗：固定 ff82465，普通／pending／第二群候選落地 restore 及指定版本讀取 **33 比較、0 偏差**；新備份四情境完整44比較有1項 schema21→22偏差，原整批失敗保持。6112948 修正共同備份目錄序號，兩個新案例 red、三檔完整80項及兩套型別通過。原版 restore 完整對照、DELETE／RESET歷史及其他原群／在途／bot／Linux／回退仍未完成，`releaseEligible:false`。見[備份與還原具體狀態](multi-group-current-original-backup-parity-20261218.md)。
+
 2026-12-18 管理續驗：修正原PIN／成分關聯入口並固定於 `7ce137f3edfa13f4c2de27f67b47c77998e11919`。206情境的PIN／關聯／壁紙及109份成分刪除／三種身份RESET完整對照、獨立重算通過；原管理19項、outbox／bot41項及兩套型別通過。救援／設定134情境與bot管理182情境另外保留95a來源，不能冒稱最新提交全部重跑。具體已關閉與尚未驗收操作見[管理逐項對照](multi-group-current-original-management-parity-20261218.md)，`releaseEligible:false`。
 
 2026-12-18 續驗：12月17日23:33擷取的清理副本的原群帳號管理及成功回執通過，7,474次HTTP／837,200次原表比較，加上回執續驗5,200次HTTP／582,512次原表比較，0指定偏差；433組重播、重啟及成功回執均核對，兩套獨立重算通過。這是帳號管理指定範圍，仍未完成全部原群／在途／bot／Linux／回退，`releaseEligible:false`。見[本輪來源、原失敗與剩餘工作](multi-group-current-original-admin-parity-20261218.md)。

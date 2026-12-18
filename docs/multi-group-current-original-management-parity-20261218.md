@@ -1,5 +1,7 @@
 # 原群管理操作逐項對照（2026-12-18）
 
+備份後續：固定 ff82465 完成普通／pending／第二群候選落地還原33比較零偏差，新備份 schema21→22 仍有實跑偏差；6112948 修正備份序號，80項專項及兩套型別通過。原版 restore 完整對照及 DELETE／RESET 歷史仍待完成，見[備份逐項結果](multi-group-current-original-backup-parity-20261218.md)。以下原管理矩陣仍保持各自固定來源。
+
 本輪修正並提交原管理入口的 PIN／成分關聯相容性缺口，產品來源為 `7ce137f3edfa13f4c2de27f67b47c77998e11919`，發布範圍 `both`。驗證與文件範圍 `none`；未推送、合入 main、部署、重啟正式服務或進行真實 QQ 投遞。P6 仍進行中，`fullOriginalAcceptanceComplete:false`、`releaseEligible:false`。
 
 ## 固定來源與副本
