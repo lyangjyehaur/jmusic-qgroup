@@ -81,13 +81,13 @@ function pairedBackupFactory<Intent extends GroupStoredIntent>(db:DB,now:()=>Dat
     if((mode===GROUP_SCHEMA_VERSION||mode==='original')&&isGroupManifest(result)){const expected=manifestFields();if(result.lineageId!==expected.lineageId||result.isolationSourceDigest!==expected.isolationSourceDigest)throw Error('Backup belongs to different group storage');}
     return result;
   }
-  function records() {
+  function records(includeOtherSchemas = false) {
     if (!existsSync(root)) return [];
     directory(root);
     return readdirSync(root, { withFileTypes: true }).filter(item => idPattern.test(item.name)).flatMap(item => {
       if (!item.isDirectory() || item.isSymbolicLink()) throw new Error('Unsafe backup entry');
       const m = manifest(item.name);
-      if(mode!=='original'&&isGroupManifest(m)!==(mode===GROUP_SCHEMA_VERSION))return [];
+      if(!includeOtherSchemas&&mode!=='original'&&isGroupManifest(m)!==(mode===GROUP_SCHEMA_VERSION))return [];
       return [{ id: m.id, createdAt: m.createdAt, sequence: m.sequence, size: m.files.reduce((sum, f) => sum + f.size, 0), schema: m.schema }];
     }).sort((a, b) => b.sequence - a.sequence || b.id.localeCompare(a.id));
   }
@@ -116,7 +116,8 @@ function pairedBackupFactory<Intent extends GroupStoredIntent>(db:DB,now:()=>Dat
       // reading either SQLite, external image files, or the durable journal.
       db.exec('UPDATE rebuild_schema SET version=version WHERE 0');
       directory(dirname(db.name)); directory(root, true); sync(dirname(root));
-      const sequence = (records()[0]?.sequence ?? 0) + 1;
+      // The shared store continues the native sequence across the isolation cutover.
+      const sequence = (records(true)[0]?.sequence ?? 0) + 1;
       const createdAt = now().toISOString(), stamp = createdAt.slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
       const id = stamp + '-' + randomUUID().replaceAll('-', ''), stage = join(root, '.' + id + '.tmp');
       mkdirSync(stage, { mode: 0o700 });

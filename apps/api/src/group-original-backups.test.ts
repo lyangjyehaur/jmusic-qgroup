@@ -282,3 +282,22 @@ it('retains missing backup errors and the original 12 downloads per minute limit
  await s.paired('/admin/music-export?backup=legacy-pair-20261210-033710');
  for(let i=0;i<13;i++){const old=await s.get('/admin/music-export',s.headers(),s.reference,'GET','127.0.0.2'),actual=await s.get('/admin/music-export',s.headers(),s.app,'GET','127.0.0.2');expect(actual.statusCode).toBe(old.statusCode);expect(actual.rawPayload).toEqual(old.rawPayload);if(i===12)expect(actual.statusCode).toBe(429);}
 });
+
+it('continues the native backup sequence after isolation and retains original list order',async()=>{
+ const s=await setup(),source=inventory(join(dirname(s.db.name),'paired-backups',s.record.id));
+ const first=s.services.backups!.capture(),second=s.services.backups!.capture();
+ const manifest=(id:string)=>JSON.parse(readFileSync(join(dirname(s.db.name),'paired-backups',id,'manifest.json'),'utf8')) as {sequence:number};
+ expect(manifest(s.record.id).sequence).toBe(1);expect(manifest(first.id).sequence).toBe(2);expect(manifest(second.id).sequence).toBe(3);
+ const response=await s.get('/admin/backups');expect(response.statusCode,response.body).toBe(200);
+ expect(response.json().backups.map((r:{id:string})=>r.id)).toEqual([second.id,first.id,s.record.id]);
+ expect(inventory(join(dirname(s.db.name),'paired-backups',s.record.id))).toEqual(source);
+});
+
+it('allocates after every retained native archive in the shared backup store',async()=>{
+ const s=await setup(),native=s.oldBackups.capture();
+ cpSync(join(dirname(s.old.name),'paired-backups',native.id),join(dirname(s.db.name),'paired-backups',native.id),{recursive:true});
+ const current=s.services.backups!.capture(),path=join(dirname(s.db.name),'paired-backups',current.id,'manifest.json');
+ expect(JSON.parse(readFileSync(path,'utf8')).sequence).toBe(3);
+ const response=await s.get('/admin/backups');expect(response.statusCode,response.body).toBe(200);
+ expect(response.json().backups.map((r:{id:string})=>r.id)).toEqual([current.id,native.id,s.record.id]);
+});
