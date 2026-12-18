@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from retained_gzip_metadata import read_bytes as read_gzip_metadata_bytes, read_json as read_gzip_metadata_json
 import re
 import struct
 import tarfile
@@ -121,10 +122,9 @@ def load(reference):
     if wrapper.get('kind') != KIND:
         raise ValueError('unsupported tar reference')
     manifest = Path(wrapper['manifest'])
-    if not private_descendant(manifest) or digest(manifest) != wrapper['manifestSha256']:
+    if not private_descendant(manifest) or hashlib.sha256(read_gzip_metadata_bytes(manifest)).hexdigest() != wrapper['manifestSha256']:
         raise ValueError('tar manifest differs')
-    with gzip.open(manifest, 'rt') as stream:
-        record = json.load(stream)
+    record = read_gzip_metadata_json(manifest)
     if any(record.get(key) != wrapper.get(key) for key in ['kind', 'originalPath', 'archiveSha256', 'archiveBytes']):
         raise ValueError('tar reference differs')
     if not private_descendant(Path(record['store'])):

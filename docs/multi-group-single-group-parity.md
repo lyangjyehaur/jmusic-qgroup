@@ -1,6 +1,9 @@
 # 原群單群一致性驗收
 
-2026-12-18 備份續驗：固定 ff82465，普通／pending／第二群候選落地 restore 及指定版本讀取 **33 比較、0 偏差**；新備份四情境完整44比較有1項 schema21→22偏差，原整批失敗保持。6112948 修正共同備份目錄序號，兩個新案例 red、三檔完整80項及兩套型別通過。原版 restore 完整對照、DELETE／RESET歷史及其他原群／在途／bot／Linux／回退仍未完成，`releaseEligible:false`。見[備份與還原具體狀態](multi-group-current-original-backup-parity-20261218.md)。
+2026-12-19 DELETE／RESET續驗：固定91d612b（apps／packages與6112948相同），同一真實清理副本完整24比較／22一致／2列表schema21→22偏差。自動sequence兩邊為2；實際自動與原歷史／live下載、POST、原表及舊archive一致。兩項已跑完，不再列未執行。整批失敗與原中止保持，0外部呼叫，仍阻擋切換。見[具體續驗結果](multi-group-current-original-backup-parity-20261218.md#2026-12-19-deletereset-完整續驗)。
+
+
+2026-12-18 備份續驗：固定 ff82465，普通／pending／第二群候選落地 restore 及指定版本讀取 **33 比較、0 偏差**；新備份四情境完整44比較有1項 schema21→22偏差，原整批失敗保持。6112948 修正共同備份目錄序號，兩個新案例 red、三檔完整80項及兩套型別通過。原版 restore 完整對照與其他原群／在途／bot／Linux／回退仍未完成；DELETE／RESET最新結果見上方19日追加，`releaseEligible:false`。見[備份與還原具體狀態](multi-group-current-original-backup-parity-20261218.md)。
 
 2026-12-18 管理續驗：修正原PIN／成分關聯入口並固定於 `7ce137f3edfa13f4c2de27f67b47c77998e11919`。206情境的PIN／關聯／壁紙及109份成分刪除／三種身份RESET完整對照、獨立重算通過；原管理19項、outbox／bot41項及兩套型別通過。救援／設定134情境與bot管理182情境另外保留95a來源，不能冒稱最新提交全部重跑。具體已關閉與尚未驗收操作見[管理逐項對照](multi-group-current-original-management-parity-20261218.md)，`releaseEligible:false`。
 

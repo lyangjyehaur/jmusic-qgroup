@@ -33,7 +33,7 @@
 
 ## 仍待完成的具體操作
 
-- DELETE／RESET 自動備份後的完整歷史讀取與刪除權威對照；本輪 DELETE 中止後沒有完成這兩項。
+- DELETE／RESET 已完成指定歷史讀取與刪除權威對照：24比較／22一致／2列表schema偏差，仍待實際相容修正及重驗。
 - 原版與候選 restore 的完整逐項對照，以及原運維入口、來源／manifest／權限、啟用和 checkpoint 語意。
 - 新備份 schema 21→22 的原入口相容方案；不能僅改回應 schema、size 或排序值偽造一致。序號修正仍須補最新真實副本對照。
 - 最終同一候選／副本的全部活動、報名、名冊、投票、財務；全部瀏覽器／多分頁／草稿／未知結果，真在途 PIN／QQ／OAuth／PWA。
@@ -41,3 +41,22 @@
 - 最終完整回歸及原群門檻全部解除後，才進行 main 雙邊同步與正式發布；本輪 80 個專項不代表整個專案完整回歸。
 
 容量只以結束 clean／check 的最新全專案取樣為準，私人索引記錄具體清理範圍、來源與還原命令及實際前後差額；不把各項候選量或不含稽核檔的數字相加冒稱全專案淨回收。
+
+## 2026-12-19 DELETE／RESET 完整續驗
+
+固定候選 `91d612bd0caccb5e9449ac800d05a2deee72a276` 與正式 `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，使用上方同一清理副本、實際圖片、時間及輸入。候選與產品修正 `6112948779716cf3863c19acb706efe445bcb35f` 的 apps／packages 完全相同；不是重新核對線上版本。發布範圍 `none`，本輪只有驗證工具、維護讀取器與文件，未推送或部署。
+
+| 操作 | 完成比較 | 一致 | 偏差 |
+| --- | ---: | ---: | --- |
+| DELETE 自動備份後歷史 | 12 | 11 | 新自動備份列表 schema：原 21、候選 22 |
+| RESET 自動備份後歷史 | 12 | 11 | 新自動備份列表 schema：原 21、候選 22 |
+
+兩邊自行執行實際 POST 及自動 capture；刪除／重置回應、自動備份下載、原歷史／live 下載、管理 session、missing／HEAD／拒絕、原表及舊 archive bytes／mode 都一致。兩邊自動 sequence 同為 2，確認最新序號修正在真實副本生效。列表全部 headers、大小、順序及其他欄位相同，只差新項目的 schema。原始24比較及兩個失敗保持，未正規化原 HTTP，也未將整批改記通過。
+
+私人結果 `bounded-stage-_ta23up1/backup-result-v1.json`，獨立核驗 `current-original-backup-parity-20261218-v1/delete-reset-independent-recompute-v1.json`。gzip／decoded 摘要及全部比較數已重新計算；0外部呼叫，runner 高峰39,665,664 bytes，38 MiB預算內、`terminationReason:null`。兩份失敗資料每個 member／directory 都實際獨立還原兩次後封存，保留原 gid 0 空父目錄供完整還原，不能當成快取刪除。
+
+先前缺 observer、36 MiB容量中止及工具預檢失敗各自保持。observer 是 admission 自動備份的必要輸入；候選遷移後的本機 SQLite 在關閉後經兩次完整 bytes／metadata 核對以稀疏檔重建，應用來源、案例、時間與設定保持。這些工具中止未記成產品偏差或通過。
+
+維護讀取器能讀取封存 member gzip 的完整原 bytes／SHA及全部間接擁有者，拒絕 payload、原 digest、codec 或容器損壞，快取命中仍重新核對 payload。需原路徑的 compiler-retirement markers 已恢復，原清理結果及更正各自保留。舊直接讀取器依相鄰引用先還原，使用後立即退役；容量只以最終全專案取樣為準。
+
+仍阻擋切換的是新備份真實 schema 相容方案、原版／候選完整 offline restore 對照，以及全部原群／瀏覽器／在途授權與投遞／bot B01–B15／Linux／版本組合／負載／回退與最終完整回歸。P6未結案、P7尚未開始，`releaseEligible:false`。

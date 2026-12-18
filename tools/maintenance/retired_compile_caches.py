@@ -3,6 +3,7 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+from retained_gzip_metadata import read_bytes as read_gzip_metadata_bytes, read_json as read_gzip_metadata_json
 import re
 import stat
 import subprocess
@@ -57,10 +58,9 @@ def clean(roots, busy):
                                                  hashlib.sha256(marker.read_bytes()).hexdigest())
             if record.get('kind') == 'exact-private-tar-v1':
                 manifest = Path(record['manifest'])
-                if hashlib.sha256(manifest.read_bytes()).hexdigest() != record['manifestSha256']:
+                if hashlib.sha256(read_gzip_metadata_bytes(manifest)).hexdigest() != record['manifestSha256']:
                     raise ValueError('content manifest changed')
-                with gzip.open(manifest, 'rt') as stream:
-                    record = json.load(stream)
+                record = read_gzip_metadata_json(manifest)
             if 'store' not in record:
                 continue
             entries = [r['content'] for r in record['files']] if record.get('kind') == 'content-addressed-test-fixtures-v1' else record.get('segments')
