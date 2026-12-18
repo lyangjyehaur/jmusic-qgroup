@@ -1,16 +1,18 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { MusicAccess, Viewer } from '@qgroup/contracts';
 import type { z } from 'zod';
 import { createWebHttpClient } from './http';
 import { loginLink } from './auth-session';
+import { isBetaPath } from './beta-navigation';
 import { onboardingPath } from './onboarding-path';
 import { Failure, sessionQuery, useSession } from './shared';
 import { ActionLink } from './action-link';
 import { PageHeader } from './kimi-ui';
 import { PageLoading } from './page-loading';
 import './onboarding.css';
+const BetaMusicGate = lazy(() => import('./beta-access').then(module => ({ default: module.BetaMusicGate })));
 
 export const musicAccessQuery = (viewer: Viewer | undefined) => ({
   queryKey: ['private', viewer?.scope, 'music-access', viewer?.authenticated ? viewer.musicEpoch : null],
@@ -19,7 +21,7 @@ export const musicAccessQuery = (viewer: Viewer | undefined) => ({
   refetchOnWindowFocus: 'always' as const, refetchInterval: 30000,
 });
 export function musicProtectedPage(path: string) {
-  return path === '/' || /^\/(?:activities|time-polls|people)(?:\/|$)/.test(path)
+  return path === '/' || /^\/(?:beta\/)?(?:activities|time-polls|people)(?:\/|$)/.test(path)
     || /^\/me\/(?:activities|participation)(?:\/|$)/.test(path);
 }
 type Approval = { path: string; scope: string; musicEpoch: number | null };
@@ -48,6 +50,9 @@ export function MusicAccessBoundary({ children, pending = false, retain = false 
   // identity can inherit its parent's freshly checked access decision.
   const inherited = !!checked && checked.path === location.pathname && checked.scope === session.data?.scope && checked.musicEpoch === musicEpoch;
   const ownApproval = previousApproval.current;
+  const betaApproved = isBetaPath(location.pathname) && !!ownApproval
+    && ownApproval.scope === session.data?.scope && ownApproval.musicEpoch === musicEpoch
+    && (!session.data?.musicAccess || !session.data.musicAccess.enabled || session.data.musicAccess.ready);
   const previouslyChecked = retain && !!ownApproval && ownApproval.path === location.pathname && ownApproval.scope === session.data?.scope && ownApproval.musicEpoch === musicEpoch;
   const policy=read?.path===location.pathname&&read.scope===session.data?.scope&&read.musicEpoch===musicEpoch?read:undefined;
   // Keep the provider in the tree when opening an unprotected dialog so its
@@ -58,9 +63,9 @@ export function MusicAccessBoundary({ children, pending = false, retain = false 
   if (session.error || !inherited && policy?.error) return render(<div className="kimi page gate-failure"><Failure error={session.error ?? policy!.error!} retry={policy?.retry??(()=>{void session.refetch();})}/></div>);
   if (inherited) { previousApproval.current = checked; return render(pending ? <PageLoading/> : children, checked); }
   if (!policy || policy.pending || !policy.access) {
-    // Only an already mounted retained page can remain during its refresh.
-    // A new page, scope or epoch has no approval and waits for a fresh read.
-    const keepMounted = previouslyChecked && (!policy?.access || !policy.access.enabled || policy.access.ready);
+    // Only an already mounted retained page (or an approved Beta activity
+    // navigation under the same identity) remains mounted while revalidating.
+    const keepMounted = (previouslyChecked || betaApproved) && (!policy?.access || !policy.access.enabled || policy.access.ready);
     return render(keepMounted && !pending ? children : <PageLoading message="正在確認成分門檻…"/>, keepMounted ? ownApproval : null);
   }
   if (!policy.access.enabled || policy.access.ready) {
@@ -69,6 +74,9 @@ export function MusicAccessBoundary({ children, pending = false, retain = false 
   }
   previousApproval.current = null;
   const returnTo = location.pathname + location.search + location.hash, welcome = onboardingPath(returnTo);
+  if (isBetaPath(location.pathname)) {
+    return render(<Suspense fallback={<PageLoading message="正在載入成分引導…"/>}><BetaMusicGate authenticated={session.data.authenticated} returnTo={returnTo}/></Suspense>);
+  }
   return render(<div className="kimi page onboarding-page"><PageHeader title="先填寫成分"/>
     <section className="onboarding-panel" aria-label="成分門檻引導">
       <p>為減少無關人員打擾、維持日音交流與活動秩序，請先填寫成分。</p>

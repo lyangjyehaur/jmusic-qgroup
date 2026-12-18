@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { type Viewer } from '@qgroup/contracts';
 import { loginLink } from './auth-session';
+import { betaLoginLink, isBetaPath } from './beta-navigation';
 import { createWebHttpClient } from './http';
 import { Failure, LoadingNotice, WarningNotice, useSession } from './shared';
 export type Member = Extract<Viewer, { authenticated: true }>;
@@ -11,7 +12,17 @@ export function MemberAccess({ children }: { children: (viewer: Member) => React
   const session = useSession(); const location = useLocation();
   if (session.isPending) return <LoadingNotice>正在確認帳號…</LoadingNotice>;
   if (session.error) return <Failure error={session.error} retry={() => void session.refetch()} />;
-  if (!session.data.authenticated) return <WarningNotice>請先<Link to={loginLink(location.pathname + location.search)}>登入</Link>。</WarningNotice>;
+  if (!session.data.authenticated) {
+    const returnTo = location.pathname + location.search;
+    if (isBetaPath(location.pathname)) {
+      return <div className="beta-gate-inline"><section className="sheet beta-gate">
+        <h2>請先登入</h2>
+        <p className="beta-gate-help">登入後即可發起活動並保留本機草稿。</p>
+        <div className="beta-gate-actions"><Link className="btn" to={betaLoginLink(returnTo)}>前往登入</Link></div>
+      </section></div>;
+    }
+    return <WarningNotice>請先<Link to={loginLink(returnTo)}>登入</Link>。</WarningNotice>;
+  }
   return children(session.data);
 }
 export function MusicMemberAccess({ children, purpose = uiText('查看同好成分') }: { children: (viewer: Member) => ReactNode; purpose?: string }) {

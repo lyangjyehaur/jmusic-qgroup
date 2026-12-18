@@ -14,7 +14,9 @@ import { errorText, uiText } from './language';
 import { OnboardingReminder, OnboardingAnimeContinuation, onboardingQuery } from './onboarding-reminder';
 import { MusicAccessBoundary } from './music-access';
 import { QQReauthReminder } from './qq-profile';
+import { betaLoginLink, isBetaPath } from './beta-navigation';
 const GroupRestriction = lazy(() => import('./group-restriction'));
+const BetaGroupRestriction = lazy(() => import('./beta-access').then(module => ({ default: module.BetaGroupRestriction })));
 
 export const selectSessionScope = (viewer: Viewer) => viewer.scope;
 export const selectShellIdentity = (viewer: Viewer) => ({
@@ -48,7 +50,8 @@ export function GroupAccessBoundary({children}: {children: ReactNode}) {
   const access = session.data?.groupAccess;
   const restricted = denied !== null || !!session.data?.blocked || access?.mode === 'enforce' && !access.allowed;
   const path = location.pathname;
-  const recovery = /^\/(?:login|auth|privacy|admin)(?:\/|$)/.test(path) || path === '/me/privacy';
+  const beta = isBetaPath(path);
+  const recovery = /^\/(?:beta\/)?(?:login|auth)(?:\/|$)/.test(path) || /^\/(?:privacy|admin)(?:\/|$)/.test(path) || path === '/me/privacy';
   useEffect(() => {
     const block = (event: Event) => {
       if (!(event instanceof CustomEvent) || event.detail?.code !== 'GROUP_ACCESS_REQUIRED') return;
@@ -91,12 +94,13 @@ export function GroupAccessBoundary({children}: {children: ReactNode}) {
     setBusy(true); setError('');
     try {
       await authHttp(session.data).requestContract('POST /api/v2/auth/logout',{body:{confirm:true}});
-      announceAccountChange(true); client.clear(); window.location.replace(loginLink(returnTo));
+      announceAccountChange(true); client.clear(); window.location.replace(beta ? betaLoginLink(returnTo) : loginLink(returnTo));
     } catch (failure) { setError(errorText(failure instanceof Error ? failure : Error('登出失敗，請重試'))); }
     finally { setBusy(false); }
   }
+  const Restriction = beta ? BetaGroupRestriction : GroupRestriction;
   return <Suspense fallback={<main className="main"><LoadingNotice>正在載入群組資格…</LoadingNotice></main>}>
-    <GroupRestriction state={state} viewer={session.data!} returnTo={returnTo} checking={session.isFetching} busy={busy}
+    <Restriction state={state} viewer={session.data!} returnTo={returnTo} checking={session.isFetching} busy={busy}
       retry={()=>void retry()} logout={()=>void logout()} error={error} checkResult={checkResult} />
   </Suspense>;
 }

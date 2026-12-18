@@ -1,6 +1,24 @@
 import { CalendarDays, Disc3, UserRound, UsersRound } from 'lucide-react';
 
 export const betaActivities = '/beta/activities';
+export const betaLogin = '/beta/login';
+export const betaRegister = '/beta/register';
+export const betaAuthConfirm = '/beta/auth/confirm';
+export const isBetaPath = (path: string) => path === '/beta' || path.startsWith('/beta/');
+export const betaLoginLink = (returnTo: string) => betaLogin + '?returnTo=' + encodeURIComponent(returnTo);
+export const betaRegisterLink = (returnTo: string) => betaRegister + '?returnTo=' + encodeURIComponent(returnTo);
+
+const BETA_AUTH_KEY = 'qgroup:beta:auth-return';
+export function markBetaAuthReturn() {
+  try { sessionStorage.setItem(BETA_AUTH_KEY, '1'); } catch { /* Storage may be restricted in private browsing. */ }
+}
+export function peekBetaAuthReturn() {
+  try { return sessionStorage.getItem(BETA_AUTH_KEY) === '1'; } catch { return false; }
+}
+export function clearBetaAuthReturn() {
+  try { sessionStorage.removeItem(BETA_AUTH_KEY); } catch { /* Ignore storage cleanup errors. */ }
+}
+
 const interests = [
   { key:'music', label:'音樂' },
   { key:'anime', label:'番劇' },

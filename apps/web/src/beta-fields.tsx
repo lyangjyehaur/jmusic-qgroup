@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
 import { Select } from '@base-ui/react/select';
 import { Switch } from '@base-ui/react/switch';
 import { NumberField } from '@base-ui/react/number-field';
@@ -14,17 +14,32 @@ export function BetaSelect<T extends string>({label,value,options,disabled,onCha
 }) {
   const container=useContext(BetaSurface);
   const [open,setOpen]=useState(false);
-  // The trigger still has focus while the list is being mounted.
+  const pendingOpen=useRef(false);
+  const cancelPendingOpen=useRef(false);
+  // Base UI defers mousedown opening by one animation frame; Escape during that
+  // frame or while the list is still mounting must keep the menu closed.
   function escape(e:React.KeyboardEvent){
-    if(open&&e.key==='Escape'&&!e.nativeEvent.isComposing){
+    if(e.key==='Escape'&&!e.nativeEvent.isComposing&&(open||pendingOpen.current)){
       e.preventDefault();
-      setOpen(false);
+      if(pendingOpen.current){cancelPendingOpen.current=true;pendingOpen.current=false;}
+      if(open)setOpen(false);
     }
   }
   const items=options.map(([value,label])=>({value,label}));
-  return <Select.Root<T> items={items} disabled={disabled} value={value} open={open&&!disabled} onOpenChange={setOpen}
+  return <Select.Root<T> items={items} disabled={disabled} value={value} open={open&&!disabled}
+    onOpenChange={(next,details)=>{
+      pendingOpen.current=false;
+      if(next&&cancelPendingOpen.current&&details.event instanceof MouseEvent){
+        cancelPendingOpen.current=false;
+        details.cancel();
+        return;
+      }
+      cancelPendingOpen.current=false;
+      setOpen(next);
+    }}
     onValueChange={next=>{if(next!==null)onChange(next);}}>
-    <Select.Trigger onKeyDownCapture={escape} className={'beta-control beta-select'+(icon?' compact':'')} aria-label={label}>
+    <Select.Trigger onMouseDown={e=>{if(!open&&!disabled&&e.button===0){pendingOpen.current=true;cancelPendingOpen.current=false;}}}
+      onKeyDownCapture={escape} className={'beta-control beta-select'+(icon?' compact':'')} aria-label={label}>
       {icon}<Select.Value>{()=>items.find(item=>item.value===value)?.label??value}</Select.Value>
       <ChevronDown className="icon" aria-hidden="true"/>
     </Select.Trigger>

@@ -1,15 +1,19 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useSession, sessionQuery, ErrorNotice, LoadingNotice } from './shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from './kimi-ui';
 import { createWebHttpClient } from './http';
 import { errorText } from './language';
 import { announceAccountChange } from './account-session';
+import { betaLogin, isBetaPath } from './beta-navigation';
 const PanelRestriction = lazy(() => import('./panel-restriction'));
+const BetaPanelRestriction = lazy(() => import('./beta-access').then(module => ({ default: module.BetaPanelRestriction })));
 
 /** Unmount every route and its cached page as soon as access is restricted. */
 export function PanelAccessBoundary({ children }: { children: ReactNode }) {
-  const session = useSession(), client = useQueryClient();
+  const session = useSession(), client = useQueryClient(), location = useLocation();
+  const beta = isBetaPath(location.pathname);
   const [denied, setDenied] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   useEffect(() => {
     const block = (event: Event) => {
@@ -35,11 +39,12 @@ export function PanelAccessBoundary({ children }: { children: ReactNode }) {
     try {
       await createWebHttpClient({ context: () => ({ scope: session.data!.scope, csrf: session.data!.csrf }) }).requestContract('POST /api/v2/auth/logout', { body: { confirm: true } });
       announceAccountChange(true);
-      window.location.replace('/login');
+      window.location.replace(beta ? betaLogin : '/login');
     } catch (failure) { setError(errorText(failure instanceof Error ? failure : Error('登出失敗，請重試'))); } finally { setBusy(false); }
   }
+  const Restriction = beta ? BetaPanelRestriction : PanelRestriction;
   return <Suspense fallback={<main className="main"><LoadingNotice>正在載入帳號狀態…</LoadingNotice></main>}>
-    <PanelRestriction busy={busy} checking={session.isFetching} canLogout={!!session.data}
+    <Restriction busy={busy} checking={session.isFetching} canLogout={!!session.data}
       retry={() => { setError(''); void session.refetch(); }} logout={() => void logout()}
       statusError={session.isError ? errorText(session.error) : ''} logoutError={error} />
   </Suspense>;

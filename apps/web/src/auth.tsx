@@ -2,7 +2,7 @@ import { useOperationMessage } from './operation-message';
 import './kimi/generated/account.css';
 import { errorText, uiText, displayLocale } from './language';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { Avatar, Badge, Button, Checkbox } from './kimi-ui';
@@ -17,6 +17,7 @@ import { announceAccountChange, clearDeviceDrafts } from './account-session';
 import { QQAvatar, stampQQReminder } from './qq-profile';
 
 import { authHttp, loginLink, localReturn, useAccountChange } from './auth-session';
+import { betaAuthConfirm, isBetaPath, peekBetaAuthReturn } from './beta-navigation';
 export { authHeaders, authHttp, loginLink, localReturn, useAccountChange } from './auth-session';
 
 export function Login() {
@@ -53,6 +54,7 @@ export function AuthConfirm() {
   const session = useQuery(sessionQuery);
   const viewer = session.data;
   const [params] = useSearchParams();
+  const location = useLocation();
   const changed = useAccountChange();
   const [, setMessage] = useOperationMessage();
   const [busy, setBusy] = useState(false);
@@ -60,6 +62,9 @@ export function AuthConfirm() {
   const [uncertain, setUncertain] = useState(false);
   const status = useQuery({ queryKey: ['private', viewer?.scope, 'qq-status'], enabled: !!viewer?.qqEnabled && !params.has('status'), queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer!.scope }) }).requestContract('GET /api/v2/auth/qq/status', {}) });
   const result = status.data;
+  if (peekBetaAuthReturn() || (result?.returnTo && isBetaPath(result.returnTo))) {
+    return <Navigate replace to={betaAuthConfirm + location.search}/>;
+  }
   async function finish() {
     if (!viewer || result?.status !== 'verified') return;
     setBusy(true); setError(''); let completed = false;

@@ -2,8 +2,9 @@ import { BetaButton, BetaInput, BetaSegments } from './beta-ui';
 import { Avatar } from './beta-avatar';
 import { BetaRoster } from './beta-roster';
 import { BetaBack, BetaShell } from './beta-shell';
-import { betaActivities as base } from './beta-navigation';
+import { betaActivities as base, betaLoginLink } from './beta-navigation';
 import './beta-activities.css';
+import './beta-access.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigationType, useParams, useSearchParams, useViewTransitionState } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -19,7 +20,6 @@ import { useActivityDetailRefresh } from './activity-detail-refresh';
 import { BetaRegistration } from './activity-registration';
 import { BetaCreate } from './activity-drafts';
 import { LegacyLocalGuard } from './legacy-local-guard';
-import { loginLink } from './auth-session';
 import { uiText } from './language';
 
 type Event = z.infer<typeof ListedActivity>;
@@ -161,7 +161,7 @@ function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
       positions.set(location.key,{y:window.scrollY,href:active instanceof HTMLAnchorElement?active.href:undefined});
     };
   },[ready,location.key]);
-  if(mine&&!viewer.authenticated)return <Link className="quiet" to={loginLink(base+location.search)}>登入查看已報名活動</Link>;
+  if(mine&&!viewer.authenticated)return <Link className="quiet" to={betaLoginLink(base+location.search)}>登入查看已報名活動</Link>;
   if(list.isPending)return <div className="timeline-loading"><LoadingNotice>正在讀取活動…</LoadingNotice></div>;
   return <>
     {Array.from(groups,([date,items])=>{
@@ -213,7 +213,7 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
           {detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:
            past(event)||event.phase==='draft'?<><h2>{event.phase==='cancelled'?'活動已取消':event.phase==='draft'?'活動草稿':'活動已結束'}</h2><p>{event.cancellationReason||'報名已關閉。'}</p></>:
            viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={roster.data?.participants.find(p=>p.isMe)}/>:
-           <Link className="btn big" to={loginLink(base+'/'+encodeURIComponent(id))}>登入報名</Link>}
+           <Link className="btn big" to={betaLoginLink(base+'/'+encodeURIComponent(id))}>登入報名</Link>}
         </section>
         {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
       </aside>

@@ -2,7 +2,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { betaMenu, betaNavigation } from './beta-navigation';
+import { betaLoginLink, betaMenu, betaNavigation, betaRegisterLink, isBetaPath } from './beta-navigation';
+import { musicProtectedPage } from './music-access';
+import { onboardingReturn } from './onboarding-path';
 import { BetaShell } from './beta-shell';
 
 const all=betaNavigation(['activities','music','anime','games','people','me']);
@@ -37,5 +39,18 @@ describe('Beta navigation',()=>{
   it('keeps the primary bar on root screens and out of detail and creation',()=>{
     expect(render('/beta/activities')).toContain('aria-label="主導航"');
     for(const id of ['new','listen'])expect(render('/beta/activities/'+id,all,true)).not.toContain('<nav');
+  });
+  it('identifies Beta paths, builds auth links and protects Beta activity routes',()=>{
+    expect(isBetaPath('/beta')).toBe(true);
+    expect(isBetaPath('/beta/activities')).toBe(true);
+    expect(isBetaPath('/beta-other')).toBe(false);
+    expect(isBetaPath('/activities')).toBe(false);
+    expect(betaLoginLink('/beta/activities/ev1')).toBe('/beta/login?returnTo=%2Fbeta%2Factivities%2Fev1');
+    expect(betaRegisterLink('/beta/activities')).toBe('/beta/register?returnTo=%2Fbeta%2Factivities');
+    expect(musicProtectedPage('/beta/activities')).toBe(true);
+    expect(musicProtectedPage('/beta/activities/ev1')).toBe(true);
+    expect(musicProtectedPage('/beta/login')).toBe(false);
+    expect(onboardingReturn('/beta/login')).toBe('/beta/activities');
+    expect(onboardingReturn('/beta/activities/ev1')).toBe('/beta/activities/ev1');
   });
 });

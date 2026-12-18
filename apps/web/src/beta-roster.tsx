@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, Headphones, Music2 } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoster, Viewer } from '@qgroup/contracts';
-import { loginLink } from './auth-session';
+import { betaLoginLink } from './beta-navigation';
 import { BetaDialog } from './beta-dialog';
 import { scopedHttp } from './http';
 import { uiText } from './language';
@@ -78,7 +78,7 @@ export function BetaRoster({id,people,viewer,count}:{id:string;people:Participan
       </>;
       return <li key={p.id}>{viewer.authenticated?
         <BetaButton variant="plain" className="person-link" aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{content}</BetaButton>:
-        <Link className="person-link" aria-describedby={'participant-'+p.id} aria-label={'登入查看 '+p.name+' 的成分'} to={loginLink(from)}>{content}</Link>}</li>;
+        <Link className="person-link" aria-describedby={'participant-'+p.id} aria-label={'登入查看 '+p.name+' 的成分'} to={betaLoginLink(from)}>{content}</Link>}</li>;
     })}</ul>}
     {people.length>previewSize&&<BetaButton variant="quiet" className="roster-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
       {expanded?'收起名單':'查看全部 '+people.length+' 人'}<ChevronDown className="icon"/></BetaButton>}
