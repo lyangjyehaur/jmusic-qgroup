@@ -16,6 +16,7 @@ import {registerAppearance} from './appearance';
 import {registerAdminPrivacy} from './admin-privacy';
 import {registerPrivacySummary,registerPrivacyReceipt,registerPrivacyErasureSubmissions} from './privacy';
 import {registerAdminMusicProfile} from './admin-music';
+import {registerOriginalAdminMusic} from './group-original-admin-music';
 import {registerAdminMusicErasurePreviews,registerAdminMusicErasureReceipt,registerAdminMusicErasureSubmissions} from './admin-music-erasure';
 import {captureOriginalAdminMusicErasure} from './group-original-admin-erasure-intent';
 import {captureOriginalPersonalErasure} from './group-original-personal-erasure-intent';
@@ -151,6 +152,7 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerAdminMusicErasureReceipt(app,original.admin,receipt,original.binding);
  registerAdminPrivacy(app,db,original.admin,now,original.binding);
  registerAdminMusicProfile(app,db,original.admin,original.binding);
+ registerOriginalAdminMusic(app,db,original.admin,now,original.binding);
  registerAdminMusicErasurePreviews(app,db,original.admin,original.binding);
  registerAdminMusicErasureSubmissions(app,db,original.admin,now,{guard:erasure.guard,receipt,submit:entry=>erasure.submit(captureOriginalAdminMusicErasure(db,original.binding,entry))},original.binding);
  registerAdminBackups(app,db,original.admin,undefined,undefined,now,undefined,{binding:original.binding,storage:request=>originalBackupStorage(db,original.binding,request,journal,now,legacy)});

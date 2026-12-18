@@ -1,4 +1,7 @@
 import {afterEach,expect,it} from 'vitest';
+import {randomUUID} from 'node:crypto';
+import {musicClaimFixture} from '../testsupport/music-claim-fixture';
+import {groupOwnedTables} from '../../../packages/database/src/group-tables';
 import {openDatabase,migrateGroupIsolation,provisionGroup,requireGroupMember,changeGroupMemberships,readGroupPolicy,updateGroupPolicy} from '@qgroup/database';
 import {createApp} from './app';
 import {createGroupRehearsalApp} from '../testsupport/group-app';
@@ -151,4 +154,68 @@ it('preserves one backup per authorized request and reports original backup fail
  fail=true;const next=request();await original.binding.onRequest(next);const before=s.db.serialize();
  expect(()=>original.admin.preserve(next)).toThrow('操作尚未執行：無法完成配對備份');expect(s.db.serialize()).toEqual(before);
  expect({captures,prunes}).toEqual({captures:2,prunes:1});
+});
+
+
+it.each(['alice',null])('retains original PIN and ownership receipts, history and proof invalidation for %s without touching a second group',async actor=>{
+ const token='retained-music-rescue';
+ const s=await setup(db=>{
+  musicClaimFixture(db);
+  db.prepare('INSERT INTO admin_sessions VALUES(?,?,?,?)').run(hash(token),hash(key),'2026-12-10T04:37:10.000Z',stamp);
+  for(const [n,table] of ['links','sessions','entry_intents'].entries()){
+   db.prepare('INSERT INTO music_legacy_identity VALUES(?,?,?)').run(table,n,JSON.stringify({qq:'10001',user_id:'bob',token_hash:'local-private-proof'}));
+   db.prepare('INSERT INTO migration_map VALUES(?,?,?,?,?,?,?)').run('music-identity',table,String(n),table+':'+n,'','source-'+n,'preserved');
+  }
+ });
+ const profileId=(s.old.prepare("SELECT profile_id FROM music_legacy_profiles WHERE legacy_key='10001'").get() as {profile_id:string}).profile_id,path='/admin/music/'+profileId;
+ // Resource IDs remain globally owned; legacy numeric keys can coincide between groups.
+ const sentinelTables=['music_entries','music_profiles','music_legacy_profiles','music_profile_contacts','music_selections','music_legacy_identity'];
+ for(const table of sentinelTables){const columns=(s.db.prepare('PRAGMA table_info("'+table+'")').all() as {name:string}[]).map(row=>row.name).filter(name=>name!=='group_id').map(name=>'"'+name+'"').join(',');
+  const source=columns.split(',').map(column=>column==='\"id\"'&&['music_profiles','music_entries'].includes(table)||column==='\"profile_id\"'||column==='\"entry_id\"'?"'other-'||"+column:column).join(',');
+  s.db.prepare('INSERT INTO \"'+table+'\"(group_id,'+columns+') SELECT ?,'+source+' FROM \"'+table+'\" WHERE group_id=?').run(s.other,groupId);
+ }
+ const otherBefore=sentinelTables.map(table=>s.db.prepare('SELECT * FROM "'+table+'" WHERE group_id=? ORDER BY rowid').all(s.other));
+ const browser=s.browser(actor,token),expectedAccess=(await s.get('/admin/session',browser,s.reference)).json(),actualAccess=(await s.get('/admin/session',browser)).json();expect(actualAccess).toEqual(expectedAccess);
+ const headers={...browser,'x-admin-csrf':expectedAccess.adminCsrf,'x-admin-scope':expectedAccess.scope};
+ const compare=async(suffix:string,payload?:object,key=randomUUID())=>{
+  const h={...headers,'idempotency-key':key},a=payload===undefined?await s.get(suffix,h,s.reference):await s.post(suffix,payload,h,s.reference),b=payload===undefined?await s.get(suffix,h):await s.post(suffix,payload,h);
+  expect(b.statusCode,a.body).toBe(a.statusCode);expect(b.rawPayload).toEqual(a.rawPayload);return a;
+ };
+ for(const suffix of [path,path+'/history',path+'/pin-history'])expect((await compare(suffix)).statusCode).toBe(200);
+ expect((await compare('/admin/music/search',{search:'10001'})).json().total).toBe(1);
+ const before=(await compare(path)).json(),pin={revision:before.revision,pin:'654321',reason:'核對原成分',confirm:true},pinKey=randomUUID();
+ expect((await compare(path+'/pin',pin,pinKey)).statusCode).toBe(200);
+ const afterPin=[s.old.serialize(),s.db.serialize()];expect((await compare(path+'/pin',pin,pinKey)).statusCode).toBe(200);expect([s.old.serialize(),s.db.serialize()]).toEqual(afterPin);
+ expect((await compare(path+'/pin-result',{requestId:pinKey})).json()).toEqual({status:'completed'});
+ expect((await compare(path+'/pin',{...pin,reason:'其他內容'},pinKey)).statusCode).toBe(409);
+ expect((await compare(path+'/pin',pin)).json().code).toBe('MUSIC_PIN_CHANGED');
+ expect((await compare(path+'/pin-history')).json().history).toHaveLength(1);
+ for(const targetUserId of ['bob',null,'alice']){
+  const preview=(await compare(path+'/link-preview',{targetUserId})).json(),input={targetUserId,revision:preview.revision,reason:'核對移交',confirm:true},requestKey=randomUUID();
+  expect((await compare(path+'/link',input,requestKey)).statusCode).toBe(200);
+  const after=[s.old.serialize(),s.db.serialize()];expect((await compare(path+'/link',input,requestKey)).statusCode).toBe(200);expect([s.old.serialize(),s.db.serialize()]).toEqual(after);
+  expect((await compare('/admin/operations/'+requestKey)).json()).toEqual({committed:true});
+ }
+ expect((await compare(path+'/history')).json().history).toHaveLength(3);
+ for(const table of ['music_profiles','music_legacy_profiles','music_account_epochs','music_legacy_identity','music_ownership_history','music_pin_history','music_claim_intents','auth_requests','migration_map']){
+  const columns=(s.old.prepare('PRAGMA table_info("'+table+'")').all() as {name:string}[]).map(row=>'"'+row.name+'"').join(','),scoped=groupOwnedTables.includes(table as typeof groupOwnedTables[number]);
+  expect(s.db.prepare('SELECT '+columns+' FROM "'+table+'"'+(scoped?' WHERE group_id=?':'')+' ORDER BY rowid').all(...(scoped?[groupId]:[]))).toEqual(s.old.prepare('SELECT '+columns+' FROM "'+table+'" ORDER BY rowid').all());
+ }
+ expect(sentinelTables.map(table=>s.db.prepare('SELECT * FROM "'+table+'" WHERE group_id=? ORDER BY rowid').all(s.other))).toEqual(otherBefore);
+ expect(s.db.pragma('foreign_key_check')).toEqual([]);
+});
+
+it('denies original music administration to other-group admins and rejects targets outside the original membership',async()=>{
+ const s=await setup(musicClaimFixture),profileId=(s.old.prepare("SELECT profile_id FROM music_legacy_profiles WHERE legacy_key='10001'").get() as {profile_id:string}).profile_id,path='/admin/music/'+profileId;
+ for(const suffix of [path,path+'/history',path+'/pin-history'])expect((await s.get(suffix,s.browser('bob'))).statusCode).toBe(403);
+ const access=await s.admin(),headers={...s.browser(),'x-admin-csrf':access.adminCsrf};
+ changeGroupMemberships(s.db,requireGroupMember(s.db,groupId,'alice'),{members:[{userId:'bob',role:'member',status:'suspended',revision:1}]},new Date(stamp));
+ const before=s.db.serialize();expect((await s.post(path+'/link-preview',{targetUserId:'bob'},headers)).json().code).toBe('USER_NOT_FOUND');expect(s.db.serialize()).toEqual(before);
+});
+
+it.each(['music_pin_history','music_ownership_history','auth_requests'])('rolls back original music writes and proofs when %s fails',async table=>{
+ const s=await setup(musicClaimFixture),profileId=(s.old.prepare("SELECT profile_id FROM music_legacy_profiles WHERE legacy_key='10001'").get() as {profile_id:string}).profile_id,path='/admin/music/'+profileId,access=await s.admin(),headers={...s.browser(),'x-admin-csrf':access.adminCsrf,'idempotency-key':randomUUID()};
+ const payload=table==='music_ownership_history'?{targetUserId:'bob',revision:(await s.post(path+'/link-preview',{targetUserId:'bob'},headers)).json().revision,reason:'交易回復',confirm:true}:{revision:7,pin:'654321',reason:'交易回復',confirm:true};
+ s.db.exec('CREATE TRIGGER reject_music_write BEFORE INSERT ON '+table+" BEGIN SELECT RAISE(ABORT,'unit'); END");const before=s.db.serialize();
+ expect((await s.post(path+(table==='music_ownership_history'?'/link':'/pin'),payload,headers)).statusCode).toBe(500);expect(s.db.serialize()).toEqual(before);
 });
