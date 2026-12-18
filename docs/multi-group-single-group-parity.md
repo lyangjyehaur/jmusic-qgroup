@@ -1,8 +1,10 @@
 # 原群單群一致性驗收
 
+2026-12-18 管理續驗：修正原PIN／成分關聯入口並固定於 `7ce137f3edfa13f4c2de27f67b47c77998e11919`。206情境的PIN／關聯／壁紙及109份成分刪除／三種身份RESET完整對照、獨立重算通過；原管理19項、outbox／bot41項及兩套型別通過。救援／設定134情境與bot管理182情境另外保留95a來源，不能冒稱最新提交全部重跑。具體已關閉與尚未驗收操作見[管理逐項對照](multi-group-current-original-management-parity-20261218.md)，`releaseEligible:false`。
+
 2026-12-18 續驗：12月17日23:33擷取的清理副本的原群帳號管理及成功回執通過，7,474次HTTP／837,200次原表比較，加上回執續驗5,200次HTTP／582,512次原表比較，0指定偏差；433組重播、重啟及成功回執均核對，兩套獨立重算通過。這是帳號管理指定範圍，仍未完成全部原群／在途／bot／Linux／回退，`releaseEligible:false`。見[本輪來源、原失敗與剩餘工作](multi-group-current-original-admin-parity-20261218.md)。
 
-2026-12-17 本輪固定正式 API 8931990、bot 867e400、frontend b748704，產品 ab07caf／測試 28b036c：19:58 清理副本（89 帳號／48 活動／254 報名）完成 44 場記帳、11 場非空結算、681 HTTP／76,384 原表比較，0 偏差；55 組重播／重啟與完整觀測／最終 SQLite 獨立重算通過。首頁原入口與 A／B 群專項、兩套型別通過；不是全部原群、在途／PWA、bot／Linux 或升級回退驗收，`releaseEligible:false`。完整 SHA、原失敗、證據及五組剩餘工作見[最新正式副本對照](multi-group-current-original-parity-20261217.md)。
+2026-12-17 本輪固定正式 API 8931990、bot 867e400、frontend b748704，產品 ab07caf／測試 28b036c：19:58 清理副本（89 帳號／48 活動／254 報名）完成 44 場記帳、11 場非空結算、681 HTTP／76,384 原表比較，0 偏差；55 組重播／重啟與完整觀測／最終 SQLite 獨立重算通過。首頁原入口與 A／B 群專項、兩套型別通過；不是全部原群、在途／PWA、bot／Linux 或升級回退驗收，`releaseEligible:false`。完整 SHA、原失敗、證據及具體待驗操作見[最新正式副本對照](multi-group-current-original-parity-20261217.md)。
 
 2026-12-16 原群准入／群管理續驗：固定候選 `267ba92bd03f1f34a36d76de89e5672b3e2aace8` 已納入實際正式 API／frontend 4ac40c3、bot 867e400 的來源。8 檔／112 項、完整 23 個瀏覽器案例、兩套型別／四個生成檢查通過；原 248 HTTP 生成宣告保持，原失敗保留。這不是最新真實副本的全部業務／bot／在途／Linux／回退對照，`releaseEligible:false`；見[本階段範圍與證據](multi-group-original-admin-access-20261216.md)。
 
