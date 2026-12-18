@@ -17,7 +17,7 @@ export const scopedHttp = (scope: string) => createWebHttpClient({ context: () =
 export function createWebHttpClient(options: { fetch?: typeof fetch; context?: () => HttpContext } = {}) {
   async function run<K extends Key,T>(key: K, input:HttpInput<K>, job: (client: Client, input:HttpInput<K>) => Promise<T>): Promise<T> {
     // Each request owns its observation, including concurrent list/review reads.
-    let started = false, response: Response | undefined;
+    let started = false, response: Response | undefined, requestScope: string | undefined;
     const operation = HttpRoutes[key];
     try {
       const loading = loadHttpBindings(key);
@@ -36,6 +36,7 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
         if (before.scope !== after.scope || before.receiptScope !== after.receiptScope || before.csrf !== after.csrf || before.adminScope !== after.adminScope || before.adminCsrf !== after.adminCsrf) throw new HttpScopeChangedError();
       } else bindings = loading;
       const client = createBoundHttpClient(bindings, { context: options.context, fetch: async (url, init) => {
+        requestScope = options.context?.().scope;
         started = true;
         response = await (options.fetch ?? globalThis.fetch)(url, init);
         return response;
@@ -47,7 +48,9 @@ export function createWebHttpClient(options: { fetch?: typeof fetch; context?: (
       if (started) analyticsRequest(operation.path, operation.method, response?.status ?? 0,
         error instanceof HttpApiError ? 'rejected' : response ? 'parse_error' : 'network_error');
       if (error instanceof HttpApiError) {
-        if (['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'].includes(error.code) && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('qgroup:panel-blocked', { detail: { code: error.code } }));
+        if (['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'].includes(error.code) && typeof window !== 'undefined' && !input.signal?.aborted && requestScope === options.context?.().scope) {
+          window.dispatchEvent(new CustomEvent('qgroup:panel-blocked', { detail: { code: error.code, status: error.status, scope: requestScope } }));
+        }
         throw apiFailureError(error.status, error, error.diagnosticId);
       }
       if (error instanceof HttpScopeChangedError) throw displayError(new ApiError(409, error.code, error.message), '操作身分已變更，請重新載入頁面後再試。');

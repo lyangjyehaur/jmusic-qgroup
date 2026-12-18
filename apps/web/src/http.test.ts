@@ -20,7 +20,19 @@ it.each(['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'])('announces %s distinctly wh
   const http=createWebHttpClient({fetch:async()=>new Response(JSON.stringify({code,message:'受限'}),{status:403})});
   await expect(http.requestContract('GET /api/v2/appearance',{})).rejects.toMatchObject({code,status:403});
   expect(dispatchEvent).toHaveBeenCalledTimes(1);const event=dispatchEvent.mock.calls[0]![0] as CustomEvent;
-  expect(event.type).toBe('qgroup:panel-blocked');expect(event.detail).toEqual({code});
+  expect(event.type).toBe('qgroup:panel-blocked');expect(event.detail).toEqual({code,status:403,scope:undefined});
+});
+it.each(['ACCOUNT_BLOCKED','GROUP_ACCESS_REQUIRED'])('keeps %s on an aborted request from restricting the active page',async code=>{
+  const dispatchEvent=vi.fn();vi.stubGlobal('window',{dispatchEvent});const controller=new AbortController();
+  const http=createWebHttpClient({fetch:async()=>{controller.abort();return new Response(JSON.stringify({code,message:'受限'}),{status:403});}});
+  await expect(http.requestContract('GET /api/v2/appearance',{signal:controller.signal})).rejects.toMatchObject({code,status:403});
+  expect(dispatchEvent).not.toHaveBeenCalled();
+});
+it('keeps a late rejection from an old request scope from restricting the current account',async()=>{
+  const dispatchEvent=vi.fn();vi.stubGlobal('window',{dispatchEvent});let current='a'.repeat(64);
+  const http=createWebHttpClient({context:()=>({scope:current}),fetch:async()=>{current='b'.repeat(64);return new Response(JSON.stringify({code:'GROUP_ACCESS_REQUIRED',message:'受限'}),{status:403});}});
+  await expect(http.requestContract('GET /api/v2/appearance',{})).rejects.toMatchObject({code:'GROUP_ACCESS_REQUIRED',status:403});
+  expect(dispatchEvent).not.toHaveBeenCalled();
 });
 const key='11111111-1111-4111-8111-111111111111', scope='a'.repeat(64);
 const input={body:{nickname:'新的稱呼',revision:0},requestId:key,requestScope:scope};

@@ -14,17 +14,20 @@ export function PanelAccessBoundary({ children }: { children: ReactNode }) {
   useEffect(() => {
     const block = (event: Event) => {
       // Group qualification has its own boundary and administrator recovery.
-      if (event instanceof CustomEvent && event.detail?.code === 'GROUP_ACCESS_REQUIRED') return;
+      if (!(event instanceof CustomEvent) || event.detail?.code !== 'ACCOUNT_BLOCKED') return;
+      if (event.detail.scope !== undefined && event.detail.scope !== session.data?.scope) return;
       setDenied(true); void client.invalidateQueries({ queryKey: sessionQuery.queryKey });
     };
     window.addEventListener('qgroup:panel-blocked', block);
     return () => window.removeEventListener('qgroup:panel-blocked', block);
-  }, [client]);
-  useEffect(() => { if (session.data && !session.data.blocked) setDenied(false); }, [session.data]);
+  }, [client,session.data?.scope]);
+  useEffect(() => {
+    if (session.isSuccess && !session.isFetching && !session.data.blocked) setDenied(false);
+  }, [session.data,session.dataUpdatedAt,session.isSuccess,session.isFetching]);
   const blocked = denied || !!session.data?.blocked;
   useEffect(() => { if (blocked) client.removeQueries({ queryKey: ['private'] }); }, [blocked, client]);
   if (session.isPending) return <main className="main"><LoadingNotice>正在確認帳號…</LoadingNotice></main>;
-  if (!blocked && session.isError && !(session.data?.groupAccess?.mode === 'enforce' && !session.data.groupAccess.allowed)) return <main className="main"><ErrorNotice>{errorText(session.error)}</ErrorNotice><Button onClick={() => void session.refetch()}>重新確認狀態</Button></main>;
+  if (!blocked && session.isError && !session.data) return <main className="main"><ErrorNotice>{errorText(session.error)}</ErrorNotice><Button onClick={() => void session.refetch()}>重新確認狀態</Button></main>;
   if (!blocked) return children;
   async function logout() {
     if (!session.data || busy) return;

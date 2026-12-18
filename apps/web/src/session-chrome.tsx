@@ -40,30 +40,30 @@ export function SessionMaintenance() {
     if (previousScope.current && previousScope.current !== scope) client.removeQueries({ queryKey: ['private', previousScope.current] });
     previousScope.current = scope;
   }, [scope, client]);
-  useEffect(() => {
-    const refresh = () => { void client.invalidateQueries({queryKey:['session']}); };
-    window.addEventListener('qgroup:panel-blocked',refresh);
-    return () => window.removeEventListener('qgroup:panel-blocked',refresh);
-  },[client]);
   return null;
 }
 export function GroupAccessBoundary({children}: {children: ReactNode}) {
-  const session = useSession(), client = useQueryClient(), [error,setError] = useState(''), [denied,setDenied] = useState(false), [busy,setBusy] = useState(false), [checkResult,setCheckResult] = useState('');
+  const session = useSession(), client = useQueryClient(), [error,setError] = useState(''), [denied,setDenied] = useState<'pending'|'unavailable'|null>(null), [busy,setBusy] = useState(false), [checkResult,setCheckResult] = useState('');
   const location = useLocation(), returnTo = location.pathname + location.search + location.hash;
   const access = session.data?.groupAccess;
-  const restricted = denied || !!session.data?.blocked || access?.mode === 'enforce' && !access.allowed;
+  const restricted = denied !== null || !!session.data?.blocked || access?.mode === 'enforce' && !access.allowed;
   const path = location.pathname;
   const recovery = /^\/(?:login|auth|privacy|admin)(?:\/|$)/.test(path) || path === '/me/privacy';
   useEffect(() => {
     const block = (event: Event) => {
-      if (event instanceof CustomEvent && event.detail?.code === 'GROUP_ACCESS_REQUIRED') setDenied(true);
+      if (!(event instanceof CustomEvent) || event.detail?.code !== 'GROUP_ACCESS_REQUIRED') return;
+      if (event.detail.scope !== undefined && event.detail.scope !== session.data?.scope) return;
+      setDenied(event.detail.status === 503 ? 'unavailable' : 'pending');
+      void client.invalidateQueries({queryKey:sessionQuery.queryKey});
     };
     window.addEventListener('qgroup:panel-blocked',block);
     return () => window.removeEventListener('qgroup:panel-blocked',block);
-  },[]);
+  },[client,session.data?.scope]);
   useEffect(() => {
-    if (session.data && !session.data.blocked && (!access || access.mode !== 'enforce' || access.allowed)) setDenied(false);
-  },[session.data,access]);
+    // React Query preserves the data object when a successful recheck is equal.
+    // A failed recheck must keep the fence; only a new successful result clears it.
+    if (session.isSuccess && !session.isFetching && !session.data.blocked && (!access || access.mode !== 'enforce' || access.allowed)) setDenied(null);
+  },[session.data,session.dataUpdatedAt,session.isSuccess,session.isFetching,access]);
   useEffect(() => {
     if (!restricted) return;
     const predicate = (query: {queryKey: readonly unknown[]}) => query.queryKey[0] !== 'session' && !query.queryKey.some(key => typeof key === 'string' && /^(?:qq-|admin)/.test(key));
@@ -72,7 +72,7 @@ export function GroupAccessBoundary({children}: {children: ReactNode}) {
   if (session.isPending) return <LoadingNotice>正在確認存取資格…</LoadingNotice>;
   if (session.error && !recovery && !restricted) return <Failure error={session.error} retry={()=>void session.refetch()}/>;
   if (!restricted || recovery) return <>{children}</>;
-  const state = access?.state && access.state !== 'allowed' ? access.state : 'pending';
+  const state = access?.state && access.state !== 'allowed' ? access.state : denied ?? 'pending';
   async function retry() {
     setError(''); setCheckResult('');
     const checked = await session.refetch();

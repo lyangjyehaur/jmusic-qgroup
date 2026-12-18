@@ -67,3 +67,47 @@ test('logout keeps the original return destination', async ({ page, context }) =
   await expect(page).toHaveURL(/\/login\?/);expect(new URL(page.url()).searchParams.get('returnTo')).toBe('/anime?marker=kept#guide');
   await expect(page.getByRole('button',{name:'前往 QQ 登入',exact:true})).toBeVisible();
 });
+
+test('recovers from a transient rejection when the confirmed session is unchanged', async ({ page, context }) => {
+  await context.addCookies([{name:'kanban_session',value:'fixture-registration-admin',url:origin}]);
+  let viewer: Record<string, unknown> | undefined, checks=0;
+  await page.route('**/api/v2/session', async route => {
+    if (!viewer) viewer = {...await (await route.fetch()).json(),groupAccess:{mode:'enforce',state:'allowed',allowed:true}};
+    checks++; await route.fulfill({json:viewer});
+  });
+  await page.goto('/activities?marker=kept#guide');
+  await expect(page.locator('.app-shell')).toHaveCount(1);
+  const before = checks;
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('qgroup:panel-blocked',{detail:{code:'GROUP_ACCESS_REQUIRED',status:503}})));
+  await expect.poll(() => checks).toBeGreaterThan(before);
+  await expect(page.locator('.group-access')).toHaveCount(0);
+  await expect(page.locator('.app-shell')).toHaveCount(1);
+  expect(new URL(page.url()).search + new URL(page.url()).hash).toBe('?marker=kept#guide');
+});
+
+test('shows temporary verification failure and recovers after a failed recheck without refreshing', async ({ page, context }) => {
+  await context.addCookies([{name:'kanban_session',value:'fixture-registration-admin',url:origin}]);
+  let viewer: Record<string, unknown> | undefined, failure=false;
+  await page.route('**/api/v2/session', async route => {
+    if(failure) return route.fulfill({status:503,json:{code:'SERVICE_UNAVAILABLE',message:'核對服务暫時失敗'}});
+    if (!viewer) viewer = {...await (await route.fetch()).json(),groupAccess:{mode:'enforce',state:'allowed',allowed:true}};
+    await route.fulfill({json:viewer});
+  });
+  await page.goto('/activities');await expect(page.locator('.app-shell')).toHaveCount(1);
+  failure=true;
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('qgroup:panel-blocked',{detail:{code:'GROUP_ACCESS_REQUIRED',status:503}})));
+  await expect(page.getByRole('heading',{name:'暫時無法核對群組資格',exact:true})).toBeVisible();
+  await expect(page.locator('.app-shell')).toHaveCount(0);
+  failure=false;await page.getByRole('button',{name:'重新核對資格',exact:true}).click();
+  await expect(page.locator('.group-access')).toHaveCount(0);await expect(page.locator('.app-shell')).toHaveCount(1);
+});
+
+test('ignores restriction responses from a previous account scope', async ({ page, context }) => {
+  await context.addCookies([{name:'kanban_session',value:'fixture-registration-admin',url:origin}]);
+  await page.route('**/api/v2/session',async route=>{const response=await route.fetch();await route.fulfill({response,json:{...await response.json(),groupAccess:{mode:'enforce',state:'allowed',allowed:true}}});});
+  await page.goto('/activities');await expect(page.locator('.app-shell')).toHaveCount(1);
+  await page.evaluate(() => {
+    for (const code of ['GROUP_ACCESS_REQUIRED','ACCOUNT_BLOCKED']) window.dispatchEvent(new CustomEvent('qgroup:panel-blocked',{detail:{code,status:403,scope:'previous-account'}}));
+  });
+  await expect(page.locator('.app-shell')).toHaveCount(1);await expect(page.locator('.panel-access')).toHaveCount(0);
+});
