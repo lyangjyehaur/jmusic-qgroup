@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams, useViewTransitionState } from 'react-router-dom';
 import { useBetaListPosition } from './beta-list-navigation';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar, Pencil } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoster, ActivityView, ListedActivity, Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
@@ -19,7 +19,8 @@ import { wallDate } from './activity-schedule';
 import { activityCategoryLabel } from './activity-categories';
 import { useActivityDetailRefresh } from './activity-detail-refresh';
 import { BetaRegistration } from './activity-registration';
-import { BetaCreate } from './activity-drafts';
+import { BetaCreate, BetaQuickArrangementEditor } from './activity-drafts';
+import { betaQuickFields, type BetaQuickField } from './beta-quick-arrangement';
 import { LegacyLocalGuard } from './legacy-local-guard';
 import { uiText } from './language';
 import { BetaActivityManagement } from './beta-activity-management';
@@ -168,12 +169,12 @@ function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
   </>;
 }
 
-function Description({title,text}:{title:string;text:string}) {
+function Description({title,text,action}:{title:string;text:string;action?:React.ReactNode}) {
   const [expanded,setExpanded]=useState(false);
-  if(!text)return null;
+  if(!text&&!action)return null;
   const long=text.length>100||text.split('\n').length>4;
-  return <section className="desc"><h2>{title}</h2>
-    <p className={'para'+(long&&!expanded?' clamped':'')}>{text}</p>
+  return <section className="desc">{action?<div className="beta-quick-heading"><h2>{title}</h2>{action}</div>:<h2>{title}</h2>}
+    {text&&<p className={'para'+(long&&!expanded?' clamped':'')}>{text}</p>}
     {long&&<BetaButton variant="plain" className="read-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'收起':'展開全部'}<ChevronDown className="icon"/></BetaButton>}
   </section>;
 }
@@ -183,20 +184,25 @@ function Back({label}:{label:React.ReactNode}) {
 function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   const {detail,roster}=useEvent(viewer,id);
   const heading=useRef<HTMLHeadingElement>(null);
+  const [quickField,setQuickField]=useState<BetaQuickField|null>(null),quickTrigger=useRef<HTMLElement>(null);
   useBetaListPosition(!!detail.data,viewer.scope);
   useActivityDetailRefresh(id,viewer.scope,viewer.authenticated,true);
   const moving=useViewTransitionState(base+'/'+encodeURIComponent(id));
   const event=detail.data;
   if(!event)return <><Back label="活動詳情"/>{detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:<LoadingNotice>正在讀取活動…</LoadingNotice>}</>;
   const d=calendar(event),owner=event.capabilities?.ownerName;
+  function shortcut(field:BetaQuickField){return event?.capabilities?.canEditArrangements&&viewer.authenticated?<BetaButton variant="icon" className="beta-quick-trigger" aria-label={betaQuickFields[field].title} title={betaQuickFields[field].title}
+    onClick={e=>{quickTrigger.current=e.currentTarget;setQuickField(field);}}><Pencil className="icon"/></BetaButton>:null;}
+  function closeQuick(){setQuickField(null);if(!quickTrigger.current?.isConnected)requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));}
+  async function savedQuick(){await Promise.all([detail.refetch(),roster.refetch()]);closeQuick();}
   return <><Back label={activityCategoryLabel(event.category)}/>
     <div className="beta-detail">
-      <section className={'sheet info'+(moving?' moving':'')}><h1 ref={heading} tabIndex={-1}>{event.title}</h1>
-        <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div><b>{d.label} · {d.week}</b><small>{d.range}</small></div></div>
-        <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b>{event.location||'地點待定'}</b></div>
+      <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
+        <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div className="beta-quick-copy"><b>{d.label} · {d.week}</b><small>{d.range}</small></div>{shortcut('time')}</div>
+        <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b className="beta-quick-copy">{event.location||'地點待定'}</b>{shortcut('location')}</div>
         {owner&&<div className="detailrow"><Avatar size={40} url={event.ownerAvatarUrl} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
-        {(event.description||event.feePolicy)&&<div className="divider"/>}
-        <Description title="費用" text={event.feePolicy}/><Description title="活動說明" text={event.description}/>
+        {(event.description||event.feePolicy||event.capabilities?.canEditArrangements)&&<div className="divider"/>}
+        <Description title="費用" text={event.feePolicy}/><Description title="活動說明" text={event.description} action={shortcut('description')}/>
         {viewer.authenticated&&<BetaActivityManagement event={event} viewer={viewer} heading={heading}/>}
       </section>
       <aside className="side">
@@ -208,7 +214,8 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
         </section>
         {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
       </aside>
-    </div></>;
+    </div>{quickField&&viewer.authenticated&&<BetaQuickArrangementEditor key={viewer.scope+id+quickField} id={id} viewer={viewer}
+      quick={{field:quickField,hasParticipants:event.confirmed+event.waiting+event.tentative>0,returnFocus:quickTrigger,onClose:closeQuick,onSaved:()=>void savedQuick()}}/>}</>;
 }
 
 export default function BetaActivities({create=false}:{create?:boolean}) {

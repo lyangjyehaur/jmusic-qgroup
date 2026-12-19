@@ -1,6 +1,7 @@
 import { BetaButton } from './beta-ui';
 import { BetaComposer } from './beta-composer';
 import { BetaDialog } from './beta-dialog';
+import { BetaQuickArrangementForm, betaQuickFields, betaQuickHasOtherChanges, type BetaQuickEdit } from './beta-quick-arrangement';
 import { betaActivities, betaDrafts } from './beta-navigation';
 import { invalidateActivityLists } from './activity-list-cache';
 import './kimi/generated/activity.css';
@@ -81,9 +82,10 @@ export function ActivityArrangementPage(){
   const {id=''}=useParams(),[search]=useSearchParams(),field=arrangementShortcut(search.get('edit'));
   return <><PageIntro title={field?arrangementShortcuts[field].title:'編輯活動安排'}/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/conditions'}>安排版本與確認</Link></div><MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id} published/>}</MemberAccess></>;
 }
-function Loader({viewer,id,published=false,beta=false}:{viewer:Member;id:string;published?:boolean;beta?:boolean}){
+function Loader({viewer,id,published=false,beta=false,quick}:{viewer:Member;id:string;published?:boolean;beta?:boolean;quick?:BetaQuickEdit}){
   const query=useQuery({queryKey:['private',viewer.scope,published?'activity-arrangements':'activity-draft',id],queryFn:()=>(published?scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: id } }):scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/draft', { params: { id: id } })),refetchOnWindowFocus:false});
-  return query.isPending?<LoadingNotice>{published?'正在讀取活動安排…':'正在讀取活動草稿…'}</LoadingNotice>:query.error?<><Failure error={query.error} retry={()=>void query.refetch()}/><PendingResult viewer={viewer} id={id} published={published} beta={beta}/></>:<Editor viewer={viewer} initial={query.data} published={published} beta={beta}/>;
+  const fallback=query.isPending?<LoadingNotice>{published?'正在讀取活動安排…':'正在讀取活動草稿…'}</LoadingNotice>:query.error?<><Failure error={query.error} retry={()=>void query.refetch()}/><PendingResult viewer={viewer} id={id} published={published} beta={beta}/></>:null;
+  return fallback?quick?<BetaDialog title={betaQuickFields[quick.field].title} closeLabel="關閉快捷修改" returnFocus={quick.returnFocus} onClose={quick.onClose}>{fallback}</BetaDialog>:fallback:<Editor viewer={viewer} initial={query.data!} published={published} beta={beta} quick={quick}/>;
 }
 function PendingResult({viewer,id,published=false,beta=false}:{viewer:Member;id:string;published?:boolean;beta?:boolean}){
   const navigate=useNavigate(),[message,setMessage]=useOperationMessage(),[completed,setCompleted]=useState(false);
@@ -118,7 +120,10 @@ export function BetaDraftEditor({id}:{id:string}){
 export function BetaArrangementEditor({id}:{id:string}){
   return <MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id} published beta/>}</MemberAccess>;
 }
-function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:boolean;viewer:Member;initial:Saved|null;published?:boolean;copy?:z.infer<typeof ActivityCopy>;copyId?:string}){
+export function BetaQuickArrangementEditor({id,viewer,quick}:{id:string;viewer:Member;quick:BetaQuickEdit}){
+  return <Loader viewer={viewer} id={id} published beta quick={quick}/>;
+}
+function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick}:{beta?:boolean;viewer:Member;initial:Saved|null;published?:boolean;copy?:z.infer<typeof ActivityCopy>;copyId?:string;quick?:BetaQuickEdit}){
   const client=useQueryClient(),navigate=useNavigate(),location=useLocation();
   const [search]=useSearchParams(),requestedField=published?arrangementShortcut(search.get('edit')):null;
   const requested=requestedField?arrangementShortcuts[requestedField]:null;
@@ -127,6 +132,8 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
   const storageKey='qgroup:rebuild:activity-draft:'+(published?'arrangements:v1:':'v1:')+viewer.scope+':'+(initial?.id??(copyId||copy?'copy:'+(copyId??copy!.id):'new'));
   const seed=():DraftValue=>{if(!copy)return original(initial);const form={...empty(),...copy.values,durationHours:String(copy.values.durationHours),capacity:String(copy.values.capacity),minimumParticipants:String(copy.values.minimumParticipants),timezone:copy.values.timezone??'',botEnabled:copy.values.visibility==='public',startsAt:'',eventDate:'',startTime:'',startDayOffset:'',deadline:''};return {...original(null),form};};
   const [saved,setSaved]=useState(initial),[message,setMessage]=useOperationMessage(),[comparison,setComparison]=useState(false),[confirmRemove,setConfirmRemove]=useState(false),[confirmPublish,setConfirmPublish]=useState(false),[destination,setDestination]=useState(''),[completedId,setCompletedId]=useState('');
+  const [quickCompleted,setQuickCompleted]=useState(false),quickFinishing=useRef(false);
+  const [quickConflict,setQuickConflict]=useState(false);
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed,parse:raw=>Draft.refine(value=>(!published||!value.pending||value.pending.kind==='save')&&value.id===(initial?.id??null)).parse(JSON.parse(raw)),
     dirty:value=>!!value.reason||JSON.stringify(value.form)!==JSON.stringify(original(saved).form),pending:value=>!!value.pending,blocking:!destination});
   const {value:draft,replace:setDraft,active,busy,setBusy,readError,persist,dirty}=record;
@@ -134,6 +141,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
   const resolvedId=draft.legacySource?.resolvedId??(lookedUp&&lookedUp.scope===viewer.scope&&lookedUp.epoch===record.epoch&&lookedUp.intent===draft.clientIntent?lookedUp.id:undefined);
   const alreadyCreated=!saved&&!!resolvedId;
   const locked=record.locked||saved?.canEdit===false||alreadyCreated;
+  useEffect(()=>{if(quick&&quickCompleted&&!busy&&!record.saving&&!dirty&&!record.unavailable&&!quickFinishing.current){quickFinishing.current=true;quick.onSaved();}},[quick,quickCompleted,busy,record.saving,dirty,record.unavailable]);
   useEffect(()=>{if(destination)void navigate(destination,{replace:!initial||beta&&destination===betaDrafts});},[destination,navigate,initial,beta]);
   useEffect(()=>{setConfirmRemove(false);setConfirmPublish(false);},[record.epoch]);
   const [timeCheck,setTimeCheck]=useState(false),[now,setNow]=useState(Date.now());
@@ -159,6 +167,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
   async function submit(kind:'save'|'remove'|'publish'='save',timeConfirmed=false){
     if(alreadyCreated||busy||record.unavailable||(!draft.pending&&saved?.canEdit===false))return;
     if(draft.legacySource?.reviewRequired){setMessage(uiText("請先核對目前安排與原稿，再保存或發布。"));return;}
+    if(quick&&betaQuickHasOtherChanges(quick.field,draft.form,original(saved).form)){setMessage(uiText('本機原稿還有其他安排的修改，請開啟完整編輯核對後再保存。'),'info');return;}
     let operation=draft.pending;
     if(!operation){
       if(kind==='remove'){
@@ -212,6 +221,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
           const next=original(latest);if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(next);setSaved(latest);setComparison(false);setConfirmRemove(false);setConfirmPublish(false);
           client.setQueryData(['private',viewer.scope,published?'activity-arrangements':'activity-draft',result.id],latest);
           setMessage(result.revision===latest.revision?(published?uiText("活動安排已保存。"):uiText("活動草稿已保存。")):(published?uiText("已保存，安排已再次變更；請核對目前安排。"):uiText("已保存，草稿已再次變更；請核對目前安排。")), result.revision===latest.revision ? 'success' : 'info');
+          if(quick){if(result.revision===latest.revision)setQuickCompleted(true);else setComparison(true);}
         }
       }
       void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-drafts']});
@@ -219,14 +229,24 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
       if(published){invalidateActivityLists(client,viewer.scope);void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-conditions',result.id]});void client.invalidateQueries({queryKey:['private',viewer.scope,'activity-roster',result.id]});}
     }catch(error){
       if(!active.current)return;
-      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);if(published)setAdvanced(true);setMessage(errorText(error), 'error');}
+      if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);if(published)setAdvanced(true);if(quick&&error.status===409)setQuickConflict(true);setMessage(errorText(error), 'error');}
       else if(published&&accepted)setMessage(recorded?uiText('活動安排已保存，但未能更新畫面。請按「重新讀取已保存安排」。'):uiText('活動安排已保存，但本機未能記錄結果；請重新載入頁面。'), 'info');
       else reportOperationFailure(setMessage, error, accepted, operation.kind==='remove'?uiText('重試刪除草稿'):operation.kind==='publish'||operation.kind==='create'&&operation.input.publish?uiText('重試發布'):published?uiText('重試保存安排'):uiText('重試保存草稿'));
     }finally{if(active.current)setBusy(false);}
   }
   async function rebase(){
     if(!saved||draft.pending||readError||busy)return;setBusy(true);
-    try{const latest=await (published?scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: initial?.id??'' } }):scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/draft', { params: { id: initial?.id??'' } }));if(!active.current)return;const next={...draft,revision:latest.revision,...(draft.legacySource?{legacySource:{...draft.legacySource,reviewRequired:false}}:{})};if(!await persist(next))return;setDraft(next);setSaved(latest);setComparison(true);setConfirmRemove(false);setConfirmPublish(false);setMessage(uiText("已取得目前安排；輸入仍保留，請核對後再保存。"));}
+    try{const latest=await (published?scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: initial?.id??'' } }):scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/draft', { params: { id: initial?.id??'' } }));if(!active.current)return;
+      let form=draft.form;
+      if(quick&&!draft.legacySource&&!betaQuickHasOtherChanges(quick.field,form,original(saved).form)){
+        const current=original(latest).form;
+        for(const key of betaQuickFields[quick.field].fields){
+          if((key==='deadline'||key==='deadlineFollowsEnd')&&form[key]===original(saved).form[key])continue;
+          Object.assign(current,{[key]:form[key]});
+        }
+        form=current;
+      }
+      const next={...draft,form,revision:latest.revision,...(draft.legacySource?{legacySource:{...draft.legacySource,reviewRequired:false}}:{})};if(!await persist(next))return;setDraft(next);setSaved(latest);setComparison(true);setConfirmRemove(false);setConfirmPublish(false);setMessage(uiText("已取得目前安排；輸入仍保留，請核對後再保存。"));}
     catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   const f=draft.form;const owner=saved?.isOwner??true;
@@ -243,6 +263,8 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
   let preview:ReturnType<typeof schedulePreview>|null=null,countdown='';
   try{const start=new Date(wallToISO(formStart(f),f.timezone));preview=schedulePreview(start,new Date(+start+Number(f.durationHours)*3600000),f.timezone);countdown=startCountdownText(start,now);}catch{}
   const [advanced,setAdvanced]=useState(requestedField==='capacity'||requestedField==='deadline'||requestedField==='withdrawal');
+  if(quick&&saved)return <BetaQuickArrangementForm quick={quick} record={record} locked={locked} canEdit={saved.canEdit} edit={edit} submit={()=>submit('save')} rebase={rebase} baseline={baseline}
+    comparison={comparison} showRebase={comparison||quickConflict||draft.revision!==saved.revision||!!draft.legacySource?.reviewRequired||!saved.canEdit} preview={preview?.text??''} latestTime={(()=>{try{const v=saved.values;return schedulePreview(new Date(v.startsAt),new Date(Date.parse(v.startsAt)+v.durationHours*3600000),v.timezone).text;}catch{return saved.values.startsAt;}})()} message={message}/>;
   if(beta)return <>
     <BetaComposer record={record} locked={locked} alreadyCreated={alreadyCreated} edit={edit}
       saved={!!saved} published={published} dirty={dirty} owner={owner} onReasonChange={reason=>{record.change({...draft,reason});setMessage('');}}

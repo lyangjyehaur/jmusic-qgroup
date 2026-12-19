@@ -344,6 +344,7 @@ export const analyticsManifest = {
     "beta-confirm-title",
     "beta-login-title",
     "beta-nickname-limit",
+    "beta-quick-arrangement",
     "beta-register-title",
     "blocked-visits",
     "broadcast-target",

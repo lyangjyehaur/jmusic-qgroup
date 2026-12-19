@@ -10,6 +10,8 @@
 
 已發布活動的編輯與取消接續在 `codex/beta-edit-cancel`，沿用上述本機版本；範圍為 `web`（frontend），未整合或發布。詳情依現有權限提供「編輯活動」及「取消活動」，共用原版安排與生命週期控制器。驗證及資料範圍見[編輯與取消開發紀錄](beta-edit-cancel-development.md)。
 
+標題、時間、地點與說明另提供詳情旁的快捷修改；只打開當前欄位的 BetaDialog，保存後留在詳情並返回原按鈕焦點。時間沿用原日期、凌晨、時長與期限規則；需要重新確認的變更在彈窗直接填原因。與完整編輯共用原稿及保存控制器，其他欄位有本機修改時先核對完整原稿。仍為上述分支的本機 `web`（frontend）開發，見[快捷修改紀錄](beta-quick-edit-development.md)。
+
 | 接手時想知道 | 先看 |
 | --- | --- |
 | 畫面和動效要做到什麼程度 | [設計規範](beta-design.md) · [表單控件](beta-form-controls.md) |
@@ -41,7 +43,7 @@
 | `/beta/activities?tab=hosted` | 我發起的已發布活動，包含往期；`tab=mine` 繼續表示近期已報名 |
 | `/beta/activities/drafts` | 已保存與本機草稿入口，原排序、分頁及存取權限 |
 | `/beta/activities/drafts/:id/edit` | 共用原稿及安排邏輯，Beta 保存、發布、刪除與回執恢復 |
-| `/beta/activities/:id` | 詳情、報名和名冊在同一頁。`#participants` 定位名冊 |
+| `/beta/activities/:id` | 詳情、報名和名冊在同一頁；標題、時間、地點、說明依權限提供同頁快捷修改。`#participants` 定位名冊 |
 | `/beta/activities/:id/edit` | 編輯已發布活動的安排；沿用原版本、修改原因、權限與原請求重試 |
 | `/beta/login`、`/beta/register` | QQ 登入／綁定及依現有設定開放的名稱註冊。授權與隱私規則沿用原版 |
 | `/beta/auth/confirm` | QQ 授權後確認或取消。後端回呼仍用原路徑，由前端銜接 Beta |
@@ -71,7 +73,7 @@
 | 卡片、時間軸、狀態或返回 | [Timeline、Card、Badge、Detail](../apps/web/src/beta-activities.tsx) · [樣式](../apps/web/src/beta-activities.css) | 卡片用實際發起人頭像。整卡可點，返回不重播入場 |
 | 日期、時段、發起表單 | [BetaComposer](../apps/web/src/beta-composer.tsx) · [排程](../apps/web/src/activity-schedule.ts) | 原版欄位與連動，Beta 控件，分鐘精度和凌晨歸屬 |
 | 草稿、離開與發布 | [BetaCreate、Editor](../apps/web/src/activity-drafts.tsx) · [離開確認](../apps/web/src/draft-navigation.tsx) | 捨棄本機草稿不刪伺服器草稿。回應不明時以原請求重試，不重複發布 |
-| 編輯與取消 | [編輯入口](../apps/web/src/beta-edit-activity.tsx) · [詳情管理](../apps/web/src/beta-activity-management.tsx) · [生命週期控制器](../apps/web/src/activity-lifecycle.tsx) | 原安排版本、重新確認及取消的名冊／帳務／通知語意；已取消但結果未知時仍可重試原請求 |
+| 編輯與取消 | [快捷修改](../apps/web/src/beta-quick-arrangement.tsx) · [編輯入口](../apps/web/src/beta-edit-activity.tsx) · [詳情管理](../apps/web/src/beta-activity-management.tsx) · [生命週期控制器](../apps/web/src/activity-lifecycle.tsx) | 原安排版本、重新確認及取消的名冊／帳務／通知語意；結果未知時仍可重試原請求 |
 | 報名、候補、備註、退出 | [BetaRegistration](../apps/web/src/activity-registration.tsx) · [名冊契約](roster-contract.md) | 共用現有權限及提交邏輯，依本人狀態更新。核對原版路徑也能用 |
 | 名冊、成分和返回 | [BetaRoster](../apps/web/src/beta-roster.tsx) · [成分權限](music-access-policy.md) | 共同喜好優先，未獲准前不透露連結或私人資料 |
 | 共用外觀或浮層 | [共用元件索引](beta-design.md#共用元件) · [主題](../apps/web/src/beta-shell.css) | 沿用 Base UI 封裝，包含選單、時間、確認和 toast，樣式限制在 Beta 內 |
@@ -89,6 +91,8 @@ npm run test:e2e:rebuild -- apps/web/tests/beta-activities.spec.ts apps/web/test
 ```
 
 編輯與取消另核對 `beta-management.spec.ts`、`activity-conditions.spec.ts` 及 `activity-lifecycle.spec.ts`。草稿管理另核對 `beta-drafts.spec.ts`、`activity-drafts.spec.ts`、`activity-publish.spec.ts` 及 `draft-navigation.spec.ts`。需要控制暫存高峰時，每份規格用獨立程序依序執行，保持原案例、斷言及期限。
+
+快捷修改另核對 `beta-quick-edit.spec.ts`：同頁單欄位保存、空說明新增、時間與凌晨、關閉後恢復、隱藏原稿保護、版本衝突、原請求重試、已接受結果的重新讀取、儲存保全及權限變更。
 
 [導航](../apps/web/src/beta-navigation.test.ts)與[時間](../apps/web/src/beta-datetime.test.ts)測試覆蓋模組顯隱和日期運算。[活動](../apps/web/tests/beta-activities.spec.ts)與[名冊](../apps/web/tests/beta-roster.spec.ts)測試覆蓋主要操作。變更共用程式時依影響補跑原版、契約與 API 測試。
 
@@ -109,6 +113,7 @@ npm run test:e2e:rebuild -- apps/web/tests/beta-activities.spec.ts apps/web/test
 | 我發起的活動 | 列表新增「我發起的」，以 `tab=hosted` 保留範圍；`tab=mine` 繼續表示已報名 |
 | 活動草稿 | 固定入口 `/beta/activities/drafts`，從列表與發起頁抵達；沿用原版草稿與恢復規則 |
 | 編輯 | 詳情依既有權限顯示「編輯」，進 `/beta/activities/:id/edit`，共用發起表單與既有安排邏輯 |
+| 常用修改 | 標題、時間、地點、說明旁直接開小彈窗；保存、關閉和重新核對都留在詳情，不增加導航層級 |
 | 取消 | 在詳情以 BetaDialog 確認，呈現實際影響；沿用名冊、結算、通知及原請求重試，不另做管理儀表板 |
 
 每次按狀態與權限處理一個完整流程，保留原版入口。音樂、番劇與遊戲維持平級，核心仍是簡潔高效的報名工具。

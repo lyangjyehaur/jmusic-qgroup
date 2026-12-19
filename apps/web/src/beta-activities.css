@@ -280,3 +280,17 @@
 .beta-app .shared-picks h3{color:var(--active)}
 .beta-app .music-picks li{display:flex;justify-content:space-between;align-items:center;gap:var(--app-space-3);padding-block:var(--app-space-2);font-size:var(--app-font-meta);font-weight:550;overflow-wrap:anywhere}
 .beta-app .music-picks small{font-weight:400;flex:none}
+
+.beta-app .beta-quick-heading{display:flex;align-items:center;gap:var(--app-space-2)}
+.beta-app .beta-quick-heading>:first-child,.beta-app .beta-quick-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-quick-heading h2{margin:0}
+.beta-app .beta-quick-title{align-items:flex-start;margin-bottom:var(--beta-gap-21)}
+.beta-app .beta-quick-title h1{margin:0}
+.beta-app .beta-quick-trigger{flex:none;width:40px;height:40px;color:var(--muted)}
+.beta-app .beta-quick-trigger .icon{width:16px;height:16px}
+.beta-app .beta-quick-form fieldset{border:0;padding:0;margin:0;display:grid;gap:var(--app-space-3);min-width:0}
+.beta-app .beta-quick-form :is(label,.setting-field){display:grid;gap:var(--app-space-1);min-width:0}
+.beta-app .beta-quick-form :is(input,textarea){padding:var(--app-space-2) var(--app-space-3);min-height:44px;width:100%;font-size:var(--app-font-body)}
+.beta-app .beta-quick-form small{color:var(--muted);font-size:var(--app-font-meta)}
+.beta-app .beta-quick-form .beta-control{width:100%}
+@media(--app-beta-mobile){.beta-app .beta-quick-title{margin-bottom:var(--beta-gap-18)}}
