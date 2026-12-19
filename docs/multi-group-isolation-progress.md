@@ -1,6 +1,6 @@
 # 多群資料隔離實作紀錄
 
-2026-12-20 第二批進行中：多群 rollback checkpoint 實作與新增 10 個隔離單元案例已通過；activation 中斷邊界及實際副本續驗尚未完成，受本任務 artifacts 累積上限阻擋。第一批本機範圍保持完成，P6 未結案、P7 未開始，`releaseEligible:false`。見[第二批進度與剩餘工作](multi-group-second-batch-progress-20261220.md)。
+2026-12-20 第二批資料層續驗完成：checkpoint 10 項保持通過，新增 activation 中斷／清理／重試 3 項通過；固定 522df3d 的實際清理副本 3 情境／471 比較無偏差，177 張多群＋114 張 native 表及所有摘要獨立重算通過。第二批剩實際服務交接／保留新寫入回退；P6 未結案、P7 未開始，`releaseEligible:false`。見[第二批進度與剩餘工作](multi-group-second-batch-progress-20261220.md)。
 
 2026-12-20 第一批本機驗證完成：固定產品 `56275fe7f24dac4f99af7acebd34de19c48bcf6d`，完整群函數 **5 情境／803 比較／0 偏差**、native 函數 **13 情境／461 比較／0 偏差**保持完成；新增完整實際 restore CLI **12 情境／315 比較／0 偏差**、activation CLI **5 情境／320 比較通過**，實際啟用副本的 retained authority **3 情境／5 個完整物件比較通過**，含整份表集合、6 種投遞狀態、signed erasure／durable record 中斷恢復／close-reopen 冪等。原 activation 整輪 fixture 失敗保持，續驗實際副本完成；全部新結果已獨立重算。維護回歸23項通過，原五檔100項及型別結果保持。第一批本機範圍已完成；synthetic authority 不冒稱正式權威、Python bot 組合或 Linux default lock 驗收。沿用12月17日副本，未刷新或核對現在正式版本。後續 checkpoint／rollback、業務／瀏覽器／在途授權、完整 bot／Linux 及最新副本最終對照仍待完成；P6未結案、P7未開始、`releaseEligible:false`。產品 `both`、本輪維護／驗證／文件 `none`，未推送或部署。見[第一批結果與界線](multi-group-current-original-backup-parity-20261218.md#2026-12-20-第一批本機驗證完成)。
 
