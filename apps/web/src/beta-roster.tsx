@@ -1,6 +1,6 @@
 import { BetaButton } from './beta-ui';
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, Headphones, Music2 } from 'lucide-react';
 import type { z } from 'zod';
@@ -10,10 +10,15 @@ import { BetaDialog } from './beta-dialog';
 import { scopedHttp } from './http';
 import { uiText } from './language';
 import { Avatar } from './beta-avatar';
+import { onboardingPath } from './onboarding-path';
 
 type Participant=z.infer<typeof ActivityRoster>['participants'][number];
 type Member=Extract<Viewer,{authenticated:true}>;
 const levels=[null,uiText('只聽過幾首'),uiText('聽過一些'),uiText('常聽'),uiText('本命')];
+function participantFromHash(hash:string) {
+  if(!hash.startsWith('#participant-'))return null;
+  try{return decodeURIComponent(hash.slice('#participant-'.length))||null;}catch{return null;}
+}
 
 function MusicDegree({level,who}:{level:number|undefined;who:'我'|'對方'}) {
   return <small className="music-degree" data-who={who==='我'?'me':'other'}>
@@ -24,7 +29,9 @@ function MusicDegree({level,who}:{level:number|undefined;who:'我'|'對方'}) {
   </small>;
 }
 
-function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:Member;id:string;from:string;close:()=>void}) {
+function MusicPreview({person,viewer,id,from,close,returnFocus}:{person:Participant;viewer:Member;id:string;from:string;close:()=>void;returnFocus:RefObject<HTMLElement|null>}) {
+  const location=useLocation(),navigate=useNavigate();
+  const returnTo=from.replace(/#.*$/,'')+'#participant-'+encodeURIComponent(person.id);
   const sharedHeading=useRef<HTMLHeadingElement>(null);
   const music=useQuery({
     queryKey:['private',viewer.scope,'attendee-music',id,person.id,viewer.musicEpoch],
@@ -50,14 +57,20 @@ function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:M
         <MusicDegree who="對方" level={pick.level}/>
       </div>:<MusicDegree who={ready?.isSelf?'我':'對方'} level={pick.level}/>}
     </li>)}</ul>;
-  return <BetaDialog title="音樂成分" closeLabel="關閉成分" onClose={close}>
+  return <BetaDialog title="音樂成分" closeLabel="關閉成分" onClose={close} returnFocus={returnFocus}>
     <div className="music-person flex"><Avatar name={person.name} url={person.avatarUrl} size={46}/>
       <div><b>{person.name}</b>{ready?.name&&ready.name!==person.name&&<p>{ready.name}</p>}</div>
     </div>
     {music.isFetching||music.isPending?<p role="status">正在讀取成分…</p>:music.isError?
       <><p role="alert">無法讀取成分，請重試。</p><BetaButton variant="secondary" onClick={()=>void music.refetch()}>重新讀取</BetaButton></>:
       data?.state==='viewer_unlinked'?<><p>先保存自己的成分，就能查看彼此的共同喜好。</p>
-        <Link className="btn" to={'/me/music?from='+encodeURIComponent(from)}>保存成分</Link></>:
+        <Link className="btn" to={onboardingPath(returnTo)} onClick={event=>{
+          if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+          event.preventDefault();
+          // Preserve the participant on the existing history entry, including browser Back.
+          void navigate(returnTo,{replace:true,state:location.state,preventScrollReset:true});
+          void navigate(onboardingPath(returnTo),{state:{betaFrom:returnTo,betaRosterReturn:viewer.scope}});
+        }}>保存成分</Link></>:
       data?.state==='unlinked'?<p>這位報名者尚未關聯成分。</p>:
       ready&&!ready.picks.length?<p>尚未選擇詞條。</p>:
       <div className="music-scroll" tabIndex={0} aria-label="成分清單">
@@ -81,16 +94,22 @@ function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:M
 }
 
 export function BetaRoster({id,people,viewer,count}:{id:string;people:Participant[];viewer:Viewer;count:string}) {
-  const location=useLocation(),returning=location.hash==='#participants';
+  const location=useLocation(),navigate=useNavigate(),requested=participantFromHash(location.hash);
+  const returning=location.hash==='#participants'||!!requested;
   const [expanded,setExpanded]=useState(returning);
-  const [selected,setSelected]=useState<string|null>(null);
+  const [selected,setSelected]=useState<string|null>(()=>viewer.authenticated&&people.some(p=>p.id===requested)?requested:null);
   const root=useRef<HTMLElement>(null);
-  const from='/beta/activities/'+encodeURIComponent(id)+'#participants';
+  const participantTrigger=useRef<HTMLElement|null>(null);
+  const from=location.pathname+location.search+'#participants';
   const person=people.find(p=>p.id===selected);
   useEffect(()=>{
-    if(returning){setExpanded(true);root.current?.scrollIntoView({block:'start'});}
+    if(returning){setExpanded(true);(participantTrigger.current??root.current)?.scrollIntoView({block:requested?'nearest':'start'});}
   },[returning]);
   useEffect(()=>{if(!person)setSelected(null);},[person]);
+  function closePreview(){
+    setSelected(null);
+    if(requested)void navigate(from,{replace:true,state:location.state,preventScrollReset:true});
+  }
   const previewSize=4;
   const visible=expanded?people:people.slice(0,previewSize);
   const waiting=people.filter(p=>p.status==='waiting').length;
@@ -109,11 +128,11 @@ export function BetaRoster({id,people,viewer,count}:{id:string;people:Participan
         <span className="music-affordance"><Music2 className="icon"/>成分</span>
       </>;
       return <li key={p.id}>{viewer.authenticated?
-        <BetaButton variant="plain" className="person-link" aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{content}</BetaButton>:
+        <BetaButton ref={node=>{if(node&&p.id===selected)participantTrigger.current=node;}} variant="plain" className="person-link" aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{content}</BetaButton>:
         <Link className="person-link" aria-describedby={'participant-'+p.id} aria-label={'登入查看 '+p.name+' 的成分'} to={betaLoginLink(from)}>{content}</Link>}</li>;
     })}</ul>}
     {people.length>previewSize&&<BetaButton variant="quiet" className="roster-more" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>
       {expanded?'收起名單':'查看全部 '+people.length+' 人'}<ChevronDown className="icon"/></BetaButton>}
-    {person&&viewer.authenticated&&<MusicPreview key={person.id+':'+viewer.musicEpoch} person={person} viewer={viewer} id={id} from={from} close={()=>setSelected(null)}/>}
+    {person&&viewer.authenticated&&<MusicPreview key={person.id+':'+viewer.musicEpoch} person={person} viewer={viewer} id={id} from={from} close={closePreview} returnFocus={participantTrigger}/>}
   </section>;
 }

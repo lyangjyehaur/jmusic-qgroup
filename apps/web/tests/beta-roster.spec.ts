@@ -1,5 +1,5 @@
 import { test,expect } from './fixtures';
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 const origin='http://127.0.0.1:'+(process.env.REBUILD_TEST_PORT??5082);
 
 async function login(context:BrowserContext,user:string){
@@ -113,8 +113,84 @@ test.describe('music preview',()=>{
     await page.goto('/beta/activities/listen');
     await page.getByRole('button',{name:'查看 小白 的成分'}).click();
     const dialog=page.getByRole('dialog');
-    await expect(dialog.getByRole('link',{name:'保存成分'})).toHaveAttribute('href','/me/music?from=%2Fbeta%2Factivities%2Flisten%23participants');
+    await expect(dialog.getByRole('link',{name:'保存成分'})).toHaveAttribute('href','/beta/welcome?returnTo=%2Fbeta%2Factivities%2Flisten%23participant-managed-listen');
     await expect(dialog).not.toContainText('YOASOBI');
+  });
+  async function enterSetup(page:Page,context:BrowserContext,path='/beta/activities/listen'){
+    await music(context,'bob');await login(context,'alice');
+    await page.goto(path);
+    await page.getByRole('button',{name:'查看 小白 的成分'}).click();
+    await page.getByRole('dialog',{name:'音樂成分'}).getByRole('link',{name:'保存成分'}).click();
+    await expect(page).toHaveURL(/\/beta\/welcome\?/);
+  }
+  async function saveBasicMusic(page:Page){
+    await page.getByRole('button',{name:'首次填寫成分',exact:true}).click();
+    await page.getByRole('button',{name:'保存並選擇領域',exact:true}).click();
+    await page.getByRole('button',{name:'略過領域，選擇細分',exact:true}).click();
+    await page.getByRole('button',{name:'Aimer',exact:true}).click();
+    await page.getByRole('button',{name:'保存基礎成分',exact:true}).click();
+  }
+  test('saving from the attendee dialog returns directly and keeps the original list history',async({page,context})=>{
+    await music(context,'bob');await login(context,'alice');
+    await page.setViewportSize({width:320,height:680});
+    const list='/beta/activities?q='+encodeURIComponent('週末');
+    await page.goto(list);await page.getByRole('link',{name:/週末一起聽日系音樂/}).click();
+    await page.getByRole('button',{name:'查看 小白 的成分'}).click();
+    await page.getByRole('dialog',{name:'音樂成分'}).getByRole('link',{name:'保存成分'}).click();
+    await saveBasicMusic(page);
+    await expect(page).toHaveURL('/beta/activities/listen#participant-managed-listen');
+    const dialog=page.getByRole('dialog',{name:'音樂成分'});
+    await expect(dialog.locator('.shared-picks')).toContainText('我：常聽');
+    await expect(dialog.locator('.shared-picks')).toContainText('對方：只聽過幾首');
+    await page.keyboard.press('Escape');
+    const person=page.getByRole('button',{name:'查看 小白 的成分'});
+    await expect(person).toBeFocused();await expect(person).toBeInViewport();
+    await expect(page).toHaveURL('/beta/activities/listen#participants');
+    await page.getByRole('button',{name:'活動列表',exact:true}).click();
+    await expect(page).toHaveURL(origin+list);
+  });
+  test('browser Back and a refreshed setup preserve the participant and complete query',async({page,context})=>{
+    await enterSetup(page,context,'/beta/activities/listen?invite=one');
+    const destination='/beta/activities/listen?invite=one#participant-managed-listen';
+    expect(new URL(page.url()).searchParams.get('returnTo')).toBe(destination);
+    await page.goBack();
+    await expect(page).toHaveURL(origin+destination);
+    const dialog=page.getByRole('dialog',{name:'音樂成分'});
+    await expect(dialog.getByRole('link',{name:'保存成分'})).toBeVisible();
+    await dialog.getByRole('link',{name:'保存成分'}).click();await page.reload();
+    await saveBasicMusic(page);
+    await expect(page).toHaveURL(origin+destination);
+    await expect(dialog.locator('.shared-picks')).toContainText('Aimer');
+    await dialog.getByRole('button',{name:'關閉成分',exact:true}).click();
+    await expect(page.getByRole('button',{name:'查看 小白 的成分'})).toBeFocused();
+    await page.reload();await expect(dialog).toHaveCount(0);
+  });
+  test('an unknown completion stays in setup and retries the same request before returning',async({page,context})=>{
+    await enterSetup(page,context);
+    const keys:string[]=[];
+    await page.route('**/api/v2/me/onboarding',async route=>{
+      if(route.request().method()!=='POST'||route.request().postDataJSON().command!=='finish')return route.continue();
+      keys.push(route.request().headers()['idempotency-key']!);
+      const response=await route.fetch();await route.fulfill(keys.length===1?{response,body:'{'}:{response});
+    });
+    await saveBasicMusic(page);
+    await expect(page.getByRole('button',{name:'重試',exact:true})).toBeVisible();
+    await expect(page).toHaveURL(/\/beta\/welcome\?/);
+    await page.getByRole('button',{name:'重試',exact:true}).click();
+    await expect(page).toHaveURL('/beta/activities/listen#participant-managed-listen');
+    await expect(page.getByRole('dialog',{name:'音樂成分'}).locator('.shared-picks')).toContainText('Aimer');
+    expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);
+  });
+  test('an invalid return marker does not open a private invitation or throw on malformed encoding',async({page,context})=>{
+    await music(context,'bob');await login(context,'alice');
+    const errors:Error[]=[];page.on('pageerror',error=>errors.push(error));
+    for(const hash of ['#participant-hidden-invited','#participant-%E0%A4%A']){
+      await page.goto('/beta/activities/listen'+hash);
+      await expect(page.getByRole('button',{name:'查看 小白 的成分'})).toBeVisible();
+      await expect(page.getByRole('dialog',{name:'音樂成分'})).toHaveCount(0);
+      await expect(page.locator('#participants')).not.toContainText('私人邀請');
+    }
+    expect(errors).toEqual([]);
   });
   test('retries my levels without hiding the other person or inventing a level',async({page,context})=>{
     await music(context,'bob');await music(context,'alice');

@@ -38,6 +38,7 @@ type CommandInput = z.infer<typeof OnboardingCommand> extends infer T ? T extend
 const steps = ['identity', 'basics', 'main', 'sub', 'complete', 'anime'] as const;
 const stepNames = { identity: uiText('確認成分'), basics: uiText('基本資料'), main: uiText('選擇領域'), sub: uiText('選擇細分'), complete: uiText('基礎完成'), anime: uiText('番劇記錄') };
 type Value = OnboardingValue;
+type ReturnToOriginal = (destination:string,scope:string)=>void;
 function draftFor(state: State, nickname: string, returnTo: string): Value {
   return { profileId: state.profile?.id ?? null, musicEpoch: state.musicEpoch, revision: state.profile?.revision ?? 0,
     fieldsRevision: state.fields?.revision ?? 0, contactRevision: state.contact?.revision ?? 0,
@@ -45,10 +46,10 @@ function draftFor(state: State, nickname: string, returnTo: string): Value {
     contactQQ: state.contact?.contactQQ ?? '', selections: state.profile?.selections ?? [], returnTo: onboardingReturn(returnTo), viewStep: state.step, entryDraft: null };
 }
 
-export function WelcomePage() {
-  return <MemberAccess>{viewer => <Loader key={viewer.scope + ':' + viewer.musicEpoch} viewer={viewer}/>}</MemberAccess>;
+export function WelcomePage({onReturn,returnAfterMusic=false}:{onReturn?:ReturnToOriginal;returnAfterMusic?:boolean}={}) {
+  return <MemberAccess>{viewer => <Loader key={viewer.scope + ':' + viewer.musicEpoch} viewer={viewer} onReturn={onReturn} returnAfterMusic={returnAfterMusic}/>}</MemberAccess>;
 }
-function Loader({ viewer }: { viewer: Member }) {
+function Loader({ viewer,onReturn,returnAfterMusic }: { viewer: Member;onReturn?:ReturnToOriginal;returnAfterMusic:boolean }) {
   const state = useQuery(onboardingQuery(viewer));
   const access = useQuery(musicAccessQuery(viewer));
   const editorDraft = useQuery({ queryKey: ['private', viewer.scope, 'onboarding-editor-draft', viewer.musicEpoch], queryFn: async () => {
@@ -62,9 +63,9 @@ function Loader({ viewer }: { viewer: Member }) {
   const catalog = useQuery(musicCatalogQuery);
   if (state.isPending || catalog.isPending || access.isPending) return <LoadingNotice>正在讀取成分引導…</LoadingNotice>;
   if (state.error || catalog.error || access.error) return <Failure error={state.error ?? catalog.error ?? access.error!} retry={() => { void state.refetch(); void catalog.refetch(); void access.refetch(); }}/>;
-  return <>{editorDraft.data && <WarningNotice announce>一般編輯頁仍有成分原稿或待確認操作。<Link to="/me/music">回編輯頁核對</Link></WarningNotice>}<Wizard viewer={viewer} initial={state.data} entries={catalog.data.entries} required={access.data.enabled}/></>;
+  return <>{editorDraft.data && <WarningNotice announce>一般編輯頁仍有成分原稿或待確認操作。<Link to="/me/music">回編輯頁核對</Link></WarningNotice>}<Wizard viewer={viewer} initial={state.data} entries={catalog.data.entries} required={access.data.enabled} onReturn={onReturn} returnAfterMusic={returnAfterMusic}/></>;
 }
-function Wizard({ viewer, initial, entries, required }: { viewer: Member; initial: State; entries: z.infer<typeof MusicCatalog>['entries']; required: boolean }) {
+function Wizard({ viewer, initial, entries, required,onReturn,returnAfterMusic }: { viewer: Member; initial: State; entries: z.infer<typeof MusicCatalog>['entries']; required: boolean;onReturn?:ReturnToOriginal;returnAfterMusic:boolean }) {
   const beta=useContext(BetaSurface)!==null;
   const [params] = useSearchParams(), navigate = useNavigate(), client = useQueryClient();
   const requestedReturn = params.get('returnTo'), [saved, setSaved] = useState(initial), [message, setMessage] = useState('');
@@ -210,14 +211,24 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
     } catch (error) { setMessage(failureText(error)); } finally { if (record.active.current) record.setBusy(false); }
   }
   async function leaveToOriginal() {
-    if (!await record.canLeave()) return;
-    leaving.current = true; navigate(returnTo, { replace: true });
+    if (leaving.current || !await record.canLeave() || leaving.current) return;
+    leaving.current = true;
+    if(onReturn)onReturn(returnTo,viewer.scope);
+    else void navigate(returnTo, { replace: true });
   }
   async function finish() {
     if (required && !saved.profile?.selections.length) { setMessage(uiText('請先保存至少一個成分詞條，再返回原頁面。')); return; }
     if (!await command({ command: 'finish' })) return;
     await leaveToOriginal();
   }
+  const returnedAfterMusic=useRef(false);
+  useEffect(()=>{
+    if(!returnAfterMusic||step!=='complete'||locked||record.dirty||!saved.profile?.selections.length)return;
+    if(saved.status==='completed'){void leaveToOriginal();return;}
+    if(returnedAfterMusic.current)return;
+    returnedAfterMusic.current=true;
+    void finish();
+  },[returnAfterMusic,step,locked,record.dirty,saved.status,saved.profile?.selections.length]);
   const currentIndex = steps.indexOf(step);
   function choice(entry: z.infer<typeof MusicCatalog>['entries'][number]) {
     const active = selected.has(entry.id);
