@@ -1,21 +1,37 @@
 # 第二批 checkpoint／切換中止／回退進度（2026-12-20）
 
-第二批的 checkpoint、同步 activation 中斷／重試與實際清理副本資料對照已完成；**實際服務交接／回退仍未完成，第二批尚未結案**。第一批本機範圍保持完成，P6 未結案、P7 未開始，`releaseEligible:false`。工具影響按 `both` 評估；本輪只有測試、文件與私人本機驗證，發布範圍 `none`，沒有推送、合入 main 或部署。
+第二批已完成資料層對照、Linux activation 全部 12 項、固定原版 API 讀取最新寫入的回退、實際 bot sender 停止／接手／中斷的 4 項，以及 B 群 API forward recovery。第二批剩下兩項：B 群 bot 恢復、保留權威與原服務的完整成套恢復，尚未結案。P6 未結案、P7 未開始，`releaseEligible:false`。產品影響按 `both` 評估；本輪私人驗證與文件的發布範圍為 `none`，沒有推送、合入 main 或部署。
 
-checkpoint 實作固定於 `1f1ca209ea2e85f47267d443b41fc78413f62816`。`captureGroupRollbackCheckpoint` 在獨立 IMMEDIATE transaction 讀取最新完整資料與已套用的簽署 ledger，保留完整多群 image，從同一狀態產生原群 native schema 21 image。它不以切換前備份覆蓋現有資料、不啟動服務、不投遞。其他群保留在完整 image，native image 只投影原群業務；其他群的正式 forward recovery 仍待驗證。
+本輪產品固定為 `182119587daafec7dab85fd34498d62f0aa076be`。正式對照服務為 API `8931990f72714353c3c3a30d6a4fa91dc0f57db7`、**TypeScript native bot** `867e40008afbc4817bcfc62d06fa68cc080d096e`；目前原版 bot 不是 Python bot。歷史 Python 消費者／鎖相容性結果保留各自範圍，不冒用為目前正式服務的實際交接。
 
-獨立核對器逐表比較 DDL、storage classes、精確整數、BLOB、rowid、metadata 與 counter。native `rebuild_schema.version` 與其 INTEGER PRIMARY KEY rowid 同時為 21；`sqlite_sequence` 重建後核對完整名稱及精確 counter，不要求內部 rowid 不變。缺少原群來源、pending／不一致 ledger、巢狀 capture 或核對偏差均不產生合格結果。
+| 驗證 | 完成結果 | 私人證據 |
+| --- | --- | --- |
+| checkpoint | 10 項 PASS，未重跑 | `bounded-stage-j86f0oiy` |
+| 同一清理副本的最新寫入、凍結、signed erasure 對照 | 3 情境／471 比較／0 偏差，177 張多群＋114 張 native 表獨立核對；未重跑 | `bounded-stage-1x1qjaa6` |
+| activation 本機整檔 | 12 項 PASS | `bounded-stage-1vwec_kq` |
+| activation Linux 整檔 | 12 項 PASS：4 次真 SIGKILL、4 種不安全暫存保留、3 次同步中斷／重試、1 次 async guard 拒絕 | `bounded-stage-z5cnzv38` |
+| 固定原版 native API 回退 | 真 Linux 子程序、3 次 HTTP 讀取、最新原群寫入及新詞條保持、B 群資料不進入 native 投影；全部投遞列及 integrity／FK 保持、SIGTERM 正常退出 | `bounded-stage-as_p8460` |
+| 實際 sender 交接 | 4 項 PASS：原版持鎖時候選拒絕、原版正常停止、候選接手且不重播、投遞途中 SIGKILL 後兩版均保留 sending 並拒絕重啟 | `bounded-stage-f7qspxeu` |
+| B 群 API forward recovery | PASS：2 次實際服務啟動、12 次 HTTP 讀取、2 次寫入（含冪等重播）；同時間無 B 寫入對照的 130 張表內全部原群 typed rows 一致；6 筆投遞列、integrity／FK 保持，正常停止 | `bounded-stage-ftigm6xm` |
 
-checkpoint 的 **10 項單元案例**保持通過（`bounded-stage-j86f0oiy`，高峰新增 16,384 bytes），本轮未重跑。涵蓋新寫入、B 群、六種投遞、凍結 checkpoint、signed erasure／tombstone、BigInt／BLOB／rowid／high-water、篡改拒絕、writer 釋放與 source unchanged。
+checkpoint 實作固定於 `1f1ca209ea2e85f47267d443b41fc78413f62816`。`captureGroupRollbackCheckpoint` 在獨立 IMMEDIATE transaction 讀取最新完整資料與已套用的簽署 ledger，保留完整多群 image，從同一狀態產生原群 native schema 21 image。它不以切換前備份覆蓋現有資料、不啟動服務、不投遞。native image 僅投影原群業務；其他群留在完整 image，不能只憑保留 image 宣稱已完成 forward recovery。
 
-activation 測試固定於 **`522df3d8f7be28c9d56b370810af85b994b1ae4d`**。新增三個同步 boundary 案例 **3 PASS／0 FAIL**（`bounded-stage-mhp8jq_3`），原有 12 項沒有重跑。各邊界拋錯後，destination、reservation 及暫存 stage 均清除；候選 image 與 authority head 不變，成功重試後逐表核對、兩群資料、簽署刪除及六種投遞狀態保持。小型 blocked fixture 真正撤銷副本 credentials；既有案例的預設 setup 保持。macOS 僅對新 fixture 使用獨立透明壓縮，Linux 不呼叫 ditto；本輪沒有 Linux 執行證據。rebuild noEmit 型別檢查通過，runtime 原碼未改，前輪 runtime noEmit 結果保持。
+資料對照沿用 **2026-12-17 23:33:55–56 Asia/Taipei** 擷取的清理副本，SHA `d6f5b953961410afa8be26807aafbf66c3dc269121f7b03e9af570a4f95f216b`，89 帳號、48 活動、254 報名；本輪沒有刷新。較早 471 比較的來源是 `522df3d8f7be28c9d56b370810af85b994b1ae4d`，不能改記為在目前提交重跑。原群 profile tombstone、scoped-only signed intent 與六種投遞狀態保持；native 投影不偽造舊 native 簽章。
 
-同一固定來源上的實際清理副本續驗 **3 情境／471 比較／0 偏差**通過（`bounded-stage-1x1qjaa6`）。副本 SHA 為 `d6f5b953961410afa8be26807aafbf66c3dc269121f7b03e9af570a4f95f216b`，擷取於 **2026-12-17 23:33:55–56 Asia/Taipei**，89 帳號、48 活動、254 報名；沿用第一批副本，沒有刷新。SQLite 串流讀入記憶體、編譯模組也不寫磁碟，不建立第二份來源／依賴副本。涵蓋最新原群活動／詞條與 B 群保全、凍結 checkpoint 不覆蓋其後更新且 stale comparison 拒絕，以及原群 profile 簽署刪除／tombstone 與全部投遞狀態。
+Linux activation 使用原測試案例、斷言與期限；私人 shim 修正後以 2 CPU 執行全部 12 項。產品模組 SHA 為 `283c3866e0c0196dc44d4e5fb59361f09283f1b219bf0b8041e47d202f06000d`，Linux x64／Node 22.22.3，真 POSIX locks／tmpfs，OOM 及 OOM kill 均為 0，tmpfs 高峰 9,797,632 bytes。1 CPU 逾時、先前 shim 及其他診斷失敗均保留；沒有將它們改寫為通過，也未完全證明 1 CPU 逾時的底層原因。
 
-獨立重算通過全部 471 筆 expected／actual、gzip wire／decoded SHA、來源 pin、兩個 SQLite image 的摘要與完整 **177 張多群＋114 張 native 表（291 張）** typed records；兩個 image integrity／foreign-key checks 通過。scoped-only 簽署意圖留在完整多群 ledger，native 投影保留其資料結果，不偽造舊 native 簽章。這不是固定正式 API／Python bot 的全部操作、media 或 browser 在途驗收，也沒有啟動服務或送出消息。
+原版 API 回退執行與已核對正式 native API 相同的 module bytes，不是重新打包的近似 oracle。使用 native checkpoint SHA `3a142972ce0c1b28c4a549d9ddb782d8f79abd988bea36ee0615180fc8a06d9f`，讀到 checkpoint 後的更新與新詞條；只注入隔離測試 session，不擷取正式登入授權。
 
-原失敗保持：較早 runner root 錯誤及 fixture 失敗見 `ox81z8j3`、`bu0ovpv6`、`2km4feu9`、`h30gc3_m`、`w7xwsyxq`。本輪 activation 的 4 MiB runner 在 6,647,808 bytes 中止（`c6y5xc2w`）；按實测改用 8 MiB 後，高峰 6,688,768 bytes 並完整通過。實際副本首輪完成 471 比較且 command exit 0，但 4 MiB runner 高峰 8,470,528 bytes 超限（`rka1q94m`），原整輪仍為 FAIL；按實測預留 10 MiB 的完整重驗及獨立重算高峰 8,474,624 bytes，runner PASS。預檢拒絕不計為已執行案例。
+原版 bot 的 13 個 native 模組及完整原 manifest 已唯讀擷取，逐檔 SHA 核對通過，正式程序／current 在擷取前後不變。實際 sender 驗證使用原版 runtime bytes、候選 runtime 及真正 maintenance／dispatch workers；只連到容器 loopback 的模擬平台，沒有 QQ 投遞。live fixture 由同一清理副本建立，明確使用測試政策並補回清理時移除的測試 runtime 列；這不是原群全部業務對照。成功 run 的 Linux 配置高峰為 6,893,568 bytes，OOM 及 OOM kill 均為 0。
 
-本任務仍遵守 artifacts 3 GiB、全專案 5 GiB、cache 128 MiB 與階段 512 MiB 上限；共用 checker 未實作獨立 artifacts 上限，私人 bounded wrapper 額外核對累積＋本輪新增量。封存已結束的 browser traces 與舊結果，逐 bytes／SHA／metadata 實際獨立還原後才退役展開內容；原成功／失敗、manifest 與引用保持。不可變物件共享只更換實體儲存，所有原路徑與 bytes 保持，可寫 DB／來源沒有 hard link 共用。最新完整容量與端點差額見私人第二批本輪閉合紀錄；其他並行工作有變動，不能將端點差額全歸因本輪清理。先前 protected provenance 更正仍 unresolved，沒有改寫為已恢复。
+原版 native、候選 native、候選 group 三種啟動入口的六狀態 checkpoint 拒絕案例逐項完成：既有 `sending` 導致啟動拒絕，6 筆 typed delivery rows 不變，平台請求為 0。這些子項分別記在 `bounded-stage-piutrv2t`、`bounded-stage-fddrqzh8` 的已完成前綴；原整輪結果仍為 FAIL，不冒稱整輪 PASS。`bounded-stage-nm8ze8aw` 保留原版缺少已清理 runtime 列的 TypeError／重試與完整 scratch；相鄰更正紀錄明示更早一次 live 逾時的 scratch 已被私人 finally 清除、不可冒稱完整保全。完整 checkpoint 的 sending／重試／模擬狀態沒有為啟動而刪除或改寫。
 
-第二批剩下 **一組實際服務交接／回退**：真程序中斷／SIGKILL 與 Linux filesystem／lock、唯一 sender 的停止交接，固定實際原服務版本（含 Python bot）使用保留新寫入的 native checkpoint，以及其他群 forward recovery。同步拋錯與完整資料投影不能取代這一組。其後仍有全部原群操作、browser／在途授權、bot B01–B15 及最新一致性副本的最終發布驗收。
+B 群 API 使用完整 checkpoint SHA `549e3e3f7c45606f0751f73abe400f0d3864e5f7df1d169ff9037fbd4cc89630`，執行固定候選的 API 與真正 music workers。B／原群 catalog 互不包含對方新增詞條，B profile 寫入、同 key 重播與再次讀取通過。兩次啟動使用同一 checkpoint、相同測試 session 與固定時間 `2026-12-20T00:00:00Z`；一次執行 B 寫入，一次不寫入。兩者 130 張帶有 `group_id` 的表內全部原群 typed rows 相同，正常啟動的成團／趨勢排程也納入對照。原結果欄位 `originalGroupRowsCompared:130` 實際計算的是表數，不能引用為 130 筆資料。
+
+API 啟動前，按固定原 checkpoint producer 還原原 synthetic signed erasure ledger；完整 intent 摘要必須等於原 authority 的 `intent_digest`，ledger SHA 為 `f9d28e8a0915788d7fd5707bcd10180d8c2715f74a66f5d541769378fbd6529f`。未刪除或改寫任何 applied marker、authority 或投遞列。`bounded-stage-qfsgeb8u` 的 ledger 未接回失敗、`bounded-stage-7zj9hdv3` 的初始原群對照失敗均保留；後者受正常排程影響，不能單憑該失敗宣稱 B 越權。成功 run 的 Linux 配置高峰為 8,085,504 bytes，OOM／OOM kill 均為 0。本項沒有啟動 bot，不是 production retained authority 的成套恢復驗收。
+
+本輪已獨立核對既有 Linux 12 項與原 API 回退的結果、固定 pin、runner success 及零 OOM，沒有重跑已完成案例。必要私人來源／結果及原失敗保持；已結束的 trace 以原 bytes／SHA／metadata 兩次實際獨立還原後封存。未啟用的下載工具只保留版本、摘要、member manifest 與重新取得方式，明示原 tar payload 已不可本機還原。共用 checker 仍沒有 artifacts 獨立門檻，本任務 wrapper 額外核對 3 GiB 及新增預留；容量取樣與實際差額見本輪私人 closure，並行工作的端點變動不全歸因本輪清理。
+
+容量收尾更正：較早 995,549,184 bytes 的 Docker 取樣只含三個驗證映像及兩個停止容器，漏計本機保留的正式 imgproxy／Napuketto 0.15.1 映像及 imgproxy 停止容器。補計為 2,010,898,432 bytes（48 個 snapshot、OCI blobs、三個停止容器及保守計入的共用 engine metadata），與工作樹／artifacts 合計超出 5 GiB；不能引用共用 checker 的單獨 PASS 宣稱全專案通過。正式版本相關映像保持，舊 entry 工作樹的依賴仍被其他預覽使用，舊 admin 工作樹含私人歷史證據，均未直接刪除。容量降回上限前不啟動下一輪新增資料驗證。先前 protected provenance 更正仍未關閉，不因本輪新增成功改記為已恢復。
+
+第二批具體剩餘為：B 群 bot 的實際 forward recovery、完整 checkpoint 與保留權威接回原服務的成套恢復。不能以正常 sender fixture 或 API 健康替代這兩項。其後仍須完成全部原群操作、media／browser／在途授權、B01–B15 及最新一致性副本的最終發布驗收。
