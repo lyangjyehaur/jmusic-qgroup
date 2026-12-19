@@ -1,5 +1,7 @@
 # 多群資料隔離實作紀錄
 
+2026-12-20 第二批進行中：多群 rollback checkpoint 實作與新增 10 個隔離單元案例已通過；activation 中斷邊界及實際副本續驗尚未完成，受本任務 artifacts 累積上限阻擋。第一批本機範圍保持完成，P6 未結案、P7 未開始，`releaseEligible:false`。見[第二批進度與剩餘工作](multi-group-second-batch-progress-20261220.md)。
+
 2026-12-20 第一批本機驗證完成：固定產品 `56275fe7f24dac4f99af7acebd34de19c48bcf6d`，完整群函數 **5 情境／803 比較／0 偏差**、native 函數 **13 情境／461 比較／0 偏差**保持完成；新增完整實際 restore CLI **12 情境／315 比較／0 偏差**、activation CLI **5 情境／320 比較通過**，實際啟用副本的 retained authority **3 情境／5 個完整物件比較通過**，含整份表集合、6 種投遞狀態、signed erasure／durable record 中斷恢復／close-reopen 冪等。原 activation 整輪 fixture 失敗保持，續驗實際副本完成；全部新結果已獨立重算。維護回歸23項通過，原五檔100項及型別結果保持。第一批本機範圍已完成；synthetic authority 不冒稱正式權威、Python bot 組合或 Linux default lock 驗收。沿用12月17日副本，未刷新或核對現在正式版本。後續 checkpoint／rollback、業務／瀏覽器／在途授權、完整 bot／Linux 及最新副本最終對照仍待完成；P6未結案、P7未開始、`releaseEligible:false`。產品 `both`、本輪維護／驗證／文件 `none`，未推送或部署。見[第一批結果與界線](multi-group-current-original-backup-parity-20261218.md#2026-12-20-第一批本機驗證完成)。
 
 最新來源整合與剩餘驗收見[2026-12-17 承接 main](multi-group-main-integration-20261217.md)。下列各日期及固定版本的結果保留為歷史證據，不代表目前候選已完成全部多群驗收；正式切換仍阻擋。
