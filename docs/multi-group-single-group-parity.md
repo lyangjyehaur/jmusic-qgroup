@@ -1,6 +1,8 @@
 # 原群單群一致性驗收
 
-2026-12-19 最新備份／原生還原續驗：固定產品 `db8b566af0c8c5993ec0a86098c3ef183cba3404`，同一 12 月 17 日 23:33 清理副本對照固定正式 API 8931990；DELETE 12、RESET 12、新增備份 11，完整 **35 比較／0 偏差**，原 schema 21→22 列表偏差已關閉。13 個 native offline restore 情境完整 **461 比較／0 偏差**；8 檔／147 項回歸及兩套型別通過，兩批觀測與 gzip／decoded SHA 均獨立重算。9 次 capture／1,089 圖片輸入及 18 個完整 SQLite checkpoint 證據另行核對。仍未完成新增 group parent 經原維運入口、group restore／activation、最終全部原群／browser／在途／bot／Linux／版本組合／負載／切換回退及完整回歸；P6未結案、P7未開始，`releaseEligible:false`。沒有重新核對目前正式版本或部署；產品 `both`、驗證與文件 `none`。見[固定版本結果與具體剩餘操作](multi-group-current-original-backup-parity-20261218.md#2026-12-19-最新固定版本結果)。
+2026-12-19 原維運入口續修：固定 `56275fe7f24dac4f99af7acebd34de19c48bcf6d`，原 `restore:rebuild` 可辨識並還原完整群 parent，保留 native 原流程及混合 archive／外來簽章拒絕。五檔、100 項還原／啟用回歸及兩套型別通過。真實副本完整 parent 還原／activation 因驗證器容量與 close 前後 serialize 假設問題仍未通過，原失敗保持；不能將較早 35／461 比較當成本修正的完整驗收。P6 未結案、P7 未開始，`releaseEligible:false`；產品 `both`、驗證／文件 `none`，未部署。見[原維運入口結果與限制](multi-group-current-original-backup-parity-20261218.md#2026-12-19-原維運入口續修)。
+
+2026-12-19 備份／原生還原續驗：固定產品 `db8b566af0c8c5993ec0a86098c3ef183cba3404`，同一 12 月 17 日 23:33 清理副本對照固定正式 API 8931990；DELETE 12、RESET 12、新增備份 11，完整 **35 比較／0 偏差**，原 schema 21→22 列表偏差已關閉。13 個 native offline restore 情境完整 **461 比較／0 偏差**；8 檔／147 項回歸及兩套型別通過，兩批觀測與 gzip／decoded SHA 均獨立重算。9 次 capture／1,089 圖片輸入及 18 個完整 SQLite checkpoint 證據另行核對。此段只代表該較早固定版本；P6未結案、P7未開始，`releaseEligible:false`。沒有重新核對目前正式版本或部署；產品 `both`、驗證與文件 `none`。見[固定版本結果](multi-group-current-original-backup-parity-20261218.md#2026-12-19-最新固定版本結果)。
 
 
 較早的 2026-12-19 DELETE／RESET續驗：固定91d612b（apps／packages與6112948相同），同一真實清理副本完整24比較／22一致／2列表schema21→22偏差。自動sequence兩邊為2；實際自動與原歷史／live下載、POST、原表及舊archive一致。兩項已跑完，不再列未執行。整批失敗與原中止保持，0外部呼叫，仍阻擋切換。見[具體續驗結果](multi-group-current-original-backup-parity-20261218.md#2026-12-19-deletereset-完整續驗)。

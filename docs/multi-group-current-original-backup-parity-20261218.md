@@ -1,5 +1,17 @@
 # 原群備份與還原續驗（2026-12-18）
 
+## 2026-12-19 原維運入口續修
+
+固定產品 `56275fe7f24dac4f99af7acebd34de19c48bcf6d`，發布範圍 `both`：離線還原保全共用資料庫、群授權與 bot 投遞狀態，尚未證明可以縮小至單邊。驗證與文件範圍 `none`；未推送、合入 main 或部署。
+
+修正 `restore:rebuild` 對完整 schema 22 parent archive 的拒絕。原指令依嚴格 manifest 辨識群備份，使用完整群還原流程，不拆出 schema 21 companion 丟棄其他群。原 native archive 仍走原還原流程；群／native 混合 checkpoint、外來簽章及既有拒絕條件保持阻擋。群候選真實 schema 為 22，仍撤銷登入且設為 recovery-required；不把回應改寫為 21。
+
+五檔、100 項還原／啟用相關回歸通過；新增案例實際核對原指令、兩群保全、尚未套用的簽章刪除、持久 DB reopen、來源不變與混合 archive 拒絕。兩套 TypeScript 型別檢查通過。測試固定於乾淨產品 SHA，全部 tracked files 與 Git blobs 核對；unit runner 高峰 22,851,584 bytes，types runner 高峰 86,016 bytes，皆無中止。私人證據為 `current-original-backup-parity-20261218-v1/group-restore-continuation-index-v1.json`，unit stage `bounded-stage-nrlmpsb8`、types stage `bounded-stage-x6bf5m4f`。
+
+**真實副本完整多群 parent 還原／啟用仍未驗收通過。** 沿用 12 月 17 日清理副本的驗證器在遷移／capture 暫存達到容量預算而中止；另一輪對 close 前後 serialize bytes 作了不成立的相等斷言，也保留為驗證器失敗。所有原結果與暫存 manifest 保持，沒有改記通過。後續工具已核對持久原檔稀疏還原的完整 bytes／metadata，另核對 close 前後資料表／rowid／精確整數，並準備在核心讀取與 close 後退役圖片；這些工具本身尚未完成整批驗證。已結束的不可變 fixture 物件逐 byte／SHA／mode 核對後共用；原失敗、來源與還原引用保持。
+
+仍需完成同一候選的真實完整 archive、實際群 activation CLI／retained authority、原指令完整回應契約、checkpoint、切換中止及保留新寫入的 rollback；下方較早版本的 35／461 比較不冒稱覆蓋此修正。P6 未結案、P7 未開始，`releaseEligible:false`。
+
 ## 2026-12-19 最新固定版本結果
 
 產品固定為 `db8b566af0c8c5993ec0a86098c3ef183cba3404`，發布範圍 `both`；本輪驗證與文件範圍 `none`。同一份 2026-12-17 23:33:55–56（Asia/Taipei）清理副本，對照固定正式 API `8931990f72714353c3c3a30d6a4fa91dc0f57db7`。沒有重新擷取或核對目前正式版本，未推送、合入 main、部署、重啟正式服務或真實 QQ 投遞。P6 仍進行中、P7 尚未開始，`releaseEligible:false`。
