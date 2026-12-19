@@ -272,17 +272,37 @@
 .beta-app .person-link:is(:hover,:focus-visible) .music-affordance{color:var(--ink);transform:translateX(3px)}
 .beta-app .roster-more{width:100%;background:var(--soft);margin-top:var(--app-space-2)}
 .beta-app .roster-more[aria-expanded=true] svg{transform:rotate(180deg)}
-.beta-app .music-person{gap:var(--app-space-3);font-size:var(--beta-font-18);overflow-wrap:anywhere}
-.beta-app .music-scroll{max-height:42dvh;overflow-y:auto;overscroll-behavior:contain;min-width:0}
-.beta-app .music-scroll section{padding:var(--app-space-3);border-radius:14px}
-.beta-app .music-scroll h3{font-size:var(--beta-font-13);color:var(--muted);font-weight:600;margin:0 0 var(--app-space-1)}
-.beta-app .shared-picks{background:var(--green)}
+.beta-app .music-person{gap:var(--app-space-3);font-size:var(--beta-font-18);overflow-wrap:anywhere;padding-block:var(--app-space-1) var(--app-space-2)}
+.beta-app .music-scroll{max-height:max(100px,min(460px,calc(85dvh - 180px)));overflow-y:auto;overscroll-behavior:contain;min-width:0;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;padding-right:var(--app-space-1)}
+.beta-app .music-scroll section+section{margin-top:var(--app-space-5)}
+.beta-app .music-section-heading{display:flex;justify-content:space-between;align-items:center;gap:var(--app-space-3);padding-bottom:var(--app-space-2);border-bottom:1px solid var(--edge)}
+.beta-app .music-scroll h3{font-size:var(--beta-font-13);color:var(--muted);font-weight:600;margin:0;gap:var(--beta-gap-6);min-width:0}
+.beta-app .music-scroll h3 .icon{width:15px;height:15px;flex:none}
 .beta-app .shared-picks h3{color:var(--active)}
-.beta-app .music-picks li{display:flex;justify-content:space-between;align-items:center;gap:var(--app-space-3);padding-block:var(--app-space-2);font-size:var(--app-font-meta);font-weight:550;overflow-wrap:anywhere}
-.beta-app .music-picks small{font-weight:400;flex:none}
-.beta-app .music-picks .music-pick-shared{display:block}
-.beta-app .music-pick-levels{display:flex;flex-wrap:wrap;gap:var(--app-space-1) var(--app-space-3);margin-top:var(--app-space-1)}
-.beta-app .music-pick-levels small{font-size:var(--app-font-compact);color:var(--muted)}
+.beta-app .music-pick-count{font-weight:400;color:var(--muter);white-space:nowrap}
+.beta-app .music-comparison-labels,.beta-app .music-pick-levels{display:grid;grid-template-columns:repeat(2,72px);gap:var(--app-space-2);flex:none}
+.beta-app .music-comparison-labels,.beta-app .music-single-label{font-size:var(--app-font-compact);color:var(--muted);text-align:center;font-weight:500}
+.beta-app .music-comparison-labels>:first-child{color:var(--active)}
+.beta-app .music-single-label{width:72px;flex:none}
+.beta-app .music-picks li{display:flex;justify-content:space-between;align-items:center;gap:var(--app-space-3);padding-block:var(--beta-gap-14);font-size:var(--app-font-meta);font-weight:550;overflow-wrap:anywhere}
+.beta-app .music-picks li+li{border-top:1px solid var(--fade)}
+.beta-app .music-pick-name{min-width:0;line-height:1.45;unicode-bidi:plaintext}
+.beta-app .music-picks .music-degree{display:flex;flex-direction:column;align-items:center;gap:var(--app-space-1);width:72px;flex:none;font-weight:400;font-size:var(--beta-font-11);line-height:1.4;color:var(--muted)}
+.beta-app .music-degree-meter{display:flex;align-items:flex-end;gap:var(--app-optical-2);height:13px;color:var(--ink)}
+.beta-app .music-degree[data-who=me] .music-degree-meter{color:var(--active)}
+.beta-app .music-degree-meter i{width:4px;height:4px;border-radius:1px;background:var(--edge)}
+.beta-app .music-degree-meter i:nth-child(2){height:7px}
+.beta-app .music-degree-meter i:nth-child(3){height:10px}
+.beta-app .music-degree-meter i:nth-child(4){height:13px}
+.beta-app .music-degree-meter i[data-filled]{background:currentColor}
+.beta-app .music-degree-pending{align-self:center;text-align:center;font-weight:400;color:var(--muter)}
+@media(max-width:390px){
+.beta-app .music-comparison-heading{display:grid;grid-template-columns:minmax(0,1fr)}
+.beta-app .music-comparison-labels,.beta-app .music-pick-levels{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:var(--app-space-4)}
+.beta-app .music-comparison-labels{text-align:left}
+.beta-app .music-picks .music-pick-shared{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--app-space-2)}
+.beta-app .music-pick-levels .music-degree{flex-direction:row;width:auto;justify-content:flex-start;gap:var(--app-space-2)}
+}
 
 .beta-app .beta-quick-heading{display:flex;align-items:center;gap:var(--app-space-2)}
 .beta-app .beta-quick-heading>:first-child,.beta-app .beta-quick-copy{flex:1;min-width:0;overflow-wrap:anywhere}

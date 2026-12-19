@@ -15,6 +15,15 @@ type Participant=z.infer<typeof ActivityRoster>['participants'][number];
 type Member=Extract<Viewer,{authenticated:true}>;
 const levels=[null,uiText('只聽過幾首'),uiText('聽過一些'),uiText('常聽'),uiText('本命')];
 
+function MusicDegree({level,who}:{level:number|undefined;who:'我'|'對方'}) {
+  return <small className="music-degree" data-who={who==='我'?'me':'other'}>
+    <span className="sr-only">{who}：</span>
+    <span className="music-degree-meter" aria-hidden="true">{[1,2,3,4].map(step=>
+      <i key={step} data-filled={level!==undefined&&step<=level?true:undefined}/>)}</span>
+    <span>{level===undefined?'未選擇':levels[level]}</span>
+  </small>;
+}
+
 function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:Member;id:string;from:string;close:()=>void}) {
   const sharedHeading=useRef<HTMLHeadingElement>(null);
   const music=useQuery({
@@ -35,11 +44,11 @@ function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:M
   const mineReady=mine.isFetchedAfterMount&&!mine.isFetching&&!mine.isError;
   const myLevels=new Map<string,number>(mineReady?mine.data?.selections.map(pick=>[pick.entryId,pick.level])??[]:[]);
   const picks=(items:typeof rest,common=false)=><ul className="music-picks">{items.map(pick=>
-    <li key={pick.entryId} className={common?'music-pick-shared':undefined}><span>{pick.name}</span>
+    <li key={pick.entryId} className={common?'music-pick-shared':undefined}><span className="music-pick-name">{pick.name}</span>
       {common?<div className="music-pick-levels">
-        {mineReady&&<small>我：{myLevels.has(pick.entryId)?levels[myLevels.get(pick.entryId)!]:'未選擇'}</small>}
-        <small>對方：{levels[pick.level]}</small>
-      </div>:<small>{ready?.isSelf?'我':'對方'}：{levels[pick.level]}</small>}
+        {mineReady?<MusicDegree who="我" level={myLevels.get(pick.entryId)}/>:<span className="music-degree-pending" aria-hidden="true">—</span>}
+        <MusicDegree who="對方" level={pick.level}/>
+      </div>:<MusicDegree who={ready?.isSelf?'我':'對方'} level={pick.level}/>}
     </li>)}</ul>;
   return <BetaDialog title="音樂成分" closeLabel="關閉成分" onClose={close}>
     <div className="music-person flex"><Avatar name={person.name} url={person.avatarUrl} size={46}/>
@@ -53,14 +62,20 @@ function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:M
       ready&&!ready.picks.length?<p>尚未選擇詞條。</p>:
       <div className="music-scroll" tabIndex={0} aria-label="成分清單">
         {shared.length>0&&<section className="shared-picks">
-          <h3 className="flex" ref={sharedHeading} tabIndex={-1}><Headphones className="icon"/>共同喜好 · {shared.length}</h3>
+          <div className="music-section-heading music-comparison-heading">
+            <h3 className="flex" ref={sharedHeading} tabIndex={-1}><Headphones className="icon"/>共同喜好 <span className="music-pick-count">· {shared.length}</span></h3>
+            <div className="music-comparison-labels" aria-hidden="true"><span>我</span><span>對方</span></div>
+          </div>
           {mine.isError?<><p role="alert">無法讀取我的喜好程度。</p><BetaButton variant="quiet" onClick={()=>{
             sharedHeading.current?.focus({preventScroll:true});void mine.refetch();
           }}>重新讀取我的程度</BetaButton></>:
             !mineReady&&<p role="status">正在讀取我的喜好程度…</p>}
           {picks(shared,true)}
         </section>}
-        {rest.length>0&&<section><h3>{shared.length?'其他喜好':'音樂喜好'} · {rest.length}</h3>{picks(rest)}</section>}
+        {rest.length>0&&<section>
+          <div className="music-section-heading"><h3>{shared.length?'其他喜好':'音樂喜好'} <span className="music-pick-count">· {rest.length}</span></h3>
+            <span className="music-single-label" aria-hidden="true">{ready?.isSelf?'我':'對方'}</span>
+          </div>{picks(rest)}</section>}
       </div>}
   </BetaDialog>;
 }
