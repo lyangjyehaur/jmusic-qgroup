@@ -38,21 +38,24 @@ test('signup and editing a note stay on the activity, including clearing it',asy
   await action('我要報名').click();
   const roster=page.locator('#participants');
   await expect(roster).toContainText('晚到十分鐘');
+  await expect(page.locator('.rsvp .success')).toBeFocused();
   await action('修改備註').click();
   await input.fill('取消的修改');
   await action('取消').click();
+  await expect(action('修改備註')).toBeFocused();
   await expect(page.locator('.own-note')).toHaveText('晚到十分鐘');
   await action('修改備註').click();
   await input.fill('會準時到');
   await action('保存備註').click();
   await expect(roster).toContainText('會準時到');
+  await expect(action('修改備註')).toBeFocused();
   await expect(page.locator('.beta-toasts [role=status]').filter({hasText:'已更新報名備註'})).toBeVisible();
   await page.reload();
   await action('修改備註').click();
   await expect(input).toHaveValue('會準時到');
   await input.fill('');
   await action('保存備註').click();
-  await expect(action('新增備註')).toBeVisible();
+  await expect(action('新增備註')).toBeFocused();
   await expect(roster).not.toContainText('會準時到');
   const keys:string[]=[],bodies:unknown[]=[];
   await page.route('**/api/v2/activities/*/attendees/*/registration',async route=>{
@@ -65,10 +68,12 @@ test('signup and editing a note stay on the activity, including clearing it',asy
   await input.fill('直接到場');
   await action('保存備註').click();
   const retry=action('重試保存備註');
+  await expect(retry).toBeFocused();
   await expect(page.locator('.beta-toasts [role=alert]')).toContainText('重試保存備註');
   await page.locator('.beta-toasts').getByRole('button',{name:'關閉提示'}).click();
   await retry.click();
   await expect(roster).toContainText('直接到場');
+  await expect(action('修改備註')).toBeFocused();
   expect(keys[0]).toBeTruthy();
   expect(keys).toEqual([keys[0],keys[0]]);
   expect(bodies[1]).toEqual(bodies[0]);

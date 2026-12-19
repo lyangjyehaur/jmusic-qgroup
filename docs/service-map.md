@@ -1,6 +1,8 @@
 # 服務分布與維護入口
 
-2026-12-20 使用者要求的暫用本機 Beta 預覽入口為 `http://127.0.0.1:5098/__preview`，直接登入僅對本機清理副本有效的測試身份。本輪來源為 `codex/beta-edit-cancel`，支援已發布活動編輯、取消及標題／時間／地點／說明的同頁快捷修改，實際完整來源 SHA、程序、狀態及資料位置記於 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json`；私人啟動入口為相鄰 `preview.py` 與 `preview.ts`。更新前正常關閉舊程序並 checkpoint，重新啟動透過 `QGROUP_PREVIEW_DATABASE` 沿用原預覽資料庫，保留使用者的本機操作。只監聽 loopback，停用通知、外部投遞及背景排程，未啟動 bot；服務運行期間保留前端產物及本機預覽資料，結束後按私人狀態核對再清理。這是使用者查看效果的暫用服務，沒有正式發布；文件範圍 `none`。
+2026-12-20 使用者要求的暫用本機 Beta 預覽入口為 `http://127.0.0.1:5098/__preview`，直接登入僅對本機清理副本有效的測試身份。本輪來源為 `codex/beta-mobile-polish`，支援已發布活動編輯、取消、標題／時間／地點／說明的同頁快捷修改及報名區焦點恢復，實際完整來源 SHA、程序、狀態及資料位置記於 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json`；私人啟動入口為相鄰 `preview.py` 與 `preview.ts`。更新前正常關閉舊程序並 checkpoint，重新啟動透過 `QGROUP_PREVIEW_DATABASE` 沿用原預覽資料庫，保留使用者的本機操作。只監聽 loopback，停用通知、外部投遞及背景排程，未啟動 bot；服務運行期間保留前端產物及本機預覽資料，結束後按私人狀態核對再清理。這是使用者查看效果的暫用服務，沒有正式發布；文件範圍 `none`。
+
+手機收尾的隔離驗收使用同一 loopback 端口，以 2026-12-20 04:32:53（Asia/Taipei）的最新正式清理副本核對報名、備註、退出、快捷彈窗、返回及 37 組畫面。私人入口為 `artifacts/private/beta-mobile-polish-20261220/accept.ts`，外部請求、通知與排程停用；驗收服務已停止且展開副本已清除，使用者的原互動資料庫另保留。未改動正式服務或運行版本，詳見[手機收尾紀錄](beta-mobile-polish-development.md)；文件範圍 `none`。
 
 2026-12-20 快捷修改的隔離效果驗收使用本機 `127.0.0.1:5098`，私人入口為 `artifacts/private/beta-quick-edit-20261220/accept.ts`，以同日 02:16:13（Asia/Taipei）的既有固定清理副本核對四項保存、16 人名冊／帳務與 42 組尺寸／主題畫面。驗收服務已停止，展開副本已清除；使用者互動預覽資料庫另保留，更新前後核對業務表摘要，不以驗收副本取代。外部請求、通知、投遞與排程停用，未改動正式服務，詳見[快捷修改紀錄](beta-quick-edit-development.md)；文件範圍 `none`。
 

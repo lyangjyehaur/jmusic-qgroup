@@ -1,4 +1,5 @@
 import { BetaButton, BetaTextarea } from './beta-ui';
+import { useBetaActionFocus } from './beta-action-focus';
 import { reportOperationFailure } from './operation-failure';
 import { invalidateActivityLists } from './activity-list-cache';
 import './kimi/generated/activity.css';
@@ -6,7 +7,7 @@ import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
@@ -64,10 +65,10 @@ function when(value:string,timezone:string|null){
   if(!/(?:Z|[+-]\d{2}:\d{2})$/.test(value)||!timezone)return value.replace('T',' ');
   try{return new Intl.DateTimeFormat(displayLocale(),{dateStyle:'medium',timeStyle:'short',timeZone:timezone}).format(new Date(value));}catch{return value;}
 }
-function NoteInput({value,locked,onChange}:{value:string;locked:boolean;onChange:(value:string)=>void}){
+function NoteInput({value,locked,onChange,autoFocus=true}:{value:string;locked:boolean;onChange:(value:string)=>void;autoFocus?:boolean}){
   return <label className="note-input">
     <span className="row"><span>報名備註 · 活動內可見</span><span>{value.length}/100</span></span>
-    <BetaTextarea autoFocus rows={2} aria-label="報名備註（活動內可見）" placeholder="例如：會晚 10 分鐘到" maxLength={100} disabled={locked}
+    <BetaTextarea autoFocus={autoFocus} rows={2} aria-label="報名備註（活動內可見）" placeholder="例如：會晚 10 分鐘到" maxLength={100} disabled={locked}
       value={value} onChange={e=>onChange(e.target.value)}/>
   </label>;
 }
@@ -104,6 +105,12 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
     blocking:quick?({nextLocation})=>nextLocation.pathname!=='/activities/'+encodeURIComponent(data.id)+'/signup':undefined});
   const {value:draft,replace:setDraft,active,busy,setBusy,readError,persist}=record;
   const locked=record.locked,stale=draft.revision!==data.revision;
+  const signupFocus=useRef<HTMLButtonElement>(null),statusFocus=useRef<HTMLDivElement>(null),
+    noteFocus=useRef<HTMLButtonElement>(null),noteEditor=useRef<HTMLDivElement>(null),
+    leaveFocus=useRef<HTMLButtonElement>(null),confirmationFocus=useRef<HTMLHeadingElement>(null),
+    retryFocus=useRef<HTMLButtonElement>(null),latestFocus=useRef<HTMLButtonElement>(null);
+  const focusAfterAction=useBetaActionFocus(!!beta,!busy&&!record.saving&&!record.unavailable);
+  const noteAutoFocus=useRef(true);
   useEffect(()=>{
     if(!busy&&initial.revision>data.revision){
       if(isClean(draft))setDraft({...draft,revision:initial.revision});
@@ -153,17 +160,28 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
   }
   function retryLabel(operation:z.infer<typeof Pending>){
     if(beta&&operation.kind==='person'&&operation.input.action==='edit')return uiText('重試保存備註');
+    if(beta&&operation.kind==='person'&&operation.input.action==='withdraw')return uiText('重試退出');
     return uiText('重試報名');
   }
   async function send(operation:z.infer<typeof Pending>,started=false){
-    const pending={...draft,pending:operation};if(!started&&!record.begin())return;if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}setDraft(pending);setMessage('');let accepted=false;
+    const pending={...draft,pending:operation};if(!started&&!record.begin())return;
+    noteAutoFocus.current=false;
+    focusAfterAction(()=>retryFocus.current??latestFocus.current??
+      (operation.kind==='person'&&operation.input.action==='edit'?
+        noteEditor.current?.querySelector('textarea')??noteFocus.current:
+        statusFocus.current??signupFocus.current??leaveFocus.current));
+    if(!await persist(pending)||!active.current){if(active.current)setBusy(false);return;}setDraft(pending);setMessage('');let accepted=false;
     try{
       if(operation.kind==='signup')await authHttp(viewer).requestContract('POST /api/v2/activities/:id/registration', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });
       else await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendees/:personId/registration', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
       const fresh=await latest();if(!active.current)return;const next=empty(fresh);if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');
       const submitted=operation.kind==='signup'&&operation.input.people.length===1&&operation.input.people[0]!.isSelf?fresh.people.filter(person=>person.isMe):fresh.people.filter(person=>!data.people.some(previous=>previous.id===person.id));
       const resultMessage=beta&&operation.kind==='person'&&operation.input.action==='edit'?
-        (operation.input.note?uiText('已更新報名備註。'):uiText('已清除報名備註。')):operation.kind!=='signup'?uiText('報名操作已保存。'):submitted.some(person=>person.status==='waiting')?(submitted.some(person=>person.status==='confirmed')?uiText('報名已保存；部分人員為候補，請核對名單。'):uiText('已加入候補，尚未取得正式名額。')):uiText('報名已保存。');
+        (operation.input.note?uiText('已更新報名備註。'):uiText('已清除報名備註。')):
+        beta&&operation.kind==='person'&&operation.input.action==='withdraw'?
+          (fresh.people.some(person=>person.id===operation.personId&&person.withdrawalRequested)?uiText('退出申請已提交，等待管理者處理。'):
+            data.people.find(person=>person.id===operation.personId)?.status==='waiting'?uiText('已離開候補。'):uiText('已退出報名。')):
+        operation.kind!=='signup'?uiText('報名操作已保存。'):submitted.some(person=>person.status==='waiting')?(submitted.some(person=>person.status==='confirmed')?uiText('報名已保存；部分人員為候補，請核對名單。'):uiText('已加入候補，尚未取得正式名額。')):uiText('報名已保存。');
       setDraft(next);update(fresh);setShowNote(false);setConfirm(false);setPartial(false);setPreview(null);setWaitlistPreview(null);setMessage(resultMessage, 'success');
       invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-lifecycle','activity-conditions'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
       if(inActivity)setCompletionMessage(resultMessage);
@@ -181,6 +199,8 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
     const values=RegistrationValues.safeParse(draft.values);
     if(!values.success){setMessage(uiText('報名備註最多 100 字，請縮短後再提交。'));return;}
     if(!record.begin())return;
+    noteAutoFocus.current=false;
+    focusAfterAction(()=>retryFocus.current??latestFocus.current??confirmationFocus.current??statusFocus.current??signupFocus.current);
     try{
       if(!await persist(draft)||!active.current)return;
       setMessage('');
@@ -196,6 +216,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
   }
   async function joinWaitlist(){
     if(!waitlistPreview||locked||stale||!selfOnly||!available||!record.begin())return;
+    focusAfterAction(()=>retryFocus.current??latestFocus.current??statusFocus.current??signupFocus.current);
     try{
       const input=SubmitRegistration.parse({...draft.values,revision:draft.revision,previewToken:waitlistPreview.token,conditionsVersion:waitlistPreview.conditionsVersion,acceptConditions:true,acceptPartial:false,confirm:true});
       setWaitlistPreview(null);
@@ -209,10 +230,13 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
     const needsReason=own?.needsWithdrawalRequest||own?.requiresReason;
     const feedback=<DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>;
     if(record.unavailable)return <>{record.loading&&<LoadingNotice>正在讀取報名資料…</LoadingNotice>}{feedback}</>;
-    if(draft.pending)return <><BetaButton className="big" disabled={busy} onClick={()=>void submit()}>{retryLabel(draft.pending)}</BetaButton>{feedback}</>;
+    if(draft.pending)return <><BetaButton ref={retryFocus} className="big" disabled={busy} onClick={()=>void submit()}>{retryLabel(draft.pending)}</BetaButton>{feedback}</>;
     if(stale||event.conditionsVersion!==data.conditionsVersion)return <>
       <p>活動安排或名單已有更新，請重新核對。</p>
-      <BetaButton className="big" disabled={busy} onClick={()=>{void client.invalidateQueries({queryKey:['private',viewer.scope,'activity',data.id]});void rebase();}}>讀取最新安排</BetaButton>{feedback}</>;
+      <BetaButton ref={latestFocus} className="big" disabled={busy} onClick={()=>{
+        focusAfterAction(()=>latestFocus.current??noteEditor.current?.querySelector('textarea')??statusFocus.current??signupFocus.current);
+        void client.invalidateQueries({queryKey:['private',viewer.scope,'activity',data.id]});void rebase();
+      }}>讀取最新安排</BetaButton>{feedback}</>;
     if(draft.personId&&draft.personId!==own?.id)return <>
       <p>原報名已變更，這份備註無法套用到其他報名。</p>
       <p className="para">{draft.note}</p>
@@ -223,14 +247,14 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
       <p>報名即同意第 {data.conditionsVersion} 版活動安排{event.feePolicy?'與費用規則':''}。</p>
     </details>;
     if(waitlistPreview)return <>
-      <h2>加入候補？</h2><p>目前沒有正式名額，遞補後才算報名成功。</p>{rules}
+      <h2 ref={confirmationFocus} tabIndex={-1}>加入候補？</h2><p>目前沒有正式名額，遞補後才算報名成功。</p>{rules}
       <BetaButton className="big" disabled={locked} onClick={()=>void joinWaitlist()}>確認加入候補</BetaButton>
-      <BetaButton variant="quiet" disabled={busy} onClick={()=>setWaitlistPreview(null)}>返回</BetaButton>{feedback}</>;
+      <BetaButton variant="quiet" disabled={busy} onClick={()=>{focusAfterAction(()=>signupFocus.current);setWaitlistPreview(null);}}>返回</BetaButton>{feedback}</>;
     if(own){
       const queue=own.status==='waiting';
       const editing=showNote||draft.personId===own.id;
       const note=draft.personId===own.id?draft.note:own.note;
-      const cancelNote=()=>{setShowNote(false);if(draft.personId)edit({personId:'',note:'',reason:''});};
+      const cancelNote=()=>{focusAfterAction(()=>noteFocus.current);setShowNote(false);if(draft.personId)edit({personId:'',note:'',reason:''});};
       const saveNote=()=>{
         if(locked||!own.canChange||stale||note===own.note)return;
         const input=ChangeRegistration.safeParse({revision:draft.revision,action:'edit',name:own.name,note,payerKind:own.payerKind,reason:draft.reason,confirm:true});
@@ -240,7 +264,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
       };
       const leave=own.needsWithdrawalRequest?'申請退出':queue?'離開候補':'退出報名';
       if(confirm&&own.canWithdraw&&!own.withdrawalRequested)return <>
-        <h2>{own.needsWithdrawalRequest?'申請退出這場活動？':queue?'離開候補？':'退出這場活動？'}</h2>
+        <h2 ref={confirmationFocus} tabIndex={-1}>{own.needsWithdrawalRequest?'申請退出這場活動？':queue?'離開候補？':'退出這場活動？'}</h2>
         {own.needsWithdrawalRequest&&<p>已過退出期限，需等待管理者同意。</p>}
         {needsReason&&<label>退出原因<BetaTextarea maxLength={200} value={draft.reason} disabled={locked} onChange={e=>record.change({...draft,reason:e.target.value})}/></label>}
         <BetaButton className="big" disabled={locked||(!!needsReason&&!draft.reason.trim())} onClick={()=>{
@@ -248,26 +272,26 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
           if(!input.success){setMessage(uiText('請檢查報名資料及原因長度。'),'error');return;}
           void send({kind:'person',personId:own.id,key:crypto.randomUUID(),input:input.data});
         }}>{own.needsWithdrawalRequest?'送出退出申請':'確認退出'}</BetaButton>
-        <BetaButton variant="quiet" disabled={busy} onClick={()=>edit({reason:''})}>保留報名</BetaButton>{feedback}</>;
+        <BetaButton variant="quiet" disabled={busy} onClick={()=>{focusAfterAction(()=>leaveFocus.current);edit({reason:''});}}>保留報名</BetaButton>{feedback}</>;
       return <>
-        <div className="success"><Check className="icon"/>{queue&&self?.waitingPosition?'候補第 '+self.waitingPosition+' 位':own.status==='confirmed'?'已報名':statusLabels[own.status]}</div>
+        <div className="success" ref={statusFocus} tabIndex={-1}><Check className="icon"/>{queue&&self?.waitingPosition?'候補第 '+self.waitingPosition+' 位':own.status==='confirmed'?'已報名':statusLabels[own.status]}</div>
         {queue&&<p>尚未取得正式名額。</p>}
-        {editing?<div className="note-edit">
-          <NoteInput value={note} locked={locked||!own.canChange} onChange={value=>edit({personId:own.id,note:value})}/>
+        {editing?<div className="note-edit" ref={noteEditor}>
+          <NoteInput value={note} locked={locked||!own.canChange} autoFocus={noteAutoFocus.current} onChange={value=>edit({personId:own.id,note:value})}/>
           {own.requiresReason&&<label>修改原因<BetaTextarea value={draft.reason} maxLength={200} disabled={locked} onChange={e=>edit({personId:own.id,note,reason:e.target.value})}/></label>}
           {!own.canChange&&<p>目前不能修改報名備註。</p>}
           <div className="row note-controls">
             <BetaButton variant="quiet" disabled={busy} onClick={cancelNote}>取消</BetaButton>
             <BetaButton disabled={locked||!own.canChange||note===own.note||!!(own.requiresReason&&!draft.reason.trim())} onClick={saveNote}>保存備註</BetaButton>
           </div>
-        </div>:own.canChange?<BetaButton variant="plain" className="note-trigger" onClick={()=>setShowNote(true)} disabled={locked}>
+        </div>:own.canChange?<BetaButton ref={noteFocus} variant="plain" className="note-trigger" onClick={()=>{noteAutoFocus.current=true;setShowNote(true);}} disabled={locked}>
           <PencilLine className="icon"/><span>{own.note?'修改備註':'新增備註'}</span>
         </BetaButton>:!own.note&&<p>目前不能修改報名備註。</p>}
         {!editing&&own.note&&<p className="own-note">{own.note}</p>}
         {self&&['pending','declined'].includes(self.confirmationState)&&<Link className="btn big" to={base+'/conditions?'+new URLSearchParams({person:own.id})}>確認新安排</Link>}
         {own.status==='tentative'&&own.canChange&&<Link className="btn big" to={base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'})}>確認參加</Link>}
         {!editing&&<div className="row signup-bottom">{rules}
-          {own.withdrawalRequested?<p>退出申請已提交，等待管理者處理。</p>:own.canWithdraw&&<BetaButton variant="quiet" disabled={locked} onClick={()=>setConfirm(true)}>{leave}</BetaButton>}
+          {own.withdrawalRequested?<p>退出申請已提交，等待管理者處理。</p>:own.canWithdraw&&<BetaButton ref={leaveFocus} variant="quiet" disabled={locked} onClick={()=>{focusAfterAction(()=>confirmationFocus.current);setConfirm(true);}}>{leave}</BetaButton>}
         </div>}
         {feedback}</>;
     }
@@ -277,11 +301,11 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta}:{beta?:Be
       {event.minimumParticipants>event.confirmed&&event.phase==='scheduled'&&<p>{event.minimumParticipants} 人成團，開始時人數不足會自動取消。</p>}
       <p>報名截止於 {activityDisplayDate(event.deadline,event.timezone)}</p>
       {showNote||draft.values.people[0]!.note?
-        <NoteInput value={draft.values.people[0]!.note} locked={locked} onChange={note=>edit({values:{...draft.values,people:[{...draft.values.people[0]!,note}]}})}/>:
-        <BetaButton variant="plain" className="note-trigger" disabled={locked} onClick={()=>setShowNote(true)}>
+        <NoteInput value={draft.values.people[0]!.note} locked={locked} autoFocus={noteAutoFocus.current} onChange={note=>edit({values:{...draft.values,people:[{...draft.values.people[0]!,note}]}})}/>:
+        <BetaButton variant="plain" className="note-trigger" disabled={locked} onClick={()=>{noteAutoFocus.current=true;setShowNote(true);}}>
           <MessageSquarePlus className="icon"/>新增備註
         </BetaButton>}
-      <BetaButton className="big" disabled={locked} onClick={()=>void directSignup()}>{busy?'處理中…':waiting?'加入候補':'我要報名'}</BetaButton>
+      <BetaButton ref={signupFocus} className="big" disabled={locked} onClick={()=>void directSignup()}>{busy?'處理中…':waiting?'加入候補':'我要報名'}</BetaButton>
       {rules}
       {message&&<BetaButton variant="quiet" disabled={locked} onClick={()=>void rebase()}>讀取最新安排</BetaButton>}{feedback}</>;
   }

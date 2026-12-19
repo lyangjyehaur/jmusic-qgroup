@@ -12,6 +12,8 @@
 
 標題、時間、地點與說明另提供詳情旁的快捷修改；只打開當前欄位的 BetaDialog，保存後留在詳情並返回原按鈕焦點。時間沿用原日期、凌晨、時長與期限規則；需要重新確認的變更在彈窗直接填原因。與完整編輯共用原稿及保存控制器，其他欄位有本機修改時先核對完整原稿。仍為上述分支的本機 `web`（frontend）開發，見[快捷修改紀錄](beta-quick-edit-development.md)。
 
+手機體驗收尾在 `codex/beta-mobile-polish`，接續上述未整合版本。這輪只修報名、候補、備註與退出的焦點和結果提示，核對列表、快捷修改及短視窗；未新增名單管理、逐人選單或管理模式。使用者已確認低頻操作先留在原版，Beta 維持找活動、報名、發起及快捷修改的範圍。驗證與整合狀態見[手機收尾紀錄](beta-mobile-polish-development.md)。
+
 | 接手時想知道 | 先看 |
 | --- | --- |
 | 畫面和動效要做到什麼程度 | [設計規範](beta-design.md) · [表單控件](beta-form-controls.md) |
@@ -93,6 +95,8 @@ npm run test:e2e:rebuild -- apps/web/tests/beta-activities.spec.ts apps/web/test
 編輯與取消另核對 `beta-management.spec.ts`、`activity-conditions.spec.ts` 及 `activity-lifecycle.spec.ts`。草稿管理另核對 `beta-drafts.spec.ts`、`activity-drafts.spec.ts`、`activity-publish.spec.ts` 及 `draft-navigation.spec.ts`。需要控制暫存高峰時，每份規格用獨立程序依序執行，保持原案例、斷言及期限。
 
 快捷修改另核對 `beta-quick-edit.spec.ts`：同頁單欄位保存、空說明新增、時間與凌晨、關閉後恢復、隱藏原稿保護、版本衝突、原請求重試、已接受結果的重新讀取、儲存保全及權限變更。
+
+報名焦點另核對 `beta-registration.spec.ts`：等待時轉移焦點、報名及退出的遺失回覆、備註明確拒絕後保留輸入、短視窗的快捷彈窗。`beta-activities.spec.ts` 與 `beta-roster.spec.ts` 保留原流程，另驗證確認、返回、成功及重試的焦點。
 
 [導航](../apps/web/src/beta-navigation.test.ts)與[時間](../apps/web/src/beta-datetime.test.ts)測試覆蓋模組顯隱和日期運算。[活動](../apps/web/tests/beta-activities.spec.ts)與[名冊](../apps/web/tests/beta-roster.spec.ts)測試覆蓋主要操作。變更共用程式時依影響補跑原版、契約與 API 測試。
 
