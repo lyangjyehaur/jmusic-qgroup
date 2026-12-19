@@ -82,7 +82,7 @@ test('signup and editing a note stay on the activity, including clearing it',asy
 
 test.describe('music preview',()=>{
   test.use({rosterExamples:true});
-  test('shows shared music first, restores focus and returns to the beta roster',async({page,context})=>{
+  test('shows complete music in the dialog and closes back to the same participant',async({page,context})=>{
     await music(context,'bob');await music(context,'alice');
     await page.setViewportSize({width:320,height:680});
     await page.goto('/beta/activities/listen');
@@ -91,13 +91,16 @@ test.describe('music preview',()=>{
     const dialog=page.getByRole('dialog',{name:'音樂成分'});
     await expect(dialog.locator('.shared-picks')).toContainText('Aimer');
     await expect(dialog).toContainText('YOASOBI');
+    await expect(dialog.locator('.music-picks li')).toHaveCount(2);
+    await expect(dialog.getByRole('link',{name:'查看完整成分'})).toHaveCount(0);
+    await expect(page).toHaveURL('/beta/activities/listen');
     expect(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
     await page.keyboard.press('Escape');
     await expect(person).toBeFocused();
     await person.click();
-    await dialog.getByRole('link',{name:'查看完整成分'}).click();
-    await page.getByRole('link',{name:'回到活動名單'}).click();
-    await expect(page).toHaveURL('/beta/activities/listen#participants');
+    await dialog.getByRole('button',{name:'關閉成分',exact:true}).click();
+    await expect(person).toBeFocused();
+    await expect(page).toHaveURL('/beta/activities/listen');
     await expect(person).toBeInViewport();
     await page.getByRole('button',{name:'查看 未認領同行 的成分'}).click();
     await expect(dialog).toContainText('尚未關聯成分');

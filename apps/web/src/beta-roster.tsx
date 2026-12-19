@@ -2,7 +2,7 @@ import { BetaButton } from './beta-ui';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Headphones, Music2 } from 'lucide-react';
+import { ChevronDown, Headphones, Music2 } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoster, Viewer } from '@qgroup/contracts';
 import { betaLoginLink } from './beta-navigation';
@@ -28,8 +28,7 @@ function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:M
   const rest=ready?.picks.filter(pick=>ready.isSelf||!pick.shared)??[];
   const picks=(items:typeof rest)=><ul className="music-picks">{items.map(pick=>
     <li key={pick.entryId}><span>{pick.name}</span><small>{levels[pick.level]}</small></li>)}</ul>;
-  return <BetaDialog title="音樂成分" closeLabel="關閉成分" onClose={close}
-    footer={ready?<Link className="btn" to={'/people/'+encodeURIComponent(ready.profileId)+'?from='+encodeURIComponent(from)}>查看完整成分<ChevronRight className="icon"/></Link>:undefined}>
+  return <BetaDialog title="音樂成分" closeLabel="關閉成分" onClose={close}>
     <div className="music-person flex"><Avatar name={person.name} url={person.avatarUrl} size={46}/>
       <div><b>{person.name}</b>{ready?.name&&ready.name!==person.name&&<p>{ready.name}</p>}</div>
     </div>
