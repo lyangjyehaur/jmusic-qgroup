@@ -1,4 +1,5 @@
-import { useContext, useRef, useState, type ReactNode } from 'react';
+import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Checkbox } from '@base-ui/react/checkbox';
 import { Select } from '@base-ui/react/select';
 import { Switch } from '@base-ui/react/switch';
 import { NumberField } from '@base-ui/react/number-field';
@@ -9,11 +10,32 @@ import './beta-fields.css';
 
 type Setting<T> = { label:string; value:T; disabled:boolean; onChange:(value:T)=>void };
 
+export function BetaCheckbox({label,value,disabled,onChange}: Omit<Setting<boolean>, 'label'> & {label:ReactNode}) {
+  const id=useId();
+  return <label className="beta-consent" htmlFor={id}>
+    <Checkbox.Root id={id} checked={value} disabled={disabled} onCheckedChange={onChange}
+      className="beta-checkbox" aria-labelledby={id+'-label'}>
+      <Checkbox.Indicator><Check className="icon" aria-hidden="true"/></Checkbox.Indicator>
+    </Checkbox.Root>
+    <span id={id+'-label'}>{label}</span>
+  </label>;
+}
+
 export function BetaSelect<T extends string>({label,value,options,disabled,onChange,icon}:Setting<T> & {
   options:readonly (readonly [T,string])[]; icon?:ReactNode;
 }) {
   const container=useContext(BetaSurface);
   const [open,setOpen]=useState(false);
+  const trigger=useRef<HTMLButtonElement>(null),restoreFocus=useRef(false),wasDisabled=useRef(disabled);
+  useLayoutEffect(()=>{
+    if(!disabled&&wasDisabled.current){
+      // An immediate save can disable the trigger before the popup returns focus.
+      // Restore it after unlocking only when the user has not focused elsewhere.
+      if(wasDisabled.current&&restoreFocus.current&&document.activeElement===document.body)trigger.current?.focus({preventScroll:true});
+      restoreFocus.current=false;
+    }
+    wasDisabled.current=disabled;
+  },[disabled,value]);
   const pendingOpen=useRef(false);
   const cancelPendingOpen=useRef(false);
   // Base UI defers mousedown opening by one animation frame; Escape during that
@@ -37,8 +59,8 @@ export function BetaSelect<T extends string>({label,value,options,disabled,onCha
       cancelPendingOpen.current=false;
       setOpen(next);
     }}
-    onValueChange={next=>{if(next!==null)onChange(next);}}>
-    <Select.Trigger onMouseDown={e=>{if(!open&&!disabled&&e.button===0){pendingOpen.current=true;cancelPendingOpen.current=false;}}}
+    onValueChange={next=>{if(next!==null){if(next!==value)restoreFocus.current=true;onChange(next);}}}>
+    <Select.Trigger ref={trigger} onMouseDown={e=>{if(!open&&!disabled&&e.button===0){pendingOpen.current=true;cancelPendingOpen.current=false;}}}
       onKeyDownCapture={escape} className={'beta-control beta-select'+(icon?' compact':'')} aria-label={label}>
       {icon}<Select.Value>{()=>items.find(item=>item.value===value)?.label??value}</Select.Value>
       <ChevronDown className="icon" aria-hidden="true"/>

@@ -6,4 +6,7 @@ export function onboardingReturn(value: string | null | undefined): string {
   }
   return value;
 }
-export const onboardingPath = (returnTo?: string | null) => '/welcome?' + new URLSearchParams({ returnTo: onboardingReturn(returnTo) });
+export const onboardingPath = (returnTo?: string | null) => {
+  const destination = onboardingReturn(returnTo);
+  return (destination === '/beta' || destination.startsWith('/beta/') ? '/beta/welcome?' : '/welcome?') + new URLSearchParams({ returnTo: destination });
+};

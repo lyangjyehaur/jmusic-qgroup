@@ -32,6 +32,8 @@
 | 報名 | 目前可用的主要操作和本人狀態 | 選填備註，已報名後可依權限新增、修改、清空。候補、退出和重試各自顯示實際結果 |
 | 發起活動 | 與原版相同的欄位意義、順序邏輯、預設和驗證 | 進階設定、草稿恢復、尚未儲存、跨日確認、錯誤與恢復 |
 
+本輪已確認的登入與訪問限制使用同一個輕量頁首和窄版操作區，不加宣傳歡迎頁。`/beta/welcome` 直接處理成分設定：一次顯示當前步驟，手機詞條單欄，選中項保留在搜尋結果之外，可直接調整喜歡程度。QQ、性別、分享與番劇維持原本的選填及隱私規則。音樂最低要求只是現有訪問政策，不改變未來音樂、番劇、遊戲的平級導航。
+
 費用規則放在活動資訊，報名按鈕旁不重複固定的「提交即接受」說明。保留實際費用、期限、風險、備註可見範圍及必要確認。報名備註最多 100 字，活動內可見。送出失敗時留住輸入，操作結果未知時沿用原操作重試。
 
 名冊列先讀到稱呼、本人標記、狀態和備註。查看成分先在對話框顯示共同喜好，想深入才去完整成分頁。沒有資料、無權限、尚未登入或載入失敗時，只顯示對應提示及可行操作。從完整頁返回應回到 `#participants`。
@@ -71,7 +73,7 @@
 | --- | --- |
 | 頁首、主內容、導航和返回 | [BetaShell、BetaBack](../apps/web/src/beta-shell.tsx) |
 | 按鈕、文字、備註、分段選擇 | [BetaButton、BetaInput、BetaTextarea、BetaSegments](../apps/web/src/beta-ui.tsx) |
-| 單選、開關、計數 | [BetaSelect、BetaSwitch、BetaCount](../apps/web/src/beta-fields.tsx) 與 [beta-fields.css](../apps/web/src/beta-fields.css) |
+| 單選、勾選、開關、計數 | [BetaSelect、BetaCheckbox、BetaSwitch、BetaCount](../apps/web/src/beta-fields.tsx) 與 [beta-fields.css](../apps/web/src/beta-fields.css) |
 | 日期、時段、期限 | [BetaDateField](../apps/web/src/beta-date-field.tsx) 與 [日期運算](../apps/web/src/beta-datetime.ts) |
 | 確認、預覽、焦點與掛載位置 | [BetaDialog、BetaSurface](../apps/web/src/beta-dialog.tsx) |
 | 操作成功或失敗 | [操作提示](../apps/web/src/operation-toast.tsx) 及 `.beta-toasts`，彈窗開啟時讓訊息在彈窗內可見 |

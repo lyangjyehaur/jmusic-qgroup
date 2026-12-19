@@ -3,7 +3,7 @@ import { musicCatalogQuery } from './music-catalog-query';
 import { onboardingQuery } from './onboarding-reminder';
 import { musicAccessQuery } from './music-access';
 import { refreshProfileName } from './profile-name-cache';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,7 +15,9 @@ import { authHttp } from './auth-session';
 import { scopedHttp } from './http';
 import { ApiError } from './api';
 import { Failure, InfoNotice, LoadingNotice, WarningNotice } from './shared';
-import { Button, Checkbox, Field, PageHeader, SearchInput, Select } from './kimi-ui';
+import { PageHeader } from './kimi-ui';
+import { Button, Checkbox, Field, SearchInput, Select } from './beta-compatible-controls';
+import { BetaSurface } from './beta-dialog';
 import { useDurableRecord } from './durable-record';
 import { openDraft } from './draft-store';
 import { DraftFeedback } from './draft-feedback';
@@ -63,6 +65,7 @@ function Loader({ viewer }: { viewer: Member }) {
   return <>{editorDraft.data && <WarningNotice announce>一般編輯頁仍有成分原稿或待確認操作。<Link to="/me/music">回編輯頁核對</Link></WarningNotice>}<Wizard viewer={viewer} initial={state.data} entries={catalog.data.entries} required={access.data.enabled}/></>;
 }
 function Wizard({ viewer, initial, entries, required }: { viewer: Member; initial: State; entries: z.infer<typeof MusicCatalog>['entries']; required: boolean }) {
+  const beta=useContext(BetaSurface)!==null;
   const [params] = useSearchParams(), navigate = useNavigate(), client = useQueryClient();
   const requestedReturn = params.get('returnTo'), [saved, setSaved] = useState(initial), [message, setMessage] = useState('');
   const [step, setStepState] = useState<State['step']>(initial.step), [search, setSearch] = useState(''), [creating, setCreating] = useState(false), [newName, setNewName] = useState(''), [newCategory, setNewCategory] = useState('其他');
@@ -73,7 +76,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
   const [serverChanged, setServerChanged] = useState(false);
   const currentState = useRef(saved); currentState.current = saved;
   function updateSaved(next: State) { currentState.current = next; setSaved(next); }
-  const baseline = () => draftFor(saved, viewer.nickname, requestedReturn ?? '/activities');
+  const baseline = () => draftFor(saved, viewer.nickname, requestedReturn ?? (beta?'/beta/activities':'/activities'));
   const dirty = (value: Value) => {
     const before = draftFor(saved, viewer.nickname, value.returnTo);
     return value.entryDraft !== null || value.profileId !== before.profileId || value.name !== before.name || value.gender !== before.gender || value.genderPublic !== before.genderPublic || value.contactQQ !== before.contactQQ || !sameMusicSelections(value.selections, before.selections);
@@ -226,9 +229,9 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
       {active && <div className="onboarding-choice-level"><span>喜歡程度</span><Select aria-label={entry.name + '喜歡程度'} value={selected.get(entry.id)} disabled={locked} onChange={event => edit({ selections: draft.selections.map(row => row.entryId === entry.id ? { ...row, level: Number(event.target.value) } : row) })}><option value="4">本命</option><option value="3">常聽</option><option value="2">聽過一些</option><option value="1">只聽過幾首</option></Select></div>}
     </div>;
   }
-  return <div className="kimi page onboarding-page"><PageHeader title="成分設定"/>
-    {required && <InfoNotice>為減少無關人員打擾、維持日音交流與活動秩序，請先填寫成分。保存至少一個領域或細分詞條後，即可返回原頁面查看與報名。QQ、性別及番劇記錄均為選填。</InfoNotice>}
-    <nav aria-label="成分設定進度"><ol className="onboarding-steps">{steps.slice(0, 4).map((value, index) => <li key={value} aria-current={step === value ? 'step' : undefined} className={index < currentIndex ? 'done' : ''}><span>{index + 1}</span>{stepNames[value]}</li>)}</ol></nav>
+  return <div className={beta?'onboarding-page':'kimi page onboarding-page'}>{beta?<h1>成分設定</h1>:<PageHeader title="成分設定"/>}
+    {required && (beta?<p className="beta-gate-help">保存至少一個領域或細分詞條後，即可查看與報名。聯絡 QQ、性別及番劇記錄均為選填。</p>:<InfoNotice>為減少無關人員打擾、維持日音交流與活動秩序，請先填寫成分。保存至少一個領域或細分詞條後，即可返回原頁面查看與報名。QQ、性別及番劇記錄均為選填。</InfoNotice>)}
+    <nav aria-label="成分設定進度">{beta?<p className="beta-onboarding-progress">{currentIndex<4?`第 ${currentIndex+1} / 4 步`:step==='anime'?'番劇（選填）':'基礎設定已完成'}</p>:<ol className="onboarding-steps">{steps.slice(0, 4).map((value, index) => <li key={value} aria-current={step === value ? 'step' : undefined} className={index < currentIndex ? 'done' : ''}><span>{index + 1}</span>{stepNames[value]}</li>)}</ol>}</nav>
     <section className="onboarding-panel" aria-labelledby="onboarding-title"><h2 id="onboarding-title" tabIndex={-1} ref={heading}>{stepNames[step]}</h2>
       {step === 'identity' && <><p>{saved.profile ? '目前已關聯成分：' + (saved.fields?.name ?? viewer.nickname) + '。' : '以前填過成分，可以先找回並關聯原資料。'}</p><div className="onboarding-actions"><Link className="button button-primary" to={'/me/music/recover?' + new URLSearchParams({ from: onboardingPath(returnTo) })} onClick={async event => { event.preventDefault(); if (await record.canLeave()) { leaving.current = true; void navigate('/me/music/recover?' + new URLSearchParams({ from: onboardingPath(returnTo) })); } }}>找回舊成分</Link><Button variant="secondary" disabled={locked} onClick={() => void command({ command: 'progress', step: 'basics' })}>{saved.profile ? '沿用目前成分' : '首次填寫成分'}</Button></div><Link to="/contact">忘記口令或關聯有誤，聯絡管理員</Link></>}
       {step === 'basics' && <form className="form-layout" onSubmit={event => { event.preventDefault(); void command({ command: 'basics', profileId: draft.profileId, fieldsRevision: draft.fieldsRevision, contactRevision: draft.contactRevision, name: draft.name, gender: draft.gender, genderPublic: draft.genderPublic, contactQQ: draft.contactQQ, confirm: true } as Omit<Extract<z.infer<typeof OnboardingCommand>, { command: 'basics' }>, 'revision' | 'musicEpoch'>); }}>
@@ -276,7 +279,7 @@ function Wizard({ viewer, initial, entries, required }: { viewer: Member; initia
       {serverChanged && <><WarningNotice announce>資料已在其他頁面或裝置更新，請先核對。</WarningNotice><Button variant="secondary" disabled={record.busy || !!draft.pending} onClick={() => void rebase()}>核對最新資料，保留輸入</Button></>}
       {draft.pending && <Button loading={record.busy} disabled={record.unavailable} onClick={() => void run(draft.pending!)}>重試</Button>}
       {message && <p role="status" aria-live="polite">{message}</p>}
-      <DraftFeedback form={record} navigation={false}/><DraftLeaveConfirmation form={record}/>
+      <DraftFeedback form={record} navigation={false} placement={beta?'inline':'floating'}/><DraftLeaveConfirmation form={record}/>
     </section>
     {!required && step !== 'complete' && step !== 'anime' && <div className="onboarding-exit"><Button variant="text" disabled={locked} onClick={async () => { if (await command({ command: 'reminder', reminder: 'snoozed' })) await leaveToOriginal(); }}>稍後填寫，返回原頁面</Button><Button variant="text" disabled={locked} onClick={() => void finish()}>略過設定</Button></div>}
   </div>;

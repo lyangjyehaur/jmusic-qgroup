@@ -64,29 +64,10 @@ const groupGuidance = {
   },
 } satisfies Record<GroupState, { title: string; description: string; steps: string[] }>;
 
-function BrandWordmark() {
-  return <span className="beta-brand">
-    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <g transform="rotate(-14 16 16)" fill="currentColor">
-        <rect x="2" y="11" width="4.2" height="11" rx="2.1"/>
-        <rect x="8" y="5" width="4.2" height="23" rx="2.1"/>
-        <rect x="14" y="1" width="4.2" height="30" rx="2.1"/>
-        <rect x="20" y="7" width="4.2" height="19" rx="2.1"/>
-        <rect x="26" y="12" width="4.2" height="9" rx="2.1"/>
-      </g>
-    </svg>
-    群聚
-  </span>;
-}
-
 export function BetaPanelRestriction({ busy, checking, canLogout, retry, logout, statusError, logoutError }: {
   busy: boolean; checking: boolean; canLogout: boolean; retry: () => void; logout: () => void; statusError: string; logoutError: string;
 }) {
-  return <div className="beta-app">
-    <header className="row beta-header">
-      <div className="flex"><BrandWordmark/><span className="tag">Beta</span></div>
-    </header>
-    <main id="main" tabIndex={-1} aria-labelledby="panel-access-title">
+  return <BetaShell focusPage legacy="/activities">
       <div className="beta-gate-wrap">
         <section className="sheet beta-gate">
           <div className="beta-gate-head">
@@ -103,8 +84,7 @@ export function BetaPanelRestriction({ busy, checking, canLogout, retry, logout,
           {logoutError && <p className="beta-gate-notice" data-tone="error" role="alert">{logoutError}</p>}
         </section>
       </div>
-    </main>
-  </div>;
+  </BetaShell>;
 }
 
 export function BetaGroupRestriction({ state, viewer, returnTo, checking, busy, retry, logout, error, checkResult }: {
@@ -115,14 +95,7 @@ export function BetaGroupRestriction({ state, viewer, returnTo, checking, busy, 
   const login = state === 'login_required';
   const bind = state === 'qq_required';
   const legacyPath = returnTo.startsWith('/beta/') ? returnTo.slice(5) : '/activities';
-  return <div className="beta-app">
-    <header className="row beta-header">
-      <div className="flex">
-        <BrandWordmark/>
-        <span className="tag">Beta · <Link title="切換至舊版" to={legacyPath}>舊版</Link></span>
-      </div>
-    </header>
-    <main id="main" tabIndex={-1} aria-labelledby="group-access-title">
+  return <BetaShell focusPage legacy={legacyPath}>
       <div className="beta-gate-wrap">
         <section className="sheet beta-gate">
           <div className="beta-gate-head">
@@ -149,8 +122,7 @@ export function BetaGroupRestriction({ state, viewer, returnTo, checking, busy, 
           </div>}
         </section>
       </div>
-    </main>
-  </div>;
+  </BetaShell>;
 }
 
 export function BetaMusicGate({ authenticated, returnTo }: { authenticated: boolean; returnTo: string }) {

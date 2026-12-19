@@ -6,7 +6,7 @@ import { Button } from './kimi-ui';
 import { createWebHttpClient } from './http';
 import { errorText } from './language';
 import { announceAccountChange } from './account-session';
-import { betaLogin, isBetaPath } from './beta-navigation';
+import { betaLoginLink, isBetaPath } from './beta-navigation';
 const PanelRestriction = lazy(() => import('./panel-restriction'));
 const BetaPanelRestriction = lazy(() => import('./beta-access').then(module => ({ default: module.BetaPanelRestriction })));
 
@@ -14,6 +14,7 @@ const BetaPanelRestriction = lazy(() => import('./beta-access').then(module => (
 export function PanelAccessBoundary({ children }: { children: ReactNode }) {
   const session = useSession(), client = useQueryClient(), location = useLocation();
   const beta = isBetaPath(location.pathname);
+  const returnTo=location.pathname+location.search+location.hash;
   const [denied, setDenied] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   useEffect(() => {
     const block = (event: Event) => {
@@ -39,7 +40,7 @@ export function PanelAccessBoundary({ children }: { children: ReactNode }) {
     try {
       await createWebHttpClient({ context: () => ({ scope: session.data!.scope, csrf: session.data!.csrf }) }).requestContract('POST /api/v2/auth/logout', { body: { confirm: true } });
       announceAccountChange(true);
-      window.location.replace(beta ? betaLogin : '/login');
+      window.location.replace(beta ? betaLoginLink(returnTo) : '/login');
     } catch (failure) { setError(errorText(failure instanceof Error ? failure : Error('登出失敗，請重試'))); } finally { setBusy(false); }
   }
   const Restriction = beta ? BetaPanelRestriction : PanelRestriction;

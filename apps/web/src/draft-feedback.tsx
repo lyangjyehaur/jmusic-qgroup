@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog } from 'yahha-ui';
 import { displayLocale, uiText } from './language';
-import { Button } from './kimi-ui';
+import { Button } from './beta-compatible-button';
+import { BetaDialog, BetaSurface } from './beta-dialog';
 import { DraftLeaveConfirmation, type DraftNavigation } from './draft-navigation';
 
 // Share one stack per page or dialog, reserving space instead of covering controls.
@@ -22,6 +23,7 @@ export function DraftFeedback({ form, navigation = true, showProgress = false, p
   const anchor = useRef<HTMLSpanElement>(null);
   const [container, setContainer] = useState<Element | null>(null);
   const [versionsOpen, setVersionsOpen] = useState(false);
+  const beta=useContext(BetaSurface);
   useLayoutEffect(() => {
     if (placement === 'inline') return;
     const dialog = anchor.current?.closest('[role="dialog"], dialog');
@@ -51,21 +53,20 @@ export function DraftFeedback({ form, navigation = true, showProgress = false, p
     </section>}
     {!!form.versions.length && <Button variant="ghost" size="sm" className="draft-versions-button" onClick={() => setVersionsOpen(true)}>草稿版本（{form.versions.length}）</Button>}
   </div>;
+  const versions=<ul className="draft-version-list">{form.versions.map(version => <li key={version.id}>
+    <p>{new Date(version.at).toLocaleString(displayLocale())} · {version.reason}</p>
+    <div className="draft-feedback-actions"><Button variant="secondary" size="sm" disabled={form.busy || !!form.readError || form.loading || form.hasPending} onClick={async () => { await form.restoreVersion(version.id); setVersionsOpen(false); }}>載入此原稿（保留目前版本）</Button>
+      <Button variant="ghost" size="sm" onClick={() => {
+        const url = URL.createObjectURL(new Blob([version.raw], { type: 'application/json' }));
+        const link = document.createElement('a'); link.href = url; link.download = 'qgroup-draft-' + version.id + '.json'; link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }}>下載保全檔</Button></div>
+  </li>)}</ul>;
   return <>
     <span ref={anchor} hidden/>
     {showProgress && (form.loading || form.saving) && <span className="sr-only" role="status">{form.loading ? '正在讀取本機原稿…' : '正在保存本機原稿…'}</span>}
     {(attention || form.versions.length > 0) && (placement === 'inline' ? feedback : container && createPortal(feedback, container))}
     {navigation && <DraftLeaveConfirmation form={form}/>}
-    {versionsOpen && <Dialog open title="本機草稿版本" className="kimi draft-confirm-dialog" closeLabel="關閉草稿版本" onOpenChange={setVersionsOpen}>
-      <ul className="draft-version-list">{form.versions.map(version => <li key={version.id}>
-        <p>{new Date(version.at).toLocaleString(displayLocale())} · {version.reason}</p>
-        <div className="draft-feedback-actions"><Button variant="secondary" size="sm" disabled={form.busy || !!form.readError || form.loading || form.hasPending} onClick={async () => { await form.restoreVersion(version.id); setVersionsOpen(false); }}>載入此原稿（保留目前版本）</Button>
-          <Button variant="ghost" size="sm" onClick={() => {
-            const url = URL.createObjectURL(new Blob([version.raw], { type: 'application/json' }));
-            const link = document.createElement('a'); link.href = url; link.download = 'qgroup-draft-' + version.id + '.json'; link.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-          }}>下載保全檔</Button></div>
-      </li>)}</ul>
-    </Dialog>}
+    {versionsOpen && (beta?<BetaDialog title="本機草稿版本" closeLabel="關閉草稿版本" onClose={()=>setVersionsOpen(false)}>{versions}</BetaDialog>:<Dialog open title="本機草稿版本" className="kimi draft-confirm-dialog" closeLabel="關閉草稿版本" onOpenChange={setVersionsOpen}>{versions}</Dialog>)}
   </>;
 }

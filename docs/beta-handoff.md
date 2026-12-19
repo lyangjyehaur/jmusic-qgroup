@@ -2,6 +2,10 @@
 
 **目前範圍是活動列表、發起活動、活動詳情與報名。** 這四個流程已經上線，原版並行。先重現使用者提到的操作，再改對應畫面。未確認的新功能留在原版，避免把整個網站一次搬進 Beta。
 
+本輪已確認先開發登入、QQ 授權確認、成分設定及訪問攔截／帳號黑名單提示。這些修改在 `codex/beta-access-login` 開發，尚未發布；正式站仍以實際發布紀錄為準。變更範圍是 `web`（`frontend`）。
+
+本輪變更、資料來源與驗證見[開發紀錄](beta-access-development.md)。
+
 | 接手時想知道 | 先看 |
 | --- | --- |
 | 畫面和動效要做到什麼程度 | [設計規範](beta-design.md) · [表單控件](beta-form-controls.md) |
@@ -31,8 +35,13 @@
 | `/beta/activities` | 預設近期。`tab=mine` 為已報名，`tab=past` 為往期。`q` 保存搜尋詞 |
 | `/beta/activities/new` | 發起活動。「活動草稿」接原版 `/me/activities/drafts` |
 | `/beta/activities/:id` | 詳情、報名和名冊在同一頁。`#participants` 定位名冊 |
+| `/beta/login`、`/beta/register` | QQ 登入／綁定及依現有設定開放的名稱註冊。授權與隱私規則沿用原版 |
+| `/beta/auth/confirm` | QQ 授權後確認或取消。後端回呼仍用原路徑，由前端銜接 Beta |
+| `/beta/welcome` | 共用原版成分引導、找回與草稿。`returnTo` 保留原頁面的 query 和 hash |
 
-從列表前往詳情或發起頁，傳遞 `state.betaFrom`。當 [BetaBack](../apps/web/src/beta-shell.tsx) 確認來源符合預期，才回上一筆歷史，否則 replace 到活動列表。保留列表的 `location.key`、捲動位置、連結焦點與查詢參數。登入或轉到原版成分頁時保留返回目的地。對話框只處理當前選擇，關閉後回到觸發處，不增加一層空頁。
+後四項為本輪開發路由，尚未上線。群資格與帳號黑名單保留在被攔截的原網址，以 BetaShell 顯示原因與恢復操作，解除後回到同一網址。帳號黑名單優先於群資格。成分最低要求仍依現有設定生效。
+
+從列表前往詳情或發起頁，傳遞 `state.betaFrom`。當 [BetaBack](../apps/web/src/beta-shell.tsx) 確認來源符合預期，才回上一筆歷史，否則 replace 到活動列表。保留列表的 `location.key`、捲動位置、連結焦點與查詢參數。Beta 登入後的成分引導留在 `/beta/welcome`，找回舊成分暫沿用 `/me/music/recover`，完成後回到 Beta 引導與原目的地。對話框只處理當前選擇，關閉後回到觸發處，不增加一層空頁。
 
 ### 預留導航
 
@@ -57,6 +66,8 @@
 | 報名、候補、備註、退出 | [BetaRegistration](../apps/web/src/activity-registration.tsx) · [名冊契約](roster-contract.md) | 共用現有權限及提交邏輯，依本人狀態更新。核對原版路徑也能用 |
 | 名冊、成分和返回 | [BetaRoster](../apps/web/src/beta-roster.tsx) · [成分權限](music-access-policy.md) | 共同喜好優先，未獲准前不透露連結或私人資料 |
 | 共用外觀或浮層 | [共用元件索引](beta-design.md#共用元件) · [主題](../apps/web/src/beta-shell.css) | 沿用 Base UI 封裝，包含選單、時間、確認和 toast，樣式限制在 Beta 內 |
+| 登入、授權與限制 | [BetaAuth](../apps/web/src/beta-auth.tsx) · [BetaAccess](../apps/web/src/beta-access.tsx) | 原 QQ 回呼、明確確認、隱私同意、未知結果恢復，保留原版入口 |
+| 歡迎與成分設定 | [BetaWelcome](../apps/web/src/beta-onboarding.tsx) · [共用控制器](../apps/web/src/onboarding.tsx) | 共用草稿 key、進度、請求編號、找回與資料契約；只切換控件及排列 |
 
 ## 本機回歸
 
@@ -78,9 +89,18 @@ npm run test:e2e:rebuild -- apps/web/tests/beta-activities.spec.ts apps/web/test
 | 失敗與身份切換 | 無權限不洩漏名冊，切帳號不殘留舊資料。弱網下不重複提交、不丟稿，錯誤旁可恢復 |
 | 新舊並行 | 首頁入口與切回正常。對照相同活動的時間、名額、費用、報名結果和限制 |
 
-## 下一步建議
+## 下一輪：發起人管理
 
-先觀察一位發起人從發布後回來改時間、找草稿或取消活動時，在哪一步需要切回原版。按活動狀態與權限列出必要入口，先評估能否直接從詳情進入既有流程。這是待確認的方向，尚未決定新增管理頁或開始搬遷興趣功能。
+使用者已確認以下入口與互動方向；本輪先完成登入及限制頁，未實作管理功能。
+
+| 需求 | 入口與互動 |
+| --- | --- |
+| 我發起的活動 | 列表新增「我發起的」，以 `tab=hosted` 保留範圍；`tab=mine` 繼續表示已報名 |
+| 活動草稿 | 固定入口 `/beta/activities/drafts`，從列表與發起頁抵達；沿用原版草稿與恢復規則 |
+| 編輯 | 詳情依既有權限顯示「編輯」，進 `/beta/activities/:id/edit`，共用發起表單與既有安排邏輯 |
+| 取消 | 在詳情以 BetaDialog 確認，呈現實際影響；沿用名冊、結算、通知及原請求重試，不另做管理儀表板 |
+
+每次按狀態與權限處理一個完整流程，保留原版入口。音樂、番劇與遊戲維持平級，核心仍是簡潔高效的報名工具。
 
 交接時更新本頁的實際路由、驗證範圍和剩餘問題。視覺決策寫入設計規範，發布結果記在[發布紀錄](releases/)。只更新文件時發布範圍為 `none`。
 

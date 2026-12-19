@@ -150,23 +150,6 @@
   background: var(--green);
   color: var(--active);
 }
-.beta-app .beta-consent {
-  display: flex;
-  align-items: start;
-  gap: var(--app-space-3);
-  min-height: 44px;
-  padding: var(--app-space-2) 0;
-  font-size: var(--app-font-meta);
-  line-height: 1.55;
-  cursor: pointer;
-}
-.beta-app .beta-consent input[type=checkbox] {
-  margin-top: var(--app-optical-2);
-}
-.beta-app .beta-consent a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .beta-app .beta-auth-dl {
   display: grid;
   gap: var(--app-space-3);

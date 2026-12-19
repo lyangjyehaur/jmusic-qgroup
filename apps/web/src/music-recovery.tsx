@@ -37,7 +37,7 @@ export function MusicRecovery() {
   useEffect(() => {
     if (!from && storedWelcome) navigate('/me/music/recover?' + new URLSearchParams({ from: storedWelcome }), { replace: true });
   }, [from, storedWelcome, navigate]);
-  const welcome = from?.startsWith('/welcome?') ? from : storedWelcome;
+  const welcome = from && /^\/(?:beta\/)?welcome\?/.test(from) ? from : storedWelcome;
   return <><PageIntro title="找回成分" /><Link className="back" to={welcome ?? '/me/music'}>{welcome ? '返回成分引導' : '回到我的成分'}</Link>{session.isPending ? <LoadingNotice>正在確認帳號…</LoadingNotice> : session.error ? <Failure error={session.error} retry={() => void session.refetch()} /> : <Recovery key={session.data.scope} viewer={session.data} welcome={welcome} />}</>;
 }
 function Recovery({ viewer, welcome }: { viewer: Viewer; welcome: string | null }) {

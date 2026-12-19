@@ -10,7 +10,7 @@
 .beta-app .day b{display:block;font-weight:690;font-size:var(--app-font-subsection);letter-spacing:-.015em}
 .beta-app .day small{display:block;font-size:var(--app-font-meta);color:var(--muted);margin-top:var(--app-optical-3)}
 .beta-app .stack{min-width:0;display:grid;gap:var(--beta-gap-13)}
-.beta-app .card,.beta-app .sheet{background:var(--card);border-radius:20px;border:1px solid var(--edge);box-shadow:0 2px 4px #21244404,0 6px 22px #21244403}
+.beta-app .card{background:var(--card);border-radius:20px;border:1px solid var(--edge);box-shadow:0 2px 4px #21244404,0 6px 22px #21244403}
 .beta-app .card{display:block;padding:var(--app-space-5) var(--beta-gap-22);position:relative;isolation:isolate;min-width:0;transition:transform .32s var(--e),border-color .3s,background-color .3s}
 .beta-app .card h2{margin:var(--beta-gap-5) 0 var(--beta-gap-11);font-weight:700;font-size:var(--beta-font-21);overflow-wrap:anywhere}
 .beta-app .card-head{align-items:baseline;gap:var(--app-space-1) var(--app-space-2);flex-wrap:wrap}
@@ -53,7 +53,6 @@
 }
 .beta-app .card:active{transform:scale(.985);background:var(--surface);transition-duration:.1s}
 .beta-app .beta-detail{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:var(--app-space-5);align-items:start}
-.beta-app .sheet{padding:var(--app-space-6);min-width:0;overflow-wrap:anywhere}
 .beta-app .info h1{font-size:var(--beta-font-27);margin:0 0 var(--beta-gap-21);letter-spacing:-.035em}
 .beta-app .detailrow{gap:var(--beta-gap-13);margin:var(--beta-gap-15) 0;font-size:var(--app-font-body);line-height:1.5}
 .beta-app .detailrow .tile{display:grid;place-items:center;flex:none;border-radius:12px;width:40px;height:40px;background:var(--soft);color:var(--muted)}
@@ -92,7 +91,6 @@
 .beta-app .card .bottom{margin-top:var(--beta-gap-13)}
 .beta-app .card .bottom,.beta-app .bottom .flex{gap:var(--beta-gap-6)}
 .beta-app .faces .avatar{margin-left:calc(-1 * var(--beta-gap-6))}
-.beta-app .sheet{padding:var(--beta-gap-19);border-radius:18px}
 .beta-app .side{align-self:stretch;grid-template-columns:minmax(0,1fr)}
 .beta-app .beta-detail{display:flex;flex-direction:column;gap:var(--beta-gap-14);align-items:stretch}
 .beta-app .info h1{font-size:var(--beta-font-23);margin-bottom:var(--beta-gap-18)}
@@ -106,7 +104,6 @@
 .beta-app .day:after{left:-19px}
 .beta-app .card .bottom,.beta-app .bottom .flex{font-size:var(--app-font-compact);gap:var(--beta-gap-5)}
 .beta-app .faces .avatar:nth-child(n+4){display:none}
-.beta-app .sheet{padding:var(--beta-gap-15)}
 }
 /* Keep the snapshot at its own aspect ratio as the rounded frame expands. */
 @media(prefers-reduced-motion:no-preference){

@@ -13,11 +13,11 @@ export function MemberAccess({ children }: { children: (viewer: Member) => React
   if (session.isPending) return <LoadingNotice>正在確認帳號…</LoadingNotice>;
   if (session.error) return <Failure error={session.error} retry={() => void session.refetch()} />;
   if (!session.data.authenticated) {
-    const returnTo = location.pathname + location.search;
+    const returnTo = location.pathname + location.search + location.hash;
     if (isBetaPath(location.pathname)) {
       return <div className="beta-gate-inline"><section className="sheet beta-gate">
         <h2>請先登入</h2>
-        <p className="beta-gate-help">登入後即可發起活動並保留本機草稿。</p>
+        <p className="beta-gate-help">{location.pathname==='/beta/welcome'?'登入後即可繼續成分設定。':'登入後即可繼續操作並保留本機草稿。'}</p>
         <div className="beta-gate-actions"><Link className="btn" to={betaLoginLink(returnTo)}>前往登入</Link></div>
       </section></div>;
     }

@@ -1,5 +1,7 @@
 # 服務分布與維護入口
 
+2026-12-19 Beta 登入與訪問限制的隔離驗收曾使用本機 `127.0.0.1:5098`，以 16:16:42（Asia/Taipei）的正式清理一致性副本核對頁面。私人入口為 `artifacts/private/beta-access-login-20261219/accept.ts`，API／核心與線上 `8931990f72714353c3c3a30d6a4fa91dc0f57db7` 相同；只在本機副本建立測試 session，外部請求、通知、投遞及背景排程停用。驗收後已停止服務，副本按摘要封存，原資料擷取包保留。這是開發驗證，未新增正式服務或改動正式運行版本；文件範圍 `none`，詳見[開發紀錄](beta-access-development.md)。
+
 網站與官方 bot 於 2026-12-18 14:51:18（Asia/Taipei）完成完整 manifest／程序與公開 HTTPS 核對。前端[准入攔截狀態自動恢復](releases/2026-12-18-group-access-recovery.md) 為 `76c64efe65c802bee9cf9c54475c72f2adcd78dd`，API 為 `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`。本次只切換前端，API／bot 的 PID 與憑證保持。
 
 沿用 server2 官方 bot、網站與私人觀測 SQLite，沒有新端口或常駐服務。放行依據長期保存，重啟／重連／READY／序號缺口不清除，REMOVE 回收、拉黑仍優先。bot 離線暫停受保護功能核對，後台仍顯示已保存名單；恢復後無須重新發消息。完整名單 API 仍為 `11253`，離線漏收的退出事件尚無補漏保證。

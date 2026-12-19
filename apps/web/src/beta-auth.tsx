@@ -12,6 +12,7 @@ import { Failure, LoadingNotice, sessionQuery } from './shared';
 import { errorText, uiText } from './language';
 import { BetaBack, BetaShell } from './beta-shell';
 import { BetaButton, BetaInput } from './beta-ui';
+import { BetaCheckbox } from './beta-fields';
 import {
   betaActivities,
   betaLogin,
@@ -72,11 +73,9 @@ export function BetaLogin() {
             </p>}
           </div>
           {session.data.qqEnabled ? <>
-            {needsConsent && <label className="beta-consent">
-              <input type="checkbox" checked={accepted} disabled={busy}
-                onChange={event => setAcceptedFor(event.target.checked ? consentTarget : null)}/>
-              <span>我已閱讀並同意<Link to="/privacy" target="_blank" rel="noreferrer">隱私政策</Link></span>
-            </label>}
+            {needsConsent && <BetaCheckbox value={accepted} disabled={busy}
+              onChange={value=>setAcceptedFor(value?consentTarget:null)}
+              label={<>我已閱讀並同意<Link to="/privacy" target="_blank" rel="noreferrer">隱私政策</Link></>}/>}
             {mode === 'bind' && !session.data.authenticated && <p className="beta-gate-notice" data-tone="warn" role="status">請先登入後再綁定 QQ。</p>}
             <div className="beta-gate-actions">
               <BetaButton disabled={busy || (needsConsent && !accepted) || (mode === 'bind' && !session.data.authenticated)} onClick={() => void start()}>
@@ -304,14 +303,10 @@ function BetaNameForm({ viewer, returnTo }: { viewer: Viewer; returnTo: string }
           onChange={event => setNickname(event.target.value)} aria-describedby="beta-nickname-limit"/>
         <small id="beta-nickname-limit">1–24 字；稱呼不作登入憑證。</small>
       </label>
-      <label className="beta-consent">
-        <input type="checkbox" checked={accepted} disabled={busy || uncertain} onChange={event => setAccepted(event.target.checked)}/>
-        <span>我已閱讀並同意<Link to="/privacy" target="_blank" rel="noreferrer">隱私政策</Link></span>
-      </label>
-      <label className="beta-consent">
-        <input type="checkbox" checked={confirmed} disabled={busy || uncertain} onChange={event => setConfirmed(event.target.checked)}/>
-        <span>確認建立新的獨立帳號，不找回或合併舊資料</span>
-      </label>
+      <BetaCheckbox value={accepted} disabled={busy||uncertain} onChange={setAccepted}
+        label={<>我已閱讀並同意<Link to="/privacy" target="_blank" rel="noreferrer">隱私政策</Link></>}/>
+      <BetaCheckbox value={confirmed} disabled={busy||uncertain} onChange={setConfirmed}
+        label="確認建立新的獨立帳號，不找回或合併舊資料"/>
       <div className="beta-gate-actions">
         <BetaButton type="submit" disabled={busy || uncertain || !RegisterName.safeParse(input).success}>
           {busy ? '正在建立…' : '建立帳號'}

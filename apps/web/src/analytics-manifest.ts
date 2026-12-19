@@ -61,6 +61,7 @@ export const analyticsManifest = {
     "/beta/auth/confirm",
     "/beta/login",
     "/beta/register",
+    "/beta/welcome",
     "/contact",
     "/guide",
     "/inbox",

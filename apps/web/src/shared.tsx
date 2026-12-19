@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from './kimi-ui';
+import { Button } from './beta-compatible-button';
 
 import { createWebHttpClient } from './http';
 import { errorText } from './language';
