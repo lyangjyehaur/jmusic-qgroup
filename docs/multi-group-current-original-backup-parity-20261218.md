@@ -17,6 +17,8 @@
 
 群 CLI 拒絕已定位為驗證器把 parent 放在 `archive` 目錄，與 manifest 備份 ID 不同。診斷 `bounded-stage-_133e2sm/group-cli-diagnosis-v1.json` 揭示 `Backup directory name mismatch`，不冒稱診斷版為正式 CLI 通過。修正目錄後的重驗仍未完成；後續多輪在開始前被 artifacts 累積預算拒絕。沒有改產品 guard 或將未執行記成通過。原失敗資料的 253 個 member 各自實際獨立還原兩次後退役展開樹，保留完整 member manifest／metadata／失敗結果；未宣稱同時完整樹 replay。
 
+最新修正目錄後的實際 CLI 重驗 `bounded-stage-bknj58_3` 在 21,630,976 bytes 高峰超過 16 MiB 本輪預算，被 runner 以 `stage-growth-budget` 中止；不是成功，也不表示目錄修正後仍被產品拒絕。工作樹含文件提交 `8ff1efe3aaa6120690022c9122250a05de7f9d10`，apps／packages／tools／deploy 與上述固定版本不變。原失敗及尚未完整封存的唯一暫存保持；完整私人 member／metadata 清單另保全，未將未知操作結果刪除或記成通過。
+
 **第一批尚餘兩項：**修正目錄後的完整群 CLI 成功與拒絕回應；activation CLI 與 retained authority 持久續寫／中斷重開。較早 activation 中止與 hard-link input 拒絕均保持失敗；後者違反來源 `nlink=1`，不放寬 guard。獨立 input SQLite 透明壓縮已核對 bytes／SHA／mode／uid／gid；輸出儲存驗證器尚無成功結果。最新準備讀取 gzip／raw 兩種原 member；此前 raw-only assertion 失敗亦保持。
 
 一份私人清理紀錄的 protected provenance 在 filesystem 壓縮嘗試中改變，原內容／SHA／mode／uid／gid／mtime 保持，原 provenance 未精確恢復。私人 `filesystem-json-provenance-correction-v1.json` 保留更正；停止該類修改，不把這輪清理全部稱為通過。產品、正式資料與憑證未受影響。

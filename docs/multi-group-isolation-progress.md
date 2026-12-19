@@ -1,6 +1,6 @@
 # 多群資料隔離實作紀錄
 
-2026-12-19 第一批：固定產品 `56275fe7f24dac4f99af7acebd34de19c48bcf6d` 的完整群 parent 原／explicit group 還原 **5 情境／803 比較／0 偏差**、原生還原 **13 情境／461 比較／0 偏差**均實際完成與獨立核對。原生 CLI 的 usage／完整回應／資料表／manifest／輸出檔案 **126 比較通過**；群 CLI 仍保留因測試目錄名稱不符而失敗的整批結果。第一批尚餘修正目錄後的群 CLI 及 activation CLI／retained authority 續寫；重驗被 artifacts 累積預算阻擋，不能把已完成函數矩陣繼續列未驗證，亦不把整批標為結案。沿用 12 月 17 日清理副本，未刷新或核對現在正式版本。產品 `both`，本輪驗證／文件 `none`；P6未結案、P7未開始、`releaseEligible:false`，未推送或部署。見[第一批具體證據](multi-group-current-original-backup-parity-20261218.md#2026-12-19-第一批目前結果)。
+2026-12-19 第一批：固定產品 `56275fe7f24dac4f99af7acebd34de19c48bcf6d` 的完整群 parent 原／explicit group 還原 **5 情境／803 比較／0 偏差**、原生還原 **13 情境／461 比較／0 偏差**均實際完成與獨立核對。原生 CLI 的 usage／完整回應／資料表／manifest／輸出檔案 **126 比較通過**；群 CLI 仍保留因測試目錄名稱不符而失敗的整批結果。第一批尚餘修正目錄後的群 CLI 及 activation CLI／retained authority 續寫；重驗曾受 artifacts 累積預算阻擋；最新實跑於 21.63 MB 超過本輪16 MiB而中止，不能把已完成函數矩陣繼續列未驗證，亦不把整批標為結案。沿用 12 月 17 日清理副本，未刷新或核對現在正式版本。產品 `both`，本輪驗證／文件 `none`；P6未結案、P7未開始、`releaseEligible:false`，未推送或部署。見[第一批具體證據](multi-group-current-original-backup-parity-20261218.md#2026-12-19-第一批目前結果)。
 
 最新來源整合與剩餘驗收見[2026-12-17 承接 main](multi-group-main-integration-20261217.md)。下列各日期及固定版本的結果保留為歷史證據，不代表目前候選已完成全部多群驗收；正式切換仍阻擋。
 
