@@ -1,6 +1,29 @@
 # 原群備份與還原續驗（2026-12-18）
 
-## 2026-12-19 原維運入口續修
+## 2026-12-19 第一批目前結果
+
+產品固定 `56275fe7f24dac4f99af7acebd34de19c48bcf6d`，工作樹 `0953d8671ff12c25c6f82859a8bd01ea6626dd49` 的 apps／packages／tools／deploy 與該版本相同。對照固定正式 API `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，沿用 2026-12-17 23:33:55–56（Asia/Taipei）清理副本及 121 張原圖片；沒有刷新副本或核對現在正式版本。產品評估 `both`，本輪驗證／文件 `none`；未推送、合入 main 或部署。
+
+| 操作 | 結果 | 已證明範圍 |
+| --- | --- | --- |
+| 完整群 parent 的原／explicit group 還原函數 | **5 情境、803 比較、0 偏差** | original-parent、second-group-parent、pending-group-intent、mixed-parent、foreign-signature 全部執行；完整兩入口輸出、manifest、原表／rowid／精確整數、第二群、pending signed erasure、來源不變及持久 DB reopen；混合 checkpoint／外來簽章拒絕。 |
+| activation image | 包含於上述 803 比較 | recovery-required 轉換、完整資料表／DDL 與實際落地 reopen；不涵蓋 activation CLI、正式服務版本或 retained authority 續寫。 |
+| 最新固定版本的原生還原函數 | **13 情境、461 比較、0 偏差** | 普通、pending music／account／RESET；checksum、symlink、unknown、bad-state、destination、lock、late archive／ledger／evidence。全部完成。 |
+| 實際原／候選原生 CLI | **126 項 usage／native 比較通過；整批仍失敗** | 兩個 native 成功 process 的完整 stdout／stderr／退出碼、全部資料表、完整 manifest／輸出檔案及來源不變。群 CLI 隨後拒絕，餘下 negative cases 未執行。 |
+
+803／461 項的 gzip／decoded SHA、比較數、情境完成及原結果已獨立重算；完整 runner 高峰 38,875,136／30,629,888 bytes，`terminationReason:null`、0 外部呼叫。兩邊新生成 token hashes 不宣稱 bytes 相同；逐帳號核對原 token 撤銷、64 hex、新值唯一性，其餘 user 欄位／rowid／排序精確比較。
+
+私人證據：`bounded-stage-57rlsv6i/`、`bounded-stage-b35bng24/` 的 `backup-result-v1.json` 與 `independent-recount-v1.json`；群候選保存在前者 `retained-activation-candidate/`。CLI 原失敗 `bounded-stage-ivfas3mo/`，子矩陣獨立核對 `partial-cli-independent-recount-v1.json`；高峰 27,934,720 bytes，非容量中止。
+
+群 CLI 拒絕已定位為驗證器把 parent 放在 `archive` 目錄，與 manifest 備份 ID 不同。診斷 `bounded-stage-_133e2sm/group-cli-diagnosis-v1.json` 揭示 `Backup directory name mismatch`，不冒稱診斷版為正式 CLI 通過。修正目錄後的重驗仍未完成；後續多輪在開始前被 artifacts 累積預算拒絕。沒有改產品 guard 或將未執行記成通過。原失敗資料的 253 個 member 各自實際獨立還原兩次後退役展開樹，保留完整 member manifest／metadata／失敗結果；未宣稱同時完整樹 replay。
+
+**第一批尚餘兩項：**修正目錄後的完整群 CLI 成功與拒絕回應；activation CLI 與 retained authority 持久續寫／中斷重開。較早 activation 中止與 hard-link input 拒絕均保持失敗；後者違反來源 `nlink=1`，不放寬 guard。獨立 input SQLite 透明壓縮已核對 bytes／SHA／mode／uid／gid；輸出儲存驗證器尚無成功結果。最新準備讀取 gzip／raw 兩種原 member；此前 raw-only assertion 失敗亦保持。
+
+一份私人清理紀錄的 protected provenance 在 filesystem 壓縮嘗試中改變，原內容／SHA／mode／uid／gid／mtime 保持，原 provenance 未精確恢復。私人 `filesystem-json-provenance-correction-v1.json` 保留更正；停止該類修改，不把這輪清理全部稱為通過。產品、正式資料與憑證未受影響。
+
+完整群函數矩陣不再列為未驗證；第一批尚未結案。Checkpoint／切換中止／保留新寫入的 rollback、其他業務、瀏覽器及真在途授權、完整 bot／Linux 交接與最終同一最新副本驗收仍待後續批次。P6 未結案、P7 未開始，`releaseEligible:false`。
+
+## 2026-12-19 原維運入口續修（完整矩陣完成前的歷史狀態）
 
 固定產品 `56275fe7f24dac4f99af7acebd34de19c48bcf6d`，發布範圍 `both`：離線還原保全共用資料庫、群授權與 bot 投遞狀態，尚未證明可以縮小至單邊。驗證與文件範圍 `none`；未推送、合入 main 或部署。
 

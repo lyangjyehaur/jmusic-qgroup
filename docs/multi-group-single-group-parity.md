@@ -1,6 +1,6 @@
 # 原群單群一致性驗收
 
-2026-12-19 原維運入口續修：固定 `56275fe7f24dac4f99af7acebd34de19c48bcf6d`，原 `restore:rebuild` 可辨識並還原完整群 parent，保留 native 原流程及混合 archive／外來簽章拒絕。五檔、100 項還原／啟用回歸及兩套型別通過。真實副本完整 parent 還原／activation 因驗證器容量與 close 前後 serialize 假設問題仍未通過，原失敗保持；不能將較早 35／461 比較當成本修正的完整驗收。P6 未結案、P7 未開始，`releaseEligible:false`；產品 `both`、驗證／文件 `none`，未部署。見[原維運入口結果與限制](multi-group-current-original-backup-parity-20261218.md#2026-12-19-原維運入口續修)。
+2026-12-19 第一批續驗：固定產品 `56275fe7f24dac4f99af7acebd34de19c48bcf6d`，同一 12 月 17 日清理副本的完整群 parent 原／explicit group 還原 **5 情境／803 比較／0 偏差**、最新原生還原 **13 情境／461 比較／0 偏差**，兩批均完成並獨立核對；activation image／落地 DB reopen 已驗，完整群函數不再列未驗證。實際原／候選 native CLI 的 usage、完整回應／manifest／資料表／輸出樹 **126 比較通過**，整批仍因 group fixture 的 archive 目錄名稱不符而失敗；目錄已修正，但成功重驗與剩餘拒絕案例仍未完成。第一批還差該 CLI 及 activation CLI／retained authority 續寫，受 artifacts 累積預算阻擋，原失敗保持。五檔100項與兩套型別的既有結果保持；未刷新副本或核對現在正式版本，P6未結案、P7未開始、`releaseEligible:false`。產品 `both`、本輪驗證／文件 `none`，未部署。見[第一批結果與限制](multi-group-current-original-backup-parity-20261218.md#2026-12-19-第一批目前結果)。
 
 2026-12-19 備份／原生還原續驗：固定產品 `db8b566af0c8c5993ec0a86098c3ef183cba3404`，同一 12 月 17 日 23:33 清理副本對照固定正式 API 8931990；DELETE 12、RESET 12、新增備份 11，完整 **35 比較／0 偏差**，原 schema 21→22 列表偏差已關閉。13 個 native offline restore 情境完整 **461 比較／0 偏差**；8 檔／147 項回歸及兩套型別通過，兩批觀測與 gzip／decoded SHA 均獨立重算。9 次 capture／1,089 圖片輸入及 18 個完整 SQLite checkpoint 證據另行核對。此段只代表該較早固定版本；P6未結案、P7未開始，`releaseEligible:false`。沒有重新核對目前正式版本或部署；產品 `both`、驗證與文件 `none`。見[固定版本結果](multi-group-current-original-backup-parity-20261218.md#2026-12-19-最新固定版本結果)。
 
