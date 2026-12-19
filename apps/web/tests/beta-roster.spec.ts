@@ -142,6 +142,7 @@ test.describe('music preview',()=>{
     const dialog=page.getByRole('dialog',{name:'音樂成分'});
     await expect(dialog.locator('.shared-picks')).toContainText('我：常聽');
     await expect(dialog.locator('.shared-picks')).toContainText('對方：只聽過幾首');
+    await expect(page.locator('.beta-app').getByRole('dialog',{name:'音樂成分'})).toHaveCount(1);
     await page.keyboard.press('Escape');
     const person=page.getByRole('button',{name:'查看 小白 的成分'});
     await expect(person).toBeFocused();await expect(person).toBeInViewport();
@@ -157,6 +158,7 @@ test.describe('music preview',()=>{
     await expect(page).toHaveURL(origin+destination);
     const dialog=page.getByRole('dialog',{name:'音樂成分'});
     await expect(dialog.getByRole('link',{name:'保存成分'})).toBeVisible();
+    await expect(page.locator('.beta-app').getByRole('dialog',{name:'音樂成分'})).toHaveCount(1);
     await dialog.getByRole('link',{name:'保存成分'}).click();await page.reload();
     await saveBasicMusic(page);
     await expect(page).toHaveURL(origin+destination);
@@ -169,11 +171,15 @@ test.describe('music preview',()=>{
     await enterSetup(page,context);
     const keys:string[]=[];
     await page.route('**/api/v2/me/onboarding',async route=>{
-      if(route.request().method()!=='POST'||route.request().postDataJSON().command!=='finish')return route.continue();
+      if(route.request().method()!=='POST')return route.continue();
+      const input=route.request().postDataJSON();
+      // The existing progress command completes basic music without a second finish request.
+      if(input.command!=='progress'||input.step!=='complete')return route.continue();
       keys.push(route.request().headers()['idempotency-key']!);
       const response=await route.fetch();await route.fulfill(keys.length===1?{response,body:'{'}:{response});
     });
     await saveBasicMusic(page);
+    await expect(page.getByRole('heading',{name:'選擇細分',exact:true})).toBeVisible();
     await expect(page.getByRole('button',{name:'重試',exact:true})).toBeVisible();
     await expect(page).toHaveURL(/\/beta\/welcome\?/);
     await page.getByRole('button',{name:'重試',exact:true}).click();
