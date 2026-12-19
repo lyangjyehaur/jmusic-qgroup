@@ -13,7 +13,7 @@ import { DraftFeedback } from './draft-feedback';
 import { openDraft } from './draft-store';
 import { requireLegacyAvailable } from './legacy-local-availability';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
@@ -90,7 +90,7 @@ function PendingResult({viewer,id,published=false,beta=false}:{viewer:Member;id:
   const storageKey='qgroup:rebuild:activity-draft:'+(published?'arrangements:v1:':'v1:')+viewer.scope+':'+id;
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed:()=>({...original(null),id}),parse:raw=>Draft.refine(v=>v.id===id).parse(JSON.parse(raw)),dirty:()=>false,pending:value=>!!value.pending,blocking:false});
   const {active,busy,setBusy}=record,pending=record.value.pending;
-  if(record.loading||record.readError)return <DraftFeedback form={{...record,message:message||record.message}}/>;
+  if(record.loading||record.readError)return <DraftFeedback placement={beta?'inline':'floating'} form={{...record,message:message||record.message}}/>;
   if(!pending)return null;
   async function check(){
     if(!pending||!record.begin())return;
@@ -115,8 +115,11 @@ export function BetaCreate(){
 export function BetaDraftEditor({id}:{id:string}){
   return <MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id} beta/>}</MemberAccess>;
 }
+export function BetaArrangementEditor({id}:{id:string}){
+  return <MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id} published beta/>}</MemberAccess>;
+}
 function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:boolean;viewer:Member;initial:Saved|null;published?:boolean;copy?:z.infer<typeof ActivityCopy>;copyId?:string}){
-  const client=useQueryClient(),navigate=useNavigate();
+  const client=useQueryClient(),navigate=useNavigate(),location=useLocation();
   const [search]=useSearchParams(),requestedField=published?arrangementShortcut(search.get('edit')):null;
   const requested=requestedField?arrangementShortcuts[requestedField]:null;
   const [expanded,setExpanded]=useState(false);
@@ -242,16 +245,18 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
   const [advanced,setAdvanced]=useState(requestedField==='capacity'||requestedField==='deadline'||requestedField==='withdrawal');
   if(beta)return <>
     <BetaComposer record={record} locked={locked} alreadyCreated={alreadyCreated} edit={edit}
-      saved={!!saved} dirty={dirty} owner={owner} onReasonChange={reason=>{record.change({...draft,reason});setMessage('');}}
+      saved={!!saved} published={published} dirty={dirty} owner={owner} onReasonChange={reason=>{record.change({...draft,reason});setMessage('');}}
       notes={saved?f.description:creationNotes(f)} limit={limitText} eventDate={eventDate} startTime={startTime}
       preview={preview} countdown={countdown}
       advanced={advanced} toggleAdvanced={()=>setAdvanced(value=>!value)}
       followEnd={()=>{try{edit({deadline:formEnd(f),deadlineFollowsEnd:true});}catch{setMessage(uiText('請先填寫有效的活動時間。'), 'error');}}}
-      submit={submit} actions={saved&&!draft.pending&&<>
+      submit={submit} actions={!published&&saved&&!draft.pending&&<>
         {saved.isOwner&&<BetaButton variant="secondary" disabled={locked||dirty||!!draft.legacySource?.reviewRequired} onClick={()=>setConfirmPublish(true)}>發布活動</BetaButton>}
         {saved.canRemove?<BetaButton variant="quiet" disabled={locked||!!draft.legacySource?.reviewRequired} onClick={()=>setConfirmRemove(true)}>刪除活動草稿</BetaButton>:saved.isOwner&&saved.removalBlocker&&<p className="hint">{saved.removalBlocker}</p>}
         {!saved.canEdit&&<p className="hint">目前只有查看權限，不能修改活動草稿。</p>}
       </>}>
+      {published&&saved?.canEdit===false&&<p className="hint">目前不能修改活動安排；請核對活動狀態與管理權限。</p>}
+      {published&&saved&&!dirty&&!draft.pending&&<BetaButton variant="quiet" onClick={()=>{const to=betaActivities+'/'+encodeURIComponent(saved.id);if(location.state?.betaFrom===to)void navigate(-1);else void navigate(to,{replace:true});}}>完成，返回活動</BetaButton>}
       {saved&&saved.canEdit&&!draft.pending&&<BetaButton ref={comparisonTrigger} variant="quiet" disabled={busy||!!readError} onClick={()=>void rebase()}>核對目前安排，保留輸入</BetaButton>}
       {completedId&&<Link className="quiet" to={betaActivities+'/'+encodeURIComponent(completedId)}>開啟活動，原稿仍保留</Link>}
     {!saved&&draft.clientIntent&&!record.loading&&!readError&&<CreateIntentLookup label="查詢活動是否已建立" key={viewer.scope+':'+draft.clientIntent+':'+record.epoch} viewer={viewer} kind="activity" intent={draft.clientIntent} disabled={busy} onExisting={id=>setLookedUp({id,scope:viewer.scope,intent:draft.clientIntent!,epoch:record.epoch})}/>}

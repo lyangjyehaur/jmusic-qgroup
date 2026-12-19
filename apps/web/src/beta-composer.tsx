@@ -33,6 +33,7 @@ type ComposerProps = {
   followEnd: ()=>void;
   submit: (kind:'save'|'publish')=>Promise<void>;
   saved?: boolean;
+  published?: boolean;
   dirty?: boolean;
   owner?: boolean;
   onReasonChange?: (value:string)=>void;
@@ -105,7 +106,7 @@ export function BetaComposer(props:ComposerProps){
         <div className="beta-detail compose-grid">
           <fieldset className="compose-main sheet" disabled={locked} aria-label="活動安排">
             <div className="row compose-heading">
-              <h1>{props.saved?'編輯草稿':'發起活動'}</h1>
+              <h1>{props.published?'編輯活動':props.saved?'編輯草稿':'發起活動'}</h1>
               <BetaSelect label="活動類型" value={f.category} options={activityCategories} icon={<Music2 className="icon"/>}
                 disabled={locked} onChange={category=>edit({category})}/>
             </div>
@@ -172,12 +173,12 @@ export function BetaComposer(props:ComposerProps){
                 <label>活動時區<BetaInput value={f.timezone} maxLength={100} placeholder="Asia/Shanghai" onChange={e=>edit({timezone:e.target.value})}/>
                   <small>日期與時間依此時區輸入。</small></label>
                 {props.saved&&<label>費用規則<BetaTextarea aria-label="費用規則" value={f.feePolicy} rows={2} maxLength={1000} disabled={locked||props.owner===false} onChange={e=>edit({feePolicy:limit(e.target.value,1000)})}/></label>}
-                {props.saved&&<label>修改原因（選填）<BetaInput aria-label="修改原因（選填）" value={record.value.reason} maxLength={400} onChange={e=>props.onReasonChange?.(limit(e.target.value,200))}/><small>最多 200 字。</small></label>}
+                {props.saved&&<label>修改原因（選填）<BetaInput aria-label="修改原因（選填）" value={record.value.reason} maxLength={400} onChange={e=>props.onReasonChange?.(limit(e.target.value,200))}/><small>{props.published?'重要安排變更須填寫原因，原報名仍保留。最多 200 字。':'最多 200 字。'}</small></label>}
               </div>}
             </fieldset>
-            {!pending&&<p className="compose-consent">{props.saved?(props.dirty?'有未保存修改，請先保存再發布。':'草稿尚未發布，尚未開放報名。'):'發布即以本人報名，並接受以上安排與費用規則。'}</p>}
+            {!pending&&<p className="compose-consent">{props.published?(props.dirty?'有未保存修改。':'目前活動安排已保存。'):props.saved?(props.dirty?'有未保存修改，請先保存再發布。':'草稿尚未發布，尚未開放報名。'):'發布即以本人報名，並接受以上安排與費用規則。'}</p>}
             <BetaButton type="submit" disabled={submitLocked||!pending&&(locked||props.saved&&!props.dirty)} aria-busy={busy}>
-              {pending?(pending.kind==='remove'?'重試刪除草稿':confirmPublish?'重試發布':'重試保存草稿'):props.saved?'保存活動草稿':'發布活動'}
+              {pending?(props.published?(pending.kind==='save'&&pending.result?'重新讀取已保存安排':'重試保存安排'):pending.kind==='remove'?'重試刪除草稿':confirmPublish?'重試發布':'重試保存草稿'):props.published?'保存活動安排':props.saved?'保存活動草稿':'發布活動'}
             </BetaButton>
             {!pending&&!props.saved&&<BetaButton variant="quiet" disabled={locked||!!legacySource?.reviewRequired} onClick={()=>void submit('save')}>建立活動草稿</BetaButton>}
             {props.actions}

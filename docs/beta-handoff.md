@@ -8,6 +8,8 @@
 
 接續開發的「我發起的」與草稿在 `codex/beta-hosted-drafts`，仍未整合或發布；新增只讀發起者標記，範圍為 `web`（frontend、api）。完整建置、49 個單元／API 案例及分批 45 個瀏覽器案例通過，已用清理一致性副本核對活動集合與返回操作。路由及相容性見[草稿管理開發紀錄](beta-hosted-drafts-development.md)。
 
+已發布活動的編輯與取消接續在 `codex/beta-edit-cancel`，沿用上述本機版本；範圍為 `web`（frontend），未整合或發布。詳情依現有權限提供「編輯活動」及「取消活動」，共用原版安排與生命週期控制器。驗證及資料範圍見[編輯與取消開發紀錄](beta-edit-cancel-development.md)。
+
 | 接手時想知道 | 先看 |
 | --- | --- |
 | 畫面和動效要做到什麼程度 | [設計規範](beta-design.md) · [表單控件](beta-form-controls.md) |
@@ -40,11 +42,12 @@
 | `/beta/activities/drafts` | 已保存與本機草稿入口，原排序、分頁及存取權限 |
 | `/beta/activities/drafts/:id/edit` | 共用原稿及安排邏輯，Beta 保存、發布、刪除與回執恢復 |
 | `/beta/activities/:id` | 詳情、報名和名冊在同一頁。`#participants` 定位名冊 |
+| `/beta/activities/:id/edit` | 編輯已發布活動的安排；沿用原版本、修改原因、權限與原請求重試 |
 | `/beta/login`、`/beta/register` | QQ 登入／綁定及依現有設定開放的名稱註冊。授權與隱私規則沿用原版 |
 | `/beta/auth/confirm` | QQ 授權後確認或取消。後端回呼仍用原路徑，由前端銜接 Beta |
 | `/beta/welcome` | 共用原版成分引導、找回與草稿。`returnTo` 保留原頁面的 query 和 hash |
 
-「我發起的」、兩個草稿路由，以及後四項登入／歡迎路由尚未上線；發起頁的 Beta 草稿銜接也只在本機完成。群資格與帳號黑名單保留在被攔截的原網址，以 BetaShell 顯示原因與恢復操作，解除後回到同一網址。帳號黑名單優先於群資格。成分最低要求仍依現有設定生效。
+「我發起的」、草稿與已發布編輯路由，以及登入／歡迎路由尚未上線；發起頁的 Beta 草稿銜接也只在本機完成。群資格與帳號黑名單保留在被攔截的原網址，以 BetaShell 顯示原因與恢復操作，解除後回到同一網址。帳號黑名單優先於群資格。成分最低要求仍依現有設定生效。
 
 從列表前往詳情或發起頁，傳遞 `state.betaFrom`。當 [BetaBack](../apps/web/src/beta-shell.tsx) 確認來源符合預期，才回上一筆歷史，否則 replace 到活動列表。保留列表的 `location.key`、捲動位置、連結焦點與查詢參數。Beta 登入後的成分引導留在 `/beta/welcome`，找回舊成分暫沿用 `/me/music/recover`，完成後回到 Beta 引導與原目的地。對話框只處理當前選擇，關閉後回到觸發處，不增加一層空頁。
 
@@ -68,6 +71,7 @@
 | 卡片、時間軸、狀態或返回 | [Timeline、Card、Badge、Detail](../apps/web/src/beta-activities.tsx) · [樣式](../apps/web/src/beta-activities.css) | 卡片用實際發起人頭像。整卡可點，返回不重播入場 |
 | 日期、時段、發起表單 | [BetaComposer](../apps/web/src/beta-composer.tsx) · [排程](../apps/web/src/activity-schedule.ts) | 原版欄位與連動，Beta 控件，分鐘精度和凌晨歸屬 |
 | 草稿、離開與發布 | [BetaCreate、Editor](../apps/web/src/activity-drafts.tsx) · [離開確認](../apps/web/src/draft-navigation.tsx) | 捨棄本機草稿不刪伺服器草稿。回應不明時以原請求重試，不重複發布 |
+| 編輯與取消 | [編輯入口](../apps/web/src/beta-edit-activity.tsx) · [詳情管理](../apps/web/src/beta-activity-management.tsx) · [生命週期控制器](../apps/web/src/activity-lifecycle.tsx) | 原安排版本、重新確認及取消的名冊／帳務／通知語意；已取消但結果未知時仍可重試原請求 |
 | 報名、候補、備註、退出 | [BetaRegistration](../apps/web/src/activity-registration.tsx) · [名冊契約](roster-contract.md) | 共用現有權限及提交邏輯，依本人狀態更新。核對原版路徑也能用 |
 | 名冊、成分和返回 | [BetaRoster](../apps/web/src/beta-roster.tsx) · [成分權限](music-access-policy.md) | 共同喜好優先，未獲准前不透露連結或私人資料 |
 | 共用外觀或浮層 | [共用元件索引](beta-design.md#共用元件) · [主題](../apps/web/src/beta-shell.css) | 沿用 Base UI 封裝，包含選單、時間、確認和 toast，樣式限制在 Beta 內 |
@@ -84,7 +88,7 @@ npm run test:rebuild -- --maxWorkers=1 apps/web/src/beta-navigation.test.ts apps
 npm run test:e2e:rebuild -- apps/web/tests/beta-activities.spec.ts apps/web/tests/beta-roster.spec.ts
 ```
 
-草稿管理另核對 `beta-drafts.spec.ts`、`activity-drafts.spec.ts`、`activity-publish.spec.ts` 及 `draft-navigation.spec.ts`。需要控制暫存高峰時，每份規格用獨立程序依序執行，保持原案例、斷言及期限。
+編輯與取消另核對 `beta-management.spec.ts`、`activity-conditions.spec.ts` 及 `activity-lifecycle.spec.ts`。草稿管理另核對 `beta-drafts.spec.ts`、`activity-drafts.spec.ts`、`activity-publish.spec.ts` 及 `draft-navigation.spec.ts`。需要控制暫存高峰時，每份規格用獨立程序依序執行，保持原案例、斷言及期限。
 
 [導航](../apps/web/src/beta-navigation.test.ts)與[時間](../apps/web/src/beta-datetime.test.ts)測試覆蓋模組顯隱和日期運算。[活動](../apps/web/tests/beta-activities.spec.ts)與[名冊](../apps/web/tests/beta-roster.spec.ts)測試覆蓋主要操作。變更共用程式時依影響補跑原版、契約與 API 測試。
 
@@ -96,9 +100,9 @@ npm run test:e2e:rebuild -- apps/web/tests/beta-activities.spec.ts apps/web/test
 | 失敗與身份切換 | 無權限不洩漏名冊，切帳號不殘留舊資料。弱網下不重複提交、不丟稿，錯誤旁可恢復 |
 | 新舊並行 | 首頁入口與切回正常。對照相同活動的時間、名額、費用、報名結果和限制 |
 
-## 下一輪：發起人管理
+## 發起人管理
 
-使用者已確認以下入口與互動方向。「我發起的」與草稿已開發，已發布活動的編輯和取消留在下一小階段。
+使用者已確認以下入口與互動方向。「我發起的」、草稿、已發布活動的編輯和取消均已在本機開發；正式版以發布紀錄為準。
 
 | 需求 | 入口與互動 |
 | --- | --- |

@@ -5,7 +5,7 @@ import { useOperationMessage } from './operation-message';
 import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
@@ -19,13 +19,14 @@ import { useActivityAction } from './activity-action-context';
 import { MemberAccess, type Member } from './member-access';
 import { Failure, InfoNotice, LoadingNotice, WarningNotice, PageIntro } from './shared';
 import { activityLifecycleLabels as labels, activityLifecycleTitle } from './activity-lifecycle-entry';
+import { ActivityLifecycleDraft as Draft } from './activity-lifecycle-record';
+import { BetaDialog } from './beta-dialog';
+import { BetaButton, BetaTextarea } from './beta-ui';
 
 type State=z.infer<typeof ActivityLifecycle>;
 type Action=z.infer<typeof ActivityLifecycleAction>;
 const phases:Record<string,string>={draft:uiText("草稿"),scheduled:uiText("已排定"),ongoing:uiText("實際進行中"),ended:uiText("實際已結束"),cancelled:uiText("已取消")};
 const hints:Record<Action,string>={pause:uiText("保留原名單與候補；暫停接收報名。"),resume:uiText("依原候補順序分配可用名額。"),formation:uiText("通知參加者與協辦；不改動報名或費用。"),start:uiText("記錄現在為實際開始時間，並通知參加者與協辦。"),finish:uiText("記錄現在為實際結束時間，關閉報名並通知參加者核對結算。"),cancel:uiText("原名單與帳務保留，通知參加者與協辦；費用以公布的結算為準。"),archive:uiText("將活動放入往期與歸檔，保留名單與帳務。"),unarchive:uiText("恢復活動的管理入口，不會重新開放報名。"),remove:uiText("移除後無法從活動列表開啟；取消尚未送出的通知，保留操作記錄。")};
-const Pending=z.object({key:z.string().uuid(),input:ChangeActivityLifecycle}).strict();
-const Draft=z.object({revision:z.number().int().min(0),action:ActivityLifecycleAction.or(z.literal('')),reason:z.string(),pending:Pending.optional(),continueToSettlement:z.boolean().optional(),preset:ActivityLifecycleAction.optional(),finishThenSettle:z.boolean().optional()}).strict();
 type DraftValue=z.infer<typeof Draft>;
 const empty=(data:State):DraftValue=>({revision:data.revision,action:'',reason:''});
 export function ActivityLifecyclePage(){
@@ -36,14 +37,22 @@ function Loader({viewer,id}:{viewer:Member;id:string}){
   const query=useQuery({queryKey:['private',viewer.scope,'activity-lifecycle',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/lifecycle', { params: { id: id } }),refetchOnWindowFocus:false});
   return query.isPending?<LoadingNotice>正在讀取活動狀態…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
 }
+type BetaCancellation={onClose:()=>void;onComplete:()=>void;returnFocus:RefObject<HTMLElement|null>};
+export function BetaCancelActivity({viewer,id,...beta}:{viewer:Member;id:string}&BetaCancellation){
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-lifecycle',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/lifecycle',{params:{id}}),refetchOnWindowFocus:false,refetchOnMount:'always',staleTime:0});
+  if(query.isPending||query.isFetching||query.error)return <BetaDialog title="取消活動" closeLabel="關閉取消確認" returnFocus={beta.returnFocus} onClose={beta.onClose}>
+    {query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<LoadingNotice>正在讀取活動狀態…</LoadingNotice>}
+  </BetaDialog>;
+  return <Editor viewer={viewer} initial={query.data} beta={beta}/>;
+}
 function time(value:string|null){return value?new Intl.DateTimeFormat(displayLocale(),{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Taipei'}).format(new Date(value))+'（台北）':uiText('尚未記錄');}
 function LifecycleSummary({data}:{data:State}){
   return <dl><dt>目前狀態</dt><dd>{data.removed?'已移除':phases[data.lifecycle]??data.lifecycle}{data.archivedAt?' · 已歸檔':''}</dd><dt>報名開關</dt><dd>{data.registrationOpen?'開啟（仍受截止時間限制）':'關閉'}</dd><dt>成團</dt><dd>{data.formationState==='unformed'?'未成團，已取消':data.formationState==='confirmed'?'已確認':data.formationState==='formed'||data.actualStartedAt?'已成團':'尚未確認'}</dd><dt>實際開始</dt><dd>{time(data.actualStartedAt)}</dd><dt>實際結束</dt><dd>{time(data.actualEndedAt)}</dd>{data.cancellationReason&&<><dt>取消原因</dt><dd className="preserve-lines">{data.cancellationReason}</dd></>}</dl>;
 }
-function Editor({viewer,initial}:{viewer:Member;initial:State}){
+function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaCancellation}){
   const [search]=useSearchParams(),navigate=useNavigate();
-  const parsedPreset=ActivityLifecycleAction.safeParse(search.get('preset')),preset=parsedPreset.success?parsedPreset.data:undefined;
-  const follow=search.get('next')==='settlement'&&preset==='finish';
+  const parsedPreset=ActivityLifecycleAction.safeParse(search.get('preset')),preset=beta?'cancel':parsedPreset.success?parsedPreset.data:undefined;
+  const follow=!beta&&search.get('next')==='settlement'&&preset==='finish';
   const client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:lifecycle:v1:'+viewer.scope+':'+initial.id;
   const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[completedAction,setCompletedAction]=useState<Action|null>(null);
   const seed=():DraftValue=>({...empty(data),...(preset?{action:preset,preset,...(follow?{finishThenSettle:true}:{})}:{})});
@@ -56,7 +65,8 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
     return value.continueToSettlement&&follow?value:!dirty(value)?seed():value;
   },dirty,pending:value=>!!value.pending});
   const {value:draft,replace:setDraft,active,busy,setBusy,readError,persist}=record;
-  const continuing=!!draft.continueToSettlement&&!draft.pending;
+  useEffect(()=>{if(beta&&record.needsRestore&&!record.loading&&!readError&&draft.action==='cancel')record.restore();},[beta,record.needsRestore,record.loading,readError,draft.action]);
+  const continuing=!beta&&!!draft.continueToSettlement&&!draft.pending;
   const direct=!!preset&&draft.action===preset;
   const finishThenSettle=draft.finishThenSettle??(follow&&draft.action==='finish');
   const directLabel=draft.action==='finish'&&finishThenSettle?uiText('確認結束並前往結算'):draft.action==='formation'?labels.formation:draft.action?uiText('確認')+labels[draft.action]:uiText('提交狀態變更');
@@ -66,9 +76,10 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
       void navigate('/activities/'+encodeURIComponent(data.id)+'/settlement/edit',{replace:true});
   },[continuing,settlement.data,settlement.isFetching,busy,record.saving,record.unavailable,record.blocker.state,navigate,data.id]);
   useEffect(()=>{
-    if(completedAction&&!busy&&!record.saving&&!record.dirty&&!record.unavailable&&record.blocker.state==='unblocked')
-      void navigate('/activities/'+encodeURIComponent(data.id),{replace:true});
-  },[completedAction,busy,record.saving,record.dirty,record.unavailable,record.blocker.state,navigate,data.id]);
+    if(completedAction&&!busy&&!record.saving&&!record.dirty&&!record.unavailable&&record.blocker.state==='unblocked'){
+      if(beta)beta.onComplete();else void navigate('/activities/'+encodeURIComponent(data.id),{replace:true});
+    }
+  },[completedAction,busy,record.saving,record.dirty,record.unavailable,record.blocker.state,navigate,data.id,beta]);
   const locked=record.locked,stale=draft.revision!==data.revision;
   const choice=data.actions.find(item=>item.action===draft.action),available=!!choice&&!choice.blockedReason&&!data.removed;
   useEffect(()=>{setConfirm(false);},[record.epoch]);
@@ -81,7 +92,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
     catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   async function submit(){
-    if(busy||record.unavailable)return;let operation=draft.pending;
+    if(busy||record.unavailable||beta&&draft.action!=='cancel')return;let operation=draft.pending;
     if(!operation){
       if((!direct&&!confirm)||!available||stale)return;
       const parsed=ChangeActivityLifecycle.safeParse({revision:draft.revision,action:draft.action,reason:draft.reason,confirm:true});
@@ -100,6 +111,26 @@ function Editor({viewer,initial}:{viewer:Member;initial:State}){
       if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await persist(next))setDraft(next);setConfirm(false);setMessage(errorText(error), 'error');}
       else reportOperationFailure(setMessage, error, accepted, uiText('重試狀態變更'));
     }finally{if(active.current)setBusy(false);}
+  }
+  if(beta){
+    const other=draft.action&&draft.action!=='cancel';
+    const close=async()=>{if(await record.canLeave())beta.onClose();};
+    return <BetaDialog title="取消活動" closeLabel="關閉取消確認" returnFocus={beta.returnFocus} locked={busy||record.saving} onClose={()=>void close()} footer={<>
+      <BetaButton variant="secondary" disabled={busy||record.saving} onClick={()=>void close()}>返回活動</BetaButton>
+      {!other&&(data.actions.length>0||draft.pending)&&<BetaButton disabled={busy||record.unavailable||!draft.pending&&(!available||stale)} aria-busy={busy} onClick={()=>void submit()}>{draft.pending?'重試取消活動':'確認取消活動'}</BetaButton>}
+    </>}>
+      <p>{data.title}</p><p>目前狀態：{data.removed?'已移除':phases[data.lifecycle]??data.lifecycle}{data.archivedAt?' · 已歸檔':''} · 報名{data.registrationOpen?'開啟':'關閉'}</p><p>{hints.cancel}</p>
+      {other?<p>已保留另一項未完成操作：{labels[draft.action as Action]}。<Link className="quiet" to={'/activities/'+encodeURIComponent(data.id)+'/lifecycle'}>核對原操作（舊版）</Link></p>:<>
+        {!data.actions.length&&!draft.pending&&<p>目前帳號沒有活動狀態管理權限。</p>}
+        {choice?.blockedReason&&<p role="alert">{choice.blockedReason}</p>}
+        {stale&&!draft.pending&&<p role="alert">活動或名單已有更新，請先核對最新狀態。</p>}
+        <label className="beta-cancel-reason">{choice?.requiresReason||draft.pending?'原因（必填）':'原因（選填）'}
+          <BetaTextarea aria-label={choice?.requiresReason||draft.pending?'原因（必填）':'原因（選填）'} rows={3} maxLength={200} value={draft.reason} disabled={locked||data.removed} onChange={event=>edit({reason:event.target.value})}/>
+        </label>
+        {!draft.pending&&!data.removed&&<BetaButton variant="quiet" disabled={locked} onClick={()=>void rebase()}>核對最新狀態，保留輸入</BetaButton>}
+      </>}
+      <DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>
+    </BetaDialog>;
   }
   const reasonField=<Field label={<>原因{choice?.requiresReason?'（必填）':'（選填）'}</>}><textarea id="lifecycle-reason" rows={3} maxLength={200} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>;
   if(continuing)return <Surface className="detail activity-editor"><Heading level={2}>{data.title}</Heading><Text>活動已結束。</Text>{settlement.error?<Failure error={settlement.error} retry={()=>void settlement.refetch()}/>:settlement.isPending?<LoadingNotice>正在確認結算權限…</LoadingNotice>:!settlement.data.can_manage&&<Text>由發起者或指定結算人核對並發布結算。</Text>}<Link to={'/activities/'+encodeURIComponent(data.id)+'/settlement'}>查看活動結算</Link><DraftFeedback form={{...record,message:message||record.message}}/></Surface>;

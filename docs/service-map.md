@@ -1,5 +1,9 @@
 # 服務分布與維護入口
 
+2026-12-20 使用者要求的暫用本機 Beta 預覽入口為 `http://127.0.0.1:5098/__preview`，直接登入僅對本機清理副本有效的測試身份。本輪來源為 `codex/beta-edit-cancel`，支援已發布活動編輯與取消，實際完整來源 SHA、程序、狀態及資料位置記於 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json`；私人啟動入口為相鄰 `preview.py` 與 `preview.ts`。更新前正常關閉舊程序並 checkpoint，重新啟動透過 `QGROUP_PREVIEW_DATABASE` 沿用原預覽資料庫，保留使用者的本機操作。只監聽 loopback，停用通知、外部投遞及背景排程，未啟動 bot；服務運行期間保留前端產物及本機預覽資料，結束後按私人狀態核對再清理。這是使用者查看效果的暫用服務，沒有正式發布；文件範圍 `none`。
+
+2026-12-20 編輯與取消的隔離效果驗收使用本機 `127.0.0.1:5098` 與同日 02:16:13（Asia/Taipei）的清理一致性副本。私人入口為 `artifacts/private/beta-edit-cancel-20261220/accept.ts`，核對實際發起者活動的編輯、取消、16 人名冊與帳務，以及 24 組尺寸／主題畫面。外部請求、通知、投遞及排程停用，驗收不寫入使用者互動預覽資料庫；結束後服務已停止且展開副本已清除。未改動正式服務或運行版本，詳見[開發紀錄](beta-edit-cancel-development.md)，文件範圍 `none`。
+
 2026-12-20「我發起的」與草稿的隔離驗收使用本機 `127.0.0.1:5098`，以當日 02:16:13（Asia/Taipei）的正式清理一致性副本核對活動集合、草稿及 18 組尺寸／主題畫面。私人入口為 `artifacts/private/beta-hosted-drafts-20261220/accept.ts`；外部請求、通知、投遞及背景排程停用，只寫入本機副本。驗收後服務已停止，成功階段的展開副本已清除，擷取包及必要證據保留在忽略版控的私人目錄。這是 `codex/beta-hosted-drafts` 的本機開發驗證，未推送、整合或部署，正式運行版本保持本頁既有紀錄；文件範圍 `none`，詳見[開發紀錄](beta-hosted-drafts-development.md)。
 
 2026-12-19 Beta 登入與訪問限制的隔離驗收曾使用本機 `127.0.0.1:5098`，以 16:16:42（Asia/Taipei）的正式清理一致性副本核對頁面。私人入口為 `artifacts/private/beta-access-login-20261219/accept.ts`，API／核心與線上 `8931990f72714353c3c3a30d6a4fa91dc0f57db7` 相同；只在本機副本建立測試 session，外部請求、通知、投遞及背景排程停用。驗收後已停止服務，副本按摘要封存，原資料擷取包保留。這是開發驗證，未新增正式服務或改動正式運行版本；文件範圍 `none`，詳見[開發紀錄](beta-access-development.md)。

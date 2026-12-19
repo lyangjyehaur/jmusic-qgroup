@@ -22,6 +22,7 @@ import { BetaRegistration } from './activity-registration';
 import { BetaCreate } from './activity-drafts';
 import { LegacyLocalGuard } from './legacy-local-guard';
 import { uiText } from './language';
+import { BetaActivityManagement } from './beta-activity-management';
 
 type Event = z.infer<typeof ListedActivity>;
 type Participants = z.infer<typeof ActivityRoster>['participants'];
@@ -181,6 +182,8 @@ function Back({label}:{label:React.ReactNode}) {
 }
 function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   const {detail,roster}=useEvent(viewer,id);
+  const heading=useRef<HTMLHeadingElement>(null);
+  useBetaListPosition(!!detail.data,viewer.scope);
   useActivityDetailRefresh(id,viewer.scope,viewer.authenticated,true);
   const moving=useViewTransitionState(base+'/'+encodeURIComponent(id));
   const event=detail.data;
@@ -188,12 +191,13 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   const d=calendar(event),owner=event.capabilities?.ownerName;
   return <><Back label={activityCategoryLabel(event.category)}/>
     <div className="beta-detail">
-      <section className={'sheet info'+(moving?' moving':'')}><h1>{event.title}</h1>
+      <section className={'sheet info'+(moving?' moving':'')}><h1 ref={heading} tabIndex={-1}>{event.title}</h1>
         <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div><b>{d.label} · {d.week}</b><small>{d.range}</small></div></div>
         <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b>{event.location||'地點待定'}</b></div>
         {owner&&<div className="detailrow"><Avatar size={40} url={event.ownerAvatarUrl} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
         {(event.description||event.feePolicy)&&<div className="divider"/>}
         <Description title="費用" text={event.feePolicy}/><Description title="活動說明" text={event.description}/>
+        {viewer.authenticated&&<BetaActivityManagement event={event} viewer={viewer} heading={heading}/>}
       </section>
       <aside className="side">
         <section className="sheet rsvp" aria-live="polite">
