@@ -1,5 +1,29 @@
 # 原群備份與還原續驗（2026-12-18）
 
+## 2026-12-20 第一批本機驗證完成
+
+第一批的本機範圍已完成：完整群 parent 的原／explicit group 還原、原生還原與原 CLI 回應、離線 activation，以及實際啟用副本的 retained authority 續寫／中斷恢復。產品固定 `56275fe7f24dac4f99af7acebd34de19c48bcf6d`，CLI 編譯工作樹固定 `41570896f6a7c02a7ce5d64a180d47ccaf7ce377`；apps／packages／tools／deploy 已核對與產品版本相同。沿用 2026-12-17 23:33:55–56（Asia/Taipei）清理副本與原 121 張圖片，沒有刷新或核對現在正式版本。產品評估 `both`，本輪本機驗證、維護與文件 `none`；未推送、合入 main 或部署。
+
+| 範圍 | 完成結果 | 證據與界線 |
+| --- | --- | --- |
+| 完整群還原函數 | 5 情境、803 比較、0 偏差 | `bounded-stage-57rlsv6i`，兩入口、第二群、pending signed intent、混合 checkpoint／外來簽章拒絕、activation image 與持久重開；既有完成結果保持。 |
+| 原生還原函數 | 13 情境、461 比較、0 偏差 | `bounded-stage-b35bng24`，普通與三種 pending、全部既有錯誤／晚期輸入情境；既有完成結果保持。 |
+| 實際還原 CLI | **12 情境、315 比較、0 偏差；完整 runner 通過** | `bounded-stage-9rh4sfi0`：usage、固定正式版／候選 native 成功、完整群經原 CLI 成功、mixed checkpoint／existing destination／unknown source 拒絕。完整回應、manifest、輸出檔案、資料表／精確整數／rowid／DDL、來源不變全部核對。 |
+| 實際 activation CLI | **5 情境、320 比較通過** | `bounded-stage-dc1rbzlm/activation-cli-independent-recount-v1.json`：usage、外部 input pin、stale authority head、成功、既存目的地。全部輸出 SHA／mode／獨立 inode、完整資料表／DDL、recovery flag、來源與 authority 不變；原整輪隨後在新增測試成分的唯一限制失敗，原失敗不改記成功。 |
+| 實際啟用副本的 retained authority | **3 情境、5 個完整物件比較通過；完整 runner 通過** | `bounded-stage-4pj0_48d`：新增 signed erasure、`record_fsynced` 中斷、head 補發／guard 重播、close／reopen／兩次冪等 guard。5 個比較包含整份資料表集合與 6 種投遞狀態，另核對 sequence 0→1→2、兩個 durable records、成分 tombstones、原 baseline／manifest 不替換。 |
+
+315 項 CLI 與 320 項 activation 子矩陣、authority 完成結果的 observations gzip／decoded SHA、比較數、完成情境與 runner 狀態均獨立重算。兩邊的 fresh token hashes 只核對逐帳號撤銷、64 hex 與唯一性，其餘欄位精確比較。群 CLI 的完整預期來自同一固定資料的已驗證群還原候選；native CLI 與切換前固定正式版逐項對照。未把遷移前的 native bot 設定及歷史直接當作群 parent 預期；群 CLI 全部表與已驗證候選一致，僅 fresh token 不要求 bytes 相同。
+
+本輪補正對照器的只讀查詢，避免 `better-sqlite3` 以可寫模式開啟只需比較的壓縮來源。activation 的實際 SQLite 輸出以原 descriptor 寫入全部非零 bytes、保留完整 logical size，原 fsync／close 完成後再建立獨立透明壓縮檔；完整 bytes／SHA／mode／uid／gid／nlink 與新檔及父目錄 fsync 均核對，未修改產品 guard。此儲存驗證器不宣稱已對照全部 filesystem error／磁碟耗盡時的 syscall 行為。
+
+authority 續驗選用兩個原副本中尚無成分、且有群 membership 的不同帳號，新增本機測試成分，修正最初重複使用已有成分帳號的 fixture 錯誤。保留原 CLI 成功與失敗，續驗實際啟用後的同一份六狀態資料。第一次 authority 續驗把 data DB 放在 authority 父目錄而被產品隔離 guard 拒絕；修正為 service／authority sibling，不放寬 guard。最後以同檔案系統移交已完整保全的原 inode，無第二份展開 DB；實際新增 **53,248 bytes**，完整原始失敗資料及 metadata 仍由引用保全。
+
+維護 runner 現在以「新 inode 區塊＋既有 artifact inode 的增加區塊」核對本輪 growth；既有 inode 已計入全專案及 artifacts 累積預算，不因 aliases 或移交再算一次。其他分類的新 aliases、獨立檔與 APFS clone 仍完整計量。gzip alias reader 支援經逐層 SHA 核對的間接 provider，拒絕循環；cache 分類計入全部 alias metadata 與實體 provider，不把封存的 compiler cache 漏計。主工作目錄的相關維護回歸 **23 項通過**；既有產品五檔 100 項及兩套型別結果保持，產品 runtime 未改。
+
+原 `ivfas3mo`、`bknj58_3`、`siq15ibs`、`02_8bt5w`、`dc1rbzlm`、`0zs_74xv` 的成功／失敗及必要來源、member metadata、還原引用均保留；中止、錯誤基準及 fixture 錯誤不冒稱產品缺陷或測試通過。`siq15ibs` 曾因可寫對照查詢造成 artifacts 超限，已保全原結果後，以已配置的重複 input DB 作為恢復工作空間，逐 byte／metadata 獨立還原再退役；不把原超限或原清理紀錄改寫成通過。容量現況只引用最新私人結束取樣，不沿用當時回收估算。
+
+**第一批本機範圍不再列為未完成。** 本輪 authority／service review 是 synthetic local 驗證，未擷取實際正式 retained authority，未驗實際 Python bot 版本組合或 Linux default lock。後續批次仍須完成 checkpoint／切換中止／保留新寫入的 rollback、其他原群業務、瀏覽器與真在途授權、完整 bot／Linux 交接，以及同一最新清理副本的最終逐項對照。P6 未結案、P7 未開始、`releaseEligible:false`；第一批完成不解除正式切換門檻。
+
 ## 2026-12-19 第一批目前結果
 
 產品固定 `56275fe7f24dac4f99af7acebd34de19c48bcf6d`，工作樹 `0953d8671ff12c25c6f82859a8bd01ea6626dd49` 的 apps／packages／tools／deploy 與該版本相同。對照固定正式 API `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，沿用 2026-12-17 23:33:55–56（Asia/Taipei）清理副本及 121 張原圖片；沒有刷新副本或核對現在正式版本。產品評估 `both`，本輪驗證／文件 `none`；未推送、合入 main 或部署。
