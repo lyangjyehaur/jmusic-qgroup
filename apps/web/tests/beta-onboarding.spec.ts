@@ -154,6 +154,22 @@ test('optional anime controls keep sharing off and persist watch status and liki
   const anime=await(await context.request.get('/api/v2/me/anime',{headers:{'X-Account-Scope':viewer.scope}})).json();
   expect(anime.shared).toBe(false);expect(anime.preferences[0]).toMatchObject({status:'watching',liking:3});
   for(const width of [320,390,1440]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+
+  let release!:()=>void;
+  const saving=new Promise<void>(resolve=>{release=resolve;});
+  await page.route('**/api/v2/me/anime',async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    const response=await route.fetch();await saving;await route.fulfill({response});
+  });
+  const status=page.getByRole('combobox',{name:'本機番劇觀看狀態',exact:true});
+  const next=page.getByRole('link',{name:'補充觀看進度與會唱歌曲',exact:true});
+  try {
+    await status.click();await page.getByRole('option',{name:'看過',exact:true}).click();
+    await expect(status).toBeDisabled();await next.focus();release();
+    await expect(status).toBeEnabled();await expect(next).toBeFocused();
+  } finally {release();}
+  const savedAnime=await(await context.request.get('/api/v2/me/anime',{headers:{'X-Account-Scope':viewer.scope}})).json();
+  expect(savedAnime.preferences[0]).toMatchObject({status:'completed',liking:3});
 });
 
 test('a competing local draft can be loaded from the Beta versions dialog without losing either input',async({page,context})=>{

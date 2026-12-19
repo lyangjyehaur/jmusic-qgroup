@@ -26,16 +26,18 @@ export function BetaSelect<T extends string>({label,value,options,disabled,onCha
 }) {
   const container=useContext(BetaSurface);
   const [open,setOpen]=useState(false);
-  const trigger=useRef<HTMLButtonElement>(null),restoreFocus=useRef(false),wasDisabled=useRef(disabled);
+  const trigger=useRef<HTMLButtonElement>(null),popup=useRef<HTMLDivElement>(null),restoreFocus=useRef(false);
   useLayoutEffect(()=>{
-    if(!disabled&&wasDisabled.current){
-      // An immediate save can disable the trigger before the popup returns focus.
-      // Restore it after unlocking only when the user has not focused elsewhere.
-      if(wasDisabled.current&&restoreFocus.current&&document.activeElement===document.body)trigger.current?.focus({preventScroll:true});
+    if(disabled||open||!restoreFocus.current)return;
+    // Wait for Base UI's trigger state and popup focus cleanup to finish. An
+    // immediate save may have disabled the button before focus could return.
+    const frame=requestAnimationFrame(()=>{
+      const active=document.activeElement;
+      if(active===document.body||popup.current?.contains(active))trigger.current?.focus({preventScroll:true});
       restoreFocus.current=false;
-    }
-    wasDisabled.current=disabled;
-  },[disabled,value]);
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[disabled,open,value]);
   const pendingOpen=useRef(false);
   const cancelPendingOpen=useRef(false);
   // Base UI defers mousedown opening by one animation frame; Escape during that
@@ -68,7 +70,7 @@ export function BetaSelect<T extends string>({label,value,options,disabled,onCha
     <Select.Portal container={container}>
       <Select.Positioner className="beta-positioner" sideOffset={6} align="end"
         alignItemWithTrigger={false} collisionPadding={12}>
-        <Select.Popup className="beta-options">
+        <Select.Popup ref={popup} className="beta-options">
           <Select.List className="beta-options-list" aria-label={label}>
             {items.map(item=><Select.Item key={item.value} value={item.value} className="beta-option">
               <Select.ItemText>{item.label}</Select.ItemText>
