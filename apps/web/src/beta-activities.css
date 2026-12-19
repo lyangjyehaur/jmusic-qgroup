@@ -280,6 +280,9 @@
 .beta-app .shared-picks h3{color:var(--active)}
 .beta-app .music-picks li{display:flex;justify-content:space-between;align-items:center;gap:var(--app-space-3);padding-block:var(--app-space-2);font-size:var(--app-font-meta);font-weight:550;overflow-wrap:anywhere}
 .beta-app .music-picks small{font-weight:400;flex:none}
+.beta-app .music-picks .music-pick-shared{display:block}
+.beta-app .music-pick-levels{display:flex;flex-wrap:wrap;gap:var(--app-space-1) var(--app-space-3);margin-top:var(--app-space-1)}
+.beta-app .music-pick-levels small{font-size:var(--app-font-compact);color:var(--muted)}
 
 .beta-app .beta-quick-heading{display:flex;align-items:center;gap:var(--app-space-2)}
 .beta-app .beta-quick-heading>:first-child,.beta-app .beta-quick-copy{flex:1;min-width:0;overflow-wrap:anywhere}

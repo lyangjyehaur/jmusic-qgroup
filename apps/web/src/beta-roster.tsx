@@ -16,6 +16,7 @@ type Member=Extract<Viewer,{authenticated:true}>;
 const levels=[null,uiText('只聽過幾首'),uiText('聽過一些'),uiText('常聽'),uiText('本命')];
 
 function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:Member;id:string;from:string;close:()=>void}) {
+  const sharedHeading=useRef<HTMLHeadingElement>(null);
   const music=useQuery({
     queryKey:['private',viewer.scope,'attendee-music',id,person.id,viewer.musicEpoch],
     queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/attendees/:attendeeId/music',
@@ -26,8 +27,20 @@ function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:M
   const ready=!music.isError&&!music.isFetching&&data?.state==='ready'?data:null;
   const shared=ready&&!ready.isSelf?ready.picks.filter(pick=>pick.shared):[];
   const rest=ready?.picks.filter(pick=>ready.isSelf||!pick.shared)??[];
-  const picks=(items:typeof rest)=><ul className="music-picks">{items.map(pick=>
-    <li key={pick.entryId}><span>{pick.name}</span><small>{levels[pick.level]}</small></li>)}</ul>;
+  const mine=useQuery({
+    queryKey:['private',viewer.scope,'music',viewer.musicEpoch],
+    queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music',{signal}),
+    enabled:shared.length>0,refetchOnMount:'always',staleTime:0,gcTime:0,retry:false,
+  });
+  const mineReady=mine.isFetchedAfterMount&&!mine.isFetching&&!mine.isError;
+  const myLevels=new Map<string,number>(mineReady?mine.data?.selections.map(pick=>[pick.entryId,pick.level])??[]:[]);
+  const picks=(items:typeof rest,common=false)=><ul className="music-picks">{items.map(pick=>
+    <li key={pick.entryId} className={common?'music-pick-shared':undefined}><span>{pick.name}</span>
+      {common?<div className="music-pick-levels">
+        {mineReady&&<small>我：{myLevels.has(pick.entryId)?levels[myLevels.get(pick.entryId)!]:'未選擇'}</small>}
+        <small>對方：{levels[pick.level]}</small>
+      </div>:<small>{ready?.isSelf?'我':'對方'}：{levels[pick.level]}</small>}
+    </li>)}</ul>;
   return <BetaDialog title="音樂成分" closeLabel="關閉成分" onClose={close}>
     <div className="music-person flex"><Avatar name={person.name} url={person.avatarUrl} size={46}/>
       <div><b>{person.name}</b>{ready?.name&&ready.name!==person.name&&<p>{ready.name}</p>}</div>
@@ -40,7 +53,12 @@ function MusicPreview({person,viewer,id,from,close}:{person:Participant;viewer:M
       ready&&!ready.picks.length?<p>尚未選擇詞條。</p>:
       <div className="music-scroll" tabIndex={0} aria-label="成分清單">
         {shared.length>0&&<section className="shared-picks">
-          <h3 className="flex"><Headphones className="icon"/>共同喜好 · {shared.length}</h3>{picks(shared)}
+          <h3 className="flex" ref={sharedHeading} tabIndex={-1}><Headphones className="icon"/>共同喜好 · {shared.length}</h3>
+          {mine.isError?<><p role="alert">無法讀取我的喜好程度。</p><BetaButton variant="quiet" onClick={()=>{
+            sharedHeading.current?.focus({preventScroll:true});void mine.refetch();
+          }}>重新讀取我的程度</BetaButton></>:
+            !mineReady&&<p role="status">正在讀取我的喜好程度…</p>}
+          {picks(shared,true)}
         </section>}
         {rest.length>0&&<section><h3>{shared.length?'其他喜好':'音樂喜好'} · {rest.length}</h3>{picks(rest)}</section>}
       </div>}

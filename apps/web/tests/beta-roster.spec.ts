@@ -90,7 +90,10 @@ test.describe('music preview',()=>{
     await person.click();
     const dialog=page.getByRole('dialog',{name:'音樂成分'});
     await expect(dialog.locator('.shared-picks')).toContainText('Aimer');
+    await expect(dialog.locator('.shared-picks')).toContainText('我：本命');
+    await expect(dialog.locator('.shared-picks')).toContainText('對方：只聽過幾首');
     await expect(dialog).toContainText('YOASOBI');
+    await expect(dialog.locator('.music-picks li').filter({hasText:'YOASOBI'})).toContainText('對方：常聽');
     await expect(dialog.locator('.music-picks li')).toHaveCount(2);
     await expect(dialog.getByRole('link',{name:'查看完整成分'})).toHaveCount(0);
     await expect(page).toHaveURL('/beta/activities/listen');
@@ -112,5 +115,43 @@ test.describe('music preview',()=>{
     const dialog=page.getByRole('dialog');
     await expect(dialog.getByRole('link',{name:'保存成分'})).toHaveAttribute('href','/me/music?from=%2Fbeta%2Factivities%2Flisten%23participants');
     await expect(dialog).not.toContainText('YOASOBI');
+  });
+  test('retries my levels without hiding the other person or inventing a level',async({page,context})=>{
+    await music(context,'bob');await music(context,'alice');
+    await page.goto('/beta/activities/listen');
+    const person=page.getByRole('button',{name:'查看 小白 的成分'});
+    await expect(person).toBeVisible();
+    let reads=0;
+    await page.route('**/api/v2/me/music',async route=>{
+      if(++reads===1)await route.abort('failed');else await route.continue();
+    });
+    await person.click();
+    const dialog=page.getByRole('dialog',{name:'音樂成分'}),shared=dialog.locator('.shared-picks');
+    await expect(shared.getByRole('alert')).toHaveText('無法讀取我的喜好程度。');
+    await expect(shared).toContainText('對方：只聽過幾首');
+    await expect(shared.locator('.music-pick-levels')).not.toContainText('我：');
+    await expect(dialog).toContainText('YOASOBI');
+    await shared.getByRole('button',{name:'重新讀取我的程度'}).click();
+    await expect(shared).toContainText('我：本命');
+    await expect(shared.getByRole('heading')).toBeFocused();
+    await expect(shared.getByRole('alert')).toHaveCount(0);
+    expect(reads).toBe(2);
+    await page.keyboard.press('Escape');
+    await expect(person).toBeFocused();
+  });
+  test('shows only my level for my own music without an extra profile read',async({page,context})=>{
+    await music(context,'alice');
+    await page.goto('/beta/activities/listen');
+    const person=page.locator('#participants').getByRole('button').filter({has:page.locator('.participant-name small',{hasText:'我'})});
+    await expect(person).toBeVisible();
+    let reads=0;
+    await page.route('**/api/v2/me/music',async route=>{reads++;await route.continue();});
+    await person.click();
+    const dialog=page.getByRole('dialog',{name:'音樂成分'});
+    await expect(dialog).toContainText('Aimer');
+    await expect(dialog).toContainText('我：本命');
+    await expect(dialog).not.toContainText('對方：');
+    await expect(dialog.locator('.shared-picks')).toHaveCount(0);
+    expect(reads).toBe(0);
   });
 });
