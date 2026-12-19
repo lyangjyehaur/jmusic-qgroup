@@ -275,7 +275,7 @@
 .beta-app .music-person{gap:var(--app-space-3);font-size:var(--beta-font-18);overflow-wrap:anywhere;padding-block:var(--app-space-1) var(--app-space-2)}
 .beta-app .music-scroll{max-height:max(100px,min(460px,calc(85dvh - 180px)));overflow-y:auto;overscroll-behavior:contain;min-width:0;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;padding-right:var(--app-space-1)}
 .beta-app .music-scroll section+section{margin-top:var(--app-space-5)}
-.beta-app .music-section-heading{display:flex;justify-content:space-between;align-items:center;gap:var(--app-space-3);padding-bottom:var(--app-space-2);border-bottom:1px solid var(--edge)}
+.beta-app .music-section-heading{position:sticky;top:0;z-index:1;background:var(--surface);display:flex;justify-content:space-between;align-items:center;gap:var(--app-space-3);padding-block:var(--app-space-1) var(--app-space-2);border-bottom:1px solid var(--edge)}
 .beta-app .music-scroll h3{font-size:var(--beta-font-13);color:var(--muted);font-weight:600;margin:0;gap:var(--beta-gap-6);min-width:0}
 .beta-app .music-scroll h3 .icon{width:15px;height:15px;flex:none}
 .beta-app .shared-picks h3{color:var(--active)}
