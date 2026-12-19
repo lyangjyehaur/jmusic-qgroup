@@ -211,11 +211,11 @@ for(const publish of [false,true]){
     page.on('dialog',dialog=>void dialog.accept());
     await page.reload();
     await page.getByRole('button',{name:retry,exact:true}).click();
-    await expect(page).toHaveURL(publish?/\/beta\/activities\/[a-f0-9]{16}$/:/\/activities\/[a-f0-9]{16}\/edit$/);
+    await expect(page).toHaveURL(publish?/\/beta\/activities\/[a-f0-9]{16}$/:/\/beta\/activities\/drafts\/[a-f0-9]{16}\/edit$/);
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
     expect(bodies[0]).toEqual(bodies[1]);
-    const id=new URL(page.url()).pathname.split('/')[publish?3:2]!;
+    const id=new URL(page.url()).pathname.split('/')[publish?3:4]!;
     const viewer=await (await context.request.get('/api/v2/session')).json();
     const headers={'X-Account-Scope':viewer.scope};
     if(publish){

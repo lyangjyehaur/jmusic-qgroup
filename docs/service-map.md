@@ -1,5 +1,7 @@
 # 服務分布與維護入口
 
+2026-12-20「我發起的」與草稿的隔離驗收使用本機 `127.0.0.1:5098`，以當日 02:16:13（Asia/Taipei）的正式清理一致性副本核對活動集合、草稿及 18 組尺寸／主題畫面。私人入口為 `artifacts/private/beta-hosted-drafts-20261220/accept.ts`；外部請求、通知、投遞及背景排程停用，只寫入本機副本。驗收後服務已停止，成功階段的展開副本已清除，擷取包及必要證據保留在忽略版控的私人目錄。這是 `codex/beta-hosted-drafts` 的本機開發驗證，未推送、整合或部署，正式運行版本保持本頁既有紀錄；文件範圍 `none`，詳見[開發紀錄](beta-hosted-drafts-development.md)。
+
 2026-12-19 Beta 登入與訪問限制的隔離驗收曾使用本機 `127.0.0.1:5098`，以 16:16:42（Asia/Taipei）的正式清理一致性副本核對頁面。私人入口為 `artifacts/private/beta-access-login-20261219/accept.ts`，API／核心與線上 `8931990f72714353c3c3a30d6a4fa91dc0f57db7` 相同；只在本機副本建立測試 session，外部請求、通知、投遞及背景排程停用。驗收後已停止服務，副本按摘要封存，原資料擷取包保留。這是開發驗證，未新增正式服務或改動正式運行版本；文件範圍 `none`，詳見[開發紀錄](beta-access-development.md)。
 
 網站與官方 bot 於 2026-12-18 14:51:18（Asia/Taipei）完成完整 manifest／程序與公開 HTTPS 核對。前端[准入攔截狀態自動恢復](releases/2026-12-18-group-access-recovery.md) 為 `76c64efe65c802bee9cf9c54475c72f2adcd78dd`，API 為 `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`。本次只切換前端，API／bot 的 PID 與憑證保持。

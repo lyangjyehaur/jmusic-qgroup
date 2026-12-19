@@ -1,6 +1,22 @@
 .beta-app .find{display:flex;align-items:center;gap:var(--beta-gap-10);margin:calc(-1 * var(--beta-gap-9)) 0 var(--app-space-6);padding:0 0 0 var(--beta-gap-14);background:var(--surface);border:1px solid var(--edge);border-radius:14px;color:var(--muted);animation:beta-rise .18s var(--e)}
 .beta-app .find input{background:none;flex:1;outline:none;padding:var(--app-space-3) 0;color:var(--ink)}
 .beta-app .find:focus-within{box-shadow:0 0 0 3px #99a6d527}
+.beta-app .activity-heading{flex-wrap:wrap;gap:var(--app-space-3)}
+.beta-app .activity-heading .segments button{width:auto;min-width:58px;padding-inline:var(--app-space-2)}
+.beta-app .hosted-actions{display:flex;justify-content:flex-end;margin:calc(-1 * var(--app-space-4)) 0 var(--app-space-4)}
+.beta-app .draft-list{margin-top:var(--app-space-4)}
+.beta-app .draft-row{display:flex;align-items:center;gap:var(--app-space-3);min-height:80px;padding:var(--app-space-4) 0;border-bottom:1px solid var(--edge);transition:color .2s}
+.beta-app .draft-row>.icon{color:var(--muted);flex:none}
+.beta-app .draft-copy{flex:1;min-width:0;display:grid;gap:var(--app-space-1);overflow-wrap:anywhere}
+.beta-app .draft-copy small{color:var(--muted);font-size:var(--app-font-meta)}
+.beta-app .draft-row:is(:hover,:focus-visible)>.icon:last-child{transform:translateX(3px)}
+.beta-app .draft-row>.icon:last-child{transition:transform .24s var(--e)}
+.beta-app .draft-pages{display:flex;justify-content:center;gap:var(--app-space-3);margin-top:var(--app-space-4)}
+.beta-app .draft-recovery{display:grid;gap:var(--app-space-3)}
+.beta-app .beta-comparison{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--app-space-2);font-size:var(--app-font-meta);overflow-wrap:anywhere}
+.beta-app .beta-comparison dt{color:var(--muted)}
+.beta-app .beta-comparison dd{margin:0;white-space:pre-wrap}
+@media(--app-beta-narrow){.beta-app .activity-heading .segments{width:100%}.beta-app .activity-heading .segments button{flex:1;min-width:0;padding-inline:var(--app-space-1)}}
 .beta-app .slot{--rail:138px;position:relative;display:grid;grid-template-columns:var(--rail) minmax(0,1fr);gap:var(--beta-gap-22);padding-bottom:var(--beta-gap-22)}
 .beta-app .slot:not(:last-child):before{content:"";position:absolute;top:19px;bottom:-16px;left:calc(var(--rail) - 5px);border-left:2px dashed var(--edge)}
 .beta-app .day{position:relative;align-self:start;padding:var(--app-space-1) 0 0 var(--app-optical-2)}

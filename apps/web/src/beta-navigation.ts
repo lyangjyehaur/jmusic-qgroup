@@ -1,6 +1,7 @@
 import { CalendarDays, Disc3, UserRound, UsersRound } from 'lucide-react';
 
 export const betaActivities = '/beta/activities';
+export const betaDrafts = betaActivities + '/drafts';
 export const betaLogin = '/beta/login';
 export const betaRegister = '/beta/register';
 export const betaAuthConfirm = '/beta/auth/confirm';

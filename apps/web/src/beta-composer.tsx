@@ -32,6 +32,11 @@ type ComposerProps = {
   toggleAdvanced: ()=>void;
   followEnd: ()=>void;
   submit: (kind:'save'|'publish')=>Promise<void>;
+  saved?: boolean;
+  dirty?: boolean;
+  owner?: boolean;
+  onReasonChange?: (value:string)=>void;
+  actions?: ReactNode;
   children: ReactNode;
 };
 
@@ -82,7 +87,7 @@ export function BetaComposer(props:ComposerProps){
   const {form:f,pending,legacySource}=record.value;
   const {busy,loading,readError,storageError,needsRestore}=record;
   const submitLocked=busy||props.alreadyCreated||record.unavailable||!!legacySource?.reviewRequired;
-  const confirmPublish=pending?.kind==='create'&&pending.input.publish;
+  const confirmPublish=pending?.kind==='publish'||pending?.kind==='create'&&pending.input.publish;
   return <>
     {loading&&<p className="hint" role="status">正在讀取本機原稿…</p>}
     {(readError||storageError)&&<section className="sheet compose-error" role="alert">
@@ -92,7 +97,7 @@ export function BetaComposer(props:ComposerProps){
         :<BetaButton variant="secondary" disabled={busy||loading} onClick={()=>void record.recover()}>{record.conflict?'讀取已保存版本':'保全原稿後繼續'}</BetaButton>}</>}
     </section>}
     {!loading&&!readError&&(needsRestore?<LocalDraft record={record} preview={preview}/>:
-      <form noValidate onSubmit={e=>{e.preventDefault();void submit('publish');}}>
+      <form noValidate onSubmit={e=>{e.preventDefault();void submit(props.saved?'save':'publish');}}>
         {legacySource&&<div className="sheet compose-error" role="alert">
           已帶入舊稿。原保存版本：{legacySource.baseRevision??'未記錄'}。{legacySource.reviewRequired?'請先核對目前安排，輸入仍保留。':''}
           {legacySource.notes.map((note,i)=><p key={i}>{note.field}：{note.original||'未填'}。{note.message}。請在對應欄位補齊。</p>)}
@@ -100,7 +105,7 @@ export function BetaComposer(props:ComposerProps){
         <div className="beta-detail compose-grid">
           <fieldset className="compose-main sheet" disabled={locked} aria-label="活動安排">
             <div className="row compose-heading">
-              <h1>發起活動</h1>
+              <h1>{props.saved?'編輯草稿':'發起活動'}</h1>
               <BetaSelect label="活動類型" value={f.category} options={activityCategories} icon={<Music2 className="icon"/>}
                 disabled={locked} onChange={category=>edit({category})}/>
             </div>
@@ -130,7 +135,7 @@ export function BetaComposer(props:ComposerProps){
             </label>
             <label className="compose-line"><NotebookText className="icon"/>
               <BetaTextarea aria-label="注意事項" placeholder="注意事項、費用或集合方式" rows={2} maxLength={8000}
-                value={props.notes} onChange={e=>edit({description:e.target.value,feePolicy:''})}/>
+                value={props.notes} onChange={e=>edit(props.saved?{description:limit(e.target.value,3000)}:{description:e.target.value,feePolicy:''})}/>
             </label>
           </fieldset>
           <section className="sheet compose-signup">
@@ -147,11 +152,11 @@ export function BetaComposer(props:ComposerProps){
               </BetaButton>
               {advanced&&<div className="compose-settings">
                 <div className="setting-field">可見性
-                  <BetaSelect label="可見性" value={f.visibility} options={visibilityOptions} disabled={locked}
+                  <BetaSelect label="可見性" value={f.visibility} options={visibilityOptions} disabled={locked||props.owner===false}
                     onChange={visibility=>edit({visibility,botEnabled:visibility==='public'&&f.botEnabled})}/>
                 </div>
                 <div className="row sync-setting">發布後同步到 QQ 群
-                  <BetaSwitch label="發布後同步到 QQ 群" value={f.botEnabled} disabled={locked||f.visibility!=='public'} onChange={botEnabled=>edit({botEnabled})}/>
+                  <BetaSwitch label="發布後同步到 QQ 群" value={f.botEnabled} disabled={locked||props.owner===false||f.visibility!=='public'} onChange={botEnabled=>edit({botEnabled})}/>
                 </div>
                 {f.visibility!=='public'&&<small>邀請可見活動不能同步到公開群。</small>}
                 <div className="setting-field">報名截止
@@ -161,18 +166,21 @@ export function BetaComposer(props:ComposerProps){
                 <BetaButton variant="plain" className="flex follow-end" onClick={props.followEnd}>{f.deadlineFollowsEnd&&<Check className="icon"/>}截止跟隨活動結束</BetaButton>
                 <div className="setting-field">退出期限
                   <BetaDateField id="activity-withdrawal" label="退出期限" kind="datetime" value={f.withdrawalDeadline}
-                    fallback={f.deadline} zone={f.timezone} disabled={locked} clearable onChange={withdrawalDeadline=>edit({withdrawalDeadline})}/>
+                    fallback={f.deadline} zone={f.timezone} disabled={locked||props.owner===false} clearable onChange={withdrawalDeadline=>edit({withdrawalDeadline})}/>
                   <small>留空依報名截止時間，發起者與管理員可修改。</small>
                 </div>
                 <label>活動時區<BetaInput value={f.timezone} maxLength={100} placeholder="Asia/Shanghai" onChange={e=>edit({timezone:e.target.value})}/>
                   <small>日期與時間依此時區輸入。</small></label>
+                {props.saved&&<label>費用規則<BetaTextarea aria-label="費用規則" value={f.feePolicy} rows={2} maxLength={1000} disabled={locked||props.owner===false} onChange={e=>edit({feePolicy:limit(e.target.value,1000)})}/></label>}
+                {props.saved&&<label>修改原因（選填）<BetaInput aria-label="修改原因（選填）" value={record.value.reason} maxLength={400} onChange={e=>props.onReasonChange?.(limit(e.target.value,200))}/><small>最多 200 字。</small></label>}
               </div>}
             </fieldset>
-            {!pending&&<p className="compose-consent">發布即以本人報名，並接受以上安排與費用規則。</p>}
-            <BetaButton type="submit" disabled={submitLocked} aria-busy={busy}>
-              {pending?(confirmPublish?'重試發布':'重試保存草稿'):'發布活動'}
+            {!pending&&<p className="compose-consent">{props.saved?(props.dirty?'有未保存修改，請先保存再發布。':'草稿尚未發布，尚未開放報名。'):'發布即以本人報名，並接受以上安排與費用規則。'}</p>}
+            <BetaButton type="submit" disabled={submitLocked||!pending&&(locked||props.saved&&!props.dirty)} aria-busy={busy}>
+              {pending?(pending.kind==='remove'?'重試刪除草稿':confirmPublish?'重試發布':'重試保存草稿'):props.saved?'保存活動草稿':'發布活動'}
             </BetaButton>
-            {!pending&&<BetaButton variant="quiet" disabled={locked||!!legacySource?.reviewRequired} onClick={()=>void submit('save')}>建立活動草稿</BetaButton>}
+            {!pending&&!props.saved&&<BetaButton variant="quiet" disabled={locked||!!legacySource?.reviewRequired} onClick={()=>void submit('save')}>建立活動草稿</BetaButton>}
+            {props.actions}
           </section>
         </div>
       </form>)}

@@ -1,6 +1,7 @@
 import { BetaButton } from './beta-ui';
 import { BetaComposer } from './beta-composer';
 import { BetaDialog } from './beta-dialog';
+import { betaActivities, betaDrafts } from './beta-navigation';
 import { invalidateActivityLists } from './activity-list-cache';
 import './kimi/generated/activity.css';
 import { useOperationMessage } from './operation-message';
@@ -80,11 +81,11 @@ export function ActivityArrangementPage(){
   const {id=''}=useParams(),[search]=useSearchParams(),field=arrangementShortcut(search.get('edit'));
   return <><PageIntro title={field?arrangementShortcuts[field].title:'編輯活動安排'}/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/conditions'}>安排版本與確認</Link></div><MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id} published/>}</MemberAccess></>;
 }
-function Loader({viewer,id,published=false}:{viewer:Member;id:string;published?:boolean}){
+function Loader({viewer,id,published=false,beta=false}:{viewer:Member;id:string;published?:boolean;beta?:boolean}){
   const query=useQuery({queryKey:['private',viewer.scope,published?'activity-arrangements':'activity-draft',id],queryFn:()=>(published?scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: id } }):scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/draft', { params: { id: id } })),refetchOnWindowFocus:false});
-  return query.isPending?<LoadingNotice>{published?'正在讀取活動安排…':'正在讀取活動草稿…'}</LoadingNotice>:query.error?<><Failure error={query.error} retry={()=>void query.refetch()}/><PendingResult viewer={viewer} id={id} published={published}/></>:<Editor viewer={viewer} initial={query.data} published={published}/>;
+  return query.isPending?<LoadingNotice>{published?'正在讀取活動安排…':'正在讀取活動草稿…'}</LoadingNotice>:query.error?<><Failure error={query.error} retry={()=>void query.refetch()}/><PendingResult viewer={viewer} id={id} published={published} beta={beta}/></>:<Editor viewer={viewer} initial={query.data} published={published} beta={beta}/>;
 }
-function PendingResult({viewer,id,published=false}:{viewer:Member;id:string;published?:boolean}){
+function PendingResult({viewer,id,published=false,beta=false}:{viewer:Member;id:string;published?:boolean;beta?:boolean}){
   const navigate=useNavigate(),[message,setMessage]=useOperationMessage(),[completed,setCompleted]=useState(false);
   const storageKey='qgroup:rebuild:activity-draft:'+(published?'arrangements:v1:':'v1:')+viewer.scope+':'+id;
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed:()=>({...original(null),id}),parse:raw=>Draft.refine(v=>v.id===id).parse(JSON.parse(raw)),dirty:()=>false,pending:value=>!!value.pending,blocking:false});
@@ -95,26 +96,31 @@ function PendingResult({viewer,id,published=false}:{viewer:Member;id:string;publ
     if(!pending||!record.begin())return;
     try{const result=await scopedHttp(viewer.scope).requestContract(published?'GET /api/v2/activities/management-results/:requestId':'GET /api/v2/activities/draft-results/:requestId', { params: { requestId: pending.key } });
       if(!active.current)return;
-      if(result.state==='completed'&&result.result.id===id&&result.result.removed){if(!await record.retire())return;void navigate('/me/activities/drafts',{replace:true});}
-      else if(result.state==='completed'&&result.result.id===id&&pending.kind==='publish'){if(!await record.retire())return;void navigate('/activities/'+encodeURIComponent(id),{replace:true});}
+      if(result.state==='completed'&&result.result.id===id&&result.result.removed){if(!await record.retire())return;void navigate(beta?betaDrafts:'/me/activities/drafts',{replace:true});}
+      else if(result.state==='completed'&&result.result.id===id&&pending.kind==='publish'){if(!await record.retire())return;void navigate((beta?betaActivities:'/activities')+'/'+encodeURIComponent(id),{replace:true});}
       else {setCompleted(result.state==='completed'&&result.result.id===id);setMessage(result.state==='not_found'?uiText("查不到這次操作的完成紀錄。請恢復活動存取後重試。"):uiText("已保存。活動目前無法以草稿開啟，請開啟活動頁面。"));}
     }catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
-  return <Surface><DraftFeedback form={{...record,message:message||record.message}}/><Button loading={busy} onClick={()=>void check()}>{pending.kind==='remove'?'查詢刪除結果':pending.kind==='publish'?'查詢發布結果':'查詢保存結果'}</Button>{completed&&<Link to={'/activities/'+encodeURIComponent(id)}>開啟活動，原稿仍保留</Link>}</Surface>;
+  const recovery=<><DraftFeedback placement={beta?'inline':'floating'} form={{...record,message:message||record.message}}/>{beta?<BetaButton disabled={busy} aria-busy={busy} onClick={()=>void check()}>{pending.kind==='remove'?'查詢刪除結果':pending.kind==='publish'?'查詢發布結果':'查詢保存結果'}</BetaButton>:<Button loading={busy} onClick={()=>void check()}>{pending.kind==='remove'?'查詢刪除結果':pending.kind==='publish'?'查詢發布結果':'查詢保存結果'}</Button>}{completed&&<Link to={(beta?betaActivities:'/activities')+'/'+encodeURIComponent(id)}>開啟活動，原稿仍保留</Link>}</>;
+  return beta?<section className="sheet draft-recovery">{recovery}</section>:<Surface>{recovery}</Surface>;
 }
-function Comparison({saved}:{saved:Saved}){
+function Comparison({saved,beta=false}:{saved:Saved;beta?:boolean}){
   const v=saved.values;
-  return <Surface aria-label="目前已保存的活動安排"><h2>目前已保存的活動安排</h2><dl className="draft-comparison"><dt>活動名稱</dt><dd>{v.title}</dd><dt>活動類型</dt><dd>{categories.find(([key])=>key===v.category)?.[1]??v.category}</dd><dt>地點</dt><dd>{v.location}</dd><dt>開始時間</dt><dd>{localTime(v.startsAt,v.timezone)}</dd><dt>報名截止</dt><dd>{localTime(v.deadline,v.timezone)}</dd><dt>持續時間</dt><dd>{v.durationHours} 小時</dd><dt>人數上限／最低成團人數</dt><dd>{v.capacity||'不限'}／{v.minimumParticipants}</dd><dt>退出期限</dt><dd>{localTime(v.withdrawalDeadline,v.timezone)||'依報名截止時間'}</dd><dt>可見性</dt><dd>{v.visibility==='public'?'公開':'邀請可見'}</dd><dt>顯示時區</dt><dd>{v.timezone||'未指定'}</dd><dt>群同步</dt><dd>{v.botEnabled?'開啟':'關閉'}</dd><dt>費用規則</dt><dd>{v.feePolicy||'未填寫'}</dd><dt>活動說明</dt><dd>{v.description||'未填寫'}</dd></dl></Surface>;
+  const content=<dl className={beta?'beta-comparison':'draft-comparison'}><dt>活動名稱</dt><dd>{v.title}</dd><dt>活動類型</dt><dd>{categories.find(([key])=>key===v.category)?.[1]??v.category}</dd><dt>地點</dt><dd>{v.location}</dd><dt>開始時間</dt><dd>{localTime(v.startsAt,v.timezone)}</dd><dt>報名截止</dt><dd>{localTime(v.deadline,v.timezone)}</dd><dt>持續時間</dt><dd>{v.durationHours} 小時</dd><dt>人數上限／最低成團人數</dt><dd>{v.capacity||'不限'}／{v.minimumParticipants}</dd><dt>退出期限</dt><dd>{localTime(v.withdrawalDeadline,v.timezone)||'依報名截止時間'}</dd><dt>可見性</dt><dd>{v.visibility==='public'?'公開':'邀請可見'}</dd><dt>顯示時區</dt><dd>{v.timezone||'未指定'}</dd><dt>群同步</dt><dd>{v.botEnabled?'開啟':'關閉'}</dd><dt>費用規則</dt><dd>{v.feePolicy||'未填寫'}</dd><dt>活動說明</dt><dd>{v.description||'未填寫'}</dd></dl>;
+  return beta?content:<Surface aria-label="目前已保存的活動安排"><h2>目前已保存的活動安排</h2>{content}</Surface>;
 }
 export function BetaCreate(){
   return <MemberAccess>{viewer=><Editor key={viewer.scope} viewer={viewer} initial={null} beta/>}</MemberAccess>;
+}
+export function BetaDraftEditor({id}:{id:string}){
+  return <MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id} beta/>}</MemberAccess>;
 }
 function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:boolean;viewer:Member;initial:Saved|null;published?:boolean;copy?:z.infer<typeof ActivityCopy>;copyId?:string}){
   const client=useQueryClient(),navigate=useNavigate();
   const [search]=useSearchParams(),requestedField=published?arrangementShortcut(search.get('edit')):null;
   const requested=requestedField?arrangementShortcuts[requestedField]:null;
   const [expanded,setExpanded]=useState(false);
-  const formRef=useRef<HTMLFormElement>(null),focused=useRef<string|null>(null);
+  const formRef=useRef<HTMLFormElement>(null),focused=useRef<string|null>(null),comparisonTrigger=useRef<HTMLElement>(null);
   const storageKey='qgroup:rebuild:activity-draft:'+(published?'arrangements:v1:':'v1:')+viewer.scope+':'+(initial?.id??(copyId||copy?'copy:'+(copyId??copy!.id):'new'));
   const seed=():DraftValue=>{if(!copy)return original(initial);const form={...empty(),...copy.values,durationHours:String(copy.values.durationHours),capacity:String(copy.values.capacity),minimumParticipants:String(copy.values.minimumParticipants),timezone:copy.values.timezone??'',botEnabled:copy.values.visibility==='public',startsAt:'',eventDate:'',startTime:'',startDayOffset:'',deadline:''};return {...original(null),form};};
   const [saved,setSaved]=useState(initial),[message,setMessage]=useOperationMessage(),[comparison,setComparison]=useState(false),[confirmRemove,setConfirmRemove]=useState(false),[confirmPublish,setConfirmPublish]=useState(false),[destination,setDestination]=useState(''),[completedId,setCompletedId]=useState('');
@@ -125,7 +131,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
   const resolvedId=draft.legacySource?.resolvedId??(lookedUp&&lookedUp.scope===viewer.scope&&lookedUp.epoch===record.epoch&&lookedUp.intent===draft.clientIntent?lookedUp.id:undefined);
   const alreadyCreated=!saved&&!!resolvedId;
   const locked=record.locked||saved?.canEdit===false||alreadyCreated;
-  useEffect(()=>{if(destination)void navigate(destination,{replace:!initial});},[destination,navigate,initial]);
+  useEffect(()=>{if(destination)void navigate(destination,{replace:!initial||beta&&destination===betaDrafts});},[destination,navigate,initial,beta]);
   useEffect(()=>{setConfirmRemove(false);setConfirmPublish(false);},[record.epoch]);
   const [timeCheck,setTimeCheck]=useState(false),[now,setNow]=useState(Date.now());
   useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(timer);},[]);
@@ -186,7 +192,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
         recorded=true;
         setDraft(committed);
       }
-      if(result.removed){if(!await record.retire())throw Error('storage');setDestination('/me/activities/drafts');}
+      if(result.removed){if(!await record.retire())throw Error('storage');setDestination(beta?betaDrafts:'/me/activities/drafts');}
       else if(operation.kind==='publish'||(operation.kind==='create'&&operation.input.publish)){if(!await record.retire())throw Error('storage');invalidateActivityLists(client,viewer.scope);setDestination((beta?'/beta':'')+'/activities/'+encodeURIComponent(result.id));}
       else{
         let latest:Saved;
@@ -198,7 +204,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
         }
         if(!active.current)return;
         if(operation.kind==='create'){
-          const targetKey='qgroup:rebuild:activity-draft:v1:'+viewer.scope+':'+result.id;if(!await record.retire({key:targetKey,value:original(latest)}))throw Error('storage');setDestination('/activities/'+encodeURIComponent(result.id)+'/edit');
+          const targetKey='qgroup:rebuild:activity-draft:v1:'+viewer.scope+':'+result.id;if(!await record.retire({key:targetKey,value:original(latest)}))throw Error('storage');setDestination((beta?betaDrafts:'/activities')+'/'+encodeURIComponent(result.id)+'/edit');
         }else{
           const next=original(latest);if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(next);setSaved(latest);setComparison(false);setConfirmRemove(false);setConfirmPublish(false);
           client.setQueryData(['private',viewer.scope,published?'activity-arrangements':'activity-draft',result.id],latest);
@@ -236,14 +242,27 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false}:{beta?:b
   const [advanced,setAdvanced]=useState(requestedField==='capacity'||requestedField==='deadline'||requestedField==='withdrawal');
   if(beta)return <>
     <BetaComposer record={record} locked={locked} alreadyCreated={alreadyCreated} edit={edit}
-      notes={creationNotes(f)} limit={limitText} eventDate={eventDate} startTime={startTime}
+      saved={!!saved} dirty={dirty} owner={owner} onReasonChange={reason=>{record.change({...draft,reason});setMessage('');}}
+      notes={saved?f.description:creationNotes(f)} limit={limitText} eventDate={eventDate} startTime={startTime}
       preview={preview} countdown={countdown}
       advanced={advanced} toggleAdvanced={()=>setAdvanced(value=>!value)}
       followEnd={()=>{try{edit({deadline:formEnd(f),deadlineFollowsEnd:true});}catch{setMessage(uiText('請先填寫有效的活動時間。'), 'error');}}}
-      submit={submit}>
-      {completedId&&<Link to={'/activities/'+encodeURIComponent(completedId)}>開啟活動，原稿仍保留</Link>}
+      submit={submit} actions={saved&&!draft.pending&&<>
+        {saved.isOwner&&<BetaButton variant="secondary" disabled={locked||dirty||!!draft.legacySource?.reviewRequired} onClick={()=>setConfirmPublish(true)}>發布活動</BetaButton>}
+        {saved.canRemove?<BetaButton variant="quiet" disabled={locked||!!draft.legacySource?.reviewRequired} onClick={()=>setConfirmRemove(true)}>刪除活動草稿</BetaButton>:saved.isOwner&&saved.removalBlocker&&<p className="hint">{saved.removalBlocker}</p>}
+        {!saved.canEdit&&<p className="hint">目前只有查看權限，不能修改活動草稿。</p>}
+      </>}>
+      {saved&&saved.canEdit&&!draft.pending&&<BetaButton ref={comparisonTrigger} variant="quiet" disabled={busy||!!readError} onClick={()=>void rebase()}>核對目前安排，保留輸入</BetaButton>}
+      {completedId&&<Link className="quiet" to={betaActivities+'/'+encodeURIComponent(completedId)}>開啟活動，原稿仍保留</Link>}
     {!saved&&draft.clientIntent&&!record.loading&&!readError&&<CreateIntentLookup label="查詢活動是否已建立" key={viewer.scope+':'+draft.clientIntent+':'+record.epoch} viewer={viewer} kind="activity" intent={draft.clientIntent} disabled={busy} onExisting={id=>setLookedUp({id,scope:viewer.scope,intent:draft.clientIntent!,epoch:record.epoch})}/>}
     </BetaComposer>
+    {comparison&&saved&&<BetaDialog title="目前已保存的活動安排" closeLabel="關閉安排核對" returnFocus={comparisonTrigger} onClose={()=>setComparison(false)}><p>輸入仍保留，請核對後再保存。</p><Comparison saved={saved} beta/></BetaDialog>}
+    {confirmRemove&&saved&&!draft.pending&&<BetaDialog title="刪除活動草稿？" closeLabel="關閉刪除確認" locked={busy} onClose={()=>setConfirmRemove(false)} footer={<>
+      <BetaButton variant="secondary" disabled={busy} onClick={()=>setConfirmRemove(false)}>保留草稿</BetaButton><BetaButton disabled={locked} onClick={()=>void submit('remove')}>確認刪除</BetaButton>
+    </>}><p>這份草稿將不再顯示，保存的紀錄仍會保留。</p>{dirty&&<p>本機尚未保存的修改也會移除。</p>}</BetaDialog>}
+    {confirmPublish&&saved&&!draft.pending&&!timeCheck&&<BetaDialog title="發布活動？" closeLabel="關閉發布確認" locked={busy} onClose={()=>setConfirmPublish(false)} footer={<>
+      <BetaButton variant="secondary" disabled={busy} onClick={()=>setConfirmPublish(false)}>返回修改</BetaButton><BetaButton disabled={locked||dirty} onClick={()=>void submit('publish')}>確認發布</BetaButton>
+    </>}><p>{f.title}</p><p>{preview?.text}</p><p>已核對保存的安排與費用規則，同意以本人報名並發布活動。</p></BetaDialog>}
     {timeCheck&&preview&&<BetaDialog title="核對活動時間" closeLabel="關閉時間確認" onClose={()=>setTimeCheck(false)} locked={busy}
       footer={<><BetaButton disabled={locked} onClick={()=>void submit('publish',true)}>日期無誤，發布活動</BetaButton>
         <BetaButton variant="secondary" disabled={busy} onClick={()=>setTimeCheck(false)}>返回修改</BetaButton></>}>

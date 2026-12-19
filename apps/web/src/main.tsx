@@ -14,6 +14,7 @@ import { LegacyLocalGuard } from './legacy-local-guard';
 // Activity styles are already in the initial entry. Workspace editor styles
 // remain deferred until a route that actually uses them is opened.
 const BetaActivities = lazyPage(() => import('./beta-activities'), {workspaceStyles:false});
+const BetaDrafts = lazyPage(() => import('./beta-drafts'), {workspaceStyles:false});
 const BetaLogin = lazyPage(() => import('./beta-auth').then(module => ({ default: module.BetaLogin })), {workspaceStyles:false});
 const BetaAuthConfirm = lazyPage(() => import('./beta-auth').then(module => ({ default: module.BetaAuthConfirm })), {workspaceStyles:false});
 const BetaRegister = lazyPage(() => import('./beta-auth').then(module => ({ default: module.BetaRegister })), {workspaceStyles:false});
@@ -126,6 +127,8 @@ function createAppRouter() { return createBrowserRouter([{ element: <LegacyEntry
   { path: 'beta/welcome', element: <BetaWelcome /> },
   { path: 'beta/activities', element: <BetaActivities /> },
   { path: 'beta/activities/new', element: <BetaActivities create /> },
+  { path: 'beta/activities/drafts', element: <BetaDrafts /> },
+  { path: 'beta/activities/drafts/:id/edit', element: <BetaDrafts /> },
   { path: 'beta/activities/:id', element: <BetaActivities /> },
   { index: true, element: <Activities /> }, { path: 'activities', element: <Activities /> }, { path: 'activities/:id', element: <ActivityWorkspace />, children: [
     { index: true },

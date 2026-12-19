@@ -65,7 +65,7 @@ export function listActivities(db: DB, page: number, period: 'upcoming' | 'histo
   return { events:events.slice(start,start+20).map(event=>({...event,...ownRegistration(db,event.id,userId)})), page, hasMore:events.length>start+20,total:events.length,summary:listSummary(db,userId,now) };
 }
 export function listMyActivities(db:DB,userId:string,page:number,now:Date,filters:ListFilters={}){
-  const events=myActivityRows(db,userId).map(row=>serializeEvent(row,now)).filter(event=>matchesListFilters(event,filters)),start=(page-1)*20;
+  const events=myActivityRows(db,userId).map(row=>({...serializeEvent(row,now),isOrganizer:row.owner_id===userId})).filter(event=>matchesListFilters(event,filters)),start=(page-1)*20;
   return {events:events.slice(start,start+20).map(event=>({...event,...ownRegistration(db,event.id,userId)})),page,hasMore:events.length>start+20,total:events.length,summary:listSummary(db,userId,now)};
 }
 export function getActivity(db: DB, id: string, now: Date, viewerId: string | null = null) {

@@ -26,6 +26,8 @@ export function activityListStatus(event: Pick<ActivityView, 'phase' | 'estimate
   return event.capacity > 0 && event.confirmed >= event.capacity ? 'full' : 'open';
 }
 export const ListedActivity = Activity.extend({
+  // Actual organizer identity; management authority may also include administrators.
+  isOrganizer: z.boolean().optional(),
   myRegistration: z.enum(['confirmed','waiting','tentative']).nullable().optional(),
   myWaitingPosition: z.number().int().positive().nullable().optional(),
   myConfirmationState: z.string().nullable().optional(),

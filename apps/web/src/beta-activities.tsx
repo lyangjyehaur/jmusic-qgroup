@@ -2,11 +2,12 @@ import { BetaButton, BetaInput, BetaSegments } from './beta-ui';
 import { Avatar } from './beta-avatar';
 import { BetaRoster } from './beta-roster';
 import { BetaBack, BetaShell } from './beta-shell';
-import { betaActivities as base, betaLoginLink } from './beta-navigation';
+import { betaActivities as base, betaDrafts, betaLoginLink } from './beta-navigation';
 import './beta-activities.css';
 import './beta-access.css';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigationType, useParams, useSearchParams, useViewTransitionState } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useParams, useSearchParams, useViewTransitionState } from 'react-router-dom';
+import { useBetaListPosition } from './beta-list-navigation';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar } from 'lucide-react';
 import type { z } from 'zod';
@@ -109,10 +110,10 @@ function Card({event:e,viewer,range,delay}:{event:Event;viewer:Viewer;range:stri
   </Link>;
 }
 
-function groupEvents(pages:readonly {events:Event[]}[],mine:boolean) {
+function groupEvents(pages:readonly {events:Event[]}[],mine:boolean,hosted:boolean) {
   const events=new Map<string,Event>();
   for(const page of pages)for(const e of page.events){
-    if(!mine||(!past(e)&&e.phase!=='draft'&&e.myRegistration))events.set(e.id,e);
+    if(hosted?e.isOrganizer&&e.phase!=='draft':!mine||(!past(e)&&e.phase!=='draft'&&e.myRegistration))events.set(e.id,e);
   }
   const ordered=Array.from(events.values());
   if(mine)ordered.sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
@@ -126,43 +127,30 @@ function groupEvents(pages:readonly {events:Event[]}[],mine:boolean) {
 }
 
 function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
-  const mine=tab===1,location=useLocation(),navigation=useNavigationType();
+  const mine=tab===1,hosted=tab===2,personal=mine||hosted,location=useLocation();
   const list=useInfiniteQuery({
     queryKey:['private',viewer.scope,'kimi-activities','beta',tab,q],
-    initialPageParam:1,refetchInterval:60000,enabled:!mine||viewer.authenticated,
+    initialPageParam:1,refetchInterval:60000,enabled:!personal||viewer.authenticated,
     queryFn:async({pageParam:page,signal})=>{
       const http=scopedHttp(viewer.scope);
-      if(mine) return http.requestContract('GET /api/v2/me/activities',{query:{page,q,status:'all'},signal});
-      return http.requestContract('GET /api/v2/activities',{query:{page,q,status:'all',period:tab===2?'history':'upcoming'},signal});
+      if(personal) return http.requestContract('GET /api/v2/me/activities',{query:{page,q,status:'all'},signal});
+      return http.requestContract('GET /api/v2/activities',{query:{page,q,status:'all',period:tab===3?'history':'upcoming'},signal});
     },
     getNextPageParam:last=>last.hasMore?last.page+1:undefined,
   });
   // Personal pages also include hosted activities, drafts and old events.
   // Filter the full result, not just the first page of twenty.
   useEffect(()=>{
-    if(mine&&list.hasNextPage&&!list.isFetching&&!list.isError)void list.fetchNextPage();
-  },[mine,list.hasNextPage,list.isFetching,list.isError,list.fetchNextPage]);
+    if(personal&&list.hasNextPage&&!list.isFetching&&!list.isError)void list.fetchNextPage();
+  },[personal,list.hasNextPage,list.isFetching,list.isError,list.fetchNextPage]);
   // Reuse the same wall time in the day heading and the card. Refresh today
   // on the minute refetch, even when React Query shares the previous data.
-  const groups=useMemo(()=>groupEvents(list.data?.pages??[],mine),[list.data,list.dataUpdatedAt,mine]);
+  const groups=useMemo(()=>groupEvents(list.data?.pages??[],mine,hosted),[list.data,list.dataUpdatedAt,mine,hosted]);
   const ready=!!list.data;
-  const returning=navigation==='POP'&&positions.has(location.key);
-  useLayoutEffect(()=>{
-    if(!ready)return;
-    const saved=positions.get(location.key);
-    if(saved){
-      window.scrollTo(0,saved.y);
-      if(saved.href)Array.from(document.querySelectorAll<HTMLAnchorElement>('.beta-app a'))
-        .find(link=>link.href===saved.href)?.focus({preventScroll:true});
-    }
-    return ()=>{
-      if(positions.size>40)positions.clear();
-      const active=document.activeElement;
-      positions.set(location.key,{y:window.scrollY,href:active instanceof HTMLAnchorElement?active.href:undefined});
-    };
-  },[ready,location.key]);
-  if(mine&&!viewer.authenticated)return <Link className="quiet" to={betaLoginLink(base+location.search)}>登入查看已報名活動</Link>;
+  const returning=useBetaListPosition(ready,viewer.scope);
+  if(personal&&!viewer.authenticated)return <Link className="quiet" to={betaLoginLink(base+location.search+location.hash)}>{hosted?'登入查看我發起的活動':'登入查看已報名活動'}</Link>;
   if(list.isPending)return <div className="timeline-loading"><LoadingNotice>正在讀取活動…</LoadingNotice></div>;
+  if(hosted&&list.data?.pages.some(page=>page.events.some(event=>event.isOrganizer===undefined)))return <div className="blank">目前版本尚未提供發起者資訊。<Link className="quiet" to="/me/activities">查看舊版我的活動</Link></div>;
   return <>
     {Array.from(groups,([date,items])=>{
       const {day:d,index}=items[0]!;
@@ -175,10 +163,9 @@ function Timeline({viewer,tab,q}:{viewer:Viewer;tab:number;q:string}) {
     })}
     {list.error?<Failure error={list.error} retry={()=>void (list.isFetchNextPageError?list.fetchNextPage():list.refetch())}/>:
       list.hasNextPage?<BetaButton variant="quiet" className="more-events" disabled={list.isFetching} onClick={()=>void list.fetchNextPage()}>{list.isFetching?'正在讀取…':'更多活動'}</BetaButton>:
-      !groups.size&&<div className="blank">{q?'找不到符合的活動':mine?'你還沒有報名近期活動':'目前沒有活動'}</div>}
+      !groups.size&&<div className="blank">{q?'找不到符合的活動':hosted?'你還沒有發起活動':mine?'你還沒有報名近期活動':'目前沒有活動'}</div>}
   </>;
 }
-const positions=new Map<string,{y:number;href:string|undefined}>();
 
 function Description({title,text}:{title:string;text:string}) {
   const [expanded,setExpanded]=useState(false);
@@ -223,7 +210,7 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
 export default function BetaActivities({create=false}:{create?:boolean}) {
   const {id}=useParams(),session=useSession(),viewer=session.data;
   const [params,setParams]=useSearchParams(),location=useLocation();
-  const tab=params.get('tab')==='mine'?1:params.get('tab')==='past'?2:0;
+  const tab=params.get('tab')==='mine'?1:params.get('tab')==='hosted'?2:params.get('tab')==='past'?3:0;
   const list=!id&&!create,q=params.get('q')?.slice(0,100)??'';
   const [searching,setSearching]=useState(!!q),[input,setInput]=useState(q);
   const field=useRef<HTMLInputElement>(null),trigger=useRef<HTMLElement>(null);
@@ -259,15 +246,16 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
         onClick={()=>searching?closeSearch():setSearching(true)}><Search className="icon"/></BetaButton>
       <Link className="btn" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/>發起活動</Link>
     </div>}>
-      {create?<div className="compose"><Back label={<Link className="quiet" to="/me/activities/drafts">活動草稿</Link>}/><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
+      {create?<div className="compose"><BetaBack to={location.state?.betaFrom===betaDrafts?betaDrafts:base} label={<Link className="quiet" to={betaDrafts} state={{betaFrom:base}}>活動草稿</Link>}>{location.state?.betaFrom===betaDrafts?'活動草稿':'活動列表'}</BetaBack><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
         id?<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
-          <div className="row heading"><h1>活動</h1>
-            <BetaSegments label="活動範圍" options={[uiText('近期'),uiText('已報名'),uiText('往期')]} index={tab} onSelect={i=>{
+          <div className="row heading activity-heading"><h1>活動</h1>
+            <BetaSegments label="活動範圍" options={[uiText('近期'),uiText('已報名'),uiText('我發起的'),uiText('往期')]} index={tab} onSelect={i=>{
               const next=new URLSearchParams(params);
-              if(i)next.set('tab',i===1?'mine':'past');else next.delete('tab');
+              if(i)next.set('tab',['','mine','hosted','past'][i]!);else next.delete('tab');
               setParams(next,{replace:true});
             }}/>
           </div>
+          {tab===2&&<div className="hosted-actions"><Link className="quiet" to={betaDrafts} state={{betaFrom:base}}>活動草稿<ChevronRight className="icon"/></Link></div>}
           {searching&&<div className="find"><Search className="icon"/><BetaInput type="search" ref={field} autoFocus value={input} onChange={e=>setInput(e.target.value)} maxLength={100} placeholder="搜尋活動或地點" aria-label="搜尋活動或地點"/>
             <BetaButton variant="icon" aria-label="關閉搜尋" onClick={closeSearch}><X className="icon"/></BetaButton></div>}
           <Timeline viewer={viewer} tab={tab} q={q.trim()}/>

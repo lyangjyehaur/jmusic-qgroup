@@ -4,6 +4,20 @@ import { fixture } from '../testsupport/fixture';
 import { createApp } from './app';
 const cleanup:(()=>Promise<unknown>)[]=[];afterEach(async()=>{for(const close of cleanup.splice(0))await close();});
 async function setup(clock=()=>new Date('2026-11-17T08:00:00Z')){const db=openDatabase(':memory:');fixture(db);const app=createApp({db,origin:'http://localhost:5080',now:clock});await app.ready();cleanup.push(async()=>{await app.close();db.close();});const cookie='kanban_session=fixture-alice',viewer=(await app.inject({url:'/api/v2/session',headers:{cookie}})).json();return{app,db,headers:{cookie,'x-account-scope':viewer.scope}};}
+test('identifies actual organizers across transfer, participation and administrator authority without changing business records',async()=>{
+ const {app,db,headers}=await setup();
+ db.exec("UPDATE events SET owner_id='bob' WHERE id='listen'; INSERT INTO attendees(id,event_id,manager_id,user_id,name,payer_kind,status,created_at,updated_at) VALUES('alice-self','listen','alice','alice','小青','self','confirmed','before','before'); INSERT INTO user_admin_roles VALUES('alice',1,1,'before')");
+ const tables=['events','attendees','event_roles','event_audit','bot_outbox'];
+ const snapshot=()=>Object.fromEntries(tables.map(table=>[table,db.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()])),before=snapshot();
+ const result=(await app.inject({url:'/api/v2/me/activities',headers})).json();
+ expect(result.events.find((e:{id:string})=>e.id==='listen')).toMatchObject({isOrganizer:false,myRegistration:'confirmed'});
+ for(const id of ['karaoke','past','draft'])expect(result.events.find((e:{id:string})=>e.id===id)).toMatchObject({isOrganizer:true});
+ expect((await app.inject({url:'/api/v2/activities/listen',headers})).json().capabilities.isOwner).toBe(true);
+ expect(JSON.stringify(result)).not.toMatch(/owner_id|user_id|token/);
+ expect(snapshot()).toEqual(before);
+ db.exec("UPDATE events SET owner_id='alice' WHERE id='listen'");
+ expect((await app.inject({url:'/api/v2/me/activities',headers})).json().events.find((e:{id:string})=>e.id==='listen').isOrganizer).toBe(true);
+});
 test('searches all authorized rows before pagination and returns global rather than current-page counts',async()=>{
  const {app,db,headers}=await setup();for(let i=0;i<25;i++)db.prepare("INSERT INTO events(id,owner_id,title,category,location,starts_at,deadline,capacity,description,created_at) SELECT ?,owner_id,?,'其他',?,starts_at,deadline,capacity,description,created_at FROM events WHERE id='listen'").run('listed-'+i,'可搜尋 '+i,'台南 '+i);
  const first=(await app.inject('/api/v2/activities')).json();expect(first.events).toHaveLength(20);expect(first.summary.upcoming).toBe(27);expect(first.total).toBe(27);expect(first.summary.mine).toBeNull();

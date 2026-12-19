@@ -5,8 +5,8 @@ import { X } from 'lucide-react';
 // Portal into the themed shell, outside animated pages and disabled fieldsets.
 export const BetaSurface = createContext<RefObject<HTMLDivElement|null>|null>(null);
 
-export function BetaDialog({title, children, onClose, closeLabel, footer, locked=false}:{
-  title:string; children:ReactNode; onClose:()=>void; closeLabel:string; footer?:ReactNode; locked?:boolean;
+export function BetaDialog({title, children, onClose, closeLabel, footer, locked=false,returnFocus}:{
+  title:string; children:ReactNode; onClose:()=>void; closeLabel:string; footer?:ReactNode; locked?:boolean;returnFocus?:RefObject<HTMLElement|null>;
 }) {
   const container=useContext(BetaSurface);
   return <Dialog.Root open disablePointerDismissal onOpenChange={(open,details)=>{
@@ -15,7 +15,7 @@ export function BetaDialog({title, children, onClose, closeLabel, footer, locked
   }}>
     <Dialog.Portal container={container}>
       <Dialog.Backdrop className="beta-backdrop"/>
-      <Dialog.Popup className="beta-dialog">
+      <Dialog.Popup className="beta-dialog" finalFocus={returnFocus}>
         <div className="row">
           <Dialog.Title>{title}</Dialog.Title>
           <Dialog.Close className="quiet circle" aria-label={closeLabel} disabled={locked}><X className="icon"/></Dialog.Close>

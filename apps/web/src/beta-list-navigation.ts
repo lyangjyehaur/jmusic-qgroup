@@ -1,0 +1,34 @@
+import { useLayoutEffect } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
+
+const positions=new Map<string,{y:number;href:string|undefined;index:number}>();
+const matchingLinks=(href:string)=>Array.from(document.querySelectorAll<HTMLAnchorElement>('.beta-app a')).filter(link=>link.href===href);
+
+export function useBetaListPosition(ready:boolean,scope:string){
+  const location=useLocation(),navigation=useNavigationType(),key=scope+':'+location.key;
+  const returning=navigation==='POP'&&positions.has(key);
+  useLayoutEffect(()=>{
+    if(!ready)return;
+    const saved=positions.get(key);
+    const restore=()=>{if(saved){
+      window.scrollTo(0,saved.y);
+      if(saved.href)matchingLinks(saved.href)[saved.index]?.focus({preventScroll:true});
+    }};
+    restore();
+    // A leave dialog may finish its focus cleanup after the destination mounts.
+    let frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{
+      const active=document.activeElement;
+      if(active===document.body||active?.id==='main'||!active?.isConnected)restore();
+    });});
+    let target:{href:string;index:number}|undefined;
+    const capture=(event:Event)=>{const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a'):null;if(link?.closest('.beta-app'))target={href:link.href,index:matchingLinks(link.href).indexOf(link)};};
+    document.addEventListener('click',capture,true);
+    return ()=>{
+      cancelAnimationFrame(frame);document.removeEventListener('click',capture,true);
+      if(positions.size>40)positions.clear();
+      const active=document.activeElement;
+      positions.set(key,{y:window.scrollY,href:target?.href??(active instanceof HTMLAnchorElement?active.href:undefined),index:target?.index??(active instanceof HTMLAnchorElement?matchingLinks(active.href).indexOf(active):0)});
+    };
+  },[ready,key]);
+  return returning;
+}
