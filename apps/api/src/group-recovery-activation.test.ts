@@ -3,7 +3,11 @@ import {randomUUID} from 'node:crypto';
 import {mkdirSync,mkdtempSync,readFileSync,writeFileSync,rmSync,realpathSync,existsSync,readdirSync,renameSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import {build} from 'esbuild';
 import {afterEach,expect,it} from 'vitest';
 import {openDatabase,migrateGroupIsolation,provisionGroup,assertGroupSchema} from '@qgroup/database';
 import {fixture} from '../testsupport/fixture';
@@ -20,6 +24,31 @@ import {digest} from '../../../packages/runtime/src/strict-json';
 const a='g_'+'a'.repeat(32),profile='m_'+'b'.repeat(24),stamp=new Date('2026-12-06T08:00:00.000Z'),cleanup:(()=>void|Promise<unknown>)[]=[];
 afterEach(async()=>{for(const close of cleanup.splice(0).reverse())await close();});
 const acquireLock=(path:string)=>acquireInheritedAuthorityLock(path,'python3',['-c',"import fcntl,sys\nfcntl.flock(3,fcntl.LOCK_EX|fcntl.LOCK_NB)\nprint('locked',flush=True)\nsys.stdin.read()"]);
+let processBundle:Promise<string>|undefined;
+/** The Linux runner supplies the separately pinned production bundle in memory. */
+export function setActivationProcessBundle(module:string){processBundle=Promise.resolve(module);}
+function activationProcessBundle(){
+ return processBundle??=(async()=>{
+  const require=createRequire(import.meta.url),entry=require.resolve('../../../tools/migration/activate-group-recovery-copy.ts');
+  const compiled=await build({stdin:{contents:'export {activateGroupRecoveryCopy} from '+JSON.stringify(entry),resolveDir:join(entry,'..'),loader:'ts'},bundle:true,platform:'node',format:'esm',write:false,logLevel:'silent',plugins:[{name:'native-sqlite',setup(b){b.onResolve({filter:/^better-sqlite3$/},()=>({path:pathToFileURL(require.resolve('better-sqlite3')).href,external:true}));}}]});
+  return Buffer.from(compiled.outputFiles![0]!.contents).toString('base64');
+ })();
+}
+async function interruptedProcess(s:ReturnType<typeof setup>,boundary:number|'published'){
+ const script=`import {readFileSync} from 'node:fs';import fs from 'node:fs';import {syncBuiltinESMExports} from 'node:module';
+ const input=JSON.parse(readFileSync(0,'utf8'));const pause=()=>{process.send('boundary');Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0);};
+ if(input.boundary==='published'){const rename=fs.renameSync;fs.renameSync=(a,b)=>{rename(a,b);if(b===input.input.destination)pause();};syncBuiltinESMExports();}
+ const {activateGroupRecoveryCopy}=await import('data:text/javascript;base64,'+input.module);let calls=0;
+ activateGroupRecoveryCopy(input.input,new Date(input.now),()=>{if(++calls===input.boundary)pause();});`;
+ const child=spawn(process.execPath,['--input-type=module','-e',script],{stdio:['pipe','pipe','pipe','ipc']});
+ let error='';child.stderr!.on('data',raw=>error+=raw);const exit=once(child,'exit');
+ cleanup.push(async()=>{if(child.exitCode===null&&child.signalCode===null)child.kill('SIGKILL');await exit;});
+ const boundaryReached=new Promise<void>((resolve,reject)=>{child.once('message',()=>resolve());child.once('exit',()=>reject(Error('Activation child exited before boundary: '+error)));});
+ child.stdin!.end(JSON.stringify({module:await activationProcessBundle(),input:s.input,now:stamp.toISOString(),boundary}));
+ let timer:ReturnType<typeof setTimeout>|undefined;
+ try{await Promise.race([boundaryReached,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error('Activation process boundary timeout: '+error)),10000);})]);}finally{clearTimeout(timer);}
+ return {child,exit};
+}
 function setup(lightweight=false){
  const root=realpathSync(mkdtempSync(join(tmpdir(),'qgroup-group-activation-')));cleanup.push(()=>rmSync(root,{recursive:true,force:true}));const storage=join(root,'storage');mkdirSync(storage,{mode:0o700});const db=openDatabase(lightweight?':memory:':join(storage,'state.sqlite3'));cleanup.push(()=>{db.close();});fixture(db);
  const baselineImage=db.serialize();baselineImage[18]=1;baselineImage[19]=1;const authorityCheckpoint=join(root,'authority-checkpoint.sqlite3');writeFileSync(authorityCheckpoint,baselineImage,{mode:0o600});
@@ -52,6 +81,38 @@ function setup(lightweight=false){
  function replaceReview(value:RecoveryReview){const bytes=encode(value);writeFileSync(reviewPath,bytes,{mode:0o600});input.review.sha256=digest(bytes);}
  return {root,db,review,input,image,ledger,baselineImage,replaceReview,authority:()=>readRollbackErasureAuthority(authorityRoot,authorityPin)};
 }
+it.each([1,2,3,'published'] as const)('recovers a real SIGKILL at activation boundary %s without losing rows or permitting a concurrent activation',async boundary=>{
+ const s=setup(true),image=readFileSync(join(s.input.candidateRoot,'unified.sqlite3')),head=readFileSync(join(s.input.authorityRoot,'authority-head.json'));
+ const {child,exit}=await interruptedProcess(s,boundary);
+ expect(()=>activateGroupRecoveryCopy(s.input,stamp)).toThrow(/locked|held/);
+ child.kill('SIGKILL');expect((await exit)[1]).toBe('SIGKILL');
+ const result=activateGroupRecoveryCopy(s.input,new Date(stamp.getTime()+1000));
+ expect(result.recoveredInterruption).toBe(boundary!==1);expect(result.status).toBe('activated_private_group_recovery_copy');
+ expect(existsSync(s.input.destination+'.recovery-lock')).toBe(false);expect(readdirSync(s.root).some(name=>name.startsWith('.group-activation-'))).toBe(false);
+ expect(readFileSync(join(s.input.candidateRoot,'unified.sqlite3'))).toEqual(image);expect(readFileSync(join(s.input.authorityRoot,'authority-head.json'))).toEqual(head);
+ const original=new Database(image),restored=new Database(join(s.input.destination,'data/unified.sqlite3'));
+ try{for(const {name}of original.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all() as {name:string}[]){if(name==='rebuild_storage')continue;expect(restored.prepare('SELECT rowid,* FROM "'+name+'" ORDER BY rowid').safeIntegers(true).all(),name).toEqual(original.prepare('SELECT rowid,* FROM "'+name+'" ORDER BY rowid').safeIntegers(true).all());}
+  expect(restored.pragma('integrity_check',{simple:true})).toBe('ok');expect(restored.pragma('foreign_key_check')).toEqual([]);expect(restored.prepare('SELECT recovery_required FROM rebuild_storage').get()).toEqual({recovery_required:0});
+ }finally{restored.close();original.close();}
+},30000);
+it.each(['legacy','unknown','altered','different-input'] as const)('preserves unreviewed interrupted activation evidence for %s',async kind=>{
+ const s=setup(true);let stage:string|undefined;
+ if(kind==='legacy')writeFileSync(s.input.destination+'.recovery-lock','',{mode:0o600});
+ else{const {child,exit}=await interruptedProcess(s,2);child.kill('SIGKILL');expect((await exit)[1]).toBe('SIGKILL');stage=join(s.root,readdirSync(s.root).find(name=>name.startsWith('.group-activation-'))!);
+  if(kind==='unknown')writeFileSync(join(stage,'unreviewed.txt'),'unique failure evidence',{mode:0o600});
+  if(kind==='altered')writeFileSync(join(stage,'data/unified.sqlite3'),'altered evidence',{mode:0o600});
+  if(kind==='different-input')s.input.candidateManifestSha256='0'.repeat(64);
+ }
+ const marker=readFileSync(s.input.destination+'.recovery-lock');
+ expect(()=>activateGroupRecoveryCopy(s.input,new Date(stamp.getTime()+1000))).toThrow();expect(readFileSync(s.input.destination+'.recovery-lock')).toEqual(marker);
+ if(stage)expect(existsSync(stage)).toBe(true);expect(existsSync(s.input.destination)).toBe(false);
+},30000);
+it('rejects an asynchronous interruption guard before reserving or publishing a copy',()=>{
+ const s=setup(true),image=readFileSync(join(s.input.candidateRoot,'unified.sqlite3')),head=readFileSync(join(s.input.authorityRoot,'authority-head.json'));
+ expect(()=>activateGroupRecoveryCopy(s.input,stamp,(()=>Promise.resolve()) as unknown as ()=>void)).toThrow('synchronous');
+ expect(existsSync(s.input.destination)).toBe(false);expect(existsSync(s.input.destination+'.recovery-lock')).toBe(false);expect(readdirSync(s.root).some(name=>name.startsWith('.group-activation-'))).toBe(false);
+ expect(readFileSync(join(s.input.candidateRoot,'unified.sqlite3'))).toEqual(image);expect(readFileSync(join(s.input.authorityRoot,'authority-head.json'))).toEqual(head);
+});
 it('activates a separate schema21 image and preserves all group rows, signed erasures and every uncertain, retry and terminal delivery',()=>{
  const s=setup(),source=readFileSync(join(s.input.candidateRoot,'unified.sqlite3')),head=readFileSync(join(s.input.authorityRoot,'authority-head.json')),result=activateGroupRecoveryCopy(s.input,stamp),after=readFileSync(join(s.input.destination,'data/unified.sqlite3'));
  expect(result).toMatchObject({status:'activated_private_group_recovery_copy',schema:22,uncertainDeliveriesPreserved:2,deploymentPerformed:false,releaseEligible:false});const db=new Database(after),original=new Database(source);try{assertGroupSchema(db);expect(db.prepare('SELECT * FROM bot_outbox ORDER BY id').all()).toEqual(s.db.prepare('SELECT * FROM bot_outbox ORDER BY id').all());readVerifiedGroupErasureJournal(db,{read:()=>groupErasureJournal(s.db).read()});expect(()=>readVerifiedGroupRecoveryErasureJournal(db,{read:()=>[]})).toThrow('Blocked group');
