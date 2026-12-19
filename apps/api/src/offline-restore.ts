@@ -4,7 +4,7 @@ import { constants, closeSync, existsSync, fstatSync, fsyncSync, lstatSync, mkdi
 import { dirname, join, resolve, sep } from 'node:path';
 import { openDatabase, migrateGroupIsolation, REBUILD_SCHEMA_VERSION, GROUP_SCHEMA_VERSION, type DB } from '@qgroup/database';
 import { decodeErasureJournal, readVerifiedErasureJournal, type StoredIntent } from './erasure-journal';
-import { openPairedBackup, openGroupPairedBackup } from './paired-backups';
+import { openPairedBackup, openGroupPairedBackup, PairedBackupManifest } from './paired-backups';
 import { createPrivacy } from './privacy';
 import {decodeGroupErasureJournal,groupStoredErasureMarker,readVerifiedGroupErasureJournal,type GroupStoredIntent} from './group-erasure-journal';
 import {createGroupMusicPrivacy} from './group-music-erasure';
@@ -107,15 +107,23 @@ export interface RecoveryInput {
   quiescent: true;
 }
 /** Build a private, blocked candidate. Never start a worker or overwrite a service DB. */
-export function restorePairedBackup(input: RecoveryInput, now = new Date()) {return restoreArchive(input,now,false);}
+export function restorePairedBackup(input: RecoveryInput, now = new Date()) {return restoreArchive(input,now);}
 export function restoreGroupPairedBackup(input:RecoveryInput,now=new Date()){return restoreArchive(input,now,true);}
-function restoreArchive(input:RecoveryInput,now:Date,grouped:boolean){
+function restoreArchive(input:RecoveryInput,now:Date,groupMode?:true){
   if (input.quiescent !== true) throw new Error('An explicit quiescent-copy assertion is required');
   const backupPath = canonical(input.backup, true), checkpointPath = canonical(input.checkpoint, true);
   const ledgerPath = canonical(input.latestLedger, false), evidencePath = canonical(input.botEvidence, true), destination = resolve(input.destination);
   if (existsEntry(destination)) throw new Error('Refusing existing recovery destination');
   canonical(dirname(destination), true);
   for (const source of [backupPath, checkpointPath, ledgerPath, evidencePath]) if (destination === source || destination.startsWith(source + sep) || source.startsWith(destination + sep)) throw new Error('Recovery source and destination must be isolated');
+  // The original command accepts the complete scoped archive at the same
+  // path. Never unwrap its native companion and silently discard other groups.
+  // Both readers still verify every member and reject mixed storage lineages.
+  let grouped=groupMode===true;
+  if(!grouped){
+    try {grouped=PairedBackupManifest.parse(JSON.parse(read(join(backupPath,'manifest.json'),4*1024*1024).toString('utf8'))).schema===GROUP_SCHEMA_VERSION;}
+    catch {/* Preserve native input validation and its error ordering. */}
+  }
   const rawLedger = read(ledgerPath), entries = ledger(rawLedger,grouped), evidence = readBotEvidence(evidencePath);
   const open=(path:string)=>grouped?openGroupPairedBackup(path,entries):openPairedBackup(path,entries as StoredIntent[]);
   const before = open(backupPath);

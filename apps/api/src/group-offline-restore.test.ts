@@ -25,7 +25,7 @@ function setup(){
  const intent:GroupMusicIntent={version:4,kind:'group_music',lineageId:groupErasureLineage(db),groupId:b,actorRef:'account:bob',audience:'owner',command:'delete_profile',profiles:[{id:pb,userId:'bob'}],entries:[],shouts:[],authors:[],documents:[],requestId:randomUUID(),createdAt:stamp,secretHash:hash('secret'),signature:hash('erase')};
  return {root,db,b,journal,backups,capture,input,intent};
 }
-it('restores a private schema21 candidate, keeps scopes and authority key, revokes login and preserves sources',()=>{
+it('restores a private schema22 candidate, keeps scopes and authority key, revokes login and preserves sources',()=>{
  const s=setup(),before=s.db.serialize(),archive=readFileSync(join(s.input.backup,'state.sqlite3'));expect(restoreGroupPairedBackup(s.input)).toEqual({status:'candidate_created',schema:22,recoveryRequired:true,releaseEligible:false});
  const db=new Database(join(s.input.destination,'unified.sqlite3'));try{expect(db.prepare('SELECT id FROM groups').all()).toEqual(s.db.prepare('SELECT id FROM groups').all());expect(db.prepare('SELECT * FROM group_memberships').all()).toEqual(s.db.prepare('SELECT * FROM group_memberships').all());expect(db.prepare('SELECT * FROM group_onboarding_progress').all()).toEqual(s.db.prepare('SELECT * FROM group_onboarding_progress').all());expect(db.prepare('SELECT * FROM group_onboarding_sequence').all()).toEqual(s.db.prepare('SELECT * FROM group_onboarding_sequence').all());expect(db.prepare('SELECT * FROM group_onboarding_progress WHERE group_id=?').get(a)).toMatchObject({id:55,source_id:'unit',source_audit_id:55});expect(db.prepare('SELECT * FROM group_operation_security').get()).toEqual(s.db.prepare('SELECT * FROM group_operation_security').get());expect(db.prepare('SELECT * FROM browser_sessions').all()).toEqual([]);expect(()=>assertGroupSchema(db)).toThrow('offline review');expect(()=>db.exec('UPDATE rebuild_storage SET recovery_required=0')).toThrow('immutable');expect(db.pragma('foreign_key_check')).toEqual([]);}finally{db.close();}
  expect(s.db.serialize()).toEqual(before);expect(readFileSync(join(s.input.backup,'state.sqlite3'))).toEqual(archive);expect(readFileSync(join(s.input.destination,'bot-logs','bot-group-state.json'),'utf8')).toBe('{"push_authorized":false}');
@@ -47,8 +47,28 @@ it.each(['business','policy','rate-limit','schema','uncertain','onboarding','onb
  if(kind==='schema')s.db.exec('DROP TRIGGER group_membership_no_delete');
  s.input.checkpoint=s.capture();const archive=readFileSync(join(s.input.checkpoint,'state.sqlite3'));expect(()=>restoreGroupPairedBackup(s.input)).toThrow(kind==='schema'?'schema requires explicit review':kind==='uncertain'?'uncertain bot delivery':'newer business data');expect(existsSync(s.input.destination)).toBe(false);expect(readFileSync(join(s.input.checkpoint,'state.sqlite3'))).toEqual(archive);expect(readdirSync(s.root).some(x=>x.startsWith('.qgroup-recovery-'))).toBe(false);
 });
-it('refuses the old restore entry point and a foreign journal signature without publishing',()=>{
- const s=setup();expect(()=>restorePairedBackup(s.input)).toThrow('matching scoped');const entry=sealGroupErasureIntent(s.db,s.intent);entry.signature=hash('changed');s.journal.append(entry);expect(()=>restoreGroupPairedBackup(s.input)).toThrow('signature differs');expect(existsSync(s.input.destination)).toBe(false);
+it('uses the original restore entry point for the complete group archive and pending scoped erasures',()=>{
+ const s=setup(),archive=readFileSync(join(s.input.backup,'state.sqlite3'));s.journal.append(sealGroupErasureIntent(s.db,s.intent));const source=s.db.serialize(),ledger=readFileSync(s.input.latestLedger);
+ expect(restorePairedBackup(s.input)).toEqual({status:'candidate_created',schema:22,recoveryRequired:true,releaseEligible:false});
+ const db=new Database(join(s.input.destination,'unified.sqlite3'));try{
+  expect(db.prepare('SELECT * FROM groups ORDER BY id').all()).toEqual(s.db.prepare('SELECT * FROM groups ORDER BY id').all());
+  expect(db.prepare('SELECT * FROM group_memberships ORDER BY rowid').all()).toEqual(s.db.prepare('SELECT * FROM group_memberships ORDER BY rowid').all());
+  expect(db.prepare('SELECT group_id,erased_at FROM music_profiles ORDER BY id').all()).toEqual([{group_id:a,erased_at:null},{group_id:s.b,erased_at:stamp}]);
+  expect(db.prepare('SELECT * FROM group_operation_security').all()).toEqual(s.db.prepare('SELECT * FROM group_operation_security').all());
+  expect(db.prepare('SELECT * FROM browser_sessions').all()).toEqual([]);expect(db.prepare('SELECT recovery_required FROM rebuild_storage').get()).toEqual({recovery_required:1});
+  expect(db.pragma('integrity_check',{simple:true})).toBe('ok');expect(db.pragma('foreign_key_check')).toEqual([]);
+ }finally{db.close();}
+ expect(s.db.serialize()).toEqual(source);expect(readFileSync(join(s.input.backup,'state.sqlite3'))).toEqual(archive);expect(readFileSync(s.input.latestLedger)).toEqual(ledger);
+ expect(readFileSync(join(s.input.destination,'unified.erasures.jsonl'))).toEqual(ledger);
+ const report=JSON.parse(readFileSync(join(s.input.destination,'recovery-manifest.json'),'utf8'));expect(report).toMatchObject({version:2,schema:22,authenticationRevoked:true,recoveryRequired:true,releaseEligible:false});
+});
+it.each(['original','group'])('refuses a foreign journal signature through the %s entry point without publishing',entryPoint=>{
+ const s=setup(),entry=sealGroupErasureIntent(s.db,s.intent);entry.signature=hash('changed');s.journal.append(entry);expect(()=>(entryPoint==='original'?restorePairedBackup:restoreGroupPairedBackup)(s.input)).toThrow('signature differs');expect(existsSync(s.input.destination)).toBe(false);
+});
+it.each(['native-backup','native-checkpoint'])('refuses mixed native and group archives through the original entry point: %s',kind=>{
+ const s=setup(),native=join(s.input.backup,'original',s.backups.list()[0]!.id);expect(existsSync(native)).toBe(true);
+ if(kind==='native-backup')s.input.backup=native;else s.input.checkpoint=native;
+ expect(()=>restorePairedBackup(s.input)).toThrow('matching scoped');expect(existsSync(s.input.destination)).toBe(false);expect(readdirSync(s.root).some(x=>x.startsWith('.qgroup-recovery-'))).toBe(false);
 });
 
 function dbProgress(db:ReturnType<typeof openDatabase>,groupId:string){saveGroupOnboarding(db,requireGroupMember(db,groupId,'bob'),{command:'reminder',revision:55,musicEpoch:0,reminder:'dismissed'},new Date(stamp));}
