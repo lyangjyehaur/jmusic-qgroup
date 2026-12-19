@@ -51,7 +51,8 @@ function read(path: string, maxSize = Number.MAX_SAFE_INTEGER) {
 function sync(path: string) { const fd = openSync(path, 'r'); try { fsyncSync(fd); } finally { closeSync(fd); } }
 function write(path: string, raw: Buffer,sparse=false) { const fd = openSync(path, 'wx', 0o600); try {
   if(!sparse)writeFileSync(fd,raw);
-  else {const zero=Buffer.alloc(65536);for(let offset=0;offset<raw.length;offset+=zero.length){const chunk=raw.subarray(offset,Math.min(offset+zero.length,raw.length));if(chunk.equals(zero.subarray(0,chunk.length)))continue;let written=0;while(written<chunk.length){const count=writeSync(fd,chunk,written,chunk.length-written,offset+written);if(!count)throw Error('Backup write interrupted');written+=count;}}ftruncateSync(fd,raw.length);}
+  // Preserve every byte and the logical size while leaving empty SQLite pages sparse.
+  else {const zero=Buffer.alloc(4096);for(let offset=0;offset<raw.length;offset+=zero.length){const chunk=raw.subarray(offset,Math.min(offset+zero.length,raw.length));if(chunk.equals(zero.subarray(0,chunk.length)))continue;let written=0;while(written<chunk.length){const count=writeSync(fd,chunk,written,chunk.length-written,offset+written);if(!count)throw Error('Backup write interrupted');written+=count;}}ftruncateSync(fd,raw.length);}
   fsyncSync(fd);
  } finally { closeSync(fd); } }
 
