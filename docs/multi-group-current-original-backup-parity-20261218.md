@@ -1,6 +1,47 @@
 # 原群備份與還原續驗（2026-12-18）
 
-本輪修正混合備份目錄的序號重置，產品來源 `6112948779716cf3863c19acb706efe445bcb35f`，發布範圍 `both`：備份與離線還原的共同順序會影響 checkpoint 選擇，未縮小為單邊發布。驗證與文件範圍 `none`。未推送、合入 main、部署、重啟正式服務或真實 QQ 投遞。P6 仍進行中，P7 尚未開始，`releaseEligible:false`。
+## 2026-12-19 最新固定版本結果
+
+產品固定為 `db8b566af0c8c5993ec0a86098c3ef183cba3404`，發布範圍 `both`；本輪驗證與文件範圍 `none`。同一份 2026-12-17 23:33:55–56（Asia/Taipei）清理副本，對照固定正式 API `8931990f72714353c3c3a30d6a4fa91dc0f57db7`。沒有重新擷取或核對目前正式版本，未推送、合入 main、部署、重啟正式服務或真實 QQ 投遞。P6 仍進行中、P7 尚未開始，`releaseEligible:false`。
+
+| 已完成操作 | 獨立重算結果 | 證明範圍 |
+| --- | --- | --- |
+| DELETE 自動備份及歷史讀取 | 12 比較、12 一致、0 偏差 | POST、自動序號、列表、原／自動歷史與 live 下載、管理 session、missing／HEAD／拒絕、原表與舊 archive bytes／mode。 |
+| RESET 自動備份及歷史讀取 | 12 比較、12 一致、0 偏差 | 同上，使用原 RESET 請求及其真實資料效果。 |
+| 新增持久備份 | 11 比較、11 一致、0 偏差 | 原入口列表與下載、實際 schema／size／sequence／ID、原表及舊 archive 保持。 |
+| 原生離線還原 | 13 情境、461 比較、0 偏差 | 4 個落地成功情境：普通、待處理 music／account／RESET；9 個拒絕情境：checksum、symlink、unknown、bad-state、destination、lock、late-archive／ledger／evidence。 |
+
+備份整批 **35 比較、0 偏差**，13 個原生還原情境整批 **461 比較、0 偏差**，兩批皆實際完成、0 外部呼叫、`terminationReason:null`。原先 DELETE／RESET 兩個 schema 21→22 列表偏差及新增備份的同類偏差，已在這個固定版本與副本的指定矩陣中關閉；原失敗結果保持失敗。
+
+### 修正與驗證證據
+
+群 schema 22 的完整 parent archive 保留群資料，另建立真實的 schema 21 原群 companion；原入口讀取 companion 的實際 manifest／DB／大小與序號，沒有修改回應欄位假裝一致。遷移模板清空帳號、憑證及業務資料，保留原 native schema 與 page allocation；按目前原群 rows／rowid／精確整數／sqlite_sequence 重建 native DB。原群 V6／V7 可回到原 V2／V1 的 UUID 與簽章；scoped-only V4／V5 完整留在 parent，不偽造 native signed intents。只有不可變 archive 的相同圖片及 membership 以 hard link 共用，live DB／live 圖片保持獨立。
+
+本輪把稀疏寫入區塊由 64 KiB 改為 4 KiB，保留全部 bytes、logical length、SHA 與 mode。新固定版本 8 檔／147 項回歸及兩套 TypeScript 型別檢查通過；147 項來源在前後核對乾淨 HEAD，2,916 tracked files 逐項對照 Git blobs。較早 `ec567dde9c954da64a6b888aaf44ce669d0f79e3` 的 147 項另外保留，不冒稱它覆蓋新修正。
+
+備份矩陣的 9 次 capture 逐檔核对 121 張真實圖片，共 1,089 筆讀取證據。每個本機輸入檔先實際獨立還原兩次，核心讀完並 close 後才退役該私人輸入；完整原 metadata JSON 以 bytes／SHA 保存並由 Python 獨立核對奈秒整數。18 個 checkpoint 均核對前後完整 serialize SHA 相同，應用與 DB 保持開啟。這些是本機輸入與儲存保全措施，原請求、案例、時間、設定及期限保持。
+
+原生還原兩邊使用同一 native archive、初始時間與受控 randomness。核對全部原表／rowid／精確整數、sqlite_sequence、schema、manifest／逐檔摘要與 mode、實際 durable DB reopen、授權撤銷、recovery-required 與來源不變。這批只證明原 native archive 的原生還原入口；**沒有證明新增 group parent 經原維運入口還原、完整 group restore 或 activation**。
+
+私人入口 `artifacts/private/current-original-backup-parity-20261218-v1/`：
+
+- `native-backup-independent-recompute-v19.json` 及 `streamed-backup-independent-recompute-v19.json`；整批 `bounded-stage-_qvt8ifp`，高峰 48,037,888 bytes，50 MiB 預算。
+- `native-restore-independent-recompute-v2.json`；整批 `bounded-stage-67jeh12i`，高峰 32,739,328 bytes，32 MiB 預算。
+- `native-backup-unit-result-v3.json` 與相鄰 result preservation index；147 項 `bounded-stage-uumn5r6z`，高峰 26,468,352 bytes；兩套型別在 `bounded-stage-q497v75j`。
+
+原 30／36／40 MiB 中止，以及更早 transport／capacity／metadata 失敗均保留，不改記產品偏差或成功。結束的輸入與結果在兩次實際還原核對後精確封存或去重；原結果、member manifest、完整 SHA、回退及唯一資料保持。舊直接 reader 先按相鄰 wrapper 的 restoreCommand 還原原路徑，使用後退役。兩份舊 import gzip 無法用標準 tar recompression 重現的失敗保持；後續用保存完整原 gzip wire 的 XZ 格式兩次實際還原成功，沒有冒用重建 gzip 摘要。歷史輸入的長期保留用途仍待逐項複核，不能因名稱為驗收或發布而視為必要常駐。
+
+### 目前尚未完成
+
+- 新增 group parent 備份經原維運入口的操作對照；完整 group restore／activation、checkpoint、切換中止及保留新寫入的 rollback。
+- 最終同一候選／最新一致性副本的全部原群活動、報名、邀請、名冊、投票、財務等業務；全部瀏覽器、多分頁、草稿、未知結果及真在途 PIN／QQ／OAuth／PWA。
+- 實際 API／frontend／retained Python bot 組合的 B01–B15、回呼／深連結及待送／重試／不確定投遞；Linux 唯一 sender 交接、A／B／C 版本組合與負載。
+- 最終固定來源完整回歸與全部原群門檻解除後的 main 雙邊同步及正式發布。
+
+以下保留較早固定版本的結果；其「仍待」只代表對應歷史階段。
+
+
+2026-12-18 修正混合備份目錄的序號重置，產品來源 `6112948779716cf3863c19acb706efe445bcb35f`，發布範圍 `both`：備份與離線還原的共同順序會影響 checkpoint 選擇，未縮小為單邊發布。驗證與文件範圍 `none`。未推送、合入 main、部署、重啟正式服務或真實 QQ 投遞。P6 仍進行中，P7 尚未開始，`releaseEligible:false`。
 
 ## 固定資料與來源
 
@@ -31,7 +72,7 @@
 
 後續依前綴分批實際還原圖片，Python 直接讀 metadata 引用，保留奈秒整數，避免 JavaScript Number／Date 損失精度。四情境高峰 35,631,104 bytes，`terminationReason:null`。新備份資料封存最初因原暫存 gid 0 與 sibling replay 的 staff group 不同而失敗；原資料保留，改在原 gid 0 父目錄實際兩次還原全部 member／directory 後才退役。保留完整原 manifest／失敗 bytes、逐項修正紀錄與私人空 gid 0 還原父目錄；另以此父目錄實際兩次還原完整原失敗資料樹，全部 bytes／metadata／獨立 inode 通過，結束立即退役展開副本。不可將該空父目錄當成可刪快取。舊 reader 先依相鄰引用還原，再使用原路徑，結束再退役。
 
-## 仍待完成的具體操作
+## 2026-12-18 當時尚未完成的具體操作
 
 - DELETE／RESET 已完成指定歷史讀取與刪除權威對照：24比較／22一致／2列表schema偏差，仍待實際相容修正及重驗。
 - 原版與候選 restore 的完整逐項對照，以及原運維入口、來源／manifest／權限、啟用和 checkpoint 語意。
