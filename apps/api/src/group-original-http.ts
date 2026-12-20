@@ -5,7 +5,7 @@ import {DomainError} from '@qgroup/domain';
 import {EmptyHttpQuery} from '@qgroup/contracts';
 import {OriginalHttpOptions} from './group-original-http-options.generated';
 import {originalGroupSource} from './group-original-source';
-import {bindOriginalGroupRequest} from './group-original-request';
+import {bindOriginalGroupRequest,isOriginalGroupRequest} from './group-original-request';
 import {musicProtectedAPI} from './music-access';
 
 type Key=keyof typeof HttpOperations;
@@ -58,7 +58,7 @@ export function registerOriginalGroupHttp(app:FastifyInstance,db:DB,musicGate?:(
    }:options.handler;
    this.route({...options,...arrays,method,url,config,preHandler,handler,bodyLimit:wire.bodyLimit,exposeHeadRoute:wire.exposeHeadRoute,
     onRequest:[async(request:FastifyRequest)=>{
-     bindOriginalGroupRequest(request,db,source.groupId);
+     if(!isOriginalGroupRequest(db,request,source.groupId))bindOriginalGroupRequest(request,db,source.groupId);
      request.params={...(request.params as Record<string,unknown>),groupId:source.groupId};
     },...hooks],
    });

@@ -206,3 +206,19 @@ it('retains existing flat handlers and skips different response protocols',async
  expect((await s.app.inject('/api/v2/me/music')).body).toBe('null');
  expect(s.app.hasRoute({method:'GET',url:'/api/v2/session'})).toBe(false);
 });
+
+
+it('retains a privately bound original alias after the admission administrator check',async()=>{
+ const s=await setup();let executions=0;
+ s.app.addHook('onRequest',async request=>{
+  if(request.url.split('?')[0]==='/api/v2/admin/bot/deliveries')bindOriginalGroupRequest(request,s.db,original);
+ });
+ s.app.get('/api/v2/groups/:groupId/admin/bot/deliveries',async request=>{
+  const {groupId}=request.params as {groupId:string};
+  expect(groupWriteScopeMatches(s.db,request,accountScope('alice'),requireGroupMember(s.db,groupId,'alice'))).toBe(true);
+  executions++;return {entries:[],nextBefore:null,mode:'live' as const};
+ });
+ await s.app.ready();
+ const result=await s.app.inject({url:'/api/v2/admin/bot/deliveries',headers:{...s.headers(s.other),'x-group-id':s.other}});
+ expect(result.statusCode,result.body).toBe(200);expect(result.json()).toEqual({entries:[],nextBefore:null,mode:'live'});expect(executions).toBe(1);
+});
