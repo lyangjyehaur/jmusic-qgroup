@@ -117,3 +117,13 @@ it('updates only the verified original physical observation and preserves its or
  await s.pairGet();expect(s.db.prepare('SELECT count(*) n FROM group_bot_ignore_history WHERE group_id=?').get(groupId)).toEqual({n:100});
  expect(()=>s.db.prepare("UPDATE group_bot_observations SET platform_group_id='other'").run()).toThrow('immutable');expect(()=>recordGroupBotIgnore(s.db,requireGroupMember(s.db,groupId,'alice'),'duplicate','unit')).toThrow();
 });
+
+
+it('reads original delivery records with the retained policy before a new binding exists',async()=>{
+ const s=await setup(db=>db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify(defaultBotPolicy({enabled:true,dry_run:false,groups:[{id:'qq-a',name:'',replies:true,broadcast:true}]}))));
+ const other=provisionGroup(s.db,{name:'其他群',adminUserIds:['alice']},'offline:unit',new Date(stamp)).id;
+ s.db.prepare("UPDATE bot_settings SET config_json=? WHERE group_id=?").run(JSON.stringify(defaultBotPolicy({dry_run:true,groups:[{id:'private-other',name:'',replies:true,broadcast:true}]})),other);
+ const result=await s.pairGet('/admin/bot/deliveries');expect(result.statusCode,result.body).toBe(200);expect(result.json()).toEqual({entries:[],nextBefore:null,mode:'live'});
+ expect((await s.get('/groups/'+groupId+'/admin/bot/deliveries')).statusCode).toBe(409);
+ expect((await s.pairGet('/admin/bot/deliveries?unexpected=1')).statusCode).toBe(400);
+});

@@ -1,3 +1,7 @@
+import {originalGroupSource} from './group-original-source';
+import {createOriginalAdministrationBinding} from './group-original-admin-binding';
+import {isOriginalGroupRequest} from './group-original-request';
+import {originalBotStorage} from './group-original-bot';
 import type {FastifyInstance,FastifyRequest} from 'fastify';
 import {z} from 'zod';
 import {BotDeliveriesQuery,EmptyHttpQuery,BotDeliveries,BotDeliveryReview,BotDeliveryResult,RetryBotDelivery} from '@qgroup/contracts';
@@ -24,6 +28,8 @@ const entityOf=(row:Row):Entity=>({entity:row.poll_id?'poll':'activity',id:(row.
 const missing=()=>withApiError(new DomainError('BOT_DELIVERY_NOT_FOUND','找不到群通知紀錄',404));
 const conflict=()=>withApiError(new DomainError('REQUEST_CONFLICT','操作回執與本群通知紀錄不符',409));
 export function registerGroupBotDeliveries(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
+ const originalBinding=originalGroupSource(db)?createOriginalAdministrationBinding(db,()=>{throw Error('Delivery reads cannot change original policy');}):undefined;
+ function originalStorage(request:FastifyRequest,context:GroupContext){return originalBinding&&isOriginalGroupRequest(db,request,context.groupId)?originalBotStorage(db,originalBinding,request,defaults):undefined;}
  function load(groupId:string,id:string){const row=db.prepare(`SELECT ${columns} FROM ${tables} WHERE o.group_id=? AND o.id=? AND o.channel='group'`).get(groupId,BigInt(id)) as Row|undefined;if(!row)throw missing();return row;}
  function authorize(context:GroupContext,entity:Entity,row?:Row){
   return withGroupTransaction(db,context,()=>{
@@ -58,7 +64,7 @@ export function registerGroupBotDeliveries(app:FastifyInstance,db:DB,security:Se
    const input=BotDeliveriesQuery.parse(request.query),where=['o.group_id=?',"o.channel='group'",input.before?'o.id<?':'o.id<=?'],args:(string|bigint)[]=[groupId,input.before?BigInt(input.before):9223372036854775807n];
    if(entity){where.push(entity.entity==='activity'?'o.event_id=?':'o.poll_id=?');args.push(entity.id);}if(onlySettlement)where.push("o.kind='settlement_updated'");
    if(input.status){where.push('o.status=?');args.push(input.status);}if(input.kind){where.push('o.kind=?');args.push(input.kind);}
-   const rows=db.prepare(`SELECT ${columns} FROM ${tables} WHERE ${where.join(' AND ')} ORDER BY o.id DESC LIMIT 51`).all(...args) as Row[],mode=readGroupBotPolicy(db,context).config.dry_run;
+   const rows=db.prepare(`SELECT ${columns} FROM ${tables} WHERE ${where.join(' AND ')} ORDER BY o.id DESC LIMIT 51`).all(...args) as Row[],storage=originalStorage(request,context),mode=(storage?storage.policy():readGroupBotPolicy(db,context)).config.dry_run;
    return BotDeliveries.parse({entries:rows.slice(0,50).map(botDeliverySummary),nextBefore:rows.length>50?rows[49]!.id:null,mode:mode===null?'inherit':mode?'simulate':'live'});
   });
  }
