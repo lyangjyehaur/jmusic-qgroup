@@ -35,7 +35,7 @@
     "apps/api/src/admin-operations.ts": "dbf3517c6a403b460a3dfaa5eda01a13c123312f5f87fd222fff55ec3edd1eb2",
     "apps/api/src/admin-privacy.ts": "5ccdd7ca05be7861161737a9f4b31b18161763756b7222c07079f7e7273155b0",
     "apps/api/src/admin-security.ts": "2c5acec4a950b0627db9755c8d83e6decd94cff86e4521e5e5189f080b17fde9",
-    "apps/api/src/admin-users.ts": "2510c10515cb9a0de569de297ab9cba0ac4632320a743cc726ffff3e6ef45e3f",
+    "apps/api/src/admin-users.ts": "7483afbf42eaf5650f8f5b64ffb6b2991c33cf4dfa9dd47335582bb23e2e827f",
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "6a247ef225119428594ba5acf058ebca7b13f8db7ff07a27f3325bde480814c6",
@@ -118,7 +118,7 @@
     "packages/contracts/src/activity-roster.ts": "82b43e7a494e17f5605c164eac83e47ff671cf7ea2fc0d211d9ae1463e95f07f",
     "packages/contracts/src/admin-music.ts": "a5e060016d2f7807b5e56e8b2ca59072969662c20b5ecb991e40ebb23c6e5a6b",
     "packages/contracts/src/admin-privacy.ts": "1950a0158fdeae5ce17be15efa7cdc801b6cfee3a9e0fa71d97570cddc97c234",
-    "packages/contracts/src/admin-users.ts": "9c59fe9f72856298d0009fd1d69602c18ecef36f3c5278091c3d1434a75cf019",
+    "packages/contracts/src/admin-users.ts": "a8e893d0543c9a05b7020f7918098354f17b9ebe749d784b391e35354466c54c",
     "packages/contracts/src/anime.ts": "02bd0f87917f95f674d6d200b02f4949ab4fc0acfb73193dcc3ae68a0898e686",
     "packages/contracts/src/api-failure.ts": "e4418cb9f041f77bee220ff174496ce46161f488a6f7a6232d482042eb35ce0a",
     "packages/contracts/src/auth.ts": "52da360db6d3df5b239714ba84f4e18165d0e37d137a369c692ddf9e690371e8",
@@ -126,7 +126,7 @@
     "packages/contracts/src/create-intents.ts": "afabd8cd5dca2d384ca6cbee590b73f89128a28ab23d862afd624e58b54b683c",
     "packages/contracts/src/finance.ts": "2b72e44683f1ccf42797ce6d28f70a90a355165f5a95fcdaa20d44e76495e60d",
     "packages/contracts/src/http-paths.ts": "9f65c1f9b4868e14bbf1009fb48a8d8798bcf37ee65c23aed5bf7f98ed421aa5",
-    "packages/contracts/src/http-queries.ts": "763ac57cc72f8124077ff3846e620339cd80ed453266fd045d6f04b0f9f9a2bd",
+    "packages/contracts/src/http-queries.ts": "4164bcf9ee098a9d25fa9ddf0d46f5a095e2f3b1f56fc812a1710ed998135701",
     "packages/contracts/src/http/client.ts": "0b0463c688d759e7dd0ad01c6384cc0664818d123dd23aeeab6553e4ba64039a",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
     "packages/contracts/src/http/operations.generated.ts": "c194bbd5a13f3e390999a2375f3d90f80dcbded2b7e660e2087e32917463a0fa",
@@ -1691,7 +1691,8 @@
       "file": "apps/api/src/admin-users.ts",
       "mode": "administrator-read",
       "conditions": [
-        "In group admission enforce mode, only verified current administrator authority bypasses group qualification for this management route; blacklist still wins."
+        "In group admission enforce mode, only verified current administrator authority bypasses group qualification for this management route; blacklist still wins.",
+        "The not_allowed filter lists active registered accounts with durable denial reasons or a blacklist; an unavailable observer alone does not classify an account as unadmitted. It shares administrator authority and never writes grants or account data."
       ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
