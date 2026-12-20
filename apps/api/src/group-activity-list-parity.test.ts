@@ -15,7 +15,7 @@ afterEach(()=>{for(const db of cleanup.splice(0))db.close();});
 it('distinguishes the organizer from a collaborator and another group administrator',()=>{
  const db=openDatabase(':memory:');cleanup.push(db);fixture(db);
  db.prepare("UPDATE events SET owner_id='bob' WHERE id='listen'").run();
- db.prepare("INSERT INTO event_roles(event_id,user_id,permissions_json,created_at) VALUES('listen','alice','[\"schedule\"]',?)").run(time.toISOString());
+ db.prepare("INSERT INTO event_roles(id,event_id,user_id,permissions_json,created_at) VALUES('original-helper','listen','alice','[\"schedule\"]',?)").run(time.toISOString());
  migrateGroupIsolation(db,{sourceId:'organizer-isolation',groupId,name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},time);
  const a=requireGroupMember(db,groupId,'alice'),original=listMyGroupActivities(db,a,1,time);
  expect(original.events.find(e=>e.id==='listen')).toMatchObject({isOrganizer:false});
@@ -23,7 +23,7 @@ it('distinguishes the organizer from a collaborator and another group administra
  const b=provisionGroup(db,{name:'B',adminUserIds:['alice','bob']},'offline:unit',time).id;
  db.prepare(`INSERT INTO events(group_id,id,owner_id,title,category,location,starts_at,deadline,capacity,description,created_at)
    VALUES(?,'karaoke','bob','另一群活動','其他','地點','2099-12-12T06:00:00Z','2099-12-11T06:00:00Z',1,'',?)`).run(b,time.toISOString());
- db.prepare("INSERT INTO event_roles(group_id,event_id,user_id,permissions_json,created_at) VALUES(?,'karaoke','alice','[\"schedule\"]',?)").run(b,time.toISOString());
+ db.prepare("INSERT INTO event_roles(group_id,id,event_id,user_id,permissions_json,created_at) VALUES(?,'new-helper','karaoke','alice','[\"schedule\"]',?)").run(b,time.toISOString());
  expect(listMyGroupActivities(db,requireGroupMember(db,b,'alice'),1,time).events[0]).toMatchObject({isOrganizer:false});
  expect(listMyGroupActivities(db,requireGroupMember(db,b,'bob'),1,time).events[0]).toMatchObject({isOrganizer:true});
  expect(listMyGroupActivities(db,a,1,time)).toEqual(original);
