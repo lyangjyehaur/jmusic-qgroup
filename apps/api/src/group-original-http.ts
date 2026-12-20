@@ -60,6 +60,9 @@ export function registerOriginalGroupHttp(app:FastifyInstance,db:DB,musicGate?:(
    const handler:typeof options.handler=/^\/api\/v2\/activities\/:id\/finance(?:\/|$)/.test(url)?async function(request,reply){
     try{return await options.handler.call(this,request,reply);}
     catch(error){if(error instanceof DomainError&&error.code==='FINANCE_OPERATION')throw new DomainError(error.code,error.message,error.status);throw error;}
+   }:image?async function(request,reply){
+    try{return await options.handler.call(this,request,reply);}
+    catch(error){if(error instanceof DomainError&&error.code==='PAYMENT_CODE')throw new DomainError(error.code,error.message,error.status);throw error;}
    }:options.handler;
    this.route({...options,...arrays,method,url,config,preHandler,handler,bodyLimit:wire.bodyLimit,exposeHeadRoute:wire.exposeHeadRoute,
     onRequest:[async(request:FastifyRequest)=>{

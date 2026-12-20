@@ -289,7 +289,7 @@
     "apps/api/src/group-original-financial-receipts.ts": "b407e2d80ef3d7b4bb7fef80742a78f5c6a81dec5791a7316ead2bb7309076f6",
     "apps/api/src/group-original-form-protocol.ts": "a8703f95338e0f0d93a260006a2d74c7f6c93c29b2aa0f989f7cfe34dd732fe6",
     "apps/api/src/group-original-http-options.generated.ts": "5a1259e0c136041059f8a72513f8d70d325b0b5d76faecec913de65c4f9e636a",
-    "apps/api/src/group-original-http.ts": "b7b1122a703edbf482458ec76bffc8907b6256c2a0b549d6244b5c0d5727f653",
+    "apps/api/src/group-original-http.ts": "19413cbebe96483ccef45dffc1763dc8132c214d701495437a469549798889e7",
     "apps/api/src/group-original-legacy-invitation-business.ts": "4923f966c4949710d8cb31e4f7ef1ddd6145f3ee261951623a8119cdf42af941",
     "apps/api/src/group-original-legacy-participant-business.ts": "4e66f5753fd16193259e876147eabd04c127de50c44163d327adeefc12a9aa8b",
     "apps/api/src/group-original-legacy-personal-business.ts": "21d1a1d4ae6badaa9e7a73829ca7c66498fce58d38375d5ac3915d1093313ba9",

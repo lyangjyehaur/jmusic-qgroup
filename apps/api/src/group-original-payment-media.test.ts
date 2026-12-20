@@ -48,4 +48,8 @@ it.each(['frozen','blob'] as const)('preserves original %s settlement PNG respon
   const foreign=await app.inject({url:'/api/v2/groups/'+other+'/activities/listen'+suffix,headers:{...headers,'x-original-group':group,'x-group-id':group}});
   expect(foreign.statusCode).toBe(404);expect(foreign.rawPayload).not.toEqual(raw);
  }
+ for(const prefix of ['/api/v2/activities/','/api/events/'])for(const suffix of ['/settlement/history/99/payment-code','/settlement/history/1/payment-codes/alipay','/settlement/history/1/receipts/1111111111111111']){
+  const request={url:prefix+'listen'+suffix,headers},a=await reference.inject(request),b=await app.inject(request);
+  expect(a.statusCode).toBe(404);expect(b.statusCode).toBe(a.statusCode);expect(b.rawPayload).toEqual(a.rawPayload);
+ }
 });
