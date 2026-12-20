@@ -1,5 +1,9 @@
 # 多群資料隔離實作紀錄
 
+2026-12-20 第三批續驗：原群結算版本 0 通知去重鍵已修正，固定候選 `98e0f5bc14c0e90232d0a72a56239766c0480e1d`。47 個未刪除活動 × 14 種通知、658 次嘗試、644 次本機投遞，**3,967 比較／0 差異**；另 14 筆未到期提醒保持，351 來源 pins、完整 durable stream／POST 與最終 typed outbox／integrity／FK 已獨立核對。原 bot 公開回覆／dispatch **4,272 比較／0 差異**及 29 檔／309 項 bot 回歸保留原執行版本；8 個 Bot 模組完整 bytes 與新候選一致，沒有重跑已通過組。新增兩項 red→green、相關 7 檔／73 項與兩套型別通過。原產品 FAIL、驗證紀錄引用錯誤與較早保全缺口保持；第二批本機範圍已結案，第三批其餘原群業務、browser／media／在途授權及 B01–B15 未完成，P6 未結案、P7 未開始。副本仍為 12 月 17 日，正式 authority／最新副本最終接受仍待完成。修正影響 `both`、本輪驗證／文件 `none`，未推送／部署、`releaseEligible:false`。見[第三批已完成與剩餘](multi-group-third-batch-progress-20261220.md)。
+
+以下保留各輪結果；最新狀態以上段及第三批紀錄為準。
+
 2026-12-20 第二批本機驗證結案：retained authority／checkpoint 最後一組 **16 項 PASS**，15 次實際 API／4 次 bot runtime 啟動、3 次真 SIGKILL；114／177／177 張完整 typed 表、三組六筆投遞、authority record chain／ledger 及 505 來源 pins 獨立核對通過，平台請求／OOM 0，成功暫存／容器已移除。原版／候選 native、完整多群與既有 activation 恢復都有實際服務證據。私人 authority 仍為隔離 fixture，正式 authority 未擷取；舊 protected provenance 更正及較早失敗 tmpfs 保全缺口保持。第二批本機範圍已完成，P6 整體、P7、原群全操作、瀏覽器／在途授權、B01–B15 與最新副本最終切換驗收仍未完成。證據 `bounded-stage-5vrqsub2`；發布 `none`、未推送／部署、`releaseEligible:false`。見[第二批完整結果與界線](multi-group-second-batch-progress-20261220.md)。
 
 以下為歷史輪次；最新狀態以上段為準。
