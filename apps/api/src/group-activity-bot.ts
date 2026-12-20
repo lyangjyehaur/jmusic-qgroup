@@ -127,7 +127,8 @@ export function createGroupActivityBot(db: DB, context: GroupContext, now: () =>
       const planned = buildGroupActivityBotMessage(db, context, id, kind, state.config, now(), defaults, attendeeIds,original?.roster); if (!planned) return false;
       const version = kind === 'settlement_updated' ? groupSettlementVersion(db, context, id) : 0;
       const created = enqueue(current, kind, planned, { factKey: kind === 'conditions_changed' ? String(current.conditions_version)
-        : version ? String(version) : 'revision:' + current.revision, ...(version ? { settlementVersion: version } : {}) });
+        : kind === 'settlement_updated' && (original || version) ? String(version) : 'revision:' + current.revision,
+        ...(version ? { settlementVersion: version } : {}) });
       if (kind === 'settlement_updated') {
         const invoice = groupSettlementDetail(db, context, id);
         if (invoice?.group_notice) for (const image of invoice.payment_codes)

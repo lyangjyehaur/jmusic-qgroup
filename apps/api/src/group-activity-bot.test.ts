@@ -1,10 +1,14 @@
 import { afterEach, expect, it } from 'vitest';
+import type { FastifyRequest } from 'fastify';
+import Database from 'better-sqlite3';
 import { openDatabase, migrateGroupIsolation, provisionGroup, requireGroupMember, requirePlatformRole, configureGroupBotBinding, type DB } from '@qgroup/database';
 import { fixture } from '../testsupport/fixture';
 import { nicknameFixture } from '../testsupport/nickname-fixture';
 import { buildActivityBotMessage, activityBotPolicy, createActivityBot } from './activity-bot';
 import { eventRow } from './activity-arrangements';
 import { buildGroupActivityBotMessage, groupActivityBotPolicy, createGroupActivityBot } from './group-activity-bot';
+import { createOriginalAdministrationBinding } from './group-original-admin-binding';
+import { createOriginalActivityBot } from './group-original-activity-bot';
 
 const groupA = 'g_' + 'a'.repeat(32), moment = new Date('2026-11-17T00:00:00Z'), databases: DB[] = [];
 afterEach(() => { for (const db of databases.splice(0)) db.close(); });
@@ -27,6 +31,31 @@ function migrate(db: DB) {
   bind(groupA, 'qq-a');
   return { context: requireGroupMember(db, groupA, 'alice'), bind };
 }
+
+it.each([false, true])('preserves version-zero original settlement notifications when already queued=%s', async alreadyQueued => {
+  const db = setup();
+  db.prepare('UPDATE bot_settings SET config_json=?').run('{"enabled":true}');
+  expect(db.prepare('SELECT count(*) AS n FROM settlement_history WHERE event_id=?').get('listen')).toEqual({ n:0 });
+  const columns = (db.prepare('PRAGMA table_info(bot_outbox)').all() as { name:string }[]).map(row => row.name).join(',');
+  const defaults = { enabled:true, baseURL:'https://cards.invalid', keyboard:true };
+  const candidate = alreadyQueued ? db : new Database(db.serialize());
+  if (candidate !== db) { candidate.pragma('foreign_keys=ON'); databases.push(candidate); }
+  const reference = createActivityBot(db, () => moment, defaults);
+  expect(reference.broadcast(eventRow(db, 'listen')!, 'settlement_updated')).toBe(true);
+  const expected = db.prepare('SELECT ' + columns + ' FROM bot_outbox ORDER BY rowid').all();
+  expect(expected).toHaveLength(1);
+  const { context } = migrate(candidate);
+  const binding = createOriginalAdministrationBinding(candidate, () => { throw Error('No policy mutation expected'); });
+  const request = {} as FastifyRequest;
+  await binding.onRequest(request);
+  const bot = createOriginalActivityBot(candidate, binding, request, context, () => moment, defaults);
+  const before = candidate.prepare('SELECT * FROM bot_outbox ORDER BY rowid').all();
+  expect(bot.broadcast('listen', 'settlement_updated')).toBe(!alreadyQueued);
+  expect(candidate.prepare('SELECT ' + columns + ' FROM bot_outbox ORDER BY rowid').all()).toEqual(expected);
+  if (alreadyQueued) expect(candidate.prepare('SELECT * FROM bot_outbox ORDER BY rowid').all()).toEqual(before);
+  expect(bot.broadcast('listen', 'settlement_updated')).toBe(false);
+  expect(candidate.prepare('SELECT ' + columns + ' FROM bot_outbox ORDER BY rowid').all()).toEqual(expected);
+});
 
 it('retains every original activity message/template/button branch and exact original URLs', () => {
   for (const templates of [{}, { activity_published:'{heading}\n{details}\n{url}', 'activity_published@md':'## 自訂\n{title}\n{details}\n[活動]({url})',
