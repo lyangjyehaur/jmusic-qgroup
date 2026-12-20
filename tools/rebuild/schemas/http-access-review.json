@@ -186,7 +186,7 @@
     "apps/api/src/finance-sources.ts": "aad579985eb4361f6eb2099c21fb016e5b02583b897a5519abcf18d29211ddd2",
     "apps/api/src/group-account-erasure.ts": "20214659ebb2a2f7c279d7fa976d00b1f28952f268aefa2a75bacbadf0fe6296",
     "apps/api/src/group-account-nickname.ts": "453c5b20cadd16efc9c93a82c1c4076ec29a1564dfeb756f0d4f88f333f8d316",
-    "apps/api/src/group-activities-repository.ts": "7978742bd81b644ba7563248643ceaafaf4e7f209b6dbbf6826cd078c0741270",
+    "apps/api/src/group-activities-repository.ts": "c9416662a80f687eb56e5dfabcf724183bbfbccf1166ab3e8d2db0211d1dd6e2",
     "apps/api/src/group-activity-access.ts": "7280a2f47c09b364a30fb272febc945bb5204840b4ee21260d5ae3689a44f3db",
     "apps/api/src/group-activity-arrangements.ts": "84a1700b36cd39c61628250645cb0613c7f2e45fd22a9ba3bff32a7cdd569114",
     "apps/api/src/group-activity-attendance-routes.ts": "1f0fd5ecbfb273cb5767c49d48efb43a444bf861df1f80359335d54002e99153",

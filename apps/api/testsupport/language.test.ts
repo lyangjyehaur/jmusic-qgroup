@@ -142,7 +142,7 @@ it('compiled API network, JSON and successful-response validation failures retai
   for(const language of ['zh-Hans','zh-Hant']){
     vi.stubGlobal('document',{documentElement:{lang:language}});
     const network=new TypeError('canonical network failure'),json=new SyntaxError('canonical JSON failure');
-    for(const [failure,status,prompt,simplified] of [[network,0,'連線未完成，請先核對結果後重試。','连线未完成，请先核对结果后重试。'],[json,200,'伺服器回應無法讀取，請先核對結果後重試。','伺服器回应无法读取，请先核对结果后重试。']] as const){
+    for(const [failure,status,prompt,simplified] of [[network,0,'連線中斷，未收到伺服器回覆。','连线中断，未收到伺服器回复。'],[json,200,'伺服器回覆無法讀取，無法顯示操作結果。','伺服器回复无法读取，无法显示操作结果。']] as const){
       const stack=failure.stack,message=failure.message;
       vi.stubGlobal('fetch',status===0?async()=>{throw failure;}:async()=>({status,ok:true,json:async()=>{throw failure;}}));
       await expect(output.api('/me/profile',z.object({nickname:z.string()}),{method:'PUT',body:JSON.stringify({nickname:'原稱呼',revision:0})})).rejects.toBe(failure);
@@ -155,7 +155,7 @@ it('compiled API network, JSON and successful-response validation failures retai
     vi.stubGlobal('fetch',async()=>({status:200,ok:true,json:async()=>({nickname:7})}));
     const schema=z.object({nickname:z.string()});vi.spyOn(schema,'parse').mockImplementation(()=>{throw failure;});
     await expect(output.api('/me/profile',schema)).rejects.toBe(failure);expect(failure.issues).toBe(issues);expect(failure.message).toBe(message);
-    expect(errorText(failure)).toBe(language==='zh-Hans'?'回应资料格式不符，请先核对结果后重试。':'回應資料格式不符，請先核對結果後重試。');
+    expect(errorText(failure)).toBe(language==='zh-Hans'?'伺服器回复格式有误，无法显示操作结果。':'伺服器回覆格式有誤，無法顯示操作結果。');
     expect(events.at(-1)).toEqual(['/api/v2/me/profile','GET',200,'parse_error']);
   }
 });

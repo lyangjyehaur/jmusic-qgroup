@@ -141,7 +141,8 @@ export function listGroupActivities(db: DB, context: GroupContext, page: number,
 }
 export function listMyGroupActivities(db: DB, context: GroupContext, page: number, now: Date, filters: ListFilters = {}) {
   return withGroupTransaction(db, context, () => {
-    const events = myRows(db, context).map(row => serializeEvent(row, now)).filter(event => matches(event, filters)), start = (page - 1) * 20;
+    const events = myRows(db, context).map(row => ({ ...serializeEvent(row, now), isOrganizer: row.owner_id === context.actorId }))
+      .filter(event => matches(event, filters)), start = (page - 1) * 20;
     return { events: events.slice(start, start + 20).map(event => ({ ...event, ...ownRegistration(db, context, event.id) })),
       page, hasMore: events.length > start + 20, total: events.length, summary: summary(db, context, now) };
   });

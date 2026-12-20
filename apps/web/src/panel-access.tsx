@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
-import { useSession, sessionQuery, ErrorNotice, LoadingNotice } from './shared';
+import { useLocation } from './router';
+import { useSession, usePageSessionQuery, ErrorNotice, LoadingNotice } from './shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from './kimi-ui';
 import { createWebHttpClient } from './http';
@@ -12,6 +12,7 @@ const BetaPanelRestriction = lazy(() => import('./beta-access').then(module => (
 
 /** Unmount every route and its cached page as soon as access is restricted. */
 export function PanelAccessBoundary({ children }: { children: ReactNode }) {
+  const sessionQuery = usePageSessionQuery();
   const session = useSession(), client = useQueryClient(), location = useLocation();
   const beta = isBetaPath(location.pathname);
   const returnTo=location.pathname+location.search+location.hash;
