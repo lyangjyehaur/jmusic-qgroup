@@ -383,7 +383,8 @@
     "packages/database/src/runtime-storage.ts": "6e82c36153fd964db670ce2600f6132c85e198357b17e1fa7f9d8ef2739a78f8",
     "packages/database/src/wallpapers.ts": "c95ec9bdd71679993228aa5e379a541b18aadc9a4fc44371f643975f2b71ad76",
     "packages/domain/src/bot-policy.ts": "8fe8088f73b4de7c929a6e5528f7de53b89246d36ff2873b88090af0e315016d",
-    "packages/domain/src/group-navigation.ts": "7a840da45c01b6082194b6fd3bb752aea87b0dd147c55711ba979caf15ca2466"
+    "packages/domain/src/group-navigation.ts": "7a840da45c01b6082194b6fd3bb752aea87b0dd147c55711ba979caf15ca2466",
+    "apps/api/src/group-original-admin-music.ts": "ca097f3e5e5840d456dcabd97145a38d59f96362320d2331b43163a35901744e"
   },
   "operations": [
     {

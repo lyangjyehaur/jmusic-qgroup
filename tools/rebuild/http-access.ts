@@ -28,7 +28,7 @@ export function readHttpAccessBindings(root: string, rows: readonly HttpOperatio
   for (const entry of reviewed.operations) {
     const row = byId.get(entry.id), mode = entry.mode as HttpBoundaryMode;
     if (!row || row.file !== entry.file || !modes.has(mode) || bindings.has(entry.id)) throw Error('Invalid HTTP access review binding');
-    const files = [entry.file, ...entry.dependencies];
+    const files = [entry.file, ...entry.dependencies, ...(row.originalSourceVariants?.map(source=>source.file) ?? [])];
     if (files.some(file => !Object.hasOwn(reviewed.sourcePins, file))) throw Error('Missing HTTP access review source pin');
     bindings.set(entry.id, { mode, conditions: entry.conditions, additionalHeaders: entry.additionalHeaders, reviewedSourceFiles: files, boundaryReviewed: true, domainAuthorizationComplete: false });
   }

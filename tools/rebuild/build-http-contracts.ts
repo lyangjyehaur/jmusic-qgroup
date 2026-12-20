@@ -76,7 +76,7 @@ export type HttpResponseSource =
  | {kind:'json';status:200;schema:string}
  | {kind:'image';status:200;mediaTypes:readonly string[]}
  | {kind:'download';status:200;mediaTypes:readonly string[];disposition:'attachment';syntax:'json';schema:string};
-export interface HttpOperationSource {id:string;method:string;path:string;body:string|null;query:string|null;params:readonly string[];file:string;line:number;response:HttpResponseSource;access?:HttpAccessSource}
+export interface HttpOperationSource {id:string;method:string;path:string;body:string|null;query:string|null;params:readonly string[];file:string;line:number;response:HttpResponseSource;access?:HttpAccessSource;originalSourceVariants?:readonly {file:string;line:number}[]}
 function responseSource(id:string):HttpResponseSource{
  if(!Object.hasOwn(HttpResponses,id))throw Error('Missing fixed HTTP success response: '+id);
  const response=HttpResponses[id as keyof typeof HttpResponses];
@@ -120,6 +120,30 @@ function requestBindings(value:unknown,parents:SyntaxNode[],imports:Map<string,s
   }
  });
  return bindings;
+}
+
+/** The original group mounts a scoped replacement for these retained registrars.
+ * Keep one wire contract and retain both audited source locations. Unrelated
+ * duplicates and any disagreement in validation still reject the inventory. */
+function originalAdminMusicSources(rows:HttpOperationSource[]):HttpOperationSource[]{
+ const files:Record<string,string>={
+  'POST /api/v2/admin/music/search':'apps/api/src/admin-music.ts',
+  'POST /api/v2/admin/music/:id/link-preview':'apps/api/src/admin-music.ts',
+  'POST /api/v2/admin/music/:id/link':'apps/api/src/admin-music.ts',
+  'GET /api/v2/admin/music/:id/history':'apps/api/src/admin-music.ts',
+  'POST /api/v2/admin/music/:id/pin':'apps/api/src/admin-music-pins.ts',
+  'POST /api/v2/admin/music/:id/pin-result':'apps/api/src/admin-music-pins.ts',
+  'GET /api/v2/admin/music/:id/pin-history':'apps/api/src/admin-music-pins.ts',
+ };
+ const groups=new Map<string,HttpOperationSource[]>();
+ for(const row of rows){const group=groups.get(row.id)??[];group.push(row);groups.set(row.id,group);}
+ return [...groups.values()].map(group=>{
+  if(group.length===1)return group[0]!;
+  const canonical=group.find(row=>row.file===files[row.id]),variant=group.find(row=>row.file==='apps/api/src/group-original-admin-music.ts');
+  const wire=({file:_file,line:_line,...row}:HttpOperationSource)=>JSON.stringify(row);
+  if(group.length!==2||!canonical||!variant||canonical===variant||wire(canonical)!==wire(variant))throw Error('Duplicate or inconsistent HTTP operation inventory');
+  return {...canonical,originalSourceVariants:[{file:variant.file,line:variant.line}]};
+ });
 }
 
 /** Static source bindings only; a runtime route inventory must also agree. */
@@ -171,8 +195,9 @@ export function readHttpOperationSources(root:string):HttpOperationSource[]{
    if(child.type==='MemberExpression'&&node(child.object)?.name==='request'&&node(child.property)?.name==='params'&&!coveredPaths.has(child)&&!externalPaths.has(child)&&!originalInjections.has(child))throw Error('Path read is outside the audited local route graph: '+file);
   });
  }
+ rows.splice(0,rows.length,...originalAdminMusicSources(rows));
  rows.sort((a,b)=>order(a.id,b.id));
- if(!rows.length||new Set(rows.map(row=>row.id)).size!==rows.length)throw Error('Empty or duplicate HTTP operation inventory');
+ if(!rows.length)throw Error('Empty or duplicate HTTP operation inventory');
  for(const row of rows)for(const name of [...row.path.matchAll(/:([^/]+)/g)].map(match=>match[1]!))if(!/^[A-Za-z][A-Za-z0-9_]*$/.test(name))throw Error('Unsupported parameterized route');
  return rows;
 }

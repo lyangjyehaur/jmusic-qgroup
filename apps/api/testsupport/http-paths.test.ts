@@ -137,3 +137,14 @@ it.each([
 ])('rejects original path injection with %s',(_mode,original,replacement)=>{
  expect(()=>originalInjectionInventory(source=>{expect(source).toContain(original);return source.replace(original,replacement);})).toThrow(Error);
 });
+
+it.each(['same-wire','changed-body','unrelated-file','third-declaration'])('audits retained original admin music declarations: %s',mode=>{
+ const directory=mkdtempSync(join(tmpdir(),'qgroup-original-admin-contracts-'));cleanups.push(()=>rmSync(directory,{recursive:true,force:true}));
+ const source=join(directory,'apps/api/src');mkdirSync(source,{recursive:true});
+ const declaration=(body:string)=>`import {SaveMusicLink,PreviewMusicLink} from '@qgroup/contracts';import {MusicProfilePath} from '@qgroup/contracts/http-paths';app.post('/api/v2/admin/music/:id/link',request=>{MusicProfilePath.parse(request.params);return ${body}.parse(request.body);});`;
+ writeFileSync(join(source,'admin-music.ts'),declaration('SaveMusicLink'));
+ writeFileSync(join(source,mode==='unrelated-file'?'another-admin.ts':'group-original-admin-music.ts'),declaration(mode==='changed-body'?'PreviewMusicLink':'SaveMusicLink'));
+ if(mode==='third-declaration')writeFileSync(join(source,'extra-admin.ts'),declaration('SaveMusicLink'));
+ if(mode!=='same-wire'){expect(()=>readHttpOperationSources(directory)).toThrow(/Duplicate/);return;}
+ const rows=readHttpOperationSources(directory);expect(rows).toHaveLength(1);expect(rows[0]).toMatchObject({id:'POST /api/v2/admin/music/:id/link',file:'apps/api/src/admin-music.ts',body:'SaveMusicLink',params:['MusicProfilePath'],originalSourceVariants:[{file:'apps/api/src/group-original-admin-music.ts',line:1}]});
+});
