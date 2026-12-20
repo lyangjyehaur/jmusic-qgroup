@@ -1,16 +1,8 @@
 # 服務分布與維護入口
 
-2026-12-20 使用者要求的暫用本機 Beta 預覽入口為 `http://127.0.0.1:5098/__preview`，直接登入僅對本機清理副本有效的測試身份。本輪來源為 `codex/beta-roster-dialog`，支援已發布活動編輯、取消、標題／時間／地點／說明的同頁快捷修改及報名區焦點恢復；名冊的成分彈窗完整列出音樂喜好，移除多餘的完整頁入口。實際完整來源 SHA、程序、狀態及資料位置記於 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json`；私人啟動入口為相鄰 `preview.py` 與 `preview.ts`。更新前正常關閉舊程序並 checkpoint，重新啟動透過 `QGROUP_PREVIEW_DATABASE` 沿用原預覽資料庫，保留使用者的本機操作。只監聽 loopback，停用通知、外部投遞及背景排程，未啟動 bot；服務運行期間保留前端產物及本機預覽資料，結束後按私人狀態核對再清理。這是使用者查看效果的暫用服務，沒有正式發布；文件範圍 `none`。
+2026-12-20 暫用本機 Beta 預覽入口為 `http://127.0.0.1:5098/__preview`，只對本機清理副本登入測試身份。本輪來源整合至 `codex/beta-integration-20261220`，實際完整 SHA、程序、狀態與資料位置記在 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json`；啟動入口為相鄰 `preview.py`、`preview.ts`，本輪控制與驗收索引在 `artifacts/private/beta-integration-20261220`。透過 `QGROUP_PREVIEW_DATABASE` 沿用使用者原資料庫，核對六個業務表摘要，保留本機修改。只監聽 loopback，停用通知、外部投遞及背景排程，未啟動 bot；運行期間保留前端產物，結束後按私人狀態核對再清理。
 
-手機收尾的隔離驗收使用同一 loopback 端口，以 2026-12-20 04:32:53（Asia/Taipei）的最新正式清理副本核對報名、備註、退出、快捷彈窗、返回及 37 組畫面。私人入口為 `artifacts/private/beta-mobile-polish-20261220/accept.ts`，外部請求、通知與排程停用；驗收服務已停止且展開副本已清除，使用者的原互動資料庫另保留。未改動正式服務或運行版本，詳見[手機收尾紀錄](beta-mobile-polish-development.md)；文件範圍 `none`。
-
-2026-12-20 快捷修改的隔離效果驗收使用本機 `127.0.0.1:5098`，私人入口為 `artifacts/private/beta-quick-edit-20261220/accept.ts`，以同日 02:16:13（Asia/Taipei）的既有固定清理副本核對四項保存、16 人名冊／帳務與 42 組尺寸／主題畫面。驗收服務已停止，展開副本已清除；使用者互動預覽資料庫另保留，更新前後核對業務表摘要，不以驗收副本取代。外部請求、通知、投遞與排程停用，未改動正式服務，詳見[快捷修改紀錄](beta-quick-edit-development.md)；文件範圍 `none`。
-
-2026-12-20 編輯與取消的隔離效果驗收使用本機 `127.0.0.1:5098` 與同日 02:16:13（Asia/Taipei）的清理一致性副本。私人入口為 `artifacts/private/beta-edit-cancel-20261220/accept.ts`，核對實際發起者活動的編輯、取消、16 人名冊與帳務，以及 24 組尺寸／主題畫面。外部請求、通知、投遞及排程停用，驗收不寫入使用者互動預覽資料庫；結束後服務已停止且展開副本已清除。未改動正式服務或運行版本，詳見[開發紀錄](beta-edit-cancel-development.md)，文件範圍 `none`。
-
-2026-12-20「我發起的」與草稿的隔離驗收使用本機 `127.0.0.1:5098`，以當日 02:16:13（Asia/Taipei）的正式清理一致性副本核對活動集合、草稿及 18 組尺寸／主題畫面。私人入口為 `artifacts/private/beta-hosted-drafts-20261220/accept.ts`；外部請求、通知、投遞及背景排程停用，只寫入本機副本。驗收後服務已停止，成功階段的展開副本已清除，擷取包及必要證據保留在忽略版控的私人目錄。這是 `codex/beta-hosted-drafts` 的本機開發驗證，未推送、整合或部署，正式運行版本保持本頁既有紀錄；文件範圍 `none`，詳見[開發紀錄](beta-hosted-drafts-development.md)。
-
-2026-12-19 Beta 登入與訪問限制的隔離驗收曾使用本機 `127.0.0.1:5098`，以 16:16:42（Asia/Taipei）的正式清理一致性副本核對頁面。私人入口為 `artifacts/private/beta-access-login-20261219/accept.ts`，API／核心與線上 `8931990f72714353c3c3a30d6a4fa91dc0f57db7` 相同；只在本機副本建立測試 session，外部請求、通知、投遞及背景排程停用。驗收後已停止服務，副本按摘要封存，原資料擷取包保留。這是開發驗證，未新增正式服務或改動正式運行版本；文件範圍 `none`，詳見[開發紀錄](beta-access-development.md)。
+本輪整合驗收的臨時服務使用 `127.0.0.1:5099`，以 2026-12-20 09:23:04（Asia/Taipei）的最新清理一致性副本逐場景核對，服務已停止，成功場景展開副本已退役；原失敗、擷取包及結果保留。這些是本機驗收與發布準備，不是正式版本。詳見[整合紀錄](beta-integration-development.md)，服務文件範圍 `none`。
 
 網站與官方 bot 於 2026-12-18 14:51:18（Asia/Taipei）完成完整 manifest／程序與公開 HTTPS 核對。前端[准入攔截狀態自動恢復](releases/2026-12-18-group-access-recovery.md) 為 `76c64efe65c802bee9cf9c54475c72f2adcd78dd`，API 為 `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`。本次只切換前端，API／bot 的 PID 與憑證保持。
 
@@ -118,7 +110,7 @@ flowchart LR
 | --- | --- | --- |
 | server2 web API | `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，schema 21，操作結果提示與交易中止防護 | `releases/web-8931990f72714353c3c3a30d6a4fa91dc0f57db7-57cb5ec56d9eb483` |
 | server2 官方 bot | `867e40008afbc4817bcfc62d06fa68cc080d096e`；schema 21 相容；群事件／身份／資格 status，保留既有指令與投遞 | `releases/bot-867e40008afbc4817bcfc62d06fa68cc080d096e-59a4c7d99a37f88c` |
-| server2 前端 | `b748704d2ffea4631b2d561a1d15f79f886ba3d3`，API pin `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，舊版首頁的 Beta 入口，活動 Beta 與舊版並行 | `releases/b748704d2ffea4631b2d561a1d15f79f886ba3d3-8b66e31ddae75de3` |
+| server2 前端 | `76c64efe65c802bee9cf9c54475c72f2adcd78dd`，API pin `8931990f72714353c3c3a30d6a4fa91dc0f57db7`；准入狀態恢復，Beta 與原版並行 | `releases/76c64efe65c802bee9cf9c54475c72f2adcd78dd-a092806deec0843b` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -127,7 +119,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-2026-12-17 16:31:25 更新 Beta 前端。API PID 為 1874344，官方 bot PID 為 1391792，均未重啟。已核對 manifest、exe、cwd、固定 Node、前端版本與唯一 bot 投遞程序。詳見[前端發布](releases/2026-12-17-beta-entry.md)、[API 發布](releases/2026-12-16-clear-operation-results.md)與[原有准入規則](releases/2026-12-16-group-admission-persistent.md)。
+2026-12-20 本輪唯讀核對仍為上表的 frontend／API／bot 版本，API PID 1874344、bot PID 1391792，active 且 NRestarts 0。沒有正式部署或重啟；來源核對與本機整合不改動線上版本。最近正式發布見[准入狀態恢復](releases/2026-12-18-group-access-recovery.md)。
 
 ## 先查什麼
 
