@@ -1,6 +1,6 @@
-# Beta 整合驗收與發布準備
+# Beta 整合驗收與發布
 
-發布準備範圍 **web（frontend、api）**，尚未正式部署。登入、歡迎、訪問攔截、我發起的、草稿、編輯與取消、四項快捷修改、手機焦點及成分彈窗已接在同一條功能歷史。沿用目前上線的 Beta 元件與動效，不新增導航模組或同好完整頁。原版並行，音樂、番劇及遊戲仍為平級的延伸功能。
+發布範圍 **web（frontend、api）**，已於 2026-12-20 10:26:16（Asia/Taipei）正式切換。固定版本、正式驗證與回退見[發布紀錄](releases/2026-12-20-beta-integration.md)。登入、歡迎、訪問攔截、我發起的、草稿、編輯與取消、四項快捷修改、手機焦點及成分彈窗已接在同一條功能歷史。沿用目前上線的 Beta 元件與動效，不新增導航模組或同好完整頁。原版並行，音樂、番劇及遊戲仍為平級的延伸功能。
 
 ## 本輪來源與驗證
 
@@ -14,16 +14,16 @@
 
 ## 相容性與版本組合
 
-與現行 API `8931990f72714353c3c3a30d6a4fa91dc0f57db7` 比較，API 唯一執行差異是本人活動列表新增選填的 `isOrganizer`。原活動集合、排序、分頁與寫入端點保持；schema、outbox、domain、database、bot 來源沒有修改。前端不能 pin 舊 API 的保守指紋，須一起準備新 API 原生包及與它匹配的前端包。
+與切換前 API `8931990f72714353c3c3a30d6a4fa91dc0f57db7` 比較，API 唯一執行差異是本人活動列表新增選填的 `isOrganizer`。原活動集合、排序、分頁與寫入端點保持；schema、outbox、domain、database、bot 來源沒有修改。前端不能 pin 舊 API 的保守指紋，已一起發布新 API 原生包及與它匹配的前端包。
 
 現行 bot 為 `867e40008afbc4817bcfc62d06fa68cc080d096e`。其 13 份實際編譯檔已唯讀擷取並與候選比較：精確排除已審核的選填欄位、對應註解、content-hash chunk 名，以及各自固定來源獨立編譯可重現的 API 錯誤翻譯表，其他 bytes 相同。除本輪 `isOrganizer` 外，上述差異早已存在於現行 API；bot 本身及通知、回呼、投遞業務保持。全部 bot 單元／相關通知及編譯 smoke 納入本輪回歸，不重新發布或重啟 bot。
 
-正式站仍為 frontend `76c64efe65c802bee9cf9c54475c72f2adcd78dd`、API `8931990f72714353c3c3a30d6a4fa91dc0f57db7`、bot `867e40008afbc4817bcfc62d06fa68cc080d096e`，見[前次發布](releases/2026-12-18-group-access-recovery.md)。main 同步與本機預覽不代表正式切換。
+正式 frontend／API 均為 `abf8daa84c54beb37512c681cca8336fa17b61c7`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`，2026-12-20 10:28:23（Asia/Taipei）完成正式核對。見[本次發布](releases/2026-12-20-beta-integration.md)；[前次版本](releases/2026-12-18-group-access-recovery.md)保留作回退，不把 main 或本機預覽當成線上版本。
 
-## 發布準備
+## 固定產物與正式切換
 
 功能通過後整合並核對兩個遠端 main，執行完整 SHA 的 `check_release_source.py`。正式產物只從該核准提交的 Git archive，在 server4 隔離 builder 以 Node 22.22.3／npm 10.9.8 建置；固定 SDK headers，單階段最多新增 512 MiB、cache 最多 128 MiB。API 使用 1536 MiB／0 swap／1 CPU；前端沿用已通過的 2560 MiB／2048 MiB heap 限額，保留建置／manifest／峰值及原失敗結果。
 
-後續切換只處理 web，需一併指定 API 與 frontend manifest；bot 使用上述既有版本。回退以現行 API 原生包及前端 `76c64efe65c802bee9cf9c54475c72f2adcd78dd` 的已驗證組合為目標，不回退業務資料。正式切換前重新核對實際版本、保全／鎖與可用資源；切換後另寫正式發布紀錄。
+本輪只切換 web，一併指定 API 與 frontend manifest，bot 使用上述既有版本。回退以切換前 API `8931990f72714353c3c3a30d6a4fa91dc0f57db7` 及前端 `76c64efe65c802bee9cf9c54475c72f2adcd78dd` 的已驗證組合為目標，不回退業務資料。已核對實際版本、鎖、可用資源及前後成套備份，保全入口 `/opt/qgroup-releases/beta-integration-abf8daa84c54`。
 
 私人索引 `artifacts/private/beta-integration-20261220` 保存最新擷取、完整回歸、六組實際資料驗收、bot 實物比較、來源核准、固定產物及清理引用。只新增本輪結果與既有引用，不複製歷史證據清單。5098 預覽繼續使用使用者原本的本機資料庫，另核對六個業務表摘要；不以最新驗收副本覆蓋本機修改。
