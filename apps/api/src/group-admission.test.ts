@@ -33,7 +33,7 @@ async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: Re
     writeFileSync(join(directory,'index.html'),`<html lang="zh-Hant"><head><meta name="qgroup-build" content="${hash('auth-shell')}" /></head><body>auth-shell</body></html>`);
     symlinkSync(directory,join(frontendRoot,'current'));
   }
-  const appOptions:Parameters<typeof createApp>[0]={db:site,origin,now:()=>time,qq:provider,groupAdmission:settings,frontendRoot,runtimeInfo:frontend?{service:'web',runtime:'typescript',version:1,source:'origin-main',commit:'a'.repeat(40),tree:'d'.repeat(40)}:undefined,pairedBackupScheduling:false,adminCredentialHash:()=>hash('R'.repeat(32))};let app=createApp(appOptions);route?.(app);await app.ready();
+  const appOptions={db:site,origin,now:()=>time,qq:provider,groupAdmission:settings,frontendRoot,runtimeInfo:frontend?{service:'web',runtime:'typescript',version:1,source:'origin-main',commit:'a'.repeat(40),tree:'d'.repeat(40)}:undefined,pairedBackupScheduling:false,adminCredentialHash:()=>hash('R'.repeat(32))} satisfies Parameters<typeof createApp>[0];let app=createApp(appOptions);route?.(app);await app.ready();
   cleanups.push(async()=>{await app.close();store.close();site.close();rmSync(root,{recursive:true,force:true});});
   const advance=(n=1000)=>{time=new Date(time.getTime()+n);};
   const event=(type:string,extra:Record<string,unknown>={},step=1)=>{seq+=step;store.record({op:0,t:type,s:seq,id:'event-'+seq,d:{group_openid:config.group,member_openid:'person',timestamp:Math.floor(time.getTime()/1000),union_openid:subject,...extra}});};
