@@ -1,5 +1,11 @@
 # 第二批 checkpoint／切換中止／回退進度（2026-12-20）
 
+2026-12-20 本輪續作依使用者決定保留 Beta 預覽，只做可獨立完成的準備與清理。B 群 bot 的完整容量 gate 已實際執行：同時計入全部工作樹、Linux engine 與 9 MiB 最壞新增量，總量及 artifacts 均阻擋，`functionalRunStarted:false`；未進入 compiler、bounded runner 或功能容器。私人證據為 `B-bot-gated-preflight-20261220T020016552736Z.json`。共用 checker 的 PASS 不代表本任務 3 GiB artifacts 門檻通過。
+
+完整權威恢復新增六個實際 API／bot 服務模組的記憶體編譯與 503 個來源檔核對；產品 Git blobs 與固定 `182119587daafec7dab85fd34498d62f0aa076be` 一致，未展開第二份來源或執行應用。現有 bot-only Linux provider 缺 `@fastify/cookie`、`@fastify/helmet`、`@fastify/rate-limit`、`@fastify/static`、`fastify`、`sharp` 及真正的 `/usr/bin/flock`，不能拿它執行成套 API／authority 驗收。`authority-service-closure-readiness-v1.json` 記錄模組與來源 pins、缺少依賴及完整服務恢復的下一步；`servicesStarted:0`、`newFunctionalPass:false`。
+
+五份已結束 FAIL 的 trace ZIP 逐項核對；三份有淨節省，原 ZIP bytes／SHA／metadata 各實際獨立還原兩次後封存，兩份轉換收益不足而保留原件。原失敗及既有驗收結果保持。私人紀錄 `capacity-failed-browser-trace-retirement-v2.json.gz` 的清理前後端點減少 446,464 bytes；並行 Beta 的容量變動不全部歸因本輪清理。完整最新容量與本輪全部增量見 `second-batch-preparation-closure-20261220-v1.json`。本輪沒有新增功能 PASS，第二批仍剩上述兩項，發布範圍 `none`。
+
 第二批已完成資料層對照、Linux activation 全部 12 項、固定原版 API 讀取最新寫入的回退、實際 bot sender 停止／接手／中斷的 4 項，以及 B 群 API forward recovery。第二批剩下兩項：B 群 bot 恢復、保留權威與原服務的完整成套恢復，尚未結案。P6 未結案、P7 未開始，`releaseEligible:false`。產品影響按 `both` 評估；本輪私人驗證與文件的發布範圍為 `none`，沒有推送、合入 main 或部署。
 
 本輪產品固定為 `182119587daafec7dab85fd34498d62f0aa076be`。正式對照服務為 API `8931990f72714353c3c3a30d6a4fa91dc0f57db7`、**TypeScript native bot** `867e40008afbc4817bcfc62d06fa68cc080d096e`；目前原版 bot 不是 Python bot。歷史 Python 消費者／鎖相容性結果保留各自範圍，不冒用為目前正式服務的實際交接。
