@@ -1,6 +1,6 @@
 # 多群資料隔離實作紀錄
 
-2026-12-21 正式切換準備：前三批本機範圍維持結案。候選 `8a8be86ec78b70619981e78f269b6e1a903b21ba` 已同步正式 web／frontend `e81da5c9845dc4dc88f65ce2136f5606df91125b` 的未放行名單；69 項回歸、兩套型別／兩個契約、4 項 Chrome 與最新真實副本 121 HTTP／112 原表通過。03:58:42 最新副本為 89 users／49 events／276 attendees；財務／結算 586 HTTP／65,744 原表、B06 6,893 比較再次通過，完整 stream 及兩份最終資料庫已獨立核對。最新副本 Bot 4,361 比較／8 workers／864 本機回覆與 8 原政策跳過亦獨立通過；正式 authority／checkpoint 與 224 檔來源 provenance 本輪核對完成，04:08 sole sender 只有原 bot 持 owner lock；這是唯讀現況，不是實際交接。P6 最終固定候選驗收、真在途保全／交接與 P7 正式發布仍未完成，`releaseEligible:false`。產品 `both`、名單同步 `web`、文件／私人驗證 `none`；未推送、合入 main、部署或啟停正式 sender，Beta 保持。見[正式切換前進度及更正](multi-group-cutover-progress-20261221.md)。
+2026-12-21 P6 固定候選的本機最終接受完成：`8a8be86ec78b70619981e78f269b6e1a903b21ba` 完整回歸 **424 檔／6,823 項 PASS，0 FAIL／pending**，每檔來源與每案例狀態已獨立核對。沿用 03:58:42 最新清理副本，雙／三群 960 HTTP、201 筆公平排程、Linux 真 API／bot 啟停與 64 筆本機投遞、66 原網址＋4 草稿／PWA、970 媒體比較，以及通知 4,052／提醒 60,992 比較均獨立通過；已完成的前三批與其他舊版本證據保留原範圍。正式還剩 **quiescent 保全／完整 migration／sole sender 交接** 與 **P7 正式發布** 兩項；05:42:16 唯讀核對只有原 bot 持鎖、426 outbox 中 4 pending 全未到期，不代表交接已執行。`releaseEligible:false`；產品 `both`、文件／私人驗證 `none`，未合入／推送 main、部署或啟停正式 sender，Beta 保持。詳見[最新進度與界線](multi-group-cutover-progress-20261221.md)及[正式切換操作準備](multi-group-cutover-plan-20261221.md)。
 
 原第三批 2026-12-20 16:15 副本及其固定產品結果保持，詳見[第三批本機結案](multi-group-third-batch-progress-20261220.md)。
 

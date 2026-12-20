@@ -1,6 +1,6 @@
 # 多群正式切換前進度（2026-12-21）
 
-第一、第二、第三批本機範圍已結案，本輪繼續正式切換準備。正式 retained authority／checkpoint 與來源鏈核對已完成，最新正式版本及一致性副本已刷新；真在途保全／sole sender 交接、固定候選的 P6 最終接受及 P7 正式發布尚未完成，`releaseEligible:false`。本輪未推送、合入 main、部署或啟停正式 sender。
+第一、第二、第三批本機範圍已結案；固定候選的 P6 本機最終接受本輪完成。正式 retained authority／checkpoint 與來源鏈已核對，真 quiescent 保全／完整 migration／sole sender 交接與 P7 正式發布仍未完成，`releaseEligible:false`。本輪未合入／推送 main、部署或啟停正式 sender。
 
 發布範圍：同步 main 的未放行帳號名單為 `web`（API、frontend）；多群產品整體為 `both`；本輪文件與私人驗證為 `none`。Beta 預覽、其程序與共用依賴保持。
 
@@ -27,9 +27,33 @@
 | 最新副本 Bot 公開指令／dispatch | 7 情境、4,361 比較／0 差異；61 別名、26 指令、152 arguments、8 actual workers、864 本機回覆、8 原政策網址跳過；243 Git pins 與完整紀錄獨立核對 | `cutover-bot-business-independent-20261221-v1.json` |
 | 正式 authority／checkpoint | 候選正式讀取器在實際 web namespace、服務 uid 唯讀核對；sequence 0、records 0、無 pending publication，checkpoint integrity／FK／lineage 與 ledger／head 相符 | `production-authority-verified-20261221-v3.json` |
 | authority 來源 provenance | 原 source package manifest 的 224 個列出檔案 bytes／SHA／size 全部核對，121 個不同物件；release、package、checkpoint、authority pins 一致 | `production-authority-provenance-20261221-v1.json` |
-| 正式 sole sender 現況 | 04:08:17 實際 namespace、原 native 配置及全 /proc/fd 核對；web／bot 同 DB inode，只有原 bot PID 持 owner WRITE lock | `production-sole-sender-20261221-v4.json` |
+| 正式 sole sender 現況 | 05:42:16 實際 namespace、原 native 配置及全 /proc/fd 複查；web／bot 同 DB inode，只有原 bot PID 持 owner WRITE lock；版本與 PID 在讀取期間不變 | `production-sole-sender-20261221-v5.json` |
 
-Chrome 使用既有隔離 fixture 檢查介面邊界，不冒稱完整真實資料瀏覽器對照；最新真實副本 HTTP 對照另有獨立結果。第三批其他已接受項目仍保留各自來源／副本，不冒稱本輪所有功能重新執行。完整 423 檔／6,814 項結果属于先前固定基線 `2c650613dabc7fc208a3a2706e72283380ebd4be`，不是本輪候選全套。
+前述未放行名單的 Chrome 測試使用既有隔離 fixture 檢查介面邊界；最新真實副本 HTTP 對照另有獨立結果，本輪原網址／PWA 的真 Chrome 對照見下節。第三批其他已接受項目仍保留各自來源／副本，不冒稱本輪所有功能重新執行。完整 423 檔／6,814 項結果属于先前固定基線 `2c650613dabc7fc208a3a2706e72283380ebd4be`，不是本輪候選全套。
+
+## P6 固定候選本機最終接受
+
+以下使用固定產品 `8a8be86ec78b70619981e78f269b6e1a903b21ba`；業務對照使用正式 API／frontend `e81da5c9845dc4dc88f65ce2136f5606df91125b` 與 03:58:42 最新副本，bot 對照保留固定原 native `867e40008afbc4817bcfc62d06fa68cc080d096e`。完整回歸另使用原隔離測試案例，不冒稱每項單元測試都使用正式資料副本。執行期間追蹤 checkout 保持乾淨，產品、案例及原期限不變。
+
+| 項目 | 獨立接受結果 | 私人證據 |
+| --- | --- | --- |
+| 固定候選完整回歸 | **424 test files／6,823 tests 全 PASS，0 FAIL／pending**；describe suites 與 test files 分開計數，每檔 Git blob／來源、每案例與總數重算 | `last-p6-full-regression-independent-v1.json` |
+| 雙／三群負載與 checkpoint | 960 HTTP、concurrency 32、9 個完整回應 hash 固定；4 跨群拒絕、停用拒絕；新增 B／C 不變原群；最新寫入／native 投影／舊 checkpoint 拒絕覆蓋均通過，114 native 表完整 typed／rowid／sequence 重算 | `p6-acceptance-independent-20261221-v1.json` |
+| 大量待送公平排程 | 201 筆唯一 durable 工作與 calls 相符；前 27 筆 9 輪公平、3 次 DB 重開、0 重送；停用 C 不變其待送，恢復只送一次。本項直接 worker／DB 重開，不稱 native 程序啟停 | `p6-fairness-independent-20261221-v2.json` |
+| Linux 原生服務／回退 | 實際 4 API／4 bot 啟動（含競爭者拒絕）、9 HTTP、63 三群＋1 原 bot 回退投遞；正常停止／有剩餘工作重啟、9 輪公平、0 重送；114 native 表與最新原群／B／C 寫入保持 | `p6-native-independent-20261221-v2.json` |
+| 原網址與 PWA | 66 原網址＋4 草稿、7,462 比較／7,392 原表、0 差異；2 真 Chrome persistent profiles 正常 UI 更新、offline 503、恢復／關閉重開、cookie 與完整草稿保持；744 Git pins 與 stream／dictionary 獨立重算 | `last-independent-p6-ui-v1.json` |
+| 最新媒體／結算網址 | 970 比較、736 成功圖片回應、0 差異；3 結算版本／4 frozen codes、所有當次 admitted accounts＋owner／anonymous；10 直接 storage 原 404 的 size／hash 保持；114 原表完整 typed 比較 | `p6-media-independent-20261221-v2.json` |
+| 媒體來源複查 | 正式 18,041 檔／236,107,186 bytes 的完整 SHA／size／mode 與原保全 manifest 相同，0 變動；唯讀核對，沒有再下載整包。舊素材已接受 prefix 保留原版本／資料範圍 | `last-p6-current-media-v1.json` |
+| 通知 producer／原 outbox | 最新 48 活動 ×14 種、4,052 比較、658 queued／attempts／本機投遞、0 差異；完整 durable stream、351 pins 與兩份最終 outbox typed rows／integrity／FK 獨立核對 | `last-independent-p6-notifications-v1.json` |
+| 真實活動提醒 | 48 情境、60,992 比較、64 eligible reminders、54 due deliveries、256 worker polls、0 差異；完整 stream／dictionary、48 組雙方 state hashes 獨立核對，未聲稱另還原每份 scenario DB | `last-independent-p6-reminders-v1.json` |
+
+通知／提醒的新 bundled module SHA 與前批不同，完整來源差異僅兩邊各自的 `admin-users.ts`／`http-queries.ts` 契約初始化；本輪已完整重跑這兩組，不稱 module bytes 沒變。其他前批已接受的私人／政策／模板／gateway、授權／PIN 等保留各自固定來源、副本與原成功／失敗，不能加總重複執行為更多覆蓋。
+
+原生演練使用固定 e81 API 原碼重建入口與固定原 bot 的 native module bytes。它未帶圖片，4 次 paired backup 因缺少媒體正確拒絕；此演練不接受 paired backup 功能，媒體／備份另循既有接受及正式保全門檻。全部平台投遞、policy、故障與新增授權都是隔離本機受控輸入，沒有真 QQ 或正式 pending payload。
+
+native v1 缺 gzip 導致 tmpfs 結果保全缺口，原缺口與失敗保持；後續封存先寫 host evidence，PASS archive 67 members、798 Git pins、14 新編譯及 13 原 native modules 逐 byte 核對。獨立 verifier 的 WAL／standalone header 與直接 storage 403 假設失敗均保留；接受版本分別檢查只有 offsets 18／19 為確切 2／2→1／1，及原 404 完整回應，未改產品、期限或案例取得 PASS。
+
+完成的 runtime／frontend／Chrome profiles／媒體展開副本已兩次實際還原、核對 bytes／metadata 後退役，原結果、manifest 與 `.packed.json` 保留。舊讀取器先按相鄰 `restoreCommand` 還原、結束再退役；retained source 與必要回退包保持。容量的最新完整取樣及實際差額記於私人 `p6-final-closure-20261221-v1.json`，不把候選移除量當全專案回收量。
 
 ## 正式來源鏈與現況更正
 
@@ -45,8 +69,9 @@ sole sender v2／v3 從 /proc/PID/root 路徑開 SQLite 所得 130 outbox 是錯
 
 ## 真正剩餘工作
 
-1. **P6 最終接受**：固定候選的完整回歸、最新副本與原群未覆盖差異的最終接受、雙／三群負載、實際 web／bot 組合及保留後續寫入的升級／回退驗證。已通過組依來源／資料差異判斷增量重驗，不能把舊 PASS 套成新 SHA 全套。
-2. **正式 quiescent 保全與交接准备**：具體保全仍有效的 sessions、既有回執與 4 筆 pending，實際完整 migration／回退接受，準備只有一個 sender 的停止／啟動及查回流程。現況唯讀 sole sender 核對不代表交接已執行。
-3. **P7 正式發布**：全部門檻通過後才整合並雙遠端推送 main，核對完整 SHA、release source、乾淨 archive 產物與回退版本；僅在使用者要求正式發布時執行維護窗、sender 交接及發布後逐項核對。
+P6 固定候選的本機最終接受已完成，正式仍剩兩項。
 
-這三項是正式剩餘工作，不是前三批本機又留下三組或原先五組。清理與容量保持完整觀測，持續退役可再生／重複資料，不以歷史累積數字阻擋正常驗證；實際差額記於本輪私人 closure。
+1. **正式 quiescent 保全／完整 migration／sole sender 交接**：維護窗再核對最新有效 sessions／回執及 pending／retry／sending／uncertain，從同一未清理正式來源保全完整資料、圖片與權威，實際完成 migration／回退與單一投遞者交接。05:42 唯讀現況及本機受控投遞不能代替這一步。[操作準備](multi-group-cutover-plan-20261221.md)已列具體順序、來源與工具界線，尚未執行。
+2. **P7 正式發布**：先整合並雙遠端推送 main，核對完整 SHA、release source、乾淨 archive 產物與回退組合；只在使用者明確要求正式發布時執行維護窗、切換及發布後逐項核對。main 推送本身不部署。
+
+前三批與 P6 本機範圍維持結案；正式在途與交接未接受，P7 未開始、`releaseEligible:false`。Beta、其他工作與共用依賴保持。清理持續完整觀測與保全，不以少量容量差額阻擋正常驗證。
