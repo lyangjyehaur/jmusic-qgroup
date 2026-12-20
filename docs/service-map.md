@@ -4,7 +4,7 @@
 
 2026-12-20 暫用本機 Beta 預覽入口為 `http://127.0.0.1:5098/__preview`，只對本機清理副本登入測試身份。本輪來源整合至 `codex/beta-integration-20261220`，實際完整 SHA、程序、狀態與資料位置記在 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json`；啟動入口為相鄰 `preview.py`、`preview.ts`，本輪控制與驗收索引在 `artifacts/private/beta-integration-20261220`。透過 `QGROUP_PREVIEW_DATABASE` 沿用使用者原資料庫，核對六個業務表摘要，保留本機修改。只監聽 loopback，停用通知、外部投遞及背景排程，未啟動 bot；運行期間保留前端產物，結束後按私人狀態核對再清理。
 
-本輪整合驗收的臨時服務使用 `127.0.0.1:5099`，以 2026-12-20 09:23:04（Asia/Taipei）的最新清理一致性副本逐場景核對，服務已停止，成功場景展開副本已退役；原失敗、擷取包及結果保留。這些是本機驗收與發布準備，不是正式版本。詳見[整合紀錄](beta-integration-development.md)，服務文件範圍 `none`。
+先前 Beta 整合驗收的臨時服務使用 `127.0.0.1:5099`，以 2026-12-20 09:23:04（Asia/Taipei）的最新清理一致性副本逐場景核對，服務已停止，成功場景展開副本已退役；原失敗、擷取包及結果保留。這些是本機驗收與發布準備，不是正式版本。詳見[整合紀錄](beta-integration-development.md)，服務文件範圍 `none`。
 
 網站與官方 bot 於 2026-12-18 14:51:18（Asia/Taipei）完成完整 manifest／程序與公開 HTTPS 核對。前端[准入攔截狀態自動恢復](releases/2026-12-18-group-access-recovery.md) 為 `76c64efe65c802bee9cf9c54475c72f2adcd78dd`，API 為 `8931990f72714353c3c3a30d6a4fa91dc0f57db7`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`。本次只切換前端，API／bot 的 PID 與憑證保持。
 
@@ -182,6 +182,8 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qgroup-music`、`qgroup-bot` 及舊映像已於 2026-12-08 退役移除；舊 Python systemd 服務仍停用。舊 `/var/lib/qgroup`、`/var/lib/qgroup-music` 資料保留；目前回退只使用已保存的原生組合，不可拿舊 Compose 或舊 systemd 指令啟動正式站。`127.0.0.1:5098/me/songs` 是本機隔離預覽，不是第四個正式服務入口。
 
 ## 本機互動預覽
+
+2026-12-20 個人入口開發版使用 `http://localhost:5099/__preview`，來源樹為 `.rebuild-data/beta-personal-20261220`，由私人 `artifacts/private/beta-personal-20261220/preview.ts` 管理；實際程序、資料庫、擷取時間與來源記於相鄰 `preview-status.json`。與原 `127.0.0.1:5098` 預覽並行，hostname 分開以隔離 cookie，使用獨立清理副本。只監聽 loopback，停用 bot、通知、外部投遞與背景排程。預覽結束先核對狀態及私人資料用途，再清理產物；詳見[個人入口開發紀錄](beta-personal-development.md)。本次服務文件範圍 `none`，不改正式服務。
 
 2026-12-07 活動核心流程的隔離預覽在開發者本機運行，入口為 `http://127.0.0.1:5217/activities`，管理入口為此工作樹的 `artifacts/private/activity-core-20261207/preview.ts`。使用同目錄 `runtime/` 的正式資料副本及僅本機生效的登入；私人資料與憑證留在忽略版控目錄。對外 TCP、群通知、排程與投遞均停用，不能作為正式 bot 的投遞者。
 

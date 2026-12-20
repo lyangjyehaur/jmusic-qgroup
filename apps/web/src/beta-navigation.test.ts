@@ -6,11 +6,13 @@ import { betaLoginLink, betaMenu, betaNavigation, betaRegisterLink, isBetaPath }
 import { musicProtectedPage } from './music-access';
 import { onboardingReturn } from './onboarding-path';
 import { BetaShell } from './beta-shell';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { betaMe, betaMyMusic, betaPersonalReturn } from './beta-personal-navigation';
 
 const all=betaNavigation(['activities','music','anime','games','people','me']);
 function render(path:string, menu=all, focusPage=false) {
-  return renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:[path]},
-    createElement(BetaShell,{menu,focusPage,legacy:'/activities',children:null})));
+  return renderToStaticMarkup(createElement(QueryClientProvider,{client:new QueryClient()},createElement(MemoryRouter,{initialEntries:[path]},
+    createElement(BetaShell,{menu,focusPage,legacy:'/activities',children:null}))));
 }
 
 describe('Beta navigation',()=>{
@@ -52,5 +54,10 @@ describe('Beta navigation',()=>{
     expect(musicProtectedPage('/beta/login')).toBe(false);
     expect(onboardingReturn('/beta/login')).toBe('/beta/activities');
     expect(onboardingReturn('/beta/activities/ev1')).toBe('/beta/activities/ev1');
+  });
+  it('keeps personal editing separate from interest discovery and restricts returns',()=>{
+    expect(betaMe).toBe('/beta/me');expect(betaMyMusic).toBe('/beta/me/music');
+    for(const value of ['/beta/me','/beta/activities?q=a#participant-person','/beta/activities/listen','/beta/activities/drafts/draft1/edit'])expect(betaPersonalReturn(value)).toBe(value);
+    for(const value of ['//outside.test','https://outside.test','/beta/me/unknown','/beta/activities/../login','/beta/activities\\evil','/beta/activities\n'])expect(betaPersonalReturn(value)).toBe(betaMe);
   });
 });

@@ -63,6 +63,8 @@ export const analyticsManifest = {
     "/beta/activities/new",
     "/beta/auth/confirm",
     "/beta/login",
+    "/beta/me",
+    "/beta/me/music",
     "/beta/register",
     "/beta/welcome",
     "/contact",

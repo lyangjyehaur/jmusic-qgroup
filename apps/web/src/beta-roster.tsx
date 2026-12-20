@@ -11,6 +11,7 @@ import { scopedHttp } from './http';
 import { uiText } from './language';
 import { Avatar } from './beta-avatar';
 import { onboardingPath } from './onboarding-path';
+import { betaMyMusic } from './beta-personal-navigation';
 
 type Participant=z.infer<typeof ActivityRoster>['participants'][number];
 type Member=Extract<Viewer,{authenticated:true}>;
@@ -90,6 +91,7 @@ function MusicPreview({person,viewer,id,from,close,returnFocus}:{person:Particip
             <span className="music-single-label" aria-hidden="true">{ready?.isSelf?'我':'對方'}</span>
           </div>{picks(rest)}</section>}
       </div>}
+    {ready?.isSelf && <Link className="quiet" to={betaMyMusic+'?'+new URLSearchParams({returnTo})}>編輯我的成分</Link>}
   </BetaDialog>;
 }
 
