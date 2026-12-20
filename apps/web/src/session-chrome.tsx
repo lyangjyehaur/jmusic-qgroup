@@ -48,6 +48,7 @@ export function SessionMaintenance() {
   return null;
 }
 export function GroupAccessBoundary({children}: {children: ReactNode}) {
+  const sessionQuery=usePageSessionQuery();
   const session = useSession(), client = useQueryClient(), [error,setError] = useState(''), [denied,setDenied] = useState<'pending'|'unavailable'|null>(null), [busy,setBusy] = useState(false), [checkResult,setCheckResult] = useState('');
   const location = useLocation(), returnTo = location.pathname + location.search + location.hash;
   const access = session.data?.groupAccess;
