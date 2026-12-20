@@ -1,39 +1,55 @@
-# 第三批原群業務／Bot／瀏覽器進度（2026-12-20）
+# 第三批原群業務／Bot／瀏覽器驗證結案（2026-12-21）
 
-第三批持續收尾；第一、第二批本機範圍已結案。本輪使用 12 月 20 日最新清理一致性副本，重新核對正式 API／frontend `abf8daa84c54beb37512c681cca8336fa17b61c7` 與 bot `867e40008afbc4817bcfc62d06fa68cc080d096e`。多群產品範圍 `both`，私人驗證與文件 `none`。未推送、合入 main 或部署；P6 整體未結案，P7 未開始，`releaseEligible:false`。
+**第一、第二、第三批的本機範圍已完成。** 第三批的最新副本業務、B06 重送、Bot 組合、瀏覽器／PWA、媒體及回歸結果已獨立核對。多群產品範圍 `both`，本輪收款碼／結算媒體修正 `web`，文件與私人驗證 `none`。未推送、合入 main 或部署；P6 整體未結案，P7 未開始，`releaseEligible:false`。正式切換剩餘門檻見下文，不再把已完成的本機組列為待驗。
 
-## 最新同一副本已驗證
+## 固定版本與同一副本
 
-副本捕獲於 **2026-12-20 16:15:11.101754（Asia/Taipei）**，89 users／49 events／275 attendees，SQLite SHA `8892054f7fac4ca934bbc81286d1f061ab645344cbabbd405c76dde8869b84d2`。保留 typed rows／rowid／schema／sequences，清除正式憑證與待送工作，停用外部投遞；6 個檔案兩次獨立還原後退役展開副本，引用 `bounded-stage-h7yvhg9g`。這是本機驗證副本，不能代替正式切換前再次核對。
+最後產品提交 `2e05cf47ec32e5e81a3195aabd2a88945b40399c`；frontend 固定 `2c650613dabc7fc208a3a2706e72283380ebd4be`。對照正式 API／frontend `abf8daa84c54beb37512c681cca8336fa17b61c7`、實際正式 native bot `867e40008afbc4817bcfc62d06fa68cc080d096e`，不是 Python bot 或移動中的 main。
 
-| 範圍 | 完成結果 | 固定候選與證據 |
+保存的最新清理一致性副本捕獲於 **2026-12-20 16:15:11.101754（Asia/Taipei）**，89 users／49 events（48 未刪除）／275 attendees，SQLite SHA `8892054f7fac4ca934bbc81286d1f061ab645344cbabbd405c76dde8869b84d2`。6 個檔案兩次獨立還原後退役展開副本，引用 `bounded-stage-h7yvhg9g`；正式憑證與待送已清除，通知／外部投遞停用。本機 OAuth、PIN、policy、故障與交接輸入均明確受控，不能冒稱正式真在途工作；正式切換前仍須刷新並核對。
+
+## 已完成的本機對照
+
+| 範圍 | 實際完成結果 | 私人證據（均為 `bounded-stage-*`） |
 | --- | --- | --- |
-| 財務與結算 | 586 HTTP、65,744 原表比較、0 差異；36 財務及 10 結算成功寫入；獨立重算通過 | 產品 `8a71bc69d430fa056b4938a488cbed4c6551a451`，`bounded-stage-k02wiex_`／`r4z38cxd` |
-| 原網址瀏覽器 | 66／66 入口，7,462 比較、7,392 完整原表比較、0 差異；真 IndexedDB 跨版本、恢復、關頁、另頁及多分頁草稿 4 檢查點；實際 Blob 下載 bytes／MIME／filename 保持 | API `56f941a505620faab234cb8dad40f6e3df72cb7c`，frontend `03b84161ff670c5c5686e5cb973a6ba30988ffbf`，`bounded-stage-34umn0tm`；結果 SHA `1928dcff2e1509d755404497af97461ee7197f31e6c9fd9d602d118c76018feb` |
-| PWA | 2 條真 Chrome persistent profile，原 active worker、正常 UI 檢查／套用更新；完整草稿保持、offline reload 原 503 提示、回線與真關閉重開保持 cookie／draft／worker | API／frontend `03b84161ff670c5c5686e5cb973a6ba30988ffbf`，`bounded-stage-15zn390w`；結果 SHA `4a8f0be43384301a3c31963f2a7b227e39c88f7049974002bf75460fcf929a85` |
-| 授權 | 128 受控本機情境，完整 112 原表逐情境及來源 pins 獨立核對；127 完成 prefix 與最後 switch 分開驗收，原 overall FAIL 保留 | 127 使用 `8a71bc69d430fa056b4938a488cbed4c6551a451`，switch 使用 `03b84161ff670c5c5686e5cb973a6ba30988ffbf`；`tvm2looa`／`ytdmjgep`，獨立 `qgo84_y8`，SHA `333bc7f17a9d18c948bcdb1338646d36ab68e847cc49f6edabd7c140ff5d7047` |
-| PIN | 11 情境、7,334 比較、0 差異，actual enforce；pending／attached／verified／authorized／completed、到期、PIN／revision／設定變更、取消、replacement | `03b84161ff670c5c5686e5cb973a6ba30988ffbf`，`bounded-stage-_ushvmtd`；SHA `e6a33bca50f9af93d34c91000350ccf90e37077ae6a51fb2f58448a3eda8054f` |
+| 財務與結算 | 586 HTTP／65,744 完整原表比較，36 財務＋10 結算成功寫入，重播／衝突／重啟保持，0 差異 | `26bytrc6`，獨立 `dnsps89o`；API `2c03e8666457c8c64038d86384830f83fb7cb355`，runtime 與完整回歸基線相同 |
+| B06 手動重送／查回 | 11 情境、61 完整 HTTP（status／headers／raw bytes）＋6,832 原表＝6,893 比較，0 差異；包含 failed／dry-run／sent／sending／pending／skipped／uncertain、invalid payload／wrong target／archived／disabled policy | `8cd0s5zx`，獨立 `ga3pn8cf`；同上 API runtime |
+| B01–B03、B11 公開指令／dispatch | 4,353 比較、0 差異；61 aliases ×4 形式、26 commands＋unknown ×152 arguments、8 actual worker starts、864 tasks／872 local replies、4 plain／Markdown／keyboard modes、callbacks／dedupe／welcome／wrong group | `ay4lx269`，獨立 `kxnvtpdq`；候選 `2c650613dabc7fc208a3a2706e72283380ebd4be` |
+| B04–B05、B10 通知 producer／實際正式 outbox | 最新 48 未刪除活動的 14 種通知，658 queued／attempts／sent，4,052 比較、0 差異；完整 durable stream、POST、最終 typed outbox／integrity／FK 獨立核對 | `pyj34vbw`，獨立 `elzsq7ws`；API `2c03e866…` runtime 與基線相同 |
+| B07–B09、B13、B15 私人／政策／模板 | 132 完整本機情境獨立接受；原 130 completed prefix 和最後 2 valid／invalid 模板情境分別保留，不把原 overall FAIL 改成 PASS；settings、private restrictions、policy、delivery state 與完整原表比較保持 | 原 `0s8_ul9t`、補驗 `nyuya1jv`，獨立 `04wfqoum` |
+| B09 真實活動提醒 | 48 actual event scenarios、60,992 比較、0 差異；64 eligible reminders、54 due deliveries、256 actual worker polls；before due／actual due／repeat／同時重啟／after restart | `okbsxy1l`，獨立 `29zj_ioy`；候選 `2c650613…` |
+| B12 縮寫、B14 gateway／token | 57 個完成 prefix＋6 個補驗觀測獨立接受；完整縮寫交付 bytes／cursor／MIME、Resume、原 120 秒 ACK timeout、fatal 4004、token refresh／fallback／401 retry；外部 0 | 原 `ix2sw7ol`、補驗 `8tqz4l4w`，獨立 `nhfnd59h`；原整輪 FAIL 保持 |
+| 原網址／草稿 | 66／66 routes＋4 carried draft checkpoints，7,462 比較／7,392 完整原表、0 差異；IndexedDB 恢復、關頁／另頁／多分頁、實際 Blob 下載 bytes／MIME／filename | `lrjhyax9`，獨立 `fberves0`；API `2c03e866…`／frontend `2c650613…` |
+| PWA | 2 actual Chrome persistent profiles，正常 UI 更新、offline 503 原提示、回線、真正關閉重開；cookie／完整 draft／active worker 保持 | `kiqx1gsc`，獨立 `fberves0`；同上版本組合 |
+| 授權與 PIN | 128 controlled authorization／OAuth 情境及 11 PIN 情境（7,334 比較）完成；完整原表與 stream／來源獨立核對，原 overall FAIL 保持 | 授權 `tvm2looa`／`ytdmjgep`，獨立 `qgo84_y8`；PIN `_ushvmtd`，獨立 `l8jd30wp`；保留各自 `8a71bc69…`／`03b84161…` 執行來源 |
+| 舊素材池 | 7,547 logical assets，37,735 完整 HTTP 比較；identity／br／gzip、HEAD／304、MIME／完整 headers／raw bytes 保持，0 差異 | `yexhtgco` completed asset prefix；最後匿名 poster 的 403 另記，原 overall FAIL 保持 |
+| 海報／個人收款碼 | 116 posters GET＋304＝232 HTTP，兩個版本 Chrome 各 116 張成功 decode；全部 5 library images（2 成功、3 保持原拒絕），完整 bytes／headers 一致 | poster prefix `o0ztu2bj`、library／Chrome `hfps2lzi`；原 poster 整輪 SQL fixture FAIL 保持 |
+| 結算媒體／舊圖片網址 | 最終來源完整 970 比較、736 successful image responses、0 差異；3 原結算版本、4 frozen codes，全部目前 admitted accounts＋owner／anonymous，原 `/api/events/` 及 native URLs、缺圖 404、直接 storage 拒絕 | `bshh6g96`；最終 API `2e05cf47…` |
 
-瀏覽器、PWA 與 PIN 的 lossless 字典／原 stream 摘要、完整 typed 值、Git blobs 及提交 tree 均已獨立重算，`bounded-stage-l8jd30wp/independent-latest-ui-pin-v1.json`，SHA `30296891e1970fe0f6fa500020b37fccd1a05f4bb63407b4b09c43f4a4e33870`。PIN 使用實際 allowed 且無 profile 帳號；到期後 observer 同時 stale 時，保留原版 503，沒有刷新輸入取得假成功。全部授權是本機受控 OAuth／PIN，沒有冒稱捕獲正式真在途 token。
+媒體全部 completed prefixes／後續完整結果及 1,642 Git pins 獨立核對：`14p0h6k1/independent-latest-media-v4.json`，SHA `7f7999587b358b88d6e398dbe1e6885952eb1c050b89e8fce2721a62aad03c5d`。捕獲的 18,041 媒體檔案／archive 是資料保全，不冒稱 HTTP 驗收；此副本原 receipts／walls 為 0，BLOB／receipt 與跨群邊界另外由回歸核對，不臆造為真實副本內容。
 
-66 入口比較只依介面規則移除兩段裝飾署名，保留其他原文、links、controls、values。radio 名稱按實際成員索引比較，下載實際點擊核對完整內容；未忽略業務差異。媒體與完整舊素材池尚在補驗，不把頁面讀取當媒體完成。
+Browser 只依介面規則去掉兩段裝飾署名；radio 名稱按實際成員索引比較，下載實際點擊，沒有忽略業務差異。Bot business 原 summary 的 254 registrations 是沿用顯示常數；獨立更正為 actual 275／49 events／48 active，原 result bytes 不改。提醒／私人情境核對完整 typed stream 與 state hashes，沒有宣稱每份 scenario DB 都另行實際還原。
 
-## 已修正與本輪回歸
+## 修正與回歸
 
-- `a46a769beb22b87806e8d7c1872a9d780efca47d`：管理准入已綁定原群 request 後，HTTP alias 重複 bind 造成 500；改為驗證同一 DB／原群既有私有綁定，其他目標仍拒絕。B 群 organizer fixture 使用獨立 event ID，沒有改 ownership trigger。
-- `56f941a505620faab234cb8dad40f6e3df72cb7c`：原群通知列表錯用新群 binding policy，既有非 null policy groups 回 409；原網址讀保留的原 policy，explicit 群入口保持 fence。
-- `90adb368d8328bd1aadf51acab1d53f06b1f9553`：重新生成 analytics manifest，補齊 7 個 scoped Beta 路由。
-- 原通知人工核對、重送及結果查回另外補私有原群 registrar，保留原 review token、授權／錯誤順序、queue bytes、收據與原 terminal blockers；新群 handler 不變。相關 4 suites／45 tests 通過，`original-delivery-review-green-v4.json`；原 red 及中間 FAIL 全部保留。最新副本的完整 B06 操作比較仍須完成。原群人工 registrar 收斂後，8 檔／73 項專項全部通過，`third-batch-final-targeted-v3.json`；兩套 TypeScript 型別通過。中間重構缺漏函數的 3 項 FAIL 保留，未改測試期限或斷言。
+- 保留既有原 alias 重綁 500、通知列表 policy 409、原群版本 0 通知去重鍵與人工 delivery registrar 修正；9 個固定 wire registrar variants／conditional private binding 的稽核及 mutation tests 保持。
+- `924b322504fbde4a111119660dec16d0ff5462cb`：個人收款碼圖片恢復原 `no-store`，保留授權、Vary、MIME 與 bytes。
+- `a6a946c85eb589776a0aec13e855fc70112b46e3`：同步交易只讀取 PNG，交易外送出 Fastify reply，修復 500；恢復原群 MIME／cache／Vary，explicit group headers 與隔離保持；只補回原有 4 個 `/api/events/` media aliases，保留 legacy cookie／native scope 順序。
+- `2e05cf47ec32e5e81a3195aabd2a88945b40399c`：原網址的 missing-image `PAYMENT_CODE` 錯誤恢復原 bytes，explicit 群錯誤仍保留顯示 metadata；新增 frozen／BLOB／receipt、GET／HEAD／scope、missing-image／跨群拒絕回歸。
 
-原全套 `03b84161ff670c5c5686e5cb973a6ba30988ffbf` 為 **6,801／6,804 通過、3 FAIL、0 pending**，`bounded-stage-txpv49wh`；SHA `380e6c6a6e40861261e9382f0d6cec60d32a68a711b739d4493636e3175fa929`。analytics／organizer fixture 已修正，forward legacy reset 的 Python 原 30 秒 ETIMEDOUT 尚無已證明原因；保持原 cases／期限。`90adb368d8328bd1aadf51acab1d53f06b1f9553` 5 檔／42 項專項已通過，不能把它改記成一次全套成功；最新固定來源完整回歸正在收斂。提交 `2c03e8666457c8c64038d86384830f83fb7cb355` 的建置揭露原 alias conditional binding 及新增 delivery registrar 的契約稽核來源尚未接入；首輪完整回歸因此明確中止並保留，不算通過。稽核器僅接受同一 DB／request／immutable group 的精確條件、9 個原 wire contract 的兩個固定 registrar；其他重複、不同契約或 caller group 仍拒絕，4 個新 mutation 測試及來源 pin／權限邊界重新審查完成，3 檔／58 項通過。
+固定基線 `2c650613dabc7fc208a3a2706e72283380ebd4be` 的 **423 files／6,814 tests 全 PASS，0 FAIL／pending**，包含 bot 29 files／309 tests；`gdl_k03c`、獨立 `y02yothc`，原 result SHA `383687684ece33c15e05bc63f13c6fe8ea62747ef150237967981ea6d67b6c41`。632 是 describe suites 數，不是 files。
 
-## 第三批剩餘與正式門檻
+最終 `2e05cf47…` 的 **7 files／95 tests 全 PASS**，rebuild／runtime 兩套型別、HTTP（454 operations）／browser 契約檢查通過，`uxn1cbl8`；7 個變更檔／3 個 runtime files 的固定來源與基線差異已獨立核對，`ikkufbxb/independent-final-product-v2.json`。這是完整固定基線＋最新受影響回歸／媒體对照，**不是最終 SHA 又跑一次全套**。permissionBindingsComplete／openapiComplete 的既有 false 不改稱完成。
 
-1. 最新副本 B06 全操作、新固定 frontend build／browser／media 及完整舊素材池相容性；最新候選完整回歸。
-2. B01–B15 尚未涵蓋的 runtime／gateway／縮寫／回呼與完整版本組合，以及最新副本 bot 公開／提醒／私人／政策全部對照；較早 PASS 保留其原日期與版本。
-3. 正式 retained authority、在途憑證狀態與切換前版本／資料最終接受。第一、第二批本機 PASS 不冒稱正式授權或最終切換完成。
+原 full v2 的 3 FAIL、v3 中止／source guard FAIL，及媒體 v1–v4／v6–v7 的原失敗全部保持。媒體 v6 真實 500／headers 偏差及 v7 真實 404 bytes 偏差已修正後完整重跑；私人驗證器的路徑、初始化、poster 摘要用途及 macOS metadata 問題保留原紀錄，沒有以修改原斷言／期限取得產品通過。
 
-Beta 預覽及主目錄其他工作保持。容量完整計量並主動清理可重建及已核對的重複展開資料，依使用者澄清不以歷史累積硬性上限阻擋正常驗證；原 FAIL、來源／manifest、必要回退與唯一資料保持。
+## 正式切換仍需完成
+
+1. 擷取並驗證正式 retained authority 與刪除／checkpoint provenance；本機 fixture 不代表正式權威。
+2. 真在途登入／PIN／QQ 授權、pending／retry／uncertain 工作及 sole sender 的切換交接；保持有效授權，不重播已送、不讓兩個投遞者同時工作。
+3. 切換前再次核對實際運行版本與最新一致性副本，在核准固定候選完成全原群最終接受、P6／P7、版本組合與回退；完成來源整合及雙遠端 main 後才安排發布。
+
+以上是發布門檻，不是第三批本機缺組。Beta 預覽、其程序與依賴保持；完成的私人 runtime／frontend／profile／media 展開資料按原 bytes／SHA／mode／metadata 實際還原後退役，原成功／失敗及來源／manifest 保持。容量按使用者澄清完整觀測、持續清理，不以歷史累積數字阻擋正常驗證；最新實際淨差額及用途待查項目記於私人第三批 closure。
 
 ## 12 月 17 日副本的歷史證據
 
@@ -68,7 +84,7 @@ Beta 預覽及主目錄其他工作保持。容量完整計量並主動清理可
 
 通知 v4 的最後快照引用了後來被清空的 calls 陣列，獨立逐行重算找出 644 筆 POST 快照與完整 durable stream 不一致；其餘紀錄一致，原成功與獨立失敗保持。v5 在 record 時獨立複製輸入後重跑；全部 cases／時間／entropy／斷言保持，v4／v5 的完整 durable stream 與原版最終 SQLite gzip bytes 逐 byte 相同。候選 DB 每次遷移建立本機 operation secret，整包 bytes 不同，typed 差異僅 `group_operation_security.secret`；沒有冒稱兩次候選整庫同 SHA，也沒有在原通知比較中忽略原欄位。較早獨立重算 v2 終止碼 137、無最終獨立結果，原因未確立；v3 的實際 assertion FAIL 原樣保留。v5 獨立重算於 `bounded-stage-9y53oyp0` 通過，完整 POST 與最後快照互相一致。
 
-## 第三批尚未完成
+## 12 月 17 日當時尚未完成（歷史）
 
 - 其餘原群業務與管理操作在最終候選的完整對照，包含成功寫入、重試／未知結果、原排序與權限；相關 73 項回歸不能代替真實副本逐項對照。
 - 完整 browser／media／原網址與頁面步驟、未提交草稿、多分頁、PWA 更新／離線／重啟，以及在途登入／PIN／QQ／OAuth。
