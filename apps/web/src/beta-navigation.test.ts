@@ -57,7 +57,7 @@ describe('Beta navigation',()=>{
   });
   it('keeps personal editing separate from interest discovery and restricts returns',()=>{
     expect(betaMe).toBe('/beta/me');expect(betaMyMusic).toBe('/beta/me/music');
-    for(const value of ['/beta/me','/beta/activities?q=a#participant-person','/beta/activities/listen','/beta/activities/drafts/draft1/edit'])expect(betaPersonalReturn(value)).toBe(value);
+    for(const value of ['/beta/me','/beta/me/profile','/beta/me/appearance','/beta/activities?q=a#participant-person','/beta/activities/listen','/beta/activities/drafts/draft1/edit'])expect(betaPersonalReturn(value)).toBe(value);
     for(const value of ['//outside.test','https://outside.test','/beta/me/unknown','/beta/activities/../login','/beta/activities\\evil','/beta/activities\n'])expect(betaPersonalReturn(value)).toBe(betaMe);
   });
 });

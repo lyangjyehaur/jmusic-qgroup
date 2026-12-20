@@ -17,7 +17,7 @@
 
 ## 個人入口的本機開發版
 
-2026-12-20 新增頭像選單、「我的」與「我的成分」的本機版本，尚未正式發布。入口與草稿／返回規則見[個人入口開發紀錄](beta-personal-development.md)。新頁使用 `/beta/me`、`/beta/me/music`；`/beta/interests/music` 繼續保留為未來音樂模組。活動與成分直達 Beta，其餘個人功能明示「舊版」並連接原頁。
+2026-12-20 新增頭像選單、「我的」、「我的成分」、「站內稱呼」與「外觀」的本機版本，尚未正式發布。入口與草稿／返回規則見[個人入口開發紀錄](beta-personal-development.md)及[稱呼與外觀](beta-settings-development.md)。新頁使用 `/beta/me`、`/beta/me/music`、`/beta/me/profile` 和 `/beta/me/appearance`；`/beta/interests/music` 繼續保留為未來音樂模組。其餘個人功能明示「舊版」並連接原頁；外觀的主題色、壁紙與資訊密度保留在「更多外觀設定」。
 
 ## 五分鐘走一次介面
 

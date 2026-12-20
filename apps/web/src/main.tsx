@@ -21,6 +21,8 @@ const BetaAuthConfirm = lazyPage(() => import('./beta-auth').then(module => ({ d
 const BetaRegister = lazyPage(() => import('./beta-auth').then(module => ({ default: module.BetaRegister })), {workspaceStyles:false});
 const BetaWelcome = lazyPage(() => import('./beta-onboarding'), {workspaceStyles:false});
 const BetaPersonal = lazyPage(() => import('./beta-personal'), {workspaceStyles:false});
+const BetaAccountProfile = lazyPage(() => import('./beta-account-profile'), {workspaceStyles:false});
+const BetaAppearance = lazyPage(() => import('./beta-appearance'), {workspaceStyles:false});
 const BetaMyMusic = lazyPage(() => import('./beta-my-music'), {workspaceStyles:false});
 const Activities = lazyPage(() => import('./kimi-activities').then(module => ({default:module.KimiActivitiesPage})),{workspaceStyles:false});
 import { LegacyEntryLayout } from './activity-entry';
@@ -130,6 +132,8 @@ function createAppRouter() { return createBrowserRouter([{ element: <LegacyEntry
   { path: 'beta/welcome', element: <BetaWelcome /> },
   { path: 'beta/me', element: <BetaPersonal /> },
   { path: 'beta/me/music', element: <BetaMyMusic /> },
+  { path: 'beta/me/profile', element: <BetaAccountProfile /> },
+  { path: 'beta/me/appearance', element: <BetaAppearance /> },
   { path: 'beta/activities', element: <BetaActivities /> },
   { path: 'beta/activities/new', element: <BetaActivities create /> },
   { path: 'beta/activities/drafts', element: <BetaDrafts /> },

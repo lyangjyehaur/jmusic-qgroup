@@ -183,7 +183,7 @@ server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qg
 
 ## 本機互動預覽
 
-2026-12-20 個人入口開發版使用 `http://localhost:5099/__preview`，來源樹為 `.rebuild-data/beta-personal-20261220`，由私人 `artifacts/private/beta-personal-20261220/preview.ts` 管理；實際程序、資料庫、擷取時間與來源記於相鄰 `preview-status.json`。與原 `127.0.0.1:5098` 預覽並行，hostname 分開以隔離 cookie，使用獨立清理副本。只監聽 loopback，停用 bot、通知、外部投遞與背景排程。預覽結束先核對狀態及私人資料用途，再清理產物；詳見[個人入口開發紀錄](beta-personal-development.md)。本次服務文件範圍 `none`，不改正式服務。
+2026-12-20 個人入口開發版使用 `http://localhost:5099/__preview`，來源樹為 `.rebuild-data/beta-personal-20261220`，稱呼與外觀接入後由私人 `artifacts/private/beta-settings-20261220/update-preview.ts` 管理；實際程序、資料庫、驗證來源與擷取時間記於相鄰 `preview-status.json`，先前狀態保留在 `beta-personal-20261220/`。新的預覽沿用原資料庫及使用者修改，已驗證前端位於私人驗證階段的 `web/`，由狀態檔指向，不再從工作樹的 `.rebuild-dist` 讀取。與原 `127.0.0.1:5098` 預覽並行，hostname 分開以隔離 cookie，使用獨立清理副本。只監聽 loopback，停用 bot、通知、外部投遞與背景排程。預覽結束先核對狀態及私人資料用途，再清理產物；詳見[個人入口開發紀錄](beta-personal-development.md)及[稱呼與外觀](beta-settings-development.md)。本次服務文件範圍 `none`，不改正式服務。
 
 2026-12-07 活動核心流程的隔離預覽在開發者本機運行，入口為 `http://127.0.0.1:5217/activities`，管理入口為此工作樹的 `artifacts/private/activity-core-20261207/preview.ts`。使用同目錄 `runtime/` 的正式資料副本及僅本機生效的登入；私人資料與憑證留在忽略版控目錄。對外 TCP、群通知、排程與投遞均停用，不能作為正式 bot 的投遞者。
 

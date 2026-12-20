@@ -6,7 +6,7 @@ import { Avatar } from './beta-avatar';
 import { useSession } from './shared';
 import { errorText } from './language';
 import { betaLoginLink, betaActivities, betaDrafts } from './beta-navigation';
-import { betaMe, betaMyMusic, betaPersonalReturn } from './beta-personal-navigation';
+import { betaMe, betaMyMusic, betaMyProfile, betaAppearance, betaPersonalReturn } from './beta-personal-navigation';
 import './beta-personal.css';
 import { useBetaListPosition } from './beta-list-navigation';
 
@@ -18,11 +18,11 @@ const groups = [
     ['我的成分', betaMyMusic], ['我的番劇', '/me/anime'], ['我的歌單', '/me/songs'],
   ] },
   { label: '帳號與工具', icon: KeyRound, links: [
-    ['站內稱呼', '/me/profile'], ['帳號與 QQ 綁定', '/me/accounts'], ['登入裝置', '/me/devices'],
+    ['站內稱呼', betaMyProfile], ['帳號與 QQ 綁定', '/me/accounts'], ['登入裝置', '/me/devices'],
     ['我的收款碼', '/me/payment-codes'], ['收件匣', '/inbox'],
   ] },
   { label: '設定', icon: Palette, links: [
-    ['外觀', '/me/appearance'], ['應用程式', '/me/app'], ['資料與隱私', '/me/privacy'],
+    ['外觀', betaAppearance], ['應用程式', '/me/app'], ['資料與隱私', '/me/privacy'],
   ] },
 ] as const;
 
@@ -37,7 +37,7 @@ export default function BetaPersonal() {
       <p role="alert">{errorText(session.error)}</p><BetaButton variant="secondary" onClick={() => void session.refetch()}>重新讀取</BetaButton>
     </> : viewer?.authenticated ? <>
       <div className="beta-personal-identity"><Avatar name={viewer.nickname} url={viewer.qq.avatarUrl} size={44}/>
-        <strong>{viewer.nickname}</strong><Link className="quiet" to="/me/profile">修改稱呼<span className="sr-only">（舊版）</span></Link>
+        <strong>{viewer.nickname}</strong><Link className="quiet" to={betaMyProfile} state={{betaFrom:betaMe}}>修改稱呼</Link>
       </div>
       <div className="beta-personal-groups">{groups.map(({ label, icon: Icon, links }) => <section key={label}>
         <h2><Icon className="icon"/>{label}</h2>
