@@ -77,5 +77,5 @@ export function createOriginalActivityPatchBot(db:DB,binding:OriginalAdministrat
  function lifecycleUpdated(id:string,action:string,promoted:string[]){if(!policy().config.enabled)return;const current=event(id);skipClosed(current);schedule(current);if(promoted.length)broadcast(current,'registration_changed',promoted);
   const kinds:Record<string,Kind>={formation:'formation_confirmed',start:'event_started',finish:'event_finished',cancel:'event_cancelled',pause:'registration_paused',resume:'registration_resumed'};if(kinds[action])broadcast(current,kinds[action]);
  }
- return {policy,schedule,broadcast,publication,personal,promoted:(id:string,userId:string)=>personal(id,userId,'promoted'),arrangementsUpdated,lifecycleUpdated,reminderPlan:activityReminderPlan};
+ return {build,policy,schedule,broadcast,publication,personal,promoted:(id:string,userId:string)=>personal(id,userId,'promoted'),arrangementsUpdated,lifecycleUpdated,reminderPlan:activityReminderPlan};
 }

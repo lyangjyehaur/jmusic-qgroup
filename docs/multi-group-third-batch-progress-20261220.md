@@ -1,6 +1,43 @@
 # 第三批原群業務／Bot／瀏覽器進度（2026-12-20）
 
-第三批進行中；第二批本機範圍已結案。本輪修正原群結算版本 0 的通知去重鍵，固定候選為 `98e0f5bc14c0e90232d0a72a56239766c0480e1d`。API producer 與 bot outbox 的共同通知契約影響範圍 `both`；私人驗證與文件範圍 `none`，未推送、合入 main 或部署，`releaseEligible:false`。P6 整體未結案，P7 未開始。
+第三批持續收尾；第一、第二批本機範圍已結案。本輪使用 12 月 20 日最新清理一致性副本，重新核對正式 API／frontend `abf8daa84c54beb37512c681cca8336fa17b61c7` 與 bot `867e40008afbc4817bcfc62d06fa68cc080d096e`。多群產品範圍 `both`，私人驗證與文件 `none`。未推送、合入 main 或部署；P6 整體未結案，P7 未開始，`releaseEligible:false`。
+
+## 最新同一副本已驗證
+
+副本捕獲於 **2026-12-20 16:15:11.101754（Asia/Taipei）**，89 users／49 events／275 attendees，SQLite SHA `8892054f7fac4ca934bbc81286d1f061ab645344cbabbd405c76dde8869b84d2`。保留 typed rows／rowid／schema／sequences，清除正式憑證與待送工作，停用外部投遞；6 個檔案兩次獨立還原後退役展開副本，引用 `bounded-stage-h7yvhg9g`。這是本機驗證副本，不能代替正式切換前再次核對。
+
+| 範圍 | 完成結果 | 固定候選與證據 |
+| --- | --- | --- |
+| 財務與結算 | 586 HTTP、65,744 原表比較、0 差異；36 財務及 10 結算成功寫入；獨立重算通過 | 產品 `8a71bc69d430fa056b4938a488cbed4c6551a451`，`bounded-stage-k02wiex_`／`r4z38cxd` |
+| 原網址瀏覽器 | 66／66 入口，7,462 比較、7,392 完整原表比較、0 差異；真 IndexedDB 跨版本、恢復、關頁、另頁及多分頁草稿 4 檢查點；實際 Blob 下載 bytes／MIME／filename 保持 | API `56f941a505620faab234cb8dad40f6e3df72cb7c`，frontend `03b84161ff670c5c5686e5cb973a6ba30988ffbf`，`bounded-stage-34umn0tm`；結果 SHA `1928dcff2e1509d755404497af97461ee7197f31e6c9fd9d602d118c76018feb` |
+| PWA | 2 條真 Chrome persistent profile，原 active worker、正常 UI 檢查／套用更新；完整草稿保持、offline reload 原 503 提示、回線與真關閉重開保持 cookie／draft／worker | API／frontend `03b84161ff670c5c5686e5cb973a6ba30988ffbf`，`bounded-stage-15zn390w`；結果 SHA `4a8f0be43384301a3c31963f2a7b227e39c88f7049974002bf75460fcf929a85` |
+| 授權 | 128 受控本機情境，完整 112 原表逐情境及來源 pins 獨立核對；127 完成 prefix 與最後 switch 分開驗收，原 overall FAIL 保留 | 127 使用 `8a71bc69d430fa056b4938a488cbed4c6551a451`，switch 使用 `03b84161ff670c5c5686e5cb973a6ba30988ffbf`；`tvm2looa`／`ytdmjgep`，獨立 `qgo84_y8`，SHA `333bc7f17a9d18c948bcdb1338646d36ab68e847cc49f6edabd7c140ff5d7047` |
+| PIN | 11 情境、7,334 比較、0 差異，actual enforce；pending／attached／verified／authorized／completed、到期、PIN／revision／設定變更、取消、replacement | `03b84161ff670c5c5686e5cb973a6ba30988ffbf`，`bounded-stage-_ushvmtd`；SHA `e6a33bca50f9af93d34c91000350ccf90e37077ae6a51fb2f58448a3eda8054f` |
+
+瀏覽器、PWA 與 PIN 的 lossless 字典／原 stream 摘要、完整 typed 值、Git blobs 及提交 tree 均已獨立重算，`bounded-stage-l8jd30wp/independent-latest-ui-pin-v1.json`，SHA `30296891e1970fe0f6fa500020b37fccd1a05f4bb63407b4b09c43f4a4e33870`。PIN 使用實際 allowed 且無 profile 帳號；到期後 observer 同時 stale 時，保留原版 503，沒有刷新輸入取得假成功。全部授權是本機受控 OAuth／PIN，沒有冒稱捕獲正式真在途 token。
+
+66 入口比較只依介面規則移除兩段裝飾署名，保留其他原文、links、controls、values。radio 名稱按實際成員索引比較，下載實際點擊核對完整內容；未忽略業務差異。媒體與完整舊素材池尚在補驗，不把頁面讀取當媒體完成。
+
+## 已修正與本輪回歸
+
+- `a46a769beb22b87806e8d7c1872a9d780efca47d`：管理准入已綁定原群 request 後，HTTP alias 重複 bind 造成 500；改為驗證同一 DB／原群既有私有綁定，其他目標仍拒絕。B 群 organizer fixture 使用獨立 event ID，沒有改 ownership trigger。
+- `56f941a505620faab234cb8dad40f6e3df72cb7c`：原群通知列表錯用新群 binding policy，既有非 null policy groups 回 409；原網址讀保留的原 policy，explicit 群入口保持 fence。
+- `90adb368d8328bd1aadf51acab1d53f06b1f9553`：重新生成 analytics manifest，補齊 7 個 scoped Beta 路由。
+- 原通知人工核對、重送及結果查回另外補私有原群 registrar，保留原 review token、授權／錯誤順序、queue bytes、收據與原 terminal blockers；新群 handler 不變。相關 4 suites／45 tests 通過，`original-delivery-review-green-v4.json`；原 red 及中間 FAIL 全部保留。最新副本的完整 B06 操作比較仍須完成。原群人工 registrar 收斂後，8 檔／73 項專項全部通過，`third-batch-final-targeted-v3.json`；兩套 TypeScript 型別通過。中間重構缺漏函數的 3 項 FAIL 保留，未改測試期限或斷言。
+
+原全套 `03b84161ff670c5c5686e5cb973a6ba30988ffbf` 為 **6,801／6,804 通過、3 FAIL、0 pending**，`bounded-stage-txpv49wh`；SHA `380e6c6a6e40861261e9382f0d6cec60d32a68a711b739d4493636e3175fa929`。analytics／organizer fixture 已修正，forward legacy reset 的 Python 原 30 秒 ETIMEDOUT 尚無已證明原因；保持原 cases／期限。`90adb368d8328bd1aadf51acab1d53f06b1f9553` 5 檔／42 項專項已通過，不能把它改記成一次全套成功；最新固定來源完整回歸正在收斂。
+
+## 第三批剩餘與正式門檻
+
+1. 最新副本 B06 全操作、新固定 frontend build／browser／media 及完整舊素材池相容性；最新候選完整回歸。
+2. B01–B15 尚未涵蓋的 runtime／gateway／縮寫／回呼與完整版本組合，以及最新副本 bot 公開／提醒／私人／政策全部對照；較早 PASS 保留其原日期與版本。
+3. 正式 retained authority、在途憑證狀態與切換前版本／資料最終接受。第一、第二批本機 PASS 不冒稱正式授權或最終切換完成。
+
+Beta 預覽及主目錄其他工作保持。容量完整計量並主動清理可重建及已核對的重複展開資料，依使用者澄清不以歷史累積硬性上限阻擋正常驗證；原 FAIL、來源／manifest、必要回退與唯一資料保持。
+
+## 12 月 17 日副本的歷史證據
+
+以下原結果保留其實際執行版本及時間，不套用成最新副本全部驗收。
 
 ## 本輪已完成
 

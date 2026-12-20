@@ -127,3 +127,51 @@ it('reads original delivery records with the retained policy before a new bindin
  expect((await s.get('/groups/'+groupId+'/admin/bot/deliveries')).statusCode).toBe(409);
  expect((await s.pairGet('/admin/bot/deliveries?unexpected=1')).statusCode).toBe(400);
 });
+
+
+it('preserves original delivery review tokens and pre-switch completed retry receipts',async()=>{
+ const s=await setup(db=>{
+  db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify(defaultBotPolicy({enabled:true,dry_run:false,groups:[{id:'qq-a',name:'',replies:true,broadcast:true}]})));
+  db.prepare("INSERT INTO bot_outbox(id,event_id,kind,dedupe_key,channel,target,payload_json,status,created_at) VALUES(1,'listen','activity_published','old-failed','group','qq-a','{\"text\":\"原通知\",\"msg_type\":0}','failed',?)").run(stamp);
+ });
+ const review=await s.pairGet('/activities/listen/bot-deliveries/1');expect(review.statusCode,review.body).toBe(200);expect(review.json()).toMatchObject({blocker:null,originalText:'原通知',preparedText:'原通知',mode:'live',reviewToken:expect.any(String)});
+ expect((await s.pairGet('/admin/bot/deliveries/1')).json()).toMatchObject({blocker:'請從活動或投票的授權入口核對重送'});
+ expect((await s.pairGet('/activities/listen/bot-deliveries?unexpected=1')).statusCode).toBe(400);
+ const other=provisionGroup(s.db,{name:'其他群',adminUserIds:['alice']},'offline:unit',new Date(stamp)).id;
+ s.db.prepare("INSERT INTO events(group_id,id,owner_id,title,category,location,starts_at,deadline,capacity,description,created_at) VALUES(?,'other-notice','alice','另一群','','','','',0,'',?)").run(other,stamp);
+ s.db.prepare("INSERT INTO bot_outbox(id,group_id,event_id,kind,dedupe_key,channel,target,payload_json,status,created_at) VALUES(2,?,'other-notice','activity_published','other-failed','group','private-other','{\"text\":\"另一群私密通知\"}','failed',?)").run(other,stamp);
+ expect((await s.pairGet('/activities/listen/bot-deliveries/2')).statusCode).toBe(404);
+ expect((await s.get('/groups/'+groupId+'/activities/listen/bot-deliveries/1')).statusCode).toBe(409);
+});
+
+
+it('keeps a completed original retry result and replays its original review token after migration',async()=>{
+ const key=randomUUID();let input:{reviewToken:string;confirm:true};
+ const s=await setup(db=>{
+  db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify(defaultBotPolicy({enabled:true,groups:[{id:'qq-a',name:'',replies:true,broadcast:true}]})));
+  db.prepare("INSERT INTO bot_outbox(id,event_id,kind,dedupe_key,channel,target,payload_json,status,created_at) VALUES(1,'listen','activity_published','failed','group','qq-a','{\"text\":\"原通知\",\"msg_type\":0}','failed',?)").run(stamp);
+ },async(app,headers)=>{
+  const read=await app.inject({url:'/api/v2/activities/listen/bot-deliveries/1',headers});expect(read.statusCode,read.body).toBe(200);input={reviewToken:read.json().reviewToken,confirm:true};expect(input.reviewToken).toBeTypeOf('string');
+  const result=await app.inject({method:'POST',url:'/api/v2/activities/listen/bot-deliveries/1/retry',headers:{...headers,'idempotency-key':key},payload:input});expect(result.statusCode,result.body).toBe(200);
+ });
+ const result=await s.pairGet('/bot-delivery-results/'+key);expect(result.json()).toEqual({state:'completed',result:{originalId:'1',queuedId:'2',entity:'activity',entityId:'listen'}});
+ const replay=await s.pairPost(input!,key,{},'/activities/listen/bot-deliveries/1/retry');expect(replay.statusCode,replay.body).toBe(200);expect(s.db.prepare('SELECT count(*) n FROM bot_outbox WHERE group_id=?').get(groupId)).toEqual({n:2});
+ const conflict=await s.pairPost({reviewToken:'0'.repeat(64),confirm:true},key,{},'/activities/listen/bot-deliveries/1/retry');expect(conflict.statusCode).toBe(409);
+});
+
+
+it('records a new original retry once and keeps all terminal delivery blockers',async()=>{
+ const s=await setup(db=>{
+  db.prepare('UPDATE bot_settings SET config_json=?').run(JSON.stringify(defaultBotPolicy({enabled:true,groups:[{id:'qq-a',name:'',replies:true,broadcast:true}]})));
+  db.prepare("INSERT INTO bot_outbox(id,event_id,kind,dedupe_key,channel,target,payload_json,status,created_at) VALUES(1,'listen','activity_published','failed','group','qq-a','{\"text\":\"原通知\",\"msg_type\":0}','failed',?)").run(stamp);
+ });
+ const review=await s.pairGet('/activities/listen/bot-deliveries/1'),key=randomUUID(),input={reviewToken:review.json().reviewToken,confirm:true};
+ const result=await s.post('/activities/listen/bot-deliveries/1/retry',input,key);expect(result.statusCode,result.body).toBe(200);expect(result.json()).toEqual({originalId:'1',queuedId:'2',entity:'activity',entityId:'listen'});
+ expect((await s.post('/activities/listen/bot-deliveries/1/retry',input,key)).rawPayload).toEqual(result.rawPayload);
+ expect((await s.get('/bot-delivery-results/'+key)).json()).toEqual({state:'completed',result:result.json()});
+ expect(s.db.prepare('SELECT count(*) n FROM bot_outbox WHERE group_id=?').get(groupId)).toEqual({n:2});expect(s.db.prepare('SELECT dedupe_key,target,payload_json,status FROM bot_outbox WHERE group_id=? AND id=2').get(groupId)).toMatchObject({dedupe_key:expect.stringMatching(/^retry:[a-f0-9]{32}$/),target:'qq-a',payload_json:'{\"text\":\"原通知\",\"msg_type\":0}',status:'pending'});
+ for(const [status,last_error,sent_at]of [['sent','',stamp],['sending','',null],['pending','',null],['failed','uncertain',null],['skipped','not-applicable',null]]as const){
+  for(const [db,scoped]of [[s.old,false],[s.db,true]]as const)db.prepare('UPDATE bot_outbox SET status=?,last_error=?,sent_at=? WHERE id=1'+(scoped?' AND group_id=?':'')).run(status,last_error,sent_at,...(scoped?[groupId]:[]));
+  const read=await s.pairGet('/activities/listen/bot-deliveries/1');expect(read.json().reviewToken).toBeNull();expect(read.json().blocker).toBeTypeOf('string');
+ }
+});

@@ -12,6 +12,7 @@ import {createOriginalAdministrationBinding,originalAdministrationGroup} from '.
 import {registerAdminAuthentication,registerAdminDirectory} from './admin-users';
 import {registerAdminOperations} from './admin-operations';
 import {registerAdminBot} from './admin-bot';
+import {registerOriginalBotDeliveries} from './group-original-bot-deliveries';
 import {registerAppearance} from './appearance';
 import {registerAdminPrivacy} from './admin-privacy';
 import {registerPrivacySummary,registerPrivacyReceipt,registerPrivacyErasureSubmissions} from './privacy';
@@ -142,6 +143,7 @@ export function registerOriginalAdministration(app:FastifyInstance,db:DB,securit
  registerAdminDirectory(app,db,original.admin,now,original.binding,admission);
  registerAdminOperations(app,db,original.admin,original.binding);
  registerAdminBot(app,db,original.admin,now,botDefaults,original.binding);
+ registerOriginalBotDeliveries(app,db,security,original.admin,now,botDefaults,original.binding);
  registerRegistrationSettings(app,db,original.admin,now,original.binding);
  registerAdminMusicAccess(app,db,original.admin,now,original.binding);
  registerAppearance(app,db,original.admin,now,original.binding);

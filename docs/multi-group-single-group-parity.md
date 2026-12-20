@@ -1,5 +1,7 @@
 # 原群單群一致性驗收
 
+2026-12-20 第三批最新副本收尾：正式 API／frontend `abf8daa84c54beb37512c681cca8336fa17b61c7`、bot `867e40008afbc4817bcfc62d06fa68cc080d096e`，16:15 最新清理副本 89 users／49 events／275 attendees。財務／結算、66 原網址頁面＋4 草稿、真 Chrome PWA、128 本機授權與 11 PIN 情境已完成，相關完整 stream／typed 原表／來源已獨立核對；原 FAIL 保留。新增修正原 alias 重綁 500、通知列表 policy 409，並補人工核對／重送／查回原群 registrar。最新副本 B06／媒體／舊素材池、完整 bot 組合與最新全套仍在收尾；P6 未结案、P7 未開始、`releaseEligible:false`。產品 `both`、驗證／文件 `none`，未推送／合入 main／部署。詳見[第三批最新證據與剩餘](multi-group-third-batch-progress-20261220.md)。
+
 2026-12-20 第三批續驗：原群結算版本 0 通知去重鍵已修正，固定候選 `98e0f5bc14c0e90232d0a72a56239766c0480e1d`。47 個未刪除活動 × 14 種通知、658 次嘗試、644 次本機投遞，**3,967 比較／0 差異**；另 14 筆未到期提醒保持，351 來源 pins、完整 durable stream／POST 與最終 typed outbox／integrity／FK 已獨立核對。原 bot 公開回覆／dispatch **4,272 比較／0 差異**及 29 檔／309 項 bot 回歸保留原執行版本；8 個 Bot 模組完整 bytes 與新候選一致，沒有重跑已通過組。新增兩項 red→green、相關 7 檔／73 項與兩套型別通過。原產品 FAIL、驗證紀錄引用錯誤與較早保全缺口保持；第二批本機範圍已結案，第三批其餘原群業務、browser／media／在途授權及 B01–B15 未完成，P6 未結案、P7 未開始。副本仍為 12 月 17 日，正式 authority／最新副本最終接受仍待完成。修正影響 `both`、本輪驗證／文件 `none`，未推送／部署、`releaseEligible:false`。見[第三批已完成與剩餘](multi-group-third-batch-progress-20261220.md)。
 
 以下保留各輪結果；最新狀態以上段及第三批紀錄為準。
