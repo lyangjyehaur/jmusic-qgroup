@@ -61,7 +61,7 @@ it('rechecks source authorization for canonical and original committed receipts 
  const i=s.legacy(),inspection=await s.send(i);expect(inspection.statusCode,inspection.body).toBe(200);const p=LegacyPersonalInspection.parse(inspection.json());if(p.state!=='retryable')throw Error('retryable');const retry={...i,confirm:true,recovery_token:p.recovery_token};expect((await s.send(retry,'retry')).json().state).toBe('committed');
  const receipt=s.db.prepare('SELECT response_json FROM request_results WHERE user_id=? AND request_key=?').get('bob',i.requestKey);s.db.prepare('DELETE FROM event_access WHERE group_id=? AND user_id=?').run(s.groupB,'bob');
  expect((await s.save(request,'bob',auth)).statusCode).toBe(403);expect((await s.send(i)).statusCode).toBe(403);expect((await s.send(retry,'retry')).statusCode).toBe(403);
- expect(s.db.prepare('SELECT response_json FROM request_results WHERE user_id=? AND request_key=?').get('bob',i.requestKey)).toEqual(receipt);const image=await s.app.inject({url:saved.json().url,headers:s.headers('bob')});expect(image.statusCode).toBe(200);expect(image.headers['cache-control']).toBe('private, no-store');
+ expect(s.db.prepare('SELECT response_json FROM request_results WHERE user_id=? AND request_key=?').get('bob',i.requestKey)).toEqual(receipt);const image=await s.app.inject({url:saved.json().url,headers:s.headers('bob')});expect(image.statusCode).toBe(200);expect(image.headers['cache-control']).toBe('no-store');
 });
 it('fences original review across revoke-and-regrant and policy changes without changing raw legacy receipts',async()=>{
  const s=await setup(),i=s.legacy(),r=await s.send(i),p=LegacyPersonalInspection.parse(r.json());if(p.state!=='retryable')throw Error('retryable');

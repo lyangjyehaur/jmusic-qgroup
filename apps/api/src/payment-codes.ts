@@ -123,7 +123,7 @@ export function registerPaymentCodeLibrary(app:FastifyInstance,db:DB,security:Se
   }).immediate());
   app.get('/api/v2/me/payment-codes/:codeId/image', async (request, reply) => {
     const user = security.scopedMember(request), { codeId } = PaymentLibraryPath.parse(request.params), row = ownedPaymentCode(db, user.id, codeId);
-    return reply.header('Cache-Control','private, no-store').header('Vary', 'Cookie, X-Account-Scope').header('Content-Disposition', 'inline; filename="payment-code.png"').type('image/png').send(readPaymentImage(db, row.digest));
+    return reply.header('Cache-Control','no-store').header('Vary', 'Cookie, X-Account-Scope').header('Content-Disposition', 'inline; filename="payment-code.png"').type('image/png').send(readPaymentImage(db, row.digest));
   });
 }
 export function registerPaymentAssets(app: FastifyInstance, db: DB, security: Security, now: () => Date,readSource:PaymentCodeSourceReader=legacyPaymentCodeSource) {

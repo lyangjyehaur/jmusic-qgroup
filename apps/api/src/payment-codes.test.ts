@@ -55,7 +55,7 @@ describe('private payment library and immutable invoice assets', () => {
     expect(code).toMatchObject({ kind: 'wechat', name: s.payload.name }); expect(Object.keys(code).sort()).toEqual(['created_at', 'id', 'kind', 'name', 'url']);
     expect((await s.save()).json()).toEqual(code); expect((await s.save(s.payload, { 'idempotency-key': randomUUID() })).json()).toEqual(code);
     expect((await s.save({ ...s.payload, name: '衝突' })).statusCode).toBe(409);
-    const image = await s.get(code.url); expect(image.rawPayload).toEqual(testPNG()); expect(image.headers['cache-control']).toBe('private, no-store'); expect(image.headers['x-content-type-options']).toBe('nosniff');
+    const image = await s.get(code.url); expect(image.rawPayload).toEqual(testPNG()); expect(image.headers['cache-control']).toBe('no-store'); expect(image.headers['x-content-type-options']).toBe('nosniff');
     expect((await s.get()).json().codes).toEqual([code]); expect(s.db.prepare('SELECT * FROM image_assets').all()).toHaveLength(1);
     const resultRows = JSON.stringify(s.db.prepare('SELECT * FROM request_results').all()); expect(resultRows).not.toContain(s.payload.image); expect(resultRows).not.toContain(imageDigest(testPNG()));
     expect(readFileSync(join(s.root, 'images', imageDigest(testPNG()).slice(0, 2), imageDigest(testPNG()) + '.png'))).toEqual(testPNG());
