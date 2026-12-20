@@ -1,6 +1,8 @@
 # 原群單群一致性驗收
 
-2026-12-21 第一、第二、第三批本機範圍已完成：最新保存副本為 2026-12-20 16:15:11（89 users／49 events／275 attendees），業務、B06 重送、B01–B15 本機 Bot 組合、66 原網址＋4 草稿、PWA、受控授權／PIN與媒體皆有獨立對照。原素材池37,735 HTTP、116張海報、結算媒體970比較均一致；已修復原圖片500、4個舊圖片入口及缺圖404 bytes。完整固定基線423檔／6,814項全PASS，最終 `2e05cf47ec32e5e81a3195aabd2a88945b40399c` 7檔／95項與兩套型別、兩個契約檢查PASS；不是最終SHA一次全套重跑。正式 retained authority、真在途／sole sender交接與切換前最新版本／資料最終接受仍待完成，P6整體未結案、P7未開始、`releaseEligible:false`。多群產品 `both`、本輪媒體修正 `web`、文件／私人驗證 `none`，未推送／合入main／部署；原FAIL與Beta預覽保持。見[第三批結案與正式剩餘門檻](multi-group-third-batch-progress-20261220.md)。
+2026-12-21 正式切換準備：前三批本機範圍維持結案。候選 `8a8be86ec78b70619981e78f269b6e1a903b21ba` 已同步正式 web／frontend `e81da5c9845dc4dc88f65ce2136f5606df91125b` 的未放行名單；69 項回歸、兩套型別／兩個契約、4 項 Chrome 與最新真實副本 121 HTTP／112 原表通過。03:58:42 最新副本為 89 users／49 events／276 attendees；財務／結算 586 HTTP／65,744 原表、B06 6,893 比較再次通過，完整 stream 及兩份最終資料庫已獨立核對。最新副本 Bot 4,361 比較／8 workers／864 本機回覆與 8 原政策跳過亦獨立通過；正式 authority／checkpoint 與 224 檔來源 provenance 本輪核對完成，04:08 sole sender 只有原 bot 持 owner lock；這是唯讀現況，不是實際交接。P6 最終固定候選驗收、真在途保全／交接與 P7 正式發布仍未完成，`releaseEligible:false`。產品 `both`、名單同步 `web`、文件／私人驗證 `none`；未推送、合入 main、部署或啟停正式 sender，Beta 保持。見[正式切換前進度及更正](multi-group-cutover-progress-20261221.md)。
+
+原第三批 2026-12-20 16:15 副本及其固定產品結果保持，詳見[第三批本機結案](multi-group-third-batch-progress-20261220.md)。
 
 以下保留歷史輪次，當時的待驗清單不代表目前狀態。
 

@@ -1,5 +1,7 @@
 # 服務分布與維護入口
 
+2026-12-21 03:46:07（Asia/Taipei）多群切換準備唯讀核對：正式 API／frontend 仍為 `e81da5c9845dc4dc88f65ce2136f5606df91125b`，native bot 仍為 `867e40008afbc4817bcfc62d06fa68cc080d096e`。web、bot 各 4,921 native 項目與 frontend 716 檔的 manifest／bytes／mode／內部連結、固定 Node、exe／cwd／PID 及公開版本均 PASS。04:08:17 再核對實際 namespace 與 owner lock，API PID 3829473、bot PID 1391792，active/running、NRestarts 0，只有原 bot 持投遞者 WRITE lock；沒有啟停服務或執行交接。Beta 預覽保持；文件同步範圍 `none`。見[切換前核對與證據界線](multi-group-cutover-progress-20261221.md)，正式發布紀錄仍為下列原紀錄。
+
 2026-12-20 16:34:58（Asia/Taipei）完成[未放行帳號名單發布](releases/2026-12-20-unadmitted-accounts.md)，API／frontend 均為 `e81da5c9845dc4dc88f65ce2136f5606df91125b`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`。16:36:00 完成固定 manifest／完整檔案、exe／cwd、公開 HTTPS、PWA 與訪問限制核對；API PID 3829473、bot PID 1391792，active/running、restart 0。管理後台「准入名單 → 未放行」顯示已有網站帳號的未放行原因；沒有新增服務或端口，放行規則保持。發布範圍 `web`（frontend、api），本次文件同步範圍 `none`。
 
 2026-12-20 暫用本機 Beta 預覽入口為 `http://127.0.0.1:5098/__preview`，只對本機清理副本登入測試身份。本輪來源整合至 `codex/beta-integration-20261220`，實際完整 SHA、程序、狀態與資料位置記在 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json`；啟動入口為相鄰 `preview.py`、`preview.ts`，本輪控制與驗收索引在 `artifacts/private/beta-integration-20261220`。透過 `QGROUP_PREVIEW_DATABASE` 沿用使用者原資料庫，核對六個業務表摘要，保留本機修改。只監聽 loopback，停用通知、外部投遞及背景排程，未啟動 bot；運行期間保留前端產物，結束後按私人狀態核對再清理。

@@ -1,5 +1,7 @@
 # 第三批原群業務／Bot／瀏覽器驗證結案（2026-12-21）
 
+後續 2026-12-21 正式版本／資料已刷新，現行 authority／checkpoint 與來源 provenance 已核對通過；本文件的第三批原結果與版本不改記為新一輪全部驗收。正式剩餘門檻以[切換前最新進度](multi-group-cutover-progress-20261221.md)為準。
+
 **第一、第二、第三批的本機範圍已完成。** 第三批的最新副本業務、B06 重送、Bot 組合、瀏覽器／PWA、媒體及回歸結果已獨立核對。多群產品範圍 `both`，本輪收款碼／結算媒體修正 `web`，文件與私人驗證 `none`。未推送、合入 main 或部署；P6 整體未結案，P7 未開始，`releaseEligible:false`。正式切換剩餘門檻見下文，不再把已完成的本機組列為待驗。
 
 ## 固定版本與同一副本
@@ -43,9 +45,9 @@ Browser 只依介面規則去掉兩段裝飾署名；radio 名稱按實際成員
 
 原 full v2 的 3 FAIL、v3 中止／source guard FAIL，及媒體 v1–v4／v6–v7 的原失敗全部保持。媒體 v6 真實 500／headers 偏差及 v7 真實 404 bytes 偏差已修正後完整重跑；私人驗證器的路徑、初始化、poster 摘要用途及 macOS metadata 問題保留原紀錄，沒有以修改原斷言／期限取得產品通過。
 
-## 正式切換仍需完成
+## 第三批結案時的正式門檻（後續已更新）
 
-1. 擷取並驗證正式 retained authority 與刪除／checkpoint provenance；本機 fixture 不代表正式權威。
+1. 當時待擷取的正式 retained authority／checkpoint 與現行來源 provenance，已於 2026-12-21 後續唯讀核對通過，詳見[最新進度](multi-group-cutover-progress-20261221.md)；本機 fixture 與歷史保全缺口仍不能冒稱正式權威。
 2. 真在途登入／PIN／QQ 授權、pending／retry／uncertain 工作及 sole sender 的切換交接；保持有效授權，不重播已送、不讓兩個投遞者同時工作。
 3. 切換前再次核對實際運行版本與最新一致性副本，在核准固定候選完成全原群最終接受、P6／P7、版本組合與回退；完成來源整合及雙遠端 main 後才安排發布。
 
