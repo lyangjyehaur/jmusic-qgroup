@@ -1,12 +1,18 @@
 # 第二批 checkpoint／切換中止／回退進度（2026-12-20）
 
-2026-12-20 本輪續作依使用者決定保留 Beta 預覽，只做可獨立完成的準備與清理。B 群 bot 的完整容量 gate 已實際執行：同時計入全部工作樹、Linux engine 與 9 MiB 最壞新增量，總量及 artifacts 均阻擋，`functionalRunStarted:false`；未進入 compiler、bounded runner 或功能容器。私人證據為 `B-bot-gated-preflight-20261220T020016552736Z.json`。共用 checker 的 PASS 不代表本任務 3 GiB artifacts 門檻通過。
+2026-12-20 最新結果：依使用者澄清，累積容量只作觀測與持續清理，不因歷史 5／3 GiB 或少量差額阻擋正常驗證。已同步 AGENTS.md 與共用檢查器，實際空間不足、盤點不完整及程序超出本輪合理新增量仍阻擋相應操作；相關 7 項測試通過。Beta 預覽保持，B 群 bot 恢復已完成 **3 項 PASS**，第二批現在只剩完整 authority／checkpoint 接回原服務一項。
+
+`bounded-stage-tjl_hfv2` 執行固定候選、真 maintenance／dispatch 子程序與 Linux ownership locks：pending／retry 只送到 B；冪等重播與真重啟不重送 terminal 工作；投遞途中真 SIGKILL 保留 sending，重啟在平台存取前拒絕。130 張表內全部原群 typed rows、4 筆原群投遞與 2 筆 B terminal 列保持，B 4 次 loopback POST、3 sent／1 uncertain，原群／fallback POST 0，integrity／FK 通過，OOM／OOM kill 0。Linux 配置高峰 9,039,872 bytes，host bounded runner 高峰 131,072 bytes，exit 0／無中止原因。原 15 秒等待、12 秒停止期限與案例保持；本輪新增量聲明 40 MiB，成功暫存及容器已移除。
+
+`bounded-stage-g8ncleyg` 的 policy 缺少預設欄位、`bounded-stage-vm8j6dsz` 的 terminal failed 誤作 retry fixture 均保留原失敗與完整 scratch archive。續驗以產品 `defaultBotPolicy` 補齊 synthetic 政策，按真實 outbox 語意以 `pending`＋`retry_at` 建立 synthetic retry，明確建立期望投遞文字；沒有改動產品、正式群政策或原六狀態 checkpoint。這不是真 QQ、全部原群業務或完整 retained authority 成套恢復。私人 closure 為 `B-bot-recovery-completion-20261220-v1.json`；維護／驗證／文件發布範圍 `none`、`releaseEligible:false`。
+
+歷史前一輪（已由使用者澄清取代累積硬性 gate）：當時依使用者決定保留 Beta 預覽，只做準備與清理。B 群 bot 的完整容量 gate 已實際執行：同時計入全部工作樹、Linux engine 與 9 MiB 最壞新增量，總量及 artifacts 均阻擋，`functionalRunStarted:false`；未進入 compiler、bounded runner 或功能容器。私人證據為 `B-bot-gated-preflight-20261220T020016552736Z.json`。共用 checker 的 PASS 不代表本任務 3 GiB artifacts 門檻通過。
 
 完整權威恢復新增六個實際 API／bot 服務模組的記憶體編譯與 503 個來源檔核對；產品 Git blobs 與固定 `182119587daafec7dab85fd34498d62f0aa076be` 一致，未展開第二份來源或執行應用。現有 bot-only Linux provider 缺 `@fastify/cookie`、`@fastify/helmet`、`@fastify/rate-limit`、`@fastify/static`、`fastify`、`sharp` 及真正的 `/usr/bin/flock`，不能拿它執行成套 API／authority 驗收。`authority-service-closure-readiness-v1.json` 記錄模組與來源 pins、缺少依賴及完整服務恢復的下一步；`servicesStarted:0`、`newFunctionalPass:false`。
 
-五份已結束 FAIL 的 trace ZIP 逐項核對；三份有淨節省，原 ZIP bytes／SHA／metadata 各實際獨立還原兩次後封存，兩份轉換收益不足而保留原件。原失敗及既有驗收結果保持。私人紀錄 `capacity-failed-browser-trace-retirement-v2.json.gz` 的清理前後端點減少 446,464 bytes；並行 Beta 的容量變動不全部歸因本輪清理。完整最新容量與本輪全部增量見 `second-batch-preparation-closure-20261220-v1.json`。本輪沒有新增功能 PASS，第二批仍剩上述兩項，發布範圍 `none`。
+五份已結束 FAIL 的 trace ZIP 逐項核對；三份有淨節省，原 ZIP bytes／SHA／metadata 各實際獨立還原兩次後封存，兩份轉換收益不足而保留原件。原失敗及既有驗收結果保持。私人紀錄 `capacity-failed-browser-trace-retirement-v2.json.gz` 的清理前後端點減少 446,464 bytes；並行 Beta 的容量變動不全部歸因本輪清理。完整最新容量與本輪全部增量見 `second-batch-preparation-closure-20261220-v1.json`。該歷史輪次沒有新增功能 PASS、當時第二批剩兩項；原私人結果保持，不能當作現在的剩餘狀態。
 
-第二批已完成資料層對照、Linux activation 全部 12 項、固定原版 API 讀取最新寫入的回退、實際 bot sender 停止／接手／中斷的 4 項，以及 B 群 API forward recovery。第二批剩下兩項：B 群 bot 恢復、保留權威與原服務的完整成套恢復，尚未結案。P6 未結案、P7 未開始，`releaseEligible:false`。產品影響按 `both` 評估；本輪私人驗證與文件的發布範圍為 `none`，沒有推送、合入 main 或部署。
+第二批已完成資料層對照、Linux activation 全部 12 項、固定原版 API 讀取最新寫入的回退、實際 bot sender 停止／接手／中斷的 4 項，以及 B 群 API forward recovery 與 B 群 bot 恢復 3 項。第二批剩下保留權威與原服務的完整成套恢復一項，尚未結案。P6 未結案、P7 未開始，`releaseEligible:false`。產品影響按 `both` 評估；本輪私人驗證與文件的發布範圍為 `none`，沒有推送、合入 main 或部署。
 
 本輪產品固定為 `182119587daafec7dab85fd34498d62f0aa076be`。正式對照服務為 API `8931990f72714353c3c3a30d6a4fa91dc0f57db7`、**TypeScript native bot** `867e40008afbc4817bcfc62d06fa68cc080d096e`；目前原版 bot 不是 Python bot。歷史 Python 消費者／鎖相容性結果保留各自範圍，不冒用為目前正式服務的實際交接。
 
@@ -19,6 +25,7 @@
 | 固定原版 native API 回退 | 真 Linux 子程序、3 次 HTTP 讀取、最新原群寫入及新詞條保持、B 群資料不進入 native 投影；全部投遞列及 integrity／FK 保持、SIGTERM 正常退出 | `bounded-stage-as_p8460` |
 | 實際 sender 交接 | 4 項 PASS：原版持鎖時候選拒絕、原版正常停止、候選接手且不重播、投遞途中 SIGKILL 後兩版均保留 sending 並拒絕重啟 | `bounded-stage-f7qspxeu` |
 | B 群 API forward recovery | PASS：2 次實際服務啟動、12 次 HTTP 讀取、2 次寫入（含冪等重播）；同時間無 B 寫入對照的 130 張表內全部原群 typed rows 一致；6 筆投遞列、integrity／FK 保持，正常停止 | `bounded-stage-ftigm6xm` |
+| B 群 bot forward recovery | 3 項 PASS：B pending／retry 投遞、冪等／重啟不重播、真 SIGKILL 後保留不確定狀態並在平台存取前拒絕重啟；130 張表內原群 typed rows 保持、原群／fallback POST 0、OOM 0 | `bounded-stage-tjl_hfv2` |
 
 checkpoint 實作固定於 `1f1ca209ea2e85f47267d443b41fc78413f62816`。`captureGroupRollbackCheckpoint` 在獨立 IMMEDIATE transaction 讀取最新完整資料與已套用的簽署 ledger，保留完整多群 image，從同一狀態產生原群 native schema 21 image。它不以切換前備份覆蓋現有資料、不啟動服務、不投遞。native image 僅投影原群業務；其他群留在完整 image，不能只憑保留 image 宣稱已完成 forward recovery。
 
@@ -36,8 +43,8 @@ B 群 API 使用完整 checkpoint SHA `549e3e3f7c45606f0751f73abe400f0d3864e5f7d
 
 API 啟動前，按固定原 checkpoint producer 還原原 synthetic signed erasure ledger；完整 intent 摘要必須等於原 authority 的 `intent_digest`，ledger SHA 為 `f9d28e8a0915788d7fd5707bcd10180d8c2715f74a66f5d541769378fbd6529f`。未刪除或改寫任何 applied marker、authority 或投遞列。`bounded-stage-qfsgeb8u` 的 ledger 未接回失敗、`bounded-stage-7zj9hdv3` 的初始原群對照失敗均保留；後者受正常排程影響，不能單憑該失敗宣稱 B 越權。成功 run 的 Linux 配置高峰為 8,085,504 bytes，OOM／OOM kill 均為 0。本項沒有啟動 bot，不是 production retained authority 的成套恢復驗收。
 
-本輪已獨立核對既有 Linux 12 項與原 API 回退的結果、固定 pin、runner success 及零 OOM，沒有重跑已完成案例。必要私人來源／結果及原失敗保持；已結束的 trace 以原 bytes／SHA／metadata 兩次實際獨立還原後封存。未啟用的下載工具只保留版本、摘要、member manifest 與重新取得方式，明示原 tar payload 已不可本機還原。共用 checker 仍沒有 artifacts 獨立門檻，本任務 wrapper 額外核對 3 GiB 及新增預留；容量取樣與實際差額見本輪私人 closure，並行工作的端點變動不全歸因本輪清理。
+本輪已獨立核對既有 Linux 12 項與原 API 回退的結果、固定 pin、runner success 及零 OOM，沒有重跑已完成案例。必要私人來源／結果及原失敗保持；已結束的 trace 以原 bytes／SHA／metadata 兩次實際獨立還原後封存。未啟用的下載工具只保留版本、摘要、member manifest 與重新取得方式，明示原 tar payload 已不可本機還原。共用 checker 仍沒有 artifacts 獨立門檻，歷史 wrapper 的 3 GiB 累積硬性門檻已被使用者澄清取代，現在仍完整計量並持續清理；容量取樣與實際差額見本輪私人 closure，並行工作的端點變動不全歸因本輪清理。
 
-容量收尾更正：較早 995,549,184 bytes 的 Docker 取樣只含三個驗證映像及兩個停止容器，漏計本機保留的正式 imgproxy／Napuketto 0.15.1 映像及 imgproxy 停止容器。補計為 2,010,898,432 bytes（48 個 snapshot、OCI blobs、三個停止容器及保守計入的共用 engine metadata），與工作樹／artifacts 合計超出 5 GiB；不能引用共用 checker 的單獨 PASS 宣稱全專案通過。正式版本相關映像保持，舊 entry 工作樹的依賴仍被其他預覽使用，舊 admin 工作樹含私人歷史證據，均未直接刪除。容量降回上限前不啟動下一輪新增資料驗證。先前 protected provenance 更正仍未關閉，不因本輪新增成功改記為已恢復。
+歷史容量收尾更正（下列數字不是現況）：較早 995,549,184 bytes 的 Docker 取樣只含三個驗證映像及兩個停止容器，漏計本機保留的正式 imgproxy／Napuketto 0.15.1 映像及 imgproxy 停止容器。補計為 2,010,898,432 bytes（48 個 snapshot、OCI blobs、三個停止容器及保守計入的共用 engine metadata），與工作樹／artifacts 合計超出 5 GiB；不能引用共用 checker 的單獨 PASS 宣稱全專案通過。正式版本相關映像保持，舊 entry 工作樹的依賴仍被其他預覽使用，舊 admin 工作樹含私人歷史證據，均未直接刪除。當時因歷史累積硬性門檻沒有啟動驗證；該限制已由使用者澄清取代。先前 protected provenance 更正仍未關閉，不因本輪新增成功改記為已恢復。
 
-第二批具體剩餘為：B 群 bot 的實際 forward recovery、完整 checkpoint 與保留權威接回原服務的成套恢復。不能以正常 sender fixture 或 API 健康替代這兩項。其後仍須完成全部原群操作、media／browser／在途授權、B01–B15 及最新一致性副本的最終發布驗收。
+第二批具體剩餘為完整 checkpoint 與保留權威接回原服務的成套恢復一項，不能以正常 sender fixture 或 API 健康替代。已唯讀確認正式 API／bot 仍為固定對照版本、Debian 12 amd64；所需八個 external package 的版本與 manifest SHA 均與候選一致，可取用必要 Linux runtime 閉包，尚未物化或完成成套驗收。其後仍須完成全部原群操作、media／browser／在途授權、B01–B15 及最新一致性副本的最終發布驗收。

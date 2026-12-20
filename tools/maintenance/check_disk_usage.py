@@ -14,7 +14,7 @@ import stat
 import subprocess
 import sys
 
-from storage_budget import MIB, PROJECT_LIMITS, budget_violations
+from storage_budget import MIB, PROJECT_LIMITS, budget_violations, budget_warnings
 from owned_stage_temporary import registered_roots
 
 GIB = 1024 ** 3
@@ -193,12 +193,16 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     limits = {**PROJECT_LIMITS, 'expectedGrowthBytes': growth}
-    result.update({'limits': limits, 'violations': violations, 'passed': not violations})
+    warnings = budget_warnings(result, growth)
+    result.update({'limits': limits, 'limitPolicy': 'cleanup references, not cumulative hard caps',
+                   'warnings': warnings, 'violations': violations, 'passed': not violations})
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         for name in ['allocatedBytes', 'artifactBytes', 'cacheBytes', 'freeBytes']:
             print(f'{name}: {result[name] / GIB:.2f} GiB')
+        for warning in warnings:
+            print('CLEANUP: ' + warning)
         print('PASS' if result['passed'] else 'FAIL: ' + '; '.join(violations))
     return 1 if args.check and violations else 0
 

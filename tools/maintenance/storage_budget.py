@@ -4,7 +4,6 @@ import shutil
 MIB = 1024 ** 2
 STAGE_LIMIT_BYTES = 512 * MIB
 PROJECT_LIMITS = {'allocatedBytes': 5 * 1024 ** 3,
-                  'artifactBytes': 3 * 1024 ** 3,
                   'cacheBytes': 128 * MIB}
 
 
@@ -31,10 +30,22 @@ def require_growth_space(path, expected_growth_bytes):
 
 def budget_violations(result, expected_growth_bytes=0):
     validate_growth(expected_growth_bytes)
-    violations = [f'{name} exceeds {limit}' for name, limit in PROJECT_LIMITS.items()
-                  if result[name] > limit]
+    # The user's 2026-12-20 clarification makes cumulative sizes cleanup
+    # observations. Only actual capacity and complete accounting block work.
+    violations = []
     if result['freeBytes'] < expected_growth_bytes:
         violations.append(f'insufficient space for {expected_growth_bytes} bytes of task growth')
     if result['errors']:
         violations.append('inventory incomplete')
     return violations
+
+
+def budget_warnings(result, expected_growth_bytes=0):
+    """Report cleanup targets without preventing necessary development."""
+    validate_growth(expected_growth_bytes)
+    warnings = [f'{name} exceeds cleanup reference {limit}; review unnecessary allocation'
+                for name, limit in PROJECT_LIMITS.items() if result[name] > limit]
+    limit = PROJECT_LIMITS['allocatedBytes']
+    if result['allocatedBytes'] <= limit < result['allocatedBytes'] + expected_growth_bytes:
+        warnings.append(f'allocatedBytes plus task growth exceeds cleanup reference {limit}')
+    return warnings
