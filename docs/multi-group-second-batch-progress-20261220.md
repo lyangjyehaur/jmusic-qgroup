@@ -1,6 +1,16 @@
 # 第二批 checkpoint／切換中止／回退進度（2026-12-20）
 
-2026-12-20 最新結果：依使用者澄清，累積容量只作觀測與持續清理，不因歷史 5／3 GiB 或少量差額阻擋正常驗證。已同步 AGENTS.md 與共用檢查器，實際空間不足、盤點不完整及程序超出本輪合理新增量仍阻擋相應操作；相關 7 項測試通過。Beta 預覽保持，B 群 bot 恢復已完成 **3 項 PASS**，第二批現在只剩完整 authority／checkpoint 接回原服務一項。
+2026-12-20 最新收尾：**第二批本機驗證已結案**。最後的 retained authority／checkpoint 實際服務套件 **16 項 PASS**：15 次 API 啟動（含 3 次競爭寫入者拒絕）、4 次實際 bot runtime 啟動、3 次真 SIGKILL。原版／候選 native、最新完整多群 checkpoint、既有 activation 接回，都完成簽署刪除、未發布 head／缺少 ledger suffix 恢復及冪等重啟；三組六筆 typed delivery rows 保持，平台請求、OOM／OOM kill 均為 0。證據 `bounded-stage-5vrqsub2`。
+
+獨立重算通過 505 個來源 pins、三份最終資料庫的 114／177／177 張完整表（含 storage class／rowid）、integrity／FK、authority baseline／兩筆 record chain／head／service ledger；完整多群與 activation 的 3／2 筆 v4 簽章逐項核對。成功暫存與容器已移除。Linux 配置高峰 65,949,696 bytes，host bounded runner 增量高峰 4,001,792 bytes。新恢復證據只保存本輪最終資料與 authority，來源／checkpoint 引用既有 pins。
+
+本組 authority 是明確的隔離 fixture，沒有擷取正式 retained authority；原版 native 只接相容 native intents，不偽造 scoped-only native 簽章。P6 整體未結案、P7 未開始；全部原群操作、media／browser／在途授權、B01–B15、正式 authority 與最新一致性副本最終切換驗收仍待完成。較早 protected provenance 更正，以及 `bounded-stage-8s5n4vv9` 封存缺失 gzip 所致 tmpfs 不可還原的保全缺口都保持，不能因新 PASS 改寫。
+
+原失敗 `bounded-stage-8s5n4vv9`／`bounded-stage-hrv_229n` 保持；後者完整失敗包已保全。成功版本修正私人故障暫停條件：只在第 2 筆 record 存在且原 fsync 完成時停住，再由父程序真 SIGKILL。沒有替換 journal／Linux lock、修改產品來源、放寬功能斷言或原期限。Linux API overlay 重用既有 Node／SQLite，唯讀取自固定原生版必要依賴，Fastify／Sharp／SQLite／真正 flock smoke 通過。發布範圍 `none`，產品影響 `both`，未推送、合入 main 或部署，`releaseEligible:false`。
+
+以下保留較早輪次的結果；第二批最新狀態以上述收尾為準。
+
+依使用者澄清，累積容量只作觀測與持續清理，不因歷史 5／3 GiB 或少量差額阻擋正常驗證。已同步 AGENTS.md 與共用檢查器，實際空間不足、盤點不完整及程序超出本輪合理新增量仍阻擋相應操作；相關 7 項測試通過。Beta 預覽保持，B 群 bot 恢復已完成 **3 項 PASS**；該輪尚餘的完整 authority／checkpoint 已在上述本機收尾完成。
 
 `bounded-stage-tjl_hfv2` 執行固定候選、真 maintenance／dispatch 子程序與 Linux ownership locks：pending／retry 只送到 B；冪等重播與真重啟不重送 terminal 工作；投遞途中真 SIGKILL 保留 sending，重啟在平台存取前拒絕。130 張表內全部原群 typed rows、4 筆原群投遞與 2 筆 B terminal 列保持，B 4 次 loopback POST、3 sent／1 uncertain，原群／fallback POST 0，integrity／FK 通過，OOM／OOM kill 0。Linux 配置高峰 9,039,872 bytes，host bounded runner 高峰 131,072 bytes，exit 0／無中止原因。原 15 秒等待、12 秒停止期限與案例保持；本輪新增量聲明 40 MiB，成功暫存及容器已移除。
 
@@ -26,6 +36,7 @@
 | 實際 sender 交接 | 4 項 PASS：原版持鎖時候選拒絕、原版正常停止、候選接手且不重播、投遞途中 SIGKILL 後兩版均保留 sending 並拒絕重啟 | `bounded-stage-f7qspxeu` |
 | B 群 API forward recovery | PASS：2 次實際服務啟動、12 次 HTTP 讀取、2 次寫入（含冪等重播）；同時間無 B 寫入對照的 130 張表內全部原群 typed rows 一致；6 筆投遞列、integrity／FK 保持，正常停止 | `bounded-stage-ftigm6xm` |
 | B 群 bot forward recovery | 3 項 PASS：B pending／retry 投遞、冪等／重啟不重播、真 SIGKILL 後保留不確定狀態並在平台存取前拒絕重啟；130 張表內原群 typed rows 保持、原群／fallback POST 0、OOM 0 | `bounded-stage-tjl_hfv2` |
+| retained authority／checkpoint 實際服務恢復 | 16 項 PASS：15 API／4 bot 啟動、3 真 SIGKILL；三份完整資料庫／authority 及 505 來源 pins 獨立核對，平台請求／OOM 0 | `bounded-stage-5vrqsub2` |
 
 checkpoint 實作固定於 `1f1ca209ea2e85f47267d443b41fc78413f62816`。`captureGroupRollbackCheckpoint` 在獨立 IMMEDIATE transaction 讀取最新完整資料與已套用的簽署 ledger，保留完整多群 image，從同一狀態產生原群 native schema 21 image。它不以切換前備份覆蓋現有資料、不啟動服務、不投遞。native image 僅投影原群業務；其他群留在完整 image，不能只憑保留 image 宣稱已完成 forward recovery。
 
@@ -47,4 +58,4 @@ API 啟動前，按固定原 checkpoint producer 還原原 synthetic signed eras
 
 歷史容量收尾更正（下列數字不是現況）：較早 995,549,184 bytes 的 Docker 取樣只含三個驗證映像及兩個停止容器，漏計本機保留的正式 imgproxy／Napuketto 0.15.1 映像及 imgproxy 停止容器。補計為 2,010,898,432 bytes（48 個 snapshot、OCI blobs、三個停止容器及保守計入的共用 engine metadata），與工作樹／artifacts 合計超出 5 GiB；不能引用共用 checker 的單獨 PASS 宣稱全專案通過。正式版本相關映像保持，舊 entry 工作樹的依賴仍被其他預覽使用，舊 admin 工作樹含私人歷史證據，均未直接刪除。當時因歷史累積硬性門檻沒有啟動驗證；該限制已由使用者澄清取代。先前 protected provenance 更正仍未關閉，不因本輪新增成功改記為已恢復。
 
-第二批具體剩餘為完整 checkpoint 與保留權威接回原服務的成套恢復一項，不能以正常 sender fixture 或 API 健康替代。已唯讀確認正式 API／bot 仍為固定對照版本、Debian 12 amd64；所需八個 external package 的版本與 manifest SHA 均與候選一致，可取用必要 Linux runtime 閉包，尚未物化或完成成套驗收。其後仍須完成全部原群操作、media／browser／在途授權、B01–B15 及最新一致性副本的最終發布驗收。
+第二批本機範圍已完成，完整 checkpoint／保留權威接回有上述實際服務證據。必要 Linux runtime overlay 已物化並核對，沿用固定 API／bot 的 Debian 12 amd64 依賴。後續仍須完成全部原群操作、media／browser／在途授權、B01–B15、正式 authority 及最新一致性副本的最終發布驗收；本機通過不能替代正式切換條件。

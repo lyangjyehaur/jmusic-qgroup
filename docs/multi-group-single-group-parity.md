@@ -1,5 +1,9 @@
 # 原群單群一致性驗收
 
+2026-12-20 第二批本機驗證結案：retained authority／checkpoint 最後一組 **16 項 PASS**，15 次實際 API／4 次 bot runtime 啟動、3 次真 SIGKILL。原版／候選 native、最新多群與既有 activation 都完成實際服務恢復；114／177／177 張完整 typed 表、三組六筆投遞、authority 鏈／ledger 與 505 來源 pins 獨立核對通過，平台請求／OOM 0。成功暫存／容器已移除。這是隔離 authority 的本機驗證，正式 authority 未擷取；舊 protected provenance 更正及較早失敗 tmpfs 保全缺口保持。完整原群操作、瀏覽器／在途授權、B01–B15、正式 authority 與最新副本最終切換驗收仍阻擋正式發布。P6 整體未結案、P7 未開始，發布 `none`、未推送／部署、`releaseEligible:false`。見[第二批完整結果與界線](multi-group-second-batch-progress-20261220.md)。
+
+以下為歷史輪次；最新狀態以上段為準。
+
 2026-12-20 最新續驗：依使用者澄清，累積容量只作完整觀測與持续清理，不阻擋正常開發／驗證；实际空间、完整盤點與本輪合理新增量仍檢查，容量政策 7 項測試通過。B 群 bot 恢復 **3 項 PASS**，含 B pending／retry 投遞、冪等／真重啟不重播、真 SIGKILL 後 sending 保全與平台存取前拒絕重啟；130 張表內原群 typed rows、4 筆原群投遞與 2 筆 B terminal 列保持，原群／fallback POST 0、OOM 0。成功暫存／容器已移除，原失敗保持；第二批只剩完整 authority／checkpoint 接回原服務一項。證據 `bounded-stage-tjl_hfv2`，本輪範圍 `none`、未推送／部署、`releaseEligible:false`；見[最新結果及剩餘](multi-group-second-batch-progress-20261220.md)。
 
 歷史前一輪 2026-12-20 第二批準備（當時的阻擋及兩項剩餘不是現況）：六個 API／bot 服務模組記憶體編譯、503 個固定來源核對；尚未啟動 retained authority 成套服務。B 群 bot 的完整 9 MiB 新增量 gate 受全專案／artifacts 上限阻擋，保留使用者要求的 Beta 預覽，未進入功能驗證。原清理副本未刷新，既有 PASS／FAIL 均保持；第二批仍剩 B 群 bot 與完整 checkpoint／authority 接回原服務兩項，不能以準備完成或共用 checker PASS 宣稱原群全部操作通過。發布範圍 `none`，`releaseEligible:false`；見[具體來源、清理與阻擋](multi-group-second-batch-progress-20261220.md)。
