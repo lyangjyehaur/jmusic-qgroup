@@ -32,14 +32,19 @@ export function registerOriginalGroupHttp(app:FastifyInstance,db:DB,musicGate?:(
  app.addHook('onRoute',function(options){
   const prefix='/api/v2/groups/:groupId';
   if(!options.url.startsWith(prefix+'/'))return;
-  const url='/api/v2'+options.url.slice(prefix.length);
+  const nativeUrl='/api/v2'+options.url.slice(prefix.length);
   for(const method of Array.isArray(options.method)?options.method:[options.method]){
    if(!['GET','POST','PUT','PATCH','DELETE'].includes(method))continue;
-   const original=method+' '+url,scoped=method+' '+options.url;
+   const original=method+' '+nativeUrl,scoped=method+' '+options.url;
    if(!Object.hasOwn(OriginalHttpOptions,original)||!Object.hasOwn(HttpOperations,original)||!Object.hasOwn(HttpOperations,scoped))continue;
-   if(!sameProtocol(original as Key,scoped as Key)||this.hasRoute({method:method as HTTPMethods,url}))continue;
+   if(!sameProtocol(original as Key,scoped as Key))continue;
+   const image=HttpResponses[original as Key].kind==='image'&&/^\/api\/v2\/activities\/:id\/(?:payment-code|settlement\/history\/:version\/(?:payment-code|payment-codes\/:kind|receipts\/:itemId))$/.test(nativeUrl);
+   const urls=image?[nativeUrl,'/api/events/:id'+nativeUrl.slice('/api/v2/activities/:id'.length)]:[nativeUrl];
+   for(const url of urls){
+    if(this.hasRoute({method:method as HTTPMethods,url}))continue;
    const wire=OriginalHttpOptions[original]!,config={...options.config} as Record<string,unknown>;
    delete config.rateLimit;if(wire.rateLimit)config.rateLimit={...wire.rateLimit};
+   if(url.startsWith('/api/events/'))delete config.groupMusicAccess;
    const hooks=options.onRequest===undefined?[]:Array.isArray(options.onRequest)?options.onRequest:[options.onRequest];
    const checks=options.preHandler===undefined?[]:Array.isArray(options.preHandler)?options.preHandler:[options.preHandler];
    // The native music gate checks the current account scope before a scoped
@@ -62,6 +67,7 @@ export function registerOriginalGroupHttp(app:FastifyInstance,db:DB,musicGate?:(
      request.params={...(request.params as Record<string,unknown>),groupId:source.groupId};
     },...hooks],
    });
+   }
   }
  });
 }
