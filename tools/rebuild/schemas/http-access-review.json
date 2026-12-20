@@ -224,7 +224,7 @@
     "apps/api/src/group-application-services.ts": "7cdce6d216ccc6c3e94e9b5e3182ac97853432bddf1d5c64c3c8e44c0a85e62a",
     "apps/api/src/group-application.ts": "4789fe693a69e33c0349bdc00c88b24e1fed19b59220792126d37f49696b12cc",
     "apps/api/src/group-backups.ts": "67f9e7e72861f9c773e6d6957c1f75b229b6bbba3b98e9d30271bad3c91daba0",
-    "apps/api/src/group-bot-deliveries.ts": "19b49bc170ee396cd27a752ff78de56f56c01522b02d5c499f7c5638ee53730f",
+    "apps/api/src/group-bot-deliveries.ts": "4030a6d42aec98838f84003deaad8e8818e2b2c7491db7b0223e2780e5eb6c8a",
     "apps/api/src/group-bot-delivery-plan.ts": "54008583ba599b068fb62adc05fccbca3500627f04118f2331999a0b64d950e3",
     "apps/api/src/group-business.ts": "e386e29efec1fb5e1b0672a5d586346d48c0e16474abe03a7486ad3f8433cbe6",
     "apps/api/src/group-checkpoint.ts": "73221a89ea6eaa87ede83c95300e1c99e99821ec466934f6482aacca291834e2",
@@ -267,7 +267,7 @@
     "apps/api/src/group-original-activity-command-receipts.ts": "63fb43b993fd19fd2e6c115390528415c18abc667cd8373692ec2b87c0c97435",
     "apps/api/src/group-original-activity-consent.ts": "9ea62d6a1d8290f194b7d4bf92be72c9a3b036adf478cb83a2fbf8d934014976",
     "apps/api/src/group-original-activity-draft-business.ts": "7a9b2eb22b711504a053007f125bcc6bbaf762a77524c7218c083229c97f775d",
-    "apps/api/src/group-original-activity-patch-bot.ts": "d95eb79aa6e16f88d2915e2a34c79ffceabced2a3ea2d5f843c914a2cb99a751",
+    "apps/api/src/group-original-activity-patch-bot.ts": "70503a141110aabfe139e0af3e945032632913e09ad7c32ca1a0a57b2de2013c",
     "apps/api/src/group-original-activity-patch-business.ts": "3f9d067c6a80c12914866b499f4cdd6f8881b13a165607e88218bbebae541e33",
     "apps/api/src/group-original-activity-patch-receipts.ts": "78f2111721a1242adf4d9985153b00679abaf6b756275ef1ffd8983871b5e111",
     "apps/api/src/group-original-activity-registration.ts": "b9dab725455697d54ddd9f60c232ac52daa9b192b1f4c1bef91fba9a581264e0",
@@ -277,7 +277,7 @@
     "apps/api/src/group-original-admin-binding.ts": "cf7c6414a18b8620dbec620e23c8b382194323f131932d291d994a5192fe3016",
     "apps/api/src/group-original-admin-erasure-apply.ts": "3f400044238fef7b8242f9e72944b2976b0da1b9da1492eaf5d20a9966ef0b85",
     "apps/api/src/group-original-admin-erasure-intent.ts": "6463293cb94ca16c3efac20758c1a4136462cd1b2eeec57b3649c94772eec9f9",
-    "apps/api/src/group-original-administration.ts": "0f7ae62b58850238e2983824fd76247110125076837e1938382f46f013156d9f",
+    "apps/api/src/group-original-administration.ts": "fc372b07ae7f4fc01e0a17cd2ab38a7f8ebaadbb66f822013423c2a9f5944321",
     "apps/api/src/group-original-admission-scope.ts": "4addedc3a37368b7552cc48ea5b8fa0a8663771c916432ab8f7bd27a0f951091",
     "apps/api/src/group-original-anime.ts": "a2b337cf0947192875443e05ad337eb96407795f8e7129e77a971b70712310f8",
     "apps/api/src/group-original-appearance.ts": "1e07bceb5de3141367ee3ec655d546d366ffe46a874e85e809480ce670dd71fa",
@@ -289,7 +289,7 @@
     "apps/api/src/group-original-financial-receipts.ts": "b407e2d80ef3d7b4bb7fef80742a78f5c6a81dec5791a7316ead2bb7309076f6",
     "apps/api/src/group-original-form-protocol.ts": "a8703f95338e0f0d93a260006a2d74c7f6c93c29b2aa0f989f7cfe34dd732fe6",
     "apps/api/src/group-original-http-options.generated.ts": "5a1259e0c136041059f8a72513f8d70d325b0b5d76faecec913de65c4f9e636a",
-    "apps/api/src/group-original-http.ts": "a632181df1490ec3e885763c503729205efa985c2d012edadb868e7393481709",
+    "apps/api/src/group-original-http.ts": "96c2ade6ad5bf786d752014f91af8968f4cb7ada8da8bbf82d49acc2b5ef6350",
     "apps/api/src/group-original-legacy-invitation-business.ts": "4923f966c4949710d8cb31e4f7ef1ddd6145f3ee261951623a8119cdf42af941",
     "apps/api/src/group-original-legacy-participant-business.ts": "4e66f5753fd16193259e876147eabd04c127de50c44163d327adeefc12a9aa8b",
     "apps/api/src/group-original-legacy-personal-business.ts": "21d1a1d4ae6badaa9e7a73829ca7c66498fce58d38375d5ac3915d1093313ba9",
@@ -384,7 +384,9 @@
     "packages/database/src/wallpapers.ts": "c95ec9bdd71679993228aa5e379a541b18aadc9a4fc44371f643975f2b71ad76",
     "packages/domain/src/bot-policy.ts": "8fe8088f73b4de7c929a6e5528f7de53b89246d36ff2873b88090af0e315016d",
     "packages/domain/src/group-navigation.ts": "7a840da45c01b6082194b6fd3bb752aea87b0dd147c55711ba979caf15ca2466",
-    "apps/api/src/group-original-admin-music.ts": "ca097f3e5e5840d456dcabd97145a38d59f96362320d2331b43163a35901744e"
+    "apps/api/src/group-original-admin-music.ts": "ca097f3e5e5840d456dcabd97145a38d59f96362320d2331b43163a35901744e",
+    "apps/api/src/group-original-bot-deliveries.ts": "bb6a76f01b617f41302af4569f12624a03e89b4754c1b6d67f02565e545cdd99",
+    "apps/api/src/group-original-bot-delivery-plan.ts": "daade751a2035dfc9902e79f8062c41e29f129239877e7307a5c78922d7f9a52"
   },
   "operations": [
     {
@@ -872,7 +874,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization."
+        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
+        "Original retained URLs bind the immutable original group privately and preserve native authorization, review tokens, terminal delivery blockers and receipt replay; explicit group routes retain verified binding and authority fences."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -915,7 +918,12 @@
         "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-bot-delivery-plan.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-bot.ts"
       ],
       "additionalHeaders": []
     },
@@ -930,7 +938,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization."
+        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
+        "Original retained URLs bind the immutable original group privately and preserve native authorization, review tokens, terminal delivery blockers and receipt replay; explicit group routes retain verified binding and authority fences."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -973,7 +982,12 @@
         "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-bot-delivery-plan.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-bot.ts"
       ],
       "additionalHeaders": []
     },
@@ -3683,7 +3697,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "In group admission enforce mode, only verified current administrator authority bypasses group qualification for this management route; blacklist still wins.",
-        "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority."
+        "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
+        "Original retained URLs bind the immutable original group privately and preserve native authorization, review tokens, terminal delivery blockers and receipt replay; explicit group routes retain verified binding and authority fences."
       ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
@@ -3726,7 +3741,12 @@
         "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-bot-delivery-plan.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-bot.ts"
       ],
       "additionalHeaders": []
     },
@@ -3739,7 +3759,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "In group admission enforce mode, only verified current administrator authority bypasses group qualification for this management route; blacklist still wins.",
-        "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority."
+        "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
+        "Original retained URLs bind the immutable original group privately and preserve native authorization, review tokens, terminal delivery blockers and receipt replay; explicit group routes retain verified binding and authority fences."
       ],
       "dependencies": [
         "apps/api/src/admin-security.ts",
@@ -3782,7 +3803,12 @@
         "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-bot-delivery-plan.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-bot.ts"
       ],
       "additionalHeaders": []
     },
@@ -5357,7 +5383,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization."
+        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
+        "Original retained URLs bind the immutable original group privately and preserve native authorization, review tokens, terminal delivery blockers and receipt replay; explicit group routes retain verified binding and authority fences."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -5399,7 +5426,12 @@
         "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-bot-delivery-plan.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-bot.ts"
       ],
       "additionalHeaders": []
     },
@@ -5689,7 +5721,7 @@
       "conditions": [
         "Requires migrated schema 22 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority."
@@ -7105,7 +7137,7 @@
       "conditions": [
         "Requires migrated schema 22 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
-        "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",
+        "Participant music requires current group membership and only compares this group\u2019s active profiles and selections. The operation metadata enforces the group-local music gate.",
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority."
@@ -12045,7 +12077,7 @@
       "file": "apps/api/src/auth.ts",
       "mode": "scoped-member",
       "conditions": [
-        "Only the current account and this device’s previously authorized active accounts are returned.",
+        "Only the current account and this device\u2019s previously authorized active accounts are returned.",
         "Original account URLs select only the immutable rebuild_v2 migration source. Original session metadata requires current original-group authority; name/QQ enrollment creates only that membership. Effective OAuth continuation requires immutable device-bound attempt provenance, never inferred return paths or group headers. Explicit group login/claim proofs retain their current scope and policy checks. Original setting versions remain independent from unrelated group policy revisions.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
@@ -14482,7 +14514,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization."
+        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
+        "Original retained URLs bind the immutable original group privately and preserve native authorization, review tokens, terminal delivery blockers and receipt replay; explicit group routes retain verified binding and authority fences."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -14525,7 +14558,12 @@
         "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-bot-delivery-plan.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-bot.ts"
       ],
       "additionalHeaders": []
     },
@@ -14540,7 +14578,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization."
+        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
+        "Original retained URLs bind the immutable original group privately and preserve native authorization, review tokens, terminal delivery blockers and receipt replay; explicit group routes retain verified binding and authority fences."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -14583,7 +14622,12 @@
         "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-bot-delivery-plan.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-bot.ts"
       ],
       "additionalHeaders": []
     },
@@ -15104,7 +15148,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization."
+        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
+        "Original retained URLs bind the immutable original group privately and preserve native authorization, review tokens, terminal delivery blockers and receipt replay; explicit group routes retain verified binding and authority fences."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -15147,7 +15192,12 @@
         "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-bot-delivery-plan.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-bot.ts"
       ],
       "additionalHeaders": []
     },
@@ -18232,7 +18282,7 @@
       "mode": "device-write",
       "conditions": [
         "Use a verified unexpired attempt belonging to the current device and provider.",
-        "Binding requires a member and rejects another account’s identity; login does not merge accounts.",
+        "Binding requires a member and rejects another account\u2019s identity; login does not merge accounts.",
         "In group storage, global session has no group epochs/gates/roles/registration flags; those are obtained from the explicit group session. Unscoped name registration is disabled until an explicit group registration intent exists. Group recovery OAuth uses the hooks supplied by the scoped runtime and requires an explicit claim group for new groups, with only the exact frozen original-source exception described below. Single-group schemas 19/20 behavior stays unchanged.",
         "Original account URLs select only the immutable rebuild_v2 migration source. Original session metadata requires current original-group authority; name/QQ enrollment creates only that membership. Effective OAuth continuation requires immutable device-bound attempt provenance, never inferred return paths or group headers. Explicit group login/claim proofs retain their current scope and policy checks. Original setting versions remain independent from unrelated group policy revisions.",
         "Missing musicClaimGroupId may locate only the exact claim ID/current-token/target-account intent joined to the frozen original rebuild_v2 source, with current source-group admission and retained proof. It returns the original /me/music/recover path. Explicit group hints retain scoped URLs and never fall back. Matching fresh QQ attempt/identity, rotation and completion checks stay enforced; source mapping alone grants no group business access.",
@@ -24771,7 +24821,8 @@
         "In schema 22 rehearsal the retained original V2 namespace is selected only by immutable rebuild_v2 migration provenance. The original route runs its scoped handler once with current group/resource permission checks; caller headers cannot select another group or bypass a bound-source mismatch. Explicit group URLs keep their group-scope header checks. This boundary review does not establish original protocol or operation parity.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization."
+        "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
+        "Original retained URLs bind the immutable original group privately and preserve native authorization, review tokens, terminal delivery blockers and receipt replay; explicit group routes retain verified binding and authority fences."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -24814,7 +24865,12 @@
         "packages/database/src/group-original-outbox.ts",
         "packages/database/src/group-schema.ts",
         "packages/database/src/groups.ts",
-        "packages/database/src/legacy-request-source.ts"
+        "packages/database/src/legacy-request-source.ts",
+        "apps/api/src/group-original-bot-delivery-plan.ts",
+        "apps/api/src/group-original-admin-binding.ts",
+        "apps/api/src/group-original-activity-command-receipts.ts",
+        "apps/api/src/group-original-activity-access.ts",
+        "apps/api/src/group-original-bot.ts"
       ],
       "additionalHeaders": []
     },
@@ -24908,7 +24964,7 @@
       "file": "apps/api/src/time-polls.ts",
       "mode": "member-write",
       "conditions": [
-        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person’s vote does not invalidate the token.",
+        "Current member authority is checked before exact committed receipt replay, including pre-token receipts. Uncommitted ballots require the original current-person ballot token and poll revision; another person\u2019s vote does not invalidate the token.",
         "When the music access switch is enabled, the current scoped member must own saved music selections.",
         "The retained original namespace is selected by the private immutable rebuild_v2 binding. Original account/session, origin, CSRF, account scope, owner checks and music-policy order remain in the original handlers; suspended or left group membership does not add a new original-account gate, and public group headers cannot select another group. Poll rows, ballots, names, notifications, bot policy and operation links stay in the bound original group. Original names use the current global account. Explicit group URLs retain their current group authority checks. This boundary review does not establish full original operation parity.",
         "Native original poll commands preserve global request keys, durable poll-create-intent keys, exact status/JSON/time and original replay authorization. Global/group receipts, scope and poll-operation links commit atomically with required business work. Frozen source fingerprints verify exact original receipt bytes; adoption never recreates business or jobs and does not grant ownership. Legacy creation aliases resolve only the original durable key and cannot create a second poll or fabricate a native revision result.",

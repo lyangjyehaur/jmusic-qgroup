@@ -25,7 +25,7 @@
 - `90adb368d8328bd1aadf51acab1d53f06b1f9553`：重新生成 analytics manifest，補齊 7 個 scoped Beta 路由。
 - 原通知人工核對、重送及結果查回另外補私有原群 registrar，保留原 review token、授權／錯誤順序、queue bytes、收據與原 terminal blockers；新群 handler 不變。相關 4 suites／45 tests 通過，`original-delivery-review-green-v4.json`；原 red 及中間 FAIL 全部保留。最新副本的完整 B06 操作比較仍須完成。原群人工 registrar 收斂後，8 檔／73 項專項全部通過，`third-batch-final-targeted-v3.json`；兩套 TypeScript 型別通過。中間重構缺漏函數的 3 項 FAIL 保留，未改測試期限或斷言。
 
-原全套 `03b84161ff670c5c5686e5cb973a6ba30988ffbf` 為 **6,801／6,804 通過、3 FAIL、0 pending**，`bounded-stage-txpv49wh`；SHA `380e6c6a6e40861261e9382f0d6cec60d32a68a711b739d4493636e3175fa929`。analytics／organizer fixture 已修正，forward legacy reset 的 Python 原 30 秒 ETIMEDOUT 尚無已證明原因；保持原 cases／期限。`90adb368d8328bd1aadf51acab1d53f06b1f9553` 5 檔／42 項專項已通過，不能把它改記成一次全套成功；最新固定來源完整回歸正在收斂。
+原全套 `03b84161ff670c5c5686e5cb973a6ba30988ffbf` 為 **6,801／6,804 通過、3 FAIL、0 pending**，`bounded-stage-txpv49wh`；SHA `380e6c6a6e40861261e9382f0d6cec60d32a68a711b739d4493636e3175fa929`。analytics／organizer fixture 已修正，forward legacy reset 的 Python 原 30 秒 ETIMEDOUT 尚無已證明原因；保持原 cases／期限。`90adb368d8328bd1aadf51acab1d53f06b1f9553` 5 檔／42 項專項已通過，不能把它改記成一次全套成功；最新固定來源完整回歸正在收斂。提交 `2c03e8666457c8c64038d86384830f83fb7cb355` 的建置揭露原 alias conditional binding 及新增 delivery registrar 的契約稽核來源尚未接入；首輪完整回歸因此明確中止並保留，不算通過。稽核器僅接受同一 DB／request／immutable group 的精確條件、9 個原 wire contract 的兩個固定 registrar；其他重複、不同契約或 caller group 仍拒絕，4 個新 mutation 測試及來源 pin／權限邊界重新審查完成，3 檔／58 項通過。
 
 ## 第三批剩餘與正式門檻
 

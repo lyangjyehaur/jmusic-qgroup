@@ -122,11 +122,21 @@ function originalInjectionInventory(transform:(source:string)=>string){
 it('audits original path injection while retaining normal handler path bindings',()=>{
  expect(originalInjectionInventory(source=>source).map(row=>row.id)).toEqual(['GET /api/v2/health']);
 });
+it('keeps both audited delivery registrars under the same original wire contracts',()=>{
+ const rows=readHttpOperationSources(root).filter(row=>row.originalSourceVariants?.some(source=>source.file==='apps/api/src/group-original-bot-deliveries.ts'));
+ expect(rows).toHaveLength(9);
+ expect(rows.every(row=>row.file==='apps/api/src/bot-deliveries.ts')).toBe(true);
+ expect(rows.filter(row=>row.method==='POST').map(row=>row.body)).toEqual(['RetryBotDelivery','RetryBotDelivery']);
+});
 it.each([
  ['caller source',"originalGroupSource(db)","originalGroupSource(request.headers)"],
  ['missing guard',"if(!source)return;",""],
  ['untrusted binder',"'./group-original-request'","'./other-request'"],
  ['wrong database',"bindOriginalGroupRequest(request,db,source.groupId)","bindOriginalGroupRequest(request,otherDB,source.groupId)"],
+ ['wrong verified database',"isOriginalGroupRequest(db,request,source.groupId)","isOriginalGroupRequest(otherDB,request,source.groupId)"],
+ ['wrong verified request',"isOriginalGroupRequest(db,request,source.groupId)","isOriginalGroupRequest(db,otherRequest,source.groupId)"],
+ ['caller verified group',"isOriginalGroupRequest(db,request,source.groupId)","isOriginalGroupRequest(db,request,request.headers['x-group-id'])"],
+ ['inverted verified binding',"if(!isOriginalGroupRequest(db,request,source.groupId))","if(isOriginalGroupRequest(db,request,source.groupId))"],
  ['missing binding',"bindOriginalGroupRequest(request,db,source.groupId);",""],
  ['caller group',"groupId:source.groupId","groupId:request.headers['x-group-id']"],
  ['changed resource',"groupId:source.groupId","groupId:source.groupId,id:'other'"],

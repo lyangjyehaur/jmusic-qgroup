@@ -27,7 +27,15 @@ export function originalHttpPathInjectionNodes(ast:unknown,file:string):Set<unkn
  walk(declaration,n=>{
   if(n.type!=='ArrowFunctionExpression'||n.async!==true||(n.params as unknown[]).length!==1||!identifier((n.params as unknown[])[0],'request'))return;
   const statements=node(n.body)?.body as unknown[]|undefined;if(statements?.length!==2)return;
-  const first=node(node(statements[0])?.expression),assignment=node(node(statements[1])?.expression);
+  const firstStatement=node(statements[0]),assignment=node(node(statements[1])?.expression);
+  let first=node(firstStatement?.expression);
+  if(firstStatement?.type==='IfStatement'){
+   const test=node(firstStatement.test),check=node(test?.argument);
+   if(!imported('./group-original-request','isOriginalGroupRequest')||test?.type!=='UnaryExpression'||test.operator!=='!'||check?.type!=='CallExpression'||!identifier(check.callee,'isOriginalGroupRequest')||firstStatement.alternate!==null)return;
+   const args=check.arguments as unknown[];
+   if(args.length!==3||!identifier(args[0],'db')||!identifier(args[1],'request')||!member(args[2],'source','groupId'))return;
+   first=node(node(firstStatement.consequent)?.expression);
+  }
   if(first?.type!=='CallExpression'||!identifier(first.callee,'bindOriginalGroupRequest'))return;
   const args=first.arguments as unknown[];if(args.length!==3||!identifier(args[0],'request')||!identifier(args[1],'db')||!member(args[2],'source','groupId'))return;
   if(assignment?.type!=='AssignmentExpression'||assignment.operator!=='='||!member(assignment.left,'request','params'))return;

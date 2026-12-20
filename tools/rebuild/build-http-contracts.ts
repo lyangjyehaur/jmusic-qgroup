@@ -135,11 +135,21 @@ function originalAdminMusicSources(rows:HttpOperationSource[]):HttpOperationSour
   'POST /api/v2/admin/music/:id/pin-result':'apps/api/src/admin-music-pins.ts',
   'GET /api/v2/admin/music/:id/pin-history':'apps/api/src/admin-music-pins.ts',
  };
+ const deliveries=new Set([
+  'GET /api/v2/admin/bot/deliveries','GET /api/v2/admin/bot/deliveries/:deliveryId',
+  'GET /api/v2/bot-delivery-results/:requestId',
+  ...['activities','time-polls'].flatMap(segment=>[
+   `GET /api/v2/${segment}/:id/bot-deliveries`,
+   `GET /api/v2/${segment}/:id/bot-deliveries/:deliveryId`,
+   `POST /api/v2/${segment}/:id/bot-deliveries/:deliveryId/retry`,
+  ]),
+ ]);
  const groups=new Map<string,HttpOperationSource[]>();
  for(const row of rows){const group=groups.get(row.id)??[];group.push(row);groups.set(row.id,group);}
  return [...groups.values()].map(group=>{
   if(group.length===1)return group[0]!;
-  const canonical=group.find(row=>row.file===files[row.id]),variant=group.find(row=>row.file==='apps/api/src/group-original-admin-music.ts');
+  const delivery=deliveries.has(group[0]!.id);
+  const canonical=group.find(row=>row.file===(delivery?'apps/api/src/bot-deliveries.ts':files[row.id])),variant=group.find(row=>row.file===(delivery?'apps/api/src/group-original-bot-deliveries.ts':'apps/api/src/group-original-admin-music.ts'));
   const wire=({file:_file,line:_line,...row}:HttpOperationSource)=>JSON.stringify(row);
   if(group.length!==2||!canonical||!variant||canonical===variant||wire(canonical)!==wire(variant))throw Error('Duplicate or inconsistent HTTP operation inventory');
   return {...canonical,originalSourceVariants:[{file:variant.file,line:variant.line}]};
