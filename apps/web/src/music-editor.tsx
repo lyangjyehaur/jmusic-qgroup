@@ -1,5 +1,5 @@
 import { uiText } from './language';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from './router';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Select, Disclosure } from './kimi-ui';
 import { categoryLabel } from './music-category';

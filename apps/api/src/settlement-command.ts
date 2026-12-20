@@ -7,13 +7,14 @@ import { attachPaymentCodes } from './payment-codes';
 import { putPaymentImage } from './payment-media';
 import { hash } from './security';
 import type { createActivityBot } from './activity-bot';
+import type {SettlementPublicationSources} from './settlement-publication-sources';
 
 // Caller owns the immediate transaction and preview-proof validation. Both protocols
 // use this same immutable publication, finance, notification and bot write path.
 export function publishSettlement(db: DB, event: EventRow, user: SettlementUser,
   baseVersion: number, {snapshot, images, codes}: ReturnType<typeof calculateSettlement>,
-  now: () => Date, bot: ReturnType<typeof createActivityBot>, onBotFailure: (id: string) => void) {
-  const previous = settlementDetail(db, event.id),
+  now: () => Date, bot: Pick<ReturnType<typeof createActivityBot>,'broadcast'>, onBotFailure: (id: string) => void,sources?:SettlementPublicationSources) {
+  const previous = sources?sources.detail():settlementDetail(db, event.id),
     comparable = ({ reason, changes, ...rest }: NonNullable<typeof previous>) => {
       void reason;
       void changes;
@@ -39,10 +40,11 @@ export function publishSettlement(db: DB, event: EventRow, user: SettlementUser,
           'group_notice',
         ] as const
       ).filter((k) => !previous || canonicalSettlement(previous[k]) !== canonicalSettlement(snapshot[k])),
-      row = db.prepare('SELECT total_cents FROM settlements WHERE event_id=?').get(event.id) as
+      row = (sources?sources.bill():db.prepare('SELECT total_cents FROM settlements WHERE event_id=?').get(event.id)) as
         | { total_cents: number }
         | undefined;
-    db.prepare(
+    if(sources)sources.history(next,snapshot,stamp,user,previous?'detailed_edited':row?'converted':'detailed_published',JSON.stringify(fields));
+    else db.prepare(
       'INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,qr_image,updated_at,actor_id,actor_name,kind,changed_fields) VALUES(?,?,?,?,?,NULL,?,?,?,?,?)',
     ).run(
       event.id,
@@ -56,16 +58,16 @@ export function publishSettlement(db: DB, event: EventRow, user: SettlementUser,
       previous ? 'detailed_edited' : row ? 'converted' : 'detailed_published',
       JSON.stringify(fields),
     );
-    db.prepare('INSERT INTO settlement_details VALUES(?,?,?)').run(event.id, next, storedSettlement(snapshot));
-    attachPaymentCodes(db, event.id, next, codes, now());
+    if(sources)sources.insertDetail(next,storedSettlement(snapshot));else db.prepare('INSERT INTO settlement_details VALUES(?,?,?)').run(event.id, next, storedSettlement(snapshot));
+    if(sources)sources.attachCodes(next,codes,now());else attachPaymentCodes(db, event.id, next, codes, now());
     for (const [id, raw] of images)
-      db.prepare('INSERT INTO settlement_receipt_images VALUES(?,?,?,?)').run(
+      if(sources)sources.insertReceipt(next,id,raw,now());else db.prepare('INSERT INTO settlement_receipt_images VALUES(?,?,?,?)').run(
         event.id,
         next,
         id,
         putPaymentImage(db, raw, now()),
       );
-    db.prepare(
+    if(sources)sources.saveBill(snapshot,stamp);else db.prepare(
       'INSERT INTO settlements(event_id,total_cents,headcount,qr_image,note,updated_at) VALUES(?,?,?,NULL,?,?) ON CONFLICT(event_id) DO UPDATE SET total_cents=excluded.total_cents,headcount=excluded.headcount,qr_image=NULL,note=excluded.note,updated_at=excluded.updated_at',
     ).run(event.id, snapshot.total_cents, Math.max(1, snapshot.people.length), snapshot.note, stamp);
     const txs = [
@@ -74,11 +76,10 @@ export function publishSettlement(db: DB, event: EventRow, user: SettlementUser,
     ];
     for (const { tx, suffix } of txs) {
       const id = hash(event.id + ':settlement:' + next + ':' + suffix).slice(0, 16);
-      db.prepare(
+      if(sources)sources.insertExpense(id,JSON.stringify(tx),tx.occurred_at!,user,stamp);else db.prepare(
         'INSERT INTO finance_entries(id,event_id,kind,payload_json,occurred_at,actor_id,actor_name,created_at) VALUES(?,?,?,?,?,?,?,?)',
       ).run(id, event.id, 'expense', JSON.stringify(tx), tx.occurred_at!, user.id, user.nickname, stamp);
-      appendEventAudit(
-        db,
+      (sources?sources.audit.bind(sources):appendEventAudit.bind(null,db))(
         event,
         user,
         'finance_record',
@@ -88,8 +89,7 @@ export function publishSettlement(db: DB, event: EventRow, user: SettlementUser,
         stamp,
       );
     }
-    appendEventAudit(
-      db,
+    (sources?sources.audit.bind(sources):appendEventAudit.bind(null,db))(
       event,
       user,
       'settlement_saved',
@@ -98,10 +98,10 @@ export function publishSettlement(db: DB, event: EventRow, user: SettlementUser,
       snapshot.reason,
       stamp,
     );
-    for (const recipient of db
+    for (const recipient of (sources?sources.recipients():db
       .prepare("SELECT DISTINCT manager_id FROM attendees WHERE event_id=? AND status!='invited'")
-      .all(event.id) as { manager_id: string }[])
-      db.prepare(
+      .all(event.id)) as { manager_id: string }[])
+      if(sources)sources.notify(recipient.manager_id,event.title,next,stamp);else db.prepare(
         "INSERT INTO notifications(user_id,event_id,kind,message,created_at) VALUES(?,?,'settlement_updated',?,?)",
       ).run(
         recipient.manager_id,
@@ -110,14 +110,14 @@ export function publishSettlement(db: DB, event: EventRow, user: SettlementUser,
         stamp,
       );
     try {
-      db.transaction(() => bot.broadcast(eventRow(db, event.id)!, 'settlement_updated'))();
+      db.transaction(() => bot.broadcast(sources?sources.current():eventRow(db, event.id)!, 'settlement_updated'))();
     } catch {
       onBotFailure(event.id);
     }
   }
   const result = SettlementResult.parse({
     id: event.id,
-    revision: eventRow(db, event.id)!.revision,
+    revision: (sources?sources.current():eventRow(db, event.id)!).revision,
     version: next,
     changed,
   });

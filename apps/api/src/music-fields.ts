@@ -25,7 +25,7 @@ function mine(db: DB, userId: string) {
   const profile = getProfile(db, userId); if (!profile) throw withApiError(new DomainError('NO_PROFILE', '請先保存成分，再編輯成分資料', 404));
   return profileFields(db, profile.id);
 }
-function normalize(input: z.infer<typeof SaveMusicFields>, before: Fields): StoredMusicFields {
+export function normalizeMusicFields(input: z.infer<typeof SaveMusicFields>, before: Fields): StoredMusicFields {
   const name = input.name === before.name ? before.name : musicText(input.name);
   if (input.name !== before.name && (!musicNameKey(name) || Array.from(name).length > 24 || /[\x00-\x1f\x7f]/.test(name))) throw withApiError(new DomainError('MUSIC_NAME_INVALID', '稱呼須為 1–24 字，不可包含控制字元'));
   const note = input.note === before.note ? before.note : musicText(input.note);
@@ -39,7 +39,7 @@ export function saveMusicFields(db: DB, userId: string, input: z.infer<typeof Sa
     const before = mine(db, userId); const epoch = (db.prepare('SELECT epoch FROM music_account_epochs WHERE user_id=?').get(userId) as { epoch: number } | undefined)?.epoch ?? 0;
     if (input.profileId !== before.profileId || input.musicEpoch !== epoch) throw withApiError(new DomainError('PROFILE_ERASED', '成分已刪除、重建或移交，請重新開啟目前成分', 409));
     if (input.revision !== before.revision) throw withApiError(new DomainError('MUSIC_FIELDS_CHANGED', '成分資料已變更；輸入仍保留，請核對目前資料後再保存', 409));
-    const next = normalize(input, before);
+    const next = normalizeMusicFields(input, before);
     if (next.name !== before.name) {
       const names = db.prepare(`SELECT ${musicNameSQL} AS name FROM music_profiles p ${musicNameJoins} WHERE ${musicProfileActiveSQL('p')} AND p.id!=?`).all(before.profileId) as { name: string }[];
       if (names.some(row => musicNameKey(row.name) === musicNameKey(next.name))) throw withApiError(new DomainError('MUSIC_NAME_IN_USE', '此成分稱呼已被使用，請更換；如為你的成分，請先找回', 409));

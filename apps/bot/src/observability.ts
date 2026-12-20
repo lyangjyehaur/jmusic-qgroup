@@ -158,7 +158,8 @@ export function persistentBotObserver(
 export interface BotHealth {
   runtime_state?: 'starting' | 'running' | 'stopping' | 'stopped' | 'failed';
   gateway_connected?: boolean;
-  policy_revision?: number;
+  policy_revision?: number|string;
+  group_policies?:{groupId:string;revision:number|null;state:'live'|'dry_run'|'disabled'|'invalid'}[];
   dry_run: boolean;
   deployment_dry_run: boolean;
   policy_resolved: boolean;

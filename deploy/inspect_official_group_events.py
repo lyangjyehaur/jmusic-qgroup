@@ -1,11 +1,34 @@
 #!/usr/bin/env python3
 """Read-only, bounded official membership observations; never export QQ identities."""
 import argparse
+import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
 import sqlite3
 from urllib.parse import quote
+
+
+def identity_group(current, meta):
+    if not current.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").fetchone():
+        return None
+    versions = current.execute('SELECT version,baseline FROM rebuild_schema').fetchall()
+    if versions != [(22, '8da877857f163853c449474e168534e2e493121b')]:
+        raise ValueError('Unsupported grouped observation source')
+    def matches(platform):
+        message = json.dumps([meta['app_id'], meta['client_id'], platform], ensure_ascii=False, separators=(',', ':')).encode()
+        return hmac.new(meta['salt'].encode(), message, hashlib.sha256).hexdigest()[:24] == meta['group_ref']
+    originals = current.execute("SELECT g.id FROM group_legacy_browser_sources b JOIN group_migration_sources s ON s.source_id=b.source_id AND s.group_id=b.group_id JOIN groups g ON g.id=s.group_id WHERE b.namespace='rebuild_v2' AND g.status='active'").fetchall()
+    if current.execute('SELECT count(*) FROM groups').fetchone()[0] == 1 and len(originals) == 1:
+        binding = current.execute("SELECT app_id,platform_group_id,status FROM group_bot_bindings WHERE group_id=? AND provider='qq'", (originals[0][0],)).fetchone()
+        if not binding or binding[0] == meta['app_id'] and binding[2] == 'active' and matches(binding[1]):
+            return None
+    bindings = current.execute("SELECT b.group_id,b.platform_group_id FROM group_bot_bindings b JOIN groups g ON g.id=b.group_id WHERE b.provider='qq' AND b.app_id=? AND b.status='active' AND g.status='active'", (meta['app_id'],)).fetchall()
+    groups = [row[0] for row in bindings if matches(row[1])]
+    if len(groups) != 1:
+        raise ValueError('Observation source requires its own active binding')
+    return groups[0]
 
 
 def inspect(path, limit=100, before=None, site=None):
@@ -20,7 +43,7 @@ def inspect(path, limit=100, before=None, site=None):
     db.execute('PRAGMA query_only=ON')
     try:
         db.execute('BEGIN')
-        meta = db.execute('SELECT version,client_id FROM observation_meta WHERE id=1').fetchone()
+        meta = db.execute('SELECT version,app_id,client_id,group_ref,salt FROM observation_meta WHERE id=1').fetchone()
         if not meta or meta['version'] != 1:
             raise ValueError('Unsupported observation schema')
         source = dict(db.execute('SELECT connected,gap,reconciliation_required,sequence,updated_at,failures FROM observation_source WHERE id=1').fetchone())
@@ -32,14 +55,16 @@ def inspect(path, limit=100, before=None, site=None):
             try:
                 current.execute('PRAGMA query_only=ON')
                 current.execute('BEGIN')
+                group = identity_group(current, meta)
                 # Mirrors site identity scoping; no UnionID/nickname matching.
                 counts['matched'] = counts['pending'] = 0
                 for row in db.execute('SELECT subject FROM observation_identities WHERE conflict=0'):
                     user = current.execute("SELECT user_id FROM external_identities WHERE provider='qq' AND client_id=? AND subject=?", (meta['client_id'], row['subject'])).fetchone()
-                    matched = bool(user and not current.execute('SELECT 1 FROM privacy_requests WHERE user_id=?', (user[0],)).fetchone())
+                    member = user and (group is None or current.execute("SELECT 1 FROM group_memberships WHERE group_id=? AND user_id=? AND status='active'", (group, user[0])).fetchone())
+                    matched = bool(member and not current.execute('SELECT 1 FROM privacy_requests WHERE user_id=?', (user[0],)).fetchone())
                     counts['matched' if matched else 'pending'] += 1
                 counts['lookup_unavailable'] = False
-            except sqlite3.Error:
+            except (sqlite3.Error, ValueError):
                 counts.update(matched=None, pending=None, lookup_unavailable=True)
             finally:
                 current.close()

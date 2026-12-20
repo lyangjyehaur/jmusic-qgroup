@@ -103,101 +103,35 @@ export function pollBallotToken(db: DB, pollId: string, userId: string) {
     ORDER BY request_key`).all(userId, pollId);
   return createHash('sha256').update(JSON.stringify(['time-poll-ballot-v1', pollId, userId, ballot, votes, receipts])).digest('hex');
 }
-export function pollView(db: DB, poll: PollRow, viewer: string | null, now: Date, defaults: ActivityBotDefaults = {}) {
-  const owner = viewer === poll.owner_id,
-    totals = pollTotals(db, poll),
-    candidates = pollOptions(db, poll.id),
-    active = new Set(candidates.filter((o) => pollAvailable(o, poll, now)).map((o) => o.id));
-  const status =
-    poll.status === 'open' && (Date.parse(poll.deadline) <= now.getTime() || !active.size) ? 'closed' : poll.status;
-  const votes = (user: string | null) =>
-    Object.fromEntries(
-      (
-        db.prepare('SELECT option_id,choice FROM time_poll_votes WHERE poll_id=? AND user_id=?').all(poll.id, user) as {
-          option_id: string;
-          choice: string;
-        }[]
-      ).map((v) => [v.option_id, v.choice]),
-    );
-  const options = candidates.map((o) => ({
-    id: o.id,
-    date: pollDate(o, poll.timezone),
-    starts_at: poll.time_mode === 'date' ? null : o.starts_at,
-    ends_at:
-      poll.time_mode === 'date' ? null : legacyStamp(new Date(Date.parse(o.starts_at) + poll.duration_hours * 3600000)),
-    expired: !active.has(o.id),
-    can_vote: !!viewer && status === 'open' && active.has(o.id),
-    ...totals[o.id]!,
-  }));
-  const ranked = poll.status === 'finalized' ? options : options.filter((o) => active.has(o.id)),
-    max = Math.max(0, ...ranked.map((o) => o.yes)),
-    choices = votes(viewer);
-  const event = poll.event_id
-    ? (db.prepare('SELECT status,starts_at,duration_hours,timezone FROM events WHERE id=?').get(poll.event_id) as
-        | { status: string; starts_at: string; duration_hours: number | null; timezone: string | null }
-        | undefined)
-    : undefined;
-  const policy = owner ? activityBotPolicy(db, defaults).config : undefined;
-  return TimePoll.parse({
-    ...poll,
-    bot_enabled: undefined,
-    time_poll: true,
-    status,
-    is_owner: owner,
-    can_remove: owner && poll.status !== 'deleted',
-    can_manage: owner && ['open', 'closed'].includes(status),
-    can_vote: !!viewer && status === 'open',
-    duration_hours: poll.time_mode === 'date' ? null : poll.duration_hours,
-    my_choices: choices,
-    ...(viewer ? { ballot_token: pollBallotToken(db, poll.id, viewer) } : {}),
-    has_voted: !!Object.keys(choices).length,
-    options,
-    leading_option_ids: max ? ranked.filter((o) => o.yes === max).map((o) => o.id) : [],
-    respondent_count:
-      poll.respondent_count ??
-      (db.prepare('SELECT count(*) AS n FROM time_poll_ballots WHERE poll_id=?').get(poll.id) as { n: number }).n,
-    owner_name: (db.prepare('SELECT nickname FROM users WHERE id=?').get(poll.owner_id) as { nickname: string })
-      .nickname,
-    ...(event?.status === 'deleted'
-      ? { event_id: null, event_deleted: true }
-      : event
-        ? {
-            event_time: {
-              starts_at: event.starts_at,
-              ends_at: legacyStamp(new Date(Date.parse(event.starts_at) + (event.duration_hours ?? 0) * 3600000)),
-              timezone: event.timezone,
-            },
-          }
-        : {}),
-    ...(owner
-      ? {
-          bot_enabled: !!poll.bot_enabled,
-          bot_feature_enabled: policy!.enabled,
-          bot_notice_enabled: policy!.enabled && policy!.broadcast_kinds.includes('time_poll_published'),
-          bot_delivery: (
-            db
-              .prepare(
-                "SELECT id,status,attempts,last_error,created_at,sent_at,simulated_at FROM bot_outbox WHERE poll_id=? AND channel='group' ORDER BY id DESC LIMIT 12",
-              )
-              .all(poll.id) as { status: string; last_error: string; simulated_at: string | null }[]
-          ).map((r) => ({ ...r, state: r.simulated_at || r.last_error === 'dry-run' ? 'simulated' : r.status })),
-          respondents: (
-            db
-              .prepare(
-                'SELECT b.user_id,b.updated_at,u.nickname FROM time_poll_ballots b JOIN users u ON u.id=b.user_id WHERE b.poll_id=? ORDER BY b.updated_at',
-              )
-              .all(poll.id) as { user_id: string; updated_at: string; nickname: string }[]
-          ).map((r) => ({ name: r.nickname, updated_at: r.updated_at, choices: votes(r.user_id) })),
-          history: (
-            db
-              .prepare('SELECT action,details_json,created_at FROM time_poll_history WHERE poll_id=? ORDER BY id')
-              .all(poll.id) as { action: string; details_json: string; created_at: string }[]
-          ).map((r) => ({
-            action: r.action,
-            details: PollHistoryDetails.parse(JSON.parse(r.details_json)),
-            created_at: r.created_at,
-          })),
-        }
-      : {}),
-  });
+export type PollViewSources={
+ totals:()=>ReturnType<typeof pollTotals>;options:()=>PollCandidate[];votes:(userId:string|null)=>Record<string,string>;
+ event:()=>{status:string;starts_at:string;duration_hours:number|null;timezone:string|null}|undefined;
+ botPolicy:()=>ReturnType<typeof activityBotPolicy>['config'];ballotToken:(userId:string)=>string;
+ respondentCount:()=>number;ownerName:()=>string;
+ deliveries:()=>{id:number;status:string;attempts:number;last_error:string;created_at:string;sent_at:string|null;simulated_at:string|null}[];
+ respondents:()=>{user_id:string;updated_at:string;nickname:string}[];
+ history:()=>{action:string;details_json:string;created_at:string}[];
+};
+export function pollView(db:DB,poll:PollRow,viewer:string|null,now:Date,defaults:ActivityBotDefaults={}){
+ return pollViewWithSources(poll,viewer,now,{
+  totals:()=>pollTotals(db,poll),options:()=>pollOptions(db,poll.id),
+  votes:user=>Object.fromEntries((db.prepare('SELECT option_id,choice FROM time_poll_votes WHERE poll_id=? AND user_id=?').all(poll.id,user) as {option_id:string;choice:string}[]).map(v=>[v.option_id,v.choice])),
+  event:()=>poll.event_id?db.prepare('SELECT status,starts_at,duration_hours,timezone FROM events WHERE id=?').get(poll.event_id) as ReturnType<PollViewSources['event']>:undefined,
+  botPolicy:()=>activityBotPolicy(db,defaults).config,ballotToken:user=>pollBallotToken(db,poll.id,user),
+  respondentCount:()=>(db.prepare('SELECT count(*) AS n FROM time_poll_ballots WHERE poll_id=?').get(poll.id) as {n:number}).n,
+  ownerName:()=>(db.prepare('SELECT nickname FROM users WHERE id=?').get(poll.owner_id) as {nickname:string}).nickname,
+  deliveries:()=>db.prepare("SELECT id,status,attempts,last_error,created_at,sent_at,simulated_at FROM bot_outbox WHERE poll_id=? AND channel='group' ORDER BY id DESC LIMIT 12").all(poll.id) as ReturnType<PollViewSources['deliveries']>,
+  respondents:()=>db.prepare('SELECT b.user_id,b.updated_at,u.nickname FROM time_poll_ballots b JOIN users u ON u.id=b.user_id WHERE b.poll_id=? ORDER BY b.updated_at').all(poll.id) as ReturnType<PollViewSources['respondents']>,
+  history:()=>db.prepare('SELECT action,details_json,created_at FROM time_poll_history WHERE poll_id=? ORDER BY id').all(poll.id) as ReturnType<PollViewSources['history']>,
+ });
+}
+export function pollViewWithSources(poll:PollRow,viewer:string|null,now:Date,source:PollViewSources){
+ const owner=viewer===poll.owner_id,totals=source.totals(),candidates=source.options(),active=new Set(candidates.filter(o=>pollAvailable(o,poll,now)).map(o=>o.id));
+ const status=poll.status==='open'&&(Date.parse(poll.deadline)<=now.getTime()||!active.size)?'closed':poll.status;
+ const options=candidates.map(o=>({id:o.id,date:pollDate(o,poll.timezone),starts_at:poll.time_mode==='date'?null:o.starts_at,ends_at:poll.time_mode==='date'?null:legacyStamp(new Date(Date.parse(o.starts_at)+poll.duration_hours*3600000)),expired:!active.has(o.id),can_vote:!!viewer&&status==='open'&&active.has(o.id),...totals[o.id]!}));
+ const ranked=poll.status==='finalized'?options:options.filter(o=>active.has(o.id)),max=Math.max(0,...ranked.map(o=>o.yes)),choices=source.votes(viewer),event=source.event(),policy=owner?source.botPolicy():undefined;
+ return TimePoll.parse({...poll,bot_enabled:undefined,time_poll:true,status,is_owner:owner,can_remove:owner&&poll.status!=='deleted',can_manage:owner&&['open','closed'].includes(status),can_vote:!!viewer&&status==='open',duration_hours:poll.time_mode==='date'?null:poll.duration_hours,my_choices:choices,...(viewer?{ballot_token:source.ballotToken(viewer)}:{}),has_voted:!!Object.keys(choices).length,options,leading_option_ids:max?ranked.filter(o=>o.yes===max).map(o=>o.id):[],respondent_count:poll.respondent_count??source.respondentCount(),owner_name:source.ownerName(),
+  ...(event?.status==='deleted'?{event_id:null,event_deleted:true}:event?{event_time:{starts_at:event.starts_at,ends_at:legacyStamp(new Date(Date.parse(event.starts_at)+(event.duration_hours??0)*3600000)),timezone:event.timezone}}:{}),
+  ...(owner?{bot_enabled:!!poll.bot_enabled,bot_feature_enabled:policy!.enabled,bot_notice_enabled:policy!.enabled&&policy!.broadcast_kinds.includes('time_poll_published'),bot_delivery:source.deliveries().map(r=>({...r,state:r.simulated_at||r.last_error==='dry-run'?'simulated':r.status})),respondents:source.respondents().map(r=>({name:r.nickname,updated_at:r.updated_at,choices:source.votes(r.user_id)})),history:source.history().map(r=>({action:r.action,details:PollHistoryDetails.parse(JSON.parse(r.details_json)),created_at:r.created_at}))}:{}),
+ });
 }

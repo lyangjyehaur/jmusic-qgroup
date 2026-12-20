@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
 import type { Onboarding } from '@qgroup/contracts';
@@ -15,7 +15,7 @@ import { onboardingPath } from './onboarding-path';
 import './onboarding.css';
 const failureText = (error: unknown) => error instanceof Error ? errorText(error) : uiText('操作失敗，請重試。');
 type State = z.infer<typeof Onboarding>;
-export const onboardingQuery = (viewer: Member | undefined) => ({ queryKey: ['private', viewer?.scope, 'onboarding', viewer?.musicEpoch], queryFn: () => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/onboarding', {}), enabled: !!viewer, refetchOnWindowFocus: 'always' as const });
+export const onboardingQuery = (viewer: Member | undefined) => ({ queryKey: ['private', viewer?.scope, 'onboarding', viewer?.musicEpoch], queryFn: () => scopedHttp(viewer!).requestContract('GET /api/v2/me/onboarding', {}), enabled: !!viewer, refetchOnWindowFocus: 'always' as const });
 export function OnboardingReminder({ viewer, returnTo }: { viewer: Member; returnTo: string }) {
   const query = useQuery(onboardingQuery(viewer));
   // Saved terms satisfy the reminder even when the wizard still has optional steps.
@@ -39,7 +39,7 @@ function ReminderActions({ viewer, state, returnTo }: { viewer: Member; state: S
 }
 export function OnboardingAnimeContinuation() {
   const session = useSession(), viewer = session.data?.authenticated ? session.data : null;
-  const query = useQuery({ queryKey: ['private', viewer?.scope, 'onboarding', viewer?.musicEpoch], queryFn: () => scopedHttp(viewer!.scope).requestContract('GET /api/v2/me/onboarding', {}), enabled: !!viewer });
+  const query = useQuery({ queryKey: ['private', viewer?.scope, 'onboarding', viewer?.musicEpoch], queryFn: () => scopedHttp(viewer!).requestContract('GET /api/v2/me/onboarding', {}), enabled: !!viewer });
   if (query.data?.step !== 'anime') return null;
   return <aside className="onboarding-reminder" aria-label="成分引導返回"><Link to="/welcome">返回成分引導，完成並返回原頁面</Link></aside>;
 }

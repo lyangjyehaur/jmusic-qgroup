@@ -13,6 +13,8 @@ import { activityViewer } from './activity-roster';
 import { appendEventAudit, eventRow, eventScopes, legacyStamp, requireEventRevision, type EventRow } from './activity-arrangements';
 import { activityPeople } from './activity-publish';
 import { createActivityBot, type ActivityBotDefaults } from './activity-bot';
+import type {OriginalAdministrationBinding} from './group-original-admin-binding';
+import {originalActivityTokenPreview,originalActivityTokenPreviewOptions} from './group-original-activity-token-previews';
 type User={id:string;nickname:string};
 type Invitation={id:string;event_id:string;token:string;kind:'cohost'|'transfer';target_name:string;recipient_id:string|null;permissions_json:string;status:string;initiator_id:string;accepted_by:string|null;created_at:string;expires_at:string;accepted_at:string|null};
 type Role={id:string;event_id:string;user_id:string;permissions_json:string;created_at:string};
@@ -100,6 +102,13 @@ const before=roles(db,id);db.prepare('DELETE FROM event_roles WHERE id=?').run(i
  }
  return {prepareInvite,invite,prepareAccept,accept,prepareRevokeInvitation,revokeInvitation,prepareRevokeRole,revokeRole};
 }
+export function registerActivityDelegationPreview(app:FastifyInstance,db:DB,security:Security,now:()=>Date,original?:OriginalAdministrationBinding){
+  app.get('/api/v2/activities/:id/delegation/preview/:token',originalActivityTokenPreviewOptions(db,security,original),async request=>db.transaction(()=>{
+    const {id,token}=ActivityTokenPath.parse(request.params),facts=original?originalActivityTokenPreview(db,original,request):undefined,event=facts?facts.event(id):getEvent(db,id),invitation=facts?facts.delegationInvitation(event,token,now()):delegationInvitation(db,event,token,now()),viewer=activityViewer(security,request);delegationRecipient(invitation,viewer);
+    return {id,title:event.title,ownerName:facts?facts.ownerName(event):snapshot(db,event).owner_name,kind:invitation.kind,targetName:invitation.target_name,permissions:JSON.parse(invitation.permissions_json),expiresAt:invitation.expires_at,revision:event.revision,isOwner:event.owner_id===viewer||invitation.initiator_id===viewer};
+  })());
+}
+
 export function registerActivityDelegation(app:FastifyInstance,db:DB,security:Security,now:()=>Date,defaults:ActivityBotDefaults={}){
   const commands=activityDelegationCommands(db,now,defaults,(id,error)=>app.log.error({err:error,eventId:id},'Delegation bot hook failed; business write preserved')),routeOptions={config:{rateLimit:{max:30,timeWindow:'1 minute'}}};
   function write(request:FastifyRequest,id:string,action:string,target:string,input:unknown,run:(event:EventRow,user:User,stamp:string)=>string){
@@ -123,10 +132,7 @@ export function registerActivityDelegation(app:FastifyInstance,db:DB,security:Se
     const invitations=isOwner?(db.prepare("SELECT * FROM management_invitations WHERE event_id=? AND status='pending' AND expires_at>? ORDER BY created_at").all(id,legacyStamp(now())) as Invitation[]).map(invitation=>({id:invitation.id,token:invitation.token,kind:invitation.kind,targetName:invitation.target_name,permissions:JSON.parse(invitation.permissions_json),expiresAt:invitation.expires_at})):[];
     return {id,title:event.title,revision:event.revision,...activityDelegationSummary(db,event,user.id),blocker:event.archived_at?'請先取消歸檔再邀請管理者':'',targets:isOwner?activityPeople(db,id).filter(person=>person.user_id&&person.user_id!==user.id&&person.user_id!==event.owner_id&&person.status!=='withdrawn').map(person=>({id:person.id,name:person.nickname})):[],invitations};
   })());
-  app.get('/api/v2/activities/:id/delegation/preview/:token',routeOptions,async request=>db.transaction(()=>{
-    const {id,token}=ActivityTokenPath.parse(request.params),event=getEvent(db,id),invitation=delegationInvitation(db,event,token,now()),viewer=activityViewer(security,request);delegationRecipient(invitation,viewer);
-    return {id,title:event.title,ownerName:snapshot(db,event).owner_name,kind:invitation.kind,targetName:invitation.target_name,permissions:JSON.parse(invitation.permissions_json),expiresAt:invitation.expires_at,revision:event.revision,isOwner:event.owner_id===viewer||invitation.initiator_id===viewer};
-  })());
+  registerActivityDelegationPreview(app,db,security,now);
   app.post('/api/v2/activities/:id/delegation/invitations',routeOptions,async request=>{
     const {id}=ActivityPath.parse(request.params),input=InviteActivityManager.parse(request.body);
     return write(request,id,'invite','',input,(event,user,stamp)=>{

@@ -72,21 +72,22 @@ export class AbbreviationDelivery {
     try{return await abortable(api.replyGroup(group,text,{seq,msgId:options.msgId,eventId:options.eventId,signal:options.signal}),options.signal);}
     catch(error){if(error instanceof AbbreviationSendBlocked)throw error;this.#observer.event('abbreviation_send_unconfirmed',safeError(error));return {ok:false,code:null,data:{uncertain:true}};}
   }
-  send(api:Pick<QQBotAPI,'replyGroup'>,group:string,page:AbbreviationPage,options:{msgId?:string;eventId?:string;signal?:AbortSignal;beforeSend?:()=>void|Promise<void>}={}):Promise<AbbreviationDeliveryResult>{
+  send(api:Pick<QQBotAPI,'replyGroup'>,group:string,page:AbbreviationPage,options:{msgId?:string;eventId?:string;signal?:AbortSignal;beforeSend?:()=>void|Promise<void>;storageScope?:string}={}):Promise<AbbreviationDeliveryResult>{
     return this.#exclusive(async()=>{
       try{return await this.#send(api,group,page,options);}
       catch(error){if(options.signal?.aborted||error instanceof AbbreviationSendBlocked)throw error;this.#observer.event('abbreviation_result_storage_failed',safeError(error));
         await this.#call(api,group,error instanceof CursorSaveError?'上一段已确认送出，但续读位置未能保存；请核对后继续，续读可能重复。':'暂时无法保存完整查询结果，请稍后重新查询。',5,options);return {ok:false,code:null,data:{storage_error:true}};}
     },options.signal);
   }
-  async #send(api:Pick<QQBotAPI,'replyGroup'>,group:string,page:AbbreviationPage,options:{msgId?:string;eventId?:string;signal?:AbortSignal;beforeSend?:()=>void|Promise<void>}):Promise<AbbreviationDeliveryResult>{
+  async #send(api:Pick<QQBotAPI,'replyGroup'>,group:string,page:AbbreviationPage,options:{msgId?:string;eventId?:string;signal?:AbortSignal;beforeSend?:()=>void|Promise<void>;storageScope?:string}):Promise<AbbreviationDeliveryResult>{
+    const owner=options.storageScope??group;
     let token=page.token??'',text:AbbreviationText,meta:Metadata|undefined,seq=1;
-    if(token){try{({meta,text}=this.#read(group,token));}catch{return this.#call(api,group,'续读结果已过期，请重新查询缩写。',seq,options);}}
+    if(token){try{({meta,text}=this.#read(owner,token));}catch{return this.#call(api,group,'续读结果已过期，请重新查询缩写。',seq,options);}}
     else text=maskAbbreviationText(page.text,this.#mask());
     let remaining=String(text);if(!remaining)return this.#call(api,group,'该查询结果已全部显示。',seq,options);
     let failure:AbbreviationDeliveryResult|null=null;
     if(!token){const result=await this.#call(api,group,remaining,seq,options);if(result.ok)return result;seq++;failure=result;
-      const created=this.#create(group,text);token=created.token;meta=created.meta;}
+      const created=this.#create(owner,text);token=created.token;meta=created.meta;}
     let budget=meta!.budget;
     if(failure&&failure.code===40054007){budget=Math.min(budget,Math.max(1,Math.floor(Buffer.byteLength(remaining)/2)));failure=null;}
     if(failure)meta!.uncertain=failure.code===null||failure.code===0;

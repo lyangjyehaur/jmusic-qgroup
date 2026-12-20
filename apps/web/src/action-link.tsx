@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { LinkProps } from 'react-router-dom';
+import type { LinkProps } from './router';
 import { ActivityLink as Link } from './activity-operation-link';
 import type { ButtonProps } from 'yahha-ui';
 

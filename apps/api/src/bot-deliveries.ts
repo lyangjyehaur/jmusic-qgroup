@@ -27,6 +27,7 @@ const text=(value:unknown)=>typeof value==='string'&&Array.from(value).length<=2
 const errorText=(value:string)=>Array.from(value.replace(/https?:\/\/\S+/gi,'[網址]').replace(/(?:Bearer|QQBot)\s+\S+/gi,'[憑證]').replace(/((?:access_token|clientSecret|app_secret|password|authorization|invite_token|preview_token|account_link)["']?\s*[=:]\s*["']?)[^\s,;"']+/gi,'$1[已隱藏]')).slice(0,300).join('');
 const contextOf=(row:Row):Context=>({entity:row.poll_id?'poll':'activity',id:(row.poll_id??row.event_id)!});
 function summary(row:Row){return BotDelivery.parse({id:row.id,entity:contextOf(row).entity,entityId:contextOf(row).id,title:row.title,kind:row.kind,status:row.status,attempts:row.attempts,target:row.target,lastError:errorText(row.last_error),createdAt:row.created_at,dueAt:row.due_at,retryAt:row.retry_at,sentAt:row.sent_at,simulatedAt:row.simulated_at});}
+export {summary as botDeliverySummary,json as botDeliveryJSON,text as botDeliveryText};
 export function registerBotDeliveries(app:FastifyInstance,db:DB,security:Security,admin:AdminSecurity,now:()=>Date,defaults:ActivityBotDefaults={}){
   function load(id:string){
     const row=db.prepare(`SELECT ${columns} FROM ${tables} WHERE o.id=? AND o.channel='group'`).get(BigInt(id)) as Row|undefined;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SettlementResult } from './settlements';
 export const RoomOverviewPerson = z.object({
   id: z.string(),
   name: z.string(),
@@ -41,3 +42,7 @@ export const RoomPlanHistory = z.object({
   ),
   next_before: z.number().int().positive().nullable(),
 });
+export const RoomPlanOperationResult=z.discriminatedUnion('state',[
+  z.object({state:z.literal('not_found')}),
+  z.object({state:z.literal('completed'),result:SettlementResult}),
+]);

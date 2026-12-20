@@ -9,7 +9,7 @@ import { DomainError } from '@qgroup/domain';
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 export const accountScope = (id: string) => hash('kanban-drafts-v1:' + id);
 export type Device = { tokenHash: string; scope: string } & ({ kind: 'member'; id: string; nickname: string } | { kind: 'visitor' });
-export function createSecurity(db: DB, origin: string, now: () => Date, secret = randomBytes(32).toString('hex'), admission?: GroupAdmission) {
+export function createSecurity(db: DB, origin: string, now: () => Date, secret = randomBytes(32).toString('hex'), admission?: GroupAdmission, admissionApplies:(request:FastifyRequest,attemptId?:string,userId?:string)=>boolean=()=>true) {
   function read(request: FastifyRequest): Device | null {
     const token = request.cookies.kanban_session;
     if (!token || token.length > 512) return null;
@@ -44,10 +44,10 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
     const device = read(request);
     if (device?.kind !== 'member') throw withApiError(new DomainError('LOGIN_REQUIRED', '請先登入', 401));
     assertPanelAccess(db, device.id);
-    if (!/^\/api\/v2\/me\/privacy(?:\/|$)/.test(request.url.split('?')[0]!)) admission?.assert(device.id);
+    if (admission&&!/^\/api\/v2\/me\/privacy(?:\/|$)/.test(request.url.split('?')[0]!)&&admissionApplies(request,undefined,device.id)) admission.assert(device.id);
     return device;
   }
-  function assertAllowed(userId: string) { assertPanelAccess(db, userId); admission?.assert(userId); }
+  function assertAllowed(userId: string,request?:FastifyRequest) { assertPanelAccess(db, userId); if(!request||admissionApplies(request,undefined,userId))admission?.assert(userId); }
   function scoped(request: FastifyRequest): Device {
     const device = requireDevice(request);
     if (request.headers['x-account-scope'] !== device.scope) throw withApiError(new DomainError('ACCOUNT_CHANGED', '目前帳號已變更；請重新整理並確認帳號', 409));
@@ -63,6 +63,12 @@ export function createSecurity(db: DB, origin: string, now: () => Date, secret =
   }
   function memberWrite(request: FastifyRequest) { member(request); return write(request) as Extract<Device, { kind: 'member' }>; }
   function scopedMember(request: FastifyRequest) { member(request); return scoped(request) as Extract<Device, { kind: 'member' }>; }
-  return { groupAccess: (userId?: string) => admission?.check(userId), assertAllowed, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie };
+  const privateSignature = (value: string) => {
+    const groupStorage = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").get();
+    const key = groupStorage ? (db.prepare('SELECT secret FROM group_operation_security WHERE id=1').get() as {secret:string}|undefined)?.secret : secret;
+    if (!key) throw Error('Missing operation security key');
+    return createHmac('sha256', key).update('qgroup-private-operation:' + value).digest('hex');
+  };
+  return { groupAccess:(userId?:string,request?:FastifyRequest,attemptId?:string)=>!request||admissionApplies(request,attemptId,userId)?admission?.check(userId):undefined, assertAllowed, origin, read, ensure, member, scoped, write, memberWrite, scopedMember, csrf, setCookie, privateSignature };
 }
 export type Security = ReturnType<typeof createSecurity>;

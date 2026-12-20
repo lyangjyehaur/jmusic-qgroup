@@ -7,3 +7,4 @@ export const AcceptActivityInvitation=z.object({revision:z.number().int().min(0)
 export const ActivityInvitations=z.object({id:z.string(),title:z.string(),revision:z.number().int(),blocker:z.string(),canIssue:z.boolean(),people:z.array(z.object({id:z.string(),name:z.string(),note:z.string(),token:z.string().regex(/^[A-Za-z0-9_-]{32}$/)}))});
 export const ActivityInvitationPreview=z.object({id:z.string(),title:z.string(),name:z.string(),revision:z.number().int(),conditionsVersion:z.number().int(),arrangement:ConditionArrangement,status:z.enum(['confirmed','waiting']),blocker:z.string()});
 export const ActivityInvitationResult=z.object({id:z.string(),revision:z.number().int(),attendeeId:z.string().nullable()});
+export const GroupActivityInvitationPreview=ActivityInvitationPreview.extend({scope:z.string().regex(/^[a-f0-9]{64}$/).nullable()});

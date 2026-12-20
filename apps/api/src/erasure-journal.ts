@@ -46,9 +46,13 @@ export function readVerifiedErasureJournal(db: DB, journal: ErasureJournal) {
 }
 /** The ledger must be retained separately from rolling database backups. */
 export function erasureJournal(db: DB): ErasureJournal {
+  return openErasureJournal(db,decodeErasureJournal,entry=>CurrentIntent.parse(entry));
+}
+/** Both schema codecs use the same durable file and private I/O rules. */
+export function openErasureJournal<Stored,Intent extends Stored>(db:DB,decode:(source:string)=>Stored[],parse:(entry:Intent)=>Intent):{read():Stored[];append(entry:Intent):void;assertReadable?():void}{
   if (db.name === ':memory:') {
-    const entries: StoredIntent[] = [];
-    return { read: () => structuredClone(entries), append: entry => { entries.push(structuredClone(CurrentIntent.parse(entry))); } };
+    const entries: Stored[] = [];
+    return { read: () => structuredClone(entries), append: entry => { entries.push(structuredClone(parse(entry))); } };
   }
   const path = erasureJournalPath(db.name);
   return {
@@ -59,11 +63,11 @@ export function erasureJournal(db: DB): ErasureJournal {
       try {
         fchmodSync(fd, 0o600);
         const source = readFileSync(fd, 'utf8');
-        return decodeErasureJournal(source);
+        return decode(source);
       } finally { closeSync(fd); }
     },
     append(entry) {
-      CurrentIntent.parse(entry);
+      parse(entry);
       const fd = openSync(path, constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);
       try {
         fchmodSync(fd, 0o600);

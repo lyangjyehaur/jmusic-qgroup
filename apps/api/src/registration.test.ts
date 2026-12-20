@@ -118,8 +118,8 @@ describe('name registration and account administrator settings', () => {
   });
   it('enforces the existing QQ and device limits as well as the global limit after plugin registration', async () => {
     const s = await setup();
-    for (let i = 0; i < 12; i++) expect((await s.post(s.guest, '/auth/qq/start', {})).statusCode).toBe(503);
-    const qqLimit = await s.post(s.guest, '/auth/qq/start', {});
+    for (let i = 0; i < 12; i++) expect((await s.post(s.guest, '/auth/qq/start', {mode:'login',confirm:true,acceptPrivacy:true,privacyVersion:PRIVACY_VERSION})).statusCode).toBe(503);
+    const qqLimit = await s.post(s.guest, '/auth/qq/start', {mode:'login',confirm:true,acceptPrivacy:true,privacyVersion:PRIVACY_VERSION});
     expect(qqLimit.statusCode).toBe(429); expect(qqLimit.headers['x-ratelimit-limit']).toBe('12');
     for (let i = 0; i < 6; i++) expect((await s.post(s.admin, '/me/devices/link', { confirm: true, authorizeOwnDevice: true })).statusCode).toBe(200);
     expect((await s.post(s.admin, '/me/devices/link', { confirm: true, authorizeOwnDevice: true })).statusCode).toBe(429);

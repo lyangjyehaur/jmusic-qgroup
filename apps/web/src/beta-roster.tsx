@@ -1,6 +1,6 @@
 import { BetaButton } from './beta-ui';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, Headphones, Music2 } from 'lucide-react';
 import type { z } from 'zod';
@@ -35,7 +35,7 @@ function MusicPreview({person,viewer,id,from,close,returnFocus}:{person:Particip
   const sharedHeading=useRef<HTMLHeadingElement>(null);
   const music=useQuery({
     queryKey:['private',viewer.scope,'attendee-music',id,person.id,viewer.musicEpoch],
-    queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/attendees/:attendeeId/music',
+    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/attendees/:attendeeId/music',
       {params:{id,attendeeId:person.id},signal}),
     refetchOnMount:'always',gcTime:0,retry:false,
   });

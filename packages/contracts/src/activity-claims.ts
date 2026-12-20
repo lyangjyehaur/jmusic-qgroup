@@ -10,3 +10,9 @@ export const AttendeeClaimPreview=z.discriminatedUnion('state',[
   z.object({state:z.literal('claimed'),id:z.string(),title:z.string(),name:z.string()}),
   z.object({state:z.literal('open'),id:z.string(),title:z.string(),name:z.string(),status:z.string(),payerName:z.string(),payerKind:z.enum(['self','manager']),revision,expiresAt:z.string(),claimStatus:z.enum(['invited','requested']),requestedByMe:z.boolean(),duplicate:z.boolean(),isManager:z.boolean()}),
 ]);
+export const GroupAttendeeClaimPreview=z.union([
+  AttendeeClaimPreview.options[0],AttendeeClaimPreview.options[1].extend({scope:z.string().regex(/^[a-f0-9]{64}$/).nullable()}),
+]);
+export const AttendeeClaimOperationResult=z.discriminatedUnion('state',[
+  z.object({state:z.literal('completed'),result:AttendeeClaimResult}),z.object({state:z.literal('not_found')}),
+]);

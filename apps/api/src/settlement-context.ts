@@ -55,11 +55,22 @@ export function journalRoomIds(db: DB, id: string) {
     state = projectJournal(entries);
   return new Set(entries.filter((e) => !state.reversed.has(e.id) && e.payload.room_id).map((e) => e.payload.room_id!));
 }
-export function settlementRoster(db: DB, event: EventRow, user: SettlementUser) {
+export type SettlementRosterRow = {
+  id:string;status:string;attendance:string;manager_id:string;user_id:string|null;
+  payer_kind:string;accepted_conditions_version:number|null;confirmation_state:string;
+  withdrawal_requested:number;name:string;manager_name:string;origin_id:string|null;origin_name:string|null;
+};
+export interface SettlementRosterSources {
+  conditions():{version:number;snapshot_json:string}[];
+  roles():{user_id:string;nickname:string}[];
+  people():SettlementRosterRow[];
+  entries():ReturnType<typeof financeEntries>;
+}
+export function settlementRoster(db: DB, event: EventRow, user: SettlementUser, sources?:SettlementRosterSources) {
   const payers = new Map<string, string>(),
     versions = new Map(
       (
-        db.prepare('SELECT version,snapshot_json FROM event_conditions WHERE event_id=?').all(event.id) as {
+        (sources?sources.conditions():db.prepare('SELECT version,snapshot_json FROM event_conditions WHERE event_id=?').all(event.id)) as {
           version: number;
           snapshot_json: string;
         }[]
@@ -69,15 +80,15 @@ export function settlementRoster(db: DB, event: EventRow, user: SettlementUser) 
     accountKey(event.id, event.owner_id),
     (db.prepare('SELECT nickname FROM users WHERE id=?').get(event.owner_id) as { nickname: string }).nickname,
   );
-  for (const r of db
+  for (const r of (sources?sources.roles():db
     .prepare('SELECT r.user_id,u.nickname FROM event_roles r JOIN users u ON u.id=r.user_id WHERE r.event_id=?')
-    .all(event.id) as { user_id: string; nickname: string }[])
+    .all(event.id)) as { user_id: string; nickname: string }[])
     payers.set(accountKey(event.id, r.user_id), r.nickname);
-  const rows = db
+  const rows = (sources?sources.people():db
     .prepare(
       `SELECT a.id,a.status,a.attendance,a.manager_id,a.user_id,a.payer_kind,a.accepted_conditions_version,a.confirmation_state,a.withdrawal_requested,COALESCE(u.nickname,a.name) AS name,m.nickname AS manager_name,o.payer_id AS origin_id,o.payer_name AS origin_name FROM attendees a JOIN users m ON m.id=a.manager_id LEFT JOIN users u ON u.id=a.user_id LEFT JOIN roster_parties p ON p.id=a.party_id LEFT JOIN attendee_payment_origins o ON o.attendee_id=a.id WHERE a.event_id=? AND a.status!='invited' ORDER BY p.seq,a.seq`,
     )
-    .all(event.id) as {
+    .all(event.id)) as {
     id: string;
     status: string;
     attendance: string;
@@ -112,7 +123,7 @@ export function settlementRoster(db: DB, event: EventRow, user: SettlementUser) 
       withdrawal_requested: !!r.withdrawal_requested,
     };
   });
-  for (const e of financeEntries(db, event.id))
+  for (const e of (sources?sources.entries():financeEntries(db, event.id)))
     for (const p of e.payload.parties ?? []) if (!payers.has(p.id)) payers.set(p.id, p.name);
   people.forEach((p, i) => {
     p.label = p.name + (people.filter((q) => q.name === p.name).length > 1 ? '（报名 ' + (i + 1) + '）' : '');

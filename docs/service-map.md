@@ -16,6 +16,8 @@
 
 [舊版本清理](releases/2026-12-08-old-release-cleanup.md)與 [server2 每週清理 cron](releases/2026-12-08-server-release-cleanup.md)已發布。每週日台北 04:00 核對並清理超過 14 天、完整驗證且無引用的版本，保留核准回退組合；不依賴管理者電腦排程。歷史磁碟數值與首次執行結果留在對應發布紀錄。
 
+2026-12-18 本機原群帳號管理續驗使用2026-12-17 23:33唯讀清理副本，沒有發布、重啟或變更服務／資料位置。正式運行版本仍以各次唯讀runtime核對記錄為準；見[帳號管理與回執指定對照](multi-group-current-original-admin-parity-20261218.md)。
+
 ## 主機分工
 
 | 主機 | 本專案常駐服務 | 資料責任 |
@@ -122,6 +124,8 @@ flowchart LR
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
 2026-12-20 10:28:23（Asia/Taipei）正式核對為上表版本；API PID 3695346、bot PID 1391792，active/running、NRestarts 0。只更新 web，原 bot 與憑證／設定保持，詳見[Beta 整合發布](releases/2026-12-20-beta-integration.md)。
+
+2026-12-17 19:44:17 再次唯讀核對 server2：上述 API／bot／frontend 來源保持；web／bot 各 4,921 個 native 項目的 bytes、mode、內部連結、Node、exe／cwd／PID，以及前端 675 檔、build ID、API pin 與 loopback 版本一致。這輪沒有發布或重啟，未重新核對外部服務；見[本輪固定正式來源核對](multi-group-current-original-parity-20261217.md)。
 
 ## 先查什麼
 

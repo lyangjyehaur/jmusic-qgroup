@@ -1,6 +1,7 @@
 import { BetaButton } from './beta-ui';
 import { BetaComposer } from './beta-composer';
 import { BetaDialog } from './beta-dialog';
+import {pageDraftKey} from './page-binding';
 import { BetaQuickArrangementForm, betaQuickFields, betaQuickHasOtherChanges, type BetaQuickEdit } from './beta-quick-arrangement';
 import { betaActivities, betaDrafts } from './beta-navigation';
 import { invalidateActivityLists } from './activity-list-cache';
@@ -14,7 +15,7 @@ import { DraftFeedback } from './draft-feedback';
 import { openDraft } from './draft-store';
 import { requireLegacyAvailable } from './legacy-local-availability';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
@@ -62,7 +63,7 @@ function inputValues(form:FormValue,creation=false){
 export function ActivityDraftsPage(){return <><PageIntro title="活動草稿"/><div className="page-actions"><Link to="/activities">所有活動</Link><Link to="/activities/new">新增活動草稿</Link></div><MemberAccess>{viewer=><DraftList key={viewer.scope} viewer={viewer}/>}</MemberAccess></>;}
 function DraftList({viewer}:{viewer:Member}){
   const [search,setSearch]=useSearchParams();const page=Math.max(1,Math.min(10000,Number(search.get('page'))||1));
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-drafts',page],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/me/activity-drafts', { query: {page} })});
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-drafts',page],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/me/activity-drafts', { query: {page} })});
   return query.isPending?<LoadingNotice>正在讀取活動草稿…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>{query.data.drafts.length?<div className="event-grid">{query.data.drafts.map(draft=><Surface key={draft.id}><h2><Link to={'/activities/'+encodeURIComponent(draft.id)+'/edit'}>{draft.title}</Link></h2><Text>{draft.isOwner?'由我發起':'發起者：'+draft.ownerName}</Text><Link to={'/activities/'+encodeURIComponent(draft.id)+'/edit'}>{draft.canEdit?'編輯草稿':'查看草稿'}</Link></Surface>)}</div>:<EmptyNotice>沒有可存取的活動草稿。</EmptyNotice>}<div className="pagination">{page>1&&<Button variant="secondary" onClick={()=>setSearch({page:String(page-1)})}>上一頁</Button>}{query.data.hasMore&&<Button variant="secondary" onClick={()=>setSearch({page:String(page+1)})}>下一頁</Button>}</div></>;
 }
 export function ActivityDraftPage(){
@@ -70,9 +71,9 @@ export function ActivityDraftPage(){
   return <div className="kimi page form-page"><PageHeader inlineActions title={id?'活動草稿':copyId?'再辦一次':'發起活動'} back={<Link to="/activities" className="back-link"><ArrowLeft size={18}/><span>所有活動</span></Link>} actions={<ActionLink to="/me/activities/drafts">活動草稿</ActionLink>}/><MemberAccess>{viewer=>id?<Loader key={viewer.scope+':'+id} viewer={viewer} id={id}/>:copyId?<CopyLoader key={viewer.scope+':copy:'+copyId} viewer={viewer} id={copyId}/>:<Editor key={viewer.scope+':new'} viewer={viewer} initial={null}/>}</MemberAccess></div>;
 }
 function CopyLoader({viewer,id}:{viewer:Member;id:string}){
-  const probe=useQuery({queryKey:['private',viewer.scope,'activity-copy-local',id],queryFn:async()=>{const saved=await openDraft('qgroup:rebuild:activity-draft:v1:'+viewer.scope+':copy:'+id,viewer.scope);return saved.raw!==null;},refetchOnWindowFocus:false});
+  const probe=useQuery({queryKey:['private',viewer.scope,'activity-copy-local',id],queryFn:async()=>{const saved=await openDraft(pageDraftKey(viewer,'qgroup:rebuild:activity-draft:v1:'+viewer.scope+':copy:'+id),viewer.scope);return saved.raw!==null;},refetchOnWindowFocus:false});
   const restorable=probe.data===true;
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-copy',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/copy-source', { params: { id } }),enabled:probe.isSuccess&&!probe.isFetching&&!restorable,refetchOnWindowFocus:false});
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-copy',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/copy-source', { params: { id } }),enabled:probe.isSuccess&&!probe.isFetching&&!restorable,refetchOnWindowFocus:false});
   if(probe.isPending||probe.isFetching)return <LoadingNotice>正在讀取本機原稿…</LoadingNotice>;
   if(probe.error)return <Failure error={probe.error} retry={()=>void probe.refetch()}/>;
   if(restorable)return <Editor viewer={viewer} initial={null} copyId={id}/>;
@@ -83,7 +84,7 @@ export function ActivityArrangementPage(){
   return <><PageIntro title={field?arrangementShortcuts[field].title:'編輯活動安排'}/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/conditions'}>安排版本與確認</Link></div><MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id} published/>}</MemberAccess></>;
 }
 function Loader({viewer,id,published=false,beta=false,quick}:{viewer:Member;id:string;published?:boolean;beta?:boolean;quick?:BetaQuickEdit}){
-  const query=useQuery({queryKey:['private',viewer.scope,published?'activity-arrangements':'activity-draft',id],queryFn:()=>(published?scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: id } }):scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/draft', { params: { id: id } })),refetchOnWindowFocus:false});
+  const query=useQuery({queryKey:['private',viewer.scope,published?'activity-arrangements':'activity-draft',id],queryFn:()=>(published?scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: id } }):scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/draft', { params: { id: id } })),refetchOnWindowFocus:false});
   const fallback=query.isPending?<LoadingNotice>{published?'正在讀取活動安排…':'正在讀取活動草稿…'}</LoadingNotice>:query.error?<><Failure error={query.error} retry={()=>void query.refetch()}/><PendingResult viewer={viewer} id={id} published={published} beta={beta}/></>:null;
   return fallback?quick?<BetaDialog title={betaQuickFields[quick.field].title} closeLabel="關閉快捷修改" returnFocus={quick.returnFocus} onClose={quick.onClose}>{fallback}</BetaDialog>:fallback:<Editor viewer={viewer} initial={query.data!} published={published} beta={beta} quick={quick}/>;
 }
@@ -96,7 +97,7 @@ function PendingResult({viewer,id,published=false,beta=false}:{viewer:Member;id:
   if(!pending)return null;
   async function check(){
     if(!pending||!record.begin())return;
-    try{const result=await scopedHttp(viewer.scope).requestContract(published?'GET /api/v2/activities/management-results/:requestId':'GET /api/v2/activities/draft-results/:requestId', { params: { requestId: pending.key } });
+    try{const result=await scopedHttp(viewer).requestContract(published?'GET /api/v2/activities/management-results/:requestId':'GET /api/v2/activities/draft-results/:requestId', { params: { requestId: pending.key } });
       if(!active.current)return;
       if(result.state==='completed'&&result.result.id===id&&result.result.removed){if(!await record.retire())return;void navigate(beta?betaDrafts:'/me/activities/drafts',{replace:true});}
       else if(result.state==='completed'&&result.result.id===id&&pending.kind==='publish'){if(!await record.retire())return;void navigate((beta?betaActivities:'/activities')+'/'+encodeURIComponent(id),{replace:true});}
@@ -208,7 +209,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick}:{b
       else if(operation.kind==='publish'||(operation.kind==='create'&&operation.input.publish)){if(!await record.retire())throw Error('storage');invalidateActivityLists(client,viewer.scope);setDestination((beta?'/beta':'')+'/activities/'+encodeURIComponent(result.id));}
       else{
         let latest:Saved;
-        try{latest=await (published?scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: result.id } }):scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/draft', { params: { id: result.id } }));}
+        try{latest=await (published?scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: result.id } }):scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/draft', { params: { id: result.id } }));}
         catch(error){
           if(!active.current)return;
           if(error instanceof ApiError&&[404,409].includes(error.status)){setCompletedId(result.id);setMessage(published?uiText('活動安排已保存，但活動讀取失敗。請重新載入頁面。'):uiText("活動已保存，目前已不是草稿。請從活動列表開啟。"));return;}
@@ -236,7 +237,7 @@ function Editor({viewer,initial,published=false,copy,copyId,beta=false,quick}:{b
   }
   async function rebase(){
     if(!saved||draft.pending||readError||busy)return;setBusy(true);
-    try{const latest=await (published?scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: initial?.id??'' } }):scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/draft', { params: { id: initial?.id??'' } }));if(!active.current)return;
+    try{const latest=await (published?scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: initial?.id??'' } }):scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/draft', { params: { id: initial?.id??'' } }));if(!active.current)return;
       let form=draft.form;
       if(quick&&!draft.legacySource&&!betaQuickHasOtherChanges(quick.field,form,original(saved).form)){
         const current=original(latest).form;

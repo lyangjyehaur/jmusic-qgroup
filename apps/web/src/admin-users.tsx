@@ -1,9 +1,11 @@
+import {useGroupPage} from './group-page-context';
+import {GroupMemberDirectory} from './group-admin';
 import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/admin.css';
 import { useOperationMessage } from './operation-message';
 import { displayError, errorText, uiText } from './language';
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from './router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Avatar, Badge, Button, Field, Select, Disclosure, Checkbox, Tabs } from './kimi-ui';
@@ -17,12 +19,13 @@ import { DraftFeedback } from './draft-feedback';
 import { announceAccountChange } from './account-session';
 import { Failure, EmptyNotice, LoadingNotice, PageIntro } from './shared';
 type User = z.infer<typeof AdminUser>;
-export function AdminDirectory() { return <><PageIntro title="使用者管理" /><Link className="back" to="/admin">管理後台</Link><ActionLink to="/admin/access">准入名單</ActionLink><ActionLink to="/admin/blocked-visits">受限訪問紀錄</ActionLink><AdminGate>{(viewer, access) => <Directory key={access.scope} viewer={viewer} access={access} />}</AdminGate></>; }
+export function AdminDirectory() { const group=useGroupPage();return <><PageIntro title="使用者管理" /><Link className="back" to="/admin">管理後台</Link>{!group&&<><ActionLink to="/admin/access">准入名單</ActionLink><ActionLink to="/admin/blocked-visits">受限訪問紀錄</ActionLink></>}<AdminGate>{(viewer, access) => access.authMethod==='group'?<GroupMemberDirectory/>:<Directory key={access.scope} viewer={viewer} access={access} />}</AdminGate></>; }
 export function AdminAccessPage() {
+  const group = useGroupPage();
   const [params, setParams] = useSearchParams();
   const filter = params.get('access') === 'blocked' ? 'blocked' : 'allowed';
   function switchTab(value: string) { const next = new URLSearchParams(params); next.set('access', value); next.set('offset', '0'); setParams(next); }
-  return <><PageIntro title="准入名單" /><Link className="back" to="/admin">管理後台</Link><ActionLink to="/admin/users">使用者管理</ActionLink><ActionLink to="/admin/blocked-visits">受限訪問紀錄</ActionLink><AdminGate>{(viewer, access) => <Tabs label="准入狀態" value={filter} onChange={switchTab} items={[{value:'allowed',label:'已放行'},{value:'blocked',label:'已拉黑'}]}><Directory key={access.scope+':'+filter} viewer={viewer} access={access} accessFilter={filter} /></Tabs>}</AdminGate></>;
+  return <><PageIntro title={group ? '成員／權限' : '准入名單'} /><Link className="back" to="/admin">管理後台</Link>{!group&&<><ActionLink to="/admin/users">使用者管理</ActionLink><ActionLink to="/admin/blocked-visits">受限訪問紀錄</ActionLink></>}<AdminGate>{(viewer, access) => access.authMethod==='group' ? <GroupMemberDirectory/> : <Tabs label="准入狀態" value={filter} onChange={switchTab} items={[{value:'allowed',label:'已放行'},{value:'blocked',label:'已拉黑'}]}><Directory key={access.scope+':'+filter} viewer={viewer} access={access} accessFilter={filter} /></Tabs>}</AdminGate></>;
 }
 export function Directory({ viewer, access, accessFilter = 'all' }: { viewer: Viewer; access: Access; accessFilter?: 'all'|'allowed'|'blocked' }) {
   const location = useLocation(), go = useNavigate();

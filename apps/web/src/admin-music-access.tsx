@@ -1,6 +1,8 @@
+import {GroupPolicySetting} from './group-admin';
+import {pageBinding} from './page-binding';
 import './kimi/generated/admin.css';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Viewer } from '@qgroup/contracts';
 import { RegistrationSettings } from '@qgroup/contracts';
@@ -13,10 +15,10 @@ import { Failure, LoadingNotice, PageIntro } from './shared';
 import { errorText, uiText } from './language';
 
 export function AdminMusicAccess() {
-  return <><PageIntro title="成分門檻" back={<Link className="back-link" to="/admin">管理後台</Link>}/><AdminGate>{(viewer, access) => <Loader key={access.scope} viewer={viewer} access={access}/>}</AdminGate></>;
+  return <><PageIntro title="成分門檻" back={<Link className="back-link" to="/admin">管理後台</Link>}/><AdminGate>{(viewer, access) => access.authMethod==='group'?<GroupPolicySetting field="musicAccessRequired"/>:<Loader key={access.scope} viewer={viewer} access={access}/>}</AdminGate></>;
 }
 function Loader({ viewer, access }: { viewer: Viewer; access: Access }) {
-  const settings = useQuery({ queryKey: ['private', viewer.scope, 'admin-music-access', access.scope], queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer.scope }) }).requestContract('GET /api/v2/admin/music-access', {}), refetchOnWindowFocus: false });
+  const settings = useQuery({ queryKey: ['private', viewer.scope, 'admin-music-access', access.scope], queryFn: () => (pageBinding(viewer)?.http??createWebHttpClient({ context: () => ({ scope: viewer.scope }) })).requestContract('GET /api/v2/admin/music-access', {}), refetchOnWindowFocus: false });
   const [read, setRead] = useState(0);
   const reload = async () => { if ((await settings.refetch()).isSuccess) setRead(value => value + 1); };
   return settings.isPending ? <LoadingNotice>正在讀取成分門檻…</LoadingNotice> : settings.error ? <Failure error={settings.error} retry={() => void reload()}/> : <Form key={settings.data.revision + ':' + read} viewer={viewer} initial={settings.data} reload={reload}/>;
@@ -27,7 +29,7 @@ function Form({ viewer, initial, reload }: { viewer: Viewer; initial: z.infer<ty
     if (!confirmed || busy || blocked) return;
     setBusy(true); setError(''); let completed = false;
     try {
-      await createWebHttpClient({ context: () => ({ scope: viewer.scope, csrf: viewer.csrf, adminCsrf: initial.adminCsrf }) }).requestContract('POST /api/v2/admin/music-access', { body: { enabled: !initial.enabled, revision: initial.revision, confirm: true } });
+      await (pageBinding(viewer)?.http??createWebHttpClient({ context: () => ({ scope: viewer.scope, csrf: viewer.csrf, adminCsrf: initial.adminCsrf }) })).requestContract('POST /api/v2/admin/music-access', { body: { enabled: !initial.enabled, revision: initial.revision, confirm: true } });
       completed = true;
       await client.invalidateQueries({ queryKey: ['private'], predicate: query => query.queryKey[2] === 'music-access' || query.queryKey[2] === 'search' });
       await reload();

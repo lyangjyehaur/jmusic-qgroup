@@ -6,7 +6,7 @@ import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Disclosure, Select, Checkbox } from './kimi-ui';
@@ -33,7 +33,7 @@ function Version({value,heading}:{value:z.infer<typeof ConditionVersion>;heading
   return <Surface role="region" aria-label={heading} className="detail"><Heading level={2}>{heading} · 第 {value.version} 版</Heading><Text>{value.summary}</Text>{value.actorName&&<Text tone="muted">{value.actorName} · {dateLabel(value.createdAt,'Asia/Taipei')}（台北）</Text>}<dl><dt>類型</dt><dd>{activityCategoryLabel(a.category)}</dd><dt>時間</dt><dd>{dateLabel(a.starts_at,a.timezone)}（{a.timezone||'未指定時區'}）</dd><dt>持續時間</dt><dd>{a.duration_hours===null?'未設定':a.duration_hours+' 小時'}</dd><dt>地點</dt><dd><ActivityLocation value={a.location}/></dd><dt>退出期限</dt><dd>{dateLabel(a.withdrawal_deadline,a.timezone)}</dd>{a.fee_policy&&<><dt>費用規則</dt><dd className="preserve-lines">{a.fee_policy}</dd></>}{a.description&&<><dt>注意事項</dt><dd className="preserve-lines">{a.description}</dd></>}</dl></Surface>;
 }
 export function ActivityManagementLink({eventId,viewer}:{eventId:string;viewer:Member}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-arrangements',eventId],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: eventId } })});
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-arrangements',eventId],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/arrangements', { params: { id: eventId } })});
   return query.error?<Button variant="ghost" onClick={()=>void query.refetch()}>重試讀取活動管理權限</Button>:query.data?.canEdit?<Link to={'/activities/'+encodeURIComponent(eventId)+'/arrangements'}>編輯活動安排</Link>:null;
 }
 export function ActivityConditionsPage(){
@@ -43,7 +43,7 @@ export function ActivityConditionsPage(){
 function ConditionsContent({viewer,id}:{viewer:Viewer;id:string}){
   const client=useQueryClient();
   const [search,setSearch]=useSearchParams(),page=Math.max(1,Math.min(10000,Number(search.get('page'))||1));
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-conditions',id,page],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/conditions', { params: { id: id }, query: { page } }),refetchOnWindowFocus:false});
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-conditions',id,page],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/conditions', { params: { id: id }, query: { page } }),refetchOnWindowFocus:false});
   if(query.isPending)return <LoadingNotice>正在讀取活動安排…</LoadingNotice>;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
   const data=query.data;
@@ -62,7 +62,7 @@ function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:
   const locked=record.locked,stale=draft.revision!==data.revision||draft.conditionsVersion!==data.current.version;
   useEffect(()=>{setConfirm(false);},[record.epoch]);
   function edit(patch:Partial<DraftValue>){record.change({...draft,...patch});setConfirm(false);setMessage('');}
-  async function latest(){return scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/conditions', { params: { id: data.id } });}
+  async function latest(){return scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/conditions', { params: { id: data.id } });}
   async function rebase(){
     if(locked||!record.begin())return;
     try{const fresh=await latest();if(!active.current)return;const next={...draft,revision:fresh.revision,conditionsVersion:fresh.current.version};if(!await persist(next))return;setData(fresh);setDraft(next);setConfirm(false);update(fresh);setMessage(uiText("已取得最新安排；選擇與原因仍保留，請重新核對後確認。"));}

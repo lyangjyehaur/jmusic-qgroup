@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from './router';
 type Sort = 'rare' | 'familiar';
 const preferenceKey = 'qgroup:rebuild:music:match-sort:v1';
 function preferred(): Sort {

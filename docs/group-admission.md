@@ -19,3 +19,13 @@ bot 保存獨立事件及身份，不建立網站帳號。網站以綁定 QQ APP
 啟用配置時，網站配對備份增加獨立 `membership.sqlite3`，manifest v3 標記 `independent_non_authoritative`。以唯讀 SQLite transaction serialize 保存已提交 WAL 頁，驗證範圍、16 MiB 上限及完整性。此檔是獨立群事件歷史，不自動覆蓋正在運行的觀測庫，也不構成可直接恢復的放行資格；正常 bot 重啟直接沿用現存觀測庫，無須新證據；人工恢復歷史觀測副本須另行核對漏過的退出事件，不能直接替換正式庫。v1／v2 備份讀取保留，包括拉黑功能產生的 schema 20 歷史備份；歷史備份只在獨立記憶體副本升級，不改寫原包。帳號關閉仍清除網站 QQ 身份、工作階段與受限訪問紀錄；群事件身份屬獨立 bot 觀測資料，網站 erasure 不宣稱已清除該資料庫。
 
 回退使用保全的固定 web／frontend／bot 版本及原環境，不覆蓋業務資料庫、訪問歷史、outbox、刪除權威或觀測 SQLite。啟用准入時先更新 bot，再發布配套 API／frontend；舊 web 與新 bot 相容。回退舊 bot 前須先停用准入或回退 web，避免對沒有 status 契約的 bot 繼續採信資格。
+
+## 多群候選的原群範圍
+
+以上 schema 21 功能已納入 schema 22 本機候選，尚未完成多群正式切換。原群觀測來源必須與不可變遷移來源一致；原群及原有未分群資源保留資格限制，其他群路由仍驗證自己的群成員與資源權限。全域黑名單先於這個範圍判斷，任何群 ID 或公開 header 都不能授權。
+
+共用帳號、裝置、歌曲與收款碼操作在帳號另有有效群的 active membership 時，不受原群 observer 限制。停用群不計入；裝置授權和切換帳號分別核對操作者與目標帳號。原群 membership 仍有效時，原 session 保留資格資訊，不能因另一群的存在移除原頁面的保護。帳號隱私入口沿用原生本人隱私例外，寫入仍核對帳號 scope、Origin 與 CSRF，註銷後收據只憑精確 body-secret proof 讀取。
+
+配對備份以 schema 與 isolationSourceDigest 區分原生 21／多群 22，不能只看同為 version 3。獨立 membership snapshot 保持非權威資料。原管理路由僅可重用同一 DB／原群的私人綁定，其他 DB／群與直接重複綁定仍拒絕。
+
+本機指定 11 檔／110 項測試、兩套型別及 HTTP／browser／錯誤文案生成檢查有通過結果；使用最小隔離資料，before factory 仍是合併中的原生 composition，不能冒稱固定正式執行包及最新正式資料的全部操作對照。原 bounded runner 收尾被中斷，原紀錄與暫存保全／還原失敗保持。完整單元回歸、B01–B15、PWA／草稿、在途授權／投遞、實際 Linux runBot 交接與保留新寫入回退仍阻擋發布。

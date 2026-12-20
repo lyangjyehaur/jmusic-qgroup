@@ -16,14 +16,14 @@ import { LegacyActivityCreationRecovery } from './legacy-activity-create-recover
 import { LegacyPollCreationRecovery } from './legacy-time-poll-create-recovery';
 import { errorText, uiText, displayLocale } from './language';
 import { useEffect,useId,useRef,useState,type ReactNode } from 'react';
-import { Link,useLocation } from 'react-router-dom';
+import { Link,useLocation } from './router';
 import { useQuery,useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Button, Field, Checkbox, Disclosure } from './kimi-ui';
 import { LegacyRequestReceipt } from '@qgroup/contracts';
 import { authHttp } from './auth-session';
 import { MemberAccess,type Member } from './member-access';
-import { Failure,InfoNotice, LoadingNotice, WarningNotice,PageIntro,sessionQuery,useSession } from './shared';
+import { Failure,InfoNotice, LoadingNotice, WarningNotice,PageIntro,usePageSessionQuery,useSession } from './shared';
 import { describeLegacy,hasLegacyCredentials as hasCredentials,legacyBlocks,legacyCreateIntent } from './legacy-local-record';
 import { decodeLegacyDraft,legacyImportMaxBytes } from './legacy-local-import';
 import { CreateIntentLookup } from './create-intents';
@@ -59,6 +59,7 @@ function Guard({viewer,path,children}:{viewer:Member;path:string;children:ReactN
 }
 export function LegacyLocalPage(){return <><PageIntro title="舊看板本機紀錄"/><MemberAccess>{viewer=><Inventory key={viewer.scope} viewer={viewer}/>}</MemberAccess></>;}
 function LegacyDraftCleanup({viewer}:{viewer:Member}){
+  const sessionQuery=usePageSessionQuery();
   const client=useQueryClient(),active=useRef(false),locked=useRef(false),[busy,setBusy]=useState(false),[,setMessage]=useOperationMessage();
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
   async function clear(){
@@ -86,6 +87,7 @@ function Inventory({viewer}:{viewer:Member}){
   </Surface>;
 }
 function ImportDraft({viewer,inventory}:{viewer:Member;inventory:LegacyInventory}){
+  const sessionQuery=usePageSessionQuery();
   const [plan,setPlan]=useState<{raw:string;source:ReturnType<typeof decodeLegacyDraft>;epoch:number;deviceEpoch:number}|null>(null),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[,setMessage]=useOperationMessage();
   const client=useQueryClient(),active=useRef(false),locked=useRef(false),help=useId();
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
@@ -142,6 +144,7 @@ function DraftContents({data}:{data:Record<string,unknown>}){
   return <div className="legacy-local-data">{['fields','value','dataset','slots','rooms','people','items','custom','paymentCodes','qr','revision','edit'].filter(key=>data[key]!==undefined).map(key=><Disclosure key={key}  title={<>{key==='value'&&data.react===1?'表單內容':label(key)}</>}>{image(data[key])}</Disclosure>)}</div>;
 }
 function Snapshot({viewer,inventory,row}:{viewer:Member;inventory:LegacyInventory;row:LegacySnapshot}){
+  const sessionQuery=usePageSessionQuery();
   const description=describeLegacy(row.source,viewer.scope),intent=legacyCreateIntent(description),[busy,setBusy]=useState(false),[,setMessage]=useOperationMessage(),[receipt,setReceipt]=useState<ReturnType<typeof LegacyRequestReceipt.parse>|null>(null),active=useRef(false),client=useQueryClient();
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
   async function original(){

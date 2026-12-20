@@ -21,8 +21,8 @@ const actors = [
   { id: 'manager', member: true, owner: false, private: true, draft: false, settlement: false, scopes: [] },
   { id: 'participant', member: true, owner: false, private: false, draft: false, settlement: false, scopes: [] },
   { id: 'viewer', member: true, owner: false, private: true, draft: false, settlement: false, scopes: [] },
-  { id: 'admin', member: true, owner: false, private: false, draft: false, settlement: false, scopes: [] },
-  { id: 'invited-admin', member: true, owner: false, private: true, draft: false, settlement: false, scopes: [] },
+  { id: 'admin', member: true, owner: false, private: true, draft: true, settlement: true, scopes: [] },
+  { id: 'invited-admin', member: true, owner: false, private: true, draft: true, settlement: true, scopes: [] },
   { id: 'outsider', member: true, owner: false, private: false, draft: false, settlement: false, scopes: [] },
   { id: 'rescue', member: false, owner: false, private: false, draft: false, settlement: false, scopes: [] },
   { id: 'visitor', member: false, owner: false, private: false, draft: false, settlement: false, scopes: [] },
@@ -47,7 +47,7 @@ async function setup(withHistory = true) {
   for (const state of states) {
     if (state === 'listen' || state === 'invite') db.prepare("UPDATE events SET lifecycle='ended' WHERE id=?").run(state);
     for (const a of actors.filter(a => a.member && !a.owner)) {
-      if (a.private) db.prepare('INSERT INTO event_access VALUES(?,?,?)').run(state, a.id, stamp);
+      if (a.private && a.id !== 'admin' && a.id !== 'invited-admin') db.prepare('INSERT INTO event_access VALUES(?,?,?)').run(state, a.id, stamp);
       if (a.scopes.length) db.prepare('INSERT INTO event_roles VALUES(?,?,?,?,?)').run(state + '-' + a.id, state, a.id, JSON.stringify(a.scopes), stamp);
     }
     for (const kind of ['guest', 'claimed']) {
@@ -108,7 +108,7 @@ const rooms = (state: State, revision = 0) => ({ revision, confirm: true, reason
 
 describe('settlement authority, immutable assets and public history', () => {
   for (const a of actors) for (const state of states) it(a.id + ' / ' + state + ': bill access, publishing and room ownership are independent', async () => {
-    const s = await setup(), before = snapshot(s.db), access = accessible(state, a);
+    const s = await setup(), before = snapshot(s.db), access = accessible(state, a), managementOwner = a.owner || a.id === 'admin' || a.id === 'invited-admin';
     for (const suffix of ['settlement', 'settlement/history', 'settlement/history/1', 'settlement/asset-versions', 'settlement/history/1/assets', 'settlement/history/2/assets']) {
       const r = await s.read(state, suffix, a); expect(r.statusCode, suffix + ': ' + r.body).toBe(access ? 200 : 404);
       if (r.statusCode !== 200) continue;
@@ -133,7 +133,7 @@ describe('settlement authority, immutable assets and public history', () => {
       const p = r.json(); expect(p.people.map((p: { id: string }) => p.id).sort()).toEqual(['guest', 'claimed'].map(k => personId(state, k)).sort());
       expect(p.people.every((p: { payer_id: string }) => p.payer_id === payerId(state, 'manager'))).toBe(true);
       if (suffix === 'rooms') expect(p).toMatchObject({ can_manage: false });
-      else expect(p).toMatchObject({ can_manage: true, is_owner: a.owner, collector: { id: payerId(state, a.id) } });
+      else expect(p).toMatchObject({ can_manage: true, is_owner: managementOwner, collector: { id: payerId(state, a.id) } });
     }
     expect(snapshot(s.db)).toEqual(before);
     const data = input(state), commands = [
@@ -143,7 +143,7 @@ describe('settlement authority, immutable assets and public history', () => {
     ];
     for (const command of commands.filter(c => !c.allowed || !access)) {
       const r = await s.write(state, command.suffix, command.payload, a);
-      const permission = command.suffix === 'rooms' ? a.owner : a.settlement;
+      const permission = command.suffix === 'rooms' ? managementOwner : a.settlement;
       expect(r.statusCode, command.suffix + ': ' + r.body).toBe(!a.member ? 401 : !access ? 404 : !permission ? 403 : 409);
       expect(r.json().code).not.toBe('INVALID_INPUT'); expect(snapshot(s.db), command.suffix).toEqual(before);
     }

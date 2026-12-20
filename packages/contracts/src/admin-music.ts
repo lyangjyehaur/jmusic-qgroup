@@ -13,3 +13,7 @@ export const ResetMusicPin = z.object({ pin: z.string().trim().regex(/^[0-9]{4,6
 export const MusicPinResultRequest = z.object({ requestId: z.string().uuid() }).strict();
 export const MusicPinResult = z.object({ status: z.enum(['not_found','completed']) });
 export const AdminMusicPinHistory = z.object({ history: z.array(z.object({ id: z.number().int(), revision: z.number().int(), actor: z.string(), reason: z.string(), createdAt: z.string() })), nextCursor: z.number().int().nullable() });
+export const GroupMusicAdminOperationResult = z.discriminatedUnion('state', [
+  z.object({state:z.literal('not_found')}).strict(),
+  z.object({state:z.literal('completed'),operation:z.enum(['link','pin']),profileId:z.string(),result:z.object({ok:z.literal(true)}).strict()}).strict(),
+]);

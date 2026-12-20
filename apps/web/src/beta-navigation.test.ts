@@ -1,11 +1,16 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { betaLoginLink, betaMenu, betaNavigation, betaRegisterLink, isBetaPath } from './beta-navigation';
 import { musicProtectedPage } from './music-access';
 import { onboardingReturn } from './onboarding-path';
+import type { Viewer } from '@qgroup/contracts';
 import { BetaShell } from './beta-shell';
+import { GroupPageContext } from './group-page-context';
+import { createGroupPageServices } from './group-page-http';
+
+vi.mock('./analytics',()=>({analyticsRequest:vi.fn()}));
 
 const all=betaNavigation(['activities','music','anime','games','people','me']);
 function render(path:string, menu=all, focusPage=false) {
@@ -39,6 +44,23 @@ describe('Beta navigation',()=>{
   it('keeps the primary bar on root screens and out of detail and creation',()=>{
     expect(render('/beta/activities')).toContain('aria-label="主導航"');
     for(const id of ['new','listen'])expect(render('/beta/activities/'+id,all,true)).not.toContain('<nav');
+  });
+  it.each(['a','b'])('keeps the shared shell navigation and legacy links in group %s',letter=>{
+    const groupId='g_'+letter.repeat(32),path='/beta/interests/anime';
+    const account:Viewer={authenticated:false,scope:'a'.repeat(64),csrf:'csrf',qqEnabled:false,privacyVersion:'v1',privacyAccepted:true,nameRegistrationEnabled:false,musicAccess:{enabled:false,ready:false,revision:0}};
+    const bootstrap={mode:'public' as const,entryKey:path};
+    const page=createGroupPageServices({groupId,account,bootstrap,refresh:async()=>({account,bootstrap})});
+    try{
+      const html=renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:['/g/'+groupId+path]},
+        createElement(GroupPageContext.Provider,{value:page},
+          createElement(BetaShell,{menu:all,legacy:'/anime',children:null}))));
+      expect(html.match(/aria-current="page"/g)).toHaveLength(2);
+      const hrefs=Array.from(html.matchAll(/href="([^"]+)"/g),match=>match[1]);
+      expect(hrefs).toContain('/g/'+groupId+'/anime');
+      expect(hrefs).toContain('/g/'+groupId+'/beta/activities');
+      expect(hrefs).toContain('/g/'+groupId+'/beta/interests/anime');
+      expect(hrefs.every(href=>href?.startsWith('/g/'+groupId+'/'))).toBe(true);
+    }finally{page.close();}
   });
   it('identifies Beta paths, builds auth links and protects Beta activity routes',()=>{
     expect(isBetaPath('/beta')).toBe(true);

@@ -1,5 +1,6 @@
+import {pageBinding} from './page-binding';
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from './router';
 import { useQuery } from '@tanstack/react-query';
 import type { MusicAccess, Viewer } from '@qgroup/contracts';
 import type { z } from 'zod';
@@ -7,7 +8,7 @@ import { createWebHttpClient } from './http';
 import { loginLink } from './auth-session';
 import { isBetaPath } from './beta-navigation';
 import { onboardingPath } from './onboarding-path';
-import { Failure, sessionQuery, useSession } from './shared';
+import { Failure, usePageSessionQuery, useSession } from './shared';
 import { ActionLink } from './action-link';
 import { PageHeader } from './kimi-ui';
 import { PageLoading } from './page-loading';
@@ -16,7 +17,7 @@ const BetaMusicGate = lazy(() => import('./beta-access').then(module => ({ defau
 
 export const musicAccessQuery = (viewer: Viewer | undefined) => ({
   queryKey: ['private', viewer?.scope, 'music-access', viewer?.authenticated ? viewer.musicEpoch : null],
-  queryFn: () => createWebHttpClient({ context: () => ({ scope: viewer!.scope }) }).requestContract('GET /api/v2/music-access', {}),
+  queryFn: () => (pageBinding(viewer!)?.http??createWebHttpClient({ context: () => ({ scope: viewer!.scope }) })).requestContract('GET /api/v2/music-access', {}),
   enabled: !!viewer, staleTime: 0, refetchOnMount: 'always' as const,
   refetchOnWindowFocus: 'always' as const, refetchInterval: 30000,
 });
@@ -29,6 +30,7 @@ type AccessRead = { path: string; scope?: string; musicEpoch: number | null; pen
 const CheckedMusicAccess = createContext<Approval | null>(null);
 /** Only this small reader remounts per path; retained content keeps its controller. */
 function MusicAccessCheck({ path, onRead }: { path: string; onRead: (read: AccessRead) => void }) {
+  const sessionQuery=usePageSessionQuery();
   const session=useQuery({...sessionQuery,refetchOnMount:'always'});
   const accessQuery=musicAccessQuery(session.data);
   const legacy=!!session.data&&session.isFetchedAfterMount&&session.data.musicAccess===undefined;
