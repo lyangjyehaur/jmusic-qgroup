@@ -68,6 +68,19 @@ it('limits directory, notes, manual QQ uniqueness and target mutations to origin
  expect((await s.get('/admin/users',{...s.browser('bob'),'x-group-id':s.other})).statusCode).toBe(403);
 });
 
+it('keeps the unadmitted filter scoped to original members and blacklist reasons',async()=>{
+ const s=await setup(db=>db.prepare("INSERT INTO panel_blacklist VALUES('bob',1,1,'before')").run());
+ s.db.prepare("INSERT INTO users VALUES('new-only','local','其他群會員','before')").run();
+ changeGroupMemberships(s.db,requireGroupMember(s.db,s.other,'bob'),{members:[{userId:'new-only',role:'member',status:'active',revision:0}]},new Date(stamp));
+ s.db.prepare("INSERT INTO panel_blacklist VALUES('new-only',1,1,'before')").run();
+ for(const path of ['/admin/users?access=not_allowed','/admin/users?access=not_allowed&search=bob','/admin/users?access=not_allowed&offset=20']){
+  const expected=await s.get(path,s.browser(),s.reference),actual=await s.get(path);expect(actual.statusCode).toBe(expected.statusCode);expect(actual.rawPayload).toEqual(expected.rawPayload);
+ }
+ expect((await s.get('/admin/users?access=not_allowed')).json().users).toMatchObject([{id:'bob',accessReason:'blacklisted'}]);
+ expect((await s.get('/admin/users?access=not_allowed&search=new-only')).json().total).toBe(0);
+ expect((await s.get('/admin/users?access=not_allowed',s.browser('bob'))).statusCode).toBe(403);
+});
+
 it('preserves role/metadata receipts, original history, no-op versions and ABA authority rejection',async()=>{
  const s=await setup(),id=randomUUID(),oldScope=(await s.access()).scope,oldCsrf=(await s.access()).adminCsrf;
  const input={isAdmin:true,revision:0,confirm:true};expect((await s.paired('/admin/users/bob/role',input,id)).statusCode).toBe(200);

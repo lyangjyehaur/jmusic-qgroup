@@ -70,11 +70,20 @@ export function registerAdminDirectory(app:FastifyInstance,db:DB,admin:AdminSecu
       OR EXISTS(SELECT 1 FROM admin_user_metadata m WHERE m.user_id=u.id ${groupId?'AND m.group_id=g.group_id':''} AND (instr(lower(m.note),lower(?))>0 OR instr(m.manual_qq,?)>0))) AND (` + filters[query.unionid] + ')';
     const params = Array(6).fill(query.search) as string[];
     const prefix=groupId?"g.group_id=? AND g.status='active' AND ":'',args=groupId?[groupId,...params]:params;
-    if (query.access === 'allowed') return db.transaction(() => {
+    if (query.access === 'allowed' || query.access === 'not_allowed') return db.transaction(() => {
       const candidates = db.prepare((groupId?originalProjection:projection) + ' WHERE ' + prefix+where + ' ORDER BY u.created_at DESC,u.id').all(...args) as UserRow[];
       const checked = admission.checkMany(candidates.map(row => row.id));
-      const rows = candidates.filter(row => checked.accounts.get(row.id)?.allowed && !panelAccess(db,row.id).blocked);
-      return { users: rows.slice(query.offset,query.offset+20).map(row => ({ ...serialize(db,row),groupConfirmedAt: checked.accounts.get(row.id)!.confirmedAt })), total: rows.length, offset: query.offset, limit: 20,
+      const rows = candidates.filter(row => {
+        const group = checked.accounts.get(row.id), blocked = panelAccess(db,row.id).blocked;
+        if (query.access === 'allowed') return group?.allowed && !blocked;
+        // An unavailable lookup cannot establish that an account lost its grant.
+        return blocked || group && !group.allowed && group.state !== 'unavailable';
+      });
+      return { users: rows.slice(query.offset,query.offset+20).map(row => {
+        const current = serialize(db,row), group = checked.accounts.get(row.id);
+        return query.access === 'allowed' ? { ...current,groupConfirmedAt: group!.confirmedAt }
+          : { ...current,accessReason: current.blocked ? 'blacklisted' : group!.state };
+      }), total: rows.length, offset: query.offset, limit: 20,
         admission: {mode:checked.mode,available:checked.available,checkedAt:checked.checkedAt,authoritySince:checked.authoritySince} };
     })();
     const total = (db.prepare('SELECT count(*) n FROM '+(groupId?'group_memberships g JOIN users u ON u.id=g.user_id JOIN group_member_profiles p ON p.group_id=g.group_id AND p.user_id=g.user_id':'users u')+' WHERE '+prefix+where).get(...args) as { n: number }).n;

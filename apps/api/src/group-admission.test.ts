@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
-import { openDatabase } from '@qgroup/database';
+import { openDatabase, migrateGroupIsolation } from '@qgroup/database';
+import {createGroupApplication} from './group-application';
 import { PRIVACY_VERSION, AdminUsers } from '@qgroup/contracts';
 import { fixture } from '../testsupport/fixture';
 import { createApp, hash } from './app';
@@ -32,7 +33,7 @@ async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: Re
     writeFileSync(join(directory,'index.html'),`<html lang="zh-Hant"><head><meta name="qgroup-build" content="${hash('auth-shell')}" /></head><body>auth-shell</body></html>`);
     symlinkSync(directory,join(frontendRoot,'current'));
   }
-  const app=createApp({db:site,origin,now:()=>time,qq:provider,groupAdmission:settings,frontendRoot,runtimeInfo:frontend?{service:'web',runtime:'typescript',version:1,source:'origin-main',commit:'a'.repeat(40),tree:'d'.repeat(40)}:undefined,pairedBackupScheduling:false,adminCredentialHash:()=>hash('R'.repeat(32))});route?.(app);await app.ready();
+  const appOptions:Parameters<typeof createApp>[0]={db:site,origin,now:()=>time,qq:provider,groupAdmission:settings,frontendRoot,runtimeInfo:frontend?{service:'web',runtime:'typescript',version:1,source:'origin-main',commit:'a'.repeat(40),tree:'d'.repeat(40)}:undefined,pairedBackupScheduling:false,adminCredentialHash:()=>hash('R'.repeat(32))};let app=createApp(appOptions);route?.(app);await app.ready();
   cleanups.push(async()=>{await app.close();store.close();site.close();rmSync(root,{recursive:true,force:true});});
   const advance=(n=1000)=>{time=new Date(time.getTime()+n);};
   const event=(type:string,extra:Record<string,unknown>={},step=1)=>{seq+=step;store.record({op:0,t:type,s:seq,id:'event-'+seq,d:{group_openid:config.group,member_openid:'person',timestamp:Math.floor(time.getTime()/1000),union_openid:subject,...extra}});};
@@ -41,7 +42,8 @@ async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: Re
   async function browser(cookie='') { const response=await app.inject({url:'/api/v2/session',headers:{cookie}});expect(response.statusCode).toBe(200);return{cookie:String(response.headers['set-cookie']??cookie).split(';')[0]!,...response.json()}; }
   const get=(b:{cookie:string;scope:string},url:string,extra={})=>app.inject({url,headers:{cookie:b.cookie,'x-account-scope':b.scope,...extra}});
   const post=(b:{cookie:string;scope:string;csrf:string},url:string,payload:object,extra={})=>app.inject({method:'POST',url,payload,headers:{cookie:b.cookie,'x-account-scope':b.scope,'x-csrf-token':b.csrf,origin,...extra}});
-  return{now:()=>time,site,root,store,settings,reader,app,event,message,bind,advance,browser,get,post};
+  async function useGroups(){await app.close();migrateGroupIsolation(site,{sourceId:'unadmitted-unit',groupId:'g_'+'a'.repeat(32),name:'原群',membershipBasis:'existing_site_accounts',actorRef:'offline:unit'},time);app=createGroupApplication(appOptions).app;await app.ready();}
+  return{now:()=>time,site,root,store,settings,reader,app,event,message,bind,advance,browser,get,post,useGroups};
 }
 describe('official group admission and all-device revocation',()=>{
   it.each(['guest','qq_required','pending','removed','unavailable'] as const)('serves the QQ confirmation shell for %s without granting panel access',async state=>{
@@ -96,6 +98,56 @@ describe('official group admission and all-device revocation',()=>{
     const found=(await s.get(admin,'/api/v2/admin/users?access=allowed&search=allowed-22')).json();expect(found.total).toBe(1);expect(found.users[0].id).toBe('allowed-22');
     expect((await s.get(admin,'/api/v2/admin/users?access=forged')).statusCode).toBe(400);
     const member=await s.browser('kanban_session=fixture-bob');expect((await s.get(member,'/api/v2/admin/users?access=blocked')).statusCode).toBe(403);
+  });
+  it.each(['single','group'] as const)('lists registered accounts without admission, including blacklist priority and reasons (%s)',async composition=>{
+    const s=await setup();s.site.exec("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')");s.bind();
+    const add=(id:string,n:number)=>{
+      const subject=n.toString(16).padStart(32,'0');
+      s.site.prepare('INSERT INTO users(id,token_hash,nickname,created_at) VALUES(?,?,?,?)').run(id,hash(id),id,'before');
+      s.site.prepare("INSERT INTO external_identities VALUES('qq','12345',?,?,?,'before')").run(subject,id,id);
+      return subject;
+    };
+    const allowed=add('admitted',1),blocked=add('blocked',2),removed=add('departed',3),conflict=add('conflict',4);add('closing',5);
+    s.event('GROUP_MEMBER_ADD',{member_openid:'admitted',union_openid:allowed});
+    s.event('GROUP_MEMBER_ADD',{member_openid:'blocked',union_openid:blocked});
+    s.site.prepare('INSERT INTO panel_blacklist VALUES(?,1,1,?)').run('blocked',s.now().toISOString());
+    s.event('GROUP_MEMBER_ADD',{member_openid:'departed',union_openid:removed});s.advance();s.event('GROUP_MEMBER_REMOVE',{member_openid:'departed',union_openid:removed});
+    s.event('GROUP_MEMBER_ADD',{member_openid:'conflict',union_openid:conflict});s.advance();s.event('GROUP_MEMBER_ADD',{member_openid:'conflict',union_openid:'F'.repeat(32)});
+    s.site.exec("INSERT INTO privacy_requests(id,user_id,note,status,created_at,updated_at) VALUES('closed','closing','','pending','before','before')");
+    if(composition==='group')await s.useGroups();
+    const admin=await s.browser('kanban_session=fixture-alice');
+    const response=await s.get(admin,'/api/v2/admin/users?access=not_allowed');expect(response.statusCode).toBe(200);const data=AdminUsers.parse(response.json());
+    expect(Object.fromEntries(data.users.map(u=>[u.id,u.accessReason]))).toEqual({alice:'qq_required',bob:'pending',blocked:'blacklisted',departed:'removed',conflict:'conflict'});
+    expect(data).toMatchObject({total:5,admission:{mode:'enforce',available:true}});
+    expect(JSON.stringify(data)).not.toContain('member_ref');expect(JSON.stringify(data)).not.toContain('F'.repeat(32));
+    const search=AdminUsers.parse((await s.get(admin,'/api/v2/admin/users?access=not_allowed&search=departed')).json());expect(search.total).toBe(1);expect(search.users[0]).toMatchObject({id:'departed',accessReason:'removed'});
+    const member=await s.browser('kanban_session=fixture-bob');expect((await s.get(member,'/api/v2/admin/users?access=not_allowed')).statusCode).toBe(403);
+  });
+  it.each(['single','group'] as const)('paginates unadmitted accounts after filtering and preserves QQ/search filters (%s)',async composition=>{
+    const s=await setup();s.site.exec("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')");
+    for(let n=0;n<23;n++){
+      const id='waiting-'+String(n).padStart(2,'0');s.site.prepare('INSERT INTO users(id,token_hash,nickname,created_at) VALUES(?,?,?,?)').run(id,hash(id),id,'before');
+      s.site.prepare("INSERT INTO external_identities VALUES('qq','12345',?,?,?,'before')").run(n.toString(16).padStart(32,'0'),id,id);
+    }
+    if(composition==='group')await s.useGroups();
+    const admin=await s.browser('kanban_session=fixture-alice');
+    const list=async(query:string)=>AdminUsers.parse((await s.get(admin,'/api/v2/admin/users?access=not_allowed&unionid=missing'+query)).json());
+    const first=await list('');expect(first.total).toBe(23);expect(first.users).toHaveLength(20);expect(first.users.every(u=>u.accessReason==='pending')).toBe(true);
+    const last=await list('&offset=20');expect(last.users.map(u=>u.id)).toEqual(['waiting-20','waiting-21','waiting-22']);
+    const search=await list('&search=waiting-22');expect(search.total).toBe(1);expect(search.users[0]?.id).toBe('waiting-22');
+  });
+  it.each(['single','group'] as const)('does not turn an unavailable observer into an unadmitted account list (%s)',async composition=>{
+    const s=await setup();s.site.exec("INSERT INTO user_admin_roles VALUES('alice',1,1,'before')");s.bind();s.event('GROUP_MEMBER_ADD');
+    if(composition==='group')await s.useGroups();
+    const admin=await s.browser('kanban_session=fixture-alice');
+    const list=async()=>AdminUsers.parse((await s.get(admin,'/api/v2/admin/users?access=not_allowed')).json());
+    s.store.state({connected:false,last_ack:null,last_ready:null,sequence:null,reconnects:1});
+    let data=await list();expect(data.admission?.available).toBe(false);expect(data.users.map(u=>u.id)).toEqual(['alice']);
+    chmodSync(join(s.settings.directory,'status.json'),0o644);
+    data=await list();expect(data.admission?.available).toBe(false);expect(data.users.map(u=>u.id)).toEqual(['alice']);
+    s.site.prepare('INSERT INTO panel_blacklist VALUES(?,1,1,?)').run('bob',s.now().toISOString());
+    data=await list();expect(data.users.find(u=>u.id==='bob')).toMatchObject({accessReason:'blacklisted'});
+    chmodSync(join(s.settings.directory,'status.json'),0o600);
   });
   it('keeps batch qualification consistent across departure, delayed message, rejoin, gap and conflicts',async()=>{
     const s=await setup();s.bind();
