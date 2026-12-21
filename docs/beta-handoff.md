@@ -6,6 +6,8 @@
 
 活動詳情的標題、時間、地點與說明可同頁快捷修改；其他安排沿用完整編輯。低頻名冊管理維持原版，不新增管理模式或儀表板。成分直接在既有參加者彈窗內閱讀，以對照清單及四段程度區分「我／對方」，不增加完整成分頁。保存成分後返回原活動與參加者彈窗，保留 query、hash、列表來源和關閉焦點。
 
+2026-12-21 本機開發增加活動詳情的「活動／分房／歌單」檢視，分房以同頁彈窗安排，歌單沿用完整原控制器。這些尚未正式發布，範圍 `web`（frontend）；佈局、原操作保全、驗證與預覽見[活動分房與歌單](beta-activity-workspace.md)。後續依功能需要調整佈局，避免只為切換新版外觀而增加頁面。
+
 | 接手時想知道 | 先看 |
 | --- | --- |
 | 畫面和動效要做到什麼程度 | [設計規範](beta-design.md) · [表單控件](beta-form-controls.md) |
@@ -38,6 +40,7 @@
 | `/beta/activities/drafts` | 已保存與本機草稿入口，原排序、分頁及存取權限 |
 | `/beta/activities/drafts/:id/edit` | 共用原稿及安排邏輯，Beta 保存、發布、刪除與回執恢復 |
 | `/beta/activities/:id` | 詳情、報名和名冊在同一頁；標題、時間、地點、說明依權限提供同頁快捷修改。`#participants` 定位名冊 |
+| `/beta/activities/:id?view=rooms`、`?view=songs` | 本機開發的分房／歌單檢視；保留其他 query，活動資訊及報名可展開 |
 | `/beta/activities/:id/edit` | 編輯已發布活動的安排；沿用原版本、修改原因、權限與原請求重試 |
 | `/beta/login`、`/beta/register` | QQ 登入／綁定及依現有設定開放的名稱註冊。授權與隱私規則沿用原版 |
 | `/beta/auth/confirm` | QQ 授權後確認或取消。後端回呼仍用原路徑，由前端銜接 Beta |
@@ -70,6 +73,7 @@
 | 編輯與取消 | [快捷修改](../apps/web/src/beta-quick-arrangement.tsx) · [編輯入口](../apps/web/src/beta-edit-activity.tsx) · [詳情管理](../apps/web/src/beta-activity-management.tsx) · [生命週期控制器](../apps/web/src/activity-lifecycle.tsx) | 原安排版本、重新確認及取消的名冊／帳務／通知語意；結果未知時仍可重試原請求 |
 | 報名、候補、備註、退出 | [BetaRegistration](../apps/web/src/activity-registration.tsx) · [名冊契約](roster-contract.md) | 共用現有權限及提交邏輯，依本人狀態更新。核對原版路徑也能用 |
 | 名冊、成分和返回 | [BetaRoster](../apps/web/src/beta-roster.tsx) · [成分權限](music-access-policy.md) | 共同喜好優先，未獲准前不透露連結或私人資料 |
+| 分房和歌單 | [工作區說明](beta-activity-workspace.md) · [分房](../apps/web/src/beta-activity-rooms.tsx) · [原歌單控制器](../apps/web/src/activity-playlist.tsx) | 原 API、原稿、版本、權限與未知結果重試；只切換外觀及安排方式 |
 | 共用外觀或浮層 | [共用元件索引](beta-design.md#共用元件) · [主題](../apps/web/src/beta-shell.css) | 沿用 Base UI 封裝，包含選單、時間、確認和 toast，樣式限制在 Beta 內 |
 | 登入、授權與限制 | [BetaAuth](../apps/web/src/beta-auth.tsx) · [BetaAccess](../apps/web/src/beta-access.tsx) | 原 QQ 回呼、明確確認、隱私同意、未知結果恢復，保留原版入口 |
 | 歡迎與成分設定 | [BetaWelcome](../apps/web/src/beta-onboarding.tsx) · [共用控制器](../apps/web/src/onboarding.tsx) | 共用草稿 key、進度、請求編號、找回與資料契約；只切換控件及排列 |

@@ -1,10 +1,13 @@
 import './kimi/generated/activity.css';
 import { uiText } from './language';
-import { useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { BetaSurface } from './beta-dialog';
+import { BetaRoomFields } from './beta-room-fields';
+import { Field } from './beta-compatible-controls';
 import { Link, useLocation, useParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface } from 'yahha-ui';
-import { Button, Checkbox } from './kimi-ui';
+import { Button, Checkbox } from './beta-compatible-controls';
 import { z } from 'zod';
 import { RoomPlanView, SaveRoomPlan, RoomSuggestionTransfer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
@@ -16,7 +19,7 @@ import { normalizedRoomMembers, sameDraftValue } from './draft-equality';
 import { RoomEditorValue as Editable,roomPlanInput } from './room-editor-record';
 import { requireLegacyAvailable } from './legacy-local-availability';
 import { DraftFeedback } from './draft-feedback';
-import { Field, newSettlementId, RoomFields } from './settlement-controls';
+import { newSettlementId, RoomFields } from './settlement-controls';
 const base = (id: string) => '/activities/' + encodeURIComponent(id);
 export function ActivityRoomsPage() {
   const { id = '' } = useParams();
@@ -30,26 +33,28 @@ export function ActivityRoomsPage() {
         <Link to={base(id) + '/settlement'}>逐人結算</Link>
         <Link to={base(id) + '/finance'}>收付款帳本</Link>
       </div>
-      <MemberAccess>{(viewer) => <Loader key={viewer.scope + ':' + id} viewer={viewer} id={id} />}</MemberAccess>
+      <MemberAccess>{(viewer) => <ActivityRoomsEditorContent key={viewer.scope + ':' + id} viewer={viewer} id={id} />}</MemberAccess>
     </>
   );
 }
-function Loader({ viewer, id }: { viewer: Member; id: string }) {
+export function ActivityRoomsEditorContent({ viewer, id, onLockChange }: { viewer: Member; id: string; onLockChange?:(locked:boolean)=>void }) {
   const query = useQuery({
     queryKey: ['private', viewer.scope, 'room-plan', id],
     queryFn: () =>
       scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms', { params: { id } }),
     refetchOnWindowFocus: false,
   });
+  useEffect(()=>{if(query.isPending||query.error)onLockChange?.(query.isPending);},[onLockChange,query.isPending,query.error]);
   return query.isPending ? (
     <LoadingNotice>正在讀取包間…</LoadingNotice>
   ) : query.error ? (
     <Failure error={query.error} retry={() => void query.refetch()} />
   ) : (
-    <Editor viewer={viewer} initial={query.data} />
+    <Editor viewer={viewer} initial={query.data} onLockChange={onLockChange} />
   );
 }
-function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof RoomPlanView> }) {
+function Editor({ viewer, initial, onLockChange }: { viewer: Member; initial: z.infer<typeof RoomPlanView>; onLockChange?:(locked:boolean)=>void }) {
+  const beta=useContext(BetaSurface);
   const location = useLocation(),
     candidate = RoomSuggestionTransfer.safeParse(location.state?.roomSuggestion),
     suggestion =
@@ -118,6 +123,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
     }),
     value = form.draft.value,
     stale = value.revision !== form.data.revision||!!value.legacySource?.reviewRequired;
+  useEffect(()=>{onLockChange?.(form.busy||form.saving||form.loading);},[onLockChange,form.busy,form.saving,form.loading]);
   const edit = (patch: Partial<typeof value>) => {
     form.edit({ ...value, ...patch });
     setConfirmed(false);
@@ -220,7 +226,9 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
       >
         <fieldset className="form-fields" disabled={form.locked || !form.data.can_manage}>
           <legend>包間安排</legend>
-          <RoomFields
+          {beta?<BetaRoomFields rooms={value.rooms} people={form.data.people} payers={form.data.payers}
+            disabled={form.locked||!form.data.can_manage} change={rooms=>edit({rooms})}
+            create={()=>({id:newSettlementId(),name:'',payer_id:'',person_ids:[]})}/>:<RoomFields
             rooms={value.rooms}
             people={form.data.people}
             payers={form.data.payers}
@@ -231,7 +239,7 @@ function Editor({ viewer, initial }: { viewer: Member; initial: z.infer<typeof R
               payer_id: '',
               person_ids: [],
             })}
-          />
+          />}
           <Field className="form-span-full" label="調整原因（最多 300 字）">
             <textarea rows={2} value={value.reason} onChange={(e) => edit({ reason: e.target.value })} />
           </Field>

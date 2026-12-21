@@ -5,10 +5,15 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, ChevronDown, Copy, Ellipsis, ListMusic, LockKeyhole, Mic2, Music2, Plus, Settings2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from './router';
-import { Dialog, Heading, Text } from 'yahha-ui';
+import { Heading, Text } from 'yahha-ui';
+import { Dialog, PopupMenu, RadioGroup, Tabs } from './beta-compatible-workspace';
+import { Button, Field, Select } from './beta-compatible-controls';
+import { useContext } from 'react';
+import { BetaSurface } from './beta-dialog';
+import { betaLoginLink } from './beta-navigation';
 import { z } from 'zod';
 import { PlaylistCommand, PlaylistSongInput, SongLevel, PlaylistImportDraft, blankPlaylistImport, type Viewer, type ActivityPlaylist } from '@qgroup/contracts';
-import { Badge, Button, Field, PopupMenu, RadioGroup, Select, Tabs } from './kimi-ui';
+import { Badge } from './kimi-ui';
 import { scopedHttp } from './http';
 import { authHttp, loginLink } from './auth-session';
 import { ApiError } from './api';
@@ -41,7 +46,7 @@ export function ActivityPlaylistSection({eventId,viewer}:{eventId:string;viewer:
 }
 
 function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
-  const client=useQueryClient();
+  const beta=useContext(BetaSurface),client=useQueryClient();
   const record=useDurableRecord({key:'qgroup:rebuild:activity-draft:playlist:v1:'+viewer.scope+':'+data.id,scope:viewer.scope,seed:blank,parse:raw=>Draft.parse(JSON.parse(raw)),dirty:value=>!!value.editId||!!value.song.title||!!value.song.artist||!!value.song.version||!!value.import?.url||!!value.import?.preview,pending:value=>!!value.pending});
   const [message,setMessage]=useOperationMessage(),[showAdd,setShowAdd]=useState(false),[term,setTerm]=useState(''),[searched,setSearched]=useState(''),[personId,setPersonId]=useState(''),[filter,setFilter]=useState('all'),[copyFrom,setCopyFrom]=useState('');
   const [mode,setMode]=useState('mine'),[editorMode,setEditorMode]=useState('search'),[settingsOpen,setSettingsOpen]=useState(false),[copyOpen,setCopyOpen]=useState(false),[showImport,setShowImport]=useState(false),[expanded,setExpanded]=useState<string|null>(null);
@@ -158,7 +163,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
     {data.blocker&&<WarningNotice>{data.blocker}</WarningNotice>}
     {data.enabled&&data.locked&&!data.blocker&&<WarningNotice>歌單已鎖定，暫停投稿與回覆。</WarningNotice>}
     {!data.enabled?<WarningNotice>這場活動尚未啟用歌單。</WarningNotice>:<>
-      {!viewer.authenticated&&<WarningNotice><Link to={loginLink('/activities/'+encodeURIComponent(data.id)+'?view=songs')}>登入</Link>並報名後可投稿與填寫會唱程度。</WarningNotice>}
+      {!viewer.authenticated&&<WarningNotice><Link to={(beta?betaLoginLink('/beta/activities/'+encodeURIComponent(data.id)+'?view=songs'):loginLink('/activities/'+encodeURIComponent(data.id)+'?view=songs'))}>登入</Link>並報名後可投稿與填寫會唱程度。</WarningNotice>}
       {viewer.authenticated&&!own.length&&!data.canManage&&<WarningNotice>本人或同行報名後可投稿與填寫回覆。</WarningNotice>}
         <Tabs listClassName="playlist-view-bar" label="歌單檢視" value={activeMode} onChange={value=>{setMode(value);setFilter('all');}}
           items={[...(person?[{value:'mine',label:uiText('我的回覆')}]:[]),{value:'stats',label:uiText('回覆統計')},...(data.canSuggest||data.canManage||proposed.length?[{value:'proposals',label:uiText('候選投稿'),count:proposed.length}]:[])]}>
@@ -180,7 +185,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
         </article>)}
       </section>:selected.length===0?<EmptyNotice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</EmptyNotice>:displayed.length===0?<EmptyNotice>沒有符合篩選條件的歌曲。</EmptyNotice>:<div className={'playlist-songs playlist-mode-'+activeMode}>{displayed.map(s=>songRow(s,selected.indexOf(s)))}</div>}</Tabs>
     </>}
-    <Dialog open={showAdd} title={editorTitle} closeLabel="關閉歌曲編輯" className="kimi yj-dialog playlist-editor-dialog" disablePointerDismissal onOpenChange={setShowAdd}>
+    <Dialog locked={record.busy} open={showAdd} title={editorTitle} closeLabel="關閉歌曲編輯" className="kimi yj-dialog playlist-editor-dialog" disablePointerDismissal onOpenChange={setShowAdd}>
       {showAdd&&<>
         {feedback}
         {editorMode==='search'&&!record.value.editId?<>
@@ -219,12 +224,12 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
       onChange={draft=>record.change({...record.value,import:draft})} existing={data.songs} limit={200} revision={data.revision} locked={disabled} feedback={feedback} candidate={!data.canManage}
       parse={async url=>{if(!record.begin())throw Error(uiText('請先處理目前的歌單操作。'));try{return await authHttp(viewer).requestContract('POST /api/v2/activities/:id/playlist/parse',{params:{id:data.id},body:{url},requestScope:viewer.scope});}finally{if(record.active.current)record.setBusy(false);}}}
       submit={(songs,revision)=>action({command:'import',revision,songs})}/>
-    <Dialog open={settingsOpen} title="歌單設定" closeLabel="關閉歌單設定" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={setSettingsOpen}>
+    <Dialog locked={record.busy} open={settingsOpen} title="歌單設定" closeLabel="關閉歌單設定" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={setSettingsOpen}>
       <div className="playlist-setting-row"><div><strong>投稿與回覆</strong><Text tone="muted">鎖定後保留歌單，暫停修改。</Text></div><Button variant="secondary" disabled={record.locked||!!data.blocker||!data.enabled} onClick={()=>{setSettingsOpen(false);action({command:'settings',revision:data.revision,enabled:true,locked:!data.locked});}}>{data.locked?'解鎖歌單':'鎖定歌單'}</Button></div>
       <div className="playlist-setting-row"><div><strong>複製其他活動的歌單</strong><Text tone="muted">僅複製歌曲，不帶入回覆。</Text></div><Button variant="secondary" disabled={disabled} onClick={()=>{setSettingsOpen(false);setCopyOpen(true);}}><Copy size={15}/>複製</Button></div>
       <div className="playlist-setting-row"><div><strong>歌單功能</strong><Text tone="muted">停用後隱藏歌單，資料仍保留。</Text></div><Button variant="ghost" disabled={record.locked||!!data.blocker} onClick={()=>{setSettingsOpen(false);action({command:'settings',revision:data.revision,enabled:!data.enabled,locked:data.locked});}}>{data.enabled?'停用歌單':'啟用歌單'}</Button></div>
     </Dialog>
-    <Dialog open={copyOpen} title="複製歌單" closeLabel="關閉複製歌單" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={setCopyOpen}>
+    <Dialog locked={record.busy} open={copyOpen} title="複製歌單" closeLabel="關閉複製歌單" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={setCopyOpen}>
       <form onSubmit={e=>{e.preventDefault();const source=copyFrom.trim().match(/\/activities\/([^/?#]+)/)?.[1]??copyFrom.trim();if(source){setCopyOpen(false);action({command:'copy',revision:data.revision,sourceEventId:source});}}}>
         <Field label="來源活動 ID 或網址"><input value={copyFrom} disabled={disabled} onChange={e=>setCopyFrom(e.target.value)}/></Field>
         <div className="playlist-editor-actions"><Button type="submit" disabled={disabled||!copyFrom.trim()}>複製正式歌曲</Button></div>

@@ -1,4 +1,4 @@
-import { Children, cloneElement, isValidElement, useContext, useId, type ComponentProps, type ReactNode } from 'react';
+import { Children, Fragment, cloneElement, isValidElement, useContext, useId, type ComponentProps, type ReactNode } from 'react';
 import { Search, X } from 'lucide-react';
 import { Checkbox as LegacyCheckbox, Field as LegacyField, SearchInput as LegacySearchInput, Select as LegacySelect } from './kimi-ui';
 import { BetaSurface } from './beta-dialog';
@@ -10,7 +10,10 @@ export { Button } from './beta-compatible-button';
 export function Select({children,value,onChange,disabled,'aria-label':label,...props}:ComponentProps<typeof LegacySelect>) {
   const beta=useContext(BetaSurface);
   if(!beta)return <LegacySelect {...props} value={value} onChange={onChange} disabled={disabled} aria-label={label}>{children}</LegacySelect>;
-  const options=Children.toArray(children).filter(isValidElement).map(option=>{
+  function optionsIn(node:ReactNode):React.ReactElement[] {
+    return Children.toArray(node).flatMap(child=>!isValidElement(child)?[]:child.type===Fragment?optionsIn((child.props as {children:ReactNode}).children):child.type==='option'?[child]:[]);
+  }
+  const options=optionsIn(children).map(option=>{
     const item=option.props as {value:string|number;children:ReactNode};
     return [String(item.value),String(item.children)] as const;
   });
@@ -22,7 +25,7 @@ export function Field({children,label,...props}:ComponentProps<typeof LegacyFiel
   const beta=useContext(BetaSurface),id=useId();
   const child=isValidElement<Record<string,unknown>>(children)?children:null;
   if(!beta)return <LegacyField {...props} label={label}>{child?.type===Select?<LegacySelect {...child.props}/>:children}</LegacyField>;
-  const control=child?.type==='input'?<BetaInput {...child.props} id={id}/>:child?.type==='textarea'?<BetaTextarea {...child.props} id={id}/>:child?cloneElement(child):children;
+  const control=child?.type==='input'?<BetaInput {...child.props} id={id}/>:child?.type==='textarea'?<BetaTextarea {...child.props} id={id}/>:child?.type===Select?cloneElement(child,{'aria-label':child.props['aria-label']??String(label)}):child?cloneElement(child):children;
   return <div className="beta-onboarding-field">
     <label htmlFor={child?.type==='input'||child?.type==='textarea'?id:undefined}>{label}</label>{control}
     {(props.error||props.hint)&&<small role={props.error?'alert':undefined}>{props.error||props.hint}</small>}

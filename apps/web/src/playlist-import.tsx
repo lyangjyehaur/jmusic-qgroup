@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Dialog, Text } from 'yahha-ui';
+import { Text } from 'yahha-ui';
+import { Dialog } from './beta-compatible-workspace';
 import { z } from 'zod';
 import { ApiError } from './api-errors';
 import { PlaylistImportDraft, PlaylistParsePreview, PlaylistSongInput, PublicPlaylistURL } from '@qgroup/contracts';
-import { Button, Checkbox, Field, Select } from './kimi-ui';
+import { Button, Checkbox, Field, Select } from './beta-compatible-controls';
 import { errorText, uiText } from './language';
 import { EmptyNotice, ErrorNotice, LoadingNotice, WarningNotice } from './shared';
 import './playlist-import.css';
@@ -40,7 +41,7 @@ export function PlaylistImportDialog({ open, onOpenChange, draft, onChange, pars
     } catch (error) { if (active.current) { setMessage(error instanceof Error ? errorText(error) : uiText('無法解析歌單，請稍後重試。')); setDiagnosticId(error instanceof ApiError ? error.diagnosticId : undefined); } }
     finally { if (active.current) setBusy(false); }
   }
-  return <Dialog open={open} title="匯入歌單" closeLabel="關閉歌單匯入" className="kimi yj-dialog playlist-import-dialog" disablePointerDismissal onOpenChange={value => { if (!busy) onOpenChange(value); }}>
+  return <Dialog locked={disabled} open={open} title="匯入歌單" closeLabel="關閉歌單匯入" className="kimi yj-dialog playlist-import-dialog" disablePointerDismissal onOpenChange={value => { if (!busy) onOpenChange(value); }}>
     {open && <>{feedback}
       <Text tone="muted">支援網易雲、QQ 音樂、Spotify、Apple Music 公開歌單。</Text>
       <form className="playlist-import-link" onSubmit={event => { event.preventDefault(); void resolve(); }}>

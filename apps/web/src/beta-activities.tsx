@@ -6,6 +6,9 @@ import { betaActivities as base, betaDrafts, betaLoginLink } from './beta-naviga
 import './beta-activities.css';
 import './beta-access.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Tabs } from './beta-compatible-workspace';
+import { BetaWorkspaceLoader } from './beta-workspace-loader';
+import './beta-activity-workspace.css';
 import { Link, useLocation, useHref, useParams, useSearchParams, useViewTransitionState } from './router';
 import { useBetaListPosition } from './beta-list-navigation';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -183,6 +186,8 @@ function Back({label}:{label:React.ReactNode}) {
 }
 function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   const {detail,roster}=useEvent(viewer,id);
+  const [params,setParams]=useSearchParams(),[contextOpen,setContextOpen]=useState(false);
+  const view=params.get('view')==='rooms'?'rooms':params.get('view')==='songs'?'songs':'overview';
   const heading=useRef<HTMLHeadingElement>(null);
   const [quickField,setQuickField]=useState<BetaQuickField|null>(null),quickTrigger=useRef<HTMLElement>(null);
   useBetaListPosition(!!detail.data,viewer.scope);
@@ -196,7 +201,11 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   function closeQuick(){setQuickField(null);if(!quickTrigger.current?.isConnected)requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));}
   async function savedQuick(){await Promise.all([detail.refetch(),roster.refetch()]);closeQuick();}
   return <><Back label={activityCategoryLabel(event.category)}/>
-    <div className="beta-detail">
+    <Tabs label="活動內容" value={view} items={[{value:'overview',label:uiText('活動')},{value:'rooms',label:uiText('分房')},{value:'songs',label:uiText('歌單')}]}
+      onChange={next=>{const query=new URLSearchParams(params);if(next==='overview')query.delete('view');else query.set('view',next);setContextOpen(false);setParams(query,{preventScrollReset:true});}}>
+    {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p>
+      <BetaButton variant="quiet" aria-expanded={contextOpen} aria-controls="beta-event-context" onClick={()=>setContextOpen(!contextOpen)}>活動資訊與報名<ChevronDown className="icon"/></BetaButton></div>}
+    <div className="beta-detail" id="beta-event-context" hidden={view!=='overview'&&!contextOpen}>
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
         <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div className="beta-quick-copy"><b>{d.label} · {d.week}</b><small>{d.range}</small></div>{shortcut('time')}</div>
         <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b className="beta-quick-copy">{event.location||'地點待定'}</b>{shortcut('location')}</div>
@@ -214,7 +223,10 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
         </section>
         {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
       </aside>
-    </div>{quickField&&viewer.authenticated&&<BetaQuickArrangementEditor key={viewer.scope+id+quickField} id={id} viewer={viewer}
+    </div>
+    {view==='rooms'&&<BetaWorkspaceLoader key={viewer.scope+id+'rooms'} kind="rooms" eventId={id} viewer={viewer}/>}
+    {view==='songs'&&<div className="beta-playlist"><BetaWorkspaceLoader key={viewer.scope+id+'songs'} kind="songs" eventId={id} viewer={viewer}/></div>}
+    </Tabs>{quickField&&viewer.authenticated&&<BetaQuickArrangementEditor key={viewer.scope+id+quickField} id={id} viewer={viewer}
       quick={{field:quickField,hasParticipants:event.confirmed+event.waiting+event.tentative>0,returnFocus:quickTrigger,onClose:closeQuick,onSaved:()=>void savedQuick()}}/>}</>;
 }
 
