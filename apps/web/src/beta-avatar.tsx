@@ -1,3 +1,4 @@
+import './beta-avatar.css';
 import { useState, type CSSProperties } from 'react';
 
 export function Avatar({name,url,size}:{name:string;url?:string;size:number}) {

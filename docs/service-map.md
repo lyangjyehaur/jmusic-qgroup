@@ -5,6 +5,7 @@
 前次完整運行核對：2026-12-21 **13:51:10（Asia/Taipei）**，網站／官方 bot／frontend 三者實際來源均為 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`，schema 22、目前 1 群。web PID 88682、bot PID 88359，active/running、NRestarts 0，固定 Node、exe／cwd／manifest、同一資料庫 inode、唯一 sender、公開 HTTPS 與成套備份均核對。詳見[多群正式切換](releases/2026-12-21-multi-group.md)。
 
 本次文件同步範圍 `none`，已完成發布範圍 `both`（API／frontend／bot）。備份工具與操作工具另固定於 `c1d7edf6485c5fd67dc25936e7c7855b2e5327c4`；systemd supervisor 保持原核准版本。server4／server5 外部服務沿用下表原版本與各自紀錄，本輪未重驗，不把 main 當成它們的線上版本。私人身份、配置原文及資料庫保持私人保全。
+先前 Beta 整合驗收的臨時服務使用 `127.0.0.1:5099`，以 2026-12-20 09:23:04（Asia/Taipei）的最新清理一致性副本逐場景核對，服務已停止，成功場景展開副本已退役；原失敗、擷取包及結果保留。這些是本機驗收與發布準備，不是正式版本。詳見[整合紀錄](beta-integration-development.md)，服務文件範圍 `none`。
 
 本機 Beta 預覽另沿用 `http://127.0.0.1:5098/__preview`，只使用清理副本，停用通知、外部投遞與背景排程，不啟動 bot。本輪保留預覽與資料／依賴；其實際來源、程序及狀態以 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json` 與 `artifacts/private/beta-integration-20261220` 的私人紀錄為準，不冒用正式版本。
 
@@ -178,6 +179,8 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 server2 的 `qgroup-unified-web-1`、`qgroup-unified-bot-1`、`qgroup-web`、`qgroup-music`、`qgroup-bot` 及舊映像已於 2026-12-08 退役移除；舊 Python systemd 服務仍停用。舊 `/var/lib/qgroup`、`/var/lib/qgroup-music` 資料保留；目前回退只使用已保存的原生組合，不可拿舊 Compose 或舊 systemd 指令啟動正式站。`127.0.0.1:5098/me/songs` 是本機隔離預覽，不是第四個正式服務入口。
 
 ## 本機互動預覽
+
+2026-12-22 個人入口開發版使用 `http://localhost:5099/__preview`，來源樹為 `.rebuild-data/beta-access-login`（個人中心分支），目前由私人 `artifacts/private/beta-me-live-20261222/personal.ts` 啟動，相鄰 `personal-manifest.json` 記錄來源與驗證結果。實際程序、資料庫與擷取時間記於 `artifacts/private/beta-settings-20261220/preview-status.json`，先前狀態保留在 `beta-personal-20261220/`。新的預覽沿用原資料庫及使用者修改，已驗證前端位於私人驗證階段的 `web/`，由狀態檔指向，不再從工作樹的 `.rebuild-dist` 讀取。與原 `127.0.0.1:5098` 預覽並行，hostname 分開以隔離 cookie，使用獨立清理副本。只監聽 loopback，停用 bot、通知、外部投遞與背景排程。預覽結束先核對狀態及私人資料用途，再清理產物；詳見[個人入口開發紀錄](beta-personal-development.md)及[稱呼與外觀](beta-settings-development.md)。本次服務文件範圍 `none`，不改正式服務。
 
 2026-12-07 活動核心流程的隔離預覽在開發者本機運行，入口為 `http://127.0.0.1:5217/activities`，管理入口為此工作樹的 `artifacts/private/activity-core-20261207/preview.ts`。使用同目錄 `runtime/` 的正式資料副本及僅本機生效的登入；私人資料與憑證留在忽略版控目錄。對外 TCP、群通知、排程與投遞均停用，不能作為正式 bot 的投遞者。
 

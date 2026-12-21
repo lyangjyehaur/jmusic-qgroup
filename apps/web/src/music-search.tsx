@@ -22,7 +22,7 @@ export function useMusicSearchShortcut(selector: string) {
     return () => document.removeEventListener('keydown', focus);
   }, [selector]);
 }
-export function useMusicSearch<T extends { id: string; name: string; aliases?: readonly string[]; names?:MusicNames; kind: string; category: string }>(entries: readonly T[]) {
+export function useMusicSearch<T extends { id: string; name: string; aliases?: readonly string[]; names?:MusicNames; kind: string; category: string }>(entries: readonly T[], navigationState?: unknown) {
   const [params, setParams] = useSearchParams();
   // React Router's functional search setter is not a queued React state update.
   // Retain event-time edits until navigation commits so a rapid search cannot
@@ -43,7 +43,7 @@ export function useMusicSearch<T extends { id: string; name: string; aliases?: r
     else if (next.get('kind') === 'main') next.delete('category');
     else if (next.get('category') && !next.get('kind')) next.set('kind', 'sub');
     latest.current.pending = next;
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, state: navigationState });
   };
   const update = (key: string, value: string) => updateMany(key === 'kind' && value !== 'sub' ? { kind: value, category: '' } : {[key]:value});
   useEffect(() => {

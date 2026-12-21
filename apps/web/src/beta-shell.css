@@ -89,7 +89,7 @@
 }
 .beta-app .top{margin-bottom:var(--beta-gap-17)}
 .beta-app .top .quiet{margin-left:calc(-1 * var(--beta-gap-9))}
-.beta-app .top small{font-size:var(--beta-font-13);color:var(--muted)}
+.beta-app .top .beta-back-label{font-size:var(--beta-font-13);color:var(--muted)}
 .beta-app .big{font-size:var(--app-font-body-lg);min-height:47px;width:100%;border-radius:13px;margin-top:var(--app-space-4)}
 .beta-app .secondary{background:var(--soft);color:var(--ink);box-shadow:none}
 @supports not (view-transition-name:beta-card){

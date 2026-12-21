@@ -5,6 +5,7 @@ import { BetaSurface } from './beta-dialog';
 import { BetaButton } from './beta-ui';
 import { betaActivities, betaMenu } from './beta-navigation';
 import './beta-shell.css';
+import { BetaAccountMenu } from './beta-account-menu';
 
 export function BetaBack({to,children,label}:{to:string;children:ReactNode;label:ReactNode}) {
   const navigate=useNavigate(),location=useLocation();
@@ -12,7 +13,7 @@ export function BetaBack({to,children,label}:{to:string;children:ReactNode;label
     const steps=location.state?.betaSteps;
     if(location.state?.betaFrom===to)void navigate(Number.isSafeInteger(steps)&&steps>0?-steps:-1);
     else void navigate(to,{replace:true});
-  }}><ArrowLeft className="icon"/>{children}</BetaButton><small>{label}</small></div>;
+  }}><ArrowLeft className="icon"/>{children}</BetaButton>{label&&<div className="beta-back-label">{label}</div>}</div>;
 }
 
 function BetaNavigation({menu}:{menu:typeof betaMenu}) {
@@ -27,8 +28,8 @@ function BetaNavigation({menu}:{menu:typeof betaMenu}) {
   </nav>;
 }
 
-export function BetaShell({children,legacy,actions,focusPage=false,menu=betaMenu}:{
-  children:ReactNode; legacy:string; actions?:ReactNode; focusPage?:boolean; menu?:typeof betaMenu;
+export function BetaShell({children,legacy,actions,focusPage=false,menu=betaMenu,accountDisabled=false}:{
+  children:ReactNode; legacy:string; actions?:ReactNode; focusPage?:boolean; menu?:typeof betaMenu; accountDisabled?:boolean;
 }) {
   const surface=useRef<HTMLDivElement>(null), main=useRef<HTMLElement>(null);
   const {pathname,hash}=useLocation();
@@ -47,7 +48,7 @@ export function BetaShell({children,legacy,actions,focusPage=false,menu=betaMenu
           <span className="tag">Beta · <Link title="切換至舊版" to={legacy}>舊版</Link></span>
         </div>
         {showNav&&<BetaNavigation menu={menu}/>}
-        {actions}
+        <div className="beta-header-actions">{actions}<BetaAccountMenu disabled={accountDisabled}/></div>
       </header>
       <main id="main" ref={main} tabIndex={-1} key={pathname} className={focusPage?'nav-in':undefined}>
         {showCategories&&<nav className="beta-categories" aria-label="興趣類別">

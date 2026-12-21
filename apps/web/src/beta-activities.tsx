@@ -272,7 +272,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     <div className="flex">
       <BetaButton ref={trigger} variant="icon" aria-label={searching?'收起搜尋':'搜尋活動'} aria-expanded={searching}
         onClick={()=>searching?closeSearch():setSearching(true)}><Search className="icon"/></BetaButton>
-      <Link className="btn" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/>發起活動</Link>
+      <Link className="btn beta-create-link" aria-label="發起活動" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/><span>發起活動</span></Link>
     </div>}>
       {create?<div className="compose"><BetaBack to={location.state?.betaFrom===betaDrafts?betaDrafts:base} label={location.state?.betaFrom===betaDrafts?'發起活動':<Link className="quiet" to={betaDrafts} state={{betaFrom:base+'/new'}}>活動草稿</Link>}>{location.state?.betaFrom===betaDrafts?'活動草稿':'活動列表'}</BetaBack><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
         id?<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>

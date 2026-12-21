@@ -11,11 +11,13 @@ import { GroupPageContext } from './group-page-context';
 import { createGroupPageServices } from './group-page-http';
 
 vi.mock('./analytics',()=>({analyticsRequest:vi.fn()}));
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { betaMe, betaMyMusic, betaPersonalReturn } from './beta-personal-navigation';
 
 const all=betaNavigation(['activities','music','anime','games','people','me']);
 function render(path:string, menu=all, focusPage=false) {
-  return renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:[path]},
-    createElement(BetaShell,{menu,focusPage,legacy:'/activities',children:null})));
+  return renderToStaticMarkup(createElement(QueryClientProvider,{client:new QueryClient()},createElement(MemoryRouter,{initialEntries:[path]},
+    createElement(BetaShell,{menu,focusPage,legacy:'/activities',children:null}))));
 }
 
 describe('Beta navigation',()=>{
@@ -52,8 +54,8 @@ describe('Beta navigation',()=>{
     const page=createGroupPageServices({groupId,account,bootstrap,refresh:async()=>({account,bootstrap})});
     try{
       const html=renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:['/g/'+groupId+path]},
-        createElement(GroupPageContext.Provider,{value:page},
-          createElement(BetaShell,{menu:all,legacy:'/anime',children:null}))));
+        createElement(QueryClientProvider,{client:new QueryClient()},createElement(GroupPageContext.Provider,{value:page},
+          createElement(BetaShell,{menu:all,legacy:'/anime',children:null})))));
       expect(html.match(/aria-current="page"/g)).toHaveLength(2);
       const hrefs=Array.from(html.matchAll(/href="([^"]+)"/g),match=>match[1]);
       expect(hrefs).toContain('/g/'+groupId+'/anime');
@@ -74,5 +76,10 @@ describe('Beta navigation',()=>{
     expect(musicProtectedPage('/beta/login')).toBe(false);
     expect(onboardingReturn('/beta/login')).toBe('/beta/activities');
     expect(onboardingReturn('/beta/activities/ev1')).toBe('/beta/activities/ev1');
+  });
+  it('keeps personal editing separate from interest discovery and restricts returns',()=>{
+    expect(betaMe).toBe('/beta/me');expect(betaMyMusic).toBe('/beta/me/music');
+    for(const value of ['/beta/me','/beta/me/profile','/beta/me/appearance','/beta/activities?q=a#participant-person','/beta/activities/listen','/beta/activities/drafts/draft1/edit'])expect(betaPersonalReturn(value)).toBe(value);
+    for(const value of ['//outside.test','https://outside.test','/beta/me/unknown','/beta/activities/../login','/beta/activities\\evil','/beta/activities\n'])expect(betaPersonalReturn(value)).toBe(betaMe);
   });
 });
