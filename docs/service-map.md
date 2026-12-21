@@ -1,24 +1,10 @@
 # 服務分布與維護入口
 
-2026-12-21 09:16:26（Asia/Taipei）多群準備唯讀核對：正式 API／frontend 仍為 `e81da5c9845dc4dc88f65ce2136f5606df91125b`、bot 仍為 `867e40008afbc4817bcfc62d06fa68cc080d096e`；API PID 3829473、bot PID 1391792、NRestarts 0，同 DB inode，只有原 bot 持 owner WRITE lock。outbox 430／pending 6，全未到期。核准候選 `c87c3a2d164aa858cb8cdbc994d5ac643186851d` 四包已放入 server2 `/opt/qgroup-cutover-staging/<完整SHA>` 並通過服務 uid／manifest 核對；只有不可變程式 staging，沒有新端口／常駐服务、current 切換或正式資料／憑證改動。server4 建置沒有 daemon，Beta 保持；文件範圍 `none`。見[P7 準備](multi-group-p7-preparation-20261221.md)，正式版本仍依下列原發布紀錄。
+網站／官方 bot／frontend 最新唯讀核對：2026-12-21 **13:51:10（Asia/Taipei）**，三者實際來源均為 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`，schema 22、目前 1 群。web PID 88682、bot PID 88359，active/running、NRestarts 0，固定 Node、exe／cwd／manifest、同一資料庫 inode、唯一 sender、公開 HTTPS 與成套備份均核對。詳見[多群正式切換](releases/2026-12-21-multi-group.md)。
 
-2026-12-20 16:34:58（Asia/Taipei）完成[未放行帳號名單發布](releases/2026-12-20-unadmitted-accounts.md)，API／frontend 均為 `e81da5c9845dc4dc88f65ce2136f5606df91125b`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`。16:36:00 完成固定 manifest／完整檔案、exe／cwd、公開 HTTPS、PWA 與訪問限制核對；API PID 3829473、bot PID 1391792，active/running、restart 0。管理後台「准入名單 → 未放行」顯示已有網站帳號的未放行原因；沒有新增服務或端口，放行規則保持。發布範圍 `web`（frontend、api），本次文件同步範圍 `none`。
+本次文件同步範圍 `none`，已完成發布範圍 `both`（API／frontend／bot）。備份工具與操作工具另固定於 `c1d7edf6485c5fd67dc25936e7c7855b2e5327c4`；systemd supervisor 保持原核准版本。server4／server5 外部服務沿用下表原版本與各自紀錄，本輪未重驗，不把 main 當成它們的線上版本。私人身份、配置原文及資料庫保持私人保全。
 
-2026-12-20 暫用本機 Beta 預覽入口為 `http://127.0.0.1:5098/__preview`，只對本機清理副本登入測試身份。本輪來源整合至 `codex/beta-integration-20261220`，實際完整 SHA、程序、狀態與資料位置記在 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json`；啟動入口為相鄰 `preview.py`、`preview.ts`，本輪控制與驗收索引在 `artifacts/private/beta-integration-20261220`。透過 `QGROUP_PREVIEW_DATABASE` 沿用使用者原資料庫，核對六個業務表摘要，保留本機修改。只監聽 loopback，停用通知、外部投遞及背景排程，未啟動 bot；運行期間保留前端產物，結束後按私人狀態核對再清理。
-
-本輪整合驗收的臨時服務使用 `127.0.0.1:5099`，以 2026-12-20 09:23:04（Asia/Taipei）的最新清理一致性副本逐場景核對，服務已停止，成功場景展開副本已退役；原失敗、擷取包及結果保留。這些是本機驗收與發布準備，不是正式版本。詳見[整合紀錄](beta-integration-development.md)，服務文件範圍 `none`。
-
-先前的[Beta 整合](releases/2026-12-20-beta-integration.md)與[准入攔截狀態自動恢復](releases/2026-12-18-group-access-recovery.md)均已包含於目前版本；各次切換前後 SHA、程序及驗證結果留在對應發布紀錄。
-
-沿用 server2 官方 bot、網站與私人觀測 SQLite，沒有新端口或常駐服務。放行依據長期保存，重啟／重連／READY／序號缺口不清除，REMOVE 回收、拉黑仍優先。bot 離線暫停受保護功能核對，後台仍顯示已保存名單；恢復後無須重新發消息。完整名單 API 仍為 `11253`，離線漏收的退出事件尚無補漏保證。
-
-准入名單及同一個「受限訪問紀錄」保持，訪問紀錄永久保存；網站每小時配對備份 v3 納入獨立群事件副本，不自動覆蓋正式觀測庫。歷史切換及當時版本見[准入名單查詢](releases/2026-12-16-group-admission-roster.md)與[原始自動准入](releases/2026-12-16-group-admission.md)。
-
-本次文件同步範圍 `none`。server5 QQ runtime、觀測及群名提醒保持；已確認的實際退群未被 server5 鏈路捕捉，該鏈路驗收失敗，不作網站准入權威。其他服務版本沿用各自原核對快照。
-
-[舊版本清理](releases/2026-12-08-old-release-cleanup.md)與 [server2 每週清理 cron](releases/2026-12-08-server-release-cleanup.md)已發布。每週日台北 04:00 核對並清理超過 14 天、完整驗證且無引用的版本，保留核准回退組合；不依賴管理者電腦排程。歷史磁碟數值與首次執行結果留在對應發布紀錄。
-
-2026-12-18 本機原群帳號管理續驗使用2026-12-17 23:33唯讀清理副本，沒有發布、重啟或變更服務／資料位置。正式運行版本仍以各次唯讀runtime核對記錄為準；見[帳號管理與回執指定對照](multi-group-current-original-admin-parity-20261218.md)。
+本機 Beta 預覽另沿用 `http://127.0.0.1:5098/__preview`，只使用清理副本，停用通知、外部投遞與背景排程，不啟動 bot。本輪保留預覽與資料／依賴；其實際來源、程序及狀態以 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json` 與 `artifacts/private/beta-integration-20261220` 的私人紀錄為準，不冒用正式版本。
 
 ## 主機分工
 
@@ -97,7 +83,7 @@ flowchart LR
 | server2 前端 | `/opt/qgroup-frontend/current` 指向 `releases/<commit>-<manifest摘要前16位>`；唯讀掛載父目錄到 web | 無瀏覽器服務金鑰 | 不可變靜態 releases、manifest 與 activation receipt |
 | server2 刪除保全 | release manifest 的 authority／checkpoint 紀錄 | 獨立保全配置 | `/var/lib/qgroup-erasure`、`/var/lib/qgroup-checkpoint`；恢復業務資料不得回退最新刪除權威 |
 | server2 imgproxy | `/opt/qgroup-releases/anime-imgproxy-20261129-463969d/anime-imgproxy-compose.yaml` | 同目錄 `imgproxy.env` | 唯讀原圖 `/var/lib/qgroup-unified/data/anime-posters` |
-| server2 備份 | `/etc/systemd/system/qgroup-backup.service` 與 `unified.conf`；`/opt/qgroup-releases/unified-20261125-54107b8/backup-unified.py`；圖片工具 `anime-media-20261129-790bca2/backup.py`，來源 `790bca235a1fe05b6e5431f47ae677814855a45b` | root 權限及私人保全設定；依賴 `unified-20261125-54107b8/source/tools` 的固定 `54107b8a3c07444b1a3bd31188824bcfadaad4a8` Python 工具與原 preparation receipt，清理時須保留 | `/var/backups/qgroup-unified`；`.complete.json` 才是完整備份成功憑據 |
+| server2 備份 | `/etc/systemd/system/qgroup-backup.service` 與 drop-in；`/opt/qgroup-native/backup-tools/c1d7edf6485c5fd67dc25936e7c7855b2e5327c4-ef655ebfc2f6deb5/backup_unified.py` 及同目錄 verifier | root 私人 0600 配置 `/etc/qgroup-native/backup.json`；依賴固定 web 包的 Node／production modules、獨立 authority／checkpoint 與 ledger | `/var/backups/qgroup-unified`；`.complete.json` 才是完整備份成功憑據 |
 | server4 原生建置 | `/opt/qgroup-build-runtimes/node-v22.22.3-npm10.9.8`；來源 `/var/lib/qgroup-native-builder/repo` | 無正式資料或憑證；`qgroupbuild`（995:991）只執行一次性建置 | 私人 npm cache／輸出在 `/var/lib/qgroup-native-builder`，runtime root 所有且不可寫 |
 | server4 番劇轉送 | `/opt/qgroup-anime-metadata/current` 指向 `releases/<SHA>/source` | `/etc/qgroup-anime-metadata.env` | `/var/lib/qgroup-anime-metadata/public-cache.sqlite3`，公開資料可重建快取 |
 | server4 Spotify 轉送 | `/opt/qgroup-spotify-relay/release-manifest.json`；`current` 指向 `releases/<SHA>/source` | `/etc/qgroup-spotify-relay/runtime.env`、`relay-token`；systemd LoadCredential 讀取金鑰 | 沒有資料庫；保全 releases、unit 與配置 |
@@ -114,9 +100,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `e81da5c9845dc4dc88f65ce2136f5606df91125b`；schema 21，未放行帳號與原因查詢 | `releases/web-e81da5c9845dc4dc88f65ce2136f5606df91125b-7751b1c2881ba2b8` |
-| server2 官方 bot | `867e40008afbc4817bcfc62d06fa68cc080d096e`；schema 21 相容；群事件／身份／資格 status，保留既有指令與投遞 | `releases/bot-867e40008afbc4817bcfc62d06fa68cc080d096e-59a4c7d99a37f88c` |
-| server2 前端 | `e81da5c9845dc4dc88f65ce2136f5606df91125b`，API pin 同完整 SHA；准入名單新增「未放行」，原版／Beta 保持 | `releases/e81da5c9845dc4dc88f65ce2136f5606df91125b-94ad8b5d8dbd4dd5` |
+| server2 web API | `c87c3a2d164aa858cb8cdbc994d5ac643186851d`；schema 22、原群入口／授權保全 | `releases/web-c87c3a2d164aa858cb8cdbc994d5ac643186851d-7a3d690038c012ae` |
+| server2 官方 bot | `c87c3a2d164aa858cb8cdbc994d5ac643186851d`；schema 22、原群綁定／指令／投遞保全 | `releases/bot-c87c3a2d164aa858cb8cdbc994d5ac643186851d-a45292e05cd87ff8` |
+| server2 前端 | `c87c3a2d164aa858cb8cdbc994d5ac643186851d`，API pin 同完整 SHA；原版／Beta 及舊分頁資源保持 | `releases/c87c3a2d164aa858cb8cdbc994d5ac643186851d-e1b01e7730172c5a` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -125,9 +111,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-2026-12-20 16:36:00（Asia/Taipei）正式核對為上表版本；API PID 3829473、bot PID 1391792，active/running、NRestarts 0。只更新 web，原 bot 與憑證／設定保持，詳見[未放行帳號名單發布](releases/2026-12-20-unadmitted-accounts.md)。
-
-2026-12-17 19:44:17 再次唯讀核對 server2：上述 API／bot／frontend 來源保持；web／bot 各 4,921 個 native 項目的 bytes、mode、內部連結、Node、exe／cwd／PID，以及前端 675 檔、build ID、API pin 與 loopback 版本一致。這輪沒有發布或重啟，未重新核對外部服務；見[本輪固定正式來源核對](multi-group-current-original-parity-20261217.md)。
+web／bot／frontend 上述版本核對於 2026-12-21 13:51:10；其他列沿用各自發布紀錄。備份與健康 timer 恢復，正式授權、原待送及最新成套備份見[切換紀錄](releases/2026-12-21-multi-group.md)。
 
 ## 先查什麼
 
@@ -172,14 +156,14 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | 四平台解析或網站預覽失敗 | server2 web 的 parser 配置、server2 到 server5 私人網路、parser 健康、服務授權、排隊與 deadline | 個人與活動歌單匯入；已保存歌曲保留，仍可搜尋／自訂 |
 | 備份缺少成功憑據 | server2 backup timer／service、`.complete.json` 與配套檔案 | 成套恢復能力；不要只拿單份 SQLite 當完整備份 |
 
-多群交接尚在準備：每日備份須改用已固定來源及摘要的 scoped ledger 驗證器，保留原 timer、配套格式與保留策略；工具依賴已核對的固定 web 原生包，私人配置留在 server2。現行排程入口尚未更換，見[12月21日交接準備](multi-group-final-handover-20261221.md)。
+多群交接已完成。每日備份使用 `/opt/qgroup-native/backup-tools/c1d7edf6485c5fd67dc25936e7c7855b2e5327c4-ef655ebfc2f6deb5/backup_unified.py` 及同目錄 scoped verifier，私人配置為 `/etc/qgroup-native/backup.json`，依賴固定 web 包的 Node／production modules。遷移與 checkpoint 工具在 `/opt/qgroup-native/migration-tools/c87c3a2d164aa858cb8cdbc994d5ac643186851d`。原 timer、成套格式與 14 份／14 天保留策略保持，見[發布紀錄](releases/2026-12-21-multi-group.md)。
 
 ## 更新、停用與回退入口
 
 | 對象 | 操作依據 | 必須保全／核對 |
 | --- | --- | --- |
 | server2 API／官方 bot | [發布政策](deployment-policy.md)、[server2 保全流程](../README.md#server2-部署与保全) | 先確定 web／bot／both，固定來源與版本包 manifest／Node 摘要，驗證 schema／outbox、前端綁定及實際未更新服務的組合；不並行啟動兩個投遞者 |
-| server2 前端 | [前端獨立發布](frontend-release.md)、[本輪實際版本](releases/2026-12-20-unadmitted-accounts.md) | 核對靜態 manifest／逐檔摘要與 API pin，保留舊分頁 assets 及必要回退包；純前端修改不重啟 API／bot |
+| server2 前端 | [前端獨立發布](frontend-release.md)、[本輪實際版本](releases/2026-12-21-multi-group.md) | 核對靜態 manifest／逐檔摘要與 API pin，保留舊分頁 assets 及必要回退包；純前端修改不重啟 API／bot |
 | server2 imgproxy | [海報指南](anime-music-posters.md)、[基礎發布紀錄](releases/2026-11-29-server2-anime-imgproxy.md) | 原圖目錄、私人簽名配置、固定上游映像；僅操作其獨立 Compose |
 | server4 番劇轉送 | [番劇模組資料出口](anime-module.md#私人網路資料出口)、[快取轉送紀錄](releases/2026-11-29-anime-cached-proxy.md) | 原 unit／current、金鑰、access；公開快取不等同本站業務資料 |
 | server4 Spotify／server5 parser | [解析服務指南](playlist-parser.md)、[實際發布與回退](releases/2026-12-03-playlist-resilience.md)、[故障排查](playlist-parser-troubleshooting.md) | 兩個 manifest、固定來源／映像、私人金鑰與網路規則；舊 parser 的 Spotify 直連仍有已知出網問題，不能稱為四平台完整回退 |

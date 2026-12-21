@@ -80,6 +80,14 @@ python3 /opt/qgroup-native/tools/deploy/native_deploy.py rollback \
 
 版本整理先列出實際 current、完整回退組合、manifest、保全紀錄及程序／掛載引用；保留目前與上一套已驗證版本，已安裝且核對過摘要的重複解包與傳輸暫存可移除。資料、備份、刪除權威及維護證據不納入軟體版本清單，前端共用 hash 資源保留。整理不重啟服務，原始封存須另有經摘要核對的保存位置。2026-12-08 已改由 [server2 cron 每週清理](release-cleanup.md)，本機 Codex 排程停用。自動刪除限於超過 14 天、完整驗證且無引用的原生／前端軟體版本包，核准回退組合持續保留；staging 與傳輸封存仍另做人工核對。實際安裝及試跑見[紀錄](releases/2026-12-08-server-release-cleanup.md)。
 
+## 多群與排程備份
+
+2026-12-21 已完成 schema 22 的成套交接，web／bot／frontend 實際來源及操作證據見[發布紀錄](releases/2026-12-21-multi-group.md)。單邊 `activate` 不承擔這次 schema／授權／outbox 交接；不能連跑兩次代替成套 fence。
+
+每日 `qgroup-backup.service` 使用固定來源的 `deploy/backup_unified.py` 及編譯的 `verify-native-backup.ts`，配置 `/etc/qgroup-native/backup.json` 維持 0600，固定 Node／verifier 摘要及 canonical 路徑。新版接受已驗證的 scoped erasure，保留 SQLite、媒體、獨立 authority、原 checkpoint 與 ledger；驗證後最後發布 `.complete.json`，失败資料保持。原 timer、資源限制及 14 份／14 天保留策略保持，詳見[服務入口](service-map.md)。
+
+正式回退先擷取最新完整 group checkpoint；有新 scoped 權威時不得回退舊 native runtime 或重寫 authority，依發布紀錄進行完整多群 forward recovery。
+
 ## 唯讀維護
 
 ```sh
