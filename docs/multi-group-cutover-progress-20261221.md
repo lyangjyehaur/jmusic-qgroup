@@ -1,12 +1,12 @@
 # 多群正式切換前進度（2026-12-21）
 
-第一、第二、第三批本機範圍已結案；固定候選的 P6 本機最終接受本輪完成。正式 retained authority／checkpoint 與來源鏈已核對，真 quiescent 保全／完整 migration／sole sender 交接與 P7 正式發布仍未完成，`releaseEligible:false`。本輪未合入／推送 main、部署或啟停正式 sender。
+第一、第二、第三批與 P6 本機範圍已結案。P7 main 雙邊整合、固定來源四包及 server2 staging 已完成；正式還剩一批維護窗（最新正式保全／遷移、唯一 sender 交接、發布後原群對照），`releaseEligible:false`。本轮没有啟停正式服務或改正式資料／授權，Beta 保持。最新來源 `c87c3a2d164aa858cb8cdbc994d5ac643186851d` 及完整準備證據見[P7 準備](multi-group-p7-preparation-20261221.md)；以下 P6／歷史副本結果保持原時間與範圍。
 
 發布範圍：同步 main 的未放行帳號名單為 `web`（API、frontend）；多群產品整體為 `both`；本輪文件與私人驗證為 `none`。Beta 預覽、其程序與共用依賴保持。
 
 ## 已核對版本與資料
 
-功能分支 `codex/multi-group-main-20261220-v5`，固定候選 `8a8be86ec78b70619981e78f269b6e1a903b21ba`。已將最新 origin/main 合入功能分支，解決未放行名單的 API、React 及契約整合，不代表功能已合入 main。
+P6 功能分支 `codex/multi-group-main-20261220-v5` 的固定產品為 `8a8be86ec78b70619981e78f269b6e1a903b21ba`；結案文件提交 `c87c3a2d164aa858cb8cdbc994d5ac643186851d` 已快轉至雙遠端 main。後續準備分支為 `codex/multi-group-cutover-20261221-v1`。
 
 2026-12-21 03:46:07（Asia/Taipei）正式唯讀核對：web／frontend `e81da5c9845dc4dc88f65ce2136f5606df91125b`，native bot `867e40008afbc4817bcfc62d06fa68cc080d096e`。web、bot 各 4,921 項 native 檔案，frontend 716 檔的 manifest、bytes、mode、內部連結，以及固定 Node、實際 exe／cwd／PID 與公開版本均通過。不是以本機 main 推定線上版本。
 
@@ -69,9 +69,8 @@ sole sender v2／v3 從 /proc/PID/root 路徑開 SQLite 所得 130 outbox 是錯
 
 ## 真正剩餘工作
 
-P6 固定候選的本機最終接受已完成，正式仍剩兩項。
+前三批、P6 本機接受與 P7 發布前準備已完成。main 雙邊同步、release source、固定來源四包及 server2 staging 已核對，不再列為待做。
 
-1. **正式 quiescent 保全／完整 migration／sole sender 交接**：維護窗再核對最新有效 sessions／回執及 pending／retry／sending／uncertain，從同一未清理正式來源保全完整資料、圖片與權威，實際完成 migration／回退與單一投遞者交接。05:42 唯讀現況及本機受控投遞不能代替這一步。[操作準備](multi-group-cutover-plan-20261221.md)已列具體順序、來源與工具界線，尚未執行。
-2. **P7 正式發布**：先整合並雙遠端推送 main，核對完整 SHA、release source、乾淨 archive 產物與回退組合；只在使用者明確要求正式發布時執行維護窗、切換及發布後逐項核對。main 推送本身不部署。
+只剩一批正式維護窗：從當次最新 fenced 來源保全資料、授權、圖片、ledger 與待送／不確定結果，完成 schema 22 migration、原 app／目標的顯式 binding／handover、唯一 sender 切換與發布後原群逐項核對。正式操作身份及停機切換須明確核准，原 admin 不默認取得平台權限。具體順序見[操作計畫](multi-group-cutover-plan-20261221.md)，四包及來源摘要見[P7 準備](multi-group-p7-preparation-20261221.md)。
 
-前三批與 P6 本機範圍維持結案；正式在途與交接未接受，P7 未開始、`releaseEligible:false`。Beta、其他工作與共用依賴保持。清理持續完整觀測與保全，不以少量容量差額阻擋正常驗證。
+09:16:26 唯讀現況及本機受控投遞不能代替真正式交接；本輪没有啟停正式服務或改正式資料，`releaseEligible:false`。Beta、其他工作與共用依賴保持，清理按完整觀測持續執行。

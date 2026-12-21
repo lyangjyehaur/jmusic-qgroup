@@ -1,6 +1,6 @@
 # 原群單群一致性驗收
 
-2026-12-21 P6 固定候選的本機最終接受完成：`8a8be86ec78b70619981e78f269b6e1a903b21ba` 完整回歸 **424 檔／6,823 項 PASS，0 FAIL／pending**，每檔來源與每案例狀態已獨立核對。沿用 03:58:42 最新清理副本，雙／三群 960 HTTP、201 筆公平排程、Linux 真 API／bot 啟停與 64 筆本機投遞、66 原網址＋4 草稿／PWA、970 媒體比較，以及通知 4,052／提醒 60,992 比較均獨立通過；已完成的前三批與其他舊版本證據保留原範圍。正式還剩 **quiescent 保全／完整 migration／sole sender 交接** 與 **P7 正式發布** 兩項；05:42:16 唯讀核對只有原 bot 持鎖、426 outbox 中 4 pending 全未到期，不代表交接已執行。`releaseEligible:false`；產品 `both`、文件／私人驗證 `none`，未合入／推送 main、部署或啟停正式 sender，Beta 保持。詳見[最新進度與界線](multi-group-cutover-progress-20261221.md)及[正式切換操作準備](multi-group-cutover-plan-20261221.md)。
+2026-12-21 P7 發布前準備完成：main 已在 git.dan.tw／GitHub 同步至 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`，固定 web／bot／frontend／遷移工具包與 server2 staging 實際解包、服務 uid 讀取均通過。P6 **424 檔／6,823 項全 PASS** 與前三批的原群接受保持；應用來源與 P6 一致，這輪只差文件。正式仍剩 **一批維護窗**（最新 fenced 保全／migration、唯一 sender 交接及發布後原群核對），沒有啟停正式服務或修改正式資料／授權，Beta 保持。09:16:26 唯讀 outbox 為 430／6 pending，全未到期；不是正式交接結果。`releaseEligible:false`，本輪 `none`、正式產品 `both`。見[完整 P7 準備與剩餘](multi-group-p7-preparation-20261221.md)及[切換操作計畫](multi-group-cutover-plan-20261221.md)。
 
 原第三批 2026-12-20 16:15 副本及其固定產品結果保持，詳見[第三批本機結案](multi-group-third-batch-progress-20261220.md)。
 

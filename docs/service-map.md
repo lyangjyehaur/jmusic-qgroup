@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-2026-12-21 03:46:07（Asia/Taipei）多群切換準備唯讀核對：正式 API／frontend 仍為 `e81da5c9845dc4dc88f65ce2136f5606df91125b`，native bot 仍為 `867e40008afbc4817bcfc62d06fa68cc080d096e`。web、bot 各 4,921 native 項目與 frontend 716 檔的 manifest／bytes／mode／內部連結、固定 Node、exe／cwd／PID 及公開版本均 PASS。04:08:17 再核對實際 namespace 與 owner lock，API PID 3829473、bot PID 1391792，active/running、NRestarts 0，只有原 bot 持投遞者 WRITE lock；沒有啟停服務或執行交接。Beta 預覽保持；文件同步範圍 `none`。見[切換前核對與證據界線](multi-group-cutover-progress-20261221.md)，正式發布紀錄仍為下列原紀錄。
+2026-12-21 09:16:26（Asia/Taipei）多群準備唯讀核對：正式 API／frontend 仍為 `e81da5c9845dc4dc88f65ce2136f5606df91125b`、bot 仍為 `867e40008afbc4817bcfc62d06fa68cc080d096e`；API PID 3829473、bot PID 1391792、NRestarts 0，同 DB inode，只有原 bot 持 owner WRITE lock。outbox 430／pending 6，全未到期。核准候選 `c87c3a2d164aa858cb8cdbc994d5ac643186851d` 四包已放入 server2 `/opt/qgroup-cutover-staging/<完整SHA>` 並通過服務 uid／manifest 核對；只有不可變程式 staging，沒有新端口／常駐服务、current 切換或正式資料／憑證改動。server4 建置沒有 daemon，Beta 保持；文件範圍 `none`。見[P7 準備](multi-group-p7-preparation-20261221.md)，正式版本仍依下列原發布紀錄。
 
 2026-12-20 16:34:58（Asia/Taipei）完成[未放行帳號名單發布](releases/2026-12-20-unadmitted-accounts.md)，API／frontend 均為 `e81da5c9845dc4dc88f65ce2136f5606df91125b`，bot 保持 `867e40008afbc4817bcfc62d06fa68cc080d096e`。16:36:00 完成固定 manifest／完整檔案、exe／cwd、公開 HTTPS、PWA 與訪問限制核對；API PID 3829473、bot PID 1391792，active/running、restart 0。管理後台「准入名單 → 未放行」顯示已有網站帳號的未放行原因；沒有新增服務或端口，放行規則保持。發布範圍 `web`（frontend、api），本次文件同步範圍 `none`。
 
