@@ -3,6 +3,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 test.use({karaokeActivity:true,rosterExamples:true});
 const origin='http://127.0.0.1:'+(process.env.REBUILD_TEST_PORT??5082);
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
+const level=(page:Page,title:string,text:string)=>page.getByRole('group',{name:'填寫 '+title+' 的會唱程度',exact:true}).getByRole('button',{name:text,exact:true});
 async function login(context:BrowserContext,user='alice'){await context.addCookies([{name:'kanban_session',value:'fixture-'+user,url:origin,httpOnly:true,sameSite:'Lax'}]);}
 async function headers(context:BrowserContext){const v=await(await context.request.get('/api/v2/session')).json();return {Origin:origin,'X-Account-Scope':v.scope,'X-CSRF-Token':v.csrf,'Idempotency-Key':crypto.randomUUID()};}
 async function enable(context:BrowserContext){expect((await context.request.post('/api/v2/activities/listen/playlist',{headers:await headers(context),data:{command:'settings',revision:0,enabled:true,locked:false}})).status()).toBe(200);}
@@ -20,11 +21,11 @@ test('organizer assigns each person once and saves the existing plan from a Beta
   await login(context);await page.setViewportSize({width:390,height:720});await page.goto('/beta/activities/listen?view=rooms');await button(page,'分配包間').click();
   const dialog=page.getByRole('dialog',{name:'分配包間',exact:true});await expect(dialog).toBeVisible();
   await button(page,'新增包間').click();await page.getByLabel('包間 1 名稱',{exact:true}).fill('一房');await page.getByRole('combobox',{name:'包間 1 付款人',exact:true}).click();await page.getByRole('option').filter({hasText:'小青'}).first().click();
-  const names=await dialog.getByRole('combobox').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')).filter(n=>n?.endsWith('的包間')));
+  const names=await dialog.getByRole('group',{name:/的包間$/}).evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')));
   expect(names.length).toBeGreaterThan(0);
-  await dialog.getByRole('combobox',{name:names[0]!,exact:true}).click();await page.getByRole('option',{name:'一房',exact:true}).click();
+  await dialog.getByRole('group',{name:names[0]!,exact:true}).getByRole('button',{name:'一房',exact:true}).click();
   await button(page,'新增包間').click();await page.getByLabel('包間 2 名稱',{exact:true}).fill('二房');await page.getByRole('combobox',{name:'包間 2 付款人',exact:true}).click();await page.getByRole('option').filter({hasText:'小青'}).first().click();
-  await dialog.getByRole('combobox',{name:names[0]!,exact:true}).click();await page.getByRole('option',{name:'二房',exact:true}).click();
+  await dialog.getByRole('group',{name:names[0]!,exact:true}).getByRole('button',{name:'二房',exact:true}).click();
   await page.getByRole('checkbox',{name:'已核對包間人員與付款人，確認保存。',exact:true}).check();await button(page,'保存預分包間').click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
   const saved=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:await headers(context)})).json();expect(saved.rooms[0].person_ids).toEqual([]);expect(saved.rooms[1].person_ids).toHaveLength(1);
   await button(page,'關閉包間安排').click();await expect(button(page,'分配包間')).toBeFocused();await expect(page.getByRole('heading',{name:'二房 · 1 人',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -44,12 +45,12 @@ test('mobile song replies, import controls and settings use Beta and keep focus'
   await add(page,'夜に駆ける');
   await page.setViewportSize({width:320,height:640});
   await page.evaluate(()=>window.scrollTo(0,0));
-  await expect(button(page,'填寫 夜に駆ける 的會唱程度')).toBeInViewport({ratio:1});
-  await button(page,'填寫 夜に駆ける 的會唱程度').click();await page.getByRole('radio',{name:'會唱',exact:true}).click();await expect(button(page,'填寫 夜に駆ける 的會唱程度')).toHaveAttribute('data-level','yes');await expect(page.locator('.beta-song-summary')).toContainText('1 人會唱');
+  await expect(level(page,'夜に駆ける','會唱')).toBeInViewport({ratio:1});
+  await level(page,'夜に駆ける','會唱').click();await expect(level(page,'夜に駆ける','會唱')).toHaveAttribute('aria-pressed','true');await expect(page.locator('.beta-song-summary')).toContainText('1 人會唱');
   await button(page,'想唱 夜に駆ける').click();await expect(button(page,'想唱 夜に駆ける')).toHaveAttribute('aria-pressed','true');
   await page.getByRole('group',{name:'篩選歌曲',exact:true}).getByRole('button',{name:'想唱',exact:true}).click();await expect(page.getByRole('heading',{name:'夜に駆ける',exact:true})).toBeVisible();
   await button(page,'更多歌單操作').click();await button(page,'匯入歌單').click();await expect(page.getByRole('dialog',{name:'匯入歌單',exact:true})).toHaveClass('beta-dialog');await page.keyboard.press('Escape');await expect(button(page,'更多歌單操作')).toBeFocused();
-  await button(page,'更多歌單操作').click();await button(page,'歌單設定').click();await button(page,'鎖定歌單').click();await expect(button(page,'新增歌曲')).toBeDisabled();await expect(button(page,'填寫 夜に駆ける 的會唱程度')).toBeDisabled();
+  await button(page,'更多歌單操作').click();await button(page,'歌單設定').click();await button(page,'鎖定歌單').click();await expect(button(page,'新增歌曲')).toBeDisabled();await expect(level(page,'夜に駆ける','會唱')).toBeDisabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -106,4 +107,21 @@ test('the narrow room editor has one vertical scroller and excludes people missi
   await expect(page.locator('.beta-room-person').first()).toBeInViewport();
   await expect(page.locator('.beta-room-person-list')).toHaveCSS('overflow-y','visible');
   await expect(page.getByRole('dialog')).toHaveCSS('height','844px');
+});
+
+test('my room comes first and my name stays in the six-person preview even when assigned last',async({page,context})=>{
+  await login(context);
+  await page.route('**/activities/listen/rooms/overview',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    const people=Array.from({length:8},(_,i)=>({id:'p'+i,name:'成員'+i,status:'confirmed',is_me:i===7,managed_guest:false,missing:false}));
+    data.rooms=[{id:'first',name:'一房',payer_name:'小青',people:[]},{id:'mine',name:'二房',payer_name:'小青',people}];
+    await route.fulfill({response,json:{...data,kind:'plan',has_self:true,my_room_id:'mine',unassigned:[]}});
+  });
+  await page.setViewportSize({width:320,height:640});await page.goto('/beta/activities/listen?view=rooms');
+  const first=page.locator('.beta-room-card').first();
+  await expect(first).toHaveAccessibleName('二房');await expect(first).toContainText('我的包間');
+  await expect(first.getByRole('listitem')).toHaveCount(6);await expect(first).toContainText('成員7');
+  await button(page,'查看全部 8 人').click();await expect(first.getByRole('listitem')).toHaveCount(8);
+  await button(page,'收起人員').click();await expect(first.getByRole('listitem')).toHaveCount(6);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

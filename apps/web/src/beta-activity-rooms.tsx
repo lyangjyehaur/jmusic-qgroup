@@ -4,11 +4,11 @@ import type { Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
 import { Failure, LoadingNotice } from './shared';
 import { Link } from './router';
-import { Ellipsis, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { BetaButton } from './beta-ui';
 import { BetaDialog } from './beta-dialog';
 import { BetaRoomOverview } from './beta-room-overview';
-import { PopupMenu } from './beta-compatible-workspace';
+import { BetaActions } from './beta-compatible-workspace';
 import { ActivityRoomsEditorContent, type RoomEditorState } from './activity-rooms';
 import { LegacyLocalGuard } from './legacy-local-guard';
 
@@ -26,14 +26,16 @@ export default function BetaActivityRooms({eventId,viewer}:{eventId:string;viewe
     if(state==='ready'){setEditing(false);void refetch();}
   },[closeRequested,state,refetch]);
   return <section id="rooms" className="beta-room-overview" aria-label="包間安排">
-    <div className="beta-playlist-header"><div><h2>{query.data?.kind==='actual'?'實際包間':'預分包間'}</h2>{query.data&&<small className="beta-workspace-note">{query.data.rooms.length} 間 · {query.data.kind==='actual'?'結算':'預分'}第 {query.data.version} 版</small>}</div>
-      <div className="beta-workspace-actions"><BetaButton variant="icon" aria-label="更新包間" disabled={query.isFetching} onClick={()=>void query.refetch()}><RefreshCw className="icon"/></BetaButton>
-        <PopupMenu title={<Ellipsis className="icon"/>} label="更多包間操作"><div className="beta-room-links">
-          <Link to={'/activities/'+encodeURIComponent(eventId)+'/rooms/history'}>預分歷史（舊版）</Link>
-          {viewer.authenticated&&<Link to={'/tools/room-lab?'+new URLSearchParams({eventId})}>成分分房試算（舊版）</Link>}
-          {query.data?.kind==='actual'&&<Link to={'/activities/'+encodeURIComponent(eventId)+'/settlement?version='+query.data.version}>查看本版結算（舊版）</Link>}
-        </div></PopupMenu>
+    <div className="beta-playlist-header">
+      <h2>{query.data?.kind==='actual'?'實際包間':'預分包間'}{query.data&&query.data.version>0&&<small>第 {query.data.version} 版</small>}</h2>
+      <div className="beta-workspace-actions">
         {query.data?.can_manage&&viewer.authenticated&&<BetaButton ref={trigger} onClick={()=>{setState('loading');setEditing(true);}}>分配包間</BetaButton>}
+        <BetaActions label="更多包間操作">
+          <BetaButton variant="quiet" disabled={query.isFetching} onClick={()=>void query.refetch()}><RefreshCw className="icon"/>更新包間</BetaButton>
+          <Link className="quiet" to={'/activities/'+encodeURIComponent(eventId)+'/rooms/history'}>預分歷史（舊版）</Link>
+          {viewer.authenticated&&<Link className="quiet" to={'/tools/room-lab?'+new URLSearchParams({eventId})}>成分分房試算（舊版）</Link>}
+          {query.data?.kind==='actual'&&<Link className="quiet" to={'/activities/'+encodeURIComponent(eventId)+'/settlement?version='+query.data.version}>查看本版結算（舊版）</Link>}
+        </BetaActions>
       </div>
     </div>
     {query.isPending?<LoadingNotice>正在讀取包間…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<>

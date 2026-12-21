@@ -15,61 +15,62 @@
 .beta-app .beta-playlist-sections button{border:0;border-radius:10px;padding:8px 14px;font-size:14px;min-height:42px}
 .beta-app .beta-playlist-sections button[data-active]{background:var(--ink);color:var(--surface)}
 .beta-app .beta-playlist-sections button[data-active] small{background:var(--surface);color:var(--ink)}
-.beta-app .beta-song-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-.beta-app .beta-song-view-switch{display:flex;gap:14px}
-.beta-app .beta-song-view-switch button{font-size:13px;color:var(--muted);min-height:40px;font-weight:550;white-space:nowrap}
-.beta-app .beta-song-view-switch button[aria-pressed=true]{color:var(--ink);font-weight:650}
+.beta-app .beta-song-toolbar{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:6px 0 12px}
+.beta-app .beta-song-stats-toggle{font-size:13px;padding-inline:8px}
+.beta-app .beta-song-stats-toggle[aria-pressed=true]{background:var(--ink);color:var(--surface)}
 .beta-app .beta-song-search,.beta-app .beta-room-search{display:flex;align-items:center;gap:9px;background:var(--soft);border-radius:11px;padding:0 12px;margin-bottom:12px}
 .beta-app .beta-song-search input,.beta-app .beta-room-search input{background:none;padding-inline:0;font-size:14px}
 .beta-app .beta-song-search>.icon,.beta-app .beta-room-search>.icon{color:var(--muted)}
-.beta-app .beta-song-progress{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
-.beta-app .beta-song-progress>span[role=status]{white-space:nowrap}
-.beta-app .beta-song-progress progress{width:80px;height:4px;border:0;border-radius:4px;overflow:hidden;background:var(--line);appearance:none;accent-color:var(--active)}
-.beta-app .beta-song-progress progress::-webkit-progress-bar{background:var(--line)}
-.beta-app .beta-song-progress progress::-webkit-progress-value{background:var(--active);border-radius:4px}
-.beta-app .beta-song-progress progress::-moz-progress-bar{background:var(--active);border-radius:4px}
-.beta-app .beta-song-filters{display:flex;gap:4px;flex-wrap:wrap;padding-bottom:10px}
-.beta-app .beta-song-filters button{padding:6px 10px;min-height:38px;border-radius:18px;font-size:12px;color:var(--muted)}
+.beta-app .beta-song-progress{display:flex;align-items:center;gap:8px;position:relative;font-size:14px;color:var(--muted);font-weight:500;white-space:nowrap}
+.beta-app .beta-song-progress svg:first-child{width:26px;height:26px;fill:none;stroke-width:3;stroke-linecap:round}
+.beta-app .beta-song-progress circle{transition:stroke-dashoffset .3s var(--e)}
+.beta-app .beta-song-progress .icon{position:absolute;left:6px;width:14px;color:var(--active);stroke-width:3}
+.beta-app .beta-song-progress strong{font-variant-numeric:tabular-nums;color:var(--ink)}
+.beta-app .beta-song-filters{display:flex;gap:2px;flex-wrap:wrap}
+.beta-app .beta-song-filters button{padding:6px 12px;min-height:40px;border-radius:12px;font-size:13px;color:var(--muted)}
 .beta-app .beta-song-filters button[aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:650}
-.beta-app .beta-song-list{border-top:1px solid var(--line)}
-.beta-app .beta-song-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;row-gap:4px;padding:18px 0;border-bottom:1px solid var(--line);min-width:0}
+.beta-app .sheet.beta-song-list{padding:0 20px}
+.beta-app .beta-song-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:10px;align-items:center;padding:18px 0 12px;min-width:0}
+.beta-app .beta-song-row+.beta-song-row{border-top:1px solid var(--line)}
+.beta-app .beta-song-row>.circle{grid-column:3;grid-row:1;margin-right:-8px}
+.beta-app .beta-song-identity{grid-column:1;grid-row:1}
 .beta-app .beta-song-identity{display:flex;align-items:center;gap:12px;min-width:0}
 .beta-app .beta-song-identity>div{min-width:0;flex:1}
 .beta-app .beta-song-position{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:19px}
 .beta-app .beta-song-identity h3{font-size:17px;font-weight:650;line-height:1.45;letter-spacing:-.01em;margin:0;overflow-wrap:anywhere}
 .beta-app .beta-song-identity p,.beta-app .beta-song-identity small{color:var(--muted);font-size:13px;line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
 .beta-app .playlist-cover{width:44px;height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--muted)}
-.beta-app .beta-song-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
-.beta-app .beta-song-reply{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:13px;white-space:nowrap}
-.beta-app .beta-song-reply[data-level=yes]{color:var(--active);border-color:var(--green);background:var(--green)}
-.beta-app .beta-song-reply[data-level=partial]{color:var(--gold);border-color:var(--warm);background:var(--warm)}
-.beta-app .beta-song-reply[data-level=no]{color:var(--ink);background:var(--soft);border-color:transparent}
-.beta-app .beta-song-reply>.icon{width:14px;height:14px}
-.beta-app .beta-song-wants{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 10px;border-radius:10px;color:var(--muted);font-size:13px;white-space:nowrap}
-.beta-app .beta-song-wants[aria-pressed=true]{background:var(--green);color:var(--active)}
-.beta-app .beta-song-summary{grid-column:1/-1;display:flex;align-items:center;justify-self:start;gap:10px;font-size:12px;color:var(--muted);min-height:36px;margin-left:75px;flex-wrap:wrap;text-align:left}
+/* A vinyl sleeve when the source has no artwork. No extra network request. */
+.beta-app .beta-song-identity .playlist-cover{width:52px;height:52px;box-shadow:inset 0 0 0 1px var(--edge)}
+.beta-app .beta-song-identity .playlist-cover:has(svg){background:linear-gradient(145deg,#dfd8fb,#f7dfcc)}
+.beta-app .beta-song-identity .playlist-cover>svg{display:none}
+.beta-app .beta-song-identity .playlist-cover:has(svg)::before{content:"";width:76%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#302937 0 6%,#ffad8c 7% 23%,transparent 24%),repeating-radial-gradient(circle,#ffffff12 0 1px,transparent 1px 3px),conic-gradient(from -40deg,#1a1720,#585361 15%,#1a1720 30% 50%,#504c57 65%,#1a1720 80%);box-shadow:0 2px 4px #17182533}
+.beta-app .beta-song-row-actions{grid-column:2;grid-row:1/3;display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+.beta-app :is(.beta-song-choices,.beta-room-destinations){display:flex;align-items:center;border-radius:13px;padding:3px;background:var(--soft);min-width:0}
+.beta-app :is(.beta-song-choices,.beta-room-destinations) button{flex:1;min-width:56px;min-height:40px;border-radius:10px;font-size:13px;font-weight:550;color:var(--muted);white-space:nowrap;transition:background-color .18s var(--e),color .18s var(--e),box-shadow .18s var(--e)}
+.beta-app :is(.beta-song-choices,.beta-room-destinations) button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px var(--edge),0 0 0 1px var(--fade);font-weight:700}
+.beta-app .beta-song-choices button[data-level=yes][aria-pressed=true]{color:var(--active)}
+.beta-app .beta-song-choices button[data-level=partial][aria-pressed=true]{color:var(--gold)}
+.beta-app .beta-song-wants{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 12px;border-radius:12px;font-size:13px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.beta-app .beta-song-wants[aria-pressed=true]{background:var(--green);color:var(--active);border-color:transparent;font-weight:650}
+.beta-app .beta-song-summary{grid-column:1;grid-row:2;display:flex;align-items:center;justify-self:start;gap:8px;font-size:12px;color:var(--muted);min-height:38px;margin-left:64px;flex-wrap:wrap;text-align:left}
+.beta-app .beta-song-summary b{color:var(--ink);font-size:14px}
 .beta-app .beta-song-summary .icon{width:13px;height:13px;transition:transform .18s var(--e)}
 .beta-app .beta-song-summary[aria-expanded=true] .icon{transform:rotate(180deg)}
-.beta-app .beta-song-stat{display:flex;gap:14px;color:var(--muted);font-size:12px;white-space:nowrap}
-.beta-app .beta-song-stat span{display:grid;gap:3px;text-align:center}
-.beta-app .beta-song-stat b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
 .beta-app .beta-song-details{grid-column:1/-1;background:var(--soft);border-radius:12px;padding:16px;margin-top:8px;display:grid;gap:14px;min-width:0;animation:beta-rise .18s var(--e)}
 .beta-app .beta-reply-totals{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .beta-app .beta-reply-totals span{display:flex;gap:6px;align-items:baseline}
 .beta-app .beta-reply-totals b{font-size:16px;color:var(--ink)}
 .beta-app .beta-reply-groups{display:grid;gap:12px}
 .beta-app .beta-reply-groups section{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px}
+.beta-app .beta-reply-groups .quiet{min-height:36px;padding-inline:0;font-size:13px}
+.beta-app .beta-reply-groups [aria-expanded=true] .icon{transform:rotate(180deg)}
 .beta-app .beta-reply-groups h4{margin:5px 0;font-size:12px;color:var(--muted);font-weight:550}
-.beta-app .beta-reply-groups ul,.beta-app .beta-room-members{display:flex;flex-wrap:wrap;gap:6px}
+.beta-app .beta-reply-groups ul{display:flex;flex-wrap:wrap;gap:6px}
 .beta-app .beta-reply-groups li{display:flex;align-items:center;gap:6px;background:var(--surface);padding:5px 9px;border-radius:8px;font-size:13px;overflow-wrap:anywhere;min-width:0}
 .beta-app .beta-reply-groups li small{color:var(--muted);font-size:11px}
 .beta-app .beta-reply-groups .icon{width:13px;height:13px;color:var(--active)}
-.beta-app .beta-reply-picker,.beta-app .beta-workspace-popover{background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:16px;padding:12px;max-width:calc(100vw - 24px);box-shadow:0 12px 40px var(--fade);z-index:var(--app-layer-confirm)}
-.beta-app .beta-reply-picker{width:225px;animation:beta-rise .18s var(--e)}
-.beta-app .beta-reply-picker>[id]{font-size:12px;color:var(--muted);padding:4px 8px 10px}
-.beta-app .beta-reply-choice{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px;padding:9px 12px;border-radius:9px;font-size:14px;cursor:pointer}
-.beta-app .beta-reply-choice[data-checked]{background:var(--soft);font-weight:650}
-.beta-app .beta-reply-choice[data-disabled]{opacity:.5;cursor:default}
+.beta-app .beta-workspace-popover{background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:16px;padding:12px;max-width:calc(100vw - 24px);box-shadow:0 12px 40px var(--fade);z-index:var(--app-layer-confirm)}
 .beta-app .beta-workspace-popover .row{gap:24px;font-size:14px;margin-bottom:4px}
 .beta-app .beta-action-list{display:grid;min-width:162px;padding:6px;max-height:var(--available-height);overflow:auto}
 .beta-app .beta-action-list .quiet{justify-content:flex-start;min-height:44px;font-size:14px;gap:10px}
@@ -79,32 +80,30 @@
 .beta-app .beta-song-menu>.quiet{justify-content:flex-start;min-height:44px}
 .beta-app .beta-song-proposals{border-top:1px solid var(--line)}
 .beta-app .beta-song-proposal-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.beta-app .beta-room-overview{display:grid;gap:20px}
+.beta-app .beta-room-overview{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .beta-app .beta-room-overview>.beta-playlist-header{margin-bottom:0}
-.beta-app .beta-my-room{display:flex;align-items:center;gap:14px;background:var(--green);color:var(--active);padding:16px 18px;border-radius:14px}
-.beta-app .beta-my-room>.icon{width:24px;height:24px}
-.beta-app .beta-my-room>div{display:grid;gap:3px;min-width:0}
-.beta-app .beta-my-room small{font-size:12px}
-.beta-app .beta-my-room strong{font-size:19px;overflow-wrap:anywhere}
-.beta-app .beta-my-room>span{margin-left:auto;font-size:12px;max-width:150px}
-.beta-app .beta-room-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
-.beta-app .beta-room-card{background:var(--card);border:1px solid var(--edge);border-radius:17px;padding:18px;min-width:0;display:grid;gap:14px}
-.beta-app .beta-room-card header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.beta-app .beta-room-card header>.icon{color:var(--muted)}
+.beta-app .beta-room-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.beta-app .beta-room-card:only-child{grid-column:1/-1}
+.beta-app .sheet.beta-room-card{padding:18px 20px 14px;display:flex;flex-direction:column;gap:14px}
+.beta-app .beta-room-card[data-mine]{border-color:color-mix(in srgb,var(--active) 28%,transparent);background:linear-gradient(var(--green),transparent 78px),var(--card)}
+.beta-app :is(.beta-room-card,.beta-room-unassigned) header{display:flex;align-items:center;gap:8px}
+.beta-app .beta-room-card header>.icon{color:var(--muted);flex:none}
 .beta-app .beta-room-card h3{font-size:17px;margin:0;overflow-wrap:anywhere}
-.beta-app .beta-room-self{font-size:11px;border-radius:6px;padding:3px 6px;background:var(--green);color:var(--active)}
-.beta-app .beta-room-payer{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.beta-app .beta-room-payer .icon{width:15px;height:15px}
-.beta-app .beta-room-members li{display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;background:var(--soft);font-size:13px;overflow-wrap:anywhere;min-width:0}
-.beta-app .beta-room-members li[data-self]{background:var(--green);color:var(--active)}
-.beta-app .beta-room-members li small{font-size:10px}
-.beta-app .beta-room-expand{justify-self:start;padding-left:0;font-size:12px}
-.beta-app .beta-room-unassigned{border-top:1px solid var(--line);padding-top:20px;display:grid;gap:14px}
-.beta-app .beta-room-unassigned h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0}
-.beta-app .beta-room-unassigned .icon{color:var(--gold)}
-.beta-app .beta-room-links{display:grid;min-width:190px}
-.beta-app .beta-room-links a{padding:12px 8px;font-size:13px;border-radius:8px}
-.beta-app .beta-room-links a:hover{background:var(--soft)}
+.beta-app .beta-room-overview h2 small{margin-left:7px}
+.beta-app .beta-room-card h3 small{font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.beta-app .beta-room-self{margin-left:auto;color:var(--active);font-size:13px;white-space:nowrap;font-weight:650}
+.beta-app .beta-room-card footer{margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
+.beta-app .beta-room-card footer p{font-size:12px;margin:0;line-height:1.7}
+.beta-app .beta-room-payer{display:flex;justify-content:space-between;gap:8px;color:var(--muted);flex-wrap:wrap}
+.beta-app .beta-room-payer strong{color:var(--ink);font-weight:550}
+.beta-app .beta-room-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:12px 8px}
+.beta-app .beta-room-members li,.beta-app .beta-room-name{display:flex;align-items:center;gap:9px;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-room-members li small{margin-left:4px;font-size:11px;color:var(--muted)}
+.beta-app .beta-room-expand{align-self:flex-start;justify-self:start;padding-left:0;font-size:13px}
+.beta-app .beta-room-expand[aria-expanded=true] .icon{transform:rotate(180deg)}
+.beta-app .beta-room-unassigned{padding:8px 4px;display:grid;gap:14px}
+.beta-app .beta-room-unassigned h3{font-size:16px;margin:0}
+.beta-app .beta-room-unassigned .icon,.beta-app .beta-room-waiting{color:var(--gold)}
 .beta-app .beta-dialog.beta-room-editor-dialog{width:min(860px,calc(100% - 32px));max-height:90dvh;padding:24px}
 .beta-app .beta-dialog .activity-editor{padding:0;background:none;border:0;box-shadow:none;display:grid;gap:12px}
 .beta-app .beta-dialog .activity-editor>h2{font-size:13px;color:var(--muted)}
@@ -135,15 +134,24 @@
 .beta-app .beta-room-remove-trigger{justify-self:start;color:var(--muted)}
 .beta-app .beta-room-remove{display:grid;gap:8px;background:var(--soft);padding:12px;border-radius:10px}
 .beta-app .beta-room-assignments>.row .beta-select{width:auto;max-width:180px;min-width:0}
-.beta-app .beta-room-search{margin:0}
-.beta-app .beta-room-bulk{display:grid;gap:8px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.beta-app .beta-room-search{margin:0;min-width:0;flex:1}
+.beta-app .beta-room-search input{width:100%;min-width:0}
+.beta-app .beta-room-assignments>.row{gap:8px}
+.beta-app .beta-room-assignments>.row .beta-select{max-width:48%}
+.beta-app .beta-room-assignments>.row>.quiet{font-size:13px}
+.beta-app .beta-room-person[data-selected]{background:var(--green)}
+.beta-app .beta-room-person>small{justify-self:end;color:var(--muted);overflow-wrap:anywhere}
+.beta-app .beta-room-person .beta-room-destinations button{font-size:12px;min-width:46px;padding-inline:5px}
+.beta-app .beta-room-person .beta-room-destinations button[aria-pressed=true]:not(:first-child){color:var(--active)}
+.beta-app .beta-room-destinations{justify-self:end}
+.beta-app .beta-room-destinations button:first-child[aria-pressed=true]{color:var(--gold)}
 .beta-app .beta-room-bulk-actions{display:flex;gap:8px;align-items:center}
 .beta-app .beta-room-bulk-actions>.beta-select{flex:1;min-width:0}
 .beta-app .beta-room-bulk-actions>.btn{flex:none;min-height:44px;padding-inline:12px;font-size:13px}
 .beta-app .beta-room-person-list{max-height:360px;overflow:auto;overscroll-behavior:contain}
-.beta-app .beta-room-person{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,43%);align-items:center;gap:12px;min-height:57px;border-bottom:1px solid var(--line)}
+.beta-app .beta-room-person{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;min-height:57px;border-bottom:1px solid var(--line)}
 .beta-app .beta-room-person .beta-consent{min-width:0;align-items:center;font-size:13px;overflow-wrap:anywhere}
-.beta-app .beta-room-person .beta-select{width:100%;font-size:12px;min-height:44px}
+.beta-app .beta-room-person .beta-select{width:clamp(110px,32vw,168px);font-size:12px;min-height:44px}
 .beta-app .playlist-search-form,.beta-app .playlist-song-fields{display:grid;gap:12px}
 .beta-app .playlist-search-results{display:grid;gap:8px}
 .beta-app .playlist-search-pick{display:flex;width:100%;gap:10px;white-space:normal;padding:10px 0;text-align:left;justify-content:flex-start;min-height:52px}
@@ -155,14 +163,17 @@
 @media(--app-beta-mobile){
  .beta-app .beta-workspace-context h1{font-size:18px}
  .beta-app .beta-playlist-header h2{font-size:20px}
- .beta-app .beta-song-row{grid-template-columns:minmax(0,1fr);row-gap:6px;padding:14px 0}
- .beta-app .beta-song-row-actions{grid-row:3;justify-content:flex-start;padding-left:75px}
- .beta-app .beta-song-row-actions>.quiet{margin-left:auto}
- .beta-app .beta-song-summary{grid-row:2;margin-left:75px;min-height:24px}
- .beta-app .beta-song-details{grid-row:4}
+ .beta-app .sheet.beta-song-list{padding:0 15px}
+ .beta-app .beta-song-row{grid-template-columns:minmax(0,1fr) auto;column-gap:5px;padding:16px 0}
+ .beta-app .beta-song-row>.circle{grid-column:2}
+ .beta-app .beta-song-row-actions{grid-column:1/-1;grid-row:3;gap:8px;margin-top:4px}
+ .beta-app .beta-song-choices{flex:1}
+ .beta-app .beta-song-choices button{min-width:0}
+ .beta-app .beta-song-summary{grid-column:1/-1;min-height:40px}
  .beta-app .beta-song-identity h3{font-size:16px}
- .beta-app .beta-song-proposal-actions{padding-left:56px}
- .beta-app .beta-song-view-switch{gap:12px}
+ .beta-app .beta-song-proposal-actions{grid-column:1/-1;margin-top:10px}
+ .beta-app .beta-song-filters button{padding-inline:9px}
+ .beta-app .beta-room-grid .beta-room-card{padding-inline:16px}
  .beta-app .beta-room-grid{grid-template-columns:minmax(0,1fr)}
  .beta-app .beta-dialog.beta-room-editor-dialog{
    --room-top:calc(10px + env(safe-area-inset-top));
@@ -184,7 +195,6 @@
  .beta-app .beta-playlist-header .beta-workspace-actions{gap:2px}
  .beta-app .beta-playlist-header .beta-workspace-actions>.btn{padding-inline:12px}
  .beta-app .beta-playlist-header h2 small{margin-left:2px}
- .beta-app .beta-song-progress progress{width:52px}
  .beta-app .beta-room-editor-layout{grid-template-columns:minmax(0,1fr);gap:10px}
  .beta-app .beta-room-settings{border-right:0;border-bottom:1px solid var(--line);padding:0 0 16px}
  .beta-app .beta-room-choices{flex-direction:row;max-height:none;overflow-x:auto;padding-bottom:4px}
@@ -194,13 +204,15 @@
  .beta-app .beta-room-person-list{max-height:none;overflow:visible;overscroll-behavior:auto}
 }
 @media(--app-beta-narrow){
- .beta-app .beta-song-toolbar{flex-wrap:wrap;gap:2px}
- .beta-app .beta-song-row-actions{padding-left:31px}
- .beta-app .beta-song-progress progress{width:30px}
+ .beta-app .beta-song-stats-toggle{gap:3px;padding:0 4px;font-size:12px}
+ .beta-app .beta-song-progress{gap:4px;font-size:12px}
+ .beta-app .beta-song-progress svg{display:none}
+ .beta-app .beta-song-summary{margin-left:0;gap:5px}
+ .beta-app .beta-song-wants{padding-inline:8px}
  .beta-app .beta-playlist-header .beta-workspace-actions>.btn{padding-inline:8px;font-size:13px}
- .beta-app .beta-song-filters button{padding-inline:9px}
+ .beta-app .beta-song-filters button{padding-inline:6px;font-size:12px}
  .beta-app .beta-room-editor-summary{padding:10px;font-size:12px}
  .beta-app .beta-room-definition{grid-template-columns:minmax(0,1fr)}
- .beta-app .beta-room-person{grid-template-columns:minmax(0,1fr) 110px;gap:8px}
+ .beta-app .beta-room-person{gap:6px}
 }
-@media(prefers-reduced-motion:reduce){.beta-app .beta-song-details,.beta-app .beta-reply-picker{animation:none}}
+@media(prefers-reduced-motion:reduce){.beta-app .beta-song-details{animation:none}.beta-app :is(.beta-song-progress circle,.beta-song-choices button,.beta-room-destinations button){transition:none}}
