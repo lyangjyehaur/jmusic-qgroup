@@ -12,8 +12,8 @@ export default function BetaAppearance(){
   useBetaListPosition(true,'appearance');
   const from=betaPersonalReturn(location.state?.betaFrom);
   return <BetaShell focusPage legacy="/me/appearance"><div className="beta-personal beta-settings">
-    <BetaBack to={from===betaAppearance?betaMe:from} label="外觀">返回</BetaBack><h1>外觀</h1>
-    <section className="beta-settings-section" aria-label="明暗模式">
+    <BetaBack to={from===betaAppearance?betaMe:from} label={null}>返回</BetaBack><h1>外觀</h1>
+    <section className="sheet beta-settings-section" aria-label="明暗模式">
       <h2>明暗模式</h2>
       <BetaSegments label="明暗模式" options={['跟隨系統','淺色','深色']} index={themes.indexOf(prefs.value.theme)} onSelect={index=>prefs.change({theme:themes[index]})}/>
       <p className="beta-settings-hint">立即套用，偏好保存在這個瀏覽器。</p>

@@ -149,3 +149,13 @@ test('returning from an old setting restores the personal position and link', as
   await page.goBack(); await expect(page).toHaveURL(origin + '/beta/me'); await expect(link).toBeFocused();
   await expect.poll(() => page.evaluate(previous => Math.abs(scrollY - previous), before)).toBeLessThan(3);
 });
+
+test('personal home keeps primary actions together and account editing has one target',async({page,context})=>{
+  await login(context);await page.setViewportSize({width:320,height:640});await page.goto('/beta/me');
+  const main=page.getByRole('main');
+  const shortcuts=main.getByRole('navigation',{name:'活動',exact:true}).getByRole('link');
+  await expect(shortcuts).toHaveCount(3);
+  for(const link of await shortcuts.all())await expect(link).toBeInViewport({ratio:1});
+  await expect(main.getByRole('link',{name:'我的成分',exact:true})).toBeInViewport({ratio:1});
+  await expect(main.locator('a[href="/beta/me/profile"]')).toHaveCount(1);
+});

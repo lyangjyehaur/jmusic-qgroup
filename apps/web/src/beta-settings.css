@@ -1,5 +1,4 @@
 @import './beta-personal.css';
-.beta-app .beta-settings-label{display:block;margin-bottom:8px;font-size:var(--app-font-meta);font-weight:550}
 .beta-app .beta-settings-hint{margin-top:10px;font-size:var(--app-font-compact);color:var(--muted);line-height:1.6}
 .beta-app .beta-settings-notice{margin-top:16px;font-size:var(--app-font-meta);line-height:1.6}
 .beta-app .beta-settings-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;margin-top:24px}

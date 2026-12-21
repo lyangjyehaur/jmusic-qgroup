@@ -12,7 +12,7 @@ export function BetaBack({to,children,label}:{to:string;children:ReactNode;label
   return <div className="row top"><BetaButton variant="quiet" onClick={()=>{
     if(location.state?.betaFrom===to)void navigate(-1);
     else void navigate(to,{replace:true});
-  }}><ArrowLeft className="icon"/>{children}</BetaButton><small>{label}</small></div>;
+  }}><ArrowLeft className="icon"/>{children}</BetaButton>{label&&<div className="beta-back-label">{label}</div>}</div>;
 }
 
 function BetaNavigation({menu}:{menu:typeof betaMenu}) {

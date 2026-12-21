@@ -43,7 +43,7 @@ export default function BetaMyMusic() {
   if (session.data?.authenticated && !session.isError) return <MusicLoader key={session.data.scope + ':' + session.data.musicEpoch}
     viewer={session.data} returnTo={returnTo === betaMyMusic ? betaMe : returnTo} returnAfterSave={requested !== null && requested === returnTo}/>;
   return <BetaShell focusPage legacy="/me/music"><div className="beta-personal">
-    <BetaBack to={returnTo === betaMyMusic ? betaMe : returnTo} label="我的成分">返回</BetaBack><h1>我的成分</h1>
+    <BetaBack to={returnTo === betaMyMusic ? betaMe : returnTo} label={null}>返回</BetaBack><h1>我的成分</h1>
     {session.isPending ? <p role="status">正在確認帳號…</p> : session.isError ? <><p role="alert">{errorText(session.error)}</p>
       <BetaButton variant="secondary" onClick={() => void session.refetch()}>重新讀取</BetaButton></> : <>
       <p>登入後才能編輯和保存成分。</p><Link className="btn" to={betaLoginLink(location.pathname + location.search + location.hash)}>登入</Link>
@@ -61,7 +61,7 @@ function MusicLoader({ viewer, returnTo, returnAfterSave }: { viewer: Member; re
     initial={profile.data} entries={catalog.data.entries} returnTo={returnTo} returnAfterSave={returnAfterSave}
     catalogError={catalog.error} retryCatalog={() => void catalog.refetch()}/>;
   return <BetaShell focusPage legacy="/me/music"><div className="beta-personal">
-    <BetaBack to={returnTo} label="我的成分">返回</BetaBack><h1>我的成分</h1>
+    <BetaBack to={returnTo} label={null}>返回</BetaBack><h1>我的成分</h1>
     {error ? <><p role="alert">{errorText(error)}</p><BetaButton variant="secondary" onClick={() => { void profile.refetch(); void catalog.refetch(); }}>重新讀取</BetaButton></> : <p role="status">正在讀取成分…</p>}
   </div></BetaShell>;
 }
@@ -88,7 +88,7 @@ function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, cata
     }
   }
   return <BetaShell focusPage legacy="/me/music" accountDisabled={locked}><div className="beta-personal beta-my-music">
-    <BetaBack to={returnTo} label="我的成分">返回</BetaBack>
+    <BetaBack to={returnTo} label={null}>返回</BetaBack>
     <div className="beta-personal-heading"><h1 ref={savedFocus} tabIndex={-1}>我的成分</h1><Tools disabled={locked}/></div>
     <div className="beta-music-search"><Search className="icon" aria-hidden="true"/><BetaInput ref={input} type="search" value={filters.search}
       aria-label="搜尋音樂詞條" placeholder="搜尋音樂詞條" disabled={locked} onChange={event => filters.update('q', event.target.value)}
@@ -113,7 +113,7 @@ function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, cata
     <DraftFeedback form={form.record} navigation={false} placement="inline" showProgress/>
     <div className="beta-music-selections" aria-label="已選喜好">{(['main', 'sub'] as const).map(kind => {
       const chosen = selected.filter(row => kind === 'main' ? row.entry?.kind === 'main' : row.entry?.kind !== 'main');
-      return chosen.length > 0 && <section key={kind}><h2>{kind === 'main' ? '領域' : '細分'}<small>{kind === 'main' ? form.mainCount + '/5' : form.subCount + '/15'}</small></h2>
+      return chosen.length > 0 && <section className="sheet" key={kind}><h2>{kind === 'main' ? '領域' : '細分'}<small>{kind === 'main' ? form.mainCount + '/5' : form.subCount + '/15'}</small></h2>
         {chosen.map(({ selection, entry }) => <div className="beta-music-selection" key={selection.entryId}>
           <div className="beta-music-term"><strong>{entry?.name ?? '已移除的詞條'}</strong>{entry && <MusicTranslation entry={entry}/>}</div>
           <BetaSelect label={(entry?.name ?? '已移除的詞條') + '喜歡程度'} value={String(selection.level)} disabled={locked}
