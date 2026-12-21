@@ -29,7 +29,7 @@ RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 BindPaths=/var/lib/qgroup-unified/data:/var/lib/qgroup
 BindReadOnlyPaths=/opt/qgroup-frontend:/var/lib/qgroup-frontend
 ReadWritePaths=/var/lib/qgroup
-TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,size=64M
+TemporaryFileSystem=/tmp:rw,nosuid,nodev,noexec,size=64M,mode=1777
 MemoryMax=512M
 MemorySwapMax=0
 CPUQuota=100%

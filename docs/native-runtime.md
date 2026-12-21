@@ -10,6 +10,7 @@
 - 工具在 `/opt/qgroup-native/tool-releases/<完整SHA>`，`tools` 指向核准版本。私人環境在 `/etc/qgroup-native/web.env`、`bot.env`，root 0600，不輸出或提交憑證。
 - 正式資料仍在 `/var/lib/qgroup-unified/data`。服務的私人 mount namespace 維持 `/var/lib/qgroup` 入口；沒有搬資料庫。前端仍在 `/opt/qgroup-frontend`，服務內唯讀掛到原入口。
 - web 可寫独立刪除權威；檢查點與前端唯讀。保留 `ProtectSystem=strict`、`NoNewPrivileges`、空 capability set、私有限額 tmpfs。Node JIT 不使用禁止可執行記憶體的設定。
+- 私有 `/tmp` 掛載明確指定 `mode=1777`，讓 `qgroupsvc` 能建立 SQLite 暫存檔；保留 64 MiB、`nosuid,nodev,noexec` 限制。只核對健康 HTTP 不足以驗證寫入，發布驗證須以服務帳號檢查暫存寫入，並在隔離副本實際建立活動及報名。
 
 ## 建置與封裝
 
