@@ -172,6 +172,8 @@ ssh server5 'curl -fsS http://127.0.0.1:8796/health'
 | 四平台解析或網站預覽失敗 | server2 web 的 parser 配置、server2 到 server5 私人網路、parser 健康、服務授權、排隊與 deadline | 個人與活動歌單匯入；已保存歌曲保留，仍可搜尋／自訂 |
 | 備份缺少成功憑據 | server2 backup timer／service、`.complete.json` 與配套檔案 | 成套恢復能力；不要只拿單份 SQLite 當完整備份 |
 
+多群交接尚在準備：每日備份須改用已固定來源及摘要的 scoped ledger 驗證器，保留原 timer、配套格式與保留策略；工具依賴已核對的固定 web 原生包，私人配置留在 server2。現行排程入口尚未更換，見[12月21日交接準備](multi-group-final-handover-20261221.md)。
+
 ## 更新、停用與回退入口
 
 | 對象 | 操作依據 | 必須保全／核對 |
