@@ -7,6 +7,24 @@ async function login(context:BrowserContext){await context.addCookies([{name:'ka
 async function headers(context:BrowserContext){const v=await(await context.request.get('/api/v2/session')).json();return {Origin:origin,'X-Account-Scope':v.scope,'X-CSRF-Token':v.csrf,'Idempotency-Key':crypto.randomUUID()};}
 async function songs(context:BrowserContext){const h=await headers(context);await context.request.post('/api/v2/activities/listen/playlist',{headers:h,data:{command:'settings',revision:0,enabled:true,locked:false}});for(const title of ['第一首','第二首','第三首']){const d=await(await context.request.get('/api/v2/activities/listen/playlist',{headers:await headers(context)})).json();expect((await context.request.post('/api/v2/activities/listen/playlist',{headers:await headers(context),data:{command:'add',revision:d.revision,song:{title,artist:'測試歌手',version:'',sourceId:null,durationMs:null}}})).status()).toBe(200);}}
 
+test('import dialog opens only on request and preserves blank and parsed drafts across playlist remounts',async({page,context})=>{
+  await login(context);await songs(context);await page.goto('/beta/activities/listen');
+  const tab=(name:string)=>page.getByRole('tab',{name,exact:true}),dialog=page.getByRole('dialog',{name:'匯入歌單',exact:true});
+  await tab('歌單').click();await expect(page.getByRole('region',{name:'活動歌單',exact:true})).toBeVisible();await expect(dialog).toHaveCount(0);
+  await button(page,'匯入歌單').click();await expect(dialog).toBeVisible();await expect(page.getByLabel('公開歌單連結')).toHaveValue('');await page.keyboard.press('Escape');
+  await tab('分房').click();await tab('歌單').click();await expect(button(page,'匯入歌單')).toBeEnabled();await expect(dialog).toHaveCount(0);
+  const url='https://music.163.com/playlist?id=3778678';let parses=0,writes=0;
+  await page.route('**/api/v2/activities/listen/playlist/parse',route=>{parses++;return route.fulfill({json:{platform:'netease',name:'保留的匯入草稿',total:1,returned:1,complete:true,skipped:0,warnings:[],songs:[{title:'草稿歌曲',artist:'歌手',version:'',sourceId:null,durationMs:null}]}});});
+  page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/v2/activities/listen/playlist'))writes++;});
+  await button(page,'匯入歌單').click();await page.getByLabel('公開歌單連結').fill(url);await button(page,'解析歌單').click();await expect(page.getByRole('heading',{name:'保留的匯入草稿',exact:true})).toBeVisible();await page.keyboard.press('Escape');
+  await tab('分房').click();await button(page,'保留原稿並離開').click();await tab('歌單').click();await expect(button(page,'恢復本機原稿')).toBeEnabled();await expect(dialog).toHaveCount(0);
+  await button(page,'恢復本機原稿').click();await expect(button(page,'匯入歌單')).toBeEnabled();await expect(dialog).toHaveCount(0);
+  await button(page,'匯入歌單').click();await expect(page.getByLabel('公開歌單連結')).toHaveValue(url);await expect(page.getByRole('checkbox',{name:'草稿歌曲 歌手',exact:true})).toBeChecked();await page.keyboard.press('Escape');
+  page.once('dialog',prompt=>prompt.accept());await page.reload();await expect(button(page,'恢復本機原稿')).toBeEnabled();await expect(dialog).toHaveCount(0);
+  await button(page,'恢復本機原稿').click();await expect(button(page,'匯入歌單')).toBeEnabled();await expect(dialog).toHaveCount(0);await button(page,'匯入歌單').click();await expect(page.getByLabel('公開歌單連結')).toHaveValue(url);await expect(page.getByRole('checkbox',{name:'草稿歌曲 歌手',exact:true})).toBeChecked();
+  expect(parses).toBe(1);expect(writes).toBe(0);
+});
+
 test('reply picker preserves wants, returns focus, and filters answered songs without a page change',async({page,context})=>{
   await login(context);await songs(context);await page.setViewportSize({width:390,height:760});await page.goto('/beta/activities/listen?view=songs');
   await button(page,'想唱 第一首').click();await expect(button(page,'想唱 第一首')).toHaveAttribute('aria-pressed','true');

@@ -51,7 +51,8 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
   const record=useDurableRecord({key:'qgroup:rebuild:activity-draft:playlist:v1:'+viewer.scope+':'+data.id,scope:viewer.scope,seed:blank,parse:raw=>Draft.parse(JSON.parse(raw)),dirty:value=>!!value.editId||!!value.song.title||!!value.song.artist||!!value.song.version||!!value.import?.url||!!value.import?.preview,pending:value=>!!value.pending});
   const [message,setMessage]=useOperationMessage(),[showAdd,setShowAdd]=useState(false),[term,setTerm]=useState(''),[searched,setSearched]=useState(''),[personId,setPersonId]=useState(''),[filter,setFilter]=useState('all'),[copyFrom,setCopyFrom]=useState('');
   const [mode,setMode]=useState('mine'),[editorMode,setEditorMode]=useState('search'),[settingsOpen,setSettingsOpen]=useState(false),[copyOpen,setCopyOpen]=useState(false),[showImport,setShowImport]=useState(false),[expanded,setExpanded]=useState<string|null>(null);
-  useEffect(()=>{if(!record.loading&&record.value.import)setShowImport(true);},[record.loading,record.epoch]);
+  // Beta restores draft data without opening a dialog when its playlist tab mounts.
+  useEffect(()=>{if(!beta&&!record.loading&&record.value.import)setShowImport(true);},[beta,record.loading,record.epoch]);
   const own=data.people.filter(p=>p.canReply),person=own.find(p=>p.id===personId)??own[0];
   const selected=data.songs.filter(s=>s.status==='selected'),proposed=data.songs.filter(s=>s.status==='proposed');
   const blocked=!!data.blocker||data.locked||!data.enabled;
