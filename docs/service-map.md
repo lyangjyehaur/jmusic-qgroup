@@ -1,6 +1,8 @@
 # 服務分布與維護入口
 
-網站／官方 bot／frontend 最新唯讀核對：2026-12-21 **13:51:10（Asia/Taipei）**，三者實際來源均為 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`，schema 22、目前 1 群。web PID 88682、bot PID 88359，active/running、NRestarts 0，固定 Node、exe／cwd／manifest、同一資料庫 inode、唯一 sender、公開 HTTPS 與成套備份均核對。詳見[多群正式切換](releases/2026-12-21-multi-group.md)。
+2026-12-21 **17:02:22（Asia/Taipei）**完成[SQLite 暫存權限修復](releases/2026-12-21-native-tmp-permissions.md)後唯讀核對：web `/tmp` 為 `1777`，永久 systemd 掛載含 `mode=1777`，健康及正式活動建立 HTTP 200。web PID 88682、bot PID 88359 均維持 active/running、NRestarts 0，API／bot／frontend 來源仍為 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`。本輪發布範圍 `web`（運行設定），沒有重啟服務或更換應用／資料；本文件同步範圍 `none`，其他外部服務沿用各自核對紀錄。
+
+前次完整運行核對：2026-12-21 **13:51:10（Asia/Taipei）**，網站／官方 bot／frontend 三者實際來源均為 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`，schema 22、目前 1 群。web PID 88682、bot PID 88359，active/running、NRestarts 0，固定 Node、exe／cwd／manifest、同一資料庫 inode、唯一 sender、公開 HTTPS 與成套備份均核對。詳見[多群正式切換](releases/2026-12-21-multi-group.md)。
 
 本次文件同步範圍 `none`，已完成發布範圍 `both`（API／frontend／bot）。備份工具與操作工具另固定於 `c1d7edf6485c5fd67dc25936e7c7855b2e5327c4`；systemd supervisor 保持原核准版本。server4／server5 外部服務沿用下表原版本與各自紀錄，本輪未重驗，不把 main 當成它們的線上版本。私人身份、配置原文及資料庫保持私人保全。
 
