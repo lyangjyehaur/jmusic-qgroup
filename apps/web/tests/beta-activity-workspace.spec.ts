@@ -41,11 +41,11 @@ test('room draft survives closing and a lost save retries exactly the original o
 test('mobile song replies, import controls and settings use Beta and keep focus',async({page,context})=>{
   await login(context);await enable(context);await page.setViewportSize({width:320,height:720});await page.goto('/beta/activities/listen?view=songs');
   await button(page,'新增歌曲').click();await expect(page.getByRole('dialog')).toHaveClass('beta-dialog');await page.keyboard.press('Escape');await expect(button(page,'新增歌曲')).toBeFocused();
-  await add(page,'夜に駆ける');await page.getByRole('radio',{name:'會唱',exact:true}).click();await expect(page.getByRole('radio',{name:'會唱',exact:true})).toBeChecked();await expect(page.locator('.playlist-summary')).toContainText('1 人會唱');
+  await add(page,'夜に駆ける');await button(page,'填寫 夜に駆ける 的會唱程度').click();await page.getByRole('radio',{name:'會唱',exact:true}).click();await expect(button(page,'填寫 夜に駆ける 的會唱程度')).toHaveAttribute('data-level','yes');await expect(page.locator('.beta-song-summary')).toContainText('1 人會唱');
   await button(page,'想唱 夜に駆ける').click();await expect(button(page,'想唱 夜に駆ける')).toHaveAttribute('aria-pressed','true');
-  await page.getByRole('combobox',{name:'篩選歌曲',exact:true}).click();await page.getByRole('option',{name:'我想唱的',exact:true}).click();await expect(page.getByRole('heading',{name:'夜に駆ける',exact:true})).toBeVisible();
+  await page.getByRole('group',{name:'篩選歌曲',exact:true}).getByRole('button',{name:'想唱',exact:true}).click();await expect(page.getByRole('heading',{name:'夜に駆ける',exact:true})).toBeVisible();
   await button(page,'匯入歌單').click();await expect(page.getByRole('dialog',{name:'匯入歌單',exact:true})).toHaveClass('beta-dialog');await page.keyboard.press('Escape');await expect(button(page,'匯入歌單')).toBeFocused();
-  await button(page,'歌單設定').click();await button(page,'鎖定歌單').click();await expect(button(page,'新增歌曲')).toBeDisabled();await expect(page.getByRole('radio',{name:'會唱',exact:true})).toBeDisabled();
+  await button(page,'歌單設定').click();await button(page,'鎖定歌單').click();await expect(button(page,'新增歌曲')).toBeDisabled();await expect(button(page,'填寫 夜に駆ける 的會唱程度')).toBeDisabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -56,8 +56,8 @@ test('song custom draft and original idempotency key survive reload on the Beta 
 });
 
 test('a member proposes and the organizer adopts while visitors only see selected songs',async({page,context})=>{
-  await login(context);await enable(context);await login(context,'bob');await page.goto('/beta/activities/listen?view=songs');await button(page,'投稿歌曲').click();await button(page,'找不到歌曲？自訂輸入').click();await page.getByLabel('歌名',{exact:true}).fill('候選歌曲');await button(page,'送出投稿').click();await expect(page.locator('.playlist-proposals')).toContainText('候選歌曲');await expect(button(page,'採納')).toHaveCount(0);
-  await login(context);await page.reload();await page.getByRole('tab',{name:/候選投稿/}).click();await button(page,'採納').click();await page.getByRole('tab',{name:'我的回覆',exact:true}).click();await expect(page.getByRole('heading',{name:'候選歌曲',exact:true})).toBeVisible();
+  await login(context);await enable(context);await login(context,'bob');await page.goto('/beta/activities/listen?view=songs');await button(page,'投稿歌曲').click();await button(page,'找不到歌曲？自訂輸入').click();await page.getByLabel('歌名',{exact:true}).fill('候選歌曲');await button(page,'送出投稿').click();await expect(page.getByRole('region',{name:'候選投稿',exact:true})).toContainText('候選歌曲');await expect(button(page,'採納')).toHaveCount(0);
+  await login(context);await page.reload();await page.getByRole('tab',{name:/候選投稿/}).click();await button(page,'採納').click();await page.getByRole('tab',{name:'歌曲',exact:true}).click();await expect(page.getByRole('heading',{name:'候選歌曲',exact:true})).toBeVisible();
   await context.clearCookies();await page.reload();await expect(button(page,'新增歌曲')).toHaveCount(0);await expect(page.getByRole('radio')).toHaveCount(0);await expect(page.getByRole('link',{name:'登入',exact:true})).toHaveAttribute('href',/returnTo=.*beta/);
 });
 

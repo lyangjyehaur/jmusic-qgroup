@@ -201,10 +201,10 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   function closeQuick(){setQuickField(null);if(!quickTrigger.current?.isConnected)requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));}
   async function savedQuick(){await Promise.all([detail.refetch(),roster.refetch()]);closeQuick();}
   return <><Back label={activityCategoryLabel(event.category)}/>
+    {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
     <Tabs label="活動內容" value={view} items={[{value:'overview',label:uiText('活動')},{value:'rooms',label:uiText('分房')},{value:'songs',label:uiText('歌單')}]}
       onChange={next=>{const query=new URLSearchParams(params);if(next==='overview')query.delete('view');else query.set('view',next);setContextOpen(false);setParams(query,{preventScrollReset:true});}}>
-    {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p>
-      <BetaButton variant="quiet" aria-expanded={contextOpen} aria-controls="beta-event-context" onClick={()=>setContextOpen(!contextOpen)}>活動資訊與報名<ChevronDown className="icon"/></BetaButton></div>}
+    {view!=='overview'&&<div className="beta-workspace-context-toggle"><BetaButton variant="quiet" aria-expanded={contextOpen} aria-controls="beta-event-context" onClick={()=>setContextOpen(!contextOpen)}>活動資訊與報名<ChevronDown className="icon"/></BetaButton></div>}
     <div className="beta-detail" id="beta-event-context" hidden={view!=='overview'&&!contextOpen}>
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
         <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div className="beta-quick-copy"><b>{d.label} · {d.week}</b><small>{d.range}</small></div>{shortcut('time')}</div>

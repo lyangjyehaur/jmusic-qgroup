@@ -8,7 +8,7 @@
 
 本機 Beta 預覽另沿用 `http://127.0.0.1:5098/__preview`，只使用清理副本，停用通知、外部投遞與背景排程，不啟動 bot。本輪保留預覽與資料／依賴；其實際來源、程序及狀態以 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json` 與 `artifacts/private/beta-integration-20261220` 的私人紀錄為準，不冒用正式版本。
 
-2026-12-21 [活動分房與歌單](beta-activity-workspace.md)另提供本機 `http://localhost:5101/__preview`；管理腳本、資料與實際 PID／靜態產物引用在主工作目錄 `artifacts/private/beta-activity-rooms-playlist-20261221/preview-status.json`。使用 19:01:51（Asia/Taipei）的正式唯讀清理副本與現有群 API，僅允許選定活動分房／歌單在本機副本寫入；登入僅本機生效，通知、bot、外部請求及背景排程停用。既有 5098／5099 預覽保留。停止前按私人狀態核對 PID、端口及完整腳本；此文件範圍 `none`，本輪沒有正式部署或服務重啟。
+2026-12-21 [活動分房與歌單](beta-activity-workspace.md)另提供本機 `http://localhost:5101/__preview`；管理腳本、資料與實際 PID／靜態產物引用在主工作目錄 `artifacts/private/beta-activity-rooms-playlist-20261221/preview-status.json`。使用 19:01:51（Asia/Taipei）的正式唯讀清理副本與現有群 API，保留同一份互動資料；僅允許選定活動分房／歌單在本機副本寫入。私人 loopback 預覽固定使用活動發起人的本機身份，內嵌瀏覽器不保存 session cookie 時也能繼續；應用正式授權保持。通知、bot、外部請求及背景排程停用。既有 5098／5099 預覽保留。停止前按私人狀態核對 PID、端口及完整腳本；此文件範圍 `none`，本輪沒有正式部署或服務重啟。
 
 ## 主機分工
 

@@ -10,6 +10,7 @@ import { Dialog, PopupMenu, RadioGroup, Tabs } from './beta-compatible-workspace
 import { Button, Field, Select } from './beta-compatible-controls';
 import { useContext } from 'react';
 import { BetaSurface } from './beta-dialog';
+import { BetaPlaylistView } from './beta-playlist-view';
 import { betaLoginLink } from './beta-navigation';
 import { z } from 'zod';
 import { PlaylistCommand, PlaylistSongInput, SongLevel, PlaylistImportDraft, blankPlaylistImport, type Viewer, type ActivityPlaylist } from '@qgroup/contracts';
@@ -150,7 +151,12 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
     </article>;
   }
   return <section className="activity-playlist" aria-label="活動歌單">
-    <header className="playlist-header">
+    {beta?<BetaPlaylistView data={data} authenticated={viewer.authenticated} own={own} person={person} personId={personId} setPersonId={setPersonId}
+      mode={activeMode} setMode={setMode} filter={filter} setFilter={setFilter} disabled={disabled} locked={record.locked} busy={record.busy} dirty={dirty}
+      feedback={!showAdd&&!showImport?feedback:null} cover={song=><SongCover url={song.sourceId?covers.get(song.sourceId):null}/>}
+      openEditor={openEditor} openSettings={()=>setSettingsOpen(true)}
+      openImport={()=>{if(!record.value.import)record.change({...record.value,import:blankPlaylistImport(data.revision)});setShowImport(true);setMessage('');}}
+      action={action} reply={reply} edit={song=>edit({title:song.title,artist:song.artist,version:song.version,sourceId:song.sourceId,durationMs:song.durationMs},song.id)}/>:<><header className="playlist-header">
       <div className="playlist-heading"><ListMusic size={23}/><Heading level={2}>歌單</Heading>{data.enabled&&<span>{selected.length} 首</span>}{data.locked&&<Badge><LockKeyhole size={12}/> 已鎖定</Badge>}</div>
       <div className="playlist-header-actions">
         {data.canManage&&<Button variant="ghost" aria-label="歌單設定" onClick={()=>setSettingsOpen(true)}><Settings2 size={18}/></Button>}
@@ -184,7 +190,7 @@ function Playlist({data,viewer}:{data:Data;viewer:Viewer}){
           <div className="playlist-proposal-actions">{data.canManage&&<Button size="sm" disabled={disabled} onClick={()=>action({command:'decide',revision:data.revision,songId:s.id,selected:true})}>採納</Button>}{s.canRemove&&<Button size="sm" variant="ghost" disabled={disabled} onClick={()=>action({command:'remove',revision:data.revision,songId:s.id})}>{data.canManage?'略過':'撤回'}</Button>}</div>
         </article>)}
       </section>:selected.length===0?<EmptyNotice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</EmptyNotice>:displayed.length===0?<EmptyNotice>沒有符合篩選條件的歌曲。</EmptyNotice>:<div className={'playlist-songs playlist-mode-'+activeMode}>{displayed.map(s=>songRow(s,selected.indexOf(s)))}</div>}</Tabs>
-    </>}
+    </>}</>}
     <Dialog locked={record.busy} open={showAdd} title={editorTitle} closeLabel="關閉歌曲編輯" className="kimi yj-dialog playlist-editor-dialog" disablePointerDismissal onOpenChange={setShowAdd}>
       {showAdd&&<>
         {feedback}

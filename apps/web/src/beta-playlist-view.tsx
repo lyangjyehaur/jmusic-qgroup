@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Popover } from '@base-ui/react/popover';
+import { RadioGroup } from '@base-ui/react/radio-group';
+import { Radio } from '@base-ui/react/radio';
+import { ArrowDown, ArrowUp, Check, ChevronDown, Ellipsis, ListFilter, Mic2, Plus, Search, Settings2, Upload, X } from 'lucide-react';
+import { useContext } from 'react';
+import { BetaDialog, BetaSurface } from './beta-dialog';
+import { BetaButton, BetaInput } from './beta-ui';
+import { BetaSelect } from './beta-fields';
+import { Tabs, PopupMenu } from './beta-compatible-workspace';
+import { EmptyNotice, WarningNotice } from './shared';
+import { Link } from './router';
+import { betaLoginLink } from './beta-navigation';
+import type { ActivityPlaylist, PlaylistCommand, SongLevel } from '@qgroup/contracts';
+import type { z } from 'zod';
+
+type Data=z.infer<typeof ActivityPlaylist>;
+type Song=Data['songs'][number];
+type Level=z.infer<typeof SongLevel>;
+type Person=Data['people'][number];
+const levels:readonly [Level,string][]=[['unknown','未填'],['yes','會唱'],['partial','會部分'],['no','不會']];
+const normalize=(value:string)=>value.normalize('NFKC').toLowerCase().trim();
+const label=(level:Level)=>levels.find(item=>item[0]===level)![1];
+const status=(person:Person)=>person.status==='waiting'?'候補':person.status==='tentative'?'待確認':'';
+
+function ReplyPicker({song,person,disabled,onReply}:{song:Song;person:Person;disabled:boolean;onReply:(level:Level)=>void}){
+  const container=useContext(BetaSurface),[open,setOpen]=useState(false);
+  const level=song.replies.find(r=>r.attendeeId===person.id)?.level??'unknown';
+  const previous=useRef(level);
+  useEffect(()=>{if(level!==previous.current&&!disabled){setOpen(false);previous.current=level;}},[level,disabled]);
+  useEffect(()=>{setOpen(false);},[person.id]);
+  return <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Trigger render={<BetaButton variant="plain"/>} disabled={disabled} className="beta-song-reply"
+      aria-label={'填寫 '+song.title+' 的會唱程度'} data-level={level}>
+      {level!=='unknown'&&<Check className="icon"/>}<span>{label(level)}</span><ChevronDown className="icon"/>
+    </Popover.Trigger>
+    <Popover.Portal container={container}><Popover.Positioner sideOffset={8} collisionPadding={12} align="end">
+      <Popover.Popup className="beta-reply-picker"><Popover.Title>{person.name}的會唱程度</Popover.Title>
+        <RadioGroup value={level} disabled={disabled} aria-label={person.name+'的會唱程度：'+song.title}
+          onValueChange={value=>{if(value!==level)onReply(value as Level);else setOpen(false);}}>
+          {levels.map(([value,text])=><Radio.Root key={value} value={value} className="beta-reply-choice"><span>{text}</span><Radio.Indicator><Check className="icon"/></Radio.Indicator></Radio.Root>)}
+        </RadioGroup>
+      </Popover.Popup>
+    </Popover.Positioner></Popover.Portal>
+  </Popover.Root>;
+}
+
+function Replies({song,people}:{song:Song;people:Person[]}){
+  return <div className="beta-song-details" id={'song-detail-'+song.id}>
+    <div className="beta-reply-totals">{levels.map(([level,text])=><span key={level}>{text}<b>{song.counts[level]}</b></span>)}<span>想唱<b>{song.counts.wants}</b></span></div>
+    {song.counts.waitingYes+song.counts.waitingWants>0&&<p className="beta-workspace-note">候補：{song.counts.waitingYes} 人會唱 · {song.counts.waitingWants} 人想唱</p>}
+    {people.length>0&&<div className="beta-reply-groups">{levels.map(([level,text])=>{
+      const group=people.filter(p=>(song.replies.find(r=>r.attendeeId===p.id)?.level??'unknown')===level);
+      return group.length?<section key={level} aria-label={text+'的人員'}><h4>{text}</h4><ul>{group.map(p=><li key={p.id}>{p.name}{status(p)&&<small>{status(p)}</small>}{song.replies.find(r=>r.attendeeId===p.id)?.wants&&<Mic2 className="icon" aria-label="想唱"/>}</li>)}</ul></section>:null;
+    })}</div>}
+  </div>;
+}
+
+function PlaylistSections({mode,count,children,onChange}:{mode:string;count:number;children:ReactNode;onChange:(value:string)=>void}){
+  if(!count&&mode!=='proposals')return <>{children}</>;
+  return <Tabs label="歌單檢視" listClassName="beta-playlist-sections" value={mode==='proposals'?'proposals':'songs'} onChange={onChange}
+    items={[{value:'songs',label:'歌曲'},{value:'proposals',label:'候選投稿',count}]}>{children}</Tabs>;
+}
+
+export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,personId,setPersonId,filter,setFilter,disabled,locked,busy,dirty,feedback,cover,openEditor,openImport,openSettings,action,reply,edit}:{
+  data:Data;authenticated:boolean;own:Person[];person?:Person;mode:string;setMode:(value:string)=>void;personId:string;setPersonId:(value:string)=>void;
+  filter:string;setFilter:(value:string)=>void;disabled:boolean;locked:boolean;busy:boolean;dirty:boolean;feedback:ReactNode;cover:(song:Song)=>ReactNode;
+  openEditor:()=>void;openImport:()=>void;openSettings:()=>void;action:(input:z.infer<typeof PlaylistCommand>)=>void;
+  reply:(song:Song,patch:{level?:Level;wants?:boolean})=>void;edit:(song:Song)=>void;
+}){
+  const [query,setQuery]=useState(''),[searching,setSearching]=useState(false),[arranging,setArranging]=useState(false),[expanded,setExpanded]=useState<string|null>(null),[removing,setRemoving]=useState<Song|null>(null);
+  const removeTrigger=useRef<HTMLElement|null>(null);
+  const heading=useRef<HTMLHeadingElement|null>(null);
+  const selected=data.songs.filter(s=>s.status==='selected'),proposed=data.songs.filter(s=>s.status==='proposed');
+  const activeMode=mode==='mine'&&!person?'stats':mode;
+  const replied=(song:Song)=>song.replies.find(r=>r.attendeeId===person?.id);
+  const answered=selected.filter(s=>replied(s)?.level&&replied(s)?.level!=='unknown').length;
+  const displayed=selected.filter(s=>(filter==='nobody'?s.counts.yes+s.counts.partial===0:filter==='mine'?!!replied(s)?.wants:filter==='unanswered'?(!replied(s)||replied(s)?.level==='unknown'):true)
+    &&normalize(s.title+' '+s.artist+' '+s.version).includes(normalize(query)));
+  const filters:readonly (readonly [string,string])[]=[['all','全部'],...(person?[['unanswered','待填'],['mine','想唱']] as const:[]),['nobody','沒人會唱']];
+  useEffect(()=>{if(removing&&!data.songs.some(s=>s.id===removing.id)){removeTrigger.current=heading.current;setRemoving(null);}},[data.songs,removing]);
+  function changeMode(value:string){setMode(value);setFilter('all');setExpanded(null);setArranging(false);}
+  return <>
+    <header className="beta-playlist-header"><div><h2 ref={heading} tabIndex={-1}>歌單 <small>{selected.length} 首</small></h2>{data.locked&&<span className="beta-workspace-note">已鎖定</span>}</div>
+      <div className="beta-workspace-actions">
+        {data.canManage&&<BetaButton variant="icon" aria-label="歌單設定" onClick={openSettings}><Settings2 className="icon"/></BetaButton>}
+        {!data.enabled&&data.canManage&&<BetaButton disabled={locked||!!data.blocker} onClick={()=>action({command:'settings',revision:data.revision,enabled:true,locked:data.locked})}>啟用歌單</BetaButton>}
+        {data.enabled&&(data.canManage||data.canSuggest)&&<><BetaButton variant="icon" aria-label="匯入歌單" title="匯入歌單" disabled={disabled} onClick={openImport}><Upload className="icon"/></BetaButton>
+          <BetaButton disabled={disabled} onClick={openEditor}><Plus className="icon"/>{dirty?'繼續草稿':data.canManage?'新增歌曲':'投稿歌曲'}</BetaButton></>}
+      </div>
+    </header>
+    {!removing&&feedback}
+    {data.blocker&&<WarningNotice>{data.blocker}</WarningNotice>}
+    {data.enabled&&data.locked&&!data.blocker&&<WarningNotice>歌單已鎖定，暫停投稿與回覆。</WarningNotice>}
+    {!data.enabled?<EmptyNotice>這場活動尚未啟用歌單。</EmptyNotice>:<>
+      {!authenticated&&<WarningNotice><Link to={betaLoginLink('/beta/activities/'+encodeURIComponent(data.id)+'?view=songs')}>登入</Link>並報名後可投稿與填寫會唱程度。</WarningNotice>}
+      {authenticated&&!own.length&&!data.canManage&&<WarningNotice>本人或同行報名後可投稿與填寫回覆。</WarningNotice>}
+      <PlaylistSections mode={activeMode} count={proposed.length} onChange={value=>changeMode(value==='songs'?(person?'mine':'stats'):'proposals')}>
+        {activeMode==='proposals'?<section className="beta-song-proposals" aria-label="候選投稿">
+          {!proposed.length?<EmptyNotice>暫無投稿。{data.canManage?'報名者投稿後，可在這裡採納。':'投稿歌曲後，等待發起者採納。'}</EmptyNotice>:proposed.map(s=><article className="beta-song-row" key={s.id}>
+            <div className="beta-song-identity">{cover(s)}<div><h3>{s.title}</h3>{(s.artist||s.version)&&<p>{[s.artist,s.version].filter(Boolean).join(' · ')}</p>}{s.submittedBy&&<small>{s.submittedBy} 投稿</small>}</div></div>
+            <div className="beta-song-proposal-actions">{data.canManage&&<BetaButton disabled={disabled} onClick={()=>action({command:'decide',revision:data.revision,songId:s.id,selected:true})}>採納</BetaButton>}
+              {s.canRemove&&<BetaButton variant="quiet" disabled={disabled} onClick={()=>action({command:'remove',revision:data.revision,songId:s.id})}>{data.canManage?'略過':'撤回'}</BetaButton>}</div>
+          </article>)}
+        </section>:<>
+          <div className="beta-song-toolbar"><div className="beta-song-view-switch" role="group" aria-label="歌曲顯示方式">
+            {person&&<BetaButton variant="plain" aria-pressed={activeMode==='mine'} onClick={()=>changeMode('mine')}>我的回覆</BetaButton>}
+            <BetaButton variant="plain" aria-pressed={activeMode==='stats'} onClick={()=>changeMode('stats')}>回覆統計</BetaButton>
+          </div><div className="beta-workspace-actions">
+            <BetaButton variant="icon" aria-label="搜尋歌單" aria-expanded={searching} onClick={()=>{setSearching(!searching);if(searching)setQuery('');}}><Search className="icon"/></BetaButton>
+            {data.canManage&&<BetaButton variant="quiet" aria-pressed={arranging} disabled={disabled} onClick={()=>{setArranging(!arranging);setFilter('all');setQuery('');}}><ListFilter className="icon"/>{arranging?'完成編排':'編排歌單'}</BetaButton>}
+          </div></div>
+          {searching&&<div className="beta-song-search"><Search className="icon"/><BetaInput aria-label="在歌單中搜尋" placeholder="歌名或歌手" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/><BetaButton variant="icon" aria-label="清除歌單搜尋" onClick={()=>setQuery('')}><X className="icon"/></BetaButton></div>}
+          {person&&activeMode==='mine'&&!arranging&&<div className="beta-song-progress">
+            {own.length>1?<BetaSelect label="替誰填寫" value={personId||person.id} disabled={locked} options={own.map(p=>[p.id,p.name+(status(p)?'（'+status(p)+'）':'')] as const)} onChange={setPersonId}/>:<span>{person.name}{status(person)&&<small>{status(person)}</small>}</span>}
+            <span role="status">已填 {answered} / {selected.length}</span><progress aria-label="歌曲填寫進度" value={answered} max={selected.length||1}/>
+          </div>}
+          {!arranging&&<div className="beta-song-filters" role="group" aria-label="篩選歌曲">{filters.map(([value,text])=><BetaButton key={value} variant="plain" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{text}</BetaButton>)}</div>}
+          {!selected.length?<EmptyNotice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</EmptyNotice>:!displayed.length?<EmptyNotice>沒有符合篩選條件的歌曲。</EmptyNotice>:<div className="beta-song-list">{displayed.map(song=>{
+            const mine=replied(song),index=selected.indexOf(song),counts=song.counts,isExpanded=expanded===song.id;
+            return <article className="beta-song-row" key={song.id} aria-busy={busy} data-answered={!!mine&&mine.level!=='unknown'||undefined}>
+              <div className="beta-song-identity"><span className="beta-song-position" aria-label={'第 '+(index+1)+' 首'}>{String(index+1).padStart(2,'0')}</span>{cover(song)}<div><h3>{song.title}</h3>{(song.artist||song.version||song.durationMs!=null)&&<p>{[song.artist,song.version,song.durationMs==null?'':Math.floor(song.durationMs/60000)+':'+String(Math.floor(song.durationMs/1000)%60).padStart(2,'0')].filter(Boolean).join(' · ')}</p>}</div></div>
+              <div className="beta-song-row-actions">{arranging?<>
+                <BetaButton variant="icon" aria-label={'上移 '+song.title} disabled={disabled||index===0||filter!=='all'||!!query} onClick={()=>action({command:'move',revision:data.revision,songId:song.id,direction:'up'})}><ArrowUp className="icon"/></BetaButton>
+                <BetaButton variant="icon" aria-label={'下移 '+song.title} disabled={disabled||index===selected.length-1||filter!=='all'||!!query} onClick={()=>action({command:'move',revision:data.revision,songId:song.id,direction:'down'})}><ArrowDown className="icon"/></BetaButton>
+              </>:activeMode==='mine'&&person?<><ReplyPicker song={song} person={person} disabled={disabled} onReply={level=>reply(song,{level})}/><BetaButton variant="plain" className="beta-song-wants" aria-label={'想唱 '+song.title} aria-pressed={mine?.wants??false} disabled={disabled} onClick={()=>reply(song,{wants:!mine?.wants})}><Mic2 className="icon"/><span>想唱</span></BetaButton></>:<div className="beta-song-stat"><span><b>{counts.yes}</b>會唱</span><span><b>{counts.wants}</b>想唱</span></div>}
+                {data.canManage&&<PopupMenu key={song.id+':'+data.revision} title={<Ellipsis className="icon"/>} label={'管理 '+song.title}><div className="beta-song-menu">
+                  <BetaButton variant="quiet" disabled={disabled} onClick={()=>edit(song)}>修正資料</BetaButton>
+                  <BetaButton variant="quiet" disabled={disabled} onClick={e=>{removeTrigger.current=e.currentTarget;setRemoving(song);}}>移除歌曲</BetaButton>
+                </div></PopupMenu>}
+              </div>
+              <BetaButton variant="plain" className="beta-song-summary" aria-label={'查看 '+song.title+' 的回覆'} aria-expanded={isExpanded} aria-controls={'song-detail-'+song.id} onClick={()=>setExpanded(isExpanded?null:song.id)}>
+                {counts.yes+counts.partial+counts.wants>0?<>{counts.yes>0&&<span>{counts.yes} 人會唱</span>}{counts.partial>0&&<span>{counts.partial} 人會部分</span>}{counts.wants>0&&<span>{counts.wants} 人想唱</span>}</>:<span>{counts.no>0?counts.no+' 人不會':'尚無會唱回覆'}</span>}<ChevronDown className="icon"/>
+              </BetaButton>
+              {isExpanded&&<Replies song={song} people={data.people}/>}
+            </article>;
+          })}</div>}
+        </>}
+      </PlaylistSections>
+    </>}
+    {removing&&<BetaDialog title="移除歌曲" closeLabel="關閉移除歌曲" locked={busy} returnFocus={removeTrigger} onClose={()=>setRemoving(null)}>
+      <p><strong>{removing.title}</strong>將不再列於歌單。</p>{feedback}<div className="beta-workspace-actions"><BetaButton variant="quiet" disabled={busy} onClick={()=>setRemoving(null)}>取消</BetaButton><BetaButton disabled={disabled} onClick={()=>action({command:'remove',revision:data.revision,songId:removing.id})}>確認移除</BetaButton></div>
+    </BetaDialog>}
+  </>;
+}

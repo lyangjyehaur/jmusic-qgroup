@@ -1,0 +1,40 @@
+import { test, expect } from './fixtures';
+import type { BrowserContext, Page } from '@playwright/test';
+test.use({karaokeActivity:true,rosterExamples:true});
+const origin='http://127.0.0.1:'+(process.env.REBUILD_TEST_PORT??5082);
+const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
+async function login(context:BrowserContext){await context.addCookies([{name:'kanban_session',value:'fixture-alice',url:origin,httpOnly:true,sameSite:'Lax'}]);}
+async function headers(context:BrowserContext){const v=await(await context.request.get('/api/v2/session')).json();return {Origin:origin,'X-Account-Scope':v.scope,'X-CSRF-Token':v.csrf,'Idempotency-Key':crypto.randomUUID()};}
+async function songs(context:BrowserContext){const h=await headers(context);await context.request.post('/api/v2/activities/listen/playlist',{headers:h,data:{command:'settings',revision:0,enabled:true,locked:false}});for(const title of ['第一首','第二首','第三首']){const d=await(await context.request.get('/api/v2/activities/listen/playlist',{headers:await headers(context)})).json();expect((await context.request.post('/api/v2/activities/listen/playlist',{headers:await headers(context),data:{command:'add',revision:d.revision,song:{title,artist:'測試歌手',version:'',sourceId:null,durationMs:null}}})).status()).toBe(200);}}
+
+test('reply picker preserves wants, returns focus, and filters answered songs without a page change',async({page,context})=>{
+  await login(context);await songs(context);await page.setViewportSize({width:390,height:760});await page.goto('/beta/activities/listen?view=songs');
+  await button(page,'想唱 第一首').click();await expect(button(page,'想唱 第一首')).toHaveAttribute('aria-pressed','true');
+  await button(page,'填寫 第一首 的會唱程度').click();await page.getByRole('radio',{name:'會唱',exact:true}).click();await expect(button(page,'填寫 第一首 的會唱程度')).toHaveAttribute('data-level','yes');await expect(page.getByRole('radio')).toHaveCount(0);await expect(button(page,'填寫 第一首 的會唱程度')).toBeFocused();
+  await expect(button(page,'想唱 第一首')).toHaveAttribute('aria-pressed','true');await expect(page.getByRole('status')).toContainText('已填 1 / 3');
+  await page.getByRole('group',{name:'篩選歌曲',exact:true}).getByRole('button',{name:'待填',exact:true}).click();await expect(page.getByRole('heading',{name:'第一首',exact:true})).toHaveCount(0);
+  await button(page,'填寫 第二首 的會唱程度').click();await page.keyboard.press('Escape');await expect(button(page,'填寫 第二首 的會唱程度')).toBeFocused();
+  await expect(page).toHaveURL('/beta/activities/listen?view=songs');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('organizer searches and arranges songs directly, then confirms removal while preserving other replies',async({page,context})=>{
+  await login(context);await songs(context);await page.goto('/beta/activities/listen?view=songs');
+  await button(page,'搜尋歌單').click();await page.getByRole('textbox',{name:'在歌單中搜尋',exact:true}).fill('第二');await expect(page.locator('.beta-song-row')).toHaveCount(1);
+  await button(page,'編排歌單').click();await expect(page.locator('.beta-song-row')).toHaveCount(3);await button(page,'上移 第三首').click();await expect(page.locator('.beta-song-identity h3')).toHaveText(['第一首','第三首','第二首']);
+  await button(page,'完成編排').click();await button(page,'填寫 第一首 的會唱程度').click();await page.getByRole('radio',{name:'會部分',exact:true}).click();await expect(button(page,'填寫 第一首 的會唱程度')).toHaveAttribute('data-level','partial');
+  await button(page,'管理 第二首').click();await button(page,'移除歌曲').click();await expect(page.getByRole('dialog',{name:'移除歌曲',exact:true})).toBeVisible();await button(page,'取消').click();await expect(page.getByRole('heading',{name:'第二首',exact:true})).toBeVisible();
+  await button(page,'管理 第二首').click();await button(page,'移除歌曲').click();await button(page,'確認移除').click();await expect(page.getByRole('dialog',{name:'移除歌曲',exact:true})).toHaveCount(0);await expect(page.getByRole('heading',{name:'第二首',exact:true})).toHaveCount(0);await expect(button(page,'填寫 第一首 的會唱程度')).toHaveAttribute('data-level','partial');
+});
+
+test('room workspace selects people in a search, assigns the batch once and reviews removing an occupied room',async({page,context})=>{
+  await login(context);await page.setViewportSize({width:390,height:760});await page.goto('/beta/activities/listen?view=rooms');await button(page,'分配包間').click();await button(page,'新增包間').click();await page.getByLabel('包間 1 名稱',{exact:true}).fill('同房');
+  await page.getByRole('combobox',{name:'包間 1 付款人',exact:true}).click();await page.getByRole('option').filter({hasText:'小青'}).first().click();
+  await button(page,'收起包間設定').click();await expect(page.getByLabel('包間 1 名稱',{exact:true})).toBeHidden();
+  const rows=page.locator('.beta-room-person'),names=await rows.getByRole('checkbox').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label')||n.getAttribute('aria-labelledby')));expect(names.length).toBeGreaterThan(1);
+  const search=page.getByRole('textbox',{name:'搜尋分房人員',exact:true});await search.fill('小青');await page.getByRole('checkbox',{name:/選取目前顯示的/}).check();
+  const selected=await rows.count();expect(selected).toBeGreaterThan(0);await page.getByRole('combobox',{name:'將選取人員分配到',exact:true}).click();await page.getByRole('option',{name:'同房',exact:true}).click();await button(page,'分配 '+selected+' 人').click();
+  await expect(page.getByRole('combobox',{name:'將選取人員分配到',exact:true})).toHaveCount(0);await search.fill('');await page.getByRole('combobox',{name:'顯示人員',exact:true}).click();await page.getByRole('option',{name:'同房',exact:true}).click();await expect(rows).toHaveCount(selected);
+  await button(page,'展開包間設定').click();await button(page,'移除包間 1').click();await expect(page.getByText('移除包間後，'+selected+' 人回到待分配。',{exact:true})).toBeVisible();await button(page,'取消').click();await expect(rows).toHaveCount(selected);
+  await page.getByRole('checkbox',{name:'已核對包間人員與付款人，確認保存。',exact:true}).check();await button(page,'保存預分包間').click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
+  const saved=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:await headers(context)})).json();expect(saved.rooms[0].person_ids).toHaveLength(selected);expect(new Set(saved.rooms.flatMap((r:{person_ids:string[]})=>r.person_ids)).size).toBe(selected);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
