@@ -41,11 +41,15 @@ test('room draft survives closing and a lost save retries exactly the original o
 test('mobile song replies, import controls and settings use Beta and keep focus',async({page,context})=>{
   await login(context);await enable(context);await page.setViewportSize({width:320,height:720});await page.goto('/beta/activities/listen?view=songs');
   await button(page,'新增歌曲').click();await expect(page.getByRole('dialog')).toHaveClass('beta-dialog');await page.keyboard.press('Escape');await expect(button(page,'新增歌曲')).toBeFocused();
-  await add(page,'夜に駆ける');await button(page,'填寫 夜に駆ける 的會唱程度').click();await page.getByRole('radio',{name:'會唱',exact:true}).click();await expect(button(page,'填寫 夜に駆ける 的會唱程度')).toHaveAttribute('data-level','yes');await expect(page.locator('.beta-song-summary')).toContainText('1 人會唱');
+  await add(page,'夜に駆ける');
+  await page.setViewportSize({width:320,height:640});
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect(button(page,'填寫 夜に駆ける 的會唱程度')).toBeInViewport({ratio:1});
+  await button(page,'填寫 夜に駆ける 的會唱程度').click();await page.getByRole('radio',{name:'會唱',exact:true}).click();await expect(button(page,'填寫 夜に駆ける 的會唱程度')).toHaveAttribute('data-level','yes');await expect(page.locator('.beta-song-summary')).toContainText('1 人會唱');
   await button(page,'想唱 夜に駆ける').click();await expect(button(page,'想唱 夜に駆ける')).toHaveAttribute('aria-pressed','true');
   await page.getByRole('group',{name:'篩選歌曲',exact:true}).getByRole('button',{name:'想唱',exact:true}).click();await expect(page.getByRole('heading',{name:'夜に駆ける',exact:true})).toBeVisible();
-  await button(page,'匯入歌單').click();await expect(page.getByRole('dialog',{name:'匯入歌單',exact:true})).toHaveClass('beta-dialog');await page.keyboard.press('Escape');await expect(button(page,'匯入歌單')).toBeFocused();
-  await button(page,'歌單設定').click();await button(page,'鎖定歌單').click();await expect(button(page,'新增歌曲')).toBeDisabled();await expect(button(page,'填寫 夜に駆ける 的會唱程度')).toBeDisabled();
+  await button(page,'更多歌單操作').click();await button(page,'匯入歌單').click();await expect(page.getByRole('dialog',{name:'匯入歌單',exact:true})).toHaveClass('beta-dialog');await page.keyboard.press('Escape');await expect(button(page,'更多歌單操作')).toBeFocused();
+  await button(page,'更多歌單操作').click();await button(page,'歌單設定').click();await button(page,'鎖定歌單').click();await expect(button(page,'新增歌曲')).toBeDisabled();await expect(button(page,'填寫 夜に駆ける 的會唱程度')).toBeDisabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -72,4 +76,34 @@ test('a failed room editor read can close and reopen without trapping focus',asy
   await page.goto('/beta/activities/listen?view=rooms');await button(page,'分配包間').click();await expect(page.getByRole('alert')).toHaveText('包間編輯暫時無法讀取');
   await expect(button(page,'關閉包間安排')).toBeEnabled();await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);await expect(button(page,'分配包間')).toBeFocused();
   fail=false;await button(page,'分配包間').click();await expect(button(page,'新增包間')).toBeVisible();await expect(button(page,'關閉包間安排')).toBeEnabled();
+});
+
+test('the labelled list button returns through workspace tabs to the original hosted card',async({page,context})=>{
+  await login(context);
+  const list='/beta/activities?tab=hosted&q='+encodeURIComponent('週末');
+  await page.goto(list);
+  const card=page.locator('a.card[href$="/listen"]');
+  await card.click();
+  for(const name of ['分房','歌單','活動','歌單'])await page.getByRole('tab',{name,exact:true}).click();
+  await page.goBack();
+  await expect(page.getByRole('tab',{name:'活動',exact:true})).toHaveAttribute('aria-selected','true');
+  await button(page,'活動列表').click();
+  await expect(page).toHaveURL(list);
+  await expect(card).toBeFocused();
+});
+
+test('the narrow room editor has one vertical scroller and excludes people missing from the current roster',async({page,context})=>{
+  await login(context);await page.setViewportSize({width:390,height:844});
+  await page.route('**/activities/listen/rooms/overview',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    data.rooms=[{id:'red',name:'紅組',payer_name:'小青',people:[{id:'old',name:'名單已變更',is_me:false,managed_guest:false,status:'',missing:true}]}];
+    await route.fulfill({response,json:data});
+  });
+  await page.goto('/beta/activities/listen?view=rooms');
+  await expect(page.getByRole('heading',{name:'紅組 · 0 人'})).toBeVisible();
+  await expect(page.getByText('另有 1 人已不在名冊，未計入人數。')).toBeVisible();
+  await button(page,'分配包間').click();
+  await expect(page.locator('.beta-room-person').first()).toBeInViewport();
+  await expect(page.locator('.beta-room-person-list')).toHaveCSS('overflow-y','visible');
+  await expect(page.getByRole('dialog')).toHaveCSS('height','844px');
 });

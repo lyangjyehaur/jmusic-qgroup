@@ -114,9 +114,10 @@ function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaCan
   }
   if(beta){
     const other=draft.action&&draft.action!=='cancel';
+    // canLeave drains queued local edits. A close during autosave must not be lost.
     const close=async()=>{if(await record.canLeave())beta.onClose();};
-    return <BetaDialog title="取消活動" closeLabel="關閉取消確認" returnFocus={beta.returnFocus} locked={busy||record.saving} onClose={()=>void close()} footer={<>
-      <BetaButton variant="secondary" disabled={busy||record.saving} onClick={()=>void close()}>返回活動</BetaButton>
+    return <BetaDialog title="取消活動" closeLabel="關閉取消確認" returnFocus={beta.returnFocus} locked={busy||record.loading} onClose={()=>void close()} footer={<>
+      <BetaButton variant="secondary" disabled={busy||record.loading} onClick={()=>void close()}>返回活動</BetaButton>
       {!other&&(data.actions.length>0||draft.pending)&&<BetaButton disabled={busy||record.unavailable||!draft.pending&&(!available||stale)} aria-busy={busy} onClick={()=>void submit()}>{draft.pending?'重試取消活動':'確認取消活動'}</BetaButton>}
     </>}>
       <p>{data.title}</p><p>目前狀態：{data.removed?'已移除':phases[data.lifecycle]??data.lifecycle}{data.archivedAt?' · 已歸檔':''} · 報名{data.registrationOpen?'開啟':'關閉'}</p><p>{hints.cancel}</p>

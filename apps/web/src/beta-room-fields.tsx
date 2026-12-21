@@ -9,6 +9,8 @@ export function BetaRoomFields<T extends Room>({rooms,people,payers,change,creat
   const [activeId,setActiveId]=useState(rooms[0]?.id??''),[filter,setFilter]=useState('all'),[query,setQuery]=useState(''),[selected,setSelected]=useState<string[]>([]),[destination,setDestination]=useState(''),[removing,setRemoving]=useState('');
   const [settingsOpen,setSettingsOpen]=useState(()=>!window.matchMedia('(max-width:730px)').matches);
   const active=rooms.find(room=>room.id===activeId)??rooms[0],activeIndex=active?rooms.indexOf(active):-1;
+  const roster=new Set(people.map(person=>person.id));
+  const count=(room:Room)=>room.person_ids.filter(id=>roster.has(id)).length;
   const assigned=new Set(rooms.flatMap(room=>room.person_ids)),pending=people.filter(p=>!assigned.has(p.id)).length;
   const roomFor=(id:string)=>rooms.find(room=>room.person_ids.includes(id));
   const edit=(id:string,patch:Partial<T>)=>change(rooms.map(room=>room.id===id?{...room,...patch}:room));
@@ -17,6 +19,7 @@ export function BetaRoomFields<T extends Room>({rooms,people,payers,change,creat
   const options:readonly (readonly [string,string])[]=[['','待分配'],...rooms.map((room,index)=>[room.id,room.name||'包間 '+(index+1)] as const)];
   useEffect(()=>{setSelected(ids=>ids.filter(id=>people.some(p=>p.id===id)));},[people]);
   useEffect(()=>{if(filter!=='all'&&filter!=='unassigned'&&!rooms.some(r=>r.id===filter))setFilter('all');},[filter,rooms]);
+  useEffect(()=>{if(destination&&!rooms.some(room=>room.id===destination))setDestination('');},[rooms,destination]);
   function add(){const room=create();change([...rooms,room]);setActiveId(room.id);setRemoving('');setSettingsOpen(true);}
   return <div className="beta-room-fields">
     <div className="beta-room-editor-summary"><span><Users className="icon"/>已分配 <strong>{people.length-pending} / {people.length}</strong> 人</span><span>待分配 <strong>{pending}</strong> 人</span></div>
@@ -24,16 +27,17 @@ export function BetaRoomFields<T extends Room>({rooms,people,payers,change,creat
       <section className="beta-room-settings" aria-label="包間設定">
         <div className="row"><h3>包間</h3><BetaButton variant="quiet" disabled={disabled||rooms.length>=50} onClick={add}><Plus className="icon"/>新增包間</BetaButton></div>
         <div className="beta-room-choices" role="group" aria-label="編輯包間">{rooms.map((room,index)=><BetaButton key={room.id} variant="plain" aria-pressed={active?.id===room.id} onClick={()=>{setActiveId(room.id);setRemoving('');}}>
-          <span>{room.name||'包間 '+(index+1)}</span><small>{room.person_ids.length} 人</small>
+          <span>{room.name||'包間 '+(index+1)}</span><small>{count(room)} 人{count(room)<room.person_ids.length&&" · 待核對"}</small>
         </BetaButton>)}</div>
         {active&&<div className="beta-room-config-toggle">{!settingsOpen&&<small>付款人：{payers.find(p=>p.id===active.payer_id)?.label??'未設定'}</small>}<BetaButton variant="quiet" aria-expanded={settingsOpen} disabled={disabled} onClick={()=>setSettingsOpen(!settingsOpen)}>{settingsOpen?'收起包間設定':'展開包間設定'}<ChevronDown className="icon"/></BetaButton></div>}
-        {active?<div className="beta-room-definition" hidden={!settingsOpen}>
+        {active&&!settingsOpen&&active.person_ids.length>count(active)&&<p className="beta-room-missing">另有 {active.person_ids.length-count(active)} 人已不在名冊，請展開設定核對。</p>}
+        {active?<div className="beta-room-definition"  hidden={!settingsOpen}>
           <Field label={'包間 '+(activeIndex+1)+' 名稱'}><BetaInput aria-label={'包間 '+(activeIndex+1)+' 名稱'} value={active.name} disabled={disabled} onChange={e=>edit(active.id,{name:e.target.value} as Partial<T>)}/></Field>
           <div><label>付款人</label><BetaSelect label={'包間 '+(activeIndex+1)+' 付款人'} value={active.payer_id} disabled={disabled}
             options={[["","請選擇付款人"],...payers.map(p=>[p.id,p.label] as const),...(active.payer_id&&!payers.some(p=>p.id===active.payer_id)?[[active.payer_id,'原付款人目前不可選，請核對'] as const]:[])]}
             onChange={payer_id=>edit(active.id,{payer_id} as Partial<T>)}/></div>
-          {active.person_ids.filter(id=>!people.some(p=>p.id===id)).map(id=><div key={id} role="alert">原人員 {id} 已不在名冊。<BetaButton variant="quiet" disabled={disabled} onClick={()=>edit(active.id,{person_ids:active.person_ids.filter(p=>p!==id)} as Partial<T>)}>移除原人員</BetaButton></div>)}
-          {removing===active.id?<div className="beta-room-remove"><p>移除包間後，{active.person_ids.length} 人回到待分配。</p><div className="beta-workspace-actions"><BetaButton variant="quiet" disabled={disabled} onClick={()=>setRemoving('')}>取消</BetaButton><BetaButton disabled={disabled} onClick={()=>{change(rooms.filter(room=>room.id!==active.id));setRemoving('');}}>確認移除包間</BetaButton></div></div>:
+          {active.person_ids.filter(id=>!people.some(p=>p.id===id)).map(id=><div key={id} role="alert">原分配有一人已不在名冊。<BetaButton variant="quiet" disabled={disabled} onClick={()=>edit(active.id,{person_ids:active.person_ids.filter(p=>p!==id)} as Partial<T>)}>移除原人員</BetaButton></div>)}
+          {removing===active.id?<div className="beta-room-remove"><p>移除包間後，{count(active)} 人回到待分配。</p><div className="beta-workspace-actions"><BetaButton variant="quiet" disabled={disabled} onClick={()=>setRemoving('')}>取消</BetaButton><BetaButton disabled={disabled} onClick={()=>{change(rooms.filter(room=>room.id!==active.id));setRemoving('');}}>確認移除包間</BetaButton></div></div>:
             <BetaButton variant="quiet" className="beta-room-remove-trigger" aria-label={'移除包間 '+(activeIndex+1)} disabled={disabled} onClick={()=>setRemoving(active.id)}><Trash2 className="icon"/>移除包間</BetaButton>}
         </div>:<p className="beta-workspace-note">先新增包間，再安排人員。</p>}
       </section>

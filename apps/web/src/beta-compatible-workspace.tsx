@@ -1,10 +1,10 @@
-import { useContext, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode, type ComponentProps } from 'react';
 import { Dialog as LegacyDialog } from 'yahha-ui';
 import { Popover } from '@base-ui/react/popover';
 import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import { RadioGroup as BaseRadioGroup } from '@base-ui/react/radio-group';
 import { Radio } from '@base-ui/react/radio';
-import { X } from 'lucide-react';
+import { Ellipsis, X } from 'lucide-react';
 import { PopupMenu as LegacyPopupMenu, RadioGroup as LegacyRadioGroup, Tabs as LegacyTabs } from './kimi-ui';
 import { BetaDialog, BetaSurface } from './beta-dialog';
 import { BetaButton } from './beta-ui';
@@ -50,6 +50,22 @@ export function PopupMenu(props:ComponentProps<typeof LegacyPopupMenu>) {
         <div className="row"><Popover.Title>{props.heading??props.label}</Popover.Title><Popover.Close className="quiet circle" aria-label="關閉選單"><X className="icon"/></Popover.Close></div>
         {props.children}
       </Popover.Popup>
+    </Popover.Positioner></Popover.Portal>
+  </Popover.Root>;
+}
+
+/** Keep the overflow trigger as the return target when an action opens a dialog. */
+export function BetaActions({label,id,children}:{label:string;id?:string;children:ReactNode}) {
+  const surface=useContext(BetaSurface),trigger=useRef<HTMLButtonElement>(null);
+  const [open,setOpen]=useState(false);
+  return <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Trigger ref={trigger} render={<BetaButton variant="icon"/>} id={id} aria-label={label} title={label}><Ellipsis className="icon"/></Popover.Trigger>
+    <Popover.Portal container={surface}><Popover.Positioner align="end" sideOffset={4} collisionPadding={12}>
+      <Popover.Popup aria-label={label} className="beta-workspace-popover beta-action-list" onClickCapture={e=>{
+        if(!(e.target instanceof Element)||!e.target.closest('a,button:not(:disabled)'))return;
+        trigger.current?.focus({preventScroll:true});
+        setOpen(false);
+      }}>{children}</Popover.Popup>
     </Popover.Positioner></Popover.Portal>
   </Popover.Root>;
 }

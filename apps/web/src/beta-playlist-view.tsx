@@ -7,7 +7,7 @@ import { useContext } from 'react';
 import { BetaDialog, BetaSurface } from './beta-dialog';
 import { BetaButton, BetaInput } from './beta-ui';
 import { BetaSelect } from './beta-fields';
-import { Tabs, PopupMenu } from './beta-compatible-workspace';
+import { BetaActions, Tabs, PopupMenu } from './beta-compatible-workspace';
 import { EmptyNotice, WarningNotice } from './shared';
 import { Link } from './router';
 import { betaLoginLink } from './beta-navigation';
@@ -75,7 +75,7 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
   const activeMode=mode==='mine'&&!person?'stats':mode;
   const replied=(song:Song)=>song.replies.find(r=>r.attendeeId===person?.id);
   const answered=selected.filter(s=>replied(s)?.level&&replied(s)?.level!=='unknown').length;
-  const displayed=selected.filter(s=>(filter==='nobody'?s.counts.yes+s.counts.partial===0:filter==='mine'?!!replied(s)?.wants:filter==='unanswered'?(!replied(s)||replied(s)?.level==='unknown'):true)
+  const displayed=selected.map((song,index)=>({song,index})).filter(({song:s})=>(filter==='nobody'?s.counts.yes+s.counts.partial===0:filter==='mine'?!!replied(s)?.wants:filter==='unanswered'?(!replied(s)||replied(s)?.level==='unknown'):true)
     &&normalize(s.title+' '+s.artist+' '+s.version).includes(normalize(query)));
   const filters:readonly (readonly [string,string])[]=[['all','全部'],...(person?[['unanswered','待填'],['mine','想唱']] as const:[]),['nobody','沒人會唱']];
   useEffect(()=>{if(removing&&!data.songs.some(s=>s.id===removing.id)){removeTrigger.current=heading.current;setRemoving(null);}},[data.songs,removing]);
@@ -83,10 +83,16 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
   return <>
     <header className="beta-playlist-header"><div><h2 ref={heading} tabIndex={-1}>歌單 <small>{selected.length} 首</small></h2>{data.locked&&<span className="beta-workspace-note">已鎖定</span>}</div>
       <div className="beta-workspace-actions">
-        {data.canManage&&<BetaButton variant="icon" aria-label="歌單設定" onClick={openSettings}><Settings2 className="icon"/></BetaButton>}
-        {!data.enabled&&data.canManage&&<BetaButton disabled={locked||!!data.blocker} onClick={()=>action({command:'settings',revision:data.revision,enabled:true,locked:data.locked})}>啟用歌單</BetaButton>}
-        {data.enabled&&(data.canManage||data.canSuggest)&&<><BetaButton variant="icon" aria-label="匯入歌單" title="匯入歌單" disabled={disabled} onClick={openImport}><Upload className="icon"/></BetaButton>
-          <BetaButton disabled={disabled} onClick={openEditor}><Plus className="icon"/>{dirty?'繼續草稿':data.canManage?'新增歌曲':'投稿歌曲'}</BetaButton></>}
+        {data.enabled&&selected.length>0&&activeMode!=='proposals'&&!arranging&&<BetaButton variant="icon" aria-label="搜尋歌單" aria-expanded={searching} onClick={()=>{setSearching(!searching);setQuery('');}}><Search className="icon"/></BetaButton>}
+        {arranging?<BetaButton onClick={()=>setArranging(false)}>完成編排</BetaButton>:<>
+          {!data.enabled&&data.canManage&&<BetaButton disabled={locked||!!data.blocker} onClick={()=>action({command:'settings',revision:data.revision,enabled:true,locked:data.locked})}>啟用歌單</BetaButton>}
+          {data.enabled&&(data.canManage||data.canSuggest)&&<BetaButton disabled={disabled} onClick={openEditor}><Plus className="icon"/>{dirty?'繼續草稿':data.canManage?'新增歌曲':'投稿歌曲'}</BetaButton>}
+          {(data.canManage||(data.enabled&&data.canSuggest))&&<BetaActions label="更多歌單操作">
+            {data.enabled&&(data.canManage||data.canSuggest)&&<BetaButton variant="quiet" disabled={disabled} onClick={openImport}><Upload className="icon"/>匯入歌單</BetaButton>}
+            {data.canManage&&data.enabled&&selected.length>0&&activeMode!=='proposals'&&<BetaButton variant="quiet" disabled={disabled} onClick={()=>{setArranging(true);setFilter('all');setSearching(false);setQuery('');setExpanded(null);}}><ListFilter className="icon"/>編排歌單</BetaButton>}
+            {data.canManage&&<BetaButton variant="quiet" onClick={openSettings}><Settings2 className="icon"/>歌單設定</BetaButton>}
+          </BetaActions>}
+        </>}
       </div>
     </header>
     {!removing&&feedback}
@@ -103,21 +109,22 @@ export function BetaPlaylistView({data,authenticated,own,person,mode,setMode,per
               {s.canRemove&&<BetaButton variant="quiet" disabled={disabled} onClick={()=>action({command:'remove',revision:data.revision,songId:s.id})}>{data.canManage?'略過':'撤回'}</BetaButton>}</div>
           </article>)}
         </section>:<>
-          <div className="beta-song-toolbar"><div className="beta-song-view-switch" role="group" aria-label="歌曲顯示方式">
-            {person&&<BetaButton variant="plain" aria-pressed={activeMode==='mine'} onClick={()=>changeMode('mine')}>我的回覆</BetaButton>}
-            <BetaButton variant="plain" aria-pressed={activeMode==='stats'} onClick={()=>changeMode('stats')}>回覆統計</BetaButton>
-          </div><div className="beta-workspace-actions">
-            <BetaButton variant="icon" aria-label="搜尋歌單" aria-expanded={searching} onClick={()=>{setSearching(!searching);if(searching)setQuery('');}}><Search className="icon"/></BetaButton>
-            {data.canManage&&<BetaButton variant="quiet" aria-pressed={arranging} disabled={disabled} onClick={()=>{setArranging(!arranging);setFilter('all');setQuery('');}}><ListFilter className="icon"/>{arranging?'完成編排':'編排歌單'}</BetaButton>}
-          </div></div>
-          {searching&&<div className="beta-song-search"><Search className="icon"/><BetaInput aria-label="在歌單中搜尋" placeholder="歌名或歌手" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/><BetaButton variant="icon" aria-label="清除歌單搜尋" onClick={()=>setQuery('')}><X className="icon"/></BetaButton></div>}
-          {person&&activeMode==='mine'&&!arranging&&<div className="beta-song-progress">
-            {own.length>1?<BetaSelect label="替誰填寫" value={personId||person.id} disabled={locked} options={own.map(p=>[p.id,p.name+(status(p)?'（'+status(p)+'）':'')] as const)} onChange={setPersonId}/>:<span>{person.name}{status(person)&&<small>{status(person)}</small>}</span>}
-            <span role="status">已填 {answered} / {selected.length}</span><progress aria-label="歌曲填寫進度" value={answered} max={selected.length||1}/>
-          </div>}
-          {!arranging&&<div className="beta-song-filters" role="group" aria-label="篩選歌曲">{filters.map(([value,text])=><BetaButton key={value} variant="plain" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{text}</BetaButton>)}</div>}
-          {!selected.length?<EmptyNotice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</EmptyNotice>:!displayed.length?<EmptyNotice>沒有符合篩選條件的歌曲。</EmptyNotice>:<div className="beta-song-list">{displayed.map(song=>{
-            const mine=replied(song),index=selected.indexOf(song),counts=song.counts,isExpanded=expanded===song.id;
+          {!arranging&&selected.length>0&&<>
+            {person&&<div className="beta-song-toolbar">
+              <div className="beta-song-view-switch" role="group" aria-label="歌曲顯示方式">
+                <BetaButton variant="plain" aria-pressed={activeMode==='mine'} onClick={()=>changeMode('mine')}>我的回覆</BetaButton>
+                <BetaButton variant="plain" aria-pressed={activeMode==='stats'} onClick={()=>changeMode('stats')}>回覆統計</BetaButton>
+              </div>
+              {activeMode==='mine'&&<div className="beta-song-progress">
+                <span role="status">已填 {answered} / {selected.length}</span><progress aria-label="歌曲填寫進度" value={answered} max={selected.length}/>
+              </div>}
+            </div>}
+            {person&&activeMode==='mine'&&own.length>1&&<BetaSelect label="替誰填寫" value={personId||person.id} disabled={locked} options={own.map(p=>[p.id,p.name+(status(p)?'（'+status(p)+'）':'')] as const)} onChange={setPersonId}/>}
+            {searching&&<div className="beta-song-search"><Search className="icon"/><BetaInput aria-label="在歌單中搜尋" placeholder="歌名或歌手" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/><BetaButton variant="icon" aria-label="清除歌單搜尋" onClick={()=>setQuery('')}><X className="icon"/></BetaButton></div>}
+            <div className="beta-song-filters" role="group" aria-label="篩選歌曲">{filters.map(([value,text])=><BetaButton key={value} variant="plain" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{text}</BetaButton>)}</div>
+          </>}
+          {!selected.length?<EmptyNotice>尚無歌曲。{data.canManage?'新增歌曲或採納投稿後即可填寫回覆。':'可先投稿想唱的歌曲。'}</EmptyNotice>:!displayed.length?<EmptyNotice>沒有符合篩選條件的歌曲。</EmptyNotice>:<div className="beta-song-list">{displayed.map(({song,index})=>{
+            const mine=replied(song),counts=song.counts,isExpanded=expanded===song.id;
             return <article className="beta-song-row" key={song.id} aria-busy={busy} data-answered={!!mine&&mine.level!=='unknown'||undefined}>
               <div className="beta-song-identity"><span className="beta-song-position" aria-label={'第 '+(index+1)+' 首'}>{String(index+1).padStart(2,'0')}</span>{cover(song)}<div><h3>{song.title}</h3>{(song.artist||song.version||song.durationMs!=null)&&<p>{[song.artist,song.version,song.durationMs==null?'':Math.floor(song.durationMs/60000)+':'+String(Math.floor(song.durationMs/1000)%60).padStart(2,'0')].filter(Boolean).join(' · ')}</p>}</div></div>
               <div className="beta-song-row-actions">{arranging?<>

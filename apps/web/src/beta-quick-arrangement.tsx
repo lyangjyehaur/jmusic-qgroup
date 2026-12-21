@@ -43,7 +43,10 @@ export function BetaQuickArrangementForm({quick,record,locked,canEdit,edit,submi
   useEffect(()=>{
     if(record.loading||locked||focused.current)return;
     const frame=requestAnimationFrame(()=>{
-      form.current?.querySelector<HTMLElement>('input,textarea,.beta-control')?.focus({preventScroll:true});
+      // The user may already be typing in the reason field before this frame.
+      if(!form.current?.contains(document.activeElement)){
+        form.current?.querySelector<HTMLElement>('input,textarea,.beta-control')?.focus({preventScroll:true});
+      }
       focused.current=true;
     });
     return ()=>cancelAnimationFrame(frame);

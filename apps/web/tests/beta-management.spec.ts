@@ -16,13 +16,13 @@ async function published(context:BrowserContext){
 }
 async function current(context:BrowserContext,id:string,kind='lifecycle'){const response=await context.request.get('/api/v2/activities/'+id+'/'+kind,{headers:await headers(context)});expect(response.status()).toBe(200);return response.json();}
 async function change(context:BrowserContext,id:string,action='start'){const state=await current(context,id);expect((await context.request.post('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context),data:{revision:state.revision,action,reason:'另一裝置操作',confirm:true}})).status()).toBe(200);}
-async function openCancel(page:Page,id:string){await page.goto('/beta/activities/'+id);await management(page).getByRole('button',{name:'取消活動',exact:true}).click();await expect(page.getByRole('dialog',{name:'取消活動',exact:true})).toBeVisible();await expect(button(page,'確認取消活動')).toBeEnabled();}
+async function openCancel(page:Page,id:string){await page.goto('/beta/activities/'+id);await button(page,'更多活動操作').click();await button(page,'取消活動').click();await expect(page.getByRole('dialog',{name:'取消活動',exact:true})).toBeVisible();await expect(button(page,'確認取消活動')).toBeEnabled();}
 async function reason(page:Page,value:string){await page.getByLabel('原因（必填）',{exact:true}).fill(value);}
 
 test('editing saves arrangements and returns to the same detail position and focus on a narrow screen',async({page,context})=>{
   const id=await published(context);await page.setViewportSize({width:320,height:600});
-  await page.goto('/beta/activities/'+id);const edit=management(page).getByRole('link',{name:'編輯活動',exact:true});await edit.scrollIntoViewIfNeeded();
-  const y=await page.evaluate(()=>scrollY);await edit.click();await expect(page).toHaveURL('/beta/activities/'+id+'/edit');
+  await page.goto('/beta/activities/'+id);const edit=button(page,'更多活動操作');await edit.scrollIntoViewIfNeeded();
+  const y=await page.evaluate(()=>scrollY);await edit.click();await page.getByRole('link',{name:'編輯活動',exact:true}).click();await expect(page).toHaveURL('/beta/activities/'+id+'/edit');
   await expect(page.getByRole('heading',{name:'編輯活動',exact:true})).toBeVisible();await expect(button(page,'發布活動')).toHaveCount(0);
   await page.getByLabel('地點',{exact:true}).fill('新的集合地點');await button(page,'保存活動安排').click();
   await expect(page.getByText('重要安排變更請填寫原因，參加者需要重新確認',{exact:true})).toBeVisible();
@@ -64,8 +64,8 @@ test('participant access cannot edit or cancel, and owner-only controls retain t
 test('cancel is explicit, retains an unsent reason on Escape and returns focus to its trigger',async({page,context})=>{
   const id=await published(context);let writes=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/lifecycle'))writes++;});
   await page.setViewportSize({width:320,height:720});await openCancel(page,id);expect(writes).toBe(0);await button(page,'確認取消活動').click();await expect(page.getByText('此操作必須填寫原因。',{exact:true})).toBeVisible();expect(writes).toBe(0);
-  await reason(page,'先保留未提交原因');await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);await expect(management(page).getByRole('button',{name:'取消活動',exact:true})).toBeFocused();
-  await management(page).getByRole('button',{name:'取消活動',exact:true}).click();await expect(page.getByLabel('原因（必填）',{exact:true})).toHaveValue('先保留未提交原因');
+  await reason(page,'先保留未提交原因');await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).toHaveCount(0);await expect(button(page,'更多活動操作')).toBeFocused();
+  await button(page,'更多活動操作').click();await button(page,'取消活動').click();await expect(page.getByLabel('原因（必填）',{exact:true})).toHaveValue('先保留未提交原因');
   await expect(button(page,'確認取消活動')).toBeEnabled();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await button(page,'確認取消活動').click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page).toHaveURL('/beta/activities/'+id);await expect(page.getByRole('heading',{name:'活動已取消',exact:true})).toBeVisible();await expect(page.locator('.info h1')).toBeFocused();expect(writes).toBe(1);
   expect((await current(context,id,'roster')).participants).toHaveLength(1);expect((await current(context,id)).cancellationReason).toBe('先保留未提交原因');expect((await current(context,id,'settlement')).bill).toBeNull();
@@ -86,7 +86,7 @@ test('a stale cancellation preserves its reason and requires checking the actual
 
 test('Beta does not replay a different retained lifecycle action',async({page,context})=>{
   const id=await published(context);let writes=0;await page.route('**/api/v2/activities/'+id+'/lifecycle',async route=>{if(route.request().method()!=='POST')return route.continue();writes++;const response=await route.fetch();await route.fulfill({response,body:'{'});});
-  await page.goto('/activities/'+id+'/lifecycle?preset=pause');await button(page,'確認暫停報名').click();await expect(button(page,'重試狀態變更')).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.goto('/beta/activities/'+id);await management(page).getByRole('button',{name:'取消活動',exact:true}).click();
+  await page.goto('/activities/'+id+'/lifecycle?preset=pause');await button(page,'確認暫停報名').click();await expect(button(page,'重試狀態變更')).toBeVisible();page.on('dialog',dialog=>void dialog.accept());await page.goto('/beta/activities/'+id);await button(page,'更多活動操作').click();await button(page,'取消活動').click();
   await expect(page.getByRole('dialog')).toContainText('已保留另一項未完成操作：暫停報名');await expect(button(page,'確認取消活動')).toHaveCount(0);await expect(page.getByRole('dialog').getByRole('button',{name:'重試取消活動',exact:true})).toHaveCount(0);expect(writes).toBe(1);
 });
 

@@ -11,17 +11,17 @@ test('import dialog opens only on request and preserves blank and parsed drafts 
   await login(context);await songs(context);await page.goto('/beta/activities/listen');
   const tab=(name:string)=>page.getByRole('tab',{name,exact:true}),dialog=page.getByRole('dialog',{name:'匯入歌單',exact:true});
   await tab('歌單').click();await expect(page.getByRole('region',{name:'活動歌單',exact:true})).toBeVisible();await expect(dialog).toHaveCount(0);
-  await button(page,'匯入歌單').click();await expect(dialog).toBeVisible();await expect(page.getByLabel('公開歌單連結')).toHaveValue('');await page.keyboard.press('Escape');
-  await tab('分房').click();await tab('歌單').click();await expect(button(page,'匯入歌單')).toBeEnabled();await expect(dialog).toHaveCount(0);
+  await button(page,'更多歌單操作').click();await button(page,'匯入歌單').click();await expect(dialog).toBeVisible();await expect(page.getByLabel('公開歌單連結')).toHaveValue('');await page.keyboard.press('Escape');
+  await tab('分房').click();await tab('歌單').click();await expect(button(page,'更多歌單操作')).toBeEnabled();await expect(dialog).toHaveCount(0);
   const url='https://music.163.com/playlist?id=3778678';let parses=0,writes=0;
   await page.route('**/api/v2/activities/listen/playlist/parse',route=>{parses++;return route.fulfill({json:{platform:'netease',name:'保留的匯入草稿',total:1,returned:1,complete:true,skipped:0,warnings:[],songs:[{title:'草稿歌曲',artist:'歌手',version:'',sourceId:null,durationMs:null}]}});});
   page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/v2/activities/listen/playlist'))writes++;});
-  await button(page,'匯入歌單').click();await page.getByLabel('公開歌單連結').fill(url);await button(page,'解析歌單').click();await expect(page.getByRole('heading',{name:'保留的匯入草稿',exact:true})).toBeVisible();await page.keyboard.press('Escape');
+  await button(page,'更多歌單操作').click();await button(page,'匯入歌單').click();await page.getByLabel('公開歌單連結').fill(url);await button(page,'解析歌單').click();await expect(page.getByRole('heading',{name:'保留的匯入草稿',exact:true})).toBeVisible();await page.keyboard.press('Escape');
   await tab('分房').click();await button(page,'保留原稿並離開').click();await tab('歌單').click();await expect(button(page,'恢復本機原稿')).toBeEnabled();await expect(dialog).toHaveCount(0);
-  await button(page,'恢復本機原稿').click();await expect(button(page,'匯入歌單')).toBeEnabled();await expect(dialog).toHaveCount(0);
-  await button(page,'匯入歌單').click();await expect(page.getByLabel('公開歌單連結')).toHaveValue(url);await expect(page.getByRole('checkbox',{name:'草稿歌曲 歌手',exact:true})).toBeChecked();await page.keyboard.press('Escape');
+  await button(page,'恢復本機原稿').click();await expect(button(page,'更多歌單操作')).toBeEnabled();await expect(dialog).toHaveCount(0);
+  await button(page,'更多歌單操作').click();await button(page,'匯入歌單').click();await expect(page.getByLabel('公開歌單連結')).toHaveValue(url);await expect(page.getByRole('checkbox',{name:'草稿歌曲 歌手',exact:true})).toBeChecked();await page.keyboard.press('Escape');
   page.once('dialog',prompt=>prompt.accept());await page.reload();await expect(button(page,'恢復本機原稿')).toBeEnabled();await expect(dialog).toHaveCount(0);
-  await button(page,'恢復本機原稿').click();await expect(button(page,'匯入歌單')).toBeEnabled();await expect(dialog).toHaveCount(0);await button(page,'匯入歌單').click();await expect(page.getByLabel('公開歌單連結')).toHaveValue(url);await expect(page.getByRole('checkbox',{name:'草稿歌曲 歌手',exact:true})).toBeChecked();
+  await button(page,'恢復本機原稿').click();await expect(button(page,'更多歌單操作')).toBeEnabled();await expect(dialog).toHaveCount(0);await button(page,'更多歌單操作').click();await button(page,'匯入歌單').click();await expect(page.getByLabel('公開歌單連結')).toHaveValue(url);await expect(page.getByRole('checkbox',{name:'草稿歌曲 歌手',exact:true})).toBeChecked();
   expect(parses).toBe(1);expect(writes).toBe(0);
 });
 
@@ -38,7 +38,7 @@ test('reply picker preserves wants, returns focus, and filters answered songs wi
 test('organizer searches and arranges songs directly, then confirms removal while preserving other replies',async({page,context})=>{
   await login(context);await songs(context);await page.goto('/beta/activities/listen?view=songs');
   await button(page,'搜尋歌單').click();await page.getByRole('textbox',{name:'在歌單中搜尋',exact:true}).fill('第二');await expect(page.locator('.beta-song-row')).toHaveCount(1);
-  await button(page,'編排歌單').click();await expect(page.locator('.beta-song-row')).toHaveCount(3);await button(page,'上移 第三首').click();await expect(page.locator('.beta-song-identity h3')).toHaveText(['第一首','第三首','第二首']);
+  await button(page,'更多歌單操作').click();await button(page,'編排歌單').click();await expect(page.locator('.beta-song-row')).toHaveCount(3);await button(page,'上移 第三首').click();await expect(page.locator('.beta-song-identity h3')).toHaveText(['第一首','第三首','第二首']);
   await button(page,'完成編排').click();await button(page,'填寫 第一首 的會唱程度').click();await page.getByRole('radio',{name:'會部分',exact:true}).click();await expect(button(page,'填寫 第一首 的會唱程度')).toHaveAttribute('data-level','partial');
   await button(page,'管理 第二首').click();await button(page,'移除歌曲').click();await expect(page.getByRole('dialog',{name:'移除歌曲',exact:true})).toBeVisible();await button(page,'取消').click();await expect(page.getByRole('heading',{name:'第二首',exact:true})).toBeVisible();
   await button(page,'管理 第二首').click();await button(page,'移除歌曲').click();await button(page,'確認移除').click();await expect(page.getByRole('dialog',{name:'移除歌曲',exact:true})).toHaveCount(0);await expect(page.getByRole('heading',{name:'第二首',exact:true})).toHaveCount(0);await expect(button(page,'填寫 第一首 的會唱程度')).toHaveAttribute('data-level','partial');

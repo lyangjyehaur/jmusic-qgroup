@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ActivityView } from '@qgroup/contracts';
 import type { Member } from './member-access';
+import { BetaActions } from './beta-compatible-workspace';
 import { BetaButton } from './beta-ui';
 import { betaActivities } from './beta-navigation';
 import { lazyPage } from './lazy-page';
@@ -30,15 +31,19 @@ export function BetaActivityManagement({event,viewer,heading}:{event:ActivityVie
   }});
   const choice=event.capabilities?.lifecycle.actions.find(item=>item.action==='cancel');
   const canCancel=!!choice&&!choice.blockedReason&&!event.archived;
+  const recoverCancel=local.data==='pending'||local.data==='damaged';
   const complete=()=>{
     setCancel(false);void client.invalidateQueries({queryKey:localKey});
     requestAnimationFrame(()=>requestAnimationFrame(()=>heading.current?.focus({preventScroll:true})));
   };
   return <>
     {(canEdit||canCancel||local.data==='pending'||local.data==='damaged'||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
-      {canEdit&&<Link className="quiet" to={base+'/edit'} state={{betaFrom:base}}>編輯活動</Link>}
+      {(canEdit||(canCancel&&!recoverCancel))&&<BetaActions id="beta-management-trigger" label="更多活動操作">
+        {canEdit&&<Link className="quiet" data-return-focus="beta-management-trigger" to={base+'/edit'} state={{betaFrom:base}}>編輯活動</Link>}
+        {canCancel&&!recoverCancel&&<BetaButton variant="quiet" onClick={()=>{trigger.current=document.getElementById('beta-management-trigger');setCancel(true);}}>取消活動</BetaButton>}
+      </BetaActions>}
       {!canEdit&&(arrangement.data==='pending'||arrangement.data==='damaged')&&<Link className="quiet" to={base+'/edit'} state={{betaFrom:base}}>{arrangement.data==='pending'?'重試保存安排':'核對保存原稿'}</Link>}
-      {(canCancel||local.data==='pending'||local.data==='damaged')&&<BetaButton ref={trigger} variant="quiet" onClick={()=>setCancel(true)}>{local.data==='pending'?'重試取消活動':local.data==='damaged'?'核對取消原稿':'取消活動'}</BetaButton>}
+      {recoverCancel&&<BetaButton variant="quiet" onClick={e=>{trigger.current=e.currentTarget;setCancel(true);}}>{local.data==='pending'?'重試取消活動':'核對取消原稿'}</BetaButton>}
       {local.error&&<Failure error={local.error} retry={()=>void local.refetch()}/>}
       {arrangement.error&&<Failure error={arrangement.error} retry={()=>void arrangement.refetch()}/>}
     </div>}

@@ -1,6 +1,6 @@
 import './kimi/generated/activity.css';
 import { uiText } from './language';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useLayoutEffect, useState } from 'react';
 import { BetaSurface } from './beta-dialog';
 import { BetaRoomFields } from './beta-room-fields';
 import { Field } from './beta-compatible-controls';
@@ -37,23 +37,24 @@ export function ActivityRoomsPage() {
     </>
   );
 }
-export function ActivityRoomsEditorContent({ viewer, id, onLockChange }: { viewer: Member; id: string; onLockChange?:(locked:boolean)=>void }) {
+export type RoomEditorState='loading'|'submitting'|'saving'|'failed'|'ready';
+export function ActivityRoomsEditorContent({ viewer, id, onEditorState }: { viewer: Member; id: string; onEditorState?:(state:RoomEditorState)=>void }) {
   const query = useQuery({
     queryKey: ['private', viewer.scope, 'room-plan', id],
     queryFn: () =>
       scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/rooms', { params: { id } }),
     refetchOnWindowFocus: false,
   });
-  useEffect(()=>{if(query.isPending||query.error)onLockChange?.(query.isPending);},[onLockChange,query.isPending,query.error]);
+  useLayoutEffect(()=>{if(query.isPending||query.error)onEditorState?.(query.isPending?'loading':'failed');},[onEditorState,query.isPending,query.error]);
   return query.isPending ? (
     <LoadingNotice>正在讀取包間…</LoadingNotice>
   ) : query.error ? (
     <Failure error={query.error} retry={() => void query.refetch()} />
   ) : (
-    <Editor viewer={viewer} initial={query.data} onLockChange={onLockChange} />
+    <Editor viewer={viewer} initial={query.data} onEditorState={onEditorState} />
   );
 }
-function Editor({ viewer, initial, onLockChange }: { viewer: Member; initial: z.infer<typeof RoomPlanView>; onLockChange?:(locked:boolean)=>void }) {
+function Editor({ viewer, initial, onEditorState }: { viewer: Member; initial: z.infer<typeof RoomPlanView>; onEditorState?:(state:RoomEditorState)=>void }) {
   const beta=useContext(BetaSurface);
   const location = useLocation(),
     candidate = RoomSuggestionTransfer.safeParse(location.state?.roomSuggestion),
@@ -123,7 +124,9 @@ function Editor({ viewer, initial, onLockChange }: { viewer: Member; initial: z.
     }),
     value = form.draft.value,
     stale = value.revision !== form.data.revision||!!value.legacySource?.reviewRequired;
-  useEffect(()=>{onLockChange?.(form.busy||form.saving||form.loading);},[onLockChange,form.busy,form.saving,form.loading]);
+  const state:RoomEditorState=form.loading?'loading':form.busy?'submitting':form.saving?'saving':
+    form.storageError||form.readError?'failed':'ready';
+  useLayoutEffect(()=>{onEditorState?.(state);},[onEditorState,state]);
   const edit = (patch: Partial<typeof value>) => {
     form.edit({ ...value, ...patch });
     setConfirmed(false);
@@ -133,7 +136,7 @@ function Editor({ viewer, initial, onLockChange }: { viewer: Member; initial: z.
       <Heading level={2}>
         {form.data.title} · 預分第 {form.data.version} 版
       </Heading>
-      <WarningNotice>預分包間不會登記付款；實際包間與費用在逐人結算時再次核對。每位人員最多分配一個包間。</WarningNotice>
+      {!beta&&<WarningNotice>預分包間不會登記付款；實際包間與費用在逐人結算時再次核對。每位人員最多分配一個包間。</WarningNotice>}
       {value.legacySource&&<WarningNotice announce>已帶入舊包間原稿；原保存版本：{value.legacySource.baseRevision??'未記錄'}。{value.legacySource.reviewRequired?'請先核對最新名冊，原輸入保留。':''}{value.legacySource.notes.map((note,i)=><div key={i}>{note.field}：{note.original}。{note.message}</div>)}</WarningNotice>}
       {form.data.blocked_reason && <WarningNotice>{form.data.blocked_reason}</WarningNotice>}
       {suggestion && !imported && (
@@ -243,6 +246,7 @@ function Editor({ viewer, initial, onLockChange }: { viewer: Member; initial: z.
           <Field className="form-span-full" label="調整原因（最多 300 字）">
             <textarea rows={2} value={value.reason} onChange={(e) => edit({ reason: e.target.value })} />
           </Field>
+          {beta&&<WarningNotice>每人限一間。預分不登記付款，實際包間與費用於結算時核對。</WarningNotice>}
           <Checkbox className="consent" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} label={<>
 
             <span>已核對包間人員與付款人，確認保存。</span>

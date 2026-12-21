@@ -2,7 +2,7 @@ import { BetaButton, BetaInput, BetaSegments } from './beta-ui';
 import { Avatar } from './beta-avatar';
 import { BetaRoster } from './beta-roster';
 import { BetaBack, BetaShell } from './beta-shell';
-import { betaActivities as base, betaDrafts, betaLoginLink } from './beta-navigation';
+import { betaActivities as base, betaDrafts, betaLoginLink, betaChildState } from './beta-navigation';
 import './beta-activities.css';
 import './beta-access.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -186,7 +186,7 @@ function Back({label}:{label:React.ReactNode}) {
 }
 function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   const {detail,roster}=useEvent(viewer,id);
-  const [params,setParams]=useSearchParams(),[contextOpen,setContextOpen]=useState(false);
+  const [params,setParams]=useSearchParams(),location=useLocation();
   const view=params.get('view')==='rooms'?'rooms':params.get('view')==='songs'?'songs':'overview';
   const heading=useRef<HTMLHeadingElement>(null);
   const [quickField,setQuickField]=useState<BetaQuickField|null>(null),quickTrigger=useRef<HTMLElement>(null);
@@ -203,17 +203,22 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   return <><Back label={activityCategoryLabel(event.category)}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
     <Tabs label="活動內容" value={view} items={[{value:'overview',label:uiText('活動')},{value:'rooms',label:uiText('分房')},{value:'songs',label:uiText('歌單')}]}
-      onChange={next=>{const query=new URLSearchParams(params);if(next==='overview')query.delete('view');else query.set('view',next);setContextOpen(false);setParams(query,{preventScrollReset:true});}}>
-    {view!=='overview'&&<div className="beta-workspace-context-toggle"><BetaButton variant="quiet" aria-expanded={contextOpen} aria-controls="beta-event-context" onClick={()=>setContextOpen(!contextOpen)}>活動資訊與報名<ChevronDown className="icon"/></BetaButton></div>}
-    <div className="beta-detail" id="beta-event-context" hidden={view!=='overview'&&!contextOpen}>
+      onChange={next=>{const query=new URLSearchParams(params);if(next==='overview')query.delete('view');else query.set('view',next);setParams(query,{state:betaChildState(location.state),preventScrollReset:true});}}>
+    {view==='overview'&&<div className="beta-detail">
+      <div className="beta-info-column">
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
         <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div className="beta-quick-copy"><b>{d.label} · {d.week}</b><small>{d.range}</small></div>{shortcut('time')}</div>
         <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b className="beta-quick-copy">{event.location||'地點待定'}</b>{shortcut('location')}</div>
-        {owner&&<div className="detailrow"><Avatar size={40} url={event.ownerAvatarUrl} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
-        {(event.description||event.feePolicy||event.capabilities?.canEditArrangements)&&<div className="divider"/>}
-        <Description title="費用" text={event.feePolicy}/><Description title="活動說明" text={event.description} action={shortcut('description')}/>
-        {viewer.authenticated&&<BetaActivityManagement event={event} viewer={viewer} heading={heading}/>}
+        <div className="beta-host-line">
+          {owner&&<div className="detailrow"><Avatar size={36} url={event.ownerAvatarUrl} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
+          {viewer.authenticated&&<BetaActivityManagement event={event} viewer={viewer} heading={heading}/>}
+        </div>
+        {event.feePolicy&&<><div className="divider"/><Description title="費用" text={event.feePolicy}/></>}
       </section>
+      {(event.description||event.capabilities?.canEditArrangements)&&<div className="sheet beta-description">
+        <Description title="活動說明" text={event.description} action={shortcut('description')}/>
+      </div>}
+      </div>
       <aside className="side">
         <section className="sheet rsvp" aria-live="polite">
           {detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:
@@ -223,7 +228,7 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
         </section>
         {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
       </aside>
-    </div>
+    </div>}
     {view==='rooms'&&<BetaWorkspaceLoader key={viewer.scope+id+'rooms'} kind="rooms" eventId={id} viewer={viewer}/>}
     {view==='songs'&&<div className="beta-playlist"><BetaWorkspaceLoader key={viewer.scope+id+'songs'} kind="songs" eventId={id} viewer={viewer}/></div>}
     </Tabs>{quickField&&viewer.authenticated&&<BetaQuickArrangementEditor key={viewer.scope+id+quickField} id={id} viewer={viewer}
@@ -269,7 +274,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
         onClick={()=>searching?closeSearch():setSearching(true)}><Search className="icon"/></BetaButton>
       <Link className="btn" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/>發起活動</Link>
     </div>}>
-      {create?<div className="compose"><BetaBack to={location.state?.betaFrom===betaDrafts?betaDrafts:base} label={<Link className="quiet" to={betaDrafts} state={{betaFrom:base}}>活動草稿</Link>}>{location.state?.betaFrom===betaDrafts?'活動草稿':'活動列表'}</BetaBack><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
+      {create?<div className="compose"><BetaBack to={location.state?.betaFrom===betaDrafts?betaDrafts:base} label={location.state?.betaFrom===betaDrafts?'發起活動':<Link className="quiet" to={betaDrafts} state={{betaFrom:base+'/new'}}>活動草稿</Link>}>{location.state?.betaFrom===betaDrafts?'活動草稿':'活動列表'}</BetaBack><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
         id?<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
           <div className="row heading activity-heading"><h1>活動</h1>
             <BetaSegments label="活動範圍" options={[uiText('近期'),uiText('已報名'),uiText('我發起的'),uiText('往期')]} index={tab} onSelect={i=>{

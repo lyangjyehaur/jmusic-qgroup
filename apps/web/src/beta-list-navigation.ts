@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
-const positions=new Map<string,{y:number;href:string|undefined;index:number}>();
+const positions=new Map<string,{y:number;href:string|undefined;index:number;returnId?:string}>();
 const matchingLinks=(href:string)=>Array.from(document.querySelectorAll<HTMLAnchorElement>('.beta-app a')).filter(link=>link.href===href);
 
 export function useBetaListPosition(ready:boolean,scope:string){
@@ -12,7 +12,8 @@ export function useBetaListPosition(ready:boolean,scope:string){
     const saved=positions.get(key);
     const restore=()=>{if(saved){
       window.scrollTo(0,saved.y);
-      if(saved.href)matchingLinks(saved.href)[saved.index]?.focus({preventScroll:true});
+      const link=saved.href?matchingLinks(saved.href)[saved.index]:null;
+      (link??(saved.returnId?document.getElementById(saved.returnId):null))?.focus({preventScroll:true});
     }};
     restore();
     // A leave dialog may finish its focus cleanup after the destination mounts.
@@ -20,14 +21,14 @@ export function useBetaListPosition(ready:boolean,scope:string){
       const active=document.activeElement;
       if(active===document.body||active?.id==='main'||!active?.isConnected)restore();
     });});
-    let target:{href:string;index:number}|undefined;
-    const capture=(event:Event)=>{const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a'):null;if(link?.closest('.beta-app'))target={href:link.href,index:matchingLinks(link.href).indexOf(link)};};
+    let target:{href:string;index:number;returnId?:string}|undefined;
+    const capture=(event:Event)=>{const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a'):null;if(link?.closest('.beta-app'))target={returnId:link.dataset.returnFocus,href:link.href,index:matchingLinks(link.href).indexOf(link)};};
     document.addEventListener('click',capture,true);
     return ()=>{
       cancelAnimationFrame(frame);document.removeEventListener('click',capture,true);
       if(positions.size>40)positions.clear();
       const active=document.activeElement;
-      positions.set(key,{y:window.scrollY,href:target?.href??(active instanceof HTMLAnchorElement?active.href:undefined),index:target?.index??(active instanceof HTMLAnchorElement?matchingLinks(active.href).indexOf(active):0)});
+      positions.set(key,{returnId:target?.returnId,y:window.scrollY,href:target?.href??(active instanceof HTMLAnchorElement?active.href:undefined),index:target?.index??(active instanceof HTMLAnchorElement?matchingLinks(active.href).indexOf(active):0)});
     };
   },[ready,key]);
   return returning;

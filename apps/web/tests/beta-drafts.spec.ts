@@ -135,3 +135,9 @@ test('private draft login keeps its complete Beta return destination',async({pag
   await page.goto(drafts+'?page=2#saved');await expect(page.getByRole('heading',{name:'請先登入',exact:true})).toBeVisible();
   await expect(page.getByRole('link',{name:'前往登入',exact:true})).toHaveAttribute('href','/beta/login?returnTo='+encodeURIComponent(drafts+'?page=2#saved'));
 });
+
+test('drafts opened from the composer name the correct return destination',async({page,context})=>{
+  await login(context);await page.goto('/beta/activities/new');
+  await page.getByRole('link',{name:'活動草稿',exact:true}).click();
+  await button(page,'返回發起活動').click();await expect(page).toHaveURL('/beta/activities/new');
+});

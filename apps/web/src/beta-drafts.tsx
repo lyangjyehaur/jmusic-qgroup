@@ -1,9 +1,9 @@
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams, useLocation } from './router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, FilePenLine, Plus } from 'lucide-react';
 import { BetaBack, BetaShell } from './beta-shell';
 import { BetaButton } from './beta-ui';
-import { betaActivities, betaDrafts } from './beta-navigation';
+import { betaActivities, betaDrafts, betaChildState } from './beta-navigation';
 import { useBetaListPosition } from './beta-list-navigation';
 import { BetaDraftEditor } from './activity-drafts';
 import { ActivityEditorDraft } from './activity-draft-record';
@@ -16,8 +16,8 @@ import { uiText } from './language';
 import './beta-activities.css';
 
 function DraftList({viewer}:{viewer:Member}){
-  const [params,setParams]=useSearchParams(),page=Math.max(1,Math.min(10000,Number(params.get('page'))||1));
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-drafts',page],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/me/activity-drafts',{query:{page}})});
+  const location=useLocation(),[params,setParams]=useSearchParams(),page=Math.max(1,Math.min(10000,Number(params.get('page'))||1));
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-drafts',page],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/me/activity-drafts',{query:{page}})});
   const local=useQuery({queryKey:['private',viewer.scope,'beta-local-activity-draft'],staleTime:0,refetchOnMount:'always',queryFn:async()=>{
     const draft=await openDraft('qgroup:rebuild:activity-draft:v1:'+viewer.scope+':new',viewer.scope);
     if(draft.raw===null)return null;
@@ -25,7 +25,7 @@ function DraftList({viewer}:{viewer:Member}){
     catch{return uiText('本機原稿（需核對）');}
   }});
   useBetaListPosition(query.isSuccess&&local.isSuccess&&!local.isFetching,viewer.scope);
-  const changePage=(value:number)=>{const next=new URLSearchParams(params);if(value===1)next.delete('page');else next.set('page',String(value));setParams(next);};
+  const changePage=(value:number)=>{const next=new URLSearchParams(params);if(value===1)next.delete('page');else next.set('page',String(value));setParams(next,{state:betaChildState(location.state)});};
   return <>
     {local.error?<Failure error={local.error} retry={()=>void local.refetch()}/>:local.data&&<div className="draft-list"><Link className="draft-row" to={betaActivities+'/new'} state={{betaFrom:betaDrafts}}>
       <FilePenLine className="icon"/><span className="draft-copy"><b>{local.data}</b><small>本機草稿 · 繼續編輯</small></span><ChevronRight className="icon"/>
@@ -40,10 +40,10 @@ function DraftList({viewer}:{viewer:Member}){
 }
 
 export default function BetaDrafts(){
-  const {id}=useParams();
+  const {id}=useParams(),fromCreate=useLocation().state?.betaFrom===betaActivities+'/new';
   return <BetaShell focusPage={!!id} legacy={id?'/activities/'+encodeURIComponent(id)+'/edit':'/me/activities/drafts'} actions={!id&&<Link className="btn" to={betaActivities+'/new'} state={{betaFrom:betaDrafts}}><Plus className="icon"/>發起活動</Link>}>
     {id?<div className="compose"><BetaBack to={betaDrafts} label="活動草稿">活動草稿</BetaBack><LegacyLocalGuard><BetaDraftEditor id={id}/></LegacyLocalGuard></div>:<>
-      <BetaBack to={betaActivities} label="活動草稿">活動列表</BetaBack><h1>活動草稿</h1>
+      <BetaBack to={fromCreate?betaActivities+'/new':betaActivities} label="活動草稿">{fromCreate?'返回發起活動':'活動列表'}</BetaBack><h1>活動草稿</h1>
       <MemberAccess>{viewer=><DraftList key={viewer.scope} viewer={viewer}/>}</MemberAccess>
     </>}
   </BetaShell>;

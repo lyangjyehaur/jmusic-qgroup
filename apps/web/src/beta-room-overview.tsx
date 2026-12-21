@@ -13,12 +13,16 @@ function Members({people}:{people:Overview['unassigned']}){
   </li>)}</ul>;
 }
 function Room({room,mine}:{room:Overview['rooms'][number];mine:boolean}){
-  const [expanded,setExpanded]=useState(false),visible=expanded?room.people:room.people.slice(0,6);
+  const [expanded,setExpanded]=useState(false);
+  const members=room.people.filter(p=>!p.missing);
+  const missing=room.people.length-members.length;
+  const visible=expanded?members:members.slice(0,6);
   return <section className="beta-room-card" aria-label={room.name} data-mine={mine||undefined}>
-    <header><DoorOpen className="icon"/><h3>{room.name} · {room.people.length} 人</h3>{mine&&<span className="beta-room-self">我的包間</span>}</header>
+    <header><DoorOpen className="icon"/><h3>{room.name} · {members.length} 人</h3>{mine&&<span className="beta-room-self">我的包間</span>}</header>
     <p className="beta-room-payer"><UserRound className="icon"/><span>店家付款／收款人：{room.payer_name}</span></p>
-    {room.people.length?<Members people={visible}/>:<p className="beta-workspace-note">尚無人員</p>}
-    {room.people.length>6&&<BetaButton variant="quiet" className="beta-room-expand" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'收起人員':'查看全部 '+room.people.length+' 人'}</BetaButton>}
+    {missing>0&&<p className="beta-room-missing">另有 {missing} 人已不在名冊，未計入人數。</p>}
+    {members.length?<Members people={visible}/>:<p className="beta-workspace-note">尚無人員</p>}
+    {members.length>6&&<BetaButton variant="quiet" className="beta-room-expand" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?'收起人員':'查看全部 '+members.length+' 人'}</BetaButton>}
   </section>;
 }
 export function BetaRoomOverview({data}:{data:Overview}){

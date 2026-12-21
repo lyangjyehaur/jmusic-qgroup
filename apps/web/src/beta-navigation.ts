@@ -20,6 +20,13 @@ export function clearBetaAuthReturn() {
   try { sessionStorage.removeItem(BETA_AUTH_KEY); } catch { /* Ignore storage cleanup errors. */ }
 }
 
+// A detail tab (or drafts page) adds a history entry. Keep Back one step
+// at a time in the browser, but let the labelled return button reach the source.
+export function betaChildState(state:{betaFrom?:string;betaSteps?:number}|null) {
+  if(!state?.betaFrom)return null;
+  return {...state,betaSteps:(state.betaSteps??1)+1};
+}
+
 const interests = [
   { key:'music', label:'音樂' },
   { key:'anime', label:'番劇' },

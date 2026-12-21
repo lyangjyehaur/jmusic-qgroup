@@ -9,7 +9,8 @@ import './beta-shell.css';
 export function BetaBack({to,children,label}:{to:string;children:ReactNode;label:ReactNode}) {
   const navigate=useNavigate(),location=useLocation();
   return <div className="row top"><BetaButton variant="quiet" onClick={()=>{
-    if(location.state?.betaFrom===to)void navigate(-1);
+    const steps=location.state?.betaSteps;
+    if(location.state?.betaFrom===to)void navigate(Number.isSafeInteger(steps)&&steps>0?-steps:-1);
     else void navigate(to,{replace:true});
   }}><ArrowLeft className="icon"/>{children}</BetaButton><small>{label}</small></div>;
 }
