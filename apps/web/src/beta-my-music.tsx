@@ -77,6 +77,16 @@ function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, cata
   const results = filters.search.trim() ? filters.filtered.filter(entry => !form.selected.has(entry.id)) : [];
   const selected = form.draft.selections.map(selection => ({ selection, entry: entries.find(entry => entry.id === selection.entryId) }));
   const saveVisible = form.dirty || !!form.draft.requestKey || form.sending || form.needsRebase;
+  const saveBar=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!saveVisible||!saveBar.current)return;
+    const update=()=>document.documentElement.style.setProperty('--beta-save-notice-offset',
+      Math.max(0,window.innerHeight-(saveBar.current?.getBoundingClientRect().top??window.innerHeight)+12)+'px');
+    const observer=new ResizeObserver(update);observer.observe(saveBar.current);
+    const wrapper=saveBar.current.parentElement;if(wrapper)observer.observe(wrapper);update();
+    window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
+    return()=>{observer.disconnect();window.removeEventListener('scroll',update);window.removeEventListener('resize',update);document.documentElement.style.removeProperty('--beta-save-notice-offset');};
+  },[saveVisible]);
   const locked = form.locked || form.record.saving;
   async function save() {
     const focus = document.activeElement;
@@ -127,7 +137,7 @@ function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, cata
     {form.reviewed && form.dirty && !form.needsRebase && <details className="beta-music-review"><summary>核對目前已保存的選擇</summary>
       <ul>{form.saved?.selections.map(choice => <li key={choice.entryId}>{entries.find(entry => entry.id === choice.entryId)?.name ?? '已移除的詞條'} · {musicLevels.find(level => level.value === choice.level)?.label}</li>)}</ul>
     </details>}
-    {saveVisible && <div className="beta-music-save" aria-label="保存成分"><span>共 {form.selected.size}/20 項</span>
+    {saveVisible && <div ref={saveBar} className="beta-music-save" aria-label="保存成分"><span>共 {form.selected.size}/20 項</span>
       {!form.draft.requestKey && <BetaButton variant="quiet" disabled={locked} onClick={() => form.reset()}>還原修改</BetaButton>}
       <BetaButton disabled={form.unavailable || form.sending || form.record.saving} onClick={() => void (form.needsRebase ? form.rebase() : save())}>
         {form.sending ? form.operation === 'read' ? '正在讀取…' : '正在保存…' : form.needsRebase ? '讀取最新版本' : form.draft.requestKey ? '重試保存' : returnAfterSave ? '保存並返回' : '保存成分'}
