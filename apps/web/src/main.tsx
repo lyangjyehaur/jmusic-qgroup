@@ -15,6 +15,11 @@ import { EmptyState } from 'yahha-ui';
 import { LegacyLocalGuard } from './legacy-local-guard';
 // Activity styles are already in the initial entry. Workspace editor styles
 // remain deferred until a route that actually uses them is opened.
+const BetaInbox = lazyPage(() => import('./beta-inbox'), {workspaceStyles:false});
+const BetaDevices = lazyPage(() => import('./beta-devices'), {workspaceStyles:false});
+const BetaPersonalSongs = lazyPage(() => import('./beta-personal-songs'), {workspaceStyles:false});
+const BetaLive = lazyPage(() => import('./beta-live'), {workspaceStyles:false});
+const BetaAdminLive = lazyPage(() => import('./beta-admin-live'), {workspaceStyles:false});
 const BetaActivities = lazyPage(() => import('./beta-activities'), {workspaceStyles:false});
 const BetaDrafts = lazyPage(() => import('./beta-drafts'), {workspaceStyles:false});
 const BetaEditActivity = lazyPage(() => import('./beta-edit-activity'), {workspaceStyles:false});
@@ -138,6 +143,9 @@ function createAppRouter() { const pages = [
   { path: 'beta/auth/confirm', element: <BetaAuthConfirm /> },
   { path: 'beta/register', element: <BetaRegister /> },
   { path: 'beta/welcome', element: <BetaWelcome /> },
+  { path: 'beta/inbox', element: <BetaInbox /> },
+  { path: 'beta/me/devices', element: <BetaDevices /> },
+  { path: 'beta/me/songs', element: <BetaPersonalSongs /> },
   { path: 'beta/me', element: <BetaPersonal /> },
   { path: 'beta/me/music', element: <BetaMyMusic /> },
   { path: 'beta/me/profile', element: <BetaAccountProfile /> },
@@ -207,7 +215,10 @@ function createAppRouter() { const pages = [
 ];return createBrowserRouter([
  {path:'groups',element:<GroupsPage/>},
  {path:'g/:groupId',element:<GroupEntry/>,errorElement:<main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的草稿會保留。" action={<a href="/groups">選擇群空間</a>}/></main>,children:pages},
- {element:<LegacyEntryLayout/>,errorElement:<main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的草稿會保留。" action={<a href="/activities">回到活動</a>}/></main>,children:pages},
+ {element:<LegacyEntryLayout/>,errorElement:<main className="main"><EmptyState title="暫時無法顯示頁面" description="請重新整理；已保存的草稿會保留。" action={<a href="/activities">回到活動</a>}/></main>,children:[...pages,
+  { path: 'beta/live', element: <BetaLive /> },
+  { path: 'beta/admin/live-rooms', element: <BetaAdminLive /> }
+ ]},
  ]); }
 export function mountApp(root:Root) {
 const router = createAppRouter();

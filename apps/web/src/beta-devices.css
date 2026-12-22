@@ -1,0 +1,17 @@
+.beta-app .beta-devices{margin-top:-12px}
+.beta-app .beta-devices .row h2{margin:0;padding-left:5px;overflow-wrap:anywhere}
+.beta-app .beta-devices .quiet,.beta-app .beta-devices .btn{min-height:44px;flex:none}
+.beta-app .beta-devices .circle{width:44px}
+.beta-app .beta-devices small,.beta-app .beta-device-history time{color:var(--muted);font-size:var(--beta-font-13)}
+.beta-app .beta-devices .device-current{color:var(--active)}
+.beta-app .beta-devices .device-link-panel{border-top:1px solid var(--edge)}
+.beta-app .beta-devices .device-link-toggle{display:flex;align-items:center;width:100%;min-height:54px;gap:12px;font-weight:550;text-align:left}
+.beta-app .device-link-toggle .icon:last-child{margin-left:auto;color:var(--muted);transition:transform .18s var(--e)}
+.beta-app .device-link-toggle[aria-expanded=true] .icon:last-child{transform:rotate(180deg)}
+.beta-app .device-link-content{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 0 12px}
+.beta-app .device-link-content p,.beta-app .device-warning{font-size:var(--app-font-meta);color:var(--muted);line-height:1.6}
+.beta-app .beta-devices [role=alert],.beta-app .device-warning{color:var(--gold)}
+.beta-app .device-warning{padding-bottom:12px}
+.beta-app .beta-device-history h2{padding-left:5px}
+.beta-app .beta-personal-body .beta-device-history .personal-row{justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.beta-app .beta-device-history .quiet{margin:8px auto;min-height:44px}

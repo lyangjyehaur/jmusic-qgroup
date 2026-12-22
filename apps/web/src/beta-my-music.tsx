@@ -1,4 +1,3 @@
-import { pageBinding } from './page-binding';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from './router';
 import { useQuery } from '@tanstack/react-query';
@@ -55,7 +54,7 @@ export default function BetaMyMusic() {
 
 function MusicLoader({ viewer, returnTo, returnAfterSave }: { viewer: Member; returnTo: string; returnAfterSave: boolean }) {
   const profile = useQuery({ queryKey: ['private', viewer.scope, 'music', viewer.musicEpoch], refetchOnMount: 'always',
-    queryFn: ({ signal }) => (pageBinding(viewer)?.http??scopedHttp(viewer.scope)).requestContract('GET /api/v2/me/music', { signal }) });
+    queryFn: ({ signal }) => scopedHttp(viewer).requestContract('GET /api/v2/me/music', { signal }) });
   const catalog = useQuery(useMusicCatalogQuery());
   const error = profile.error ?? (catalog.data ? null : catalog.error);
   if (profile.isFetchedAfterMount && profile.data !== undefined && catalog.data && !error) return <MusicEditor viewer={viewer}

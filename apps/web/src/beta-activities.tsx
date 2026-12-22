@@ -1,4 +1,6 @@
 import { BetaButton, BetaInput, BetaSegments } from './beta-ui';
+import { useGroupPage } from './group-page-context';
+import { betaPersonalReturn } from './beta-personal-navigation';
 import { Avatar } from './beta-avatar';
 import { BetaRoster } from './beta-roster';
 import { BetaBack, BetaShell } from './beta-shell';
@@ -12,7 +14,7 @@ import './beta-activity-workspace.css';
 import { Link, useLocation, useHref, useParams, useSearchParams, useViewTransitionState } from './router';
 import { useBetaListPosition } from './beta-list-navigation';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar, Pencil } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronRight, MapPin, Plus, Radio, Search, X, MicVocal, Utensils, Dumbbell, Compass, Gamepad2, Calendar, Pencil } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoster, ActivityView, ListedActivity, Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
@@ -182,6 +184,8 @@ function Description({title,text,action}:{title:string;text:string;action?:React
   </section>;
 }
 function Back({label}:{label:React.ReactNode}) {
+  const from=betaPersonalReturn(useLocation().state?.betaFrom,base);
+  if(/^\/beta\/inbox(?:[?#]|$)/.test(from))return <BetaBack to={from} label={label}>收件匣</BetaBack>;
   return <BetaBack to={base} label={label}>活動列表</BetaBack>;
 }
 function Detail({id,viewer}:{id:string;viewer:Viewer}) {
@@ -236,6 +240,7 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
 }
 
 export default function BetaActivities({create=false}:{create?:boolean}) {
+  const group=useGroupPage();
   const {id}=useParams(),session=useSession(),viewer=session.data;
   const [params,setParams]=useSearchParams(),location=useLocation();
   const tab=params.get('tab')==='mine'?1:params.get('tab')==='hosted'?2:params.get('tab')==='past'?3:0;
@@ -276,7 +281,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     </div>}>
       {create?<div className="compose"><BetaBack to={location.state?.betaFrom===betaDrafts?betaDrafts:base} label={location.state?.betaFrom===betaDrafts?'發起活動':<Link className="quiet" to={betaDrafts} state={{betaFrom:base+'/new'}}>活動草稿</Link>}>{location.state?.betaFrom===betaDrafts?'活動草稿':'活動列表'}</BetaBack><LegacyLocalGuard><BetaCreate/></LegacyLocalGuard></div>:
         id?<Detail key={viewer.scope+id} id={id} viewer={viewer}/>:<>
-          <div className="row heading activity-heading"><h1>活動</h1>
+          <div className="row heading activity-heading"><div className="activity-title"><h1>活動</h1>{!group&&viewer.liveEnabled&&<Link className="quiet" state={{betaFrom:base}} to="/beta/live"><Radio className="icon" aria-hidden="true"/>直播</Link>}</div>
             <BetaSegments label="活動範圍" options={[uiText('近期'),uiText('已報名'),uiText('我發起的'),uiText('往期')]} index={tab} onSelect={i=>{
               const next=new URLSearchParams(params);
               if(i)next.set('tab',['','mine','hosted','past'][i]!);else next.delete('tab');

@@ -9,6 +9,7 @@ export function analyticsManifest(root: string) {
     if(ts.isIdentifier(value)){const declared=routeArrays.get(value.text);if(declared&&ts.isArrayLiteralExpression(declared))readRoutes(declared,parent);return;}
     if (!ts.isArrayLiteralExpression(value)) return;
     for (const route of value.elements) {
+      if (ts.isSpreadElement(route)) { readRoutes(route.expression, parent); continue; }
       if (!ts.isObjectLiteralExpression(route)) continue;
       const property = (name: string) => route.properties.find((item): item is ts.PropertyAssignment => ts.isPropertyAssignment(item) && item.name.getText() === name);
       const path = property('path')?.initializer, children = property('children')?.initializer;

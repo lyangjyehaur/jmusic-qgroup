@@ -46,7 +46,7 @@ function MusicPreview({person,viewer,id,from,close,returnFocus}:{person:Particip
   const rest=ready?.picks.filter(pick=>ready.isSelf||!pick.shared)??[];
   const mine=useQuery({
     queryKey:['private',viewer.scope,'music',viewer.musicEpoch],
-    queryFn:({signal})=>scopedHttp(viewer.scope).requestContract('GET /api/v2/me/music',{signal}),
+    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/me/music',{signal}),
     enabled:shared.length>0,refetchOnMount:'always',staleTime:0,gcTime:0,retry:false,
   });
   const mineReady=mine.isFetchedAfterMount&&!mine.isFetching&&!mine.isError;

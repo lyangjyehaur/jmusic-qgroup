@@ -30,7 +30,7 @@ export function safeReturnTo(value: string): string {
   if (url.origin !== 'https://local.invalid' || decodedUrl.origin !== url.origin || /%[a-f0-9]{2}/i.test(decodedUrl.pathname) || /^\/(?:api|auth|login)(?:\/|$)/i.test(decodedUrl.pathname)) throw withApiError(new DomainError('INVALID_RETURN', '返回地址不正確'));
   return url.pathname + url.search + url.hash;
 }
-export function registerAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: QQProvider | undefined, musicClaims: MusicClaimHooks, recordBlockedLogin?: (request: FastifyRequest, userId: string) => void) {
+export function registerAuth(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: QQProvider | undefined, musicClaims: MusicClaimHooks, recordBlockedLogin?: (request: FastifyRequest, userId: string) => void, liveEnabled=false) {
   const groupStorage=!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='groups'").get();
   const groupRegistration=createGroupRegistration(db,security,now);
   const originalAuth=createOriginalGroupAuth(db,now);
@@ -65,7 +65,7 @@ export function registerAuth(app: FastifyInstance, db: DB, security: Security, n
     return db.transaction((): Viewer => {
       const groupAccess=security.groupAccess(uid(device)??undefined,request);
       const original=originalAuth.metadata(device);
-      const base = { ...(groupAccess?{groupAccess}:{}), blocked: device.kind === 'member' && panelAccess(db, device.id).blocked, scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), ...groupStorage&&!original?{navigationMode:'group_isolated' as const}:{},nameRegistrationEnabled: original?.nameRegistrationEnabled??(groupStorage?false:nameRegistration(db).enabled), musicAccess: original?.musicAccess??(groupStorage?{enabled:false,revision:0,ready:false}:readMusicAccess(db, uid(device))) };
+      const base = { ...(liveEnabled&&(!groupStorage||original)?{liveEnabled:true}:{}), ...(groupAccess?{groupAccess}:{}), blocked: device.kind === 'member' && panelAccess(db, device.id).blocked, scope: device.scope, csrf: security.csrf(device), qqEnabled: !!provider, privacyVersion: PRIVACY_VERSION, privacyAccepted: accepted(device), ...groupStorage&&!original?{navigationMode:'group_isolated' as const}:{},nameRegistrationEnabled: original?.nameRegistrationEnabled??(groupStorage?false:nameRegistration(db).enabled), musicAccess: original?.musicAccess??(groupStorage?{enabled:false,revision:0,ready:false}:readMusicAccess(db, uid(device))) };
       if (device.kind === 'visitor') return { authenticated: false, ...base };
       const bound = provider ? db.prepare(`SELECT e.display_name,p.avatar_url,EXISTS(SELECT 1 FROM external_unionids x WHERE x.provider=e.provider AND x.client_id=e.client_id AND x.subject=e.subject) AS unionid_bound
         FROM external_identities e LEFT JOIN external_profiles p ON p.provider=e.provider AND p.client_id=e.client_id AND p.user_id=e.user_id

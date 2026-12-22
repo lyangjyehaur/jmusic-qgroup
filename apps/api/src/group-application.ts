@@ -1,3 +1,5 @@
+import {DomainError} from '@qgroup/domain';
+import {attachLive,type LiveOptions} from './live-feature';
 import {registerBlockedVisits} from './blocked-visits';
 import {registerGroupAdmissionHooks} from './group-admission-hooks';
 import {createGroupAdmission,type GroupAdmissionOptions} from './group-admission';
@@ -22,6 +24,7 @@ import {registerPublicAPI} from './public-api';
 import {createOriginalPublicSource} from './group-original-public-source';
 
 export interface GroupAppOptions extends HttpApplicationOptions,GroupRouteOptions,GroupServiceOptions {
+ live?:LiveOptions;
  groupAdmission?:GroupAdmissionOptions;
  now?:()=>Date;csrfSecret?:string;qq?:QQProvider;publicAPIKeys?:()=>string;animePosterFetcher?:typeof fetch;animePosterTransform?:(filename:string)=>Promise<Buffer>;
  songSearch?:Parameters<typeof registerPersonalSongs>[4];songArtwork?:Parameters<typeof registerPersonalSongs>[5];
@@ -42,13 +45,27 @@ export function createGroupApplication(options:GroupAppOptions){
  app.register(async function routes(app){
   registerApplicationRequests(app,services.guard);
   registerApplicationHealth(app,options,GROUP_SCHEMA_VERSION);
-  registerAuth(app,db,security,now,options.qq,services.musicClaims,recordBlockedLogin);
+  registerAuth(app,db,security,now,options.qq,services.musicClaims,recordBlockedLogin,!!options.live&&!!originalAdmin);
   registerAccountDevices(app,db,security,now);
   registerPrivacyConsent(app,db,security,now);
   registerPersonalSongs(app,db,security,now,options.songSearch,options.songArtwork,options.playlistParser);
   registerPaymentCodeLibrary(app,db,security,now,paymentCodeSourceForSchema(db));
   registerAnimePosters(app,options.animePosterFetcher,{db,transform:options.animePosterTransform});
   registerGroupApplicationRoutes(app,db,security,now,{...options,qqProfileClientId:options.qq?.clientId??options.qqProfileClientId,musicQQClient:options.qq?.clientId??options.qqProfileClientId},services,admission);
+  const live=options.live;
+  if(live && originalAdmin)app.register(async rooms=>{
+   // Live monitoring is attached to the immutable original group only.
+   // No caller-supplied group id or alternate group membership grants access.
+   rooms.addHook('onRequest', originalAdmin.binding.onRequest);
+   const scopedMember:typeof security.scopedMember=request=>{
+    const member=security.scopedMember(request);
+    const active=db.prepare(`SELECT 1 FROM group_memberships m JOIN groups g ON g.id=m.group_id
+      WHERE m.group_id=? AND m.user_id=? AND m.status='active' AND g.status='active'`).get(originalAdmin.source.groupId,member.id);
+    if(!active)throw new DomainError('GROUP_NOT_FOUND','找不到群空間或沒有存取權限',404);
+    return member;
+   };
+   attachLive(rooms,live,{...security,scopedMember},originalAdmin.admin,now);
+  });
   await registerApplicationFrontend(app,options);
  });
  return {app,services};

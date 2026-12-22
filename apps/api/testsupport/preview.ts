@@ -3,6 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { openDatabase } from '@qgroup/database';
 import { createApp, hash } from '../src/app';
+import { LiveStore } from '../src/live-store';
+import type { LiveProvider } from '../src/bilibili-provider';
+import sharp from 'sharp';
 import { fixture } from './fixture';
 import { musicRoomFixture } from './music-room-fixture';
 import { musicMatchingFixture } from './music-matching-fixture';
@@ -57,6 +60,11 @@ if (process.env.REBUILD_TEST_MUSIC_HISTORY === '1') for (let i = 0; i < 52; i++)
 if(orphanReset==='shouts'||orphanReset==='trend'||orphanReset==='empty')orphanMusicResetFixture(db,orphanReset);
 const port = Number(process.env.REBUILD_TEST_PORT ?? 5082);
 const origin = `http://127.0.0.1:${port}`;
+const liveStore=new LiveStore();
+const liveProvider:LiveProvider={snapshot:async roomId=>({roomId:roomId===1?5440:roomId,uid:1,name:'直播測試主播',title:'週末音樂直播',coverSource:'https://i0.hdslb.com/bfs/live/synthetic.png',liveStatus:1,checkedAt:new Date().toISOString()}),connect:async(_id,_signal,handlers)=>{handlers.connected();return()=>{};}};
+if(process.env.REBUILD_TEST_LIVE_ROOMS==='1'){liveStore.add(await liveProvider.snapshot(1,new AbortController().signal));}
+const liveCover=await sharp({create:{width:320,height:180,channels:3,background:'#336655'}}).png().toBuffer();
+const live={store:liveStore,provider:liveProvider,scheduling:true,coverFetcher:async()=>new Response(new Uint8Array(liveCover),{headers:{'content-type':'image/png'}})};
 db.prepare("INSERT INTO users VALUES('auth-owner',?,'舊帳號','synthetic')").run(hash('fixture-auth-owner'));
 db.prepare("INSERT INTO browser_sessions VALUES(?,'auth-owner','synthetic')").run(hash('fixture-auth-owner'));
 db.prepare("INSERT INTO external_identities VALUES('qq','synthetic-qq',?,'auth-owner','原 QQ','synthetic')").run(hash('auth-original').slice(0, 32).toUpperCase());
@@ -67,7 +75,7 @@ const app = createApp({ db, origin, legacyHistory:legacyHistory?.config, adminCr
   clientId: 'synthetic-qq',
   authorize: state => origin + '/__test/qq?state=' + state,
   exchange: async code => ({ subject: hash(code === 'auth-original-no-union' ? 'auth-original' : code).slice(0, 32).toUpperCase(), nickname: '測試帳號 ' + code, avatarUrl: code === 'avatar-source' ? 'https://q1.qlogo.cn/synthetic-avatar.png' : '', unionId: code === 'auth-original-no-union' ? '' : 'synthetic-' + code }),
-} });
+}, live });
 app.get('/__test/qq', async (request, reply) => {
   const { state, code = 'browser-default' } = request.query as Record<string, string>;
   if (!state || !/^[A-Za-z0-9_-]{43}$/.test(state) || !/^[A-Za-z0-9_-]{1,80}$/.test(code)) return reply.code(400).send({ error: 'invalid synthetic authorization' });
@@ -79,6 +87,6 @@ if (process.env.REBUILD_TEST_PARTICIPATION === '1') app.get('/__test/participati
 });
 await app.listen({ host: '127.0.0.1', port });
 process.send?.('ready');
-async function stop() { await app.close(); if(legacyHistory)legacyHistory.close();else db.close(); if (paymentRoot) rmSync(paymentRoot, { recursive: true, force: true }); }
+async function stop() { await app.close(); liveStore.close(); if(legacyHistory)legacyHistory.close();else db.close(); if (paymentRoot) rmSync(paymentRoot, { recursive: true, force: true }); }
 process.once('SIGTERM', () => { void stop(); });
 process.once('SIGINT', () => { void stop(); });

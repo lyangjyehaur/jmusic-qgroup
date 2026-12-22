@@ -9,7 +9,9 @@
 
 本機 Beta 預覽另沿用 `http://127.0.0.1:5098/__preview`，只使用清理副本，停用通知、外部投遞與背景排程，不啟動 bot。本輪保留預覽與資料／依賴；其實際來源、程序及狀態以 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json` 與 `artifacts/private/beta-integration-20261220` 的私人紀錄為準，不冒用正式版本。
 
-2026-12-21 [活動分房與歌單](beta-activity-workspace.md)另提供本機 `http://localhost:5101/__preview`；管理腳本、資料與實際 PID／靜態產物引用在主工作目錄 `artifacts/private/beta-activity-rooms-playlist-20261221/preview-status.json`。使用 19:01:51（Asia/Taipei）的正式唯讀清理副本與現有群 API，保留同一份互動資料；僅允許選定活動分房／歌單在本機副本寫入。私人 loopback 預覽固定使用活動發起人的本機身份，內嵌瀏覽器不保存 session cookie 時也能繼續；應用正式授權保持。通知、bot、外部請求及背景排程停用。既有 5098／5099 預覽保留。停止前按私人狀態核對 PID、端口及完整腳本；此文件範圍 `none`，本輪沒有正式部署或服務重啟。
+2026-12-22 [Beta 整合預覽](beta-handoff.md) 使用 `http://localhost:5101/beta/activities`，直接進入選定活動仍用 `/__preview`。來源在 `.rebuild-data/beta-personal-20261220` 的整合分支，啟動腳本與來源、測試索引為主工作目錄私人 `artifacts/private/beta-unified-20261222/preview.ts`、相鄰 `source-manifest.json`。實際 PID、靜態產物和資料庫沿用 `artifacts/private/beta-activity-rooms-playlist-20261221/preview-status.json` 記錄。保留 2026-12-21 19:01:51（台北時間）的清理副本及本機修改。僅 loopback，固定為本機活動發起人。開放指定活動分房／歌單、個人稱呼／成分／歌單、標記已讀和本機直播設定。登入裝置只讀。限制外部請求，僅直播來源使用公開 Bilibili 介面。正式資料、bot、通知投遞與排程保持隔離。
+
+`http://127.0.0.1:5108` 仍由 `artifacts/private/beta-me-live-20261222/live.mts` 提供監控和舊版對照，狀態見 `artifacts/private/beta-live-preview-20261220/preview.json`，`active-stage.json` 指向含獨立直播庫的隔離資料目錄。5101 使用相同的直播庫與唯一的 5108 監控程序，沒有另一個輪詢者。停止 5108 會使狀態過期。退役時先核對兩個程序、依賴與使用者修改，再退役資料與可重建產物。5098／5099 對照保持。本輪只更新本機預覽。
 
 ## 主機分工
 

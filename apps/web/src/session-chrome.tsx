@@ -55,7 +55,7 @@ export function GroupAccessBoundary({children}: {children: ReactNode}) {
   const restricted = denied !== null || !!session.data?.blocked || access?.mode === 'enforce' && !access.allowed;
   const path = location.pathname;
   const beta = isBetaPath(path);
-  const recovery = /^\/(?:beta\/)?(?:login|auth)(?:\/|$)/.test(path) || /^\/(?:privacy|admin)(?:\/|$)/.test(path) || path === '/me/privacy' || !session.data?.blocked&&session.data?.navigationMode==='group_isolated';
+  const recovery = /^\/(?:beta\/)?(?:login|auth|admin)(?:\/|$)/.test(path) || /^\/(?:privacy|admin)(?:\/|$)/.test(path) || path === '/me/privacy' || !session.data?.blocked&&session.data?.navigationMode==='group_isolated';
   useEffect(() => {
     const block = (event: Event) => {
       if (!(event instanceof CustomEvent) || event.detail?.code !== 'GROUP_ACCESS_REQUIRED') return;

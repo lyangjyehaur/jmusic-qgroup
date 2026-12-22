@@ -1,3 +1,4 @@
+import {attachLive,type LiveOptions} from './live-feature';
 import {registerGroupAdmissionHooks} from './group-admission-hooks';
 import {createApplicationHost,registerApplicationRequests,registerApplicationHealth,registerApplicationFrontend} from './http-application';
 import {registerGroupApplicationRoutes} from './group-routes';
@@ -96,7 +97,7 @@ import { ScopedGroupNameWebhook, type ScopedGroupNameWebhookConfig } from './sco
 import { finalizeDueActivityFormations } from './activity-formation';
 import { GroupNameWebhook, type GroupNameWebhookConfig } from './group-name-webhook';
 export { hash, accountScope } from './security';
-export interface AppOptions { groupAdmission?:GroupAdmissionOptions; playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; groupNameWebhooks?: ScopedGroupNameWebhookConfig[]; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
+export interface AppOptions { live?:LiveOptions; groupAdmission?:GroupAdmissionOptions; playlistParser?: PlaylistParser; groupNameWebhook?: GroupNameWebhookConfig; groupNameWebhooks?: ScopedGroupNameWebhookConfig[]; animePosterTransform?:(filename:string)=>Promise<Buffer>; animePosterFetcher?: typeof fetch; animeProvider?: AnimeProvider; db: DB; origin: string; now?: () => Date; csrfSecret?: string; staticRoot?: string; frontendRoot?: string; logger?: boolean; qq?: QQProvider; qqProfileClientId?: string; botEnabledDefault?: boolean; activityBot?: ActivityBotDefaults; erasureJournal?: ErasureJournal; adminCredentialHash?: () => string; publicAPIKeys?: () => string; musicTrendSampling?: boolean; activityFormationScheduling?: boolean; pairedBackupScheduling?: boolean; legacyHistory?: import('zod').infer<typeof LegacyHistoryConfig>; runtimeInfo?:ReturnType<typeof runtimeInfo> }
 export function createApp(options: AppOptions) {
   const { db } = options;
   assertDatabaseUsable(db);
@@ -163,9 +164,10 @@ export function createApp(options: AppOptions) {
   app.register(async function routes(app) {
     registerApplicationRequests(app,privacy.guard);
     registerApplicationHealth(app,options,REBUILD_SCHEMA_VERSION);
-    registerAuth(app, db, security, now, options.qq, musicClaims, recordBlockedLogin);
+    registerAuth(app, db, security, now, options.qq, musicClaims, recordBlockedLogin, !!options.live);
     registerMusicClaims(app, db, security, musicClaims);
     registerAccountDevices(app, db, security, now);
+    if(options.live)attachLive(app,options.live,security,admin,now);
     registerRegistrationSettings(app, db, admin, now);
     registerMusicAccess(app, db, security, admin, now);
     registerAdminUsers(app, db, admin, now, admission);

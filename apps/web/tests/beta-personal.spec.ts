@@ -38,7 +38,7 @@ test('avatar opens the complete personal entry and Escape restores focus', async
   await trigger.click(); await page.getByRole('menuitem', { name: '我的', exact: true }).click();
   await expect(page).toHaveURL(origin + '/beta/me');
   await expect(page.getByRole('heading', { name: '我的', exact: true })).toBeVisible();
-  for (const [name, href] of [['已報名', '/beta/activities?tab=mine'], ['我發起的', '/beta/activities?tab=hosted'], ['活動草稿', '/beta/activities/drafts'], ['我的成分', '/beta/me/music'], ['我的番劇', '/me/anime'], ['我的歌單', '/me/songs'], ['站內稱呼', '/beta/me/profile'], ['帳號與 QQ 綁定', '/me/accounts'], ['登入裝置', '/me/devices'], ['我的收款碼', '/me/payment-codes'], ['收件匣', '/inbox'], ['外觀', '/beta/me/appearance'], ['應用程式', '/me/app'], ['資料與隱私', '/me/privacy']]) {
+  for (const [name, href] of [['已報名', '/beta/activities?tab=mine'], ['我發起的', '/beta/activities?tab=hosted'], ['活動草稿', '/beta/activities/drafts'], ['我的成分', '/beta/me/music'], ['我的番劇', '/me/anime'], ['我的歌單', '/beta/me/songs'], ['站內稱呼', '/beta/me/profile'], ['帳號與 QQ 綁定', '/me/accounts'], ['登入裝置', '/beta/me/devices'], ['我的收款碼', '/me/payment-codes'], ['收件匣', '/beta/inbox'], ['外觀', '/beta/me/appearance'], ['應用程式', '/me/app'], ['資料與隱私', '/me/privacy']]) {
     await expect(page.locator('.beta-personal-groups').getByRole('link', { name: new RegExp('^' + name) })).toHaveAttribute('href', href!);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

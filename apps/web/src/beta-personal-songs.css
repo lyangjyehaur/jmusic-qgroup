@@ -1,0 +1,28 @@
+.beta-app .beta-library-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.beta-app .beta-library-actions small{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px;flex:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.beta-app .beta-library-actions small .icon{width:14px;height:14px}
+.beta-app .beta-library-actions button{min-height:44px}
+.beta-app .beta-library-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.beta-app .beta-library-filters .beta-onboarding-search{margin:0}
+.beta-app .beta-library-filters .beta-control{font-size:14px}
+.beta-app .beta-library-empty{display:grid;justify-items:center;gap:8px}
+.beta-app .beta-personal-body .beta-library-list .personal-row{gap:6px}
+.beta-app .beta-library-list .beta-song-identity{flex:1}
+.beta-app .beta-library-list .beta-song-identity small{margin:0}
+.beta-app .beta-library-list .beta-control{flex:none;width:auto;gap:4px;color:var(--muted);background:none;padding-inline:6px;font-size:13px;font-weight:550}
+.beta-app .beta-library-list .beta-control:hover{background:var(--soft)}
+.beta-app .beta-library-list .circle{flex:none;margin-right:-8px;width:44px;height:44px}
+.beta-app:has(.beta-library-actions) .beta-dialog :is(.playlist-search-form,.playlist-song-fields,.playlist-import-link) .beta-onboarding-field{margin:0}
+.beta-app:has(.beta-library-actions) .beta-dialog :is(.playlist-search-form,.playlist-song-fields){grid-template-columns:minmax(0,1fr)}
+@media (--app-beta-mobile) {
+  .beta-app .beta-library-list .beta-song-identity{gap:10px}
+  .beta-app .beta-library-list .playlist-cover{width:44px;height:44px}
+}
+@media (max-width:410px) {
+  .beta-app .beta-library-actions small{flex-basis:100%}
+  .beta-app .beta-library-actions button{flex:1}
+  .beta-app .beta-library-actions .quiet{background:var(--soft)}
+  .beta-app .beta-personal-body .beta-library-list .personal-row{gap:2px}
+  .beta-app .beta-library-list .beta-song-identity h3{font-size:15px}
+  .beta-app .beta-library-list .beta-control{padding-inline:2px;gap:1px}
+}

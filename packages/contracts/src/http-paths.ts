@@ -15,6 +15,7 @@ export const GroupActivityClaimPath = GroupActivityPath.extend({ claimId: z.stri
 export const GroupPaymentHistoryKindPath = GroupActivityVersionPath.extend({ kind: PaymentKind });
 export const GroupPaymentHistoryReceiptPath = GroupActivityVersionPath.extend({ itemId: PaymentCodeId });
 export const GroupRequestIdPath = GroupPath.extend({ requestId: z.string().uuid() });
+export const LiveRoomPath = z.object({ roomId: z.coerce.number().int().positive().max(2147483647) });
 
 // These are the existing decoded Fastify path rules. Keep Number coercion and
 // string delivery IDs intact; callers validate without rewriting URL values.

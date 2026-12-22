@@ -1,13 +1,15 @@
 import { reportOperationFailure } from './operation-failure';
 import './kimi/generated/music.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Link } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Dialog, Text } from 'yahha-ui';
+import { Text } from 'yahha-ui';
+import { Dialog } from './beta-compatible-workspace';
 import { Check, Music2, Plus } from 'lucide-react';
 import { z } from 'zod';
 import { PersonalSongCommand, PersonalSongs, PlaylistSongInput, blankPlaylistImport } from '@qgroup/contracts';
-import { Button, Field, PageHeader, Select } from './kimi-ui';
+import { PageHeader } from './kimi-ui';
+import { Button, Field, Select } from './beta-compatible-controls';
 import { MemberAccess, type Member } from './member-access';
 import { authHttp } from './auth-session';
 import { scopedHttp } from './http';
@@ -24,28 +26,51 @@ import './personal-songs.css';
 
 type Data = z.infer<typeof PersonalSongs>;
 const normalized = (value: string) => value.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
-function Cover({ url }: { url?: string | null }) {
+type Song = Data['songs'][number];
+export type SongListProps = {
+  data: Data; displayed: Song[]; covers: ReadonlyMap<string, string | null>;
+  locked: boolean; hasDraft: boolean; hasImport: boolean; feedback: ReactNode;
+  localSearch: string; filter: string; setLocalSearch: (term: string) => void; setFilter: (filter: string) => void;
+  openEditor: (song?: Song) => void; openImport: () => void;
+  updateLevel: (song: Song, level: Song['level']) => void; remove: (song: Song) => void;
+};
+type LibraryProps = { viewer: Member; List?: ComponentType<SongListProps> };
+export function Cover({ url }: { url?: string | null }) {
   const [failed, setFailed] = useState('');
   return <span className="playlist-cover" aria-hidden="true">{url && failed !== url ? <img src={url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(url)}/> : <Music2 size={22}/>}</span>;
 }
 export function PersonalSongsPage() {
-  return <div className="kimi page personal-songs-page"><PageHeader title="我的歌單" back={<Link className="back-link" to="/me">回到我的</Link>}/><MemberAccess>{viewer => <Loader key={viewer.scope} viewer={viewer}/>}</MemberAccess></div>;
+  return <div className="kimi page personal-songs-page"><PageHeader title="我的歌單" back={<Link className="back-link" to="/me">回到我的</Link>}/><MemberAccess>{viewer => <PersonalSongsLibrary key={viewer.scope} viewer={viewer}/>}</MemberAccess></div>;
 }
-function Loader({ viewer }: { viewer: Member }) {
+export function PersonalSongsLibrary({ viewer, List }: LibraryProps) {
   const query = useQuery({ queryKey: ['private', viewer.scope, 'personal-songs'], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/songs', {}), refetchOnMount: 'always' });
   if (query.isPending) return <LoadingNotice>正在讀取歌單…</LoadingNotice>;
   if (query.error && !query.data) return <Failure error={query.error} retry={() => void query.refetch()}/>;
-  return <>{query.error && <Failure error={query.error} retry={() => void query.refetch()}/>}<Library data={query.data!} viewer={viewer}/></>;
+  return <>{query.error && <Failure error={query.error} retry={() => void query.refetch()}/>}<Library List={List} data={query.data!} viewer={viewer}/></>;
 }
-function Library({ data, viewer }: { data: Data; viewer: Member }) {
+function Library({ data, viewer, List }: LibraryProps & { data: Data }) {
   const client = useQueryClient(), queryKey = ['private', viewer.scope, 'personal-songs'];
   const record = useDurableRecord({ sharedAccount:true,key: 'qgroup:rebuild:personal-songs:v1:' + viewer.scope, scope: viewer.scope, seed: blankPersonalSongsDraft,
     parse: raw => PersonalSongsDraft.parse(JSON.parse(raw)), dirty: personalSongsDirty, pending: value => !!value.pending });
   const [message, setMessage] = useOperationMessage(), [showEditor, setShowEditor] = useState(false), [showImport, setShowImport] = useState(false), [manual, setManual] = useState(false);
   const [term, setTerm] = useState(''), [searched, setSearched] = useState(''), [filter, setFilter] = useState('all'), [localSearch, setLocalSearch] = useState('');
   const [removing, setRemoving] = useState<Data['songs'][number] | null>(null);
-  useEffect(() => { if (!record.loading && record.value.import) setShowImport(true);
-    else if (!record.loading && personalSongsDirty(record.value) && !record.value.pending?.fromSearch) { setShowEditor(true); setManual(true); } }, [record.loading, record.epoch]);
+  const hasDraft = !!(record.value.editId || record.value.song.title || record.value.song.artist || record.value.song.version);
+  const hasImport = !!(record.value.import?.url || record.value.import?.preview);
+  useEffect(() => {
+    // In Beta a restored draft is reviewed before opening its editor. Level and
+    // removal requests only need the original retry action on the list.
+    if (List) {
+      if (record.unavailable) return;
+      const pending = record.value.pending;
+      const edit = pending ? !pending.fromSearch && ['add', 'edit'].includes(pending.input.command) : hasDraft;
+      setShowEditor(edit); setManual(edit);
+      setShowImport(pending ? pending.input.command === 'import' : !edit && hasImport);
+      return;
+    }
+    if (!record.loading && record.value.import) setShowImport(true);
+    else if (!record.loading && personalSongsDirty(record.value) && !record.value.pending?.fromSearch) { setShowEditor(true); setManual(true); }
+  }, [record.loading, record.epoch]);
   const search = useQuery({ queryKey: ['private', viewer.scope, 'personal-song-search', searched], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/songs/search', { query: { term: searched } }), enabled: !!searched, staleTime: 3600000 });
   const sourceIds = [...new Set(data.songs.flatMap(song => song.sourceId ? [song.sourceId] : []))].sort();
   const artwork = useQuery({ queryKey: ['private', viewer.scope, 'personal-song-artwork', sourceIds], queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/me/songs/artwork', {}), enabled: sourceIds.length > 0, staleTime: 3600000 });
@@ -101,19 +126,29 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
       const { id, level, ...fields } = song;
       record.change({ ...record.value, song: fields, editId: id, level, revision: data.revision });
     }
-    setShowEditor(true); setManual(!!song || personalSongsDirty(record.value)); setMessage('');
+    setShowEditor(true); setManual(!!song || (List ? hasDraft : personalSongsDirty(record.value))); setMessage('');
+  }
+  function openImport() {
+    if (!record.value.import) record.change({ ...record.value, import: blankPlaylistImport(data.revision) });
+    setShowImport(true); setMessage('');
   }
   const displayed = data.songs.filter(song => (filter === 'all' || song.level === filter) && normalized([song.title, song.artist, song.version].join(' ')).includes(normalized(localSearch)));
   const feedback = <><DraftFeedback placement="inline" form={{ ...record, message: message || record.message }}/>{record.value.pending && <><Button variant="secondary" disabled={record.busy || record.unavailable} onClick={() => void run(record.value.pending!.input, false, true)}>重試保存</Button></>}</>;
   return <>
-    <div className="personal-songs-toolbar"><Text tone="muted">僅本人可查看 · {data.songs.length} / {data.limit} 首</Text><div className="personal-songs-toolbar-actions"><Button variant="secondary" disabled={locked} onClick={() => { if (!record.value.import) record.change({ ...record.value, import: blankPlaylistImport(data.revision) }); setShowImport(true); setMessage(''); }}>匯入歌單</Button><Button disabled={locked} onClick={() => openEditor()}><Plus size={16}/>新增歌曲</Button></div></div>
+    {List ? <List data={data} displayed={displayed} covers={covers} locked={locked}
+      hasDraft={hasDraft} hasImport={hasImport} feedback={!showEditor && !showImport && !removing && feedback}
+      localSearch={localSearch} setLocalSearch={setLocalSearch} filter={filter} setFilter={setFilter}
+      openEditor={openEditor} openImport={openImport} remove={setRemoving}
+      updateLevel={(song, level) => void run({ command: 'level', revision: data.revision, songId: song.id, level })}/> : <>
+    <div className="personal-songs-toolbar"><Text tone="muted">僅本人可查看 · {data.songs.length} / {data.limit} 首</Text><div className="personal-songs-toolbar-actions"><Button variant="secondary" disabled={locked} onClick={openImport}>匯入歌單</Button><Button disabled={locked} onClick={() => openEditor()}><Plus size={16}/>新增歌曲</Button></div></div>
     {!showEditor && !showImport && feedback}
-    {(!!record.value.editId || !!record.value.song.title || !!record.value.song.artist || !!record.value.song.version) && !showEditor && !record.value.pending && <Button variant="secondary" disabled={locked} onClick={() => openEditor()}>繼續編輯草稿</Button>}
+    {hasDraft && !showEditor && !record.value.pending && <Button variant="secondary" disabled={locked} onClick={() => openEditor()}>繼續編輯草稿</Button>}
     {data.songs.length > 0 && <div className="personal-songs-filters"><Field label="搜尋我的歌單"><input type="search" value={localSearch} onChange={event => setLocalSearch(event.target.value)}/></Field><Select aria-label="篩選會唱程度" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">全部歌曲</option><option value="yes">會唱</option><option value="partial">會部分</option></Select></div>}
     {!data.songs.length ? <EmptyNotice>尚未加入歌曲，請搜尋歌曲或自訂輸入。</EmptyNotice> : !displayed.length ? <EmptyNotice>沒有符合篩選條件的歌曲。</EmptyNotice> : <ul className="personal-song-list">{displayed.map(song => <li key={song.id}>
       <Cover url={song.sourceId ? covers.get(song.sourceId) : null}/><div className="playlist-song-info"><h3>{song.title}</h3>{(song.artist || song.version) && <Text tone="muted">{[song.artist, song.version].filter(Boolean).join(' · ')}</Text>}</div>
       <div className="personal-song-actions"><Select aria-label={uiText('會唱程度：') + song.title} value={song.level} disabled={locked} onChange={event => void run({ command: 'level', revision: data.revision, songId: song.id, level: event.target.value as 'yes' | 'partial' })}><option value="yes">會唱</option><option value="partial">會部分</option></Select><Button size="sm" variant="ghost" disabled={locked || personalSongsDirty(record.value)} onClick={() => openEditor(song)}>修改</Button><Button size="sm" variant="ghost" disabled={locked} onClick={() => setRemoving(song)}>移除</Button></div>
     </li>)}</ul>}
+    </>}
     <Dialog open={showEditor} title={record.value.editId ? '修改歌曲' : '新增歌曲'} closeLabel="關閉歌曲編輯" className="kimi yj-dialog playlist-editor-dialog personal-songs-editor" disablePointerDismissal onOpenChange={setShowEditor}>
       {showEditor && <>{feedback}
         {!manual && !record.value.editId ? <>
@@ -145,6 +180,6 @@ function Library({ data, viewer }: { data: Data; viewer: Member }) {
       level={record.value.level} onLevelChange={level => record.change({ ...record.value, level })}
       parse={async url => { if (!record.begin()) throw Error(uiText('請先處理目前的歌單操作。')); try { return await authHttp(viewer).requestContract('POST /api/v2/me/songs/parse', { body: { url }, requestScope: viewer.scope }); } finally { if (record.active.current) record.setBusy(false); } }}
       submit={(songs, revision) => void run({ command: 'import', revision, songs, level: record.value.level })}/>
-    <Dialog open={!!removing} title="移除歌曲" closeLabel="取消移除" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={open => { if (!open) setRemoving(null); }}><Text>從我的歌單移除「{removing?.title}」？</Text><div className="playlist-editor-actions"><Button variant="ghost" disabled={locked} onClick={() => setRemoving(null)}>取消</Button><Button disabled={locked || !removing} onClick={() => removing && void run({ command: 'remove', revision: data.revision, songId: removing.id })}>確認移除</Button></div></Dialog>
+    <Dialog open={!!removing} title="移除歌曲" closeLabel="取消移除" className="kimi yj-dialog playlist-settings-dialog" onOpenChange={open => { if (!open) setRemoving(null); }}>{List && removing && feedback}<Text>從我的歌單移除「{removing?.title}」？</Text><div className="playlist-editor-actions"><Button variant="ghost" disabled={locked} onClick={() => setRemoving(null)}>取消</Button><Button disabled={locked || !removing} onClick={() => removing && void run({ command: 'remove', revision: data.revision, songId: removing.id })}>確認移除</Button></div></Dialog>
   </>;
 }

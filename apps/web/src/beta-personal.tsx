@@ -1,4 +1,3 @@
-import { pageBinding } from './page-binding';
 import { useGroupPage } from './group-page-context';
 import { Link, useLocation } from './router';
 import { useQuery } from '@tanstack/react-query';
@@ -23,11 +22,11 @@ const activities = [
 ] as const;
 const groups = [
   { label: '喜好', links: [
-    ['我的成分', betaMyMusic, Disc3], ['我的番劇', '/me/anime', MonitorPlay], ['我的歌單', '/me/songs', ListMusic],
+    ['我的成分', betaMyMusic, Disc3], ['我的番劇', '/me/anime', MonitorPlay], ['我的歌單', '/beta/me/songs', ListMusic],
   ] },
   { label: '帳號與工具', links: [
-    ['收件匣', '/inbox', Inbox], ['我的收款碼', '/me/payment-codes', QrCode],
-    ['帳號與 QQ 綁定', '/me/accounts', KeyRound], ['登入裝置', '/me/devices', Smartphone],
+    ['收件匣', '/beta/inbox', Inbox], ['我的收款碼', '/me/payment-codes', QrCode],
+    ['帳號與 QQ 綁定', '/me/accounts', KeyRound], ['登入裝置', '/beta/me/devices', Smartphone],
   ] },
   { label: '設定', links: [
     ['外觀', betaAppearance, Palette], ['應用程式', '/me/app', Wallpaper], ['資料與隱私', '/me/privacy', ShieldCheck],
@@ -37,7 +36,7 @@ const groups = [
 // Read only saved preferences. The user's unsaved selections stay in the editor.
 function Favorites({viewer}:{viewer:Extract<Viewer,{authenticated:true}>}) {
   const profile=useQuery({queryKey:['private',viewer.scope,'music',viewer.musicEpoch],staleTime:30000,retry:false,
-    queryFn:({signal})=>(pageBinding(viewer)?.http??scopedHttp(viewer.scope)).requestContract('GET /api/v2/me/music',{signal})});
+    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/me/music',{signal})});
   const catalog=useQuery({...useMusicCatalogQuery(),enabled:!!profile.data?.selections.length,retry:false});
   if(!profile.data||!catalog.data||profile.error||catalog.error)return null;
   const names=new Map(catalog.data.entries.map(entry=>[entry.id,entry.name]));

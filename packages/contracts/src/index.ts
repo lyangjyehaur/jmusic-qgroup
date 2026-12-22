@@ -76,3 +76,4 @@ export * from './admin-music';
 export * from './onboarding';
 export * from './groups';
 export * from './group-legacy-recovery';
+export * from './live';

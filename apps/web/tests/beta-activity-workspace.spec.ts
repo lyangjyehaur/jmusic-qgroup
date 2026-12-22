@@ -63,7 +63,7 @@ test('song custom draft and original idempotency key survive reload on the Beta 
 test('a member proposes and the organizer adopts while visitors only see selected songs',async({page,context})=>{
   await login(context);await enable(context);await login(context,'bob');await page.goto('/beta/activities/listen?view=songs');await button(page,'投稿歌曲').click();await button(page,'找不到歌曲？自訂輸入').click();await page.getByLabel('歌名',{exact:true}).fill('候選歌曲');await button(page,'送出投稿').click();await expect(page.getByRole('region',{name:'候選投稿',exact:true})).toContainText('候選歌曲');await expect(button(page,'採納')).toHaveCount(0);
   await login(context);await page.reload();await page.getByRole('tab',{name:/候選投稿/}).click();await button(page,'採納').click();await page.getByRole('tab',{name:'歌曲',exact:true}).click();await expect(page.getByRole('heading',{name:'候選歌曲',exact:true})).toBeVisible();
-  await context.clearCookies();await page.reload();await expect(button(page,'新增歌曲')).toHaveCount(0);await expect(page.getByRole('radio')).toHaveCount(0);await expect(page.getByRole('link',{name:'登入',exact:true})).toHaveAttribute('href',/returnTo=.*beta/);
+  await context.clearCookies();await page.reload();await expect(button(page,'新增歌曲')).toHaveCount(0);await expect(page.getByRole('radio')).toHaveCount(0);await expect(page.getByRole('region',{name:'活動歌單',exact:true}).getByRole('link',{name:'登入',exact:true})).toHaveAttribute('href',/returnTo=.*beta/);
 });
 
 test('room and playlist failures retry in place and invited activities stay private',async({page,context})=>{
