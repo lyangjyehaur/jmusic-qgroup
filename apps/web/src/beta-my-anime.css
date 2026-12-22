@@ -1,0 +1,7 @@
+.beta-app .beta-my-anime{display:grid;gap:16px;min-width:0;max-width:680px;width:100%;margin-inline:auto}
+.beta-app .beta-my-anime .discovery-tools{flex-wrap:wrap}
+.beta-app .beta-my-anime .discovery-search{flex-basis:200px}
+.beta-app .beta-anime-sharing{display:grid;gap:8px;color:var(--muted);font-size:13px}
+.beta-app .beta-anime-sharing p{margin:0}
+.beta-app .beta-my-anime .discovery-sort-hint{margin:0;color:var(--muted);font-size:13px}
+@media(max-width:450px){.beta-app .beta-my-anime .discovery-search{flex-basis:100%}}

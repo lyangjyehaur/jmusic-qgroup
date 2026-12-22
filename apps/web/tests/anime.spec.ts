@@ -220,6 +220,9 @@ test('new public anime automatically looks up music once but never imports unche
  await expect(page).toHaveURL(origin+'/anime/'+id);await expect(page.getByRole('button',{name:'加入勾選歌曲（0）',exact:true})).toBeDisabled();await expect(page.getByRole('checkbox',{name:'自動找到的曲目 · 歌手',exact:true})).not.toBeChecked();expect(lookups).toBe(1);expect(imports).toBe(0);expect(await page.evaluate(()=>history.state.usr)).toBeNull();
  await page.reload();await expect(page.getByRole('button',{name:'檢索關聯音樂',exact:true})).toBeVisible();await page.evaluate(()=>window.dispatchEvent(new Event('focus')));expect(lookups).toBe(1);await expect(page.getByRole('button',{name:'加入勾選歌曲（0）',exact:true})).toHaveCount(0);
  await page.getByRole('link',{name:'番劇庫',exact:true}).click();await page.goBack();await expect(page.getByRole('heading',{name:'新增檢索番劇',exact:true})).toBeVisible();expect(lookups).toBe(1);
+ // Cached detail renders before its background request finishes. Drain the
+ // fixture handlers before context teardown disposes route.fetch responses.
+ await page.unrouteAll({behavior:'wait'});
 });
 
 test('duplicate imports do not automatically look up existing anime music',async({page,context})=>{

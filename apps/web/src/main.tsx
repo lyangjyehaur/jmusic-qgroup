@@ -37,6 +37,7 @@ const BetaPersonal = lazyPage(() => import('./beta-personal'), {workspaceStyles:
 const BetaAccountProfile = lazyPage(() => import('./beta-account-profile'), {workspaceStyles:false});
 const BetaAppearance = lazyPage(() => import('./beta-appearance'), {workspaceStyles:false});
 const BetaMyMusic = lazyPage(() => import('./beta-my-music'), {workspaceStyles:false});
+const BetaMyAnime = lazyPage(() => import('./beta-my-anime'), {workspaceStyles:false});
 const Activities = lazyPage(() => import('./kimi-activities').then(module => ({default:module.KimiActivitiesPage})),{workspaceStyles:false});
 import { LegacyEntryLayout } from './activity-entry';
 const MusicWorkspace = lazyPage(() => import('./music-selection').then(module => ({ default: module.MusicWorkspace })));
@@ -160,6 +161,7 @@ function createAppRouter() { const pages = [
   { path: 'beta/me/songs', element: <BetaPersonalSongs /> },
   { path: 'beta/me', element: <BetaPersonal /> },
   { path: 'beta/me/music', element: <BetaMyMusic /> },
+  { path: 'beta/me/anime', element: <BetaMyAnime /> },
   { path: 'beta/me/profile', element: <BetaAccountProfile /> },
   { path: 'beta/me/appearance', element: <BetaAppearance /> },
   { path: 'beta/activities', element: <BetaActivities /> },

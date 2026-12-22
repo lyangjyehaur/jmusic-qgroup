@@ -11,7 +11,7 @@ import { errorText } from './language';
 import { useMusicCatalogQuery } from './music-catalog-query';
 import { scopedHttp } from './http';
 import { betaLoginLink, betaActivities, betaDrafts } from './beta-navigation';
-import { betaMe, betaMyMusic, betaMyProfile, betaAppearance, betaPersonalReturn } from './beta-personal-navigation';
+import { betaMe, betaMyMusic, betaMyAnime, betaMyProfile, betaAppearance, betaPersonalReturn } from './beta-personal-navigation';
 import './beta-personal.css';
 import { useBetaListPosition } from './beta-list-navigation';
 
@@ -22,7 +22,7 @@ const activities = [
 ] as const;
 const groups = [
   { label: '喜好', links: [
-    ['我的成分', betaMyMusic, Disc3], ['我的番劇', '/me/anime', MonitorPlay], ['我的歌單', '/beta/me/songs', ListMusic],
+    ['我的成分', betaMyMusic, Disc3], ['我的番劇', betaMyAnime, MonitorPlay], ['我的歌單', '/beta/me/songs', ListMusic],
   ] },
   { label: '帳號與工具', links: [
     ['收件匣', '/beta/inbox', Inbox], ['我的收款碼', '/me/payment-codes', QrCode],

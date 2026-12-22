@@ -28,7 +28,7 @@ test('mobile interests switch between peers and respect hidden counts', async ({
   await expect(row).toHaveAttribute('href','/beta/interests/anime/a1');
   await expect(row).not.toContainText('人');
   await expect(page.getByRole('combobox',{name:'排序'})).toHaveCount(0);
-  await expect(page.getByRole('link',{name:/我的番劇/})).toHaveAttribute('href','/me/anime');
+  await expect(page.getByRole('link',{name:/我的番劇/})).toHaveAttribute('href','/beta/me/anime');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 

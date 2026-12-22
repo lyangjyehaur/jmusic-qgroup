@@ -29,7 +29,8 @@
 | 路由 | 實作 | 保留入口 |
 | --- | --- | --- |
 | `/beta/interests/music/:id` | `beta-music-entry.tsx`，詞條名稱、譯名、別名、同樣喜歡的成員，返回原搜尋列 | 我的成分沿用 `BetaMyMusic` 的保存控制器 |
-| `/beta/interests/anime/:id` | `beta-anime-entry.tsx`，海報、觀看狀態、喜好和集數；沿用既有草稿格式與保存請求 | 個人番劇、完整歌曲、作品關係及編輯操作標示「舊版」 |
+| `/beta/interests/anime/:id` | `beta-anime-entry.tsx`，海報、觀看狀態、喜好和集數；沿用既有草稿格式與保存請求 | 我的番劇進 `/beta/me/anime`；完整歌曲、作品關係及編輯操作標示「舊版」 |
+| `/beta/me/anime` | `beta-my-anime.tsx`，個人紀錄搜尋、狀態、排序、分批顯示與分享 | 新舊原稿共用；完整歌曲與編輯仍使用原頁 |
 | `/beta/people/:id` | `beta-person.tsx`，共同喜好、雙方程度與展開比較 | 保留原有聯絡與留言可見範圍 |
 
 同好新增全清單搜尋與每批 24 位；`q`、`sort`、`take` 保留在網址。所有新詳情使用 `state.betaFrom` 和本模組白名單，直接進入時返回自己的列表。新版來源和驗證索引保存在主目錄私人 `artifacts/private/beta-discovery-details-20261222`。前端只有建置並重新啟動預覽後才會更新。
