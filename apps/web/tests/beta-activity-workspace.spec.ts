@@ -125,3 +125,96 @@ test('my room comes first and my name stays in the six-person preview even when 
   await button(page,'收起人員').click();await expect(first.getByRole('listitem')).toHaveCount(6);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('departed unassigned people disappear from the overview while uncertain people and existing assignments remain',async({page,context})=>{
+  await login(context);
+  let removed=true;
+  await page.route('**/activities/listen/roster',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    const person=data.participants.find((p:{id:string})=>p.id==='managed-listen');
+    data.participants.push(...(['restricted','pending','unavailable'] as const).map(accessState=>({...person,id:accessState,name:accessState,accessState})));
+    person.accessState=removed?'removed':undefined;
+    data.participants.find((p:{id:string})=>p.id==='self-listen').accessState='removed';
+    await route.fulfill({response,json:data});
+  });
+  await page.route('**/activities/listen/rooms/overview',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    const person=(id:string)=>({id,name:id,status:'confirmed',is_me:false,managed_guest:false,missing:false});
+    data.rooms=[{id:'one',name:'一房',payer_name:'保留付款人',people:[person('self-listen')]}];
+    data.unassigned=['managed-listen','guest-active','restricted','pending','unavailable'].map(person);
+    await route.fulfill({response,json:data});
+  });
+  await page.goto('/beta/activities/listen?view=rooms');
+  const pending=page.getByRole('region',{name:'未分配人員',exact:true});
+  await expect(pending.getByRole('heading')).toHaveText('待分配 · 4 人');
+  await expect(pending.getByRole('listitem')).toHaveCount(4);
+  await expect(pending).not.toContainText('managed-listen');
+  await expect(page.getByRole('region',{name:'一房',exact:true})).toContainText('self-listen');
+  await expect(page.getByRole('region',{name:'一房',exact:true})).toContainText('保留付款人');
+  removed=false;await button(page,'更多包間操作').click();await button(page,'更新包間').click();
+  await expect(pending.getByRole('heading')).toHaveText('待分配 · 5 人');
+  await expect(pending).toContainText('managed-listen');
+});
+
+test('no pending container remains when every unassigned person has departed',async({page,context})=>{
+  await login(context);
+  await page.route('**/activities/listen/roster',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    data.participants.find((p:{id:string})=>p.id==='managed-listen').accessState='removed';
+    await route.fulfill({response,json:data});
+  });
+  await page.route('**/activities/listen/rooms/overview',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    data.rooms=[{id:'one',name:'一房',payer_name:'小青',people:[]}];
+    data.unassigned=[{id:'managed-listen',name:'已退群的人',status:'waiting',is_me:false,managed_guest:false,missing:false}];
+    await route.fulfill({response,json:data});
+  });
+  await page.goto('/beta/activities/listen?view=rooms');
+  await expect(page.getByRole('heading',{name:'一房 · 0 人'})).toBeVisible();
+  await expect(page.getByRole('region',{name:'未分配人員',exact:true})).toHaveCount(0);
+});
+
+test('room editor excludes departed unassigned candidates from search and batch while preserving the saved assignment and payer',async({page,context})=>{
+  await login(context);
+  const h=await headers(context),initial=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:h})).json();
+  const payer=initial.payers[0].id;
+  expect((await context.request.post('/api/v2/activities/listen/rooms',{headers:h,data:{revision:initial.revision,rooms:[{id:'a'.repeat(16),name:'一房',payer_id:payer,person_ids:['self-listen']}],reason:'',confirm:true}})).status()).toBe(200);
+  await page.route('**/activities/listen/roster',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    for(const p of data.participants)if(['self-listen','managed-listen'].includes(p.id))p.accessState='removed';
+    await route.fulfill({response,json:data});
+  });
+  await page.goto('/beta/activities/listen?view=rooms');await button(page,'分配包間').click();
+  const dialog=page.getByRole('dialog',{name:'分配包間',exact:true});
+  await expect(dialog.locator('.beta-room-person')).toHaveCount(2);
+  await expect(dialog.locator('.beta-room-editor-summary')).toContainText('1 / 2');
+  await expect(dialog.locator('.beta-room-editor-summary')).toContainText('待分配 1 人');
+  await expect(dialog.getByRole('group',{name:'小青的包間',exact:true})).toBeVisible();
+  await page.getByLabel('搜尋分房人員').fill('小白');await expect(dialog.locator('.beta-room-person')).toHaveCount(0);
+  await page.getByLabel('搜尋分房人員').fill('');
+  await page.getByRole('combobox',{name:'顯示人員',exact:true}).click();await page.getByRole('option',{name:'待分配',exact:true}).click();
+  await expect(dialog.locator('.beta-room-person')).toHaveCount(1);
+  await button(page,'多選').click();await page.getByRole('checkbox',{name:'選取目前顯示的 1 人',exact:true}).check();
+  await page.getByRole('combobox',{name:'將選取人員分配到',exact:true}).click();await page.getByRole('option',{name:'一房',exact:true}).click();
+  await button(page,'分配 1 人').click();await expect(dialog.locator('.beta-room-person')).toHaveCount(0);
+  await page.getByRole('checkbox',{name:'已核對包間人員與付款人，確認保存。',exact:true}).check();await button(page,'保存預分包間').click();await expect(page.getByText('已保存。',{exact:true})).toBeVisible();
+  const saved=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:await headers(context)})).json();
+  expect(saved.rooms[0].person_ids.sort()).toEqual(['guest-active','self-listen']);expect(saved.rooms[0].payer_id).toBe(payer);
+  const roster=await(await context.request.get('/api/v2/activities/listen/roster',{headers:await headers(context)})).json();
+  expect(roster.participants.map((p:{id:string})=>p.id).sort()).toEqual(['guest-active','managed-listen','self-listen']);
+});
+
+test('a roster refresh removes a departed batch selection without assigning it',async({page,context})=>{
+  await login(context);await page.clock.install();let removed=false;
+  await page.route('**/activities/listen/roster',async route=>{
+    const response=await route.fetch(),data=await response.json();
+    data.participants.find((p:{id:string})=>p.id==='managed-listen').accessState=removed?'removed':undefined;
+    await route.fulfill({response,json:data});
+  });
+  await page.goto('/beta/activities/listen?view=rooms');await button(page,'分配包間').click();await button(page,'多選').click();
+  const dialog=page.getByRole('dialog',{name:'分配包間',exact:true});
+  await dialog.getByRole('checkbox',{name:'小白',exact:true}).check();await expect(button(page,'分配 1 人')).toBeVisible();
+  removed=true;await page.clock.runFor(60001);
+  await expect(dialog.locator('.beta-room-person')).toHaveCount(2);await expect(button(page,'分配 1 人')).toHaveCount(0);
+  const plan=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:await headers(context)})).json();expect(plan.rooms).toEqual([]);
+});

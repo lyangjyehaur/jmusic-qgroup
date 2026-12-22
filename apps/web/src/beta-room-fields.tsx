@@ -2,32 +2,37 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Plus, Search, Trash2, Users } from 'lucide-react';
 import { BetaButton, BetaInput } from './beta-ui';
 import { BetaCheckbox, BetaSelect } from './beta-fields';
-import { WorkspaceAvatar } from './beta-workspace-loader';
+import { WorkspaceAvatar, useRemovedWorkspacePeople } from './beta-workspace-loader';
 import { Field } from './beta-compatible-controls';
 import type { Payer, Room, RosterPerson } from './settlement-controls';
 
 export function BetaRoomFields<T extends Room>({rooms,people,payers,change,create,disabled}:{rooms:T[];people:RosterPerson[];payers:Payer[];change:(rooms:T[])=>void;create:()=>T;disabled:boolean}) {
+  const removed=useRemovedWorkspacePeople();
   const [activeId,setActiveId]=useState(rooms[0]?.id??''),[filter,setFilter]=useState('all'),[query,setQuery]=useState(''),[selected,setSelected]=useState<string[]>([]),[destination,setDestination]=useState(''),[removing,setRemoving]=useState('');
   const [batch,setBatch]=useState(false);
   const [settingsOpen,setSettingsOpen]=useState(()=>!window.matchMedia('(max-width:730px)').matches);
   const active=rooms.find(room=>room.id===activeId)??rooms[0],activeIndex=active?rooms.indexOf(active):-1;
   const roster=new Set(people.map(person=>person.id));
   const count=(room:Room)=>room.person_ids.filter(id=>roster.has(id)).length;
-  const assigned=new Set(rooms.flatMap(room=>room.person_ids)),pending=people.filter(p=>!assigned.has(p.id)).length;
+  const assigned=new Set(rooms.flatMap(room=>room.person_ids));
+  // Keep existing assignments and the full roster for room/payer reconciliation.
+  const candidates=people.filter(p=>!removed.has(p.id)||assigned.has(p.id));
+  const candidateIds=new Set(candidates.map(p=>p.id)),chosen=selected.filter(id=>candidateIds.has(id));
+  const pending=candidates.filter(p=>!assigned.has(p.id)).length;
   const roomFor=(id:string)=>rooms.find(room=>room.person_ids.includes(id));
   const edit=(id:string,patch:Partial<T>)=>change(rooms.map(room=>room.id===id?{...room,...patch}:room));
-  function assign(ids:string[],roomId:string){change(rooms.map(room=>({...room,person_ids:[...room.person_ids.filter(id=>!ids.includes(id)),...(room.id===roomId?ids:[])]})));}
-  const visible=people.filter(person=>(filter==='all'?true:filter==='unassigned'?!roomFor(person.id):roomFor(person.id)?.id===filter)&&person.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  function assign(ids:string[],roomId:string){const allowed=ids.filter(id=>candidateIds.has(id));change(rooms.map(room=>({...room,person_ids:[...room.person_ids.filter(id=>!allowed.includes(id)),...(room.id===roomId?allowed:[])]})));}
+  const visible=candidates.filter(person=>(filter==='all'?true:filter==='unassigned'?!roomFor(person.id):roomFor(person.id)?.id===filter)&&person.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const options:readonly (readonly [string,string])[]=[['','待分配'],...rooms.map((room,index)=>[room.id,room.name||'包間 '+(index+1)] as const)];
   // Only show direct choices when the room names fit alongside the person's name.
   const direct=rooms.length>0&&rooms.length<=2&&rooms.every(r=>r.name.trim()&&Array.from(r.name).length<=3)
     &&new Set(rooms.map(r=>r.name)).size===rooms.length;
-  useEffect(()=>{setSelected(ids=>ids.filter(id=>people.some(p=>p.id===id)));},[people]);
+  useEffect(()=>{setSelected(ids=>{const next=ids.filter(id=>people.some(p=>p.id===id&&(!removed.has(id)||rooms.some(r=>r.person_ids.includes(id)))));return next.length===ids.length?ids:next;});},[people,removed,rooms]);
   useEffect(()=>{if(filter!=='all'&&filter!=='unassigned'&&!rooms.some(r=>r.id===filter))setFilter('all');},[filter,rooms]);
   useEffect(()=>{if(destination&&!rooms.some(room=>room.id===destination))setDestination('');},[rooms,destination]);
   function add(){const room=create();change([...rooms,room]);setActiveId(room.id);setRemoving('');setSettingsOpen(true);}
   return <div className="beta-room-fields">
-    <div className="beta-room-editor-summary"><span><Users className="icon"/>已分配 <strong>{people.length-pending} / {people.length}</strong> 人</span><span>待分配 <strong>{pending}</strong> 人</span></div>
+    <div className="beta-room-editor-summary"><span><Users className="icon"/>已分配 <strong>{candidates.length-pending} / {candidates.length}</strong> 人</span><span>待分配 <strong>{pending}</strong> 人</span></div>
     <div className="beta-room-editor-layout">
       <section className="beta-room-settings" aria-label="包間設定">
         <div className="row"><h3>包間</h3><BetaButton variant="quiet" disabled={disabled||rooms.length>=50} onClick={add}><Plus className="icon"/>新增包間</BetaButton></div>
@@ -53,11 +58,11 @@ export function BetaRoomFields<T extends Room>({rooms,people,payers,change,creat
         </div>
         <div className="row">
           {batch?<BetaCheckbox label={'選取目前顯示的 '+visible.length+' 人'} value={!!visible.length&&visible.every(p=>selected.includes(p.id))} disabled={disabled||!visible.length} onChange={checked=>setSelected(ids=>checked?[...new Set([...ids,...visible.map(p=>p.id)])]:ids.filter(id=>!visible.some(p=>p.id===id)))}/>:<h3>人員安排</h3>}
-          <BetaButton variant="quiet" disabled={disabled||!people.length} onClick={()=>{setBatch(!batch);setSelected([]);setDestination('');}}>{batch?'取消多選':'多選'}</BetaButton>
+          <BetaButton variant="quiet" disabled={disabled||!candidates.length} onClick={()=>{setBatch(!batch);setSelected([]);setDestination('');}}>{batch?'取消多選':'多選'}</BetaButton>
         </div>
-        {batch&&!!selected.length&&<div className="beta-room-bulk-actions">
+        {batch&&!!chosen.length&&<div className="beta-room-bulk-actions">
           <BetaSelect label="將選取人員分配到" value={destination} options={options} disabled={disabled} onChange={setDestination}/>
-          <BetaButton disabled={disabled} onClick={()=>{assign(selected,destination);setSelected([]);setBatch(false);}}><Check className="icon"/>分配 {selected.length} 人</BetaButton>
+          <BetaButton disabled={disabled} onClick={()=>{assign(chosen,destination);setSelected([]);setBatch(false);}}><Check className="icon"/>分配 {chosen.length} 人</BetaButton>
         </div>}
         <div className="beta-room-person-list">{visible.map(person=>{
           const current=roomFor(person.id);
@@ -73,7 +78,7 @@ export function BetaRoomFields<T extends Room>({rooms,people,payers,change,creat
             </>}
           </div>;
         })}</div>
-        {!visible.length&&<p className="beta-workspace-note">{!people.length?'目前名冊沒有可分配人員。':query?'沒有符合搜尋的人員。':filter==='unassigned'?'所有人員已分配。':'這個包間尚無人員。'}</p>}
+        {!visible.length&&<p className="beta-workspace-note">{!candidates.length?'目前名冊沒有可分配人員。':query?'沒有符合搜尋的人員。':filter==='unassigned'?'所有人員已分配。':'這個包間尚無人員。'}</p>}
       </section>
     </div>
   </div>;

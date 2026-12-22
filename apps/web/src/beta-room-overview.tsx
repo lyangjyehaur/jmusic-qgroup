@@ -3,7 +3,7 @@ import { ChevronDown, DoorOpen, Users } from 'lucide-react';
 import type { z } from 'zod';
 import type { ActivityRoomOverview } from '@qgroup/contracts';
 import { BetaButton } from './beta-ui';
-import { WorkspaceAvatar } from './beta-workspace-loader';
+import { WorkspaceAvatar, useRemovedWorkspacePeople } from './beta-workspace-loader';
 import { EmptyNotice, WarningNotice } from './shared';
 
 type Overview=z.infer<typeof ActivityRoomOverview>;
@@ -41,12 +41,14 @@ function Room({room,mine}:{room:Overview['rooms'][number];mine:boolean}){
 }
 
 export function BetaRoomOverview({data}:{data:Overview}){
+  const removed=useRemovedWorkspacePeople();
+  const unassigned=data.unassigned.filter(person=>!removed.has(person.id));
   const mine=data.rooms.find(r=>r.id===data.my_room_id);
   const ordered=mine?[mine,...data.rooms.filter(room=>room!==mine)]:data.rooms;
   const waiting=data.has_self&&!mine&&data.rooms.length>0;
-  const pending=data.unassigned.length>0&&data.rooms.length>0&&<section className="beta-room-unassigned" aria-label="未分配人員">
-    <header><Users className="icon"/><h3>待分配 · {data.unassigned.length} 人</h3></header>
-    <Members people={data.unassigned}/>
+  const pending=unassigned.length>0&&data.rooms.length>0&&<section className="beta-room-unassigned" aria-label="未分配人員">
+    <header><Users className="icon"/><h3>待分配 · {unassigned.length} 人</h3></header>
+    <Members people={unassigned}/>
   </section>;
   return <>
     {data.historical&&<WarningNotice>預分歷史的姓名與本人標示依目前名單顯示，結算帳單保留發布時姓名。</WarningNotice>}
