@@ -11,6 +11,8 @@ import {groupAuthorityScope} from './group-security';
 import {registerHttpResponseValidation} from './http-responses';
 import {registerGroupMusicMatches,groupMusicMatches,groupMusicComparison} from './group-music-matches';
 import {groupMusicMatchData,resolveGroupMusicProfileId,groupMusicNoteAllowed,groupMusicAvatars} from './group-music-match-data';
+import {createGroupAdmission,type AdmissionState} from './group-admission';
+import {groupMusicCatalog,groupMusicEntryMembers} from './group-music-catalog-data';
 import {musicMatchData} from './music-match-data';
 import {registerMusicMatches} from './music-matches';
 import {registerMusicContact} from './music-contact';
@@ -105,4 +107,35 @@ it('does not extend a retained activity grant into group matching, contact looku
  for(const read of [()=>groupMusicMatchData(s.db,guest),()=>resolveGroupMusicProfileId(s.db,guest,'234567'),()=>groupMusicAvatars(s.db,guest,'current'),()=>groupMusicMatches(s.db,guest,'rare')])expect(read).toThrow();
  for(const path of ['music/matches','me/music/share','music/profiles/'+matchId(2)])expect((await s.get(path,groupA,'bob')).statusCode).toBe(404);
  expect((await s.get('music/matches',s.groupB,'bob')).statusCode).toBe(200);
+});
+
+it.each(['left','suspended'])('hides %s members from discovery, direct cards, comparison and counts while retaining records',async status=>{
+ const s=await setup(),group=s.groupB,context=requireGroupMember(s.db,group,'alice');
+ const before=s.db.prepare('SELECT * FROM music_selections WHERE group_id=? AND profile_id=?').all(group,s.bOther);
+ expect(groupMusicCatalog(s.db,context,time,{}).entries[0]!.count).toBe(2);
+ s.db.prepare('UPDATE group_memberships SET status=?,revision=revision+1 WHERE group_id=? AND user_id=?').run(status,group,'bob');
+ const matches=await s.get('music/matches',group);expect(matches.statusCode,matches.body).toBe(200);expect(matches.json().matches).toEqual([]);expect((await s.get('me/music/share',group)).json().topMatch).toBeNull();
+ for(const suffix of ['', '/comparison'])expect((await s.get('music/profiles/'+s.bOther+suffix,group)).statusCode).toBe(404);
+ expect((await s.post('234567',group)).statusCode).toBe(404);expect((await s.post('234567',group,'alice','music/profiles/lookup')).statusCode).toBe(404);
+ expect(groupMusicCatalog(s.db,context,time,{}).entries.every(entry=>entry.count===1)).toBe(true);
+ expect(groupMusicEntryMembers(s.db,context,'b-0',undefined,{}).members.map(member=>member.id)).toEqual([s.bMe]);
+ expect(s.db.prepare('SELECT * FROM music_selections WHERE group_id=? AND profile_id=?').all(group,s.bOther)).toEqual(before);
+ // History/locks keep the original storage projection.
+ expect(groupMusicCatalog(s.db,context,time).entries[0]!.count).toBe(2);
+});
+
+it.each(['removed','pending','unavailable'] as const)('uses original observer %s without changing foreign-group qualification',async state=>{
+ const s=await setup(),context=requireGroupMember(s.db,groupA,'alice');
+
+ // Bind this legacy fixture to a real account so qualification is verifiable.
+ s.db.prepare('UPDATE music_profiles SET user_id=? WHERE group_id=? AND id=?').run('bob',groupA,matchId(2));
+ const admission={...createGroupAdmission(s.db,undefined,()=>time),enabled:true,checkMany:(ids:string[])=>({mode:'enforce' as const,available:state!=='unavailable',checkedAt:time.toISOString(),authoritySince:time.toISOString(),accounts:new Map(ids.map(id=>[id,{mode:'enforce' as const,state:(id==='bob'?state:'allowed') as AdmissionState,allowed:id!=='bob',confirmedAt:null}]))})};
+ const access={admission};
+ expect(()=>groupMusicComparison(s.db,context,matchId(2),undefined,access)).toThrow();
+ if(state==='unavailable')expect(()=>groupMusicMatches(s.db,context,'rare',undefined,access)).toThrow();
+ else expect(groupMusicMatches(s.db,context,'rare',undefined,access).matches.some(row=>row.member.id===matchId(2))).toBe(false);
+ expect(groupMusicEntryMembers(s.db,context,'main-0',undefined,access).members.some(member=>member.id===matchId(2))).toBe(false);
+ expect(groupMusicMatches(s.db,requireGroupMember(s.db,s.groupB,'alice'),'rare',undefined,access).matches[0]!.member.id).toBe(s.bOther);
+ expect(s.db.prepare('SELECT count(*) AS n FROM music_selections WHERE group_id=? AND profile_id=?').get(groupA,matchId(2))).toMatchObject({n:5});
+
 });

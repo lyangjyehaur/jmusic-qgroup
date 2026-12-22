@@ -1,3 +1,4 @@
+import type {GroupAdmission} from './group-admission';
 import {randomUUID} from 'node:crypto';
 import type {FastifyInstance} from 'fastify';
 import {withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
@@ -45,9 +46,9 @@ export function saveGroupMusicEntry(db:DB,context:GroupContext,input:z.infer<typ
   return {result:MusicEntryResult.parse({id,command:input.command,changed}),profileId:profileId!};
  },true);
 }
-export function registerGroupMusicCatalog(app:FastifyInstance,db:DB,security:Security,now:()=>Date,clientId?:string){
- app.get('/api/v2/groups/:groupId/music/catalog',async request=>{const {groupId}=GroupPath.parse(request.params);return groupMusicCatalog(db,musicCatalogGroupContext(db,security,request,groupId),now());});
- app.get('/api/v2/groups/:groupId/music/entries/:id/members',groupActivityReadOptions,async request=>{const {groupId,id}=GroupActivityPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicEntryMembers(db,context,id,clientId);});
+export function registerGroupMusicCatalog(app:FastifyInstance,db:DB,security:Security,now:()=>Date,clientId?:string,admission?:GroupAdmission){
+ app.get('/api/v2/groups/:groupId/music/catalog',async request=>{const {groupId}=GroupPath.parse(request.params);return groupMusicCatalog(db,musicCatalogGroupContext(db,security,request,groupId),now(),{admission});});
+ app.get('/api/v2/groups/:groupId/music/entries/:id/members',groupActivityReadOptions,async request=>{const {groupId,id}=GroupActivityPath.parse(request.params),{context}=groupMemberRead(db,security,request,groupId);requireGroupOperationAccess(db,context,request);return groupMusicEntryMembers(db,context,id,clientId,{admission});});
  app.get('/api/v2/groups/:groupId/me/music/entries',async request=>{const {groupId}=GroupPath.parse(request.params);return myGroupMusicEntries(db,groupMemberRead(db,security,request,groupId).context);});
  app.post('/api/v2/groups/:groupId/me/music/entries',{config:{rateLimit:{max:20,timeWindow:'1 minute'}}},async(request,reply)=>{const {groupId}=GroupPath.parse(request.params),input=MusicEntryCommand.parse(request.body),key=z.string().uuid().parse(request.headers['idempotency-key']),time=now();return db.transaction(()=>{
   const result=groupMutation(db,security,request,reply,groupId,'POST me/music/entries',input,context=>saveGroupMusicEntry(db,context,input,time).result,time,()=>{},(context,result)=>{MusicEntryResult.parse(result);const receipt=db.prepare('SELECT profile_id FROM music_profile_receipts WHERE group_id=? AND user_id=? AND request_key=?').get(groupId,context.actorId,key) as {profile_id:string}|undefined;authorizeGroupMusicResult(db,context,receipt?.profile_id??'',input.musicEpoch);});

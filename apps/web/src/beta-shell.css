@@ -201,3 +201,8 @@
   .beta-app .beta-nav a[aria-current] .icon {fill:var(--soft)}
   .beta-app[data-dock] main {padding-bottom:calc(var(--app-space-12) + var(--app-space-9) + env(safe-area-inset-bottom))}
 }
+
+body:has(.beta-app) .app-status-notices {bottom:calc(16px + env(safe-area-inset-bottom));}
+@media (--app-beta-mobile) {
+  body:has(.beta-app[data-dock]) .app-status-notices {bottom:calc(var(--app-space-12) + var(--app-space-2) * 2 + 12px + env(safe-area-inset-bottom));}
+}

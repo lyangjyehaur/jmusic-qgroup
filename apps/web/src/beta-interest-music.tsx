@@ -21,7 +21,7 @@ export default function BetaInterestMusic() {
     {catalog.isPending?<LoadingNotice>正在讀取音樂詞條…</LoadingNotice>:
       catalog.error?<Failure error={catalog.error} retry={()=>void catalog.refetch()}/>:
       <InterestList label="音樂" popularLabel="最多人選" items={items} scope={session.data?.scope??'guest'} placeholder="歌手、樂團或曲風"
-        render={entry=><DiscoveryRow key={entry.id} to={'/music/entries/'+encodeURIComponent(entry.id)}
+        render={entry=><DiscoveryRow key={entry.id} to={'/beta/interests/music/'+encodeURIComponent(entry.id)}
           art={<span className="discovery-record" data-tone={(entry.category.codePointAt(0)??0)%5} aria-hidden="true"/>}
           title={entry.name} detail={<>{entry.kind==='main'?'領域':categoryLabel(entry.category)}<MusicTranslation entry={entry}/></>}
           aside={entry.count+' 人'}/>}/>}

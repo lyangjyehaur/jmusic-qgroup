@@ -83,7 +83,7 @@ describe('Beta navigation',()=>{
   });
   it('keeps personal editing separate from interest discovery and restricts returns',()=>{
     expect(betaMe).toBe('/beta/me');expect(betaMyMusic).toBe('/beta/me/music');
-    for(const value of ['/beta/interests/music?q=a','/beta/interests/anime','/beta/people','/beta/me','/beta/me/profile','/beta/me/appearance','/beta/activities?q=a#participant-person','/beta/activities/listen','/beta/activities/drafts/draft1/edit'])expect(betaPersonalReturn(value)).toBe(value);
+    for(const value of ['/beta/interests/music?q=a','/beta/interests/music/entry?q=a','/beta/interests/anime/a_123','/beta/people/member','/beta/interests/anime','/beta/people','/beta/me','/beta/me/profile','/beta/me/appearance','/beta/activities?q=a#participant-person','/beta/activities/listen','/beta/activities/drafts/draft1/edit'])expect(betaPersonalReturn(value)).toBe(value);
     for(const value of ['//outside.test','https://outside.test','/beta/me/unknown','/beta/activities/../login','/beta/activities\\evil','/beta/activities\n'])expect(betaPersonalReturn(value)).toBe(betaMe);
   });
 });

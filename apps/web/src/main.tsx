@@ -18,6 +18,9 @@ import { LegacyLocalGuard } from './legacy-local-guard';
 const BetaMusic = lazyPage(() => import('./beta-interest-music'), {workspaceStyles:false});
 const BetaAnime = lazyPage(() => import('./beta-interest-anime'), {workspaceStyles:false});
 const BetaPeople = lazyPage(() => import('./beta-people'), {workspaceStyles:false});
+const BetaMusicEntry = lazyPage(() => import('./beta-music-entry'), {workspaceStyles:false});
+const BetaAnimeEntry = lazyPage(() => import('./beta-anime-entry'), {workspaceStyles:false});
+const BetaPerson = lazyPage(() => import('./beta-person'), {workspaceStyles:false});
 const BetaInbox = lazyPage(() => import('./beta-inbox'), {workspaceStyles:false});
 const BetaDevices = lazyPage(() => import('./beta-devices'), {workspaceStyles:false});
 const BetaPersonalSongs = lazyPage(() => import('./beta-personal-songs'), {workspaceStyles:false});
@@ -146,8 +149,11 @@ function createAppRouter() { const pages = [
   { path: 'beta/auth/confirm', element: <BetaAuthConfirm /> },
   { path: 'beta/register', element: <BetaRegister /> },
   { path: 'beta/welcome', element: <BetaWelcome /> },
+  { path: 'beta/interests/music/:id', element: <BetaMusicEntry /> },
   { path: 'beta/interests/music', element: <BetaMusic /> },
+  { path: 'beta/interests/anime/:id', element: <BetaAnimeEntry /> },
   { path: 'beta/interests/anime', element: <BetaAnime /> },
+  { path: 'beta/people/:id', element: <BetaPerson /> },
   { path: 'beta/people', element: <BetaPeople /> },
   { path: 'beta/inbox', element: <BetaInbox /> },
   { path: 'beta/me/devices', element: <BetaDevices /> },

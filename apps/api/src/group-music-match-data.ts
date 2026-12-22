@@ -1,3 +1,4 @@
+import {discoveryProfileSQL,type DiscoveryAccess} from './group-discovery-access';
 import {withGroupTransaction,legacyMusicFields,type DB,type GroupContext} from '@qgroup/database';
 import {DomainError,musicMatches,type MatchEntry} from '@qgroup/domain';
 import {withApiError} from './error-display';
@@ -15,27 +16,27 @@ export function requireGroupMusicProfile(db:DB,context:GroupContext){
  const profile=getGroupProfile(db,context);if(!profile)throw withApiError(new DomainError('MUSIC_PROFILE_REQUIRED','請先保存成分，再查看同好成分',403));return profile;
 }
 /** All records, prevalence counts and source-order documents are selected inside this group. */
-export function groupMusicMatchData(db:DB,context:GroupContext):MusicMatchData{
+export function groupMusicMatchData(db:DB,context:GroupContext,access?:DiscoveryAccess):MusicMatchData{
  return withGroupTransaction(db,context,()=>{
   if(context.authority!=='member')throw withApiError(new DomainError('NOT_FOUND','找不到成分或沒有存取權限',404));
   const entries=db.prepare(`SELECT e.id,e.name,e.kind,count(p.id) AS count FROM music_entries e
-   LEFT JOIN music_selections s ON s.group_id=e.group_id AND s.entry_id=e.id LEFT JOIN music_profiles p ON p.group_id=s.group_id AND p.id=s.profile_id AND ${groupMusicProfileVisibleSQL()}
+   LEFT JOIN music_selections s ON s.group_id=e.group_id AND s.entry_id=e.id LEFT JOIN music_profiles p ON p.group_id=s.group_id AND p.id=s.profile_id AND ${discoveryProfileSQL(db,context,access)}
    WHERE e.group_id=? GROUP BY e.id ORDER BY ${groupMusicSourceOrderSQL('entry','e')}`).all(context.groupId) as MatchEntry[];
   const raw=db.prepare(`SELECT p.id,${groupMusicNameSQL} AS name,COALESCE(c.contact_qq,'') AS contactQQ,CASE WHEN c.contact_qq!='' THEN c.source ELSE '' END AS contactSource,
    f.note,f.gender,f.gender_public AS genderPublic,l.fields_json AS sourceFields FROM music_profiles p ${groupMusicNameJoins}
-   LEFT JOIN music_profile_contacts c ON c.group_id=p.group_id AND c.profile_id=p.id WHERE p.group_id=? AND ${groupMusicProfileVisibleSQL()} ORDER BY ${groupMusicSourceOrderSQL('profile','p')}`).all(context.groupId) as
+   LEFT JOIN music_profile_contacts c ON c.group_id=p.group_id AND c.profile_id=p.id WHERE p.group_id=? AND ${discoveryProfileSQL(db,context,access)} ORDER BY ${groupMusicSourceOrderSQL('profile','p')}`).all(context.groupId) as
    {id:string;name:string;contactQQ:string;contactSource:'legacy'|'self_reported'|'';note:string|null;gender:string|null;genderPublic:number|null;sourceFields:string|null}[];
   const selections=new Map<string,{entryId:string;level:number}[]>();
   for(const row of db.prepare(`SELECT s.profile_id,s.entry_id,s.level FROM music_selections s JOIN music_profiles p ON p.group_id=s.group_id AND p.id=s.profile_id
-   WHERE s.group_id=? AND ${groupMusicProfileVisibleSQL()} ORDER BY ${groupMusicSourceOrderSQL('profile','p')},s.position`).all(context.groupId) as {profile_id:string;entry_id:string;level:number}[]){const list=selections.get(row.profile_id)??[];list.push({entryId:row.entry_id,level:row.level});selections.set(row.profile_id,list);}
+   WHERE s.group_id=? AND ${discoveryProfileSQL(db,context,access)} ORDER BY ${groupMusicSourceOrderSQL('profile','p')},s.position`).all(context.groupId) as {profile_id:string;entry_id:string;level:number}[]){const list=selections.get(row.profile_id)??[];list.push({entryId:row.entry_id,level:row.level});selections.set(row.profile_id,list);}
   return {entries,members:raw.map(row=>{const fields=row.genderPublic===null?legacyMusicFields(row.name,row.sourceFields??'{}'):{note:row.note!,gender:row.gender!,genderPublic:!!row.genderPublic};return {id:row.id,name:row.name,contactQQ:row.contactQQ,contactSource:row.contactSource,note:fields.note,ownerGender:fields.gender,gender:fields.genderPublic?fields.gender:'',selections:selections.get(row.id)??[]};})};
  });
 }
-export function resolveGroupMusicProfileId(db:DB,context:GroupContext,query:string){
+export function resolveGroupMusicProfileId(db:DB,context:GroupContext,query:string,access?:DiscoveryAccess){
  return withGroupTransaction(db,context,()=>{
   if(context.authority!=='member')throw withApiError(new DomainError('NOT_FOUND','找不到成分或沒有存取權限',404));
   const row=db.prepare(`SELECT p.id FROM music_profiles p LEFT JOIN music_legacy_profiles l ON l.group_id=p.group_id AND l.profile_id=p.id
-   LEFT JOIN music_profile_contacts c ON c.group_id=p.group_id AND c.profile_id=p.id WHERE p.group_id=? AND ${groupMusicProfileVisibleSQL()} AND (p.id=? OR l.legacy_key=? OR (c.contact_qq!='' AND c.contact_qq=?))
+   LEFT JOIN music_profile_contacts c ON c.group_id=p.group_id AND c.profile_id=p.id WHERE p.group_id=? AND ${discoveryProfileSQL(db,context,access)} AND (p.id=? OR l.legacy_key=? OR (c.contact_qq!='' AND c.contact_qq=?))
    ORDER BY CASE WHEN p.id=? THEN 0 ELSE 1 END LIMIT 1`).get(context.groupId,query,query,query,query) as {id:string}|undefined;
   if(!row)throw withApiError(new DomainError('NOT_FOUND','找不到這份成分，請核對 QQ',404));return row.id;
  });

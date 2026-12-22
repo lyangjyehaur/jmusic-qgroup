@@ -1,3 +1,4 @@
+import type {GroupAdmission} from './group-admission';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { withGroupTransaction, requireGroupMember, requirePublicAnimeCatalogGroup, type DB, type GroupContext } from '@qgroup/database';
@@ -52,10 +53,10 @@ function complete(db: DB, security: Security, request: FastifyRequest, reply: Fa
     return result;
   }).immediate();
 }
-export function registerGroupAnime(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: AnimeProvider = createAnimeProvider()) {
+export function registerGroupAnime(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: AnimeProvider = createAnimeProvider(), admission?:GroupAdmission) {
   app.get('/api/v2/groups/:groupId/anime', { exposeHeadRoute: false }, async (request, reply) => {
     const { groupId } = GroupPath.parse(request.params); if (!isOriginalGroupRequest(db, request, groupId)) EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
-    return groupAnimeCatalog(db, catalogContext(db, security, request, groupId));
+    return groupAnimeCatalog(db, catalogContext(db, security, request, groupId),{admission});
   });
   app.get('/api/v2/groups/:groupId/anime/:id', { exposeHeadRoute: false }, async (request, reply) => {
     const { groupId, id } = GroupAnimePath.parse(request.params); if (!isOriginalGroupRequest(db, request, groupId)) EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
@@ -67,7 +68,7 @@ export function registerGroupAnime(app: FastifyInstance, db: DB, security: Secur
   });
   app.get('/api/v2/groups/:groupId/anime/matches', { exposeHeadRoute: false }, async (request, reply) => {
     const { groupId } = GroupPath.parse(request.params); if (!isOriginalGroupRequest(db, request, groupId)) EmptyHttpQuery.parse(request.query); reply.header('Cache-Control', 'no-store');
-    return groupAnimeMatches(db, groupMemberRead(db, security, request, groupId).context);
+    return groupAnimeMatches(db, groupMemberRead(db, security, request, groupId).context,{admission});
   });
   app.get('/api/v2/groups/:groupId/anime/search', { exposeHeadRoute: false, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request, reply) => {
     const { groupId } = GroupPath.parse(request.params);

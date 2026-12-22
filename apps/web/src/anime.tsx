@@ -1,3 +1,4 @@
+import {requestAnimeOperation,clearAnimeOperation,stageAnimeOperation} from './anime-operation';
 import { reportOperationFailure } from './operation-failure';
 import './kimi/people.css';
 import './kimi/generated/people.css';
@@ -11,7 +12,7 @@ import { ArrowLeft, Film, Plus, Music2, ListVideo } from 'lucide-react';
 import { Button, Field, Select, SearchInput, Checkbox, PageHeader, Disclosure } from './kimi-ui';
 import { EmbeddedPageContext, Failure, EmptyNotice, ErrorNotice, LoadingNotice, WarningNotice, PageIntro, useSession } from './shared';
 import { ActionLink } from './action-link';
-import { authHttp, loginLink } from './auth-session';
+import { loginLink } from './auth-session';
 import { scopedHttp } from './http';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
@@ -114,17 +115,12 @@ function AnimeWorkspace({ viewer }: { viewer: Viewer }) {
     let opening = false;
     let accepted = false;
     try {
-      if (!retry) { const next = { ...record.value, pending }; if (!await record.persist(next)) return; record.replace(next); }
-      const transport = authHttp(viewer), common = { requestId: pending.key, requestScope: viewer.scope };
-      const result = pending.path === 'create' ? await transport.requestContract('POST /api/v2/anime', { body: pending.input, ...common }) : pending.path === 'entry' ? await transport.requestContract('POST /api/v2/anime/:id', { params: { id: pending.id }, body: pending.input, ...common }) : await transport.requestContract('POST /api/v2/me/anime', { body: pending.input, ...common });
+      if (!retry) { const next = stageAnimeOperation(record.value,pending); if (!await record.persist(next)) return; record.replace(next); }
+      const result = await requestAnimeOperation(viewer,pending);
       accepted = true;
       if (!record.active.current) return;
       if (importing) setImportProgress({ ...importing, phase: 'opening', duplicate: result.duplicate });
-      let progress = record.value.progress;
-      if (progress && pending.path === 'mine' && pending.input.command === 'watch' && progress.entryId === pending.input.entryId && progress.revision === pending.input.revision) {
-        progress = pending.input.progress === (progress.value === '' ? null : Number(progress.value)) ? undefined : { ...progress, revision: result.revision };
-      }
-      const cleared = pending.path === 'create' ? blank() : pending.path === 'entry' && ['metadata','song'].includes(pending.input.command) ? { ...blank(), progress, themeSelection: record.value.themeSelection } : { ...record.value, pending: undefined, progress, themeSelection: pending.path === 'entry' && pending.input.command === 'themes' ? undefined : record.value.themeSelection };
+      const cleared = clearAnimeOperation(record.value,pending,result.revision);
       if (!await record.persist(cleared,false,uiText('已保存，但本機記錄失敗。請重新載入頁面。'))) throw Error('storage');
       record.replace(cleared); await refresh();
       record.setMessage(result.duplicate ? uiText('番劇已在詞庫中，已開啟現有詞條。') : !result.sourceComplete ? uiText('已保存。部分音樂來源未完成，稍後可再次更新歌曲。') : uiText('已保存。'), result.sourceComplete ? 'success' : 'info');

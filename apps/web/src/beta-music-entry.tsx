@@ -1,0 +1,34 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link,useLocation,useParams } from './router';
+import { BetaBack,BetaShell } from './beta-shell';
+import { DiscoveryList,DiscoveryRow } from './beta-discovery';
+import { betaDiscoveryReturn } from './beta-discovery-navigation';
+import { betaMyMusic } from './beta-personal-navigation';
+import { MusicTranslation,MusicNameDetails } from './music-name-display';
+import { categoryLabel } from './music-category';
+import { useMusicCatalogQuery } from './music-catalog-query';
+import { MusicMemberAccess,type Member } from './member-access';
+import { Avatar } from './beta-avatar';
+import { Failure,LoadingNotice } from './shared';
+import { scopedHttp } from './http';
+import './beta-discovery-detail.css';
+function Members({viewer,id}:{viewer:Member;id:string}){
+  const query=useQuery({queryKey:['private',viewer.scope,'music-entry-members',viewer.musicEpoch,id],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/entries/:id/members',{signal,params:{id}}),refetchOnMount:'always',gcTime:0});
+  if(query.isPending||!query.isFetchedAfterMount)return <LoadingNotice>正在讀取選取者…</LoadingNotice>;
+  if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
+  return query.data.members.length?<DiscoveryList label="同樣喜歡的成員">{query.data.members.map(member=><DiscoveryRow key={member.id} to={'/beta/people/'+encodeURIComponent(member.id)} art={<Avatar name={member.name} url={member.avatarUrl} size={40}/>} title={member.name} detail={member.contactQQ?'QQ '+member.contactQQ:''}/>)}</DiscoveryList>:<p role="status">尚無人選用此詞條。</p>;
+}
+export default function BetaMusicEntry(){
+  const {id=''}=useParams(),location=useLocation(),back=betaDiscoveryReturn(location.state?.betaFrom,'/beta/interests/music');
+  const query=useQuery({...useMusicCatalogQuery(),refetchOnMount:'always'}),entry=query.data?.entries.find(value=>value.id===id),from=location.pathname+location.search+location.hash;
+  return <BetaShell legacy={'/music/entries/'+encodeURIComponent(id)} focusPage><div className="discovery-detail">
+    <BetaBack to={back} label={null}>返回</BetaBack>
+    {query.isPending?<LoadingNotice>正在讀取詞條…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:!entry?<p role="status">這個詞條不存在或已刪除。</p>:<>
+      <section className="sheet"><div className="discovery-detail-heading"><span className="discovery-record" data-tone={(entry.category.codePointAt(0)??0)%5} aria-hidden="true"/><div><h1>{entry.name}</h1><MusicTranslation entry={entry}/><p className="discovery-detail-meta">{entry.kind==='main'?'領域':categoryLabel(entry.category)} · {entry.count} 人</p></div></div>
+        <div className="discovery-detail-actions"><Link className="btn" to={betaMyMusic+'?'+new URLSearchParams({returnTo:from})} state={{betaFrom:from}}>編輯我的成分</Link></div>
+        {(entry.creatorName||entry.aliases.length||entry.names)&&<details><summary>詞條資料</summary><dl><MusicNameDetails entry={entry}/>{entry.creatorName&&<div><dt>建立者</dt><dd>{entry.creatorName}</dd></div>}</dl></details>}
+      </section>
+      <section className="sheet"><h2>同樣喜歡的成員</h2><MusicMemberAccess purpose="查看選取者">{viewer=><Members key={viewer.scope+':'+viewer.musicEpoch+':'+id} viewer={viewer} id={id}/>}</MusicMemberAccess></section>
+    </>}
+  </div></BetaShell>;
+}

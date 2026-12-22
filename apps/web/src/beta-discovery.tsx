@@ -1,7 +1,7 @@
 import { useMemo, useRef, type ReactNode } from 'react';
 import { ChevronRight, Search, X } from 'lucide-react';
 import { createMusicSearchRank, type MusicSearchEntry } from '@qgroup/domain';
-import { Link, useSearchParams } from './router';
+import { Link, useLocation, useSearchParams } from './router';
 import { BetaButton, BetaInput } from './beta-ui';
 import { BetaSelect } from './beta-fields';
 import { useBetaListPosition } from './beta-list-navigation';
@@ -10,7 +10,8 @@ import './beta-discovery.css';
 export function DiscoveryRow({to, art, title, detail, aside}:{
   to:string; art:ReactNode; title:string; detail:ReactNode; aside?:ReactNode;
 }) {
-  return <li><Link className="discovery-row" to={to}>
+  const location=useLocation();
+  return <li><Link className="discovery-row" to={to} state={{betaFrom:location.pathname+location.search+location.hash}}>
     {art}
     <span className="discovery-copy"><strong>{title}</strong>{detail&&<small>{detail}</small>}</span>
     {aside!=null&&<small className="discovery-stat">{aside}</small>}

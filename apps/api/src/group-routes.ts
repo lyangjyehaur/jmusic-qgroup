@@ -75,7 +75,7 @@ export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,securit
  registerGroupMusicErasure(app,db,security,now,services?.privacy);
  registerGroupBackups(app,db,security,now,services);
  registerGroupBusiness(app, db, security, now, options.qqProfileClientId);
- registerGroupAnime(app, db, security, now, options.animeProvider);
+ registerGroupAnime(app, db, security, now, options.animeProvider,admission);
  registerGroupActivityDrafts(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
  registerGroupActivityRegistration(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
  registerGroupActivityState(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
@@ -98,8 +98,8 @@ export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,securit
  registerGroupPlaylists(app, db, security, now, undefined, undefined, playlistParser);
  registerGroupParticipation(app, db, security, now, options.qqProfileClientId);
  registerGroupMusicFields(app,db,security,now,options.botEnabledDefault);
- registerGroupMusicMatches(app,db,security,musicQQClient);
- registerGroupMusicCatalog(app, db, security, now, musicQQClient);
+ registerGroupMusicMatches(app,db,security,musicQQClient,admission);
+ registerGroupMusicCatalog(app, db, security, now, musicQQClient,admission);
  registerGroupMusicShouts(app, db, security, now, musicQQClient);
  registerGroupAdminMusicCatalog(app, db, security, now);
 }

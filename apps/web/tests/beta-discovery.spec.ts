@@ -25,7 +25,7 @@ test('mobile interests switch between peers and respect hidden counts', async ({
   await expect(nav.getByText('興趣')).toHaveAttribute('aria-current','page');
   await page.getByRole('searchbox',{name:'搜尋番劇'}).fill('原作名');
   const row=page.getByRole('link',{name:/測試番劇/});
-  await expect(row).toHaveAttribute('href','/anime/a1');
+  await expect(row).toHaveAttribute('href','/beta/interests/anime/a1');
   await expect(row).not.toContainText('人');
   await expect(page.getByRole('combobox',{name:'排序'})).toHaveCount(0);
   await expect(page.getByRole('link',{name:/我的番劇/})).toHaveAttribute('href','/me/anime');
@@ -46,7 +46,7 @@ test('search covers later pages and personal return keeps the filter', async ({p
   await expect(rows).toHaveCount(36);
   await page.getByRole('searchbox',{name:'搜尋音樂'}).fill('alias35');
   await expect(rows).toHaveCount(1);
-  await expect(rows).toHaveAttribute('href','/music/entries/artist-35');
+  await expect(rows).toHaveAttribute('href','/beta/interests/music/artist-35');
   await page.getByRole('link',{name:'我的成分',exact:true}).click();
   await page.getByRole('button',{name:'返回',exact:true}).click();
   await expect(page).toHaveURL(origin+'/beta/interests/music?q=alias35');

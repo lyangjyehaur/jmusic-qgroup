@@ -1,3 +1,4 @@
+import {discoveryUserSQL,type DiscoveryAccess} from './group-discovery-access';
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
 import { AnimeCatalog, AnimeDetail, AnimeMatches, MyAnime } from '@qgroup/contracts';
 import { DomainError } from '@qgroup/domain';
@@ -38,12 +39,12 @@ function animeRecords(db: DB, context: GroupContext, userId: string) {
 export const myGroupAnime = (db: DB, context: GroupContext) => animeRecords(db, context, context.actorId);
 const activeMember = `EXISTS(SELECT 1 FROM group_memberships m WHERE m.group_id=p.group_id AND m.user_id=p.user_id AND m.status='active')
  AND NOT EXISTS(SELECT 1 FROM privacy_requests r WHERE r.user_id=p.user_id)`;
-export function groupAnimeCatalog(db: DB, context: GroupContext) {
+export function groupAnimeCatalog(db: DB, context: GroupContext, access?:DiscoveryAccess) {
   return withGroupTransaction(db, context, () => {
     requireCatalog(context);
     const counts = context.authority === 'member' ? new Map((db.prepare(`SELECT p.entry_id AS entryId,count(*) AS count FROM anime_preferences p
       JOIN anime_sharing s ON s.group_id=p.group_id AND s.user_id=p.user_id AND s.shared=1
-      WHERE p.group_id=? AND p.status IN('watching','completed','paused') AND ${activeMember} GROUP BY p.entry_id`).all(context.groupId) as { entryId: string; count: number }[]).map(value => [value.entryId, value.count])) : null;
+      WHERE p.group_id=? AND p.status IN('watching','completed','paused') AND ${activeMember} ${access?'AND '+discoveryUserSQL(db,context,access):''} GROUP BY p.entry_id`).all(context.groupId) as { entryId: string; count: number }[]).map(value => [value.entryId, value.count])) : null;
     return AnimeCatalog.parse({ entries: (db.prepare('SELECT * FROM anime_entries WHERE group_id=? ORDER BY created_at DESC,id').all(context.groupId) as EntryRow[])
       .map(value => ({ ...entry(value), viewerCount: counts ? counts.get(value.id) ?? 0 : null })) });
   });
@@ -58,7 +59,7 @@ export function groupAnimeDetail(db: DB, context: GroupContext, id: string) {
     return AnimeDetail.parse({ entry: entry(value), canEdit: canEditGroupAnime(context, value), songs, related });
   });
 }
-export function groupAnimeMatches(db: DB, context: GroupContext) {
+export function groupAnimeMatches(db: DB, context: GroupContext, access?:DiscoveryAccess) {
   return withGroupTransaction(db, context, () => {
     const me = myGroupAnime(db, context);
     if (!me.shared) return AnimeMatches.parse({ shared: false, matches: [] });
@@ -67,7 +68,7 @@ export function groupAnimeMatches(db: DB, context: GroupContext) {
       LEFT JOIN group_member_profiles n ON n.group_id=a.group_id AND n.user_id=a.user_id
       LEFT JOIN music_profiles p ON p.group_id=a.group_id AND p.user_id=a.user_id AND ${groupMusicProfileActiveSQL()}
       WHERE a.group_id=? AND a.shared=1 AND a.user_id!=? AND NOT EXISTS(SELECT 1 FROM privacy_requests r WHERE r.user_id=a.user_id)
-      ORDER BY name,a.user_id`).all(context.groupId, context.actorId) as { id: string; name: string; profileId: string | null }[];
+      ${access?'AND '+discoveryUserSQL(db,context,access,'a'):''} ORDER BY name,a.user_id`).all(context.groupId, context.actorId) as { id: string; name: string; profileId: string | null }[];
     const entries = new Map((db.prepare('SELECT id,title FROM anime_entries WHERE group_id=?').all(context.groupId) as { id: string; title: string }[]).map(value => [value.id, value.title]));
     const songs = new Map((db.prepare('SELECT id,title,artist FROM anime_songs WHERE group_id=?').all(context.groupId) as { id: string; title: string; artist: string }[]).map(value => [value.id, value]));
     const viewed = (status: string) => ['watching', 'completed', 'paused'].includes(status);

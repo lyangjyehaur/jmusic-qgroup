@@ -1,0 +1,32 @@
+.beta-app .discovery-detail{max-width:680px;margin-inline:auto;display:grid;gap:20px}
+.beta-app .discovery-detail .sheet{padding:20px}
+.beta-app .discovery-detail h1{font-size:clamp(24px,4vw,32px);overflow-wrap:anywhere;margin:0}
+.beta-app .discovery-detail h2{font-size:19px;margin:0 0 14px}
+.beta-app .discovery-detail-heading{display:flex;gap:16px;align-items:center;min-width:0}
+.beta-app .discovery-detail-heading>div{min-width:0;flex:1}
+.beta-app .discovery-detail-heading .discovery-record{width:64px;height:64px;flex:none;display:grid;place-items:center}
+.beta-app .discovery-detail-heading .discovery-poster{width:88px;flex:none;aspect-ratio:2/3;display:grid;place-items:center}
+.beta-app .discovery-detail .music-translation{display:block;margin-top:5px;color:var(--muted)}
+.beta-app .discovery-detail-meta{color:var(--muted);font-size:14px;margin:7px 0 0;overflow-wrap:anywhere}
+.beta-app .discovery-detail details>summary{cursor:pointer;padding-block:10px;font-weight:600}
+.beta-app .discovery-detail dl{display:grid;gap:10px;margin:0}
+.beta-app .discovery-detail dl>div{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px}
+.beta-app .discovery-detail dt{color:var(--muted)}
+.beta-app .discovery-detail dd{margin:0;overflow-wrap:anywhere}
+.beta-app .discovery-detail .discovery-list{margin:0;padding:0;border:0;box-shadow:none}
+.beta-app .discovery-detail-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.beta-app .discovery-detail-note{white-space:pre-wrap;overflow-wrap:anywhere}
+.beta-app .discovery-watch{display:grid;gap:16px}
+.beta-app .discovery-watch label{display:grid;gap:7px;color:var(--muted)}
+.beta-app .discovery-progress{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.beta-app .discovery-progress label{min-width:0;flex:1}
+.beta-app .discovery-progress input{width:100%}
+.beta-app .discovery-picks{list-style:none;margin:0;padding:0}
+.beta-app .discovery-picks li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px 0;border-top:1px solid var(--edge);align-items:center}
+.beta-app .discovery-picks a{overflow-wrap:anywhere}
+.beta-app .discovery-degrees{display:flex;gap:16px}
+.beta-app .discovery-degree{display:grid;gap:4px;min-width:64px;color:var(--muted);font-size:12px}
+.beta-app .discovery-degree-meter{display:flex;gap:3px}
+.beta-app .discovery-degree-meter i{width:9px;height:5px;border-radius:2px;background:var(--edge)}
+.beta-app .discovery-degree-meter i[data-filled]{background:var(--active)}
+@media(max-width:450px){.beta-app .discovery-detail .sheet{padding:16px}.beta-app .discovery-degrees{gap:8px}.beta-app .discovery-detail-heading{gap:12px}}

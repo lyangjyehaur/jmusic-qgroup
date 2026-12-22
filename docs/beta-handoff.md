@@ -1,5 +1,7 @@
 # 接手 Beta
 
+興趣與同好已接上 [Beta 詳情、搜尋與資格核對](beta-discovery-details.md)。
+
 本機 5101 的下一批工作見[興趣與同好交接](beta-discovery-handoff.md)。音樂、番劇和同好列表在未合併的 `codex/beta-unified-20261222`。接續這批工作請從該分支核對基準，以下已發布的歷史版本只供對照。
 
 **正式站的 Beta 已有活動列表、發起活動、活動詳情與報名；新舊版本並行。** 登入、歡迎、訪問攔截、我發起的、草稿、編輯取消、四項快捷修改、手機焦點、成分彈窗與保存後返回已於 2026-12-20 正式發布，範圍為 `web`（frontend、api），bot 保持。完整來源、驗證與回退見[發布紀錄](releases/2026-12-20-beta-integration.md)及[整合紀錄](beta-integration-development.md)。

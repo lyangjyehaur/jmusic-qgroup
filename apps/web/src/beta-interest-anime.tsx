@@ -25,7 +25,7 @@ function Catalog({viewer}:{viewer:Viewer}) {
   if(catalog.isPending)return <LoadingNotice>正在讀取番劇…</LoadingNotice>;
   if(catalog.error)return <Failure error={catalog.error} retry={()=>void catalog.refetch()}/>;
   return <InterestList label="番劇" popularLabel="最多人看" scope={viewer.scope} items={items} placeholder="搜尋番劇或別名"
-    render={entry=><DiscoveryRow key={entry.id} to={'/anime/'+encodeURIComponent(entry.id)}
+    render={entry=><DiscoveryRow key={entry.id} to={'/beta/interests/anime/'+encodeURIComponent(entry.id)}
       art={<Poster source={entry.posterUrl}/>} title={entry.title}
       detail={[entry.airDate.slice(0,4),entry.format,entry.episodes?entry.episodes+' 話':''].filter(Boolean).join(' · ')}
       aside={entry.viewerCount===null?null:entry.viewerCount+' 人'}/>}/>;
