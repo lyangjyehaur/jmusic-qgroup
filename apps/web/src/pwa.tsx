@@ -207,9 +207,10 @@ export function PWAUpdateNotice({ beta = false }: { beta?: boolean }) {
     const updateAvailable = !!(state.waiting || state.ready || state.legacy);
     const notices=useRef<HTMLDivElement>(null);
     useEffect(()=>{
+        if(beta)return;
         const observer=new ResizeObserver(entries=>{const entry=entries[0];if(!entry)return;const value=(entry.borderBoxSize?.[0]?.blockSize??notices.current?.getBoundingClientRect().height??0)+'px';if(document.documentElement.style.getPropertyValue('--app-status-notice-height')!==value)document.documentElement.style.setProperty('--app-status-notice-height',value);});if(notices.current)observer.observe(notices.current,{box:'border-box'});
         return()=>{observer.disconnect();document.documentElement.style.removeProperty('--app-status-notice-height');};
-    },[]);
+    },[beta]);
     if (beta) return <div ref={notices} className="beta-update-notices">
       {!state.online && <div className="beta-update-notice"><WifiOff className="icon" aria-hidden="true"/><p role="status">目前已離線，無法讀取或提交資料。請連線後重試。</p></div>}
       {updateAvailable && <div className="beta-update-notice"><Download className="icon" aria-hidden="true"/>

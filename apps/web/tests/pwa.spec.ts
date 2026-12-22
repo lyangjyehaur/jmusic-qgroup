@@ -389,27 +389,47 @@ test('a newly opened tab can activate an already waiting worker and clear its co
 });
 
 
-test('Beta update notices use themed controls and stay disabled while offline', async ({ page, context }) => {
+test('Beta update notices float without shifting content and stay disabled while offline', async ({ page, context }) => {
     const h = await host();
     try {
         await cookie(context, h.origin);
         await page.goto(h.origin + '/beta/interests/anime'); await ready(page);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        const geometry = () => page.evaluate(() => {
+            const rect = (selector: string) => {
+                const { x, y, width, height } = document.querySelector(selector)!.getBoundingClientRect();
+                return { x, y, width, height };
+            };
+            return { header: rect('.beta-header'), main: rect('.beta-app main'), heading: rect('.beta-app h1'), scrollHeight: document.documentElement.scrollHeight };
+        });
+        const sizes = [320, 390, 768, 1440], themes = ['light', 'dark'] as const;
+        const before = new Map<string, Awaited<ReturnType<typeof geometry>>>();
+        for (const width of sizes) for (const colorScheme of themes) {
+            await page.setViewportSize({ width, height: 844 }); await page.emulateMedia({ colorScheme });
+            before.set(`${width}-${colorScheme}`, await geometry());
+        }
         h.state.version = '7'.repeat(64);
         await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration('/'))!.update(); });
         const notice = page.locator('.beta-app .beta-update-notices');
         const button = notice.getByRole('button', { name: '套用最新版', exact: true });
         await expect(button).toBeVisible(); await expect(button).toHaveClass(/btn secondary/);
+        await expect(notice).toHaveCSS('position', 'fixed');
+        await expect(page.locator('.beta-app main .beta-update-notices')).toHaveCount(0);
         await expect(page.locator('.app-status-notices,.notice-warning')).toHaveCount(0);
-        for (const width of [320, 390, 768, 1440]) for (const colorScheme of ['light', 'dark'] as const) {
+        for (const width of sizes) for (const colorScheme of themes) {
             await page.setViewportSize({ width, height: 844 }); await page.emulateMedia({ colorScheme });
+            expect(await geometry()).toEqual(before.get(`${width}-${colorScheme}`));
             const box = await notice.boundingBox(), action = await button.boundingBox();
             expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+            expect(box!.y).toBeGreaterThanOrEqual(0); expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+            if (width <= 730) expect(box!.y + box!.height).toBeLessThanOrEqual((await page.locator('.beta-nav').boundingBox())!.y);
             expect(action!.x + action!.width).toBeLessThanOrEqual(box!.x + box!.width);
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+            await context.setOffline(true); await expect(button).toBeDisabled();
+            await expect(notice.getByRole('status').filter({ hasText: '目前已離線' })).toBeVisible();
+            expect(await geometry()).toEqual(before.get(`${width}-${colorScheme}`));
+            await context.setOffline(false); await expect(button).toBeEnabled();
         }
-        await context.setOffline(true); await expect(button).toBeDisabled();
-        await expect(notice.getByRole('status').filter({ hasText: '目前已離線' })).toBeVisible();
-        await context.setOffline(false);
     } finally {
         await context.setOffline(false); await page.goto('about:blank'); await h.close();
     }

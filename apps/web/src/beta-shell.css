@@ -147,8 +147,8 @@
 .beta-app .beta-toasts .circle .icon{width:16px;height:16px}
 .beta-app .beta-dialog>.beta-toasts{position:static;padding:0;width:100%;max-width:none;transform:none;margin-top:var(--app-space-3)}
 .beta-app .beta-dialog .beta-toasts .circle{background:none}
-.beta-app .beta-update-notices{display:grid;gap:8px;max-width:680px;margin-inline:auto}
-.beta-app .beta-update-notices:not(:empty){margin-bottom:20px}
+.beta-app .beta-update-notices{position:fixed;z-index:var(--app-layer-toast);right:calc(16px + env(safe-area-inset-right));bottom:calc(max(16px,var(--beta-save-notice-offset,0px)) + env(safe-area-inset-bottom));width:min(400px,calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:40dvh;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;pointer-events:none}
+.beta-app .beta-update-notice{pointer-events:auto}
 .beta-app .beta-update-notice{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--surface);border:1px solid var(--edge);border-radius:17px;box-shadow:0 6px 24px #0001;font-size:14px}
 .beta-app .beta-update-notice>.icon{color:var(--muted)}
 .beta-app .beta-update-notice>p,.beta-app .beta-update-message{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -210,7 +210,6 @@
   .beta-app[data-dock] main {padding-bottom:calc(var(--app-space-12) + var(--app-space-9) + env(safe-area-inset-bottom))}
 }
 
-body:has(.beta-app) .app-status-notices {bottom:calc(max(16px,var(--beta-save-notice-offset,0px)) + env(safe-area-inset-bottom));}
 @media (--app-beta-mobile) {
-  body:has(.beta-app[data-dock]) .app-status-notices {bottom:calc(var(--app-space-12) + var(--app-space-2) * 2 + 12px + env(safe-area-inset-bottom));}
+  .beta-app[data-dock] .beta-update-notices {bottom:calc(max(var(--app-space-12) + var(--app-space-2) * 2 + 12px,var(--beta-save-notice-offset,0px)) + env(safe-area-inset-bottom));}
 }

@@ -53,8 +53,8 @@ export function BetaShell({children,legacy,actions,categoryAction,focusPage=fals
         {showNav&&<BetaNavigation menu={menu}/>}
         <div className="beta-header-actions">{actions}<BetaAccountMenu disabled={accountDisabled}/></div>
       </header>
+      <PWAUpdateNotice beta/>
       <main id="main" ref={main} tabIndex={-1} key={pathname} className={focusPage?'nav-in':undefined}>
-        <PWAUpdateNotice beta/>
         {showCategories&&<div className="row beta-category-bar"><nav className="beta-categories" aria-label="興趣類別">
           {menu.categories.map(item=><NavLink key={item.key} to={item.to} end>{item.label}</NavLink>)}
         </nav>{categoryAction}</div>}
