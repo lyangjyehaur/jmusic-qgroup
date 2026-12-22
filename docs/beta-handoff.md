@@ -23,6 +23,8 @@
 
 本輪在 `codex/beta-unified-20261222` 整合活動、個人與原群直播，並完成收件匣、我的歌單和登入裝置。從 [活動列表](http://localhost:5101/beta/activities) 進入，保留原本 5101 的本機修改。各舊分支只供對照。尚未推送或發布。改動包括 web frontend、API 與可選的 session 欄位，正式相容性先按 `both` 評估。本輪沒有合併直播 bot 或啟動任何投遞者。
 
+後續活動狀態篩選的變更範圍為 `web`（frontend），沿用現有列表 API 的狀態分類與分頁，不改動 bot 或資料庫。範圍下方固定顯示搜尋與 BetaSelect；`q`／`status` 保留在網址及詳情返回歷史。新增回歸入口為 `beta-activity-filters.spec.ts`，同時保留活動、草稿及訪問流程的原案例。此功能只更新本機預覽，尚未正式發布。
+
 | 入口 | 使用與返回 |
 | --- | --- |
 | 活動標題旁的直播 | `/beta/live` → 管理員可進 `/beta/admin/live-rooms`。只在原群有監控服務時顯示。返回活動時保留分頁、搜尋及焦點 |
@@ -62,7 +64,7 @@
 | --- | --- |
 | `/`、`/activities` | 原版預設入口。「體驗新版」進列表，保留原版「發起活動」 |
 | `/beta` | 以 replace 轉到 `/beta/activities` |
-| `/beta/activities` | 預設近期。`tab=mine` 為已報名，`tab=past` 為往期。`q` 保存搜尋詞 |
+| `/beta/activities` | 預設近期。`tab=mine` 為已報名，`tab=past` 為往期。`q`／`status` 保存搜尋與狀態，範圍下方固定顯示兩個控件 |
 | `/beta/activities/new` | 發起活動。「活動草稿」進 Beta 草稿列表；保存草稿留在 Beta |
 | `/beta/activities?tab=hosted` | 我發起的已發布活動，包含往期；`tab=mine` 繼續表示近期已報名 |
 | `/beta/activities/drafts` | 已保存與本機草稿入口，原排序、分頁及存取權限 |

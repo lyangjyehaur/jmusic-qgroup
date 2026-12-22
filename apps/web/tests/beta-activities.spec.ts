@@ -243,7 +243,7 @@ for(const publish of [false,true]){
 test('Beta keeps keyboard filters, search and direct entry inside activities',async({page,context})=>{
   await login(context,'alice');
   await page.goto('/beta/activities');
-  await expect(page.locator('.beta-app nav')).toHaveCount(0);
+  await expect(page.getByRole('navigation',{name:'主導航'})).toBeVisible();
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   await button('近期').focus();
   await page.keyboard.press('ArrowRight');
