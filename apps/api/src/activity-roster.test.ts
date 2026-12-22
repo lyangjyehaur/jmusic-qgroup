@@ -22,6 +22,22 @@ async function setup(){
   return {db,app,alice,bob,get,music,profile};
 }
 describe('activity roster and attendee music',()=>{
+  it('retains blacklisted registrations without disclosing the reason or permitting direct music reads',async()=>{
+    const s=await setup();await s.profile();await s.profile(s.bob);
+    const before=(await s.get('listen/roster',s.alice)).json();
+    const tables=['attendees','events','roster_parties','attendee_payment_origins','finance_entries','bot_outbox'];
+    const kept=tables.map(table=>s.db.prepare('SELECT * FROM '+table).all());
+    s.db.prepare("INSERT INTO panel_blacklist VALUES('bob',1,1,'before')").run();
+    const response=await s.get('listen/roster',s.alice);expect(response.statusCode).toBe(200);
+    expect(response.json().participants.map(({accessState,...row}:Record<string,unknown>)=>row)).toEqual(before.participants);
+    expect(response.json().participants.find((p:{id:string})=>p.id==='managed-listen').accessState).toBe('restricted');
+    expect(response.body).not.toMatch(/blacklist|blocked|user_id/);
+    expect((await s.music('managed-listen')).statusCode).toBe(404);
+    expect(tables.map(table=>s.db.prepare('SELECT * FROM '+table).all())).toEqual(kept);
+    s.db.prepare("UPDATE panel_blacklist SET blocked=0,revision=2 WHERE user_id='bob'").run();
+    expect((await s.get('listen/roster',s.alice)).json()).toEqual(before);
+    expect((await s.music('managed-listen')).json().state).toBe('ready');
+  });
   it('preserves original party/FIFO positions and public ordering, same-name rows and frozen payment responsibility without leaking identities or invitation tokens',async()=>{
     const s=await setup();s.db.exec("UPDATE users SET nickname='同名'; INSERT INTO attendee_payment_origins VALUES('managed-listen','old-payer','原付款人',0,'alice');");
     const row=(await s.get('listen/roster',s.alice)).json();expect(row.participants.map((p:{id:string})=>p.id)).toEqual(['self-listen','managed-listen','guest-active']);

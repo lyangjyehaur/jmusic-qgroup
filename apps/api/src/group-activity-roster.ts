@@ -1,3 +1,5 @@
+import type { GroupAdmission } from './group-admission';
+import { rosterAccess, requireRosterMusicAccess } from './roster-access';
 import {groupActivityNameSQL} from './group-activity-names';
 import type { FastifyInstance } from 'fastify';
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
@@ -15,7 +17,7 @@ import { groupActivityReadOptions, requireGroupOperationAccess } from './group-o
 import { requireGroupActivityAccess } from './group-activities-repository';
 import { getGroupProfile } from './group-music-repository';
 
-export function groupActivityRoster(db: DB, context: GroupContext, id: string, qqClientId?: string): z.infer<typeof ActivityRoster> {
+export function groupActivityRoster(db: DB, context: GroupContext, id: string, qqClientId?: string, admission?: GroupAdmission): z.infer<typeof ActivityRoster> {
   return withGroupTransaction(db, context, () => {
     const event = requireGroupActivityAccess(db, context, id), viewer = ['member', 'resource'].includes(context.authority) ? context.actorId : null;
     const rows = db.prepare(`SELECT a.id,COALESCE(u.nickname,a.name) AS name,a.note,a.status,a.user_id,a.manager_id,
@@ -30,8 +32,9 @@ export function groupActivityRoster(db: DB, context: GroupContext, id: string, q
       WHERE a.group_id=? AND a.event_id=? AND a.status IN ('confirmed','waiting','tentative') ORDER BY party.seq,a.seq`)
       .all(qqClientId ?? '', context.groupId, id) as { id:string; name:string; note:string; status:'confirmed'|'waiting'|'tentative'; user_id:string|null; manager_id:string;
         withdrawal_requested:number; confirmation_state:string; attendance:string; payer_kind:string; manager_name:string; origin_payer:string|null; avatar_url:string|null }[];
+    const access = rosterAccess(db, rows.map(row => row.user_id), admission, context.groupId);
     let waiting = 0;
-    const participants = rows.map((row, index) => ({ id:row.id, name:row.name, note:row.note, status:row.status, position:index + 1, waitingPosition:row.status === 'waiting' ? ++waiting : null,
+    const participants = rows.map((row, index) => ({ ...(row.user_id && access.has(row.user_id) ? {accessState:access.get(row.user_id)!} : {}), id:row.id, name:row.name, note:row.note, status:row.status, position:index + 1, waitingPosition:row.status === 'waiting' ? ++waiting : null,
       isMe:!!viewer && row.user_id === viewer, isGuest:row.user_id === null, managedByMe:row.manager_id === viewer, managerName:row.manager_name,
       payerName:row.origin_payer ?? (row.payer_kind === 'self' ? row.name : row.manager_name), withdrawalRequested:!!row.withdrawal_requested,
       confirmationState:row.confirmation_state, attendance:row.attendance, avatarUrl:safeAvatar(row.avatar_url ?? '') }))
@@ -41,7 +44,7 @@ export function groupActivityRoster(db: DB, context: GroupContext, id: string, q
 }
 
 /** Only an actual attendee link and this group's profile may expose selections. No name/manager identity fallback. */
-export function groupAttendeeMusic(db: DB, context: GroupContext, eventId: string, attendeeId: string): z.infer<typeof AttendeeMusic> {
+export function groupAttendeeMusic(db: DB, context: GroupContext, eventId: string, attendeeId: string, admission?: GroupAdmission): z.infer<typeof AttendeeMusic> {
   return withGroupTransaction(db, context, () => {
     requireGroupActivityAccess(db, context, eventId);
     if (context.authority !== 'member') throw withApiError(new DomainError('NOT_FOUND', '找不到成分或沒有存取權限', 404));
@@ -49,6 +52,7 @@ export function groupAttendeeMusic(db: DB, context: GroupContext, eventId: strin
       .get(context.groupId, eventId, attendeeId) as { user_id:string|null } | undefined;
     if (!person) throw withApiError(new DomainError('ATTENDEE_NOT_FOUND', '報名不存在或已退出', 404));
     if (!person.user_id || db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(person.user_id)) return { state:'unlinked' };
+    requireRosterMusicAccess(rosterAccess(db, [person.user_id], admission, context.groupId).get(person.user_id));
     const own = getGroupProfile(db, context); if (!own) return { state:'viewer_unlinked' };
     const target = db.prepare(`SELECT p.id,COALESCE(NULLIF(f.name,''),NULLIF(l.name,''),m.nickname,'未命名成分') AS name
       FROM music_profiles p LEFT JOIN music_profile_fields f ON f.group_id=p.group_id AND f.profile_id=p.id
@@ -65,13 +69,13 @@ export function groupAttendeeMusic(db: DB, context: GroupContext, eventId: strin
     return { state:'ready', profileId:target.id, name:target.name, isSelf:person.user_id === context.actorId, picks:picks.map(pick => ({ ...pick, shared:common.has(pick.entryId) })) };
   });
 }
-export function registerGroupActivityRoster(app: FastifyInstance, db: DB, security: Security, qqClientId?: string) {
+export function registerGroupActivityRoster(app: FastifyInstance, db: DB, security: Security, qqClientId?: string, admission?: GroupAdmission) {
   app.get('/api/v2/groups/:groupId/activities/:id/roster', groupActivityReadOptions, async request => {
     const { groupId, id } = GroupActivityPath.parse(request.params), context = activityGroupContext(db, groupId, activityViewer(security, request), id);
-    requireGroupOperationAccess(db, context, request); return groupActivityRoster(db, context, id, qqClientId);
+    requireGroupOperationAccess(db, context, request); return groupActivityRoster(db, context, id, qqClientId, admission);
   });
   app.get('/api/v2/groups/:groupId/activities/:id/attendees/:attendeeId/music', groupActivityReadOptions, async request => {
     const { groupId, id, attendeeId } = GroupActivityAttendeePath.parse(request.params), { context } = groupMemberRead(db, security, request, groupId);
-    requireGroupOperationAccess(db, context, request); return groupAttendeeMusic(db, context, id, attendeeId);
+    requireGroupOperationAccess(db, context, request); return groupAttendeeMusic(db, context, id, attendeeId, admission);
   });
 }

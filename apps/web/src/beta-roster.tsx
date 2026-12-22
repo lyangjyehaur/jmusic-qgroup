@@ -16,6 +16,7 @@ import { betaMyMusic } from './beta-personal-navigation';
 type Participant=z.infer<typeof ActivityRoster>['participants'][number];
 type Member=Extract<Viewer,{authenticated:true}>;
 const levels=[null,uiText('只聽過幾首'),uiText('聽過一些'),uiText('常聽'),uiText('本命')];
+const accessLabels={removed:'已退群',restricted:'無看板權限',pending:'群資格待確認',unavailable:'暫時無法核對資格'};
 function participantFromHash(hash:string) {
   if(!hash.startsWith('#participant-'))return null;
   try{return decodeURIComponent(hash.slice('#participant-'.length))||null;}catch{return null;}
@@ -99,15 +100,15 @@ export function BetaRoster({id,people,viewer,count}:{id:string;people:Participan
   const location=useLocation(),navigate=useNavigate(),requested=participantFromHash(location.hash);
   const returning=location.hash==='#participants'||!!requested;
   const [expanded,setExpanded]=useState(returning);
-  const [selected,setSelected]=useState<string|null>(()=>viewer.authenticated&&people.some(p=>p.id===requested)?requested:null);
+  const [selected,setSelected]=useState<string|null>(()=>viewer.authenticated&&people.some(p=>p.id===requested&&!p.accessState)?requested:null);
   const root=useRef<HTMLElement>(null);
   const participantTrigger=useRef<HTMLElement|null>(null);
   const from=location.pathname+location.search+'#participants';
-  const person=people.find(p=>p.id===selected);
+  const person=people.find(p=>p.id===selected&&!p.accessState);
   useEffect(()=>{
     if(returning){setExpanded(true);(participantTrigger.current??root.current)?.scrollIntoView({block:requested?'nearest':'start'});}
   },[returning]);
-  useEffect(()=>{if(!person)setSelected(null);},[person]);
+  useEffect(()=>{if(selected&&!person){setSelected(null);root.current?.focus({preventScroll:true});}},[person,selected]);
   function closePreview(){
     setSelected(null);
     if(requested)void navigate(from,{replace:true,state:location.state,preventScrollReset:true});
@@ -115,7 +116,7 @@ export function BetaRoster({id,people,viewer,count}:{id:string;people:Participan
   const previewSize=4;
   const visible=expanded?people:people.slice(0,previewSize);
   const waiting=people.filter(p=>p.status==='waiting').length;
-  return <section className="sheet beta-roster" id="participants" ref={root}>
+  return <section className="sheet beta-roster" id="participants" ref={root} tabIndex={-1} aria-label="報名列表">
     <div className="row"><h2>{people.length?count:'還沒有人報名'}</h2>
       {!!waiting&&<small>{waiting} 人候補</small>}
     </div>
@@ -124,12 +125,13 @@ export function BetaRoster({id,people,viewer,count}:{id:string;people:Participan
         <span id={'participant-'+p.id} className="participant-copy">
           <span className="participant-name"><b>{p.name}</b>{p.isMe&&<small>我</small>}</span>
           {p.status!=='confirmed'&&<small className="participant-state">{p.status==='waiting'?'候補第 '+p.waitingPosition+' 位':'待確認'}</small>}
+          {p.accessState&&<small className="participant-access">{viewer.authenticated?accessLabels[p.accessState]:'參與需確認'}</small>}
           {p.isGuest&&<small>{p.managerName} 代報</small>}
           {p.note&&<span className="participant-note">{p.note}</span>}
         </span>
-        <span className="music-affordance"><Music2 className="icon"/>成分</span>
+        {!p.accessState&&<span className="music-affordance"><Music2 className="icon"/>成分</span>}
       </>;
-      return <li key={p.id}>{viewer.authenticated?
+      return <li key={p.id}>{p.accessState?<div className="person-link">{content}</div>:viewer.authenticated?
         <BetaButton ref={node=>{if(node&&p.id===selected)participantTrigger.current=node;}} variant="plain" className="person-link" aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{content}</BetaButton>:
         <Link className="person-link" aria-describedby={'participant-'+p.id} aria-label={'登入查看 '+p.name+' 的成分'} to={betaLoginLink(from)}>{content}</Link>}</li>;
     })}</ul>}

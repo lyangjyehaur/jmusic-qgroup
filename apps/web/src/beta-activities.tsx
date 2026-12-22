@@ -87,11 +87,11 @@ function Badge({event:e}:{event:Event}) {
 
 // Only visible cards need the member-only metadata. Share the authorized
 // detail and roster caches so opening a card doesn't start another waterfall.
-function useEvent(viewer:Viewer,id:string,visible=true) {
+function useEvent(viewer:Viewer,id:string,visible=true,refreshRoster=false) {
   const http=scopedHttp(viewer);
   const detail=useQuery({queryKey:['private',viewer.scope,'activity',id],enabled:visible,staleTime:30000,
     queryFn:({signal})=>http.requestContract('GET /api/v2/activities/:id',{params:{id},signal})});
-  const roster=useQuery({queryKey:['private',viewer.scope,'activity-roster',id],enabled:visible,staleTime:30000,
+  const roster=useQuery({queryKey:['private',viewer.scope,'activity-roster',id],enabled:visible,staleTime:30000,refetchInterval:refreshRoster?60000:false,
     queryFn:({signal})=>http.requestContract('GET /api/v2/activities/:id/roster',{params:{id},signal})});
   return {detail,roster};
 }
@@ -196,7 +196,7 @@ function Back({label}:{label:React.ReactNode}) {
   return <BetaBack to={base} label={label}>活動列表</BetaBack>;
 }
 function Detail({id,viewer}:{id:string;viewer:Viewer}) {
-  const {detail,roster}=useEvent(viewer,id);
+  const {detail,roster}=useEvent(viewer,id,true,true);
   const [params,setParams]=useSearchParams(),location=useLocation();
   const view=params.get('view')==='rooms'?'rooms':params.get('view')==='songs'?'songs':'overview';
   const heading=useRef<HTMLHeadingElement>(null);

@@ -99,6 +99,28 @@ it('rejects foreign IDs and revoked group music access; a retained activity gran
   expect((await app.inject({ url:base + '/roster', headers:headers('bob') })).statusCode).toBe(404);
 });
 
+it.each(['suspended','left'] as const)('retains %s attendees and payment responsibility while denying their music, then restores access', async status => {
+  const { db, app, b, alice, bob, id, headers, base } = await setup();
+  db.prepare('INSERT INTO music_entries(group_id,id,name,kind) VALUES(?,?,?,?)').run(b, 'entry', '詞條', 'main');
+  for (const context of [alice,bob]) saveGroupProfile(db, context, {profileId:null,revision:0,musicEpoch:0,selections:[{entryId:'entry',level:4}]}, moment);
+  const before = groupActivityRoster(db, alice, id), kept = capture(db, b);
+  const person = before.participants.find(p => p.name === '小白' && !p.isGuest) ?? before.participants[1]!;
+  changeGroupMemberships(db, requireGroupAdmin(db, b, 'alice'), {members:[{userId:'bob',role:'member',status,revision:1}]}, moment);
+  const result = await app.inject({url:base+'/roster',headers:headers()}); expect(result.statusCode,result.body).toBe(200);
+  const roster = result.json();
+  expect(roster.participants.map(({accessState,...row}:Record<string,unknown>) => row)).toEqual(before.participants);
+  expect(roster.participants.find((p:{id:string}) => p.id === person.id).accessState).toBe(status === 'left' ? 'removed' : 'restricted');
+  expect(roster.participants.find((p:{isGuest:boolean}) => p.isGuest)).not.toHaveProperty('accessState');
+  const denied = await app.inject({url:base+'/attendees/'+person.id+'/music',headers:headers()});
+  expect(denied.statusCode).toBe(404); expect(denied.body).not.toMatch(/profileId|picks|詞條/);
+  for (const table of ['attendees','events','roster_parties','attendee_payment_origins','finance_entries','bot_outbox'])
+    expect(capture(db,b).find(([name]) => name === table)).toEqual(kept.find(([name]) => name === table));
+  changeGroupMemberships(db, requireGroupAdmin(db,b,'alice'), {members:[{userId:'bob',role:'member',status:'active',revision:2}]}, moment);
+  expect(groupActivityRoster(db, requireGroupMember(db,b,'alice'), id)).toEqual(before);
+  expect((await app.inject({url:base+'/attendees/'+person.id+'/music',headers:headers()})).json().state).toBe('ready');
+  expect(groupActivityRoster(db,requireGroupMember(db,groupA,'alice'),'listen').participants.every(p => !p.accessState)).toBe(true);
+});
+
 it.each(['retired','erased','privacy'] as const)('does not expose %s participant profiles', async kind => {
   const { db, b, alice, bob, id } = await setup();
   const person = (db.prepare('SELECT id FROM attendees WHERE group_id=? AND event_id=? AND user_id=?').get(b, id, 'bob') as { id:string }).id;

@@ -4,6 +4,7 @@ import { Selection } from './profile';
 export const ActivityRoster = z.object({eventId:z.string(),revision:z.number().int(),participants:z.array(z.object({
   id:z.string(),name:z.string(),note:z.string(),status:z.enum(['confirmed','waiting','tentative']),position:z.number().int(),waitingPosition:z.number().int().nullable(),
   isMe:z.boolean(),isGuest:z.boolean(),managedByMe:z.boolean(),managerName:z.string(),payerName:z.string(),withdrawalRequested:z.boolean(),confirmationState:z.string(),attendance:z.string(),avatarUrl:z.string(),
+  accessState:z.enum(['removed','restricted','pending','unavailable']).optional(),
 }))});
 export const AttendeeMusic = z.discriminatedUnion('state',[
   z.object({state:z.literal('unlinked')}),

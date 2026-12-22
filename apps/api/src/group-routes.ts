@@ -79,7 +79,7 @@ export function registerGroupApplicationRoutes(app:FastifyInstance,db:DB,securit
  registerGroupActivityDrafts(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
  registerGroupActivityRegistration(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
  registerGroupActivityState(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
- registerGroupActivityRoster(app, db, security, options.qqProfileClientId);
+ registerGroupActivityRoster(app, db, security, options.qqProfileClientId, admission);
  registerGroupActivityAttendance(app, db, security, now, { enabled: options.botEnabledDefault, ...options.activityBot });
  registerGroupActivityRooms(app, db, security, now);
  registerGroupActivityDelegation(app,db,security,now,{enabled:options.botEnabledDefault,...options.activityBot});

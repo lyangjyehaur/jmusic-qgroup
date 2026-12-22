@@ -1,3 +1,6 @@
+import {activityRoster, attendeeMusic} from './activity-roster';
+import {groupActivityRoster, groupAttendeeMusic} from './group-activity-roster';
+import {requireGroupMember} from '@qgroup/database';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, chmodSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -46,6 +49,33 @@ async function setup(mode: 'enforce'|'observe'|'off'='enforce', route?: (app: Re
   return{now:()=>time,site,root,store,settings,reader,app,event,message,bind,advance,browser,get,post,useGroups};
 }
 describe('official group admission and all-device revocation',()=>{
+  it.each(['single','group'] as const)('marks departed registrations without changing participation and recovers qualification (%s)',async composition=>{
+    const s=await setup();s.bind();s.message();
+    s.site.prepare("INSERT INTO external_identities VALUES('qq','12345',?,'alice','QQ','before')").run('B'.repeat(32));
+    s.event('GROUP_MESSAGE_CREATE',{author:{member_openid:'alice-person',union_openid:'B'.repeat(32)}});
+    s.site.exec("INSERT INTO music_profiles(id,user_id,revision,updated_at) VALUES('alice-music','alice',1,'before'),('bob-music','bob',1,'before'); INSERT INTO music_selections VALUES('alice-music','main-0',4,0),('bob-music','main-0',4,0)");
+    s.site.exec("INSERT INTO roster_parties(id,event_id,manager_id,queue_mode,created_at) VALUES('target-party','listen','bob','individual','before'); INSERT INTO attendees(id,event_id,manager_id,user_id,party_id,name,note,payer_kind,status,created_at,updated_at) VALUES('target-attendee','listen','bob','bob','target-party','原報名者','保留備註','self','waiting','before','before'); INSERT INTO attendee_payment_origins VALUES('target-attendee','old-payer','保留付款人',0,'alice')");
+    if(composition==='group')await s.useGroups();
+    const viewer=await s.browser('kanban_session=fixture-alice'),path='/api/v2/activities/listen';
+    const before=(await s.get(viewer,path+'/roster')).json();
+    const person=(s.site.prepare("SELECT id FROM attendees WHERE event_id='listen' AND user_id='bob' AND status IN ('confirmed','waiting','tentative')").get() as {id:string}).id;
+    const tables=['attendees','events','roster_parties','attendee_payment_origins','finance_entries','bot_outbox'];
+    const kept=tables.map(table=>s.site.prepare('SELECT * FROM '+table).all());
+    s.advance();s.event('GROUP_MEMBER_REMOVE');
+    const response=await s.get(viewer,path+'/roster');expect(response.statusCode,response.body).toBe(200);
+    expect(response.json().participants.map(({accessState,...row}:Record<string,unknown>)=>row)).toEqual(before.participants);
+    expect(response.json().participants.find((p:{id:string})=>p.id===person).accessState).toBe('removed');
+    expect((await s.get(viewer,path+'/attendees/'+person+'/music')).statusCode).toBe(404);
+    const roster=()=>composition==='single'?activityRoster(s.site,'listen','alice',undefined,s.reader):groupActivityRoster(s.site,requireGroupMember(s.site,'g_'+'a'.repeat(32),'alice'),'listen',undefined,s.reader);
+    const music=()=>composition==='single'?attendeeMusic(s.site,'listen',person,'alice',s.reader):groupAttendeeMusic(s.site,requireGroupMember(s.site,'g_'+'a'.repeat(32),'alice'),'listen',person,s.reader);
+    s.store.state({connected:false,last_ack:null,last_ready:null,sequence:null,reconnects:1});
+    expect(roster().participants.find(p=>p.id===person)?.accessState).toBe('unavailable');expect(music).toThrow();
+    s.store.state({connected:true,last_ack:null,last_ready:null,sequence:null,reconnects:1});s.advance();s.event('GROUP_MEMBER_ADD');
+    expect((await s.get(viewer,path+'/roster')).json()).toEqual(before);
+    expect((await s.get(viewer,path+'/attendees/'+person+'/music')).json().state).toBe('ready');
+    expect(tables.map(table=>s.site.prepare('SELECT * FROM '+table).all())).toEqual(kept);
+  });
+
   it.each(['guest','qq_required','pending','removed','unavailable'] as const)('serves the QQ confirmation shell for %s without granting panel access',async state=>{
     const s=await setup('enforce',undefined,true);
     if(['pending','removed','unavailable'].includes(state))s.bind();
