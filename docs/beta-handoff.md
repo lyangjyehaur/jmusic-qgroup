@@ -1,5 +1,7 @@
 # 接手 Beta
 
+本機 5101 的下一批工作見[興趣與同好交接](beta-discovery-handoff.md)。音樂、番劇和同好列表在未合併的 `codex/beta-unified-20261222`。接續這批工作請從該分支核對基準，以下已發布的歷史版本只供對照。
+
 **正式站的 Beta 已有活動列表、發起活動、活動詳情與報名；新舊版本並行。** 登入、歡迎、訪問攔截、我發起的、草稿、編輯取消、四項快捷修改、手機焦點、成分彈窗與保存後返回已於 2026-12-20 正式發布，範圍為 `web`（frontend、api），bot 保持。完整來源、驗證與回退見[發布紀錄](releases/2026-12-20-beta-integration.md)及[整合紀錄](beta-integration-development.md)。
 
 既有功能分支已串接至 `codex/beta-integration-20261220`，不再逐個套回舊分支。後續開發從同步後的最新 main 建立新 `codex/*` 分支，先重現指定操作並沿用現有 Beta／Base UI 共用元件，不重設整套視覺。
@@ -41,7 +43,7 @@
 
 ## 個人入口的本機開發版
 
-2026-12-20 新增頭像選單、「我的」、「我的成分」、「站內稱呼」與「外觀」的本機版本，尚未正式發布。入口與草稿／返回規則見[個人入口開發紀錄](beta-personal-development.md)及[稱呼與外觀](beta-settings-development.md)。新頁使用 `/beta/me`、`/beta/me/music`、`/beta/me/profile` 和 `/beta/me/appearance`；`/beta/interests/music` 繼續保留為未來音樂模組。尚未搬遷的個人功能明示「舊版」並連接原頁；外觀的主題色、壁紙與資訊密度保留在「更多外觀設定」。
+2026-12-20 新增頭像選單、「我的」、「我的成分」、「站內稱呼」與「外觀」的本機版本，尚未正式發布。入口與草稿／返回規則見[個人入口開發紀錄](beta-personal-development.md)及[稱呼與外觀](beta-settings-development.md)。新頁使用 `/beta/me`、`/beta/me/music`、`/beta/me/profile` 和 `/beta/me/appearance`；`/beta/interests/music` 已在後續本機版用於音樂探索。尚未搬遷的個人功能明示「舊版」並連接原頁；外觀的主題色、壁紙與資訊密度保留在「更多外觀設定」。
 
 ## 五分鐘走一次介面
 
@@ -76,7 +78,7 @@
 
 從列表前往詳情或發起頁，傳遞 `state.betaFrom`。當 [BetaBack](../apps/web/src/beta-shell.tsx) 確認來源符合預期，才回上一筆歷史，否則 replace 到活動列表。保留列表的 `location.key`、捲動位置、連結焦點與查詢參數。Beta 登入後的成分引導留在 `/beta/welcome`，找回舊成分暫沿用 `/me/music/recover`，完成後回到 Beta 引導與原目的地。對話框只處理當前選擇，關閉後回到觸發處，不增加一層空頁。
 
-### 預留導航
+### 本機預覽導航
 
 [BetaShell](../apps/web/src/beta-shell.tsx) 已有桌面和手機導航。`betaNavigation(['activities'])` 只有一個入口，正常情況看不到主導航。當至少兩個主入口可用時才顯示。詳情與發起用 `focusPage` 收起導航。
 
@@ -84,10 +86,10 @@
 | --- | --- |
 | 活動 | `/beta/activities`，已開放 |
 | 興趣 | 音樂 `/beta/interests/music`、番劇 `/beta/interests/anime`、未來可能加入的遊戲 `/beta/interests/games` **同級**。直接進第一個可用分類，有兩個以上才顯示分類列 |
-| 同好 | 預留 `/beta/people` |
-| 我的 | `/beta/me` 本機開發中，由頭像選單進入；尚未啟用主導航 |
+| 同好 | `/beta/people`，登入並設定成分後查看音樂同好 |
+| 我的 | `/beta/me`，可從主導航或頭像選單進入 |
 
-興趣與同好仍是導航規劃；「我的」本輪先由頭像選單提供入口。主導航等對應頁面和返回流程完成後才啟用。興趣不依賴音樂先上線。新增模組時沿用同一個 `/beta` 命名空間，避免空白佔位頁和多一層入口選單。
+本機已啟用四個主入口。根頁共用桌面頁首與手機底部導航。子頁保留返回按鈕。遊戲尚未啟用。興趣不依賴音樂先上線。新增模組時沿用同一個 `/beta` 命名空間，避免空白佔位頁和多一層入口選單。
 
 ## 依問題找程式
 

@@ -9,7 +9,7 @@
 
 本機 Beta 預覽另沿用 `http://127.0.0.1:5098/__preview`，只使用清理副本，停用通知、外部投遞與背景排程，不啟動 bot。本輪保留預覽與資料／依賴；其實際來源、程序及狀態以 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json` 與 `artifacts/private/beta-integration-20261220` 的私人紀錄為準，不冒用正式版本。
 
-2026-12-22 [Beta 整合預覽](beta-handoff.md) 使用 `http://localhost:5101/beta/activities`，直接進入選定活動仍用 `/__preview`。來源在 `.rebuild-data/beta-personal-20261220` 的整合分支，啟動腳本與來源、測試索引為主工作目錄私人 `artifacts/private/beta-unified-20261222/preview.ts`、相鄰 `source-manifest.json`。實際 PID、靜態產物和資料庫沿用 `artifacts/private/beta-activity-rooms-playlist-20261221/preview-status.json` 記錄。保留 2026-12-21 19:01:51（台北時間）的清理副本及本機修改。僅 loopback，固定為本機活動發起人。開放指定活動分房／歌單、個人稱呼／成分／歌單、標記已讀和本機直播設定。登入裝置只讀。限制外部請求，僅直播來源使用公開 Bilibili 介面。正式資料、bot、通知投遞與排程保持隔離。
+2026-12-22 [Beta 整合預覽](beta-handoff.md) 使用 `http://localhost:5101/beta/activities`，直接進入選定活動仍用 `/__preview`。來源在 `.rebuild-data/beta-personal-20261220` 的整合分支，啟動腳本與來源、測試索引為主工作目錄私人 `artifacts/private/beta-discovery-20261222/preview.ts`、相鄰 `source-manifest.json`。實際 PID、靜態產物和資料庫沿用 `artifacts/private/beta-activity-rooms-playlist-20261221/preview-status.json` 記錄。保留 2026-12-21 19:01:51（台北時間）的清理副本及本機修改。僅 loopback，固定為本機活動發起人。開放指定活動分房／歌單、個人稱呼／成分／歌單、標記已讀和本機直播設定。登入裝置只讀。[興趣與同好](beta-discovery-handoff.md)沿用相同資料庫。番劇海報由同源端點讀取已按摘要核對的本機唯讀素材。私人 `poster-refs.json` 記錄與 `fixture-content` 共用的不可變檔案，停用預覽前保留，退役時核對來源和 inode 後只移除預覽連結。限制外部請求，僅直播來源使用公開 Bilibili 介面。正式資料、bot、通知投遞與排程保持隔離。
 
 `http://127.0.0.1:5108` 仍由 `artifacts/private/beta-me-live-20261222/live.mts` 提供監控和舊版對照，狀態見 `artifacts/private/beta-live-preview-20261220/preview.json`，`active-stage.json` 指向含獨立直播庫的隔離資料目錄。5101 使用相同的直播庫與唯一的 5108 監控程序，沒有另一個輪詢者。停止 5108 會使狀態過期。退役時先核對兩個程序、依賴與使用者修改，再退役資料與可重建產物。5098／5099 對照保持。本輪只更新本機預覽。
 
