@@ -50,4 +50,4 @@ export function betaNavigation(enabled:readonly Module[]) {
   return {primary,categories};
 }
 
-export const betaMenu=betaNavigation(['activities']);
+export const betaMenu=betaNavigation(['activities','music','anime','people','me']);

@@ -6,5 +6,5 @@ export const betaAppearance = betaMe + '/appearance';
 /** Personal editing may return only to an existing Beta destination. */
 export function betaPersonalReturn(value: unknown, fallback = betaMe) {
   if (typeof value !== 'string' || /[\\\u0000-\u0020]/.test(value)) return fallback;
-  return /^\/beta\/(?:inbox|live|admin\/live-rooms|me(?:\/(?:music|profile|appearance|songs|devices))?|activities(?:\/(?:drafts\/[^/?#]+\/edit|[^/?#]+(?:\/edit)?))?)(?:\?[^#]*)?(?:#.*)?$/.test(value) ? value : fallback;
+  return /^\/beta\/(?:interests\/(?:music|anime)|people|inbox|live|admin\/live-rooms|me(?:\/(?:music|profile|appearance|songs|devices))?|activities(?:\/(?:drafts\/[^/?#]+\/edit|[^/?#]+(?:\/edit)?))?)(?:\?[^#]*)?(?:#.*)?$/.test(value) ? value : fallback;
 }

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from './router';
+import { Link, NavLink, useLocation, useNavigate, useNavigationType } from './router';
 import { ArrowLeft } from 'lucide-react';
 import { BetaSurface } from './beta-dialog';
 import { BetaButton } from './beta-ui';
@@ -17,28 +17,30 @@ export function BetaBack({to,children,label}:{to:string;children:ReactNode;label
 }
 
 function BetaNavigation({menu}:{menu:typeof betaMenu}) {
-  const {pathname}=useLocation();
+  const {pathname,search,hash}=useLocation();
   if(menu.primary.length<2)return null;
   const category=menu.categories.find(item=>item.to===pathname);
   return <nav className="beta-nav" aria-label="主導航">
     {menu.primary.map(({key,label,icon:Icon,to})=>
-      <NavLink key={key} to={key==='interests'&&category?category.to:to} end>
+      <NavLink key={key} to={key==='interests'&&category?category.to:to} state={key==='me'?{betaFrom:pathname+search+hash}:undefined} end>
         <Icon className="icon" aria-hidden="true"/>{label}
       </NavLink>)}
   </nav>;
 }
 
-export function BetaShell({children,legacy,actions,focusPage=false,menu=betaMenu,accountDisabled=false}:{
-  children:ReactNode; legacy:string; actions?:ReactNode; focusPage?:boolean; menu?:typeof betaMenu; accountDisabled?:boolean;
+export function BetaShell({children,legacy,actions,categoryAction,focusPage=false,menu=betaMenu,accountDisabled=false}:{
+  children:ReactNode; legacy:string; actions?:ReactNode; categoryAction?:ReactNode; focusPage?:boolean; menu?:typeof betaMenu; accountDisabled?:boolean;
 }) {
   const surface=useRef<HTMLDivElement>(null), main=useRef<HTMLElement>(null);
   const {pathname,hash}=useLocation();
-  const showNav=!focusPage&&menu.primary.length>1;
+  const navigation=useNavigationType();
+  const rootPage=menu.primary.some(item=>item.to===pathname)||menu.categories.some(item=>item.to===pathname);
+  const showNav=!focusPage&&rootPage&&menu.primary.length>1;
   const showCategories=!focusPage&&menu.categories.length>1&&menu.categories.some(item=>item.to===pathname);
   useLayoutEffect(()=>{
-    if(focusPage&&!hash)window.scrollTo(0,0);
+    if((focusPage||showNav&&navigation==='PUSH')&&!hash)window.scrollTo(0,0);
     if(!main.current?.contains(document.activeElement))main.current?.focus({preventScroll:true});
-  },[pathname,focusPage,hash]);
+  },[pathname,focusPage,hash,showNav,navigation]);
 
   return <BetaSurface.Provider value={surface}>
     <div className="beta-app" ref={surface} data-dock={showNav||undefined}>
@@ -51,9 +53,9 @@ export function BetaShell({children,legacy,actions,focusPage=false,menu=betaMenu
         <div className="beta-header-actions">{actions}<BetaAccountMenu disabled={accountDisabled}/></div>
       </header>
       <main id="main" ref={main} tabIndex={-1} key={pathname} className={focusPage?'nav-in':undefined}>
-        {showCategories&&<nav className="beta-categories" aria-label="興趣類別">
+        {showCategories&&<div className="row beta-category-bar"><nav className="beta-categories" aria-label="興趣類別">
           {menu.categories.map(item=><NavLink key={item.key} to={item.to} end>{item.label}</NavLink>)}
-        </nav>}
+        </nav>{categoryAction}</div>}
         {children}
       </main>
     </div>

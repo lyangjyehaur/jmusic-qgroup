@@ -170,6 +170,12 @@
   background:var(--soft);
   color:var(--ink);
 }
+.beta-app .beta-brand,.beta-app .beta-nav a{white-space:nowrap}
+@media (min-width:731px) and (max-width:890px) {
+  .beta-app[data-dock] .beta-header{padding-inline:16px}
+  .beta-app[data-dock] .beta-nav a{padding-inline:7px}
+  .beta-app[data-dock] .beta-nav .icon{display:none}
+}
 @media (--app-split) {
   .beta-app .beta-nav a {padding-inline:var(--app-space-2)}
 }

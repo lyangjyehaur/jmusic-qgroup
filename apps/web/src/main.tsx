@@ -15,6 +15,9 @@ import { EmptyState } from 'yahha-ui';
 import { LegacyLocalGuard } from './legacy-local-guard';
 // Activity styles are already in the initial entry. Workspace editor styles
 // remain deferred until a route that actually uses them is opened.
+const BetaMusic = lazyPage(() => import('./beta-interest-music'), {workspaceStyles:false});
+const BetaAnime = lazyPage(() => import('./beta-interest-anime'), {workspaceStyles:false});
+const BetaPeople = lazyPage(() => import('./beta-people'), {workspaceStyles:false});
 const BetaInbox = lazyPage(() => import('./beta-inbox'), {workspaceStyles:false});
 const BetaDevices = lazyPage(() => import('./beta-devices'), {workspaceStyles:false});
 const BetaPersonalSongs = lazyPage(() => import('./beta-personal-songs'), {workspaceStyles:false});
@@ -143,6 +146,9 @@ function createAppRouter() { const pages = [
   { path: 'beta/auth/confirm', element: <BetaAuthConfirm /> },
   { path: 'beta/register', element: <BetaRegister /> },
   { path: 'beta/welcome', element: <BetaWelcome /> },
+  { path: 'beta/interests/music', element: <BetaMusic /> },
+  { path: 'beta/interests/anime', element: <BetaAnime /> },
+  { path: 'beta/people', element: <BetaPeople /> },
   { path: 'beta/inbox', element: <BetaInbox /> },
   { path: 'beta/me/devices', element: <BetaDevices /> },
   { path: 'beta/me/songs', element: <BetaPersonalSongs /> },

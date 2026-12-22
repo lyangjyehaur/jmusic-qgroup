@@ -22,8 +22,12 @@ function render(path:string, menu=all, focusPage=false) {
 
 describe('Beta navigation',()=>{
   it('keeps the single live destination free of a duplicate navigation bar',()=>{
-    expect(betaMenu.primary.map(item=>item.to)).toEqual(['/beta/activities']);
-    expect(render('/beta/activities',betaMenu)).not.toContain('<nav');
+    const one=betaNavigation(['activities']);
+    expect(one.primary.map(item=>item.to)).toEqual(['/beta/activities']);
+    expect(render('/beta/activities',one)).not.toContain('<nav');
+    expect(betaMenu.primary.map(item=>item.label)).toEqual(['活動','興趣','同好','我的']);
+    expect(betaMenu.categories.map(item=>item.key)).toEqual(['music','anime']);
+    expect(render('/beta/interests/anime',betaMenu)).not.toContain('/games');
   });
   it('gives music, anime and games equal destinations inside interests',()=>{
     expect(all.primary.map(item=>item.label)).toEqual(['活動','興趣','同好','我的']);
@@ -79,7 +83,7 @@ describe('Beta navigation',()=>{
   });
   it('keeps personal editing separate from interest discovery and restricts returns',()=>{
     expect(betaMe).toBe('/beta/me');expect(betaMyMusic).toBe('/beta/me/music');
-    for(const value of ['/beta/me','/beta/me/profile','/beta/me/appearance','/beta/activities?q=a#participant-person','/beta/activities/listen','/beta/activities/drafts/draft1/edit'])expect(betaPersonalReturn(value)).toBe(value);
+    for(const value of ['/beta/interests/music?q=a','/beta/interests/anime','/beta/people','/beta/me','/beta/me/profile','/beta/me/appearance','/beta/activities?q=a#participant-person','/beta/activities/listen','/beta/activities/drafts/draft1/edit'])expect(betaPersonalReturn(value)).toBe(value);
     for(const value of ['//outside.test','https://outside.test','/beta/me/unknown','/beta/activities/../login','/beta/activities\\evil','/beta/activities\n'])expect(betaPersonalReturn(value)).toBe(betaMe);
   });
 });

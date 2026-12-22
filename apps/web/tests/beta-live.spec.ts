@@ -11,7 +11,7 @@ test('members see current live covers and links, with a secondary entry and mobi
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await expect(page.getByRole('link',{name:'管理直播間'})).toHaveCount(0);
   await expect(page.getByRole('navigation',{name:'主導航'})).toHaveCount(0);
   await page.getByRole('button',{name:'活動列表',exact:true}).click();await expect(page).toHaveURL(/\/beta\/activities$/);
-  await expect(page.getByRole('navigation',{name:'主導航'})).toHaveCount(0);
+  await expect(page.getByRole('navigation',{name:'主導航'})).toBeVisible();
   const entry=page.getByRole('link',{name:'直播',exact:true});await expect(entry).toBeInViewport();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await entry.click();await expect(page).toHaveURL(/\/beta\/live$/);

@@ -1,0 +1,40 @@
+import { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { MonitorPlay } from 'lucide-react';
+import { Link } from './router';
+import { BetaShell } from './beta-shell';
+import { DiscoveryRow, InterestList } from './beta-discovery';
+import { Failure, LoadingNotice, useSession } from './shared';
+import { scopedHttp } from './http';
+import type { Viewer } from '@qgroup/contracts';
+
+function Poster({source}:{source:string|null}) {
+  const [failed,setFailed]=useState('');
+  return <span className="discovery-poster" aria-hidden="true">
+    {source&&source!==failed?<img alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+      src={'/api/v2/anime/poster?source='+encodeURIComponent(source)} onError={()=>setFailed(source)}/>:<MonitorPlay className="icon"/>}
+  </span>;
+}
+function Catalog({viewer}:{viewer:Viewer}) {
+  const catalog=useQuery({queryKey:['private',viewer.scope,'anime-catalog'],
+    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/anime',{signal})});
+  const items=useMemo(()=>catalog.data?.entries.map(entry=>({
+    ...entry, name:entry.title,aliases:[entry.originalTitle,...entry.aliases].filter(Boolean),
+    popularity:entry.viewerCount, created:Date.parse(entry.createdAt)||0,
+  }))??[],[catalog.data]);
+  if(catalog.isPending)return <LoadingNotice>正在讀取番劇…</LoadingNotice>;
+  if(catalog.error)return <Failure error={catalog.error} retry={()=>void catalog.refetch()}/>;
+  return <InterestList label="番劇" popularLabel="最多人看" scope={viewer.scope} items={items} placeholder="搜尋番劇或別名"
+    render={entry=><DiscoveryRow key={entry.id} to={'/anime/'+encodeURIComponent(entry.id)}
+      art={<Poster source={entry.posterUrl}/>} title={entry.title}
+      detail={[entry.airDate.slice(0,4),entry.format,entry.episodes?entry.episodes+' 話':''].filter(Boolean).join(' · ')}
+      aside={entry.viewerCount===null?null:entry.viewerCount+' 人'}/>}/>;
+}
+export default function BetaInterestAnime() {
+  const session=useSession();
+  return <BetaShell legacy="/anime" categoryAction={<Link className="quiet" to="/me/anime">
+    <MonitorPlay className="icon"/>我的番劇<small>舊版</small></Link>}>
+    {session.isPending?<LoadingNotice>正在確認帳號…</LoadingNotice>:
+      session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:<Catalog viewer={session.data}/>}
+  </BetaShell>;
+}
