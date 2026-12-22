@@ -69,7 +69,7 @@ export function Layout() {
     window.addEventListener('keydown', shortcut); return () => window.removeEventListener('keydown', shortcut);
   }, [navigate, location.pathname, location.search, location.hash]);
   if (location.pathname.startsWith('/beta/')) {
-    return <><SessionMaintenance/><GroupAccessBoundary><SessionPageContent location={location}>{outlet}</SessionPageContent><PWAUpdateNotice/></GroupAccessBoundary></>;
+    return <><SessionMaintenance/><GroupAccessBoundary><SessionPageContent location={location}>{outlet}</SessionPageContent></GroupAccessBoundary></>;
   }
   const navigation = navItems.map(([to, label, icon]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav-item' + (isActive || to === '/activities' && (location.pathname === '/' || location.pathname.startsWith('/time-polls')) ? ' active' : '')}><InterfaceIcon name={icon}/><span>{label}</span></NavLink>);
   return <><SessionMaintenance/><GroupAccessBoundary><div className="app-shell kimi-shell" ref={shell}><WallpaperLayer/><a className="skip" href="#main">跳至主要內容</a>

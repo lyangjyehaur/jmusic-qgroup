@@ -387,3 +387,69 @@ test('a newly opened tab can activate an already waiting worker and clear its co
         await h.close();
     }
 });
+
+
+test('Beta update notices use themed controls and stay disabled while offline', async ({ page, context }) => {
+    const h = await host();
+    try {
+        await cookie(context, h.origin);
+        await page.goto(h.origin + '/beta/interests/anime'); await ready(page);
+        h.state.version = '7'.repeat(64);
+        await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration('/'))!.update(); });
+        const notice = page.locator('.beta-app .beta-update-notices');
+        const button = notice.getByRole('button', { name: '套用最新版', exact: true });
+        await expect(button).toBeVisible(); await expect(button).toHaveClass(/btn secondary/);
+        await expect(page.locator('.app-status-notices,.notice-warning')).toHaveCount(0);
+        for (const width of [320, 390, 768, 1440]) for (const colorScheme of ['light', 'dark'] as const) {
+            await page.setViewportSize({ width, height: 844 }); await page.emulateMedia({ colorScheme });
+            const box = await notice.boundingBox(), action = await button.boundingBox();
+            expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+            expect(action!.x + action!.width).toBeLessThanOrEqual(box!.x + box!.width);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        }
+        await context.setOffline(true); await expect(button).toBeDisabled();
+        await expect(notice.getByRole('status').filter({ hasText: '目前已離線' })).toBeVisible();
+        await context.setOffline(false);
+    } finally {
+        await context.setOffline(false); await page.goto('about:blank'); await h.close();
+    }
+});
+
+test('Beta explicit activation retries a failed version check and preserves another tab draft', async ({ page, context }) => {
+    const h = await host(), editing = await context.newPage();
+    try {
+        await cookie(context, h.origin);
+        await test.step('open the Beta page and register the worker', async () => { await page.goto(h.origin + '/beta/interests/anime'); await ready(page); });
+        await test.step('open the second tab with a retained draft', async () => { await editing.goto(h.origin + '/beta/activities/new'); await ready(editing); });
+        await editing.getByLabel('活動名稱', { exact: true }).fill('Beta 更新保留的草稿');
+        h.state.version = '7'.repeat(64);
+        await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration('/'))!.update(); });
+        const notice = page.locator('.beta-app .beta-update-notices');
+        const button = notice.getByRole('button', { name: '套用最新版', exact: true });
+        await expect(button).toBeVisible(); await expect(button).toHaveClass(/btn secondary/);
+        await expect(page.locator('.app-status-notices,.notice-warning')).toHaveCount(0);
+        await page.evaluate(() => {
+            const original = ServiceWorker.prototype.postMessage;
+            ServiceWorker.prototype.postMessage = function (this: ServiceWorker, message: unknown, transfer?: Transferable[] | StructuredSerializeOptions) {
+                const ports = Array.isArray(transfer) ? transfer : transfer?.transfer;
+                if ((message as { type?: unknown })?.type === 'QGROUP_GET_VERSION' && ports?.length) {
+                    ServiceWorker.prototype.postMessage = original;
+                    (ports[0] as MessagePort).postMessage({ build: 'invalid' }); return;
+                }
+                original.call(this, message, { transfer: ports ?? [] });
+            };
+        });
+        await button.click(); await expect(notice.getByRole('alert')).toContainText('無法啟用下載版本');
+        await expect(page).toHaveURL(h.origin + '/beta/interests/anime');
+        expect(await page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content)).toBe(build);
+        await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), button.click()]);
+        await expect.poll(() => page.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content)).toBe(h.state.version);
+        await expect(page).toHaveURL(h.origin + '/beta/interests/anime');
+        await expect(notice.getByRole('button', { name: '套用最新版', exact: true })).toHaveCount(0);
+        await expectControlValue(editing.getByLabel('活動名稱', { exact: true }), 'Beta 更新保留的草稿');
+        expect(await editing.evaluate(() => document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content)).toBe(build);
+        await expect(editing.locator('.beta-update-notices').getByRole('button', { name: '套用最新版', exact: true })).toBeVisible();
+    } finally {
+        await context.setOffline(false); await editing.close(); await page.goto('about:blank'); await h.close();
+    }
+});

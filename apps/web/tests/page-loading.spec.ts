@@ -2,7 +2,8 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {test,expect} from './fixtures';
 
 const assets=new URL('../../../.rebuild-dist/web/assets/',import.meta.url);
-const roomFile=readdirSync(assets).find(name=>/^music-rooms-.*\.js$/.test(name));
+// Contracts can share the page prefix. Hold the page that exports its UI.
+const roomFile=readdirSync(assets).find(name=>/^music-rooms-.*\.js$/.test(name) && /\bas MusicRoomsPage\b/.test(readFileSync(new URL(name,assets),'utf8')));
 if(!roomFile)throw Error('Build the split page assets before browser verification');
 const roomPattern='**/assets/'+roomFile;
 const entryScript=readFileSync(new URL('../../../.rebuild-dist/web/index.html',import.meta.url),'utf8').match(/<script type="module"[^>]+src="([^"]+)"/)?.[1];
@@ -16,7 +17,7 @@ test('cold activity navigation loads its page without downloading unrelated mana
   await expect(page.getByRole('heading',{name:'活動',exact:true})).toBeVisible();
   // The activity list is imported by the entry; unrelated tools remain lazy.
   expect(scripts).toContain(entryScript);
-  expect(scripts.filter(path=>/\/(?:admin-bot|admin-backups|music-rooms|guide)-[^/]+\.js$/.test(path))).toEqual([]);
+  expect(scripts.filter(path=>/\/(?:admin-bot|admin-backups|guide)-[^/]+\.js$/.test(path) || path==='/assets/'+roomFile)).toEqual([]);
   await expect(page.getByRole('banner')).toHaveCount(1);
 });
 
@@ -51,7 +52,7 @@ test('a failed page download provides recovery and a reload restores the same de
   await page.route(roomPattern,route=>route.fulfill({status:503,contentType:'text/javascript',headers:{'Cache-Control':'no-store'},body:'Synthetic unavailable page bundle'}));
   await page.goto('/tools/room-lab');
   await expect(page.getByRole('heading',{name:'暫時無法顯示頁面',exact:true})).toBeVisible();
-  await expect(page.getByText('請重新整理；已保存的分頁草稿會保留。',{exact:true})).toBeVisible();
+  await expect(page.getByText('請重新整理；已保存的草稿會保留。',{exact:true})).toBeVisible();
   await expect(page.getByRole('link',{name:'回到活動',exact:true})).toBeVisible();
   await page.unroute(roomPattern);
   await page.reload();

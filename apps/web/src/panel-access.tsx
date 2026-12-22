@@ -7,6 +7,7 @@ import { createWebHttpClient } from './http';
 import { errorText } from './language';
 import { announceAccountChange } from './account-session';
 import { betaLoginLink, isBetaPath } from './beta-navigation';
+import { PageLoading } from './page-loading';
 const PanelRestriction = lazy(() => import('./panel-restriction'));
 const BetaPanelRestriction = lazy(() => import('./beta-access').then(module => ({ default: module.BetaPanelRestriction })));
 
@@ -32,7 +33,7 @@ export function PanelAccessBoundary({ children }: { children: ReactNode }) {
   }, [session.data,session.dataUpdatedAt,session.isSuccess,session.isFetching]);
   const blocked = denied || !!session.data?.blocked;
   useEffect(() => { if (blocked) client.removeQueries({ queryKey: ['private'] }); }, [blocked, client]);
-  if (session.isPending) return <main className="main"><LoadingNotice>正在確認帳號…</LoadingNotice></main>;
+  if (session.isPending) return beta ? <PageLoading message="正在確認帳號…"/> : <main className="main"><LoadingNotice>正在確認帳號…</LoadingNotice></main>;
   if (!blocked && session.isError && !session.data) return <main className="main"><ErrorNotice>{errorText(session.error)}</ErrorNotice><Button onClick={() => void session.refetch()}>重新確認狀態</Button></main>;
   if (!blocked) return children;
   async function logout() {
@@ -45,7 +46,7 @@ export function PanelAccessBoundary({ children }: { children: ReactNode }) {
     } catch (failure) { setError(errorText(failure instanceof Error ? failure : Error('登出失敗，請重試'))); } finally { setBusy(false); }
   }
   const Restriction = beta ? BetaPanelRestriction : PanelRestriction;
-  return <Suspense fallback={<main className="main"><LoadingNotice>正在載入帳號狀態…</LoadingNotice></main>}>
+  return <Suspense fallback={beta ? <PageLoading message="正在載入帳號狀態…"/> : <main className="main"><LoadingNotice>正在載入帳號狀態…</LoadingNotice></main>}>
     <Restriction busy={busy} checking={session.isFetching} canLogout={!!session.data}
       retry={() => { setError(''); void session.refetch(); }} logout={() => void logout()}
       statusError={session.isError ? errorText(session.error) : ''} logoutError={error} />

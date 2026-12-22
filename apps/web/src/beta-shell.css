@@ -147,6 +147,14 @@
 .beta-app .beta-toasts .circle .icon{width:16px;height:16px}
 .beta-app .beta-dialog>.beta-toasts{position:static;padding:0;width:100%;max-width:none;transform:none;margin-top:var(--app-space-3)}
 .beta-app .beta-dialog .beta-toasts .circle{background:none}
+.beta-app .beta-update-notices{display:grid;gap:8px;max-width:680px;margin-inline:auto}
+.beta-app .beta-update-notices:not(:empty){margin-bottom:20px}
+.beta-app .beta-update-notice{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--surface);border:1px solid var(--edge);border-radius:17px;box-shadow:0 6px 24px #0001;font-size:14px}
+.beta-app .beta-update-notice>.icon{color:var(--muted)}
+.beta-app .beta-update-notice>p,.beta-app .beta-update-message{flex:1;min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-update-message{display:grid;gap:8px}
+.beta-app .beta-update-message [role=alert]{color:var(--app-error)}
+@media(max-width:450px){.beta-app .beta-update-notice{flex-wrap:wrap}.beta-app .beta-update-notice>.beta-update-message{flex-basis:calc(100% - 28px)}.beta-app .beta-update-notice>.btn{margin-left:auto;white-space:normal}}
 
 .beta-app .beta-nav,.beta-app .beta-categories {
   display:flex;

@@ -11,12 +11,13 @@ async function geometry(page: Page, prefix: string) {
   return page.locator(prefix).evaluate(root => Object.fromEntries(['sidebar', 'topbar', 'main', 'page', 'mobile-dock'].map(name => {
     const element = root.querySelector('.' + name)!;
     const box = element.getBoundingClientRect(), style = getComputedStyle(element);
-    return [name, { x: box.x, y: box.y, width: box.width, height: name === 'main' || name === 'page' ? undefined : box.height, display: style.display, padding: name === 'page' ? style.padding : undefined }];
+    // Loading reserves space below the content; compare the shared frame.
+    return [name, { x: box.x, y: box.y, width: box.width, height: name === 'main' || name === 'page' ? undefined : box.height, display: style.display, paddingInline: name === 'page' ? style.paddingInline : undefined }];
   })));
 }
 
 for (const width of [320, 430, 769, 1440]) for (const density of ['comfortable', 'default', 'compact']) {
-  test(`pre-JS shell matches the access-check shell at ${width}px with ${density} density`, async ({ page }) => {
+  test(`pre-JS frame matches the mounted shell at ${width}px with ${density} density`, async ({ page }) => {
     await page.setViewportSize({ width, height: 932 });
     await page.addInitScript(value => localStorage.setItem('qgroup:appearance:v1', JSON.stringify(value)), { theme: 'dark', preset: 'blue', density, wallpapers: false });
     const releaseIndex = await hold(page, /\/assets\/index-[\w-]+\.js$/);
@@ -32,13 +33,15 @@ for (const width of [320, 430, 769, 1440]) for (const density of ['comfortable',
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.locator('html')).toHaveAttribute('data-density', density);
       await expect(page.locator('#initial-shell button,#initial-shell a,#initial-shell input')).toHaveCount(0);
-      await expect(page.locator('#initial-shell [role=status]')).toContainText('正在載入');
+      await expect(page.locator('#initial-shell .initial-legacy [role=status]')).toContainText('正在載入');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const before = await geometry(page, '#initial-shell');
       const color = await page.locator('meta[name=theme-color]').getAttribute('content');
       releaseIndex();
       await expect(page.locator('#initial-shell')).toHaveCount(0);
-      await expect(page.getByRole('region', { name: '頁面載入中', exact: true })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: '正在確認入口…' })).toBeVisible();
+      releaseSession();
+      await expect(page.getByRole('heading', { name: '活動', exact: true })).toBeVisible();
       const after = await geometry(page, '.app-shell');
       expect(after).toEqual(before);
       await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', color!);
@@ -54,9 +57,10 @@ test('the no-script shell gives an actionable fallback', async ({ browser }) => 
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 430, height: 932 }, baseURL: `http://127.0.0.1:${process.env.REBUILD_TEST_PORT ?? 5082}` });
   try {
     const page = await context.newPage(); await page.goto('/activities');
-    await expect(page.locator('noscript .language-hant')).toContainText('請啟用 JavaScript');
-    await expect(page.locator('noscript .language-hant')).toBeVisible();
-    expect((await page.locator('noscript .language-hant').boundingBox())!.y).toBeLessThan(932);
+    const message = page.locator('.initial-legacy noscript .language-hant');
+    await expect(message).toContainText('請啟用 JavaScript');
+    await expect(message).toBeVisible();
+    expect((await message.boundingBox())!.y).toBeLessThan(932);
     await expect(page.locator('#initial-shell .sidebar')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   } finally { await context.close(); }

@@ -12,9 +12,19 @@ it('builds a small inert shell and a shared pre-paint preference reader with no 
   for (const mode of ['light', 'dark']) for (const preset of ['pink', 'gunju', 'blue', 'yellow']) for (const density of ['comfortable', 'default', 'compact']) {
     const dataset: Record<string, string> = {}, styles = new Map(), raw = JSON.stringify({ theme: 'system', preset, density, wallpapers: false });
     let meta = '';
-    runInNewContext(compiled.script, { document: { documentElement: { dataset, style: { setProperty: (key: string, value: string) => styles.set(key, value) } }, querySelector: () => ({ setAttribute: (_key: string, value: string) => { meta = value; } }) }, localStorage: { getItem: () => raw }, matchMedia: () => ({ matches: mode === 'dark' }) });
-    expect(dataset).toEqual({ theme: mode, preset, density });
+    runInNewContext(compiled.script, { location: {pathname:'/activities'}, document: { documentElement: { dataset, style: { setProperty: (key: string, value: string) => styles.set(key, value) } }, querySelector: () => ({ setAttribute: (_key: string, value: string) => { meta = value; } }) }, localStorage: { getItem: () => raw }, matchMedia: () => ({ matches: mode === 'dark' }) });
+    expect(dataset).toEqual({ theme: mode, preset, density, initialBeta: 'false' });
     expect(meta).toBe(compiled.backgrounds[mode + ':' + preset]);
     expect([...styles.values()]).toContain(meta);
+  }
+});
+
+
+it('selects only Beta initial shells, including explicit group routes', async () => {
+  const compiled = await compileInitialShell();
+  for (const [pathname, beta] of [['/beta', true], ['/beta/me/anime', true], ['/g/g_' + 'a'.repeat(32) + '/beta/activities', true], ['/beta-other', false], ['/activities', false]] as const) {
+    const dataset: Record<string, string> = {};
+    runInNewContext(compiled.script, { location: {pathname}, document: {documentElement: {dataset, style: {setProperty() {}}}, querySelector: () => ({setAttribute() {}})}, localStorage: {getItem: () => null}, matchMedia: () => ({matches: false}) });
+    expect(dataset.initialBeta).toBe(String(beta));
   }
 });

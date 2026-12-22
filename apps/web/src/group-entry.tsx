@@ -12,6 +12,8 @@ import {ErrorNotice,LoadingNotice} from './notices';
 import {Failure} from './shared';
 import {Layout} from './layout';
 import {ApiError} from './api-errors';
+import { PageLoading } from './page-loading';
+import { isBetaPath } from './beta-navigation';
 
 /** The outer cache contains only bootstrap reads. Every mounted group owns a
  * separate client, page tree and cache, including retained background pages. */
@@ -39,10 +41,10 @@ export function GroupEntry(){
  const group=useQuery(options);
  if(!parsed.success)return <main className="main"><ErrorNotice>群連結不完整。</ErrorNotice></main>;
  if(shared)return <Navigate replace to={path+location.search+location.hash}/>;
- if(account.isPending||!membershipReady)return <main className="main"><LoadingNotice>正在確認群空間…</LoadingNotice></main>;
+ if(account.isPending||!membershipReady)return isBetaPath(path) ? <PageLoading message="正在確認群空間…"/> : <main className="main"><LoadingNotice>正在確認群空間…</LoadingNotice></main>;
  if(account.error)return <main className="main"><Failure error={account.error} retry={()=>void account.refetch()}/></main>;
  if(member.error&&!(member.error instanceof ApiError&&member.error.status===404))return <main className="main"><Failure error={member.error} retry={()=>void member.refetch()}/></main>;
- if(group.isPending)return <main className="main"><LoadingNotice>正在確認群空間…</LoadingNotice></main>;
+ if(group.isPending)return isBetaPath(path) ? <PageLoading message="正在確認群空間…"/> : <main className="main"><LoadingNotice>正在確認群空間…</LoadingNotice></main>;
  if(group.error||!group.data)return <main className="main">{group.error instanceof ApiError&&[401,404].includes(group.error.status)?<ErrorNotice actions={<>{!account.data?.authenticated&&<Link to={'/login?returnTo='+encodeURIComponent(location.pathname+location.search+location.hash)}>登入</Link>}<Link to="/groups">選擇群空間</Link></>}>找不到群空間或沒有存取權限。</ErrorNotice>:<Failure error={group.error??Error('群資料無法讀取')} retry={()=>void group.refetch()}/>}</main>;
  const identity=[groupId,account.data!.scope,account.data!.csrf,group.data.entryKey,group.data.authorityScope,group.data.session?.scope,group.data.session?.musicEpoch].join(':');
  return <GroupPage key={identity} groupId={groupId} account={account.data!} bootstrap={group.data} refresh={async()=>{

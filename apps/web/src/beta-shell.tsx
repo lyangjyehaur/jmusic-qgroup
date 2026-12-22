@@ -6,6 +6,7 @@ import { BetaButton } from './beta-ui';
 import { betaActivities, betaMenu } from './beta-navigation';
 import './beta-shell.css';
 import { BetaAccountMenu } from './beta-account-menu';
+import { PWAUpdateNotice } from './pwa';
 
 export function BetaBack({to,children,label}:{to:string;children:ReactNode;label:ReactNode}) {
   const navigate=useNavigate(),location=useLocation();
@@ -53,6 +54,7 @@ export function BetaShell({children,legacy,actions,categoryAction,focusPage=fals
         <div className="beta-header-actions">{actions}<BetaAccountMenu disabled={accountDisabled}/></div>
       </header>
       <main id="main" ref={main} tabIndex={-1} key={pathname} className={focusPage?'nav-in':undefined}>
+        <PWAUpdateNotice beta/>
         {showCategories&&<div className="row beta-category-bar"><nav className="beta-categories" aria-label="興趣類別">
           {menu.categories.map(item=><NavLink key={item.key} to={item.to} end>{item.label}</NavLink>)}
         </nav>{categoryAction}</div>}

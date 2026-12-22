@@ -1,6 +1,5 @@
 // Keep the initial stylesheet graph in one entry before application evaluation.
 import './operation-toast.css';
-import './page-loading.css';
 import './kimi/generated/activity-list.css';
 import './appearance-controls.css';
 import './onboarding.css';

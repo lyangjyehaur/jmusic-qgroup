@@ -162,3 +162,15 @@ npm run test:e2e:rebuild -- apps/web/tests/beta-activities.spec.ts apps/web/test
 ### 可直接交給下一個 Agent
 
 > 請先讀 AGENTS.md、docs/beta-handoff.md、docs/beta-design.md 和 docs/beta-form-controls.md，跑本機預覽並重現這次要改的操作。沿用現有 Beta 活動頁的設計、Base UI 元件與整卡轉場，保留原版業務規則和新舊並行。只處理這次指定的範圍。完成後回報改動、桌機與手機驗證、資料來源、尚未驗證項目和發布範圍。
+
+
+## 載入骨架與更新提示
+
+後續外觀修正範圍為 `web`（frontend）。`PageLoading` 按 Beta 路徑顯示主題骨架，首次 HTML 也選擇 Beta 版；帳號、群資格與頁面下載保持相同外觀。`BetaShell` 內呈現 PWA 更新／離線提示，不再在頁面外掛舊版 WarningNotice。原更新版本核對、草稿保全、手動啟用、其他分頁與重試協議保持。
+
+實作入口為 `page-loading-content.tsx`、`beta-loading.css`、`initial-shell.ts` 及 `pwa.tsx`。`page-loading.tsx` 保留輕量下載邊界；toast 及帳號 scope 清除監聽保持常駐，離線保存失敗不依賴另一次 bundle 下載。新增 `beta-loading.spec.ts` 與 `pwa.spec.ts` 的 Beta 更新案例，保留舊載入、PWA 及操作提示案例。私人驗證與本機產物索引為主目錄 `artifacts/private/beta-feedback-20261222`；本輪只更新 5101 預覽，沿用原清理副本、查看身份及本機修改。
+
+
+本輪前端建置、型別及 HTTP 檢查、15 個單元案例和 64 個瀏覽器案例通過。首次骨架 CSS 為 3855 bytes，保留 4000 bytes 的原檢查；首次 CSS gzip 34,800 bytes，保留 35,000 bytes 的原門檻。涵蓋 320／390／768／1440px 的明暗 Beta 載入、12 種舊框架大小／密度、未知保存結果、toast 焦點與帳號隔離、原 PWA 及 Beta 更新／草稿保全。
+
+原固定前端另獨立重現三個過時測試期待：入口確認已先於舊 Layout、分房 contracts 與頁面共用檔名前綴，以及頁面恢復文案已更新。修正測試定位並比較共用框架，保留全部來源／失敗結果；不改動原入口行為或業務輸入。初期建置預算失敗、首次 40 通過／23 失敗及後續 56 通過／8 失敗均保持原結果，最後完整 64 通過另存。

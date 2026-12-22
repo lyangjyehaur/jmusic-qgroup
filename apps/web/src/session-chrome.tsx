@@ -17,6 +17,7 @@ import {useGroupPage} from './group-page-context';
 import {GroupSwitcher} from './group-switcher';
 import { QQReauthReminder } from './qq-profile';
 import { betaLoginLink, isBetaPath } from './beta-navigation';
+import { PageLoading } from './page-loading';
 const GroupRestriction = lazy(() => import('./group-restriction'));
 const BetaGroupRestriction = lazy(() => import('./beta-access').then(module => ({ default: module.BetaGroupRestriction })));
 
@@ -76,7 +77,7 @@ export function GroupAccessBoundary({children}: {children: ReactNode}) {
     const predicate = (query: {queryKey: readonly unknown[]}) => query.queryKey[0] !== 'session' && !query.queryKey.some(key => typeof key === 'string' && /^(?:qq-|admin)/.test(key));
     void client.cancelQueries({predicate}).then(()=>client.removeQueries({predicate}));
   },[restricted,client]);
-  if (session.isPending) return <LoadingNotice>正在確認存取資格…</LoadingNotice>;
+  if (session.isPending) return beta ? <PageLoading message="正在確認存取資格…"/> : <LoadingNotice>正在確認存取資格…</LoadingNotice>;
   if (session.error && !recovery && !restricted) return <Failure error={session.error} retry={()=>void session.refetch()}/>;
   if (!restricted || recovery) return <>{children}</>;
   const state = access?.state && access.state !== 'allowed' ? access.state : denied ?? 'pending';
@@ -103,7 +104,7 @@ export function GroupAccessBoundary({children}: {children: ReactNode}) {
     finally { setBusy(false); }
   }
   const Restriction = beta ? BetaGroupRestriction : GroupRestriction;
-  return <Suspense fallback={<main className="main"><LoadingNotice>正在載入群組資格…</LoadingNotice></main>}>
+  return <Suspense fallback={beta ? <PageLoading message="正在載入群組資格…"/> : <main className="main"><LoadingNotice>正在載入群組資格…</LoadingNotice></main>}>
     <Restriction state={state} viewer={session.data!} returnTo={returnTo} checking={session.isFetching} busy={busy}
       retry={()=>void retry()} logout={()=>void logout()} error={error} checkResult={checkResult} />
   </Suspense>;
