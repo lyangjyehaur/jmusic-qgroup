@@ -25,7 +25,7 @@
     "apps/api/src/activity-publish.ts": "8df3efb15c5088568c7755a82c0b05c4c3ddcf15b6128ff6fd5539c90216c1aa",
     "apps/api/src/activity-registration.ts": "8eb0c305b68925d528cd64d39da8d591afa1f6e5eb5e9de4bc3a19d9911b2d47",
     "apps/api/src/activity-room-overview.ts": "d449f3eca4d3ada71d0d4005fb9c5b1fd46a766f9aae7b6dcdc46744e599c62a",
-    "apps/api/src/activity-roster.ts": "c6d75f7d8647f02744d5433dbbf33dae1518ac57622bab236c9734828a8c6013",
+    "apps/api/src/activity-roster.ts": "493375bed2487523ce383a65bd3e7250fd4840c9a836932b780e883f8062c212",
     "apps/api/src/admin-backups.ts": "7bdf434ca5c2c3f6d873e944dbd79c108cc4acc3e38bee967e076c1cfccd819a",
     "apps/api/src/admin-bot.ts": "c85f2f80fff0f2fe1d86752fdae870ed6ccfedb19fe2534ade27cbe424247e05",
     "apps/api/src/admin-music-catalog.ts": "6482989a9ca7e8b0ea65fa72c47281c78e7f8a53a15245da31f5b0126011f3c3",
@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "1b45e0bf1c60039c5f51700cc6f47beb57521c9385b0940091c3069b1c4d2a96",
-    "apps/api/src/app.ts": "69182b9036a87c18efd479916f836e8e06488cbc3625027db6be267390f8fcac",
+    "apps/api/src/app.ts": "024277978b9c6a118b92895a8f0edb4a99f00909ad9d3af30f6ea7502c09466e",
     "apps/api/src/appearance.ts": "a38a78ca4474b90355f22e8c24128be8c05cb464bd9fa8a193c710fcf1c62d7a",
     "apps/api/src/auth.ts": "45a9150cff0f047a674001f3166a74a01c07e716329b3f4ba854e9f562f3d050",
     "apps/api/src/blocked-visits.ts": "946e140aca42df93e594b26b797dd781d68a1816a41c876b7e2f9ec2ea349ba5",
@@ -210,7 +210,7 @@
     "apps/api/src/group-activity-registration.ts": "942eab6500a5be10c8cd5acd9565ac18fb75b3604925d257dd897e0f1e53a2bb",
     "apps/api/src/group-activity-results.ts": "cbdcd07b1f240b93fbdffde78b14530d5d4d7f74c31bc0e18bafece7bf0e36f4",
     "apps/api/src/group-activity-rooms.ts": "8332290044bc23ece90fe039219e10ed4929f874fe848e4cadcfeb9f9a2b06e1",
-    "apps/api/src/group-activity-roster.ts": "c5f7885fd6039fb3e0928d371f4b703cda051653879598796518f03e042552b2",
+    "apps/api/src/group-activity-roster.ts": "ac99f8afff82c47093c715a2009a738f571e5194d7bfde06ff3e26e1cfbd42f5",
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
     "apps/api/src/group-activity-token-context.ts": "6e1e933d1194c72138381b91205d1e6594190369bd9b24fa841efe4b0c42e0a4",
     "apps/api/src/group-admin-bot.ts": "5508e4de15c381fed8acdc19042b42d0272a099499281c43bf3956239c7beca0",
@@ -397,7 +397,7 @@
     "apps/api/src/live-notifications-store.ts": "fb9ec6c076dcbf3d33770a90adea0b98482148ef8a60eab1a58d0ff07148c03f",
     "apps/api/src/live-feature.ts": "747f71a3ef33dfe7d17fef8675a368a6c54f1a4d1942dd7b9ed69f555ba8d8bb",
     "apps/api/src/roster-access.ts": "eeb11752c2cdf9df547790737a92eefba06809dbf7dd491d3ec4484ad38de1a7",
-    "apps/api/src/group-discovery-access.ts": "b54d3e9188380af0ae33548ec2d06860a395b87ff4a3e6310e1ec96e8c2b056c"
+    "apps/api/src/group-discovery-access.ts": "b11732d7464abf440f69d0c98b338b62caff4143d43bad9c2402e889893700dc"
   },
   "operations": [
     {
