@@ -1,5 +1,7 @@
 # 服務分布與維護入口
 
+2026-12-23 13:33:28（Asia/Taipei） 完成 [Beta 發布](releases/2026-12-23-beta.md)後唯讀核對：API／frontend 實際來源 `f7d0423a262b87a22f43ef567ce1ddfa4eda25fa`，web PID 1129781；bot 保持 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`、PID 88359。兩者 active/running、NRestarts 0，schema 22；固定 Node、exe／cwd／manifest、公開 HTTPS、新舊入口、Beta 資源與成套備份通過。原群直播仍停用。本次發布範圍 `web`（frontend、api），文件同步 `none`。server5 一次性隔離 frontend 建置環境使用固定 Node／npm；完成後退役來源、SDK、快取及重複展開產物，沒有新增常駐服務。其他外部服務沿用各自紀錄。
+
 2026-12-21 **17:02:22（Asia/Taipei）**完成[SQLite 暫存權限修復](releases/2026-12-21-native-tmp-permissions.md)後唯讀核對：web `/tmp` 為 `1777`，永久 systemd 掛載含 `mode=1777`，健康及正式活動建立 HTTP 200。web PID 88682、bot PID 88359 均維持 active/running、NRestarts 0，API／bot／frontend 來源仍為 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`。本輪發布範圍 `web`（運行設定），沒有重啟服務或更換應用／資料；本文件同步範圍 `none`，其他外部服務沿用各自核對紀錄。
 
 前次完整運行核對：2026-12-21 **13:51:10（Asia/Taipei）**，網站／官方 bot／frontend 三者實際來源均為 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`，schema 22、目前 1 群。web PID 88682、bot PID 88359，active/running、NRestarts 0，固定 Node、exe／cwd／manifest、同一資料庫 inode、唯一 sender、公開 HTTPS 與成套備份均核對。詳見[多群正式切換](releases/2026-12-21-multi-group.md)。
@@ -9,7 +11,7 @@
 
 本機 Beta 預覽另沿用 `http://127.0.0.1:5098/__preview`，只使用清理副本，停用通知、外部投遞與背景排程，不啟動 bot。本輪保留預覽與資料／依賴；其實際來源、程序及狀態以 `artifacts/private/beta-hosted-drafts-20261220/preview-status.json` 與 `artifacts/private/beta-integration-20261220` 的私人紀錄為準，不冒用正式版本。
 
-2026-12-23 [Beta 整合預覽](beta-handoff.md) 使用 `http://localhost:5101/beta/activities`，直接進入選定活動仍用 `/__preview`。來源在 `.rebuild-data/beta-personal-20261220` 的整合分支，啟動腳本為主工作目錄私人 `artifacts/private/beta-my-anime-20261222/preview.ts`，來源、測試索引為 `artifacts/private/beta-polish-20261223/source-manifest.json`。2026-12-23 09:33（Asia/Taipei）唯讀核對，本機前端與 API 來源為 `7fd2a9bab7c0de5b1af9877dca4b808fd39da314`。實際 PID、靜態產物和資料庫沿用 `artifacts/private/beta-activity-rooms-playlist-20261221/preview-status.json` 記錄。保留 2026-12-21 19:01:51（台北時間）的清理副本及本機修改。僅 loopback，固定為本機活動發起人。開放指定活動分房／歌單、個人稱呼／成分／歌單／番劇標記、標記已讀和本機直播設定。登入裝置只讀。[興趣與同好](beta-discovery-handoff.md)及[Beta 詳情](beta-discovery-details.md)沿用相同資料庫；[我的番劇](beta-my-anime-development.md)的功能測試與資料驗證保留在 `artifacts/private/beta-my-anime-20261222`，[載入與更新提示](beta-handoff.md#載入骨架與更新提示)的最新來源、測試與唯讀效果驗證索引為 `artifacts/private/beta-floating-update-20261222`；原骨架驗證保留在 `beta-feedback-20261222`；前一輪探索證據保留在 `beta-discovery-details-20261222`；實際 SHA 仍讀取上述預覽狀態。番劇海報由同源端點讀取已按摘要核對的本機唯讀素材。私人 `poster-refs.json` 記錄與 `fixture-content` 共用的不可變檔案，停用預覽前保留，退役時核對來源和 inode 後只移除預覽連結。限制外部請求，僅直播來源使用公開 Bilibili 介面。正式資料、bot、通知投遞與排程保持隔離。
+2026-12-23 [Beta 整合預覽](beta-handoff.md) 使用 `http://localhost:5101/beta/activities`，直接進入選定活動仍用 `/__preview`。來源在 `.rebuild-data/beta-personal-20261220`；已整合分支停止開發，後續從最新 main 建立新分支，啟動腳本為主工作目錄私人 `artifacts/private/beta-my-anime-20261222/preview.ts`，來源、測試索引為 `artifacts/private/beta-polish-20261223/source-manifest.json`。2026-12-23 09:33（Asia/Taipei）唯讀核對，本機前端與 API 來源為 `7fd2a9bab7c0de5b1af9877dca4b808fd39da314`。實際 PID、靜態產物和資料庫沿用 `artifacts/private/beta-activity-rooms-playlist-20261221/preview-status.json` 記錄。保留 2026-12-21 19:01:51（台北時間）的清理副本及本機修改。僅 loopback，固定為本機活動發起人。開放指定活動分房／歌單、個人稱呼／成分／歌單／番劇標記、標記已讀和本機直播設定。登入裝置只讀。[興趣與同好](beta-discovery-handoff.md)及[Beta 詳情](beta-discovery-details.md)沿用相同資料庫；[我的番劇](beta-my-anime-development.md)的功能測試與資料驗證保留在 `artifacts/private/beta-my-anime-20261222`，[載入與更新提示](beta-handoff.md#載入骨架與更新提示)的最新來源、測試與唯讀效果驗證索引為 `artifacts/private/beta-floating-update-20261222`；原骨架驗證保留在 `beta-feedback-20261222`；前一輪探索證據保留在 `beta-discovery-details-20261222`；實際 SHA 仍讀取上述預覽狀態。番劇海報由同源端點讀取已按摘要核對的本機唯讀素材。私人 `poster-refs.json` 記錄與 `fixture-content` 共用的不可變檔案，停用預覽前保留，退役時核對來源和 inode 後只移除預覽連結。限制外部請求，僅直播來源使用公開 Bilibili 介面。正式資料、bot、通知投遞與排程保持隔離。
 
 `http://127.0.0.1:5108` 仍由 `artifacts/private/beta-me-live-20261222/live.mts` 提供監控和舊版對照，狀態見 `artifacts/private/beta-live-preview-20261220/preview.json`，`active-stage.json` 指向含獨立直播庫的隔離資料目錄。5101 使用相同的直播庫與唯一的 5108 監控程序，沒有另一個輪詢者。停止 5108 會使狀態過期。退役時先核對兩個程序、依賴與使用者修改，再退役資料與可重建產物。5098／5099 對照保持。本輪只更新本機預覽。
 
@@ -107,9 +109,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `c87c3a2d164aa858cb8cdbc994d5ac643186851d`；schema 22、原群入口／授權保全 | `releases/web-c87c3a2d164aa858cb8cdbc994d5ac643186851d-7a3d690038c012ae` |
+| server2 web API | `f7d0423a262b87a22f43ef567ce1ddfa4eda25fa`；schema 22、原群入口／授權保全 | `releases/web-f7d0423a262b87a22f43ef567ce1ddfa4eda25fa-d62b6bb8cde255d3` |
 | server2 官方 bot | `c87c3a2d164aa858cb8cdbc994d5ac643186851d`；schema 22、原群綁定／指令／投遞保全 | `releases/bot-c87c3a2d164aa858cb8cdbc994d5ac643186851d-a45292e05cd87ff8` |
-| server2 前端 | `c87c3a2d164aa858cb8cdbc994d5ac643186851d`，API pin 同完整 SHA；原版／Beta 及舊分頁資源保持 | `releases/c87c3a2d164aa858cb8cdbc994d5ac643186851d-e1b01e7730172c5a` |
+| server2 前端 | `f7d0423a262b87a22f43ef567ce1ddfa4eda25fa`，API pin 同完整 SHA；原版／Beta 及舊分頁資源保持 | `releases/f7d0423a262b87a22f43ef567ce1ddfa4eda25fa-c5949d2cdc1f4d9e` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |

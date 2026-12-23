@@ -1,14 +1,10 @@
 # 接手 Beta
 
-2026-12-23 本機 [5101 活動列表](http://localhost:5101/beta/activities) 已切到 `7fd2a9bab7c0de5b1af9877dca4b808fd39da314`，範圍 `web`（前端與 API），未正式發布。手機[浮動底欄](beta-design.md#動效與效能)僅用於主導航頁面。[興趣與同好](beta-discovery-details.md)保留展開與返回位置，名冊讀取按權限區分資格提示。沿用 2026-12-21 19:01:51（台北時間）的清理副本與本機修改。
+**2026-12-23 13:31:03（Asia/Taipei） 已部署本輪 Beta**，API／frontend 固定来源 `f7d0423a262b87a22f43ef567ce1ddfa4eda25fa`，main 已同步 git.dan.tw／GitHub。發布範圍 `web`（frontend、api）；bot 保持現行 C87 程序與憑證，schema 22。原群直播正式環境仍停用。完整版本、原群對照、8 個原版相同瀏覽器失敗、外部海報驗證限制與回退見[發布紀錄](releases/2026-12-23-beta.md)。
 
-建置與 114 個單元測試通過。瀏覽器分批涵蓋 69 個案例，頭像選單原測試在載入期間按鍵曾失敗，補上等待啟用後獨立重測三次通過。實際副本另核對第 26 位成員、展開比較、番劇來源、群前綴及手機捲動。切換前後核對 20 張業務表內容一致。私人記錄在主工作目錄 `artifacts/private/beta-polish-20261223`，以 `source-manifest.json` 查閱驗證結果及失敗原件。服務入口見[服務分布](service-map.md)。
+活動分房／歌單、狀態篩選、興趣與同好、個人稱呼／成分／外觀、收件匣、我的歌單、我的番劇、登入裝置及載入／更新提示已納入正式版。從 [Beta 活動](https://kanban.danndann.cn/beta/activities) 進入，新舊入口並行，共用真實帳號與活動資料。
 
-興趣與同好已接上 [Beta 詳情、搜尋與資格核對](beta-discovery-details.md)。
-
-本機版的[我的番劇](beta-my-anime-development.md)已接入 `/beta/me/anime`，保留觀看標記、分享、原稿與重試；完整歌曲與編輯入口繼續使用舊版。本輪範圍 `web`（frontend），未正式發布。
-
-本機 5101 的下一批工作見[興趣與同好交接](beta-discovery-handoff.md)。音樂、番劇和同好列表在未合併的 `codex/beta-unified-20261222`。接續這批工作請從該分支核對基準，以下已發布的歷史版本只供對照。
+後續工作從最新 main 建立新 codex 分支；已整合的 `codex/beta-unified-20261222`／`codex/beta-release-20261223` 不再開發，也不整份套回旧草稿。本機 5101 預覽及原資料／修改保持，實際狀態讀私人 preview 記錄；下列 2026-12-20～22「未發布」描述是當時的歷史驗證，本輪正式範圍以上述發布紀錄為準。
 
 **正式站的 Beta 已有活動列表、發起活動、活動詳情與報名；新舊版本並行。** 登入、歡迎、訪問攔截、我發起的、草稿、編輯取消、四項快捷修改、手機焦點、成分彈窗與保存後返回已於 2026-12-20 正式發布，範圍為 `web`（frontend、api），bot 保持。完整來源、驗證與回退見[發布紀錄](releases/2026-12-20-beta-integration.md)及[整合紀錄](beta-integration-development.md)。
 
