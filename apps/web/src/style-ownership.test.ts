@@ -29,6 +29,13 @@ describe('frontend geometry and generated stylesheet ownership', () => {
       ast.walkAtRules('media', r => { if (/(?:min|max)-width/.test(r.params)) violations.push(name + ':' + r.params); });
     }
     expect(violations).toEqual([]);
+    const music = readFileSync(root + 'beta-my-music.tsx', 'utf8');
+    for (const name of referenced) {
+      if (declared.has(name)) continue;
+      expect(music).toContain("style.setProperty('" + name + "'");
+      expect(music).toContain("style.removeProperty('" + name + "'");
+      declared.add(name);
+    }
     expect([...referenced].filter(name => !declared.has(name))).toEqual([]);
   });
   it('regenerates the scoped source deterministically while retaining media, states and keyframes', async () => {
