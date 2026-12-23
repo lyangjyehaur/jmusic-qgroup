@@ -6,7 +6,7 @@ test.beforeEach(async({context})=>{
   await context.addCookies([{name:'kanban_session',value:'fixture-alice',url:origin,httpOnly:true,sameSite:'Lax'}]);
 });
 
-test('floating dock ignores small reversals, returns on focus and stays visible on desktop',async({page})=>{
+test('floating dock follows scroll distance in both directions and stops with the page',async({page})=>{
   await page.route('**/api/v2/music/catalog*',async route=>{
     const data=await(await route.fetch()).json();
     const entries=Array.from({length:36},(_,i)=>({...data.entries[0],id:'artist-'+i,name:'歌手'+i,count:36-i}));
@@ -18,18 +18,60 @@ test('floating dock ignores small reversals, returns on focus and stays visible 
   const scroll=(y:number)=>page.evaluate(y=>new Promise<void>(resolve=>{
     window.scrollTo(0,y);requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()));
   }),y);
+  const offset=()=>dock.evaluate(node=>new DOMMatrix(getComputedStyle(node).transform).m42);
   await expect(dock).toHaveCSS('position','fixed');
+  await expect(dock).toHaveCSS('transition-duration','0s');
+  await scroll(40);await expect(dock).toHaveCSS('opacity','1');
+  await scroll(64);expect(await offset()).toBeCloseTo(24,1);
+  const partial=await dock.evaluate(node=>Number(getComputedStyle(node).opacity));
+  expect(partial).toBeGreaterThan(0);expect(partial).toBeLessThan(1);
+  await page.waitForTimeout(300);expect(await offset()).toBeCloseTo(24,1);
+  expect(await dock.evaluate(node=>Number(getComputedStyle(node).opacity))).toBe(partial);
+  await scroll(80);expect(await offset()).toBeCloseTo(40,1);
+  await scroll(70);expect(await offset()).toBeCloseTo(30,1);
+  await scroll(67);expect(await offset()).toBeCloseTo(27,1);
   await scroll(250); await expect(dock).toHaveCSS('opacity','0');
-  await scroll(247); await expect(dock).toHaveAttribute('data-hidden','');
-  await scroll(216); await expect(dock).toHaveCSS('opacity','1');
+  await expect(dock).toHaveCSS('pointer-events','none');
+  const hidden=await offset();
+  await scroll(247);expect(await offset()).toBeCloseTo(hidden-3,1);
+  await expect(dock).not.toHaveAttribute('data-hidden','');
+  await scroll(250-hidden);await expect(dock).toHaveCSS('opacity','1');
   await scroll(320); await expect(dock).toHaveCSS('opacity','0');
   await dock.getByRole('link').first().focus(); await expect(dock).toHaveCSS('opacity','1');
-  await page.locator('#main').focus(); await page.emulateMedia({reducedMotion:'reduce'});
-  await scroll(450); await expect(dock).toHaveCSS('opacity','0');
+  await scroll(350);await expect(dock).toHaveCSS('opacity','1');
+  await page.locator('#main').focus();
+  await scroll(500);await expect(dock).toHaveCSS('opacity','0');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await scroll(600);await expect(dock).toHaveCSS('opacity','1');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await scroll(0); await expect(dock).toHaveCSS('opacity','1');
   await page.setViewportSize({width:1024,height:720}); await scroll(250);
   await expect(dock).not.toHaveAttribute('data-hidden','');
   await expect(dock).not.toHaveCSS('position','fixed');
+  await expect(dock).toHaveCSS('opacity','1');
+  await page.setViewportSize({width:390,height:720});await expect(dock).toHaveCSS('opacity','1');
+  await scroll(270);expect(await offset()).toBeCloseTo(20,1);
+  await scroll(1000);await expect(dock).toHaveCSS('opacity','0');
+  await dock.getByRole('link',{name:'活動',exact:true}).focus();
+  await dock.getByRole('link',{name:'活動',exact:true}).click();
+  await expect(page).toHaveURL('/beta/activities');await expect(dock).toHaveCSS('opacity','1');
+});
+
+for(const browser of [
+  {name:'Android QQ',ua:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Mobile Safari/537.36 QQ/9.0.0',top:10},
+  {name:'Android QQ browser',ua:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Mobile Safari/537.36 MQQBrowser/13.0.0',top:10},
+  {name:'Android Chrome',ua:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36',top:46},
+  {name:'iOS Safari',ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',top:46},
+])test(`beta shell uses the shared top inset in ${browser.name}`,async({page,context})=>{
+  await page.addInitScript(ua=>Object.defineProperty(navigator,'userAgent',{value:ua}),browser.ua);
+  const session=await context.newCDPSession(page);
+  await session.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:36,bottom:24,left:0,right:0}});
+  await page.goto('/beta/activities');
+  await expect(page.locator('.beta-header')).toHaveCSS('padding-top',browser.top+'px');
+  const dock=page.getByRole('navigation',{name:'主導航'});
+  await expect(dock).toHaveCSS('bottom','36px');
+  expect((await dock.boundingBox())!.y+(await dock.boundingBox())!.height).toBeCloseTo(684,1);
+  await session.detach();
 });
 
 test('editing a term offers it explicitly and saving preserves its list history',async({page})=>{
@@ -49,7 +91,7 @@ test('editing a term offers it explicitly and saving preserves its list history'
 });
 
 test('term member list keeps the expanded row and contact needs a deliberate action',async({page})=>{
-  await page.route('**/api/v2/music/entries/main-0/members',route=>route.fulfill({json:{
+  await page.route('**/api/v2/music/entries/main-0/members*',route=>route.fulfill({json:{
     entryId:'main-0',members:Array.from({length:40},(_,i)=>({id:'m_'+(i===25?2:100+i).toString(16).padStart(24,'0'),
       name:'成員 '+i,contactQQ:i===0?'12345678':'',contactSource:i===0?'self_reported':''}))
   }}));

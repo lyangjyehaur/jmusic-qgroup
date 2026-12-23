@@ -41,8 +41,8 @@ for (const size of [{ width: 430, height: 932, top: 47, bottom: 34, sides: 0 }, 
     expect(await page.locator('.kimi.page').first().evaluate(el => parseFloat(getComputedStyle(el).paddingLeft))).toBeGreaterThanOrEqual(size.sides);
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
     expect((await dock.boundingBox())!.y).toBe(nav.y);
-    const credits = (await page.locator('.site-footer-credits').boundingBox())!;
-    expect(credits.y + credits.height).toBeLessThanOrEqual(nav.y);
+    const filing = (await page.locator('.site-footer-filing').boundingBox())!;
+    expect(filing.y + filing.height).toBeLessThanOrEqual(nav.y);
     await page.evaluate(() => scrollTo(0, 0));
     expect((await dock.boundingBox())!.y).toBe(nav.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -97,9 +97,9 @@ for (const width of [430, 1440]) test(`navigation keeps plain links and content 
   expect(await active.evaluate(el => getComputedStyle(el, '::after').width)).toBe('32px');
   expect(await active.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
   await active.press('Tab');
-  await expect(tabs.getByRole('link', { name: '往期與歸檔', exact: true })).toBeFocused();
+  await expect(tabs.getByRole('link', { name: '往期', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(tabs.getByRole('link', { name: '往期與歸檔', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(tabs.getByRole('link', { name: '往期', exact: true })).toHaveAttribute('aria-current', 'page');
   const account = page.getByRole('button', { name: '帳號選單', exact: true });
   await account.click();
   const menuLink = page.locator('.menu-popover').getByRole('link', { name: '帳號與設定', exact: true });

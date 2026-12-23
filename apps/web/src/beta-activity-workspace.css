@@ -176,7 +176,7 @@
  .beta-app .beta-room-grid .beta-room-card{padding-inline:var(--beta-space-px-16)}
  .beta-app .beta-room-grid{grid-template-columns:minmax(0,1fr)}
  .beta-app .beta-dialog.beta-room-editor-dialog{
-   --room-top:calc(10px + env(safe-area-inset-top));
+   --room-top:calc(10px + var(--safe-area-top,0px));
    --room-bottom:calc(10px + env(safe-area-inset-bottom));
    width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;box-shadow:none;
    padding:0 var(--beta-space-px-16);scroll-padding-block:76px 104px;

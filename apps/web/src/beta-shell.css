@@ -153,7 +153,7 @@
 @keyframes beta-fade{from{opacity:0}to{opacity:1}}
 @keyframes beta-rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(--app-beta-mobile){
-.beta-app .beta-header{padding:calc(var(--beta-gap-10) + env(safe-area-inset-top)) var(--beta-gap-19) var(--beta-gap-6)}
+.beta-app .beta-header{padding:calc(var(--beta-gap-10) + var(--safe-area-top,0px)) var(--beta-gap-19) var(--beta-gap-6)}
 .beta-app .beta-header>div{gap:var(--beta-gap-6)}
 .beta-app .beta-brand{font-size:var(--beta-font-19);gap:var(--beta-gap-6)}
 .beta-app .beta-brand svg{width:24px;height:24px}
@@ -192,7 +192,7 @@
 .beta-app .beta-dialog-actions .btn{min-height:45px}
 .beta-app .beta-dialog-actions .discard{color:var(--app-error)}
 /* Keep portal notices inside the active Beta surface, including the active dialog. */
-.beta-app .beta-toasts{position:fixed;z-index:var(--app-layer-toast);top:calc(var(--app-space-3) + env(safe-area-inset-top));max-height:40dvh;overflow-y:auto;padding:var(--app-space-3);left:50%;transform:translateX(-50%);width:max-content;max-width:min(400px,calc(100% - 2 * var(--app-space-4)));pointer-events:none;display:grid;gap:var(--app-space-2);overscroll-behavior:contain}
+.beta-app .beta-toasts{position:fixed;z-index:var(--app-layer-toast);top:calc(var(--app-space-3) + var(--safe-area-top,0px));max-height:40dvh;overflow-y:auto;padding:var(--app-space-3);left:50%;transform:translateX(-50%);width:max-content;max-width:min(400px,calc(100% - 2 * var(--app-space-4)));pointer-events:none;display:grid;gap:var(--app-space-2);overscroll-behavior:contain}
 .beta-app .beta-toasts .operation-toast-item{display:flex;align-items:center;gap:var(--app-space-2);background:var(--ink);color:var(--surface);box-shadow:0 6px 24px #0002;border-radius:17px;padding:var(--app-space-1) var(--app-space-1) var(--app-space-1) var(--app-space-3);font-size:var(--app-font-meta);animation:beta-rise .26s var(--e)}
 .beta-app .beta-toasts .operation-toast{white-space:pre-line;overflow-wrap:anywhere;min-width:0}
 .beta-app .beta-toasts .operation-toast-item>.icon{height:20px;width:20px}
@@ -255,14 +255,14 @@
     border-radius:32px;
     box-shadow:0 8px 28px #1418291c,0 2px 6px #1418290b;
     background:var(--card);
-    transition:transform .25s var(--e),opacity .19s ease;
+    transform:translateY(calc(var(--beta-dock-progress,0) * (100% + 24px + env(safe-area-inset-bottom))));
+    opacity:calc(1 - var(--beta-dock-progress,0));
+    transition:none;
   }
   @supports (backdrop-filter:blur(16px)){
     .beta-app .beta-nav{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(16px)}
   }
   .beta-app .beta-nav[data-hidden] {
-    transform:translateY(calc(100% + 24px + env(safe-area-inset-bottom)));
-    opacity:0;
     pointer-events:none;
   }
   .beta-app .beta-nav a {

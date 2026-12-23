@@ -45,7 +45,12 @@ describe('beta live bot queries and durable notifications',()=>{
   it('omits the body URL with a direct room button, preserves plain delivery and ignores unsafe covers',()=>{
     const s=setup();s.notifications(true);s.update(1);s.advance(10000);
     s.config.keyboard=true;s.config.markdownReplies=true;s.config.allowedLinkHosts=['example.test'];
-    const prepare=(coverSource:string)=>prepareLiveNotice({get:()=>({...s.store().get(5440)!,snapshot:{...s.snapshot(1),coverSource}})} as LiveStore,s.rows()[0]!,s.config)!;
+    const prepare=(coverSource:string)=>{
+      const room=s.store().get(5440)!;
+      const get=vi.spyOn(s.store(),'get').mockReturnValueOnce({...room,snapshot:{...s.snapshot(1),coverSource}});
+      try{return prepareLiveNotice(s.store(),s.rows()[0]!,s.config)!;}
+      finally{get.mockRestore();}
+    };
     const card=prepare('https://i0.hdslb.com/bfs/live/cover.jpg');
     expect(card.text).toBe('主播 开播了\n旧标题');
     expect(card.keyboard!.content.rows[0]!.buttons[0]!.action.data).toBe('https://live.bilibili.com/5440');
