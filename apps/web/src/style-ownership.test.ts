@@ -20,8 +20,8 @@ describe('frontend geometry and generated stylesheet ownership', () => {
     for (const name of styles) {
       const ast = postcss.parse(readFileSync(root + name, 'utf8'));
       ast.walkDecls(d => {
-        if (d.prop.startsWith('--app-')) declared.add(d.prop);
-        for (const match of d.value.matchAll(/var\((--app-[\w-]+)/g)) referenced.add(match[1]!);
+        if (/^--(?:app|beta)-/.test(d.prop)) declared.add(d.prop);
+        for (const match of d.value.matchAll(/var\((--(?:app|beta)-[\w-]+)/g)) referenced.add(match[1]!);
         if (name !== 'kimi/geometry.css' && /^(?:font-size|z-index)$/.test(d.prop) && /\d/.test(d.value) && !d.value.includes('var(')) violations.push(name + ':' + d.prop + ':' + d.value);
         if (name !== 'kimi/geometry.css' && d.prop === 'border-radius' && /\d+(?:\.\d+)?rem/.test(d.value)) violations.push(name + ':corner:' + d.value);
         if (name !== 'kimi/geometry.css' && /^(?:padding|margin|gap|row-gap|column-gap)(?:-|$)/.test(d.prop) && /\d+(?:px|rem)\b/.test(d.value)) violations.push(name + ':' + d.prop + ':' + d.value);

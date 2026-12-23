@@ -1,6 +1,6 @@
-.beta-app .beta-personal-body{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
-.beta-app .beta-personal-body .personal-list{padding:0 16px}
-.beta-app .beta-personal-body .personal-row{display:flex;align-items:center;gap:12px;min-height:54px;padding:12px 0;overflow-wrap:anywhere}
+.beta-app .beta-personal-body{display:grid;gap:var(--beta-space-px-18);min-width:0;grid-template-columns:minmax(0,1fr)}
+.beta-app .beta-personal-body .personal-list{padding:0 var(--beta-space-px-16)}
+.beta-app .beta-personal-body .personal-row{display:flex;align-items:center;gap:var(--beta-space-px-12);min-height:54px;padding:var(--beta-space-px-12) 0;overflow-wrap:anywhere}
 .beta-app .beta-personal-body .personal-row+.personal-row{border-top:1px solid var(--edge)}
-.beta-app .beta-personal-body .personal-copy{flex:1;min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
-.beta-app .beta-personal-body .personal-empty{padding:26px 16px;text-align:center;color:var(--muted)}
+.beta-app .beta-personal-body .personal-copy{flex:1;min-width:0;display:grid;gap:var(--beta-space-px-4);overflow-wrap:anywhere}
+.beta-app .beta-personal-body .personal-empty{padding:var(--beta-space-px-26) var(--beta-space-px-16);text-align:center;color:var(--muted)}

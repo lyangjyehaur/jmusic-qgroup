@@ -1,32 +1,32 @@
 .beta-app .beta-category-bar,.beta-app .beta-discovery{max-width:680px;margin-inline:auto}
-.beta-app .beta-category-bar{margin-bottom:20px}
-.beta-app .beta-category-bar .beta-categories{margin:0;gap:16px}
-.beta-app .beta-category-bar .beta-categories a{position:relative;font-size:23px;font-weight:680;letter-spacing:-.03em;padding:0 2px;min-height:44px;background:none}
+.beta-app .beta-category-bar{margin-bottom:var(--beta-space-px-20)}
+.beta-app .beta-category-bar .beta-categories{margin:0;gap:var(--beta-space-px-16)}
+.beta-app .beta-category-bar .beta-categories a{position:relative;font-size:var(--beta-font-px-23);font-weight:680;letter-spacing:-.03em;padding:0 var(--beta-space-px-2);min-height:44px;background:none}
 .beta-app .beta-category-bar .beta-categories a::after{content:"";position:absolute;inset:auto 2px 0;height:3px;border-radius:6px;background:currentColor;transform:scaleX(0);transition:transform .2s var(--e)}
 .beta-app .beta-category-bar .beta-categories a[aria-current]::after{transform:scaleX(1)}
-.beta-app .beta-category-bar .quiet{padding-inline:3px;min-height:44px}
-.beta-app .beta-category-bar small{font-size:11px;font-weight:500}
-.beta-app .beta-discovery{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-.beta-app .beta-discovery h1{margin:0;font-size:27px;letter-spacing:-.04em}
-.beta-app .beta-discovery h2{margin:12px 3px 0;color:var(--muted);font-size:15px}
-.beta-app .discovery-tools{display:flex;align-items:center;gap:10px}
-.beta-app .discovery-search{display:flex;flex:1;min-width:0;min-height:44px;align-items:center;gap:8px;padding-inline:13px 3px;color:var(--muted);background:var(--soft);border-radius:13px}
+.beta-app .beta-category-bar .quiet{padding-inline:var(--beta-space-px-3);min-height:44px}
+.beta-app .beta-category-bar small{font-size:var(--beta-font-px-11);font-weight:500}
+.beta-app .beta-discovery{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--beta-space-px-16)}
+.beta-app .beta-discovery h1{margin:0;font-size:var(--beta-font-px-27);letter-spacing:-.04em}
+.beta-app .beta-discovery h2{margin:var(--beta-space-px-12) var(--beta-space-px-3) 0;color:var(--muted);font-size:var(--beta-font-px-15)}
+.beta-app .discovery-tools{display:flex;align-items:center;gap:var(--beta-space-px-10)}
+.beta-app .discovery-search{display:flex;flex:1;min-width:0;min-height:44px;align-items:center;gap:var(--beta-space-px-8);padding-inline:var(--beta-space-px-13) var(--beta-space-px-3);color:var(--muted);background:var(--soft);border-radius:13px}
 .beta-app .discovery-search:focus-within{outline:2px solid #8d99cb80}
-.beta-app .discovery-search input{flex:1;padding:10px 0;outline:none;background:none;color:var(--ink)}
+.beta-app .discovery-search input{flex:1;padding:var(--beta-space-px-10) 0;outline:none;background:none;color:var(--ink)}
 .beta-app .discovery-search input::-webkit-search-cancel-button{display:none}
 .beta-app .discovery-search button{flex:none}
-.beta-app .beta-discovery .beta-control{min-height:44px;flex:none;width:auto;font-size:14px;font-weight:550}
-.beta-app .discovery-list{list-style:none;margin:0;padding:0 18px}
-.beta-app .discovery-row{display:flex;align-items:center;gap:12px;min-height:70px;padding:13px 0}
+.beta-app .beta-discovery .beta-control{min-height:44px;flex:none;width:auto;font-size:var(--beta-font-px-14);font-weight:550}
+.beta-app .discovery-list{list-style:none;margin:0;padding:0 var(--beta-space-px-18)}
+.beta-app .discovery-row{display:flex;align-items:center;gap:var(--beta-space-px-12);min-height:70px;padding:var(--beta-space-px-13) 0}
 .beta-app .discovery-list li+li{border-top:1px solid var(--edge)}
-.beta-app .discovery-copy{display:grid;gap:4px;flex:1;min-width:0}
-.beta-app .discovery-copy strong{font-size:16px;line-height:1.35;font-weight:620;overflow-wrap:anywhere}
-.beta-app .discovery-row small{font-size:13px;color:var(--muted);line-height:1.45}
+.beta-app .discovery-copy{display:grid;gap:var(--beta-space-px-4);flex:1;min-width:0}
+.beta-app .discovery-copy strong{font-size:var(--beta-font-px-16);line-height:1.35;font-weight:620;overflow-wrap:anywhere}
+.beta-app .discovery-row small{font-size:var(--beta-font-px-13);color:var(--muted);line-height:1.45}
 .beta-app .discovery-copy>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .beta-app .discovery-row .music-translation:not(:empty)::before{content:" · "}
 .beta-app .discovery-stat{white-space:nowrap;font-variant-numeric:tabular-nums}
-.beta-app .discovery-row>.icon{width:15px;color:var(--muted);margin-left:-6px;transition:transform .2s var(--e)}
-.beta-app .discovery-empty{margin:24px auto;color:var(--muted)}
+.beta-app .discovery-row>.icon{width:15px;color:var(--muted);margin-left:var(--beta-space-px-negative-6);transition:transform .2s var(--e)}
+.beta-app .discovery-empty{margin:var(--beta-space-px-24) auto;color:var(--muted)}
 .beta-app .discovery-more{justify-self:center;min-height:44px}
 .beta-app .discovery-poster,.beta-app .discovery-record{display:grid;place-items:center;flex:none;background:var(--soft);width:42px;height:56px;color:var(--muted);border-radius:7px;overflow:hidden}
 .beta-app .discovery-poster img{width:100%;height:100%;object-fit:cover;min-height:0}
@@ -41,13 +41,13 @@
   .beta-app .discovery-row:hover>.icon{transform:translateX(3px)}
   .beta-app .discovery-row:hover strong{color:var(--active)}
 }
-@media(max-width:450px){
-  .beta-app .discovery-list{padding-inline:13px}
-  .beta-app .discovery-row{gap:9px}
-  .beta-app .discovery-tools{gap:7px}
-  .beta-app .beta-category-bar .beta-categories{gap:12px}
-  .beta-app .beta-category-bar .beta-categories a{font-size:21px}
-  .beta-app .discovery-search input{font-size:16px}
+@media(--app-beta-compact){
+  .beta-app .discovery-list{padding-inline:var(--beta-space-px-13)}
+  .beta-app .discovery-row{gap:var(--beta-space-px-9)}
+  .beta-app .discovery-tools{gap:var(--beta-space-px-7)}
+  .beta-app .beta-category-bar .beta-categories{gap:var(--beta-space-px-12)}
+  .beta-app .beta-category-bar .beta-categories a{font-size:var(--beta-font-px-21)}
+  .beta-app .discovery-search input{font-size:var(--beta-font-px-16)}
 }
 @media(prefers-reduced-motion:reduce){
   .beta-app .discovery-record::before,.beta-app .beta-category-bar .beta-categories a::after{transition:none}

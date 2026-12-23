@@ -25,3 +25,8 @@ it('waits for the session and does not enable appearance after a failed session 
 it('allows group appearance through its existing explicit page binding',()=>{
  state.query.data={navigationMode:'group_isolated'};state.group={client:{id:'g_'+'b'.repeat(32),http:{}}};expect(useAppearanceQuery().enabled).toBe(true);
 });
+
+it('retains Beta access recovery after a failed recheck while preserving the original entry failure',()=>{
+ state.pathname='/beta/activities';state.query.data={};state.query.error=Error('Local session unavailable');expect(renderToStaticMarkup(createElement(LegacyEntryLayout))).toContain('data-page="original"');
+ state.query.data={navigationMode:'group_isolated'};expect(renderToStaticMarkup(createElement(LegacyEntryLayout))).toContain('data-page="groups"');state.pathname='/activities';expect(renderToStaticMarkup(createElement(LegacyEntryLayout))).toContain('無法確認網站入口');
+});

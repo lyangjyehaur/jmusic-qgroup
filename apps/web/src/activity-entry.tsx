@@ -16,7 +16,7 @@ export function LegacyEntryLayout(){
   if(entry?.kind==='redirect')return <Navigate replace to={entry.to}/>;
   if(entry?.kind==='invalid')return <main className="main"><ErrorNotice>連結不完整或包含衝突的操作，請重新取得連結。</ErrorNotice></main>;
   if(session.isPending)return isBetaPath(route.pathname) ? <PageLoading message="正在確認入口…"/> : <main className="main"><LoadingNotice>正在確認入口…</LoadingNotice></main>;
-  if(session.error||!session.data)return <main className="main"><ErrorNotice>無法確認網站入口，請重新整理。</ErrorNotice></main>;
+  if((session.error&&!isBetaPath(route.pathname))||!session.data)return <main className="main"><ErrorNotice>無法確認網站入口，請重新整理。</ErrorNotice></main>;
   if(session.data.navigationMode==='group_isolated'&&!isSharedAccountPage(route.pathname))return <PanelAccessBoundary><LegacyGroupEntry viewer={session.data}/></PanelAccessBoundary>;
   return <PanelAccessBoundary><Layout/></PanelAccessBoundary>;
 }

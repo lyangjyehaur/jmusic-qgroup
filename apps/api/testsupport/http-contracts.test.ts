@@ -1,6 +1,7 @@
 import { it,expect,vi } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app';
+import { LiveStore } from '../src/live-store';
 import { openDatabase } from '@qgroup/database';
 import { AuthResult,BotDeliveriesQuery,DeviceList,FinanceHistoryQuery,IssuedDeviceLink,Ok,PRIVACY_VERSION,Profile,SaveProfile,Session } from '@qgroup/contracts';
 import * as baseContracts from '@qgroup/contracts';
@@ -21,7 +22,7 @@ vi.mock('fastify',async load=>{
 });
 const root=fileURLToPath(new URL('../../..',import.meta.url));
 it('matches every real v2 runtime operation and shared body to the generated contract index',async()=>{
- observed.clear();const db=openDatabase(':memory:'),app=createApp({db,origin:'https://fixture.invalid',musicTrendSampling:false,pairedBackupScheduling:false,adminCredentialHash:()=>'',publicAPIKeys:()=>''});
+ observed.clear();const db=openDatabase(':memory:'),store=new LiveStore(),app=createApp({live:{store,scheduling:false,provider:{snapshot:async()=>{throw Error('Contract registration must not fetch upstream');},connect:async()=>()=>{}}},db,origin:'https://fixture.invalid',musicTrendSampling:false,pairedBackupScheduling:false,adminCredentialHash:()=>'',publicAPIKeys:()=>''});
  try{
   await app.ready();const source=checkHttpOperations(root);
   expect([...observed].sort()).toEqual(Object.keys(HttpOperations).sort());expect(source).toHaveLength(observed.size);
@@ -33,7 +34,7 @@ it('matches every real v2 runtime operation and shared body to the generated con
   expect(HttpOperations['GET /api/v2/admin/bot/deliveries'].query).toBe(BotDeliveriesQuery);
   expect(HttpOperations['GET /api/v2/activities/:id/finance'].query).toBe(FinanceHistoryQuery);
   expect(HttpOperations['PUT /api/v2/me/music'].body).toBe(SaveProfile);
- }finally{await app.close();db.close();}
+ }finally{await app.close();store.close();db.close();}
 });
 it('exports all named schemas with wire semantics while retaining Zod refinement and server policy requirements',()=>{
  const catalog=sharedSchemaCatalog();expect(Object.keys(catalog.schemas).sort()).toEqual(Object.entries({...baseContracts,...pathContracts}).filter(([,schema])=>schema instanceof z.ZodType).map(([name])=>name).sort());
