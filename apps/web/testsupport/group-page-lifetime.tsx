@@ -14,6 +14,7 @@ import {GroupSwitcher} from '../src/group-switcher';
 import {AccountProfilePage} from '../src/account-profile';
 import {ParticipationSummary} from '../src/participation-summary';
 import {OperationToasts} from '../src/operation-toast';
+import {PWAProvider} from '../src/pwa';
 import {useDurableRecord} from '../src/durable-record';
 import {useReviewedDraft} from '../src/reviewed-draft';
 import {DraftFeedback} from '../src/draft-feedback';
@@ -58,4 +59,4 @@ export function Layout(){
  return <main><GroupSwitcher/><p data-testid="group">{page.client.id}</p><p data-testid="local">{location.pathname}</p><p data-testid="name">{session.data?.authenticated?session.data.nickname:'guest'}</p><p data-testid="music" data-error={String(music.error)}>{music.isSuccess?'loaded':music.error?'failed':'pending'}</p><Link to={'/g/'+(page.client.id===a?b:a)+'/activities'}>切群</Link><Link to="/music">音樂</Link><Link to="/me/accounts">帳號</Link><button onClick={()=>void session.refetch()}>刷新</button></main>;
 }
 const router=createMemoryRouter([{path:'/activities',element:<KimiActivitiesPage/>},{path:'/beta/activities',element:<BetaActivities/>},{path:'/auth/confirm',element:<main><AuthConfirm/></main>},{path:'/admin/access',element:<main><AdminAccessPage/></main>},{path:'/g/:groupId/*',element:<GroupEntry/>},{path:'/me/accounts',element:<p>共用帳號</p>}],{initialEntries:[new URLSearchParams(location.search).get('start')??'/g/'+a+'/activities']});state.router=router;
-createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={new QueryClient()}><OperationToasts/><RouterProvider router={router}/></QueryClientProvider></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><QueryClientProvider client={new QueryClient()}><OperationToasts/><PWAProvider><RouterProvider router={router}/></PWAProvider></QueryClientProvider></StrictMode>);

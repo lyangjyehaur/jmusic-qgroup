@@ -60,6 +60,46 @@ test('beta activity cards, details, registration and roster music stay with each
  }
  expect(calls.every(call=>call.path.startsWith('/api/v2/groups/'))).toBe(true);expect(errors).toEqual([]);
 });
+
+test('beta lifecycle dialogs read and submit within the captured group and keep group links',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ const calls:{path:string;method:string;groupScope:string|undefined;accountScope:string|undefined;requestId:string|undefined;body:unknown}[]=[];
+ const states=new Map([a,b].map(group=>[group,{revision:1,registrationOpen:true}]));
+ await page.route('https://lifetime.invalid/api/v2/**activities**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname,group=path.includes(b)?b:a,label=group===a?'A':'B',state=states.get(group)!;
+  calls.push({path,method:request.method(),groupScope:request.headers()['x-group-scope'],accountScope:request.headers()['x-account-scope'],requestId:request.headers()['idempotency-key'],body:request.method()==='POST'?request.postDataJSON():null});
+  const lifecycle={id:'listen',title:label+' 活動',...state,lifecycle:'scheduled',formationState:'pending',actualStartedAt:null,actualEndedAt:null,archivedAt:null,cancellationReason:'',removed:false,actions:[{action:state.registrationOpen?'pause':'resume',blockedReason:'',requiresReason:false}]};
+  if(path.endsWith('/lifecycle')){
+   if(request.method()==='POST'){expect(request.postDataJSON()).toMatchObject({revision:1,action:'pause',confirm:true});const first=state.revision===1;if(first){state.revision++;state.registrationOpen=false;}await route.fulfill(group===a&&first?{body:'{'}:{json:{id:'listen',revision:state.revision,removed:false}});}
+   else await route.fulfill({json:lifecycle});return;
+  }
+  if(path.endsWith('/roster')){await route.fulfill({json:{eventId:'listen',revision:1,participants:[]}});return;}
+  if(path.endsWith('/registration')){await route.fulfill({json:{id:'listen',title:lifecycle.title,revision:state.revision,nickname:label+' member',conditionsVersion:1,arrangement:{category:'其他',starts_at:'2099-12-12T06:00:00Z',duration_hours:3,location:label+' 地點',description:'',withdrawal_deadline:'2099-12-11T06:00:00Z',timezone:'Asia/Shanghai',fee_policy:''},signupBlocker:'',selfRegistered:false,people:[]}});return;}
+  const event={id:'listen',title:lifecycle.title,category:'其他',location:label+' 地點',startsAt:'2099-12-12T06:00:00Z',deadline:'2099-12-11T06:00:00Z',durationHours:3,timezone:'Asia/Shanghai',description:'',capacity:10,minimumParticipants:0,lifecycle:'scheduled',phase:'scheduled',registrationOpen:state.registrationOpen,estimatedOver:false,archived:false,confirmed:0,waiting:0,tentative:0,feePolicy:'',withdrawalDeadline:null,conditionsVersion:1,changeSummary:'',visibility:'public',capabilities:{ownerName:label+' 發起人',settlerName:null,collaborators:[],isOwner:true,myScopes:['owner','schedule'],canEditArrangements:true,canManageSettlement:false,hasSettlement:false,lifecycle,attendance:{canObserve:false,canAdd:false}}};
+  await route.fulfill({json:path.endsWith('/listen')?event:{events:[event],page:1,hasMore:false}});
+ });
+ for(const [group,label,authority] of [[a,'A','b'],[b,'B','c']]){
+  await page.evaluate(group=>(window as any).groupLifetime.router.navigate('/g/'+group+'/beta/activities/listen'),group);
+  await expect(page.locator('.info h1')).toHaveText(label+' 活動');
+  await page.getByRole('button',{name:'更多活動操作',exact:true}).click();
+  await expect(page.getByRole('link',{name:'編輯活動',exact:true})).toHaveAttribute('href','/g/'+group+'/beta/activities/listen/edit');
+  await page.getByRole('button',{name:'暫停報名',exact:true}).click();
+  await expect(page.getByRole('dialog')).toContainText(label+' 活動');await page.getByRole('button',{name:'確認暫停報名',exact:true}).click();
+  if(group===a){await expect(page.getByRole('dialog').getByRole('button',{name:'重試暫停報名',exact:true})).toBeVisible();await page.getByRole('button',{name:'返回活動',exact:true}).click();}
+  await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.locator('.info h1')).toHaveText(label+' 活動');
+  await expect(page.getByRole('region',{name:'活動管理',exact:true}).getByRole('button',{name:'重試暫停報名',exact:true})).toHaveCount(group===a?1:0);
+  const current=calls.filter(call=>call.path.startsWith('/api/v2/groups/'+group+'/'));
+  expect(current.filter(call=>call.method==='POST')).toHaveLength(1);
+  expect(current.filter(call=>call.path.endsWith('/lifecycle')&&call.method==='GET').length).toBeGreaterThan(0);
+  expect(current.every(call=>call.groupScope===authority!.repeat(64)&&call.accountScope===scope)).toBe(true);
+ }
+ await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/beta/activities/listen'),a);
+ await page.getByRole('region',{name:'活動管理',exact:true}).getByRole('button',{name:'重試暫停報名',exact:true}).click();
+ await page.getByRole('dialog').getByRole('button',{name:'重試暫停報名',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);
+ const retries=calls.filter(call=>call.path==='/api/v2/groups/'+a+'/activities/listen/lifecycle'&&call.method==='POST');
+ expect(retries).toHaveLength(2);expect(retries[0]!.requestId).toBeTruthy();expect(retries[1]).toEqual(retries[0]);expect(states.get(a)!.revision).toBe(2);
+ expect(calls.every(call=>call.path.startsWith('/api/v2/groups/'))).toBe(true);
+});
 test('group access administration uses each captured group member contract and retires a delayed former-group response',async({page})=>{
  const s=await setup(page,undefined,true);await expect(page.getByTestId('music')).toHaveText('loaded');
  await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/admin/access'),a);

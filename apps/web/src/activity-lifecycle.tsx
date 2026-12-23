@@ -22,6 +22,7 @@ import { activityLifecycleLabels as labels, activityLifecycleTitle } from './act
 import { ActivityLifecycleDraft as Draft } from './activity-lifecycle-record';
 import { BetaDialog } from './beta-dialog';
 import { BetaButton, BetaTextarea } from './beta-ui';
+import { betaLifecycleDraftMatches, legacyLifecycleRecoveryPath, type BetaLifecycleAction } from './beta-activity-lifecycle';
 
 type State=z.infer<typeof ActivityLifecycle>;
 type Action=z.infer<typeof ActivityLifecycleAction>;
@@ -38,9 +39,14 @@ function Loader({viewer,id}:{viewer:Member;id:string}){
   return query.isPending?<LoadingNotice>正在讀取活動狀態…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
 }
 type BetaCancellation={onClose:()=>void;onComplete:()=>void;returnFocus:RefObject<HTMLElement|null>};
-export function BetaCancelActivity({viewer,id,...beta}:{viewer:Member;id:string}&BetaCancellation){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-lifecycle',id],queryFn:()=>scopedHttp(viewer.scope).requestContract('GET /api/v2/activities/:id/lifecycle',{params:{id}}),refetchOnWindowFocus:false,refetchOnMount:'always',staleTime:0});
-  if(query.isPending||query.isFetching||query.error)return <BetaDialog title="取消活動" closeLabel="關閉取消確認" returnFocus={beta.returnFocus} onClose={beta.onClose}>
+type BetaLifecycle=BetaCancellation&{action:BetaLifecycleAction};
+const betaCloseLabel=(action:BetaLifecycleAction)=>action==='cancel'?'關閉取消確認':'關閉'+labels[action];
+export function BetaCancelActivity(props:{viewer:Member;id:string}&BetaCancellation){
+  return <BetaChangeActivityLifecycle {...props} action="cancel"/>;
+}
+export function BetaChangeActivityLifecycle({viewer,id,...beta}:{viewer:Member;id:string}&BetaLifecycle){
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-lifecycle',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/lifecycle',{params:{id}}),refetchOnWindowFocus:false,refetchOnMount:'always',staleTime:0});
+  if(query.isPending||query.isFetching||query.error)return <BetaDialog title={labels[beta.action]} closeLabel={betaCloseLabel(beta.action)} returnFocus={beta.returnFocus} onClose={beta.onClose}>
     {query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<LoadingNotice>正在讀取活動狀態…</LoadingNotice>}
   </BetaDialog>;
   return <Editor viewer={viewer} initial={query.data} beta={beta}/>;
@@ -49,9 +55,9 @@ function time(value:string|null){return value?new Intl.DateTimeFormat(displayLoc
 function LifecycleSummary({data}:{data:State}){
   return <dl><dt>目前狀態</dt><dd>{data.removed?'已移除':phases[data.lifecycle]??data.lifecycle}{data.archivedAt?' · 已歸檔':''}</dd><dt>報名開關</dt><dd>{data.registrationOpen?'開啟（仍受截止時間限制）':'關閉'}</dd><dt>成團</dt><dd>{data.formationState==='unformed'?'未成團，已取消':data.formationState==='confirmed'?'已確認':data.formationState==='formed'||data.actualStartedAt?'已成團':'尚未確認'}</dd><dt>實際開始</dt><dd>{time(data.actualStartedAt)}</dd><dt>實際結束</dt><dd>{time(data.actualEndedAt)}</dd>{data.cancellationReason&&<><dt>取消原因</dt><dd className="preserve-lines">{data.cancellationReason}</dd></>}</dl>;
 }
-function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaCancellation}){
+function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaLifecycle}){
   const [search]=useSearchParams(),navigate=useNavigate();
-  const parsedPreset=ActivityLifecycleAction.safeParse(search.get('preset')),preset=beta?'cancel':parsedPreset.success?parsedPreset.data:undefined;
+  const parsedPreset=ActivityLifecycleAction.safeParse(search.get('preset')),preset=beta?beta.action:parsedPreset.success?parsedPreset.data:undefined;
   const follow=!beta&&search.get('next')==='settlement'&&preset==='finish';
   const client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:lifecycle:v1:'+viewer.scope+':'+initial.id;
   const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[completedAction,setCompletedAction]=useState<Action|null>(null);
@@ -62,10 +68,10 @@ function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaCan
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed,parse:raw=>{
     const value=Draft.parse(JSON.parse(raw));
     if(value.pending)return {...value,revision:value.pending.input.revision,action:value.pending.input.action,reason:value.pending.input.reason};
-    return value.continueToSettlement&&follow?value:!dirty(value)?seed():value;
+    return value.continueToSettlement&&(follow||beta)?value:!dirty(value)?seed():value;
   },dirty,pending:value=>!!value.pending});
   const {value:draft,replace:setDraft,active,busy,setBusy,readError,persist}=record;
-  useEffect(()=>{if(beta&&record.needsRestore&&!record.loading&&!readError&&draft.action==='cancel')record.restore();},[beta,record.needsRestore,record.loading,readError,draft.action]);
+  useEffect(()=>{if(beta&&record.needsRestore&&!record.loading&&!readError&&betaLifecycleDraftMatches(draft,beta.action))record.restore();},[beta,record.needsRestore,record.loading,readError,draft]);
   const continuing=!beta&&!!draft.continueToSettlement&&!draft.pending;
   const direct=!!preset&&draft.action===preset;
   const finishThenSettle=draft.finishThenSettle??(follow&&draft.action==='finish');
@@ -92,7 +98,7 @@ function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaCan
     catch(error){if(active.current)setMessage(error instanceof Error?errorText(error):uiText("讀取失敗"), 'error');}finally{if(active.current)setBusy(false);}
   }
   async function submit(){
-    if(busy||record.unavailable||beta&&draft.action!=='cancel')return;let operation=draft.pending;
+    if(busy||record.unavailable||beta&&!betaLifecycleDraftMatches(draft,beta.action))return;let operation=draft.pending;
     if(!operation){
       if((!direct&&!confirm)||!available||stale)return;
       const parsed=ChangeActivityLifecycle.safeParse({revision:draft.revision,action:draft.action,reason:draft.reason,confirm:true});
@@ -113,20 +119,23 @@ function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaCan
     }finally{if(active.current)setBusy(false);}
   }
   if(beta){
-    const other=draft.action&&draft.action!=='cancel';
+    const other=!!(draft.action||draft.continueToSettlement)&&!betaLifecycleDraftMatches(draft,beta.action);
+    const action=beta.action;
+    const reasonRequired=choice?.requiresReason??action==='cancel';
     // canLeave drains queued local edits. A close during autosave must not be lost.
     const close=async()=>{if(await record.canLeave())beta.onClose();};
-    return <BetaDialog title="取消活動" closeLabel="關閉取消確認" returnFocus={beta.returnFocus} locked={busy||record.loading} onClose={()=>void close()} footer={<>
+    return <BetaDialog title={labels[action]} closeLabel={betaCloseLabel(action)} returnFocus={beta.returnFocus} locked={busy||record.loading} onClose={()=>void close()} footer={<>
       <BetaButton variant="secondary" disabled={busy||record.loading} onClick={()=>void close()}>返回活動</BetaButton>
-      {!other&&(data.actions.length>0||draft.pending)&&<BetaButton disabled={busy||record.unavailable||!draft.pending&&(!available||stale)} aria-busy={busy} onClick={()=>void submit()}>{draft.pending?'重試取消活動':'確認取消活動'}</BetaButton>}
+      {!other&&(data.actions.length>0||draft.pending)&&<BetaButton disabled={busy||record.unavailable||!draft.pending&&(!available||stale)} aria-busy={busy} onClick={()=>void submit()}>{draft.pending?'重試'+labels[action]:action==='formation'?labels[action]:'確認'+labels[action]}</BetaButton>}
     </>}>
-      <p>{data.title}</p><p>目前狀態：{data.removed?'已移除':phases[data.lifecycle]??data.lifecycle}{data.archivedAt?' · 已歸檔':''} · 報名{data.registrationOpen?'開啟':'關閉'}</p><p>{hints.cancel}</p>
-      {other?<p>已保留另一項未完成操作：{labels[draft.action as Action]}。<Link className="quiet" to={'/activities/'+encodeURIComponent(data.id)+'/lifecycle'}>核對原操作（舊版）</Link></p>:<>
+      <p>{data.title}</p><p>目前狀態：{data.removed?'已移除':phases[data.lifecycle]??data.lifecycle}{data.archivedAt?' · 已歸檔':''} · 報名{data.registrationOpen?'開啟':'關閉'}</p><p>{hints[action]}</p>
+      {other?<p>已保留另一項未完成操作：{labels[(draft.action||'finish') as Action]}。<Link className="quiet" to={legacyLifecycleRecoveryPath(data.id,draft)}>核對原操作（舊版）</Link></p>:<>
         {!data.actions.length&&!draft.pending&&<p>目前帳號沒有活動狀態管理權限。</p>}
         {choice?.blockedReason&&<p role="alert">{choice.blockedReason}</p>}
+        {!choice&&data.actions.length>0&&!draft.pending&&<p role="alert">目前不能{labels[action]}，請核對最新狀態。</p>}
         {stale&&!draft.pending&&<p role="alert">活動或名單已有更新，請先核對最新狀態。</p>}
-        <label className="beta-cancel-reason">{choice?.requiresReason||draft.pending?'原因（必填）':'原因（選填）'}
-          <BetaTextarea aria-label={choice?.requiresReason||draft.pending?'原因（必填）':'原因（選填）'} rows={3} maxLength={200} value={draft.reason} disabled={locked||data.removed} onChange={event=>edit({reason:event.target.value})}/>
+        <label className="beta-cancel-reason">{reasonRequired?'原因（必填）':'原因（選填）'}
+          <BetaTextarea aria-label={reasonRequired?'原因（必填）':'原因（選填）'} rows={3} maxLength={200} value={draft.reason} disabled={locked||data.removed} onChange={event=>edit({reason:event.target.value})}/>
         </label>
         {!draft.pending&&!data.removed&&<BetaButton variant="quiet" disabled={locked} onClick={()=>void rebase()}>核對最新狀態，保留輸入</BetaButton>}
       </>}

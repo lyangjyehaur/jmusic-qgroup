@@ -93,7 +93,7 @@ test('Beta does not replay a different retained lifecycle action',async({page,co
 test('storage failure and damaged cancellation drafts preserve evidence and block sending',async({page,context})=>{
   const id=await published(context);let writes=0;page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/lifecycle'))writes++;});await openCancel(page,id);await reason(page,'保存失敗原因');await denyDraftWrites(page,'lifecycle:');await button(page,'確認取消活動').click();await expect(page.getByText('無法保存原稿及操作編號，尚未送出。',{exact:true})).toBeVisible();expect(writes).toBe(0);
   const clean=await context.newPage();try{
-    clean.on('dialog',dialog=>void dialog.accept());await openCancel(clean,id);await damageDraft(clean,'lifecycle:','damaged Beta cancellation');await clean.reload();await management(clean).getByRole('button',{name:'核對取消原稿',exact:true}).click();await expect(button(clean,'確認取消活動')).toBeDisabled();await button(clean,'保全原稿後繼續').click();expect((await durableRows(clean,'versions')).map(row=>row.raw)).toContain('damaged Beta cancellation');await expect(button(clean,'確認取消活動')).toBeEnabled();expect(writes).toBe(0);
+    clean.on('dialog',dialog=>void dialog.accept());await openCancel(clean,id);await damageDraft(clean,'lifecycle:','damaged Beta cancellation');await clean.reload();await management(clean).getByRole('button',{name:'核對狀態原稿',exact:true}).click();await expect(button(clean,'確認取消活動')).toBeDisabled();await button(clean,'保全原稿後繼續').click();expect((await durableRows(clean,'versions')).map(row=>row.raw)).toContain('damaged Beta cancellation');await expect(button(clean,'確認取消活動')).toBeEnabled();expect(writes).toBe(0);
   }finally{await clean.close();}
 });
 
