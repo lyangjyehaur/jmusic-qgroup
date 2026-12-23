@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-2026-12-23 20:44:39（Asia/Taipei）完成[直播通知封面與直達按鈕](releases/2026-12-23-live-notice-cover.md)後唯讀核對：bot 實際來源 44ba51f5f6524f3d6295005f188b12c157348e39，PID 1287330；API／frontend 保持 95354d39b8f267a3152cc2af4e94e4213f198f5e，web PID 1257450 保持。兩者 active/running、NRestarts 0、healthy；實際 exe／cwd／manifest、唯一投遞程序、公開 HTTPS 與切換前後成套／直播備份通過。共用 schema 22、直播 schema 2，正式五間名單與已啟用通知保持。發布範圍 bot，文件同步 none，沒有新增常駐服務或端口。前次成套發布見[Beta 退群過濾與直播](releases/2026-12-23-beta-access-live.md)，其他服務沿用下表核對紀錄。
+2026-12-23 22:54:10（Asia/Taipei）完成[Beta QQ 頂部間距與滾動 dock](releases/2026-12-23-beta-scroll-dock.md)後唯讀核對：frontend 實際來源 f9003182a4cc8ad46d3eec9f91690448ce3148eb；API 保持 95354d39b8f267a3152cc2af4e94e4213f198f5e，PID 1257450；bot 保持 44ba51f5f6524f3d6295005f188b12c157348e39，PID 1287330。兩者 active/running、NRestarts 0、healthy；實際 exe／cwd／manifest、公開 HTTPS、前端版本及 Beta 資源摘要通過。發布範圍 web（frontend），文件同步 none，沒有新增服務、端口、schema 或設定語意變更。前次 bot 更新見[直播封面與直達按鈕](releases/2026-12-23-live-notice-cover.md)，其他服務沿用下表各自核對紀錄。
 
 目前原生切換工具固定 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`；備份 adapter 固定 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，原 scoped verifier／固定 Node／配置／timer 沿用。前次應用、SQLite 暫存權限與多群交接證據分別見[退群標識](releases/2026-12-23-beta-roster-fix.md)、[暫存權限](releases/2026-12-21-native-tmp-permissions.md)與[多群切換](releases/2026-12-21-multi-group.md)。main 與文件提交不代替上述運行來源。
 
@@ -110,8 +110,8 @@ flowchart LR
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
 | server2 web API | `95354d39b8f267a3152cc2af4e94e4213f198f5e`；schema 22、原群入口／授權保全，獨立直播 schema 2 | `releases/web-95354d39b8f267a3152cc2af4e94e4213f198f5e-afdd3b620ed79ea0` |
-| server2 官方 bot | `95354d39b8f267a3152cc2af4e94e4213f198f5e`；原群綁定／指令／投遞保全，直播查詢與通知 worker | `releases/bot-95354d39b8f267a3152cc2af4e94e4213f198f5e-d4ed06e2be44f536` |
-| server2 前端 | `95354d39b8f267a3152cc2af4e94e4213f198f5e`，API pin 同完整 SHA；原版／Beta 及舊分頁資源保持 | `releases/95354d39b8f267a3152cc2af4e94e4213f198f5e-d14af4fe7aa3491d` |
+| server2 官方 bot | `44ba51f5f6524f3d6295005f188b12c157348e39`；原群綁定／指令／投遞保全，直播封面與直達按鈕 | `releases/bot-44ba51f5f6524f3d6295005f188b12c157348e39-7499c1c3a3ececb5` |
+| server2 前端 | `f9003182a4cc8ad46d3eec9f91690448ce3148eb`，API pin `95354d39b8f267a3152cc2af4e94e4213f198f5e`；QQ 頂部間距與同步滾動 dock | `releases/f9003182a4cc8ad46d3eec9f91690448ce3148eb-23ff707d0d18c32e` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
@@ -120,7 +120,7 @@ flowchart LR
 | server5 QQ runtime | Napuketto CLI 0.15.1，上游 revision `c823c7d8c8190bc9b9361a8f53a302f94bfdb471` | `sha256:3266d0f29e00f069eb1428d2062ebffdd69201d7586c37b564759d519444ffb5` |
 | server5 歌單解析 | `49b17e49867409a09eac98793c846b69aef2873f` | `sha256:0b99a464657bf789de3243bf6fb30416be9266f8d6eb8f6c1c4140c6420f261b` |
 
-web／bot／frontend 上述版本核對於 2026-12-23 19:21:27（Asia/Taipei）；其他列沿用各自發布紀錄。正式授權、原待送、成套與直播備份見[最新發布紀錄](releases/2026-12-23-beta-access-live.md)。
+web／bot／frontend 上述版本核對於 2026-12-23 22:54:10（Asia/Taipei）；其他列沿用各自發布紀錄。最新前端切換見[發布紀錄](releases/2026-12-23-beta-scroll-dock.md)；正式授權、原待送、成套與直播備份沿用[前次成套發布](releases/2026-12-23-beta-access-live.md)。
 
 ## 先查什麼
 
