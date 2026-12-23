@@ -2,10 +2,12 @@
 
 [音樂](http://localhost:5101/beta/interests/music)、[番劇](http://localhost:5101/beta/interests/anime)和[同好](http://localhost:5101/beta/people)已接上 Beta 詳情。當前流程與資格規則見[詳情與探索資格](beta-discovery-details.md)。
 
+2026-12-23 已正式發布，API／frontend 固定來源 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，見[退群過濾與直播發布](releases/2026-12-23-beta-access-live.md)。Beta 興趣、同好匹配與統計排除確認退群者；有效成員、原群歷史成分查看及跨群隔離保持。以下預覽資料和範本驗證描述其原開發階段，不代替正式版本。
+
 ## 接手位置
 
 - 本機工作樹位於 `/Users/danersaka/Projects/qgroup/.rebuild-data/beta-personal-20261220`，分支為 `codex/beta-unified-20261222`。範本提交為 `5aa5e13462a292ab1a4fc2ec7d150b9109b14d60`，本文件在其後。接手時保留後續提交和其他人的修改，先用 `git merge-base --is-ancestor 5aa5e13462a292ab1a4fc2ec7d150b9109b14d60 HEAD` 核對。主目錄的其他分支沒有這份範本。
-- 本輪變更範圍為 `web` 前端。這是未合併的本機開發版。既有整合分支的 API、session 與 bot 相容性仍須另行驗證。不要推送或發布。
+- 原範本階段範圍為 `web` 前端，後續已整合與發布；繼續工作從最新 main 建立新 codex 分支，保留本機預覽修改，不在已整合分支開發。
 - 5101 使用 2026-12-21 19:01:51（台北時間）的清理副本及保留的本機修改。此帳號有管理權限，只用於查看實際分布。不要更換資料庫、登入身份或啟動投遞。5101 服務的是已建置的檔案，編輯原始碼不會自動更新畫面。
 - 先讀主目錄與工作樹的 AGENTS.md、[發布規則](deployment-policy.md)、[設計規範](beta-design.md)、[表單控件](beta-form-controls.md) 和[成分權限](music-access-policy.md)。採用現有 React、Base UI、React Query 與群路由，不另建 UI 套件。
 

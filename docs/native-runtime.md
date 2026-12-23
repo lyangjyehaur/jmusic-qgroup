@@ -89,6 +89,20 @@ python3 /opt/qgroup-native/tools/deploy/native_deploy.py rollback \
 
 正式回退先擷取最新完整 group checkpoint；有新 scoped 權威時不得回退舊 native runtime 或重寫 authority，依發布紀錄進行完整多群 forward recovery。
 
+## 直播備份與離線恢復
+
+2026-12-23 [直播發布](releases/2026-12-23-beta-access-live.md)後，每日 `qgroup-backup.service` 使用固定 adapter `/opt/qgroup-native/backup-tools/95354d39b8f267a3152cc2af4e94e4213f198f5e-daa45cae8a24a47a/backup_unified.py`，原 scoped verifier／固定 Node／配置／timer 保留。除了原業務、圖片與刪除保全，每份完整 marker 的 `liveMonitoring` 記錄同名 `.live.sqlite3` 一致快照、獨立 schema 2、完整摘要、計數與投遞狀態。不能只複製正在寫入的 `live-monitor.sqlite3` 主檔而漏掉 WAL。
+
+使用完整 `.complete.json` marker，先產生新的 canonical 私人離線目錄；不啟動正式服務或投遞：
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 /opt/qgroup-native/backup-tools/95354d39b8f267a3152cc2af4e94e4213f198f5e-daa45cae8a24a47a/live_restore.py \
+  --marker /var/backups/qgroup-unified/FULL_BACKUP.complete.json \
+  --output /opt/qgroup-releases/NEW_PRIVATE_OFFLINE_RECOVERY
+```
+
+工具核對完整快照、schema 與摘要，關閉通知、清除離線租約，把 pending／sending 改為 skipped，保留已送和未確認記錄；結果明示未正式啟用及需核對最新投遞。正式替換前停止所有 API／直播 bot 消費者、保存目前直播庫與最新投遞紀錄，人工核對備份後消息並以最新結果前進恢復；不要將已送／未確認變成待送或覆蓋業務庫。切回 E26 API／frontend＋C87 bot 時保留直播庫，通知保持關閉；舊程式不讀寫此庫。
+
 ## 唯讀維護
 
 ```sh

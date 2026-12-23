@@ -1,8 +1,8 @@
 # 接手 Beta
 
-**2026-12-23 16:31:55（Asia/Taipei）已部署 Beta 退群標識修正**，API／frontend 固定來源 `e26ba8f0460ea09556e7e0a484829ae7017d4fc9`，main 已同步 git.dan.tw／GitHub。發布範圍 `web`（frontend、api）；bot 保持現行 C87 程序與憑證，schema 22。原群直播正式環境仍停用。修正與本輪驗證見[退群標識發布紀錄](releases/2026-12-23-beta-roster-fix.md)；先前整版驗證及原有瀏覽器失敗、外部海報限制見[原發布紀錄](releases/2026-12-23-beta.md)。
+**2026-12-23 19:20:35（Asia/Taipei）已部署 Beta 退群過濾與直播**，API／frontend／bot 固定來源 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，main 已同步 git.dan.tw／GitHub。發布範圍 `both`，schema 22；直播使用獨立 schema 2，正式名單從空白啟用、通知關閉，由後台重新維護。分房隱藏已確認退群且未分房者，興趣／同好排除確認退群者；已分房、付款與原有成分查看保持。驗證、備份與回退見[本輪發布紀錄](releases/2026-12-23-beta-access-live.md)；先前證據見[退群標識](releases/2026-12-23-beta-roster-fix.md)與[整版發布](releases/2026-12-23-beta.md)。
 
-活動分房／歌單、狀態篩選、興趣與同好、個人稱呼／成分／外觀、收件匣、我的歌單、我的番劇、登入裝置及載入／更新提示已納入正式版。從 [Beta 活動](https://kanban.danndann.cn/beta/activities) 進入，新舊入口並行，共用真實帳號與活動資料。
+活動分房／歌單、直播列表與管理、bot 直播查詢、狀態篩選、興趣與同好、個人稱呼／成分／外觀、收件匣、我的歌單、我的番劇、登入裝置及載入／更新提示已納入正式版。從 [Beta 活動](https://kanban.danndann.cn/beta/activities) 進入，新舊入口並行，共用真實帳號與活動資料。
 
 後續工作從最新 main 建立新 codex 分支；已整合的 `codex/beta-unified-20261222`／`codex/beta-release-20261223` 不再開發，也不整份套回旧草稿。本機 5101 預覽及原資料／修改保持，實際狀態讀私人 preview 記錄；下列 2026-12-20～22「未發布」描述是當時的歷史驗證，本輪正式範圍以上述發布紀錄為準。
 
