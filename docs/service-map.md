@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-2026-12-23 22:54:10（Asia/Taipei）完成[Beta QQ 頂部間距與滾動 dock](releases/2026-12-23-beta-scroll-dock.md)後唯讀核對：frontend 實際來源 f9003182a4cc8ad46d3eec9f91690448ce3148eb；API 保持 95354d39b8f267a3152cc2af4e94e4213f198f5e，PID 1257450；bot 保持 44ba51f5f6524f3d6295005f188b12c157348e39，PID 1287330。兩者 active/running、NRestarts 0、healthy；實際 exe／cwd／manifest、公開 HTTPS、前端版本及 Beta 資源摘要通過。發布範圍 web（frontend），文件同步 none，沒有新增服務、端口、schema 或設定語意變更。前次 bot 更新見[直播封面與直達按鈕](releases/2026-12-23-live-notice-cover.md)，其他服務沿用下表各自核對紀錄。
+2026-12-23 23:36:14（Asia/Taipei）完成[Beta 版本選擇記憶](releases/2026-12-23-beta-version-preference.md)後唯讀核對：frontend 實際來源 6352e651f7d8aba12f116f0d60e65111d75d913c；API 保持 95354d39b8f267a3152cc2af4e94e4213f198f5e，PID 1257450；bot 保持 44ba51f5f6524f3d6295005f188b12c157348e39，PID 1287330。兩者 active/running、NRestarts 0、healthy；實際 exe／cwd／manifest、公開 HTTPS、前端版本及 Beta／bootstrap 資源摘要通過。發布範圍 web（frontend），文件同步 none，沒有新增服務、端口、schema 或設定語意變更。前次前端更新見[QQ 頂部間距與滾動 dock](releases/2026-12-23-beta-scroll-dock.md)，其他服務沿用下表各自核對紀錄。
 
 目前原生切換工具固定 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`；備份 adapter 固定 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，原 scoped verifier／固定 Node／配置／timer 沿用。前次應用、SQLite 暫存權限與多群交接證據分別見[退群標識](releases/2026-12-23-beta-roster-fix.md)、[暫存權限](releases/2026-12-21-native-tmp-permissions.md)與[多群切換](releases/2026-12-21-multi-group.md)。main 與文件提交不代替上述運行來源。
 
