@@ -24,10 +24,10 @@ function Person({viewer,id}:{viewer:Member;id:string}){
     if(compare)next.delete('compare');else next.set('compare','1');
     setParams(next,{replace:true,preventScrollReset:true,state:location.state});
   }
-  const profile=useQuery({queryKey:['private',viewer.scope,'member-music',viewer.musicEpoch,id],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/profiles/:id',{signal,params:{id}}),refetchOnMount:'always',refetchInterval:30000,gcTime:0});
+  const profile=useQuery({queryKey:['private',viewer.scope,'member-music',viewer.musicEpoch,id,'exclude-removed'],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/profiles/:id',{signal,params:{id},query:{excludeRemoved:'1'}}),refetchOnMount:'always',refetchInterval:30000,gcTime:0});
   const own=useQuery({queryKey:['private',viewer.scope,'music',viewer.musicEpoch],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/me/music',{signal})});
   const isSelf=own.data?.id===id;
-  const comparison=useQuery({queryKey:['private',viewer.scope,'profile-card-comparison',viewer.musicEpoch,id],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/profiles/:id/comparison',{signal,params:{id}}),refetchOnMount:'always',refetchInterval:30000,enabled:!!profile.data&&!profile.error&&own.isSuccess&&!isSelf,gcTime:0});
+  const comparison=useQuery({queryKey:['private',viewer.scope,'profile-card-comparison',viewer.musicEpoch,id,'exclude-removed'],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/profiles/:id/comparison',{signal,params:{id},query:{excludeRemoved:'1'}}),refetchOnMount:'always',refetchInterval:30000,enabled:!!profile.data&&!profile.error&&own.isSuccess&&!isSelf,gcTime:0});
   useBetaListPosition(profile.isSuccess&&profile.isFetchedAfterMount&&(isSelf||comparison.isFetchedAfterMount&&comparison.isSuccess),viewer.scope+':'+viewer.musicEpoch);
   if(own.error)return <Failure error={own.error} retry={()=>void own.refetch()}/>;
   if(profile.isPending||!profile.isFetchedAfterMount)return <LoadingNotice>正在讀取成分…</LoadingNotice>;

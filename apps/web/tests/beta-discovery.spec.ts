@@ -10,7 +10,7 @@ test.use({ musicMatches: true });
 test('mobile interests switch between peers and respect hidden counts', async ({ page, context }) => {
   await login(context);
   await page.setViewportSize({width:320,height:700});
-  await page.route('**/api/v2/anime', route => route.fulfill({json:{entries:[{
+  await page.route('**/api/v2/anime*', route => route.fulfill({json:{entries:[{
     id:'a1', sourceId:null, title:'測試番劇', originalTitle:'原作名', aliases:[], airDate:'2020-10-01', format:'TV',
     episodes:12, summary:'', posterUrl:null, createdAt:'2020-10-01T12:00:00Z', revision:1, viewerCount:null,
   }]}}));
@@ -34,7 +34,7 @@ test('mobile interests switch between peers and respect hidden counts', async ({
 
 test('search covers later pages and personal return keeps the filter', async ({page,context})=>{
   await login(context);
-  await page.route('**/api/v2/music/catalog',async route=>{
+  await page.route('**/api/v2/music/catalog*',async route=>{
     const data=await (await route.fetch()).json();
     const entries=Array.from({length:36},(_,i)=>({...data.entries[0],id:'artist-'+i,name:'歌手'+i,aliases:['alias'+i],count:36-i}));
     await route.fulfill({json:{...data,entries}});

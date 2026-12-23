@@ -129,7 +129,7 @@ test('my room comes first and my name stays in the six-person preview even when 
 test('departed unassigned people disappear from the overview while uncertain people and existing assignments remain',async({page,context})=>{
   await login(context);
   let removed=true;
-  await page.route('**/activities/listen/roster',async route=>{
+  await page.route('**/activities/listen/roster*',async route=>{
     const response=await route.fetch(),data=await response.json();
     const person=data.participants.find((p:{id:string})=>p.id==='managed-listen');
     data.participants.push(...(['restricted','pending','unavailable'] as const).map(accessState=>({...person,id:accessState,name:accessState,accessState})));
@@ -158,7 +158,7 @@ test('departed unassigned people disappear from the overview while uncertain peo
 
 test('no pending container remains when every unassigned person has departed',async({page,context})=>{
   await login(context);
-  await page.route('**/activities/listen/roster',async route=>{
+  await page.route('**/activities/listen/roster*',async route=>{
     const response=await route.fetch(),data=await response.json();
     data.participants.find((p:{id:string})=>p.id==='managed-listen').accessState='removed';
     await route.fulfill({response,json:data});
@@ -179,7 +179,7 @@ test('room editor excludes departed unassigned candidates from search and batch 
   const h=await headers(context),initial=await(await context.request.get('/api/v2/activities/listen/rooms',{headers:h})).json();
   const payer=initial.payers[0].id;
   expect((await context.request.post('/api/v2/activities/listen/rooms',{headers:h,data:{revision:initial.revision,rooms:[{id:'a'.repeat(16),name:'一房',payer_id:payer,person_ids:['self-listen']}],reason:'',confirm:true}})).status()).toBe(200);
-  await page.route('**/activities/listen/roster',async route=>{
+  await page.route('**/activities/listen/roster*',async route=>{
     const response=await route.fetch(),data=await response.json();
     for(const p of data.participants)if(['self-listen','managed-listen'].includes(p.id))p.accessState='removed';
     await route.fulfill({response,json:data});
@@ -206,7 +206,7 @@ test('room editor excludes departed unassigned candidates from search and batch 
 
 test('a roster refresh removes a departed batch selection without assigning it',async({page,context})=>{
   await login(context);await page.clock.install();let removed=false;
-  await page.route('**/activities/listen/roster',async route=>{
+  await page.route('**/activities/listen/roster*',async route=>{
     const response=await route.fetch(),data=await response.json();
     data.participants.find((p:{id:string})=>p.id==='managed-listen').accessState=removed?'removed':undefined;
     await route.fulfill({response,json:data});

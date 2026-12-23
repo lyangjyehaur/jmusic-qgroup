@@ -1,3 +1,4 @@
+import {DiscoveryQuery} from '@qgroup/contracts';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { REBUILD_SCHEMA_VERSION,type DB } from '@qgroup/database';
@@ -86,6 +87,7 @@ export function animeMatches(db: DB, userId: string) {
 export function registerAnime(app: FastifyInstance, db: DB, security: Security, now: () => Date, provider: AnimeProvider = createAnimeProvider()) {
   legacySchema(db);
   app.get('/api/v2/anime', async request => {
+    DiscoveryQuery.parse(request.query);
     const device = security.read(request), member = device?.kind === 'member' ? security.scopedMember(request) : undefined;
     return db.transaction(() => {
       const counts = member ? new Map((db.prepare(`SELECT p.entry_id AS entryId,count(*) AS count FROM anime_preferences p JOIN anime_sharing s ON s.user_id=p.user_id AND s.shared=1 JOIN users u ON u.id=p.user_id WHERE p.status IN('watching','completed','paused') AND NOT EXISTS(SELECT 1 FROM privacy_requests r WHERE r.user_id=p.user_id) GROUP BY p.entry_id`).all() as { entryId: string; count: number }[]).map(value => [value.entryId, value.count])) : null;
@@ -103,7 +105,7 @@ export function registerAnime(app: FastifyInstance, db: DB, security: Security, 
     return db.transaction(() => detail(db, id, user))();
   });
   app.get('/api/v2/me/anime', async request => db.transaction(() => myAnime(db, security.scopedMember(request).id))());
-  app.get('/api/v2/anime/matches', async request => db.transaction(() => animeMatches(db, security.scopedMember(request).id))());
+  app.get('/api/v2/anime/matches', async request => {DiscoveryQuery.parse(request.query);return db.transaction(() => animeMatches(db, security.scopedMember(request).id))();});
   app.get('/api/v2/anime/:id/theme-search', { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async request => {
     const { id } = AnimePath.parse(request.params); const input = AnimeSearchQuery.parse(request.query); assertEditor(db, id, security.scopedMember(request).id);
     try { const candidates = await provider.themeSearch(input.term); assertEditor(db, id, security.scopedMember(request).id); return AnimeThemeSearch.parse({ available: true, candidates, message: '' }); }

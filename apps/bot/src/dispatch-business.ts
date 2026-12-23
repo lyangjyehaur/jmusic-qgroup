@@ -125,8 +125,8 @@ export class BotDispatchService {
         await service.reply(request,api,signal,beforeSend);
       }else {
         const reply=this.#database(true,db=>groupedDispatchDatabase(db)
-          ?answerOriginalPublicBotCommand(db,this.config,command,argument,{baseURL:this.config.baseURL})
-          :answerPublicBotCommand(db,command,argument,{baseURL:this.config.baseURL}));checkAbort(signal);
+          ?answerOriginalPublicBotCommand(db,this.config,command,argument,{baseURL:this.config.baseURL,liveDatabase:this.config.liveDatabase,allowedLinkHosts:this.config.allowedLinkHosts})
+          :answerPublicBotCommand(db,command,argument,{baseURL:this.config.baseURL,liveDatabase:this.config.liveDatabase,allowedLinkHosts:this.config.allowedLinkHosts}));checkAbort(signal);
         let markdown=this.config.markdownReplies&&reply.markdown&&!botContentProblem(reply.markdown,this.config.allowedLinkHosts)?reply.markdown:undefined;
         if(!markdown&&botHasUnapprovedLink(reply.text,this.config.allowedLinkHosts)){this.#observer.event('reply_skipped',{reason:'unreported_link_host'});return;}
         const keyboard=this.config.keyboard&&markdown?reply.keyboard??undefined:undefined;

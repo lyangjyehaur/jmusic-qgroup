@@ -7,6 +7,7 @@ import {groupPagePath} from '@qgroup/domain';
 import {groupBotActivityLink,groupBotRosterLines} from '../../api/src/group-activity-bot';
 import {isOriginalSiteGroup} from '../../api/src/group-legacy-identity';
 import type {PublicBotCommand} from './commands';
+import { answerLiveCommand, liveDatabasePath } from './live';
 import {composePublicBotReply,type BotReplyOptions} from './replies';
 import {currentGroupBotEvent,groupBotCandidates,groupBotPublicCounts,groupBotPublicTasks,groupBotTogetherWaiting,groupBotAttendanceCounts,groupBotSettlement} from './group-public-queries';
 
@@ -16,6 +17,9 @@ export function answerGroupPublicBotCommand(db:DB,context:GroupContext,command:P
  return withGroupTransaction(db,context,()=>{
   if(context.authority!=='bot')throw Error('Public bot replies require a sealed QQ group binding');
   const originalSite=isOriginalSiteGroup(db,context);
+  if(command==='直播')return originalSite
+    ?answerLiveCommand(liveDatabasePath(db.name,options.liveDatabase),argument,options.baseURL??'https://kanban.danndann.cn',options.now??new Date(),options.allowedLinkHosts)
+    :{text:'本群尚未啟用直播監控。',markdown:null,keyboard:null};
   return composePublicBotReply({
    rankingScope:originalSite?undefined:'group',
    navigation:(site,kind)=>originalSite?site+(kind==='activities'?'/activities':'/music?explorer=popular'):site+groupPagePath(context.groupId,kind==='activities'?'/activities':'/music')+(kind==='ranking'?'?explorer=popular':''),

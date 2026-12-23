@@ -9,6 +9,7 @@ import {readdirSync,existsSync,utimesSync} from 'node:fs';
 import {afterEach,expect,it} from 'vitest';
 import {openDatabase,migrateGroupIsolation} from '@qgroup/database';
 import {fixture} from '../testsupport/fixture';
+import { LiveStore } from './live-store';
 import {groupErasureJournal} from './group-erasure-journal';
 import {createGroupMusicPrivacy,groupErasureLineage} from './group-music-erasure';
 import {verifyNativeBackup} from '../../../tools/migration/verify-native-backup';
@@ -78,6 +79,21 @@ it.each([false,true])('publishes the scheduled database/media/authority pair onl
 it('retains a rejected scheduled pair and never publishes a completion marker',()=>{
  const s=setup(true);writeFileSync(join(s.root,'storage/live.erasures.jsonl'),'',{mode:0o600});const before=s.db.serialize(),run=scheduled(s);expect(run.result.status).not.toBe(0);expect(readdirSync(run.folder).filter(name=>name.endsWith('.complete.json'))).toHaveLength(0);
  const failed=readdirSync(run.folder).find(name=>name.startsWith('.native-pair-'))!;expect(JSON.parse(readFileSync(join(run.folder,failed,'failure.json'),'utf8')).passed).toBe(false);expect(existsSync(join(run.folder,failed,'verify.stderr.log'))).toBe(true);expect(s.db.serialize()).toEqual(before);
+});
+
+it('captures WAL-backed live data in the verified pair and independently restores both copies',()=>{
+ const s=setup(true),livePath=join(s.root,'storage/live-monitor.sqlite3'),live=new LiveStore(livePath),now=Date.now();
+ cleanup.push(()=>live.close());
+ live.add({roomId:5440,uid:1,name:'Streamer',title:'Live title',coverSource:'',liveStatus:1,checkedAt:new Date(now).toISOString()});
+ const before=live.list(),run=scheduled(s);expect(run.result.status,run.result.stderr).toBe(0);
+ const markerName=readdirSync(run.folder).find(name=>name.endsWith('.complete.json'))!,marker=JSON.parse(readFileSync(join(run.folder,markerName),'utf8'));
+ expect(marker.liveMonitoring).toMatchObject({state:'captured',schema:2,counts:{live_rooms:1,live_bot_outbox:0}});
+ const raw=readFileSync(join(run.folder,marker.liveMonitoring.file));expect(sha(raw)).toBe(marker.liveMonitoring.sha256);
+ for(const name of ['restore-one.sqlite3','restore-two.sqlite3']){
+  const path=join(s.root,name);writeFileSync(path,raw,{mode:0o600});const restored=new LiveStore(path,{existing:true});
+  try{expect(restored.list()).toEqual(before);expect(restored.notifications()).toEqual(live.notifications());}finally{restored.close();}
+ }
+ expect(live.list()).toEqual(before);
 });
 
 it('retires only verified expired complete pairs and preserves failed or altered evidence',()=>{

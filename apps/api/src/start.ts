@@ -15,6 +15,7 @@ import {retainedErasureConfig} from './retained-erasure-config';
 import { createPlaylistParser } from './playlist-parser';
 import {groupNameWebhookConfig} from './group-name-webhook';
 import {scopedGroupNameWebhookConfigs} from './scoped-group-name-webhook';
+import {createLiveRuntime} from './live-runtime';
 
 const version=runtimeInfo('web');
 if(process.argv.length>2){if(process.argv.length!==3||process.argv[2]!=='--version')throw Error('Unsupported web argument');process.stdout.write(JSON.stringify(version)+'\n');process.exit(0);}
@@ -34,8 +35,10 @@ if(production&&!posterTransform)throw Error('Production anime posters require lo
 const {db,kind}=openRuntimeStorage(resolve(database),{initialize:!production});
 let retained:RetainedJournal|GroupRetainedJournal|undefined;
 let app:ReturnType<typeof createApp>;
+let live:ReturnType<typeof createLiveRuntime>;
 try {
-const options={ groupAdmission:groupAdmissionConfig(process.env), playlistParser: createPlaylistParser(process.env), db, origin, groupNameWebhook,groupNameWebhooks,runtimeInfo:version, legacyHistory, qq: qqProvider(origin), animeProvider: createAnimeProvider(animeRelayFetcher(process.env)), animePosterFetcher: animeRelayFetcher(process.env), animePosterTransform:posterTransform, logger: true, musicTrendSampling: true, activityFormationScheduling: true, adminCredentialHash: () => process.env.REBUILD_ADMIN_KEY_HASH ?? '', botEnabledDefault: process.env.REBUILD_BOT_ENABLED === '1',
+live=createLiveRuntime(database,process.env);
+const options={ live, groupAdmission:groupAdmissionConfig(process.env), playlistParser: createPlaylistParser(process.env), db, origin, groupNameWebhook,groupNameWebhooks,runtimeInfo:version, legacyHistory, qq: qqProvider(origin), animeProvider: createAnimeProvider(animeRelayFetcher(process.env)), animePosterFetcher: animeRelayFetcher(process.env), animePosterTransform:posterTransform, logger: true, musicTrendSampling: true, activityFormationScheduling: true, adminCredentialHash: () => process.env.REBUILD_ADMIN_KEY_HASH ?? '', botEnabledDefault: process.env.REBUILD_BOT_ENABLED === '1',
   activityBot:{enabled:process.env.REBUILD_BOT_ENABLED==='1',scheduleEnabled:process.env.REBUILD_BOT_SCHEDULE!=='0',keyboard:process.env.REBUILD_BOT_KEYBOARD==='1',personalQueue:process.env.REBUILD_BOT_PERSONAL_QUEUE==='1',baseURL:process.env.REBUILD_BOT_BASE_URL??origin,...(process.env.REBUILD_BOT_BROADCAST_KINDS?.trim()?{broadcastKinds:process.env.REBUILD_BOT_BROADCAST_KINDS.split(',').map(kind=>kind.trim()).filter(Boolean)}:{})},
   ...(frontendRoot?{frontendRoot}:existsSync(staticRoot)?{staticRoot}:{}) };
 if(kind==='group'){
@@ -45,8 +48,8 @@ if(kind==='group'){
  const journal=authorityConfig?await createRetainedErasureJournal(db,authorityConfig):undefined;retained=journal;
  app=createApp({...options,erasureJournal:journal});
 }
-} catch(error) {db.close();await retained?.close();throw error;}
-async function stop() { try {await app.close();} finally {db.close();await retained?.close();} }
+} catch(error) {live?.store.close();db.close();await retained?.close();throw error;}
+async function stop() { try {await app.close();} finally {live?.store.close();db.close();await retained?.close();} }
 process.once('SIGTERM', () => { void stop(); });
 process.once('SIGINT', () => { void stop(); });
 try { await app.listen({ port, host }); }

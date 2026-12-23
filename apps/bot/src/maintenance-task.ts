@@ -4,6 +4,7 @@ import {openMaintenanceStorage,MaintenanceStartupRefusal} from './maintenance-st
 import {createMaintenanceState} from './maintenance-state';
 import { BotOutboxWorker, OutboxSendSuppressed, type DeliveryResult } from './outbox';
 import { loadBotConfig } from './config';
+import { LiveBotConsumer } from './live-consumer';
 import type { BotAPIResult } from './api';
 import { abortable, checkAbort } from './lifecycle';
 import { createBotObserver, safeError, writeBotHealth } from './observability';
@@ -14,6 +15,7 @@ if(parentPort&&(workerData as Partial<MaintenanceInput>|undefined)?.qgroupMainte
   const port=parentPort,input=workerData as MaintenanceInput,config={...loadBotConfig({}),...input.config};
   let db:Database.Database|undefined,consumer:BotOutboxWorker|undefined,closing=false,nextCall=0,policy:RuntimePolicy|undefined,lastPoll:number|null=null;
   let maintenanceState:ReturnType<typeof createMaintenanceState>|undefined;
+  let live:LiveBotConsumer|undefined;
   let polling:{id:number;signal:AbortSignal}|undefined;
   const controllers=new Map<number,AbortController>(),tasks=new Set<Promise<void>>();
   const calls=new Map<number,{id:number;guard:()=>void;resolve:(value:BotAPIResult)=>void;reject:(suppressed?:DeliveryResult)=>void}>();
@@ -28,7 +30,7 @@ if(parentPort&&(workerData as Partial<MaintenanceInput>|undefined)?.qgroupMainte
     }
     if(message.type==='close'){
       closing=true;for(const controller of controllers.values())controller.abort();
-      void Promise.allSettled([...tasks]).then(()=>{db?.close();db=undefined;send({type:'closed'});port.close();});return;
+      void Promise.allSettled([...tasks]).then(()=>{live?.close();db?.close();db=undefined;send({type:'closed'});port.close();});return;
     }
     if(closing){send({type:'done',id:message.id,failed:true});return;}
     const id=message.id,controller=new AbortController();controllers.set(id,controller);const signal=controller.signal;
@@ -46,12 +48,13 @@ if(parentPort&&(workerData as Partial<MaintenanceInput>|undefined)?.qgroupMainte
               send({type:'send',id:current.id,call,path,body});
               try{return await abortable(pending,callSignal);}finally{calls.delete(call);}
             }},{observer,policyDefaults:input.defaults,composition:input.composition});
+            live=new LiveBotConsumer(db!,config,consumer.api,input.defaults,observer);
             value=refresh();break;
           }
           case 'policy':value=refresh();break;
           case 'panels-guard':if(!maintenanceState)throw Error('Maintenance not initialized');maintenanceState.panelsGuard(message.work.target);break;
           case 'guard':{const call=calls.get(message.work.call);if(!call)throw Error('Expired outbox request');call.guard();break;}
-          case 'poll':if(!consumer||polling)throw Error('Maintenance poll unavailable');polling={id,signal};try{value=await consumer.pollOnce(signal);lastPoll=Date.now()/1000;}finally{polling=undefined;}break;
+          case 'poll':if(!consumer||polling)throw Error('Maintenance poll unavailable');polling={id,signal};try{value=await consumer.pollOnce(signal);await live?.poll(signal);lastPoll=Date.now()/1000;}finally{polling=undefined;}break;
           case 'health':{
             const state=message.work;
             writeBotHealth(config.logDirectory,{dry_run:policy?.dryRun??config.dryRun,deployment_dry_run:config.dryRun,policy_resolved:!!policy,policy_revision:policy?.revision,group_policies:policy?.groups?.map(({panel:_panel,...group})=>group),

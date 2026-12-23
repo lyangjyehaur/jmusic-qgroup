@@ -41,6 +41,23 @@ async function setup(){
  return {db,old,app,oldApp,groupB:b.id,bMe,bOther,headers,writeHeaders,get,post};
 }
 
+it('opts Beta into confirmed departure filtering and preserves default reads and all stored selections',async()=>{
+ const s=await setup(),before=(await s.get()).json(),context=requireGroupMember(s.db,groupA,'alice');
+ const originalCatalog=groupMusicCatalog(s.db,context,time);
+ s.db.prepare("UPDATE group_memberships SET status='left',revision=revision+1 WHERE group_id=? AND user_id='bob'").run(groupA);
+ const stored=snapshot(s.db,groupA),after=(await s.get()).json();expect(after).toEqual(before);
+ const filtered=await s.get('music/matches?excludeRemoved=1');expect(filtered.statusCode,filtered.body).toBe(200);
+ expect(filtered.json().matches.some((row:{member:{id:string}})=>row.member.id===matchId(2))).toBe(false);
+ expect((await s.get('music/profiles/'+matchId(2)+'?excludeRemoved=1')).statusCode).toBe(404);
+ expect((await s.get('music/profiles/'+matchId(2))).statusCode).toBe(200);
+ const catalog=groupMusicCatalog(s.db,context,time,{excludeRemoved:true});
+ expect(catalog.entries.find(row=>row.id==='sub-4')!.count).toBe(originalCatalog.entries.find(row=>row.id==='sub-4')!.count-1);
+ expect(groupMusicEntryMembers(s.db,context,'sub-4',undefined,{excludeRemoved:true}).members.some(row=>row.id===matchId(2))).toBe(false);
+ expect(snapshot(s.db,groupA)).toEqual(stored);
+ s.db.prepare("UPDATE group_memberships SET status='active',revision=revision+1 WHERE group_id=? AND user_id='bob'").run(groupA);
+ expect((await s.get('music/matches?excludeRemoved=1')).json()).toEqual(before);
+});
+
 it('preserves original rankings, familiarity, profile lookup and note visibility after group migration',async()=>{
  const s=await setup();expect(groupMusicMatchData(s.db,requireGroupMember(s.db,groupA,'alice'))).toEqual(musicMatchData(s.old));
  for(const sort of ['rare','familiar']){
@@ -135,6 +152,8 @@ it.each(['removed','pending','unavailable'] as const)('preserves original discov
  expect(groupMusicMatches(s.db,context,'rare',undefined,access)).toEqual(groupMusicMatches(s.db,context,'rare'));
  expect(groupMusicEntryMembers(s.db,context,'main-0',undefined,access)).toEqual(groupMusicEntryMembers(s.db,context,'main-0'));
  expect(groupMusicCatalog(s.db,context,time,access)).toEqual(groupMusicCatalog(s.db,context,time));
+ const filtered=groupMusicMatches(s.db,context,'rare',undefined,{...access,excludeRemoved:true});
+ expect(filtered.matches.some(row=>row.member.id===matchId(2))).toBe(state!=='removed');
  expect(groupMusicMatches(s.db,requireGroupMember(s.db,s.groupB,'alice'),'rare',undefined,access).matches[0]!.member.id).toBe(s.bOther);
  expect(s.db.prepare('SELECT count(*) AS n FROM music_selections WHERE group_id=? AND profile_id=?').get(groupA,matchId(2))).toMatchObject({n:5});
 

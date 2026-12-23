@@ -8,4 +8,4 @@ export const musicCatalogQuery = queryOptions({
   queryFn: ({ signal }) => createWebHttpClient().requestContract('GET /api/v2/music/catalog', { signal }),
   staleTime: 120000,
 });
-export function useMusicCatalogQuery(){const http=usePageHttp();return {...musicCatalogQuery,queryFn:({signal}:{signal:AbortSignal})=>http.requestContract('GET /api/v2/music/catalog',{signal})};}
+export function useMusicCatalogQuery(excludeRemoved=false){const http=usePageHttp();return {...musicCatalogQuery,queryKey:excludeRemoved?['music-catalog','exclude-removed']:musicCatalogQuery.queryKey,...excludeRemoved?{refetchOnMount:'always' as const,refetchInterval:60000}:{},queryFn:({signal}:{signal:AbortSignal})=>http.requestContract('GET /api/v2/music/catalog',{signal,...excludeRemoved?{query:{excludeRemoved:'1' as const}}:{}})};}

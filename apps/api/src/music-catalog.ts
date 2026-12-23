@@ -1,3 +1,4 @@
+import {DiscoveryQuery} from '@qgroup/contracts';
 import { musicAvatars, withMusicAvatar } from './music-identity';
 import { ActivityPath } from '@qgroup/contracts/http-paths';
 import {musicProfileVisibleSQL,musicSourceOrderSQL} from '@qgroup/database';
@@ -106,8 +107,9 @@ export function blankProfile(db: DB, user: { id: string; nickname: string }, sta
 }
 export function registerMusicCatalog(app: FastifyInstance, db: DB, security: Security, now: () => Date, clientId?: string) {
   db.transaction(() => backfillMusicEntryLocks(db)).immediate();
-  app.get('/api/v2/music/catalog', async () => db.transaction(() => musicCatalog(db, now()))());
+  app.get('/api/v2/music/catalog', async request => {DiscoveryQuery.parse(request.query);return db.transaction(() => musicCatalog(db, now()))();});
   app.get('/api/v2/music/entries/:id/members', async request => db.transaction(() => {
+    DiscoveryQuery.parse(request.query);
     const viewer = security.scopedMember(request);
     if (!getProfile(db, viewer.id))
       throw withApiError(new DomainError('MUSIC_PROFILE_REQUIRED', '請先保存成分，再查看選取者', 403));

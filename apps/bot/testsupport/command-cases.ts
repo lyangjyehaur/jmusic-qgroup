@@ -2,6 +2,7 @@ import type { BotCommand } from '../src/commands';
 
 /** Expected user inputs, independent of the parser's alias map. */
 export const BOT_SCRIPT_COMMAND_CASES = [
+  ['直播', '直播', '直播'],
   ['活动', '活动', '活動'],
   ['报名', '报名', '報名'],
   ['我的', '我的', '我的'],

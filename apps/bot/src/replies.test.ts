@@ -61,7 +61,7 @@ function bill(db:DB,closed=false,version=1){
   db.prepare("INSERT INTO settlement_history(event_id,version,total_cents,headcount,note,updated_at,actor_id,actor_name,kind,changed_fields) VALUES(?,?,12345,3,'private bill note','before','alice','private actor','published','[]')").run(ids.listen,version);
   if(closed)db.prepare("INSERT INTO finance_entries(id,event_id,kind,payload_json,occurred_at,actor_id,actor_name,created_at) VALUES('closed',?,'close',?,'before','alice','private actor','before')").run(ids.listen,JSON.stringify({bill_version:version}));
 }
-const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写'&&c!=='排行');
+const commands=[...new Set(Object.values(BOT_ALIASES))].filter((c):c is PublicBotCommand=>c!=='缩写'&&c!=='排行'&&c!=='直播');
 describe('native public bot commands',()=>{
   it.each([
     ['注意事项与费用均未填','',''],
@@ -107,9 +107,9 @@ describe('native public bot commands',()=>{
     else expect(s.answer('往期',ids.listen).text).toContain('未成团 · 已取消');
   });
   it('matches every legacy alias, panel label, mention and Unicode parsing variant',()=>{
-    const s=setup(),values=[...Object.keys(BOT_ALIASES).filter(alias=>BOT_ALIASES[alias as keyof typeof BOT_ALIASES]!=='排行').flatMap(alias=>[alias,'<@!BOT_12> ／'+alias+'  abcdef12','＠@  /'+alias.toUpperCase()+'\u0085 2']),null,'','  ','<@BOT>','<@!BOT>','随便聊天','/unknown arg','///活动 2','／ / 活动','/ 帮助','\ufeff/help','/help\ufeff x','\u001c/名额\u001f 2','/活动\n 2','@\u200b','/活动\u2028二'];
+    const s=setup(),values=[...Object.keys(BOT_ALIASES).filter(alias=>!['排行','直播'].includes(BOT_ALIASES[alias as keyof typeof BOT_ALIASES])).flatMap(alias=>[alias,'<@!BOT_12> ／'+alias+'  abcdef12','＠@  /'+alias.toUpperCase()+'\u0085 2']),null,'','  ','<@BOT>','<@!BOT>','随便聊天','/unknown arg','///活动 2','／ / 活动','/ 帮助','\ufeff/help','/help\ufeff x','\u001c/名额\u001f 2','/活动\n 2','@\u200b','/活动\u2028二'];
     const expected=python(s.path,"print(json.dumps(dict(commands=replies.COMMANDS,aliases=replies.ALIASES,parsed=[replies.parse(v) for v in values])))",values);
-    expect(Object.fromEntries(Object.entries(BOT_ALIASES).filter(([,command])=>command!=='排行'))).toEqual(expected.aliases);
+    expect(Object.fromEntries(Object.entries(BOT_ALIASES).filter(([,command])=>command!=='排行'&&command!=='直播'))).toEqual(expected.aliases);
     expect(BOT_COMMANDS).toEqual(expected.commands);expect(values.map(parseBotCommand)).toEqual(expected.parsed);
     for(const command of BOT_COMMANDS){expect(Array.from(command.name).length).toBeLessThanOrEqual(14);expect(Array.from(command.desc).length).toBeLessThanOrEqual(30);}
   });

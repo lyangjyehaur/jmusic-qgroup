@@ -7,7 +7,7 @@ test.beforeEach(async({context})=>{
 });
 
 test('floating dock ignores small reversals, returns on focus and stays visible on desktop',async({page})=>{
-  await page.route('**/api/v2/music/catalog',async route=>{
+  await page.route('**/api/v2/music/catalog*',async route=>{
     const data=await(await route.fetch()).json();
     const entries=Array.from({length:36},(_,i)=>({...data.entries[0],id:'artist-'+i,name:'歌手'+i,count:36-i}));
     await route.fulfill({json:{...data,entries}});

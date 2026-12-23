@@ -73,7 +73,7 @@ export class GroupBotDispatchService {
   const prepared=this.#database(false,db=>{
    const source=groupDispatchSource(db,this.config,group);if(!this.#admit(source,group,false,false))return null;
    const ids=new Set<string>();
-   const reply=command==='缩写'?null:answerGroupPublicBotCommand(db,source.context,command,argument,{baseURL:this.config.baseURL,now:this.#now()},id=>ids.add(id));
+   const reply=command==='缩写'?null:answerGroupPublicBotCommand(db,source.context,command,argument,{baseURL:this.config.baseURL,now:this.#now(),liveDatabase:this.config.liveDatabase,allowedLinkHosts:this.config.allowedLinkHosts},id=>ids.add(id));
    return {reply,authority:captureDispatchResources(db,source.context,source.authority,ids,command==='排行')};
   });if(!prepared)return;checkAbort(signal);
   const beforeSend=()=>this.authorize(group,prepared.authority,false,signal);

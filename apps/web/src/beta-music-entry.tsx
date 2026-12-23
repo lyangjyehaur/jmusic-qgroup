@@ -16,7 +16,7 @@ import { Failure,LoadingNotice } from './shared';
 import { scopedHttp } from './http';
 import './beta-discovery-detail.css';
 function Members({viewer,id}:{viewer:Member;id:string}){
-  const query=useQuery({queryKey:['private',viewer.scope,'music-entry-members',viewer.musicEpoch,id],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/entries/:id/members',{signal,params:{id}}),refetchOnMount:'always',gcTime:0});
+  const query=useQuery({queryKey:['private',viewer.scope,'music-entry-members',viewer.musicEpoch,id,'exclude-removed'],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/entries/:id/members',{signal,params:{id},query:{excludeRemoved:'1'}}),refetchOnMount:'always',gcTime:0});
   const location=useLocation(),[params,setParams]=useSearchParams();
   const batch=24, requested=Number(params.get('take'));
   const take=Number.isSafeInteger(requested)&&requested>=batch?requested:batch;
@@ -41,7 +41,7 @@ function Members({viewer,id}:{viewer:Member;id:string}){
 }
 export default function BetaMusicEntry(){
   const {id=''}=useParams(),location=useLocation(),back=betaDiscoveryReturn(location.state?.betaFrom,'/beta/interests/music');
-  const query=useQuery({...useMusicCatalogQuery(),refetchOnMount:'always'}),entry=query.data?.entries.find(value=>value.id===id),from=location.pathname+location.search+location.hash;
+  const query=useQuery({...useMusicCatalogQuery(true),refetchOnMount:'always'}),entry=query.data?.entries.find(value=>value.id===id),from=location.pathname+location.search+location.hash;
   return <BetaShell legacy={'/music/entries/'+encodeURIComponent(id)} focusPage><div className="discovery-detail">
     <BetaBack to={back} label={null}>返回</BetaBack>
     {query.isPending?<LoadingNotice>正在讀取詞條…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:!entry?<p role="status">這個詞條不存在或已刪除。</p>:<>

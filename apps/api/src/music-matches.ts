@@ -1,3 +1,4 @@
+import {DiscoveryQuery} from '@qgroup/contracts';
 import { musicAvatars, withMusicAvatar } from './music-identity';
 import { MusicProfilePath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
@@ -51,6 +52,7 @@ export function registerMusicMatches(app: FastifyInstance, db: DB, security: Sec
     return compare(db, viewer.id, LookupMusicProfile.parse(request.body).query, clientId);
   })());
   app.get('/api/v2/music/profiles/:id/comparison', async request => db.transaction(() => {
+    DiscoveryQuery.parse(request.query);
     const viewer = security.scopedMember(request); viewerProfile(db, viewer.id);
     const { id } = MusicProfilePath.parse(request.params);
     return compare(db, viewer.id, id, clientId);

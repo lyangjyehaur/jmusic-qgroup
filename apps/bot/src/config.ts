@@ -5,6 +5,7 @@ export interface BotConfig {
   appId: string;
   appSecret: string;
   database: string;
+  liveDatabase?: string;
   group: string;
   sandbox: boolean;
   dryRun: boolean;
@@ -80,6 +81,7 @@ export function loadBotConfig(
     memberObservation: env.KANBAN_BOT_MEMBER_OBSERVE === '1',
     boundQQAppId: text('KANBAN_BOT_BOUND_QQ_APP_ID'),
     database: database ? expand(database) : '',
+    liveDatabase: text('KANBAN_BOT_LIVE_DB') ? expand(text('KANBAN_BOT_LIVE_DB')) : undefined,
     group: text('KANBAN_BOT_GROUP'),
     sandbox,
     dryRun: (env.KANBAN_BOT_DRY_RUN ?? '1') !== '0',

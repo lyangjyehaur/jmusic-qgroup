@@ -19,6 +19,10 @@ import tarfile
 import tempfile
 import time
 from datetime import datetime, timezone
+try:
+    from live_backup import capture as capture_live, verify as verify_live
+except ModuleNotFoundError:
+    from deploy.live_backup import capture as capture_live, verify as verify_live
 
 
 def digest(path):
@@ -85,16 +89,19 @@ def prune_complete_pairs(folder, newest, now=None):
                 if digest(path) != record.get(key):
                     raise ValueError('Pair member digest differs')
             retained = members[2]
+            live_record = record.get('liveMonitoring', {'state': 'absent'})
+            live_member = verify_live(folder, live_record, stem) if live_record.get('state') == 'captured' else None
             inventory(retained)
             if digest(retained / 'checkpoint.sqlite3') != record.get('checkpointSha256') or digest(retained / 'authority/authority-manifest.json') != record.get('authorityManifestSha256'):
                 raise ValueError('Retained checkpoint or authority differs')
-            paths = [marker, *members[:2], *retained.rglob('*'), retained]
+            paths = [marker, *members[:2], *([live_member] if live_member else []), *retained.rglob('*'), retained]
             before = sum(p.lstat().st_blocks * 512 for p in paths)
             receipt = {'retiredAt': datetime.fromtimestamp(now, timezone.utc).isoformat(),
                        'marker': marker.name, 'markerSha256': hashlib.sha256(raw).hexdigest(),
                        'databaseSha256': record['databaseSha256'], 'imagesSha256': record['imagesSha256'],
                        'authorityManifestSha256': record['authorityManifestSha256'],
                        'checkpointSha256': record['checkpointSha256'], 'allocatedMemberBytes': before,
+                       'liveMonitoring': live_record,
                        'reason': '14 complete pairs or 14 days', 'state': 'verified retirement plan'}
             audit = folder / 'retirement.jsonl'
             audit_before = audit.lstat().st_blocks * 512 if audit.exists() else 0
@@ -108,6 +115,8 @@ def prune_complete_pairs(folder, newest, now=None):
             marker.unlink()
             for path in members[:2]:
                 path.unlink()
+            if live_member:
+                live_member.unlink()
             shutil.rmtree(retained)
             receipt['state'] = 'retired'
             receipt['localPayloadRestorable'] = False
@@ -125,7 +134,7 @@ def prune_complete_pairs(folder, newest, now=None):
 def capture(config):
     required = {'database', 'folder', 'authorityRoot', 'authorityManifestSha256', 'checkpoint',
                 'releaseManifest', 'node', 'nodeSha256', 'verifier', 'verifierSha256'}
-    if set(config) != required:
+    if set(config) - {'liveDatabase'} != required:
         raise ValueError('Unexpected native backup configuration')
     for name in required - {'authorityManifestSha256', 'nodeSha256', 'verifierSha256'}:
         path = Path(config[name])
@@ -154,6 +163,14 @@ def capture(config):
                 assets = db.execute('SELECT DISTINCT digest,size FROM image_assets ORDER BY digest').fetchall()
                 posters = db.execute('SELECT DISTINCT digest,size,mime FROM anime_poster_assets ORDER BY digest').fetchall()
             database.chmod(0o600)
+            live_source = Path(config.get('liveDatabase', str(source.parent / 'live-monitor.sqlite3')))
+            if live_source == source or not live_source.is_absolute() or live_source.resolve() != live_source:
+                raise ValueError('Independent canonical live database required')
+            live_snapshot = stage / (stem + '.live.sqlite3')
+            if 'liveDatabase' in config or live_source.exists():
+                live_record = capture_live(live_source, live_snapshot, source.stat().st_uid)
+            else:
+                live_record = {'state': 'absent'}
             images = stage / (stem + '.images.tar.gz')
             with tarfile.open(images, 'x:gz', compresslevel=1) as tar:
                 for digest_value, size, mime, label in [*( (d, s, 'image/png', 'images') for d, s in assets), *( (d, s, m, 'anime-posters') for d, s, m in posters)]:
@@ -204,14 +221,15 @@ def capture(config):
                       'images': images.name, 'retained': retained.name, 'authorityManifestSha256': config['authorityManifestSha256'],
                       'authoritySequence': verified['authoritySequence'], 'checkpointSha256': digest(checkpoint),
                       'databaseSha256': digest(database), 'imagesSha256': digest(images), 'verification': verified,
-                      'verificationRuntime': {'nodeSha256': config['nodeSha256'], 'verifierSha256': config['verifierSha256']}}
+                      'verificationRuntime': {'nodeSha256': config['nodeSha256'], 'verifierSha256': config['verifierSha256']},
+                      'liveMonitoring': live_record}
             private_json(stage / (stem + '.complete.json'), marker)
-            for path in (database, images, journal, checkpoint):
+            for path in (database, images, journal, checkpoint, *([live_snapshot] if live_record['state'] == 'captured' else [])):
                 with path.open('rb') as stream:
                     os.fsync(stream.fileno())
             # Publish the completion marker last. An interrupted publication
             # keeps the stage and every incomplete member for later inspection.
-            for path in (images, database, retained):
+            for path in (images, database, retained, *([live_snapshot] if live_record['state'] == 'captured' else [])):
                 path.rename(folder / path.name)
             (stage / (stem + '.complete.json')).rename(folder / (stem + '.complete.json'))
             descriptor = os.open(folder, os.O_RDONLY)

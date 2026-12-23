@@ -1,3 +1,4 @@
+import {answerLiveCommand,liveDatabasePath} from './live';
 import Database from 'better-sqlite3';
 import { resolve } from 'node:path';
 import { assertDatabaseUsable, type DB } from '@qgroup/database';
@@ -9,7 +10,7 @@ import { botCandidates, botFinanceClosed, botPublicCounts, botPublicTasks, BotSe
 import { answerBotMusicRanking, answerOriginalBotMusicRanking, BOT_RANKING_HELP } from './music-ranking';
 import {originalMaintenanceGroup} from './maintenance-original';
 import type {DispatchConfig} from './dispatch-types';
-export interface BotReplyOptions { baseURL?: string; now?: Date }
+export interface BotReplyOptions { baseURL?: string; now?: Date; liveDatabase?:string; allowedLinkHosts?:readonly string[] }
 export interface PublicBotReply { text: string; markdown: string | null; keyboard: BotKeyboard|null }
 export interface PublicBotReplySource {
   rankingScope?:'group';
@@ -53,6 +54,7 @@ export function answerOriginalPublicBotCommand(db:DB,config:Pick<DispatchConfig,
 }
 function answerPublicFacts(db:DB,command:PublicBotCommand|null,argument:string,options:BotReplyOptions,
  ranking:PublicBotReplySource['ranking']):PublicBotReply {
+    if(command==='直播')return answerLiveCommand(liveDatabasePath(db.name,options.liveDatabase),argument,(options.baseURL??'https://kanban.danndann.cn').replace(/\/+$/,''),options.now??new Date(),options.allowedLinkHosts);
     return composePublicBotReply({
       navigation:(site,kind)=>site+(kind==='activities'?'/activities':'/music?explorer=popular'),
       ranking,

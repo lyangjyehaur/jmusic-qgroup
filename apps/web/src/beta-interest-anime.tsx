@@ -17,8 +17,8 @@ export function AnimePoster({source}:{source:string|null}) {
   </span>;
 }
 function Catalog({viewer}:{viewer:Viewer}) {
-  const catalog=useQuery({queryKey:['private',viewer.scope,'anime-catalog'],
-    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/anime',{signal})});
+  const catalog=useQuery({queryKey:['private',viewer.scope,'anime-catalog','exclude-removed'],refetchOnMount:'always',refetchInterval:60000,
+    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/anime',{signal,query:{excludeRemoved:'1'}})});
   const items=useMemo(()=>catalog.data?.entries.map(entry=>({
     ...entry, name:entry.title,aliases:[entry.originalTitle,...entry.aliases].filter(Boolean),
     popularity:entry.viewerCount, created:Date.parse(entry.createdAt)||0,

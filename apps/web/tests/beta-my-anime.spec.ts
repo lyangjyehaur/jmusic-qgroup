@@ -61,7 +61,7 @@ test('personal and discovery entries stay in Beta; filters and edits return to t
 test('search covers later records and returning restores the expanded list, scroll and focus', async ({ page, context }) => {
   await login(context); const id = await create(context);
   let entries: { id: string; [key: string]: unknown }[] = [];
-  await page.route('**/api/v2/anime', async route => {
+  await page.route('**/api/v2/anime*', async route => {
     const data = await (await route.fetch()).json();
     entries = Array.from({ length: 40 }, (_, i) => ({ ...data.entries.find((entry: { id: string }) => entry.id === id),
       id: i === 35 ? id : 'a_' + i.toString(16).padStart(24, '0'), title: '作品 ' + i, aliases: ['別名 ' + i] }));

@@ -1,3 +1,4 @@
+import {DiscoveryQuery} from '@qgroup/contracts';
 import { musicAvatars, withMusicAvatar } from './music-identity';
 import { MusicProfilePath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
@@ -78,6 +79,7 @@ export function registerMusicContact(app: FastifyInstance, db: DB, security: Sec
     return memberProfile(db, LookupMusicProfile.parse(request.body).query, viewer.id, clientId);
   })());
   app.get('/api/v2/music/profiles/:id', async request => db.transaction(() => {
+    DiscoveryQuery.parse(request.query);
     const viewer = security.scopedMember(request);
     if (!getProfile(db, viewer.id)) throw withApiError(new DomainError('MUSIC_PROFILE_REQUIRED', '請先保存成分，再查看同好成分', 403));
     const { id } = MusicProfilePath.parse(request.params);

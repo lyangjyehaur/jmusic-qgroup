@@ -24,8 +24,8 @@ function Suggestions({viewer}:{viewer:Member}) {
   const take=Number(params.get('take')),limit=Number.isSafeInteger(take)&&take>=24?Math.min(take,10000) :24;
   function update(key:string,value:string){const next=new URLSearchParams(params);if(key!=='take')next.delete('take');if(value)next.set(key,value);else next.delete(key);setParams(next,{replace:true,preventScrollReset:true});}
   function clear(){update('q','');input.current?.focus();}
-  const query=useQuery({queryKey:['private',viewer.scope,'music-matches',viewer.musicEpoch,sort],
-    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/matches',{signal,query:{sort}}),
+  const query=useQuery({queryKey:['private',viewer.scope,'music-matches',viewer.musicEpoch,sort,'exclude-removed'],
+    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/music/matches',{signal,query:{sort,excludeRemoved:'1'}}),
     refetchOnMount:'always',refetchInterval:30000});
   const ready=query.isSuccess&&query.isFetchedAfterMount;
   useBetaListPosition(ready,viewer.scope);

@@ -12,7 +12,7 @@ import { MusicTranslation } from './music-name-display';
 
 export default function BetaInterestMusic() {
   const session=useSession(), location=useLocation();
-  const catalog=useQuery(useMusicCatalogQuery());
+  const catalog=useQuery(useMusicCatalogQuery(true));
   const items=useMemo(()=>catalog.data?.entries.map(entry=>({
     ...entry, popularity:entry.count, created:entry.createdAt??0,
   }))??[],[catalog.data]);
