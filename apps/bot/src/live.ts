@@ -4,6 +4,7 @@ import type { BotPolicy } from '@qgroup/contracts';
 import { LiveStore } from '../../api/src/live-store';
 import { liveView } from '../../api/src/live-monitor';
 import { noticeOf } from '../../api/src/live-notifications-store';
+import { liveCoverSource } from '../../api/src/bilibili-provider';
 import type { BotConfig } from './config';
 import type { PublicBotReply } from './replies';
 import type { OutboxRow } from './outbox-store';
@@ -14,6 +15,16 @@ const label=(text:string,limit:number)=>botExcerpt(botPlainText(text.replace(/ht
 const roomURL=(roomId:number,site:string,hosts:readonly string[])=>{
   const direct='https://live.bilibili.com/'+roomId;
   return botHasUnapprovedLink(direct,hosts)?site+'/beta/live':direct;
+};
+const liveCoverHosts=['i0.hdslb.com','i1.hdslb.com','i2.hdslb.com'];
+/** These fixed destinations apply only to live notices, not other bot messages. */
+export function liveNoticeConfig(config:BotConfig):BotConfig {
+  return {...config,allowedLinkHosts:[...new Set([...config.allowedLinkHosts,'live.bilibili.com',...liveCoverHosts])]};
+}
+const noticeCover=(source:string)=>{
+  const url=liveCoverSource(source);
+  if(!url||!liveCoverHosts.includes(new URL(url).hostname))return '';
+  return url.replace(/[()[\]\\]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase());
 };
 /** Existing web snapshots only. Reading a command never starts or migrates a monitor. */
 export function answerLiveCommand(path:string,argument:string,site:string,now:Date,hosts:readonly string[]=[]):PublicBotReply {
@@ -54,6 +65,9 @@ export function liveNoticeSkipReason(store:LiveStore,row:OutboxRow,policy:BotPol
 export function prepareLiveNotice(store:LiveStore,row:OutboxRow,config:BotConfig) {
   const notice=noticeOf(row),snapshot=store.get(notice.roomId)?.snapshot;if(!snapshot)return null;
   const name=label(snapshot.name,60)||'直播间 '+notice.roomId,title=label(snapshot.title,120)||'未取得标题';
-  const url=roomURL(notice.roomId,config.baseURL,config.allowedLinkHosts),text=name+' 开播了\n'+title+'\n'+url;
-  return {text,msg_type:0,markdown_text:text,...(config.keyboard?{keyboard:renderBotLinkKeyboard([['进入直播',url]])}:{})};
+  const url='https://live.bilibili.com/'+notice.roomId;
+  const text=name+' 开播了\n'+title+(config.keyboard?'':'\n'+url);
+  const cover=config.markdownReplies?noticeCover(snapshot.coverSource):'';
+  const markdown_text=(cover?'![直播封面 #640px #360px]('+cover+')\n':'')+text;
+  return {text,msg_type:0,markdown_text,...(config.keyboard?{keyboard:renderBotLinkKeyboard([['进入直播',url]])}:{})};
 }

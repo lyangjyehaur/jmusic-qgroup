@@ -11,12 +11,13 @@ import { LiveStore, type Snapshot } from '../../api/src/live-store';
 import { LIVE_NOTICE_TTL_MS } from '../../api/src/live-notifications-store';
 import { BotOutboxWorker } from './outbox';
 import { loadBotConfig } from './config';
-import { answerLiveCommand, liveNoticeSkipReason, prepareLiveNotice } from './live';
+import { answerLiveCommand, liveNoticeConfig, liveNoticeSkipReason, prepareLiveNotice } from './live';
 import { readPublicBotReply } from './replies';
 import { parseBotCommand } from './commands';
 import type { OutboxRow } from './outbox-store';
 import type { APIObject } from './protocol';
 import type { BotAPIResult } from './api';
+import { outboxBody } from './outbox-planning';
 
 const cleanups:(()=>void)[]=[];
 afterEach(()=>{for(const cleanup of cleanups.splice(0).reverse())cleanup();});
@@ -41,6 +42,22 @@ function setup(){
   return{db,config,file,store:()=>store,advance,notifications,update,rows,post,worker,restart,snapshot,now:()=>new Date(now),policy:()=>readBotPolicy(db).config};
 }
 describe('beta live bot queries and durable notifications',()=>{
+  it('omits the body URL with a direct room button, preserves plain delivery and ignores unsafe covers',()=>{
+    const s=setup();s.notifications(true);s.update(1);s.advance(10000);
+    s.config.keyboard=true;s.config.markdownReplies=true;s.config.allowedLinkHosts=['example.test'];
+    const prepare=(coverSource:string)=>prepareLiveNotice({get:()=>({...s.store().get(5440)!,snapshot:{...s.snapshot(1),coverSource}})} as LiveStore,s.rows()[0]!,s.config)!;
+    const card=prepare('https://i0.hdslb.com/bfs/live/cover.jpg');
+    expect(card.text).toBe('主播 开播了\n旧标题');
+    expect(card.keyboard!.content.rows[0]!.buttons[0]!.action.data).toBe('https://live.bilibili.com/5440');
+    expect(outboxBody(card,true,liveNoticeConfig(s.config).allowedLinkHosts).body?.msg_type).toBe(2);
+    for(const cover of ['', 'https://evil.test/cover.jpg','https://i0.hdslb.com.evil.test/cover.jpg','https://user@i0.hdslb.com/cover.jpg'])expect(prepare(cover).markdown_text).toBe(card.text);
+    const escaped=prepare('https://i0.hdslb.com/bfs/live/a(b).jpg');
+    expect(escaped.markdown_text).toContain('a%28b%29.jpg');
+    s.config.keyboard=false;s.config.markdownReplies=false;
+    const plain=prepare('https://i0.hdslb.com/bfs/live/cover.jpg');
+    expect(plain.text).toBe('主播 开播了\n旧标题\nhttps://live.bilibili.com/5440');
+    expect(plain.markdown_text).toBe(plain.text);expect(plain.keyboard).toBeUndefined();
+  });
   it('parses both aliases and gives a useful response without creating missing live storage',()=>{
     const s=setup(),missing=join(s.file,'missing.sqlite3');
     expect(parseBotCommand('<@BOT> ／直播')).toEqual(['直播','']);expect(parseBotCommand('/live 2')).toEqual(['直播','2']);

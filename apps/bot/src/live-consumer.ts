@@ -8,7 +8,7 @@ import { BotOutboxWorker, type OutboxAPI } from './outbox';
 import { checkAbort } from './lifecycle';
 import { createBotObserver, safeError, type BotObserver } from './observability';
 import type { BotConfig } from './config';
-import { liveDatabasePath, liveNoticeSkipReason, prepareLiveNotice } from './live';
+import { liveDatabasePath, liveNoticeConfig, liveNoticeSkipReason, prepareLiveNotice } from './live';
 
 // Only the immutable original group's current sealed binding can consume this
 // queue. No new platform connection or activity-outbox owner is created.
@@ -36,7 +36,7 @@ export class LiveBotConsumer {
         if (!existsSync(path)) return;
         this.store = new LiveStore(path, { existing: true });
         const store = this.store;
-        this.worker = new BotOutboxWorker(this.db, this.config, this.api, {
+        this.worker = new BotOutboxWorker(this.db, liveNoticeConfig(this.config), this.api, {
           observer: this.observer, policyDefaults: this.defaults, storage: store.outbox(), originalPacing: true,
           context: () => this.source().context,
           policy: () => { const current = this.source(); return { revision: current.revision, config: current.config, authority: current.authority }; },
