@@ -1,6 +1,6 @@
 # 接手 Beta
 
-**2026-12-23 13:31:03（Asia/Taipei） 已部署本輪 Beta**，API／frontend 固定来源 `f7d0423a262b87a22f43ef567ce1ddfa4eda25fa`，main 已同步 git.dan.tw／GitHub。發布範圍 `web`（frontend、api）；bot 保持現行 C87 程序與憑證，schema 22。原群直播正式環境仍停用。完整版本、原群對照、8 個原版相同瀏覽器失敗、外部海報驗證限制與回退見[發布紀錄](releases/2026-12-23-beta.md)。
+**2026-12-23 16:31:55（Asia/Taipei）已部署 Beta 退群標識修正**，API／frontend 固定來源 `e26ba8f0460ea09556e7e0a484829ae7017d4fc9`，main 已同步 git.dan.tw／GitHub。發布範圍 `web`（frontend、api）；bot 保持現行 C87 程序與憑證，schema 22。原群直播正式環境仍停用。修正與本輪驗證見[退群標識發布紀錄](releases/2026-12-23-beta-roster-fix.md)；先前整版驗證及原有瀏覽器失敗、外部海報限制見[原發布紀錄](releases/2026-12-23-beta.md)。
 
 活動分房／歌單、狀態篩選、興趣與同好、個人稱呼／成分／外觀、收件匣、我的歌單、我的番劇、登入裝置及載入／更新提示已納入正式版。從 [Beta 活動](https://kanban.danndann.cn/beta/activities) 進入，新舊入口並行，共用真實帳號與活動資料。
 

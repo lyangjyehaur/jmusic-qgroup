@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-2026-12-23 13:33:28（Asia/Taipei） 完成 [Beta 發布](releases/2026-12-23-beta.md)後唯讀核對：API／frontend 實際來源 `f7d0423a262b87a22f43ef567ce1ddfa4eda25fa`，web PID 1129781；bot 保持 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`、PID 88359。兩者 active/running、NRestarts 0，schema 22；固定 Node、exe／cwd／manifest、公開 HTTPS、新舊入口、Beta 資源與成套備份通過。原群直播仍停用。本次發布範圍 `web`（frontend、api），文件同步 `none`。server5 一次性隔離 frontend 建置環境使用固定 Node／npm；完成後退役來源、SDK、快取及重複展開產物，沒有新增常駐服務。其他外部服務沿用各自紀錄。
+2026-12-23 16:35:47（Asia/Taipei）完成 [Beta 退群標識修正](releases/2026-12-23-beta-roster-fix.md)後唯讀核對：API／frontend 實際來源 `e26ba8f0460ea09556e7e0a484829ae7017d4fc9`，web PID 1195238；bot 保持 C87、PID 88359。兩者 active/running、NRestarts 0，schema 22；固定 Node、exe／cwd／manifest、公開 HTTPS、新舊入口、54 份 Beta 資源與成套備份通過。原群直播仍停用。發布範圍 `web`（API＋frontend），文件同步 `none`。server5 一次性建置環境已退役，沒有新增常駐服務。其他服務沿用各自紀錄。
 
 2026-12-21 **17:02:22（Asia/Taipei）**完成[SQLite 暫存權限修復](releases/2026-12-21-native-tmp-permissions.md)後唯讀核對：web `/tmp` 為 `1777`，永久 systemd 掛載含 `mode=1777`，健康及正式活動建立 HTTP 200。web PID 88682、bot PID 88359 均維持 active/running、NRestarts 0，API／bot／frontend 來源仍為 `c87c3a2d164aa858cb8cdbc994d5ac643186851d`。本輪發布範圍 `web`（運行設定），沒有重啟服務或更換應用／資料；本文件同步範圍 `none`，其他外部服務沿用各自核對紀錄。
 
@@ -109,9 +109,9 @@ flowchart LR
 
 | 服務 | 實際來源／版本 | 不可變版本包／映像指標 |
 | --- | --- | --- |
-| server2 web API | `f7d0423a262b87a22f43ef567ce1ddfa4eda25fa`；schema 22、原群入口／授權保全 | `releases/web-f7d0423a262b87a22f43ef567ce1ddfa4eda25fa-d62b6bb8cde255d3` |
+| server2 web API | `e26ba8f0460ea09556e7e0a484829ae7017d4fc9`；schema 22、原群入口／授權保全 | `releases/web-e26ba8f0460ea09556e7e0a484829ae7017d4fc9-e86fd40d7f856ea8` |
 | server2 官方 bot | `c87c3a2d164aa858cb8cdbc994d5ac643186851d`；schema 22、原群綁定／指令／投遞保全 | `releases/bot-c87c3a2d164aa858cb8cdbc994d5ac643186851d-a45292e05cd87ff8` |
-| server2 前端 | `f7d0423a262b87a22f43ef567ce1ddfa4eda25fa`，API pin 同完整 SHA；原版／Beta 及舊分頁資源保持 | `releases/f7d0423a262b87a22f43ef567ce1ddfa4eda25fa-c5949d2cdc1f4d9e` |
+| server2 前端 | `e26ba8f0460ea09556e7e0a484829ae7017d4fc9`，API pin 同完整 SHA；原版／Beta 及舊分頁資源保持 | `releases/e26ba8f0460ea09556e7e0a484829ae7017d4fc9-62bfa978b9f7d630` |
 | server2 imgproxy | 部署設定 `463969db3317ff5ba1c08b12b27e75bd3dfd0ef9`，上游 imgproxy 4.0.5 | `sha256:0ee51c8f1fe8eb81089f795228d92d0f330bb505084bb2a81d3315965f2cb836` |
 | server4 番劇轉送 | `f9beea45fffa6b4e03aaddc213643f3fac84c857` | `current → releases/<上述SHA>/source` |
 | server4 Spotify 轉送／access | `9e85b365b1753a18d9da76ba5c70c07faf639533` | `current → releases/<上述SHA>/source` |
