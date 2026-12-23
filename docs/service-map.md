@@ -1,6 +1,6 @@
 # 服務分布與維護入口
 
-2026-12-23 19:21:27（Asia/Taipei）完成[Beta 退群過濾與直播](releases/2026-12-23-beta-access-live.md)後唯讀核對：API／frontend／bot 實際來源均為 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，web PID 1257450、bot PID 1257786，active/running、NRestarts 0。共用 schema 22，直播獨立 schema 2；固定 Node、exe／cwd／manifest、公開 HTTPS、新舊入口與成套／直播備份通過。直播名單從空白啟用，通知關閉，由正式後台維護。發布範圍 `both`，文件同步 `none`。常駐服務及端口不增加；server5 一次性建置環境已退役。其他服務沿用下表各自核對紀錄。
+2026-12-23 20:44:39（Asia/Taipei）完成[直播通知封面與直達按鈕](releases/2026-12-23-live-notice-cover.md)後唯讀核對：bot 實際來源 44ba51f5f6524f3d6295005f188b12c157348e39，PID 1287330；API／frontend 保持 95354d39b8f267a3152cc2af4e94e4213f198f5e，web PID 1257450 保持。兩者 active/running、NRestarts 0、healthy；實際 exe／cwd／manifest、唯一投遞程序、公開 HTTPS 與切換前後成套／直播備份通過。共用 schema 22、直播 schema 2，正式五間名單與已啟用通知保持。發布範圍 bot，文件同步 none，沒有新增常駐服務或端口。前次成套發布見[Beta 退群過濾與直播](releases/2026-12-23-beta-access-live.md)，其他服務沿用下表核對紀錄。
 
 目前原生切換工具固定 `b6e390e5838a7a843e34a0c63e19711cbfc3798f`；備份 adapter 固定 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，原 scoped verifier／固定 Node／配置／timer 沿用。前次應用、SQLite 暫存權限與多群交接證據分別見[退群標識](releases/2026-12-23-beta-roster-fix.md)、[暫存權限](releases/2026-12-21-native-tmp-permissions.md)與[多群切換](releases/2026-12-21-multi-group.md)。main 與文件提交不代替上述運行來源。
 
