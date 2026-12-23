@@ -1,10 +1,12 @@
 import './initial-styles';
 import { createRoot } from 'react-dom/client';
+import { redirectPreferredUi } from './ui-version-preference';
 
 // The renderer and application each initialize in their own task. The shell
 // remains visible, and the browser can process input between those tasks.
 const yieldToBrowser = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 async function start() {
+  if (redirectPreferredUi()) return;
   await yieldToBrowser();
   const { interfaceRuntime } = await import('./interface-runtime');
   if (Object.keys(interfaceRuntime).length !== 4) throw Error('Incomplete interface runtime');

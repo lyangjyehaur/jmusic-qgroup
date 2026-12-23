@@ -8,6 +8,7 @@ import './beta-shell.css';
 import { useBetaDock } from './beta-dock';
 import { BetaAccountMenu } from './beta-account-menu';
 import { PWAUpdateNotice } from './pwa';
+import { uiVersionSwitch } from './ui-version-preference';
 
 export function BetaBack({to,children,label}:{to:string;children:ReactNode;label:ReactNode}) {
   const navigate=useNavigate(),location=useLocation();
@@ -53,7 +54,7 @@ export function BetaShell({children,legacy,actions,categoryAction,focusPage=fals
       <header className="row beta-header">
         <div className="flex">
           <Link className="beta-brand" to={betaActivities}><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><g transform="rotate(-14 16 16)" fill="currentColor"><rect x="2" y="11" width="4.2" height="11" rx="2.1"/><rect x="8" y="5" width="4.2" height="23" rx="2.1"/><rect x="14" y="1" width="4.2" height="30" rx="2.1"/><rect x="20" y="7" width="4.2" height="19" rx="2.1"/><rect x="26" y="12" width="4.2" height="9" rx="2.1"/></g></svg>群聚</Link>
-          <span className="tag">Beta · <Link title="切換至舊版" to={legacy}>舊版</Link></span>
+          <span className="tag">Beta · <Link title="切換至舊版" to={legacy} onClick={uiVersionSwitch('legacy')} onAuxClick={uiVersionSwitch('legacy')}>舊版</Link></span>
         </div>
         {showNav&&<BetaNavigation menu={menu}/>}
         <div className="beta-header-actions">{actions}<BetaAccountMenu disabled={accountDisabled}/></div>

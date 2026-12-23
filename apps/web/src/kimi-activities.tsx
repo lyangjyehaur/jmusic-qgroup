@@ -12,6 +12,7 @@ import { Failure, ErrorNotice, LoadingNotice, WarningNotice, useSession } from '
 import { scopedHttp } from './http';
 import { ActionLink } from './action-link';
 import { betaActivities } from './beta-navigation';
+import { uiVersionSwitch } from './ui-version-preference';
 import { ActivityBrowseTabs } from './activity-browse-tabs';
 import { activityDisplayTimeParts } from './activity-summary';
 import { ActivityNumbers } from './activity-numbers';
@@ -64,7 +65,7 @@ export function KimiActivitiesPage({ mine = false }: { mine?: boolean }) {
   if (parsed.success && !session.error && (session.isPending || list.isPending && !presentation.current.ready && (!mine || !!viewer?.authenticated))) return <PageLoading message="正在讀取活動…" layout="list"/>;
   return <div className="kimi page activities-page">
     <PageHeader inlineActions title={mine?'我的活動':rooms?'選擇活動分析成分':'活動'} actions={<>
-      {!mine&&!rooms&&<ActionLink to={betaActivities} variant="ghost" size="sm">體驗新版</ActionLink>}
+      {!mine&&!rooms&&<ActionLink to={betaActivities} onClick={uiVersionSwitch('beta')} onAuxClick={uiVersionSwitch('beta')} variant="ghost" size="sm">體驗新版</ActionLink>}
       <Button onClick={()=>navigate('/activities/new')}><CalendarPlus size={17}/>發起活動</Button>
     </>}/>
     <div className="list-toolbar"><ActivityBrowseTabs value={mine?'mine':period==='history'?'past':'all'} onChange={value=>{if(value==='stats'){navigate('/activities/participation');return;}if(value==='polls'){navigate('/time-polls');return;}const next=new URLSearchParams(params);next.delete('page');next.delete('status');if(value==='past')next.set('period','history');else next.delete('period');if(value==='mine')next.delete('period');const target=value==='mine'?'/me/activities':'/activities';navigateTab(target,next);}}/>
