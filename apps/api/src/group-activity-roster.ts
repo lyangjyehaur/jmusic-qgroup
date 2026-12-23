@@ -1,5 +1,6 @@
 import type { GroupAdmission } from './group-admission';
 import { rosterAccess, rosterAccessFields, requireRosterMusicAccess } from './roster-access';
+import { originalGroupSource } from './group-original-source';
 import {groupActivityNameSQL} from './group-activity-names';
 import type { FastifyInstance } from 'fastify';
 import { withGroupTransaction, type DB, type GroupContext } from '@qgroup/database';
@@ -32,7 +33,7 @@ export function groupActivityRoster(db: DB, context: GroupContext, id: string, q
       WHERE a.group_id=? AND a.event_id=? AND a.status IN ('confirmed','waiting','tentative') ORDER BY party.seq,a.seq`)
       .all(qqClientId ?? '', context.groupId, id) as { id:string; name:string; note:string; status:'confirmed'|'waiting'|'tentative'; user_id:string|null; manager_id:string;
         withdrawal_requested:number; confirmation_state:string; attendance:string; payer_kind:string; manager_name:string; origin_payer:string|null; avatar_url:string|null }[];
-    const access = rosterAccess(db, rows.map(row => row.user_id), admission, context.groupId);
+    const access = originalGroupSource(db)?.groupId === context.groupId ? new Map() : rosterAccess(db, rows.map(row => row.user_id), admission, context.groupId);
     let waiting = 0;
     const participants = rows.map((row, index) => ({ ...rosterAccessFields(row.user_id ? access.get(row.user_id) : undefined, context.authority === 'member'), id:row.id, name:row.name, note:row.note, status:row.status, position:index + 1, waitingPosition:row.status === 'waiting' ? ++waiting : null,
       isMe:!!viewer && row.user_id === viewer, isGuest:row.user_id === null, managedByMe:row.manager_id === viewer, managerName:row.manager_name,
@@ -52,7 +53,8 @@ export function groupAttendeeMusic(db: DB, context: GroupContext, eventId: strin
       .get(context.groupId, eventId, attendeeId) as { user_id:string|null } | undefined;
     if (!person) throw withApiError(new DomainError('ATTENDEE_NOT_FOUND', '報名不存在或已退出', 404));
     if (!person.user_id || db.prepare('SELECT 1 FROM privacy_requests WHERE user_id=?').get(person.user_id)) return { state:'unlinked' };
-    requireRosterMusicAccess(rosterAccess(db, [person.user_id], admission, context.groupId).get(person.user_id));
+    if (originalGroupSource(db)?.groupId !== context.groupId)
+      requireRosterMusicAccess(rosterAccess(db, [person.user_id], admission, context.groupId).get(person.user_id));
     const own = getGroupProfile(db, context); if (!own) return { state:'viewer_unlinked' };
     const target = db.prepare(`SELECT p.id,COALESCE(NULLIF(f.name,''),NULLIF(l.name,''),m.nickname,'未命名成分') AS name
       FROM music_profiles p LEFT JOIN music_profile_fields f ON f.group_id=p.group_id AND f.profile_id=p.id

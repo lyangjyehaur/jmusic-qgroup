@@ -124,23 +124,23 @@ it.each(['left','suspended'])('hides %s members from discovery, direct cards, co
  expect(groupMusicCatalog(s.db,context,time).entries[0]!.count).toBe(2);
 });
 
-it.each(['removed','pending','unavailable'] as const)('uses original observer %s without changing foreign-group qualification',async state=>{
+it.each(['removed','pending','unavailable'] as const)('preserves original discovery under observer %s and keeps foreign-group isolation',async state=>{
  const s=await setup(),context=requireGroupMember(s.db,groupA,'alice');
 
  // Bind this legacy fixture to a real account so qualification is verifiable.
  s.db.prepare('UPDATE music_profiles SET user_id=? WHERE group_id=? AND id=?').run('bob',groupA,matchId(2));
  const admission={...createGroupAdmission(s.db,undefined,()=>time),enabled:true,checkMany:(ids:string[])=>({mode:'enforce' as const,available:state!=='unavailable',checkedAt:time.toISOString(),authoritySince:time.toISOString(),accounts:new Map(ids.map(id=>[id,{mode:'enforce' as const,state:(id==='bob'?state:'allowed') as AdmissionState,allowed:id!=='bob',confirmedAt:null}]))})};
  const access={admission};
- expect(()=>groupMusicComparison(s.db,context,matchId(2),undefined,access)).toThrow();
- if(state==='unavailable')expect(()=>groupMusicMatches(s.db,context,'rare',undefined,access)).toThrow();
- else expect(groupMusicMatches(s.db,context,'rare',undefined,access).matches.some(row=>row.member.id===matchId(2))).toBe(false);
- expect(groupMusicEntryMembers(s.db,context,'main-0',undefined,access).members.some(member=>member.id===matchId(2))).toBe(false);
+ expect(groupMusicComparison(s.db,context,matchId(2),undefined,access)).toEqual(groupMusicComparison(s.db,context,matchId(2)));
+ expect(groupMusicMatches(s.db,context,'rare',undefined,access)).toEqual(groupMusicMatches(s.db,context,'rare'));
+ expect(groupMusicEntryMembers(s.db,context,'main-0',undefined,access)).toEqual(groupMusicEntryMembers(s.db,context,'main-0'));
+ expect(groupMusicCatalog(s.db,context,time,access)).toEqual(groupMusicCatalog(s.db,context,time));
  expect(groupMusicMatches(s.db,requireGroupMember(s.db,s.groupB,'alice'),'rare',undefined,access).matches[0]!.member.id).toBe(s.bOther);
  expect(s.db.prepare('SELECT count(*) AS n FROM music_selections WHERE group_id=? AND profile_id=?').get(groupA,matchId(2))).toMatchObject({n:5});
 
 });
 
-it('qualifies once per discovery read and observes changes on the next request',async()=>{
+it('keeps original calculations independent of observer changes between requests',async()=>{
  const s=await setup(),context=requireGroupMember(s.db,groupA,'alice');
  s.db.prepare('UPDATE music_profiles SET user_id=? WHERE group_id=? AND id=?').run('bob',groupA,matchId(2));
  let reads=0,eligible=true;
@@ -150,10 +150,10 @@ it('qualifies once per discovery read and observes changes on the next request',
      accounts:new Map(ids.map(id=>{const allowed=eligible||id!=='bob';return [id,{mode:'enforce' as const,state:(allowed?'allowed':'removed') as AdmissionState,allowed,confirmedAt:null}] as const;}))};
  }}};
  expect(groupMusicComparison(s.db,context,matchId(2),undefined,access).other.id).toBe(matchId(2));
- expect(reads).toBe(1);
+ expect(reads).toBe(0);
  eligible=false;
- expect(()=>groupMusicComparison(s.db,context,matchId(2),undefined,access)).toThrow();
- expect(reads).toBe(2);
+ expect(groupMusicComparison(s.db,context,matchId(2),undefined,access).other.id).toBe(matchId(2));
+ expect(reads).toBe(0);
  groupMusicCatalog(s.db,context,time,access);
- expect(reads).toBe(3);
+ expect(reads).toBe(0);
 });

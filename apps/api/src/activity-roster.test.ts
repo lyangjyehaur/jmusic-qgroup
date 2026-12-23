@@ -22,21 +22,20 @@ async function setup(){
   return {db,app,alice,bob,get,music,profile};
 }
 describe('activity roster and attendee music',()=>{
-  it('retains blacklisted registrations without disclosing the reason or permitting direct music reads',async()=>{
+  it('preserves original roster and attendee music reads after a linked account is blacklisted',async()=>{
     const s=await setup();await s.profile();await s.profile(s.bob);
     const before=(await s.get('listen/roster',s.alice)).json();
     const tables=['attendees','events','roster_parties','attendee_payment_origins','finance_entries','bot_outbox'];
     const kept=tables.map(table=>s.db.prepare('SELECT * FROM '+table).all());
     s.db.prepare("INSERT INTO panel_blacklist VALUES('bob',1,1,'before')").run();
     const response=await s.get('listen/roster',s.alice);expect(response.statusCode).toBe(200);
-    expect(response.json().participants.map(({accessState,...row}:Record<string,unknown>)=>row)).toEqual(before.participants);
-    expect(response.json().participants.find((p:{id:string})=>p.id==='managed-listen').accessState).toBe('restricted');
+    expect(response.json()).toEqual(before);
     const guest=await s.get('listen/roster');
     expect(guest.statusCode).toBe(200);
-    expect(guest.json().participants.find((p:{id:string})=>p.id==='managed-listen')).toMatchObject({participationNeedsReview:true});
+    expect(guest.body).not.toContain('participationNeedsReview');
     expect(guest.body).not.toContain('accessState');
     expect(response.body).not.toMatch(/blacklist|blocked|user_id/);
-    expect((await s.music('managed-listen')).statusCode).toBe(404);
+    expect((await s.music('managed-listen')).json().state).toBe('ready');
     expect(tables.map(table=>s.db.prepare('SELECT * FROM '+table).all())).toEqual(kept);
     s.db.prepare("UPDATE panel_blacklist SET blocked=0,revision=2 WHERE user_id='bob'").run();
     expect((await s.get('listen/roster',s.alice)).json()).toEqual(before);
