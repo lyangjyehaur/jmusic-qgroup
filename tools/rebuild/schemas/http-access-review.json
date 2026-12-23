@@ -25,7 +25,7 @@
     "apps/api/src/activity-publish.ts": "8df3efb15c5088568c7755a82c0b05c4c3ddcf15b6128ff6fd5539c90216c1aa",
     "apps/api/src/activity-registration.ts": "8eb0c305b68925d528cd64d39da8d591afa1f6e5eb5e9de4bc3a19d9911b2d47",
     "apps/api/src/activity-room-overview.ts": "d449f3eca4d3ada71d0d4005fb9c5b1fd46a766f9aae7b6dcdc46744e599c62a",
-    "apps/api/src/activity-roster.ts": "493375bed2487523ce383a65bd3e7250fd4840c9a836932b780e883f8062c212",
+    "apps/api/src/activity-roster.ts": "b42d9a67a5f000a655810575665585f1dba9d7a43bf9d6bad6fbbe602b615bac",
     "apps/api/src/admin-backups.ts": "7bdf434ca5c2c3f6d873e944dbd79c108cc4acc3e38bee967e076c1cfccd819a",
     "apps/api/src/admin-bot.ts": "c85f2f80fff0f2fe1d86752fdae870ed6ccfedb19fe2534ade27cbe424247e05",
     "apps/api/src/admin-music-catalog.ts": "6482989a9ca7e8b0ea65fa72c47281c78e7f8a53a15245da31f5b0126011f3c3",
@@ -39,7 +39,7 @@
     "apps/api/src/anime-poster.ts": "305d7514e186da31eeea3cf84c1a31db66094453b0e0884dd5ff13e0c987a2a5",
     "apps/api/src/anime-provider.ts": "88b54646f3cf08338e2147657347315e78a6575fcdf9c0fa3eff963c3c1c07d6",
     "apps/api/src/anime.ts": "1b45e0bf1c60039c5f51700cc6f47beb57521c9385b0940091c3069b1c4d2a96",
-    "apps/api/src/app.ts": "024277978b9c6a118b92895a8f0edb4a99f00909ad9d3af30f6ea7502c09466e",
+    "apps/api/src/app.ts": "69182b9036a87c18efd479916f836e8e06488cbc3625027db6be267390f8fcac",
     "apps/api/src/appearance.ts": "a38a78ca4474b90355f22e8c24128be8c05cb464bd9fa8a193c710fcf1c62d7a",
     "apps/api/src/auth.ts": "45a9150cff0f047a674001f3166a74a01c07e716329b3f4ba854e9f562f3d050",
     "apps/api/src/blocked-visits.ts": "946e140aca42df93e594b26b797dd781d68a1816a41c876b7e2f9ec2ea349ba5",
@@ -115,7 +115,7 @@
     "packages/contracts/src/activities.ts": "3161865baf340248fce9da379112970691e222005554f52ed44e40f988fdc83d",
     "packages/contracts/src/activity-arrangements.ts": "99a03aa9c8e7dce924117d542c5ebdd2610313a6bb375262cbcd0c405cbea3b9",
     "packages/contracts/src/activity-capabilities.ts": "d6aff264d67782112455ff4a80d03b87c47ca2b8111255a808c6d60d4f898ce9",
-    "packages/contracts/src/activity-roster.ts": "05e16164bf2335fd51dc7dd5cde8278ff66e1ef979711845d562d607b881e264",
+    "packages/contracts/src/activity-roster.ts": "d1bc5360937d20cfd9894248548d7968aebe35d7b3aed127736470c40cb65417",
     "packages/contracts/src/admin-music.ts": "1e9ab9907fa70988101e82afddaa481b52b721270803ac46df2b4bc9225e2acc",
     "packages/contracts/src/admin-privacy.ts": "1950a0158fdeae5ce17be15efa7cdc801b6cfee3a9e0fa71d97570cddc97c234",
     "packages/contracts/src/admin-users.ts": "a8e893d0543c9a05b7020f7918098354f17b9ebe749d784b391e35354466c54c",
@@ -129,7 +129,7 @@
     "packages/contracts/src/http-queries.ts": "4164bcf9ee098a9d25fa9ddf0d46f5a095e2f3b1f56fc812a1710ed998135701",
     "packages/contracts/src/http/client.ts": "3231c1bb58ada0f813c9f8a44aa2864dfeead8a69f7ad1079474be9630ca9652",
     "packages/contracts/src/http/music-export.ts": "881b42d04d8c5ad6f8b8fb24be59dfe3205d7cb95a513085020b84f78ad28073",
-    "packages/contracts/src/http/operations.generated.ts": "5afeb808f57cbcc839b0f2dbfa7809073c25e01acb75eb2978060d1b2797255f",
+    "packages/contracts/src/http/operations.generated.ts": "c42f75e147b9fdb9562ad7cb10dce8ded1fba176c6d14f657fff1ac5ef13a721",
     "packages/contracts/src/http/response-schemas.ts": "5a084795ca817961dd068f4a83ee4bf41190109e90bd76c82f56ff4e43b4a743",
     "packages/contracts/src/http/responses.ts": "7789b4204006432f2a1060f610b95c7b9b6b6004cb2fd09859536b1d60f3364f",
     "packages/contracts/src/http/transport.ts": "24ab9f9551ffcecb6125c85f2ac20a685a1af27a085271284b4e0fee567c178f",
@@ -210,7 +210,7 @@
     "apps/api/src/group-activity-registration.ts": "942eab6500a5be10c8cd5acd9565ac18fb75b3604925d257dd897e0f1e53a2bb",
     "apps/api/src/group-activity-results.ts": "cbdcd07b1f240b93fbdffde78b14530d5d4d7f74c31bc0e18bafece7bf0e36f4",
     "apps/api/src/group-activity-rooms.ts": "8332290044bc23ece90fe039219e10ed4929f874fe848e4cadcfeb9f9a2b06e1",
-    "apps/api/src/group-activity-roster.ts": "ac99f8afff82c47093c715a2009a738f571e5194d7bfde06ff3e26e1cfbd42f5",
+    "apps/api/src/group-activity-roster.ts": "5257a38577608bbd0619d339ca2ae3604fc3dd34aeedbb19248c74b4be78a1c5",
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
     "apps/api/src/group-activity-token-context.ts": "6e1e933d1194c72138381b91205d1e6594190369bd9b24fa841efe4b0c42e0a4",
     "apps/api/src/group-admin-bot.ts": "5508e4de15c381fed8acdc19042b42d0272a099499281c43bf3956239c7beca0",
@@ -2439,7 +2439,8 @@
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
         "In group admission enforce mode, every browser request and successful response requires current bound QQ group qualification; no visitor or stale session bypass. Off and observe modes retain existing authorization.",
-        "Current board eligibility is annotated independently from registration, queue order and payer responsibility; guests are not qualified through their managers."
+        "Current board eligibility is annotated independently from registration, queue order and payer responsibility; guests are not qualified through their managers.",
+        "Original-group qualification is returned only for includeAccess=1; the default original roster and historical music authorization remain unchanged. Supplemental metadata cannot grant viewer authority."
       ],
       "dependencies": [
         "apps/api/src/app.ts",
@@ -7167,7 +7168,8 @@
         "Activity actor/owner/cohost/manager names use only the group profile, exact-event attendee or accepted management invitation. Guest token commands retain that token target name; no shared-account or other-event nickname fallback. Pending claim requester labels use only the exact group/event/claim audit. Name equality never grants identity, membership, attendance or payment ownership.",
         "Both HTTP compositions retain the production panel blacklist fence: a blocked member session is refused before API/auth work and after successful async work, without deleting the session. Session status and explicit logout retain their production exceptions; anonymous access uses existing rules.",
         "The fixed original QQ observer qualifies original protected operations before work and after successful async responses. Schema22 applies it only to the immutable original source, including original unscoped resources; explicit other-group routes retain their own membership/resource authority. Shared private account/device operations require another active membership in an active group to avoid the original observer; original session qualification is retained while original membership is active. Device grants and account switches check both current and selected accounts using private database proofs. Exact session/auth/health/admin recovery (including the QQ callback confirmation shell /auth/confirm), native privacy and schema22 own-account privacy/body-secret receipt exceptions remain, and validated original partner API keys retain their exception. Global panel blacklist still runs first. Off/observe modes retain existing authorization; no header grants authority.",
-        "Current board eligibility is annotated independently from registration, queue order and payer responsibility; guests are not qualified through their managers."
+        "Current board eligibility is annotated independently from registration, queue order and payer responsibility; guests are not qualified through their managers.",
+        "Original-group qualification is returned only for includeAccess=1; the default original roster and historical music authorization remain unchanged. Supplemental metadata cannot grant viewer authority."
       ],
       "dependencies": [
         "apps/api/src/activity-roster.ts",

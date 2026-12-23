@@ -85,7 +85,7 @@ test.describe('music preview',()=>{
   test('keeps access warnings separate from signup status, notes and guest registration',async({page,context})=>{
     await login(context,'alice');
     let state='removed';
-    await page.route('**/api/v2/activities/listen/roster',async route=>{
+    await page.route('**/api/v2/activities/listen/roster*',async route=>{
       const response=await route.fetch(),data=await response.json();
       data.participants=data.participants.map((p:{id:string})=>p.id==='managed-listen'?{...p,accessState:state}:p);
       await route.fulfill({response,json:data});
@@ -106,10 +106,32 @@ test.describe('music preview',()=>{
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       }
     }
-    await page.unroute('**/api/v2/activities/listen/roster');await page.reload();
+    await page.unroute('**/api/v2/activities/listen/roster*');await page.reload();
     await expect(page.getByRole('dialog',{name:'音樂成分'})).toBeVisible();
     await page.getByRole('button',{name:'關閉成分',exact:true}).click();
     await expect(page.getByRole('button',{name:'查看 小白 的成分'})).toBeFocused();
+  });
+
+  test('requests original qualification, keeps music and separates the default cache',async({page,context})=>{
+    await music(context,'bob');await music(context,'alice');
+    let includeAccess=false;
+    await page.route('**/api/v2/activities/listen/roster*',async route=>{
+      const response=await route.fetch(),data=await response.json();
+      if(new URL(route.request().url()).searchParams.get('includeAccess')==='1'){
+        includeAccess=true;
+        data.participants=data.participants.map((p:{id:string})=>p.id==='managed-listen'?{...p,accessState:'removed',musicAccessBlocked:false}:p).reverse();
+      }
+      await route.fulfill({response,json:data});
+    });
+    await page.goto('/beta/activities/listen');
+    const roster=page.locator('#participants'),person=roster.getByRole('button',{name:'查看 小白 的成分'});
+    await expect(roster.locator('li').filter({hasText:'小白'})).toContainText('已退群');
+    expect(includeAccess).toBe(true);
+    await expect(roster.locator('li').first()).toContainText('小青');
+    await person.click();await expect(page.getByRole('dialog')).toContainText('YOASOBI');
+    await page.getByRole('button',{name:'關閉成分',exact:true}).click();await expect(person).toBeFocused();
+    await page.goto('/activities/listen');
+    await expect(page.locator('body')).not.toContainText('已退群');
   });
 
   test('removes an open profile when the roster loses access',async({page,context})=>{
@@ -118,7 +140,7 @@ test.describe('music preview',()=>{
     await page.goto('/beta/activities/listen');
     await page.getByRole('button',{name:'查看 小白 的成分'}).click();
     await expect(page.getByRole('dialog')).toContainText('YOASOBI');
-    await page.route('**/api/v2/activities/listen/roster',async route=>{
+    await page.route('**/api/v2/activities/listen/roster*',async route=>{
       const response=await route.fetch(),data=await response.json();
       data.participants=data.participants.map((p:{id:string})=>p.id==='managed-listen'?{...p,accessState:'restricted'}:p);
       await route.fulfill({response,json:data});

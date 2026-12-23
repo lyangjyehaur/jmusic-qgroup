@@ -195,7 +195,7 @@ export function createApp(options: AppOptions) {
     registerMusicTrend(app, db, security, now, musicQQClient);
     registerOnboarding(app, db, security, now, options.botEnabledDefault ?? false);
   registerMusicFields(app, db, security, now, options.botEnabledDefault ?? false);
-    registerActivityRoster(app, db, security, musicQQClient);
+    registerActivityRoster(app, db, security, musicQQClient, admission);
     registerActivityAccess(app, db, security, now);
     registerActivityDrafts(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});
     registerActivityManagement(app, db, security, now, {enabled:options.botEnabledDefault,...options.activityBot});

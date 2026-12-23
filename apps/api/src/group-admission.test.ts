@@ -1,3 +1,4 @@
+import {activityGroupContext} from './group-business';
 import {activityRoster, attendeeMusic} from './activity-roster';
 import {groupActivityRoster, groupAttendeeMusic} from './group-activity-roster';
 import {requireGroupMember} from '@qgroup/database';
@@ -64,14 +65,24 @@ describe('official group admission and all-device revocation',()=>{
     s.advance();s.event('GROUP_MEMBER_REMOVE');
     const response=await s.get(viewer,path+'/roster');expect(response.statusCode,response.body).toBe(200);
     expect(response.json()).toEqual(before);
+    const annotated=await s.get(viewer,path+'/roster?includeAccess=1');expect(annotated.statusCode,annotated.body).toBe(200);
+    expect(annotated.json().participants.find((p:{id:string})=>p.id===person)).toMatchObject({accessState:'removed',musicAccessBlocked:false});
+    expect(annotated.json().participants.map(({accessState,musicAccessBlocked,participationNeedsReview,...p}:Record<string,unknown>)=>p)).toEqual(before.participants);
+    const publicView=composition==='single'?activityRoster(s.site,'listen',null,undefined,s.reader,true):groupActivityRoster(s.site,activityGroupContext(s.site,'g_'+'a'.repeat(32),null,'listen'),'listen',undefined,s.reader,true);
+    expect(JSON.stringify(publicView)).not.toContain('accessState');
+    expect(publicView.participants.find(p=>p.id===person)).toMatchObject({participationNeedsReview:true});
+    expect((await s.get(viewer,path+'/roster?includeAccess=wrong')).statusCode).toBe(400);
     expect((await s.get(viewer,path+'/attendees/'+person+'/music')).statusCode).toBe(200);
     const roster=()=>composition==='single'?activityRoster(s.site,'listen','alice'):groupActivityRoster(s.site,requireGroupMember(s.site,'g_'+'a'.repeat(32),'alice'),'listen',undefined,s.reader);
     const music=()=>composition==='single'?attendeeMusic(s.site,'listen',person,'alice'):groupAttendeeMusic(s.site,requireGroupMember(s.site,'g_'+'a'.repeat(32),'alice'),'listen',person,s.reader);
     s.store.state({connected:false,last_ack:null,last_ready:null,sequence:null,reconnects:1});
     expect(roster().participants.find(p=>p.id===person)?.accessState).toBeUndefined();expect(music().state).toBe('ready');
+    const unavailable=composition==='single'?activityRoster(s.site,'listen','alice',undefined,s.reader,true):groupActivityRoster(s.site,requireGroupMember(s.site,'g_'+'a'.repeat(32),'alice'),'listen',undefined,s.reader,true);
+    expect(unavailable.participants.find(p=>p.id===person)).toMatchObject({accessState:'unavailable',musicAccessBlocked:false});
     s.store.state({connected:true,last_ack:null,last_ready:null,sequence:null,reconnects:1});s.advance();s.event('GROUP_MEMBER_ADD');
     expect((await s.get(viewer,path+'/roster')).json()).toEqual(before);
     expect((await s.get(viewer,path+'/attendees/'+person+'/music')).json().state).toBe('ready');
+    expect((await s.get(viewer,path+'/roster?includeAccess=1')).json()).toEqual(before);
     expect(tables.map(table=>s.site.prepare('SELECT * FROM '+table).all())).toEqual(kept);
   });
 

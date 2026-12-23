@@ -17,6 +17,7 @@ type Participant=z.infer<typeof ActivityRoster>['participants'][number];
 type Member=Extract<Viewer,{authenticated:true}>;
 const levels=[null,uiText('只聽過幾首'),uiText('聽過一些'),uiText('常聽'),uiText('本命')];
 const needsReview=(person:Participant)=>!!(person.accessState||person.participationNeedsReview);
+const musicBlocked=(person:Participant)=>person.musicAccessBlocked??needsReview(person);
 const accessLabels={removed:'已退群',restricted:'無看板權限',pending:'群資格待確認',unavailable:'暫時無法核對資格'};
 function participantFromHash(hash:string) {
   if(!hash.startsWith('#participant-'))return null;
@@ -97,15 +98,21 @@ function MusicPreview({person,viewer,id,from,close,returnFocus}:{person:Particip
   </BetaDialog>;
 }
 
-export function BetaRoster({id,people,viewer,count}:{id:string;people:Participant[];viewer:Viewer;count:string}) {
+export function BetaRoster({id,people:registered,viewer,count}:{id:string;people:Participant[];viewer:Viewer;count:string}) {
+  // Qualification supplements the displayed list; room/payment consumers retain
+  // their original roster, and a stale response cannot reorder or remove people.
+  const access=useQuery({queryKey:['private',viewer.scope,'activity-roster',id,'access'],staleTime:30000,refetchInterval:60000,
+    queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/roster',{params:{id},query:{includeAccess:'1'},signal})});
+  const qualified=new Map(access.data?.participants.map(person=>[person.id,person]));
+  const people=registered.map(person=>{const current=qualified.get(person.id);return current?{...person,accessState:current.accessState,participationNeedsReview:current.participationNeedsReview,musicAccessBlocked:current.musicAccessBlocked}:person;});
   const location=useLocation(),navigate=useNavigate(),requested=participantFromHash(location.hash);
   const returning=location.hash==='#participants'||!!requested;
   const [expanded,setExpanded]=useState(returning);
-  const [selected,setSelected]=useState<string|null>(()=>viewer.authenticated&&people.some(p=>p.id===requested&&!needsReview(p))?requested:null);
+  const [selected,setSelected]=useState<string|null>(()=>viewer.authenticated&&people.some(p=>p.id===requested&&!musicBlocked(p))?requested:null);
   const root=useRef<HTMLElement>(null);
   const participantTrigger=useRef<HTMLElement|null>(null);
   const from=location.pathname+location.search+'#participants';
-  const person=people.find(p=>p.id===selected&&!needsReview(p));
+  const person=people.find(p=>p.id===selected&&!musicBlocked(p));
   useEffect(()=>{
     if(returning){setExpanded(true);(participantTrigger.current??root.current)?.scrollIntoView({block:requested?'nearest':'start'});}
   },[returning]);
@@ -121,6 +128,7 @@ export function BetaRoster({id,people,viewer,count}:{id:string;people:Participan
     <div className="row"><h2>{people.length?count:'還沒有人報名'}</h2>
       {!!waiting&&<small>{waiting} 人候補</small>}
     </div>
+    {access.isError&&<p role="status">無法核對群資格。<BetaButton variant="quiet" onClick={()=>void access.refetch()}>重新核對</BetaButton></p>}
     {!!people.length&&<ul aria-label="參加人員">{visible.map(p=>{
       const content=<><Avatar name={p.name} url={p.avatarUrl} size={38}/>
         <span id={'participant-'+p.id} className="participant-copy">
@@ -130,9 +138,9 @@ export function BetaRoster({id,people,viewer,count}:{id:string;people:Participan
           {p.isGuest&&<small>{p.managerName} 代報</small>}
           {p.note&&<span className="participant-note">{p.note}</span>}
         </span>
-        {!needsReview(p)&&<span className="music-affordance"><Music2 className="icon"/>成分</span>}
+        {!musicBlocked(p)&&<span className="music-affordance"><Music2 className="icon"/>成分</span>}
       </>;
-      return <li key={p.id}>{needsReview(p)?<div className="person-link">{content}</div>:viewer.authenticated?
+      return <li key={p.id}>{musicBlocked(p)?<div className="person-link">{content}</div>:viewer.authenticated?
         <BetaButton ref={node=>{if(node&&p.id===selected)participantTrigger.current=node;}} variant="plain" className="person-link" aria-describedby={'participant-'+p.id} aria-label={'查看 '+p.name+' 的成分'} aria-haspopup="dialog" onClick={()=>setSelected(p.id)}>{content}</BetaButton>:
         <Link className="person-link" aria-describedby={'participant-'+p.id} aria-label={'登入查看 '+p.name+' 的成分'} to={betaLoginLink(from)}>{content}</Link>}</li>;
     })}</ul>}
