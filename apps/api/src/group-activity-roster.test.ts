@@ -111,6 +111,10 @@ it.each(['suspended','left'] as const)('retains %s attendees and payment respons
   expect(roster.participants.map(({accessState,...row}:Record<string,unknown>) => row)).toEqual(before.participants);
   expect(roster.participants.find((p:{id:string}) => p.id === person.id).accessState).toBe(status === 'left' ? 'removed' : 'restricted');
   expect(roster.participants.find((p:{isGuest:boolean}) => p.isGuest)).not.toHaveProperty('accessState');
+  const retained=await app.inject({url:base+'/roster',headers:headers('bob')});
+  expect(retained.statusCode).toBe(200);
+  expect(retained.body).not.toContain('accessState');
+  expect(retained.json().participants.find((p:{id:string})=>p.id===person.id)).toMatchObject({participationNeedsReview:true});
   const denied = await app.inject({url:base+'/attendees/'+person.id+'/music',headers:headers()});
   expect(denied.statusCode).toBe(404); expect(denied.body).not.toMatch(/profileId|picks|詞條/);
   for (const table of ['attendees','events','roster_parties','attendee_payment_origins','finance_entries','bot_outbox'])

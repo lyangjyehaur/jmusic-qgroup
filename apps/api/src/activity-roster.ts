@@ -1,5 +1,5 @@
 import type { GroupAdmission } from './group-admission';
-import { rosterAccess, requireRosterMusicAccess } from './roster-access';
+import { rosterAccess, rosterAccessFields, requireRosterMusicAccess } from './roster-access';
 import { ActivityAttendeePath, ActivityPath } from '@qgroup/contracts/http-paths';
 import { withApiError } from './error-display';
 import type { FastifyInstance } from 'fastify';
@@ -31,7 +31,7 @@ export function activityRoster(db: DB, id: string, viewerId: string | null, qqCl
   const access = rosterAccess(db, rows.map(row => row.user_id), admission);
   let waiting = 0;
   const participants = rows.map((row,index) => ({
-    ...(row.user_id && access.has(row.user_id) ? {accessState:access.get(row.user_id)!} : {}), id:row.id,name:row.name,note:row.note,status:row.status,position:index+1,waitingPosition:row.status === 'waiting' ? ++waiting : null,
+    ...rosterAccessFields(row.user_id ? access.get(row.user_id) : undefined, viewerId !== null), id:row.id,name:row.name,note:row.note,status:row.status,position:index+1,waitingPosition:row.status === 'waiting' ? ++waiting : null,
     isMe:!!viewerId && row.user_id === viewerId,isGuest:row.user_id === null,managedByMe:row.manager_id === viewerId,
     managerName:row.manager_name,payerName:row.origin_payer ?? (row.payer_kind === 'self' ? row.name : row.manager_name),
     withdrawalRequested:!!row.withdrawal_requested,confirmationState:row.confirmation_state,attendance:row.attendance,avatarUrl:safeAvatar(row.avatar_url ?? ''),

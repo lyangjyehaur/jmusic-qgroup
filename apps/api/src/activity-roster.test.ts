@@ -31,6 +31,10 @@ describe('activity roster and attendee music',()=>{
     const response=await s.get('listen/roster',s.alice);expect(response.statusCode).toBe(200);
     expect(response.json().participants.map(({accessState,...row}:Record<string,unknown>)=>row)).toEqual(before.participants);
     expect(response.json().participants.find((p:{id:string})=>p.id==='managed-listen').accessState).toBe('restricted');
+    const guest=await s.get('listen/roster');
+    expect(guest.statusCode).toBe(200);
+    expect(guest.json().participants.find((p:{id:string})=>p.id==='managed-listen')).toMatchObject({participationNeedsReview:true});
+    expect(guest.body).not.toContain('accessState');
     expect(response.body).not.toMatch(/blacklist|blocked|user_id/);
     expect((await s.music('managed-listen')).statusCode).toBe(404);
     expect(tables.map(table=>s.db.prepare('SELECT * FROM '+table).all())).toEqual(kept);

@@ -75,6 +75,8 @@ function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, cata
   const [limit, setLimit] = useState(8), [showFilters, setShowFilters] = useState(false);
   useEffect(() => { setLimit(8); }, [filters.search, filters.kind, filters.category]);
   const results = filters.search.trim() ? filters.filtered.filter(entry => !form.selected.has(entry.id)) : [];
+  const sourceId = /^\/beta\/interests\/music\/([^/?#]+)/.exec(returnTo)?.[1];
+  const source = sourceId && entries.find(entry => encodeURIComponent(entry.id) === sourceId);
   const selected = form.draft.selections.map(selection => ({ selection, entry: entries.find(entry => entry.id === selection.entryId) }));
   const saveVisible = form.dirty || !!form.draft.requestKey || form.sending || form.needsRebase;
   const saveBar=useRef<HTMLDivElement>(null);
@@ -91,7 +93,10 @@ function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, cata
   async function save() {
     const focus = document.activeElement;
     if (await form.save()) {
-      if (returnAfterSave) void navigate(returnTo, { replace: true, preventScrollReset: true });
+      if (returnAfterSave) {
+        if (location.state?.betaFrom === returnTo) void navigate(-1);
+        else void navigate(returnTo, { replace: true, preventScrollReset: true });
+      }
       else requestAnimationFrame(() => {
         if (document.activeElement === focus || document.activeElement === document.body) savedFocus.current?.focus({ preventScroll: true });
       });
@@ -100,6 +105,12 @@ function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, cata
   return <BetaShell focusPage legacy="/me/music" accountDisabled={locked}><div className="beta-personal beta-my-music">
     <BetaBack to={returnTo} label={null}>返回</BetaBack>
     <div className="beta-personal-heading"><h1 ref={savedFocus} tabIndex={-1}>我的成分</h1><Tools disabled={locked}/></div>
+    {source && !form.selected.has(source.id) && !filters.search &&
+      <BetaButton variant="secondary" className="beta-music-result" disabled={locked}
+        aria-label={'加入 ' + source.name} onClick={() => form.toggle(source, false)}>
+        <span className="beta-music-term"><strong>{source.name}</strong><MusicTranslation entry={source}/></span>
+        <Plus className="icon"/>加入
+      </BetaButton>}
     <div className="beta-music-search"><Search className="icon" aria-hidden="true"/><BetaInput ref={input} type="search" value={filters.search}
       aria-label="搜尋音樂詞條" placeholder="搜尋音樂詞條" disabled={locked} onChange={event => filters.update('q', event.target.value)}
       onKeyDown={event => { if (event.key === 'Escape' && !event.nativeEvent.isComposing && filters.search) { event.preventDefault(); filters.update('q', ''); } }}/>
@@ -124,7 +135,7 @@ function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, cata
     <div className="beta-music-selections" aria-label="已選喜好">{(['main', 'sub'] as const).map(kind => {
       const chosen = selected.filter(row => kind === 'main' ? row.entry?.kind === 'main' : row.entry?.kind !== 'main');
       return chosen.length > 0 && <section className="sheet" key={kind}><h2>{kind === 'main' ? '領域' : '細分'}<small>{kind === 'main' ? form.mainCount + '/5' : form.subCount + '/15'}</small></h2>
-        {chosen.map(({ selection, entry }) => <div className="beta-music-selection" key={selection.entryId}>
+        {chosen.map(({ selection, entry }) => <div className="beta-music-selection" data-origin={!!source && source.id===selection.entryId || undefined} key={selection.entryId}>
           <div className="beta-music-term"><strong>{entry?.name ?? '已移除的詞條'}</strong>{entry && <MusicTranslation entry={entry}/>}</div>
           <BetaSelect label={(entry?.name ?? '已移除的詞條') + '喜歡程度'} value={String(selection.level)} disabled={locked}
             icon={<span className="beta-music-degree" aria-hidden="true">{[1, 2, 3, 4].map(level => <i key={level} data-filled={level <= selection.level || undefined}/>)}</span>}
@@ -132,7 +143,7 @@ function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, cata
           <BetaButton variant="icon" disabled={locked} aria-label={'移除 ' + (entry?.name ?? '已移除的詞條')} onClick={() => form.remove(selection.entryId)}><X className="icon"/></BetaButton>
         </div>)}</section>;
     })}{!selected.length && <p>尚未選擇喜好。搜尋詞條後即可加入。</p>}</div>
-    {form.message && (form.dirty || form.draft.requestKey) && <p className="beta-music-notice" role="status">{form.message}</p>}
+    {form.message && <p className="beta-music-notice" role="status">{form.message}</p>}
     {form.needsRebase && <div className="beta-music-notice"><p>成分版本不同，你的修改仍保留。請先讀取最新版本，再保存。</p></div>}
     {form.reviewed && form.dirty && !form.needsRebase && <details className="beta-music-review"><summary>核對目前已保存的選擇</summary>
       <ul>{form.saved?.selections.map(choice => <li key={choice.entryId}>{entries.find(entry => entry.id === choice.entryId)?.name ?? '已移除的詞條'} · {musicLevels.find(level => level.value === choice.level)?.label}</li>)}</ul>

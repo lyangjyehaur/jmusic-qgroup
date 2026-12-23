@@ -10,6 +10,7 @@ import { BetaShell } from './beta-shell';
 import { GroupPageContext } from './group-page-context';
 import { createGroupPageServices } from './group-page-http';
 
+vi.mock('./pwa',()=>({PWAUpdateNotice:()=>null}));
 vi.mock('./analytics',()=>({analyticsRequest:vi.fn()}));
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { betaMe, betaMyMusic, betaPersonalReturn } from './beta-personal-navigation';

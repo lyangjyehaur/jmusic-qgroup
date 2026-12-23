@@ -81,3 +81,5 @@
   .beta-app .beta-music-selection .circle{grid-column:2;grid-row:1/3;align-self:center}
 }
 @media(prefers-reduced-motion:reduce){.beta-app .beta-account-popup,.beta-app .beta-personal-link,.beta-app .beta-personal-link-tail .icon{transition:none}}
+.beta-app .beta-my-music>.beta-music-result{margin-bottom:12px;padding-inline:14px}
+.beta-app .beta-music-selection[data-origin] .beta-music-term{color:var(--active)}

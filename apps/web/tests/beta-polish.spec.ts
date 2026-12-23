@@ -1,0 +1,85 @@
+import { test, expect } from './fixtures';
+
+const origin='http://127.0.0.1:'+(process.env.REBUILD_TEST_PORT??5082);
+test.use({musicMatches:true,viewport:{width:390,height:720}});
+test.beforeEach(async({context})=>{
+  await context.addCookies([{name:'kanban_session',value:'fixture-alice',url:origin,httpOnly:true,sameSite:'Lax'}]);
+});
+
+test('floating dock ignores small reversals, returns on focus and stays visible on desktop',async({page})=>{
+  await page.route('**/api/v2/music/catalog',async route=>{
+    const data=await(await route.fetch()).json();
+    const entries=Array.from({length:36},(_,i)=>({...data.entries[0],id:'artist-'+i,name:'歌手'+i,count:36-i}));
+    await route.fulfill({json:{...data,entries}});
+  });
+  await page.goto('/beta/interests/music');
+  await expect(page.locator('.discovery-row')).toHaveCount(24);
+  const dock=page.getByRole('navigation',{name:'主導航'});
+  const scroll=(y:number)=>page.evaluate(y=>new Promise<void>(resolve=>{
+    window.scrollTo(0,y);requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()));
+  }),y);
+  await expect(dock).toHaveCSS('position','fixed');
+  await scroll(250); await expect(dock).toHaveCSS('opacity','0');
+  await scroll(247); await expect(dock).toHaveAttribute('data-hidden','');
+  await scroll(216); await expect(dock).toHaveCSS('opacity','1');
+  await scroll(320); await expect(dock).toHaveCSS('opacity','0');
+  await dock.getByRole('link').first().focus(); await expect(dock).toHaveCSS('opacity','1');
+  await page.locator('#main').focus(); await page.emulateMedia({reducedMotion:'reduce'});
+  await scroll(450); await expect(dock).toHaveCSS('opacity','0');
+  await scroll(0); await expect(dock).toHaveCSS('opacity','1');
+  await page.setViewportSize({width:1024,height:720}); await scroll(250);
+  await expect(dock).not.toHaveAttribute('data-hidden','');
+  await expect(dock).not.toHaveCSS('position','fixed');
+});
+
+test('editing a term offers it explicitly and saving preserves its list history',async({page})=>{
+  await page.goto('/beta/interests/music?q=Eve');
+  const term=page.locator('.discovery-row').filter({hasText:'Eve'}).first();
+  await term.click(); await expect(page.getByRole('heading',{level:1})).toHaveText('Eve');
+  const entry=page.url();
+  await page.getByRole('link',{name:'編輯我的成分',exact:true}).click();
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await expect(page.getByRole('button',{name:'保存並返回'})).toHaveCount(0);
+  await page.getByRole('button',{name:'加入 Eve',exact:true}).click();
+  await page.getByRole('button',{name:'保存並返回'}).click();
+  await expect(page).toHaveURL(entry);
+  await page.getByRole('button',{name:'返回',exact:true}).click();
+  await expect(page).toHaveURL(origin+'/beta/interests/music?q=Eve');
+  await expect(term).toBeFocused();
+});
+
+test('term member list keeps the expanded row and contact needs a deliberate action',async({page})=>{
+  await page.route('**/api/v2/music/entries/main-0/members',route=>route.fulfill({json:{
+    entryId:'main-0',members:Array.from({length:40},(_,i)=>({id:'m_'+(i===25?2:100+i).toString(16).padStart(24,'0'),
+      name:'成員 '+i,contactQQ:i===0?'12345678':'',contactSource:i===0?'self_reported':''}))
+  }}));
+  await page.goto('/beta/interests/music/main-0');
+  const rows=page.locator('.discovery-row');
+  await expect(rows).toHaveCount(24);await expect(page.getByText('12345678')).toHaveCount(0);
+  const contact=page.getByRole('button',{name:'聯絡 成員 0'});
+  await contact.click();await expect(page.getByRole('dialog')).toContainText('12345678');
+  await page.keyboard.press('Escape');await expect(contact).toBeFocused();
+  await page.getByRole('button',{name:/顯示更多/}).click();
+  const member=rows.nth(25);
+  await member.click();await expect(page.getByRole('heading',{name:'共同喜好'})).toBeVisible();
+  await page.getByRole('button',{name:'返回',exact:true}).click();
+  await expect(member).toBeFocused();await expect(member).toBeInViewport();
+});
+
+test('anime library filters preserve the originating work and the portrait poster',async({page})=>{
+  const session=await(await page.request.get('/api/v2/session')).json();
+  const response=await page.request.post('/api/v2/anime',{headers:{Origin:origin,'x-account-scope':session.scope,'x-csrf-token':session.csrf,'idempotency-key':crypto.randomUUID()},data:{command:'manual',title:'我的番劇返回測試',originalTitle:'Anime',aliases:[],airDate:'2022-10-08',format:'TV',episodes:12}});
+  expect(response.status()).toBe(200);
+  const entry=origin+'/beta/interests/anime/'+(await response.json()).id;
+  await page.goto(entry);
+  const poster=page.locator('.discovery-detail-heading .discovery-poster');
+  await expect(poster).toHaveCSS('height','132px');
+  await page.getByRole('link',{name:'我的番劇',exact:true}).click();
+  await page.getByRole('searchbox').fill('anime');
+  for(const name of ['排序','觀看狀態篩選']){
+    await page.getByRole('combobox',{name}).click();
+    await page.getByRole('option').nth(1).click();
+  }
+  await page.getByRole('button',{name:'返回',exact:true}).click();
+  await expect(page).toHaveURL(entry);
+});

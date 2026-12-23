@@ -48,11 +48,9 @@ function Library({ viewer }: { viewer: Member }) {
     const next = new URLSearchParams(params);
     next.delete('take');
     if (value === 'all') next.delete('status'); else next.set('status', value);
-    setParams(next, { replace: true, preventScrollReset: true });
+    setParams(next, { replace: true, preventScrollReset: true, state:location.state });
   }
   return <div className="beta-my-anime">
-    <div className="discovery-detail-actions"><Link className="quiet" to="/beta/interests/anime"
-      state={{ betaFrom: location.pathname + location.search + location.hash }}><MonitorPlay className="icon"/>探索番劇</Link></div>
     <DraftFeedback form={record} placement="inline"/>
     {record.value.pending && !record.busy && <BetaButton variant="secondary" disabled={record.unavailable}
       onClick={() => void retry()}>重試保存</BetaButton>}
@@ -62,7 +60,7 @@ function Library({ viewer }: { viewer: Member }) {
         <div className="beta-anime-sharing">
           <BetaCheckbox label="向登入會員顯示觀看與會唱標記，並參與番劇匹配" value={mine.shared} disabled={busy}
             onChange={shared => void run({ path: 'mine', key: crypto.randomUUID(), input: { command: 'sharing', shared, revision: mine.revision } })}/>
-          <p>關閉後不出現在番劇同好結果中，個人紀錄仍保留。</p>
+          <p>關閉分享仍會保留個人紀錄。</p>
         </div>
         <InterestList items={entries} label="我的番劇" heading={false} scope={viewer.scope} popularLabel="最多人看"
           placeholder="搜尋番劇或別名" order={order}
@@ -80,5 +78,9 @@ function Library({ viewer }: { viewer: Member }) {
 }
 
 export default function BetaMyAnime() {
-  return <BetaPersonalPage title="我的番劇" legacy="/me/anime">{viewer => <Library viewer={viewer}/>}</BetaPersonalPage>;
+  const location=useLocation();
+  return <BetaPersonalPage title="我的番劇" legacy="/me/anime" action={
+    <Link className="quiet" to="/beta/interests/anime" state={{betaFrom:location.pathname+location.search+location.hash}}>
+      <MonitorPlay className="icon"/>探索番劇
+    </Link>}>{viewer => <Library viewer={viewer}/>}</BetaPersonalPage>;
 }

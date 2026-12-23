@@ -1,4 +1,4 @@
-import {discoveryProfileSQL,type DiscoveryAccess} from './group-discovery-access';
+import {discoveryProfileSQL,discoverySnapshot,type DiscoveryAccess} from './group-discovery-access';
 import {withGroupTransaction,legacyMusicFields,type DB,type GroupContext} from '@qgroup/database';
 import {DomainError,musicMatches,type MatchEntry} from '@qgroup/domain';
 import {withApiError} from './error-display';
@@ -16,9 +16,10 @@ export function requireGroupMusicProfile(db:DB,context:GroupContext){
  const profile=getGroupProfile(db,context);if(!profile)throw withApiError(new DomainError('MUSIC_PROFILE_REQUIRED','請先保存成分，再查看同好成分',403));return profile;
 }
 /** All records, prevalence counts and source-order documents are selected inside this group. */
-export function groupMusicMatchData(db:DB,context:GroupContext,access?:DiscoveryAccess):MusicMatchData{
+export function groupMusicMatchData(db:DB,context:GroupContext,options?:DiscoveryAccess):MusicMatchData{
  return withGroupTransaction(db,context,()=>{
   if(context.authority!=='member')throw withApiError(new DomainError('NOT_FOUND','找不到成分或沒有存取權限',404));
+  const access=discoverySnapshot(db,context,options);
   const entries=db.prepare(`SELECT e.id,e.name,e.kind,count(p.id) AS count FROM music_entries e
    LEFT JOIN music_selections s ON s.group_id=e.group_id AND s.entry_id=e.id LEFT JOIN music_profiles p ON p.group_id=s.group_id AND p.id=s.profile_id AND ${discoveryProfileSQL(db,context,access)}
    WHERE e.group_id=? GROUP BY e.id ORDER BY ${groupMusicSourceOrderSQL('entry','e')}`).all(context.groupId) as MatchEntry[];

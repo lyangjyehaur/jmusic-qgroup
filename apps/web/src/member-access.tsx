@@ -36,6 +36,9 @@ function MusicGate({ viewer, children, purpose }: { viewer: Member; children: (v
   const profile = useQuery({ queryKey: ['private', viewer.scope, 'music', viewer.musicEpoch], queryFn: () => http.requestContract('GET /api/v2/me/music', {}) });
   if (profile.isPending) return <LoadingNotice>正在確認成分…</LoadingNotice>;
   if (profile.error) return <Failure error={profile.error} retry={() => void profile.refetch()} />;
+  if (!profile.data && location.pathname.startsWith('/beta/interests/music/')) {
+    return <p>保存我的成分後即可查看同樣喜歡的成員。</p>;
+  }
   if (!profile.data && location.pathname.startsWith('/beta/')) {
     return <div className="beta-discovery"><h1>同好</h1>
       <p>先選擇喜歡的音樂，就能看到有共同喜好的成員。</p>

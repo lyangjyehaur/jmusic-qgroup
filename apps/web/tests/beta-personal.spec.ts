@@ -32,6 +32,8 @@ test('avatar opens the complete personal entry and Escape restores focus', async
   await login(context); await page.setViewportSize({ width: 320, height: 700 }); await page.goto('/beta/activities');
   const trigger = page.getByRole('button', { name: '我的選單', exact: true });
   await expect(trigger.locator('.avatar')).toHaveCSS('width', '30px'); await expect(trigger.locator('.avatar')).toHaveCSS('border-radius', '50%');
+  // The loading shell renders the same avatar with account actions disabled.
+  await expect(trigger).toBeEnabled();
   await trigger.focus(); await trigger.press('Enter');
   await expect(page.getByRole('menuitem', { name: '我的', exact: true })).toBeVisible();
   await page.keyboard.press('Escape'); await expect(trigger).toBeFocused();

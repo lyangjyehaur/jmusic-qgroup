@@ -38,8 +38,10 @@ function Detail({viewer,id}:{viewer:Viewer;id:string}){
     {record.value.pending&&!record.busy&&<BetaButton variant="secondary" disabled={record.unavailable} onClick={()=>void run(record.value.pending!,true)}>重試保存</BetaButton>}
     {record.value.mode!=='none'&&<Link className="quiet" to={'/anime/'+encodeURIComponent(id)}>繼續編輯原稿（舊版）</Link>}
     {!viewer.authenticated?<Link className="btn" to={betaLoginLink(location.pathname+location.search)}>登入保存觀看記錄</Link>:own.error?<Failure error={own.error} retry={()=>void own.refetch()}/>:<>
+      <div className="discovery-autosave">
       <BetaSelect label="觀看狀態" value={saved.status} options={statuses} disabled={busy} onChange={value=>watch({status:value as typeof saved.status})}/>
       <BetaSelect label="喜好程度" value={String(saved.liking)} options={['未標記喜好','喜歡','很喜歡','本命'].map((label,index)=>[String(index),label])} disabled={busy} onChange={value=>watch({liking:Number(value)})}/>
+      <small>狀態和喜好會自動保存</small></div>
       <form className="discovery-progress" onSubmit={event=>{event.preventDefault();if(!busy&&valid)watch({progress:progressNumber,revision:saved.revision});}}>
         <label>已看集數<BetaInput type="number" min={0} max={entry.episodes??10000} step={1} aria-label="已看集數" value={draft} disabled={busy} onChange={event=>record.change(old=>({...old,progress:{entryId:id,value:event.target.value,revision:old.progress?.revision??saved.revision}}))}/></label>
         <BetaButton type="submit" disabled={busy||!valid}>保存進度</BetaButton>

@@ -5,6 +5,7 @@ import { BetaSurface } from './beta-dialog';
 import { BetaButton } from './beta-ui';
 import { betaActivities, betaMenu } from './beta-navigation';
 import './beta-shell.css';
+import { useBetaDock } from './beta-dock';
 import { BetaAccountMenu } from './beta-account-menu';
 import { PWAUpdateNotice } from './pwa';
 
@@ -19,9 +20,10 @@ export function BetaBack({to,children,label}:{to:string;children:ReactNode;label
 
 function BetaNavigation({menu}:{menu:typeof betaMenu}) {
   const {pathname,search,hash}=useLocation();
+  const dock=useBetaDock(pathname);
   if(menu.primary.length<2)return null;
   const category=menu.categories.find(item=>item.to===pathname);
-  return <nav className="beta-nav" aria-label="主導航">
+  return <nav ref={dock} className="beta-nav" aria-label="主導航">
     {menu.primary.map(({key,label,icon:Icon,to})=>
       <NavLink key={key} to={key==='interests'&&category?category.to:to} state={key==='me'?{betaFrom:pathname+search+hash}:undefined} end>
         <Icon className="icon" aria-hidden="true"/>{label}
@@ -38,8 +40,11 @@ export function BetaShell({children,legacy,actions,categoryAction,focusPage=fals
   const rootPage=menu.primary.some(item=>item.to===pathname)||menu.categories.some(item=>item.to===pathname);
   const showNav=!focusPage&&rootPage&&menu.primary.length>1;
   const showCategories=!focusPage&&menu.categories.length>1&&menu.categories.some(item=>item.to===pathname);
+  const previous=useRef<string|null>(null);
   useLayoutEffect(()=>{
-    if((focusPage||showNav&&navigation==='PUSH')&&!hash)window.scrollTo(0,0);
+    const changed=previous.current!==pathname;
+    previous.current=pathname;
+    if(changed&&(focusPage||showNav)&&navigation!=='POP'&&!hash)window.scrollTo(0,0);
     if(!main.current?.contains(document.activeElement))main.current?.focus({preventScroll:true});
   },[pathname,focusPage,hash,showNav,navigation]);
 

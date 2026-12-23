@@ -25,7 +25,7 @@
     "apps/api/src/activity-publish.ts": "8df3efb15c5088568c7755a82c0b05c4c3ddcf15b6128ff6fd5539c90216c1aa",
     "apps/api/src/activity-registration.ts": "8eb0c305b68925d528cd64d39da8d591afa1f6e5eb5e9de4bc3a19d9911b2d47",
     "apps/api/src/activity-room-overview.ts": "d449f3eca4d3ada71d0d4005fb9c5b1fd46a766f9aae7b6dcdc46744e599c62a",
-    "apps/api/src/activity-roster.ts": "98c6aeb926cef3950f7578cbf69e39057af1fdffd08f02cb93aad52755936916",
+    "apps/api/src/activity-roster.ts": "c6d75f7d8647f02744d5433dbbf33dae1518ac57622bab236c9734828a8c6013",
     "apps/api/src/admin-backups.ts": "7bdf434ca5c2c3f6d873e944dbd79c108cc4acc3e38bee967e076c1cfccd819a",
     "apps/api/src/admin-bot.ts": "c85f2f80fff0f2fe1d86752fdae870ed6ccfedb19fe2534ade27cbe424247e05",
     "apps/api/src/admin-music-catalog.ts": "6482989a9ca7e8b0ea65fa72c47281c78e7f8a53a15245da31f5b0126011f3c3",
@@ -115,7 +115,7 @@
     "packages/contracts/src/activities.ts": "3161865baf340248fce9da379112970691e222005554f52ed44e40f988fdc83d",
     "packages/contracts/src/activity-arrangements.ts": "99a03aa9c8e7dce924117d542c5ebdd2610313a6bb375262cbcd0c405cbea3b9",
     "packages/contracts/src/activity-capabilities.ts": "d6aff264d67782112455ff4a80d03b87c47ca2b8111255a808c6d60d4f898ce9",
-    "packages/contracts/src/activity-roster.ts": "ea0f300947016bdda0f0131acb2029ac78bfed3fc6cbf9ad3dc18c978cde8f3f",
+    "packages/contracts/src/activity-roster.ts": "05e16164bf2335fd51dc7dd5cde8278ff66e1ef979711845d562d607b881e264",
     "packages/contracts/src/admin-music.ts": "1e9ab9907fa70988101e82afddaa481b52b721270803ac46df2b4bc9225e2acc",
     "packages/contracts/src/admin-privacy.ts": "1950a0158fdeae5ce17be15efa7cdc801b6cfee3a9e0fa71d97570cddc97c234",
     "packages/contracts/src/admin-users.ts": "a8e893d0543c9a05b7020f7918098354f17b9ebe749d784b391e35354466c54c",
@@ -210,7 +210,7 @@
     "apps/api/src/group-activity-registration.ts": "942eab6500a5be10c8cd5acd9565ac18fb75b3604925d257dd897e0f1e53a2bb",
     "apps/api/src/group-activity-results.ts": "cbdcd07b1f240b93fbdffde78b14530d5d4d7f74c31bc0e18bafece7bf0e36f4",
     "apps/api/src/group-activity-rooms.ts": "8332290044bc23ece90fe039219e10ed4929f874fe848e4cadcfeb9f9a2b06e1",
-    "apps/api/src/group-activity-roster.ts": "8711b498ca0c782763608d6141f9f418f410abee9248080461af097e2a29842c",
+    "apps/api/src/group-activity-roster.ts": "c5f7885fd6039fb3e0928d371f4b703cda051653879598796518f03e042552b2",
     "apps/api/src/group-activity-state.ts": "80f8dd9a7fbd9fc16a5f61dacbc6404c9cfe281be2655fb8c18f5f83827599e9",
     "apps/api/src/group-activity-token-context.ts": "6e1e933d1194c72138381b91205d1e6594190369bd9b24fa841efe4b0c42e0a4",
     "apps/api/src/group-admin-bot.ts": "5508e4de15c381fed8acdc19042b42d0272a099499281c43bf3956239c7beca0",
@@ -237,7 +237,7 @@
     "apps/api/src/group-legacy-activity-request.ts": "aa4e8e217f08e1859bfeb97d513f070fde6cdc26f7d549c57af5a11efcb3a570",
     "apps/api/src/group-legacy-identity.ts": "6ceeea026e9c4896c56261eb88302cd1df1020174889cf491d85b13fc85c113a",
     "apps/api/src/group-legacy-recovery.ts": "54907e1963f5ceb8c31933656fa1a1c19716dab46767478c9b42af51508f59e1",
-    "apps/api/src/group-music-catalog-data.ts": "3d9b5c1ec759b9abc465ffa6ca38720684b6cea08a9d745f4b78db9ca4913557",
+    "apps/api/src/group-music-catalog-data.ts": "c0b4ca9ce00c9b691acccc1c5f69dfd408bd2f96aee16af5b0ab8d75d2912736",
     "apps/api/src/group-music-catalog.ts": "fdc20e9f6669f224584be1377eb30653d3b75a7b0b794c7fcac35af5487d0159",
     "apps/api/src/group-music-circles.ts": "514146995c012cdfafb757357a7f1b65c12028a6e419eeb32ca9285ddc8eb599",
     "apps/api/src/group-music-claim.ts": "44987183d95786e11dce381e995795b23bfb3e913c8d84c923e8091e794dd412",
@@ -247,8 +247,8 @@
     "apps/api/src/group-music-erasure.ts": "f180973aa253485cf3ebd9134b20c8e16b66e73d6592a7b7fd3bba7668060ab8",
     "apps/api/src/group-music-export.ts": "a7f5fc84b0cc2e2160682ffa0b49aeb10b83cbbb194731eefd591fce280a834c",
     "apps/api/src/group-music-fields.ts": "6d6d6cce512ebb372b9255282085ff3ef6e922ff77b56b687a705ea4a183dc9c",
-    "apps/api/src/group-music-match-data.ts": "76ef675b48737198e52cb878b4fc6c59109b65fc34d4d40562866005a6f04506",
-    "apps/api/src/group-music-matches.ts": "045afba415bf29c33700637d8c27a437cabe08557a02e54d7aaadc087c0b6518",
+    "apps/api/src/group-music-match-data.ts": "9a3e1442e853f1403e0cad680c64cddef1c4204bd99f877d6beff01487637e4e",
+    "apps/api/src/group-music-matches.ts": "ef3ac898dcc3544b169e00506859d265bdd5e92aa327d3c52018f428a97999d9",
     "apps/api/src/group-music-ownership.ts": "cc75b3f2787c66a381553266e5cea405e82fe455c3e68db60fd5ce45447b6d87",
     "apps/api/src/group-music-profile-data.ts": "bbd52347493bc25e81fb292349f1676fa96c4382c05f5bb929734bd33f09aff8",
     "apps/api/src/group-music-repository.ts": "b0fd5e093a57a73286157d9deac57d2f2f2280ac0e925cbd1f2a55afe765180c",
@@ -396,8 +396,8 @@
     "packages/contracts/src/live.ts": "941264cf9fffcd127e8bdafe84ee5075c08d1a1b07a721403ec506973b2e0a60",
     "apps/api/src/live-notifications-store.ts": "fb9ec6c076dcbf3d33770a90adea0b98482148ef8a60eab1a58d0ff07148c03f",
     "apps/api/src/live-feature.ts": "747f71a3ef33dfe7d17fef8675a368a6c54f1a4d1942dd7b9ed69f555ba8d8bb",
-    "apps/api/src/roster-access.ts": "585e817eccfe6d49e9dd2e929eb437e826a8e5e0fc9e94902d7f2a65eccbb12c",
-    "apps/api/src/group-discovery-access.ts": "9a45a2551f267d21325a25ecdbac95cf362a292041009928d91807206995bb82"
+    "apps/api/src/roster-access.ts": "eeb11752c2cdf9df547790737a92eefba06809dbf7dd491d3ec4484ad38de1a7",
+    "apps/api/src/group-discovery-access.ts": "b54d3e9188380af0ae33548ec2d06860a395b87ff4a3e6310e1ec96e8c2b056c"
   },
   "operations": [
     {
@@ -2430,6 +2430,7 @@
       "file": "apps/api/src/activity-roster.ts",
       "mode": "optional-scoped-member",
       "conditions": [
+        "Anonymous and activity-only readers receive only participationNeedsReview for affected attendees. Detailed accessState requires member authority.",
         "Without x-account-scope use the anonymous public view, even when a session cookie exists.",
         "With scope validate the current device; visitors retain the anonymous view.",
         "Activity visibility and access remain server domain checks.",
@@ -7159,6 +7160,7 @@
       "file": "apps/api/src/group-activity-roster.ts",
       "mode": "optional-scoped-member",
       "conditions": [
+        "Anonymous and activity-only readers receive only participationNeedsReview for affected attendees. Detailed accessState requires member authority.",
         "Requires migrated schema 22 and current same-group activity access; anonymous/resource roster audience also requires explicit group policy.",
         "Roster names, ordering, payment origins and participant music are queried in the named group. A linked attendee is required; names, manager identity and contact fields never infer profile ownership.",
         "Participant music requires current group membership and only compares this group’s active profiles and selections. The operation metadata enforces the group-local music gate.",

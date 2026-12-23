@@ -7,16 +7,16 @@ import { BetaSelect } from './beta-fields';
 import { useBetaListPosition } from './beta-list-navigation';
 import './beta-discovery.css';
 
-export function DiscoveryRow({to, art, title, detail, aside}:{
-  to:string; art:ReactNode; title:string; detail:ReactNode; aside?:ReactNode;
+export function DiscoveryRow({to, art, title, detail, aside, action}:{
+  to:string; art:ReactNode; title:string; detail:ReactNode; aside?:ReactNode; action?:ReactNode;
 }) {
   const location=useLocation();
-  return <li><Link className="discovery-row" to={to} state={{betaFrom:location.pathname+location.search+location.hash}}>
+  return <li className={action?'discovery-with-action':undefined}><Link className="discovery-row" to={to} state={{betaFrom:location.pathname+location.search+location.hash}}>
     {art}
     <span className="discovery-copy"><strong>{title}</strong>{detail&&<small>{detail}</small>}</span>
     {aside!=null&&<small className="discovery-stat">{aside}</small>}
     <ChevronRight className="icon" aria-hidden="true"/>
-  </Link></li>;
+  </Link>{action}</li>;
 }
 
 export function DiscoveryList({label, children}:{label:string; children:ReactNode}) {
@@ -32,6 +32,7 @@ export function InterestList<T extends CatalogItem>({items,label,popularLabel,pl
   tools?:ReactNode; heading?:boolean; empty?:string;
   order?:{value:string;options:readonly (readonly [string,string])[];compare:(a:T,b:T)=>number};
 }) {
+  const location=useLocation();
   const [params,setParams]=useSearchParams();
   const input=useRef<HTMLInputElement>(null);
   const showPopularity=items.some(item=>item.popularity!==null);
@@ -50,7 +51,7 @@ export function InterestList<T extends CatalogItem>({items,label,popularLabel,pl
     const next=new URLSearchParams(params);
     if(key!=='take')next.delete('take');
     if(value)next.set(key,value);else next.delete(key);
-    setParams(next,{replace:true,preventScrollReset:true});
+    setParams(next,{replace:true,preventScrollReset:true,state:location.state});
   }
   function clear(){update('q','');input.current?.focus();}
   return <div className="beta-discovery">

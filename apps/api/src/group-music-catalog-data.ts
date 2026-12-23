@@ -1,4 +1,4 @@
-import {discoveryProfileSQL,type DiscoveryAccess} from './group-discovery-access';
+import {discoveryProfileSQL,discoverySnapshot,type DiscoveryAccess} from './group-discovery-access';
 import {withGroupTransaction,type DB,type GroupContext} from '@qgroup/database';
 import {MusicCatalog,MyMusicEntries,MusicEntryMembers} from '@qgroup/contracts';
 import {DomainError} from '@qgroup/domain';
@@ -22,8 +22,11 @@ export function groupMusicCatalogRows(db:DB,context:GroupContext,access?:Discove
 export function groupMusicCreatorLabels(db:DB,context:GroupContext,access?:DiscoveryAccess){
  return withGroupTransaction(db,context,()=>{if(context.authority!=='catalog_public')member(context);const names=new Map<string,string>([['admin','管理員']]);for(const row of db.prepare(`SELECT p.id,l.legacy_key,${groupMusicNameSQL} AS name FROM music_profiles p ${groupMusicNameJoins} WHERE p.group_id=? AND ${discoveryProfileSQL(db,context,access)}`).all(context.groupId) as {id:string;legacy_key:string|null;name:string}[]){names.set(row.id,row.name);if(row.legacy_key)names.set(row.legacy_key,row.name);}return names;});
 }
-export function groupMusicCatalog(db:DB,context:GroupContext,time:Date,access?:DiscoveryAccess){
- return withGroupTransaction(db,context,()=>{const rows=groupMusicCatalogRows(db,context,access),labels=groupMusicCreatorLabels(db,context,access),entries=rows.map(row=>serializeMusicCatalogEntry(row,labels)).sort((a,b)=>b.count-a.count||musicTextOrder(a.name,b.name));
+export function groupMusicCatalog(db:DB,context:GroupContext,time:Date,options?:DiscoveryAccess){
+ return withGroupTransaction(db,context,()=>{
+  if(context.authority!=='catalog_public')member(context);
+  const access=discoverySnapshot(db,context,options);
+  const rows=groupMusicCatalogRows(db,context,access),labels=groupMusicCreatorLabels(db,context,access),entries=rows.map(row=>serializeMusicCatalogEntry(row,labels)).sort((a,b)=>b.count-a.count||musicTextOrder(a.name,b.name));
   const profiles=db.prepare(`SELECT l.fields_json IS NOT NULL AS has_legacy_fields,json_extract(l.fields_json,'$.createdAt') AS legacy_created_at,c.created_at FROM music_profiles p LEFT JOIN music_legacy_profiles l ON l.group_id=p.group_id AND l.profile_id=p.id LEFT JOIN music_profile_creation c ON c.group_id=p.group_id AND c.profile_id=p.id WHERE p.group_id=? AND ${discoveryProfileSQL(db,context,access)}`).all(context.groupId) as {has_legacy_fields:number;legacy_created_at:unknown;created_at:string|null}[],asOf=time.getTime()/1000,cutoff=asOf-86400;
   return MusicCatalog.parse({entries,categories:[...new Set(entries.map(e=>e.category))].sort(musicTextOrder),stats:{members:profiles.length,entries:rows.length,recentMembers24h:profiles.filter(p=>(p.has_legacy_fields?musicTimestamp(p.legacy_created_at):p.created_at?Date.parse(p.created_at)/1000:0)>cutoff).length,recentEntries24h:rows.filter(row=>musicTimestamp(JSON.parse(row.created_at_json))>cutoff).length,asOf}});
  });

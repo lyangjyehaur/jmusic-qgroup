@@ -35,6 +35,13 @@ export function rosterAccess(db: DB, userIds: (string | null)[], admission?: Gro
   return states;
 }
 
+// Public and activity-only readers can see that confirmation is needed,
+// without learning which membership or account check failed.
+export function rosterAccessFields(state: AccessState | undefined, member: boolean) {
+  if (!state) return {};
+  return member ? { accessState: state } : { participationNeedsReview: true as const };
+}
+
 export function requireRosterMusicAccess(state: AccessState | undefined) {
   if (!state) return;
   throw withApiError(new DomainError('NOT_FOUND', '找不到成分或沒有存取權限', 404));

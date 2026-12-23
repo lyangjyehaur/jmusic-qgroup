@@ -27,10 +27,12 @@ test('music details return through personal editing to the exact list',async({pa
 });
 test('person details show four levels and support nested music return',async({page,context})=>{
  await login(context);await page.goto('/beta/people');await page.getByRole('list',{name:'同好推薦'}).getByRole('link').first().click();
- await expect(page.getByRole('heading',{name:'共同喜好'})).toBeVisible();await expect(page.getByText('我：只聽過幾首').first()).toBeVisible();
+ await expect(page.getByRole('heading',{name:'共同喜好'})).toBeVisible();await expect(page.locator('.discovery-degree').filter({hasText:'我：只聽過幾首'}).first()).toBeVisible();
  await page.getByRole('button',{name:'比較成分',exact:true}).click();await expect(page.getByRole('heading',{name:'只有我選擇'})).toBeVisible();
  const term=page.locator('.discovery-picks').first().getByRole('link').first();await term.click();await expect(page).toHaveURL(/\/beta\/interests\/music\//);
  await page.getByRole('button',{name:'返回',exact:true}).click();await expect(page.getByRole('heading',{name:'共同最多',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'收起比較'})).toBeVisible();await expect(term).toBeFocused();
+ await page.getByRole('button',{name:'返回',exact:true}).click();await expect(page).toHaveURL(origin+'/beta/people');
 });
 test('guest and profile-less person detail use Beta access gates',async({page,context})=>{
  const requests:string[]=[];page.on('request',r=>{if(r.url().includes('/music/profiles/'))requests.push(r.url());});
@@ -63,7 +65,7 @@ test('anime revision conflicts keep the entered progress for an explicit new sav
 });
 test('Beta shows offline state without covering navigation',async({page,context})=>{
  await login(context);await page.setViewportSize({width:320,height:700});await page.goto('/beta/people');await expect(page.getByRole('list',{name:'同好推薦'})).toBeVisible();await context.setOffline(true);await page.evaluate(()=>window.dispatchEvent(new Event('offline')));
- await expect(page.getByText('目前已離線，無法讀取或提交資料。請連線後重試。')).toBeVisible();const notice=await page.locator('.app-status-notices').boundingBox(),nav=await page.getByRole('navigation',{name:'主導航'}).boundingBox();expect(notice!.y+notice!.height).toBeLessThanOrEqual(nav!.y);await context.setOffline(false);
+ await expect(page.getByText('目前已離線，無法讀取或提交資料。請連線後重試。')).toBeVisible();const notice=await page.locator('.beta-update-notices').boundingBox(),nav=await page.getByRole('navigation',{name:'主導航'}).boundingBox();expect(notice!.y+notice!.height).toBeLessThanOrEqual(nav!.y);await context.setOffline(false);
 });
 for(const width of [320,390,731,768,1440])test('detail layouts fit '+width+'px',async({page,context})=>{
  await login(context);const id=await create(context);await page.setViewportSize({width,height:840});
@@ -76,5 +78,5 @@ test('unknown episode count and missing poster keep valid progress bounds',async
 });
 
 for(const width of [320,768])test('offline notices remain above personal save controls at '+width+'px',async({page,context})=>{
- await login(context);await page.setViewportSize({width,height:840});await page.goto('/beta/me/music');const search=page.getByRole('searchbox',{name:'搜尋音樂詞條'});await expect(search).toBeEnabled();await search.fill('Eve');await page.getByRole('button',{name:'加入 Eve',exact:true}).click();const save=page.locator('.beta-music-save');await expect(save).toBeVisible();await save.scrollIntoViewIfNeeded();await context.setOffline(true);await page.evaluate(()=>window.dispatchEvent(new Event('offline')));await expect(page.getByText('目前已離線，無法讀取或提交資料。請連線後重試。')).toBeVisible();await expect.poll(async()=>{const box=await save.boundingBox(),notice=await page.locator('.app-status-notices').boundingBox();return notice!.y+notice!.height<box!.y;}).toBe(true);await context.setOffline(false);
+ await login(context);await page.setViewportSize({width,height:840});await page.goto('/beta/me/music');const search=page.getByRole('searchbox',{name:'搜尋音樂詞條'});await expect(search).toBeEnabled();await search.fill('Eve');await page.getByRole('button',{name:'加入 Eve',exact:true}).click();const save=page.locator('.beta-music-save');await expect(save).toBeVisible();await save.scrollIntoViewIfNeeded();await context.setOffline(true);await page.evaluate(()=>window.dispatchEvent(new Event('offline')));await expect(page.getByText('目前已離線，無法讀取或提交資料。請連線後重試。')).toBeVisible();await expect.poll(async()=>{const box=await save.boundingBox(),notice=await page.locator('.beta-update-notices').boundingBox();return notice!.y+notice!.height<box!.y;}).toBe(true);await context.setOffline(false);
 });

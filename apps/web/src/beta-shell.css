@@ -190,26 +190,40 @@
 @media (--app-beta-mobile) {
   .beta-app .beta-nav {
     position:fixed;
-    bottom:0;
+    bottom:calc(12px + env(safe-area-inset-bottom));
     inset-inline:0;
+    margin:auto;
+    width:min(372px,calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
     z-index:var(--app-layer-dock);
-    padding:var(--app-space-2) var(--app-space-3) calc(var(--app-space-2) + env(safe-area-inset-bottom));
-    border-top:1px solid var(--edge);
-    background:var(--surface);
+    padding:5px;
+    border:1px solid var(--edge);
+    border-radius:32px;
+    box-shadow:0 8px 28px #1418291c,0 2px 6px #1418290b;
+    background:var(--card);
+    transition:transform .25s var(--e),opacity .19s ease;
+  }
+  @supports (backdrop-filter:blur(16px)){
+    .beta-app .beta-nav{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(16px)}
+  }
+  .beta-app .beta-nav[data-hidden] {
+    transform:translateY(calc(100% + 24px + env(safe-area-inset-bottom)));
+    opacity:0;
+    pointer-events:none;
   }
   .beta-app .beta-nav a {
-    min-height:var(--app-space-12);
+    min-height:48px;
+    border-radius:26px;
+    padding:0;
     flex:1;
     flex-direction:column;
-    gap:var(--app-optical-3);
+    gap:2px;
     font-size:var(--app-font-compact);
   }
-  .beta-app .beta-nav .icon {width:21px;height:21px}
-  .beta-app .beta-nav a[aria-current] {background:none}
-  .beta-app .beta-nav a[aria-current] .icon {fill:var(--soft)}
-  .beta-app[data-dock] main {padding-bottom:calc(var(--app-space-12) + var(--app-space-9) + env(safe-area-inset-bottom))}
-}
-
-@media (--app-beta-mobile) {
-  .beta-app[data-dock] .beta-update-notices {bottom:calc(max(var(--app-space-12) + var(--app-space-2) * 2 + 12px,var(--beta-save-notice-offset,0px)) + env(safe-area-inset-bottom));}
+  .beta-app .beta-nav a:focus-visible {outline-offset:-2px}
+  .beta-app .beta-nav .icon {width:20px;height:20px}
+  .beta-app .beta-nav a[aria-current] {background:var(--soft);color:var(--ink)}
+  .beta-app .beta-nav a[aria-current] .icon {stroke-width:2.3}
+  .beta-app[data-dock] main {padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .beta-app[data-dock] main :is(button,a,input){scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .beta-app[data-dock] .beta-update-notices {bottom:calc(max(84px,var(--beta-save-notice-offset,0px)) + env(safe-area-inset-bottom))}
 }

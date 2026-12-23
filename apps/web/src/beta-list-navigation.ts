@@ -11,8 +11,10 @@ export function useBetaListPosition(ready:boolean,scope:string){
     if(!ready)return;
     const saved=positions.get(key);
     const restore=()=>{if(saved){
-      window.scrollTo(0,saved.y);
       const link=saved.href?matchingLinks(saved.href)[saved.index]:null;
+      const details=link?.closest('details');
+      if(details)details.open=true;
+      window.scrollTo(0,saved.y);
       (link??(saved.returnId?document.getElementById(saved.returnId):null))?.focus({preventScroll:true});
     }};
     restore();

@@ -1,4 +1,4 @@
-import {type DiscoveryAccess} from './group-discovery-access';
+import {discoverySnapshot,type DiscoveryAccess} from './group-discovery-access';
 import type {GroupAdmission} from './group-admission';
 import type {FastifyInstance} from 'fastify';
 import {withGroupTransaction,readGroupAccountProfile,type DB,type GroupContext} from '@qgroup/database';
@@ -14,18 +14,22 @@ import {groupMemberRead,groupMemberWrite} from './group-security';
 import {groupActivityReadOptions,groupQueryReadOptions,requireGroupOperationAccess} from './group-operation-access';
 import type {Security} from './security';
 
-export function groupMusicProfileCard(db:DB,context:GroupContext,target:string,clientId?:string,access?:DiscoveryAccess){
+export function groupMusicProfileCard(db:DB,context:GroupContext,target:string,clientId?:string,options?:DiscoveryAccess){
  return withGroupTransaction(db,context,()=>{
-  const own=requireGroupMusicProfile(db,context),otherId=resolveGroupMusicProfileId(db,context,target,access),{entries,members}=groupMusicMatchData(db,context,access),me=members.find(m=>m.id===own.id)!,other=members.find(m=>m.id===otherId)!;
+  const own=requireGroupMusicProfile(db,context);
+  const access=discoverySnapshot(db,context,options);
+  const otherId=resolveGroupMusicProfileId(db,context,target,access),{entries,members}=groupMusicMatchData(db,context,access),me=members.find(m=>m.id===own.id)!,other=members.find(m=>m.id===otherId)!;
   if(!me||!other)throw withApiError(new DomainError('NOT_FOUND','找不到成分或沒有存取權限',404));
   const owner=own.id===other.id,allowed=owner||musicMatches(me,members,entries).matches[0]?.member.id===other.id;
   const identity=withMusicAvatar(matchingIdentity(other,allowed,owner),groupMusicAvatars(db,context,clientId)),byId=new Map(entries.map(e=>[e.id,e]));
   return MemberMusicProfile.parse({...identity,selections:other.selections.map(s=>({...s,name:byId.get(s.entryId)!.name,kind:byId.get(s.entryId)!.kind}))});
  });
 }
-export function groupMusicComparison(db:DB,context:GroupContext,target:string,clientId?:string,access?:DiscoveryAccess){
+export function groupMusicComparison(db:DB,context:GroupContext,target:string,clientId?:string,options?:DiscoveryAccess){
  return withGroupTransaction(db,context,()=>{
-  const profile=requireGroupMusicProfile(db,context),otherId=resolveGroupMusicProfileId(db,context,target,access);if(profile.id===otherId)throw withApiError(new DomainError('COMPARE_SELF','這是你自己的成分，請選擇另一份成分',400));
+  const profile=requireGroupMusicProfile(db,context);
+  const access=discoverySnapshot(db,context,options);
+  const otherId=resolveGroupMusicProfileId(db,context,target,access);if(profile.id===otherId)throw withApiError(new DomainError('COMPARE_SELF','這是你自己的成分，請選擇另一份成分',400));
   const {entries,members}=groupMusicMatchData(db,context,access),me=members.find(m=>m.id===profile.id)!,other=members.find(m=>m.id===otherId)!,allowed=!!me&&!!other&&musicMatches(me,members,entries).matches[0]?.member.id===other.id,avatars=groupMusicAvatars(db,context,clientId);
   if(!me||!other)throw withApiError(new DomainError('NOT_FOUND','找不到成分或沒有存取權限',404));
   return MusicComparison.parse({...musicComparison(me.selections,other.selections,entries),me:withMusicAvatar(matchingIdentity(me,true,true),avatars),other:withMusicAvatar(matchingIdentity(other,allowed),avatars)});

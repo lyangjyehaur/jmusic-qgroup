@@ -139,3 +139,21 @@ it.each(['removed','pending','unavailable'] as const)('uses original observer %s
  expect(s.db.prepare('SELECT count(*) AS n FROM music_selections WHERE group_id=? AND profile_id=?').get(groupA,matchId(2))).toMatchObject({n:5});
 
 });
+
+it('qualifies once per discovery read and observes changes on the next request',async()=>{
+ const s=await setup(),context=requireGroupMember(s.db,groupA,'alice');
+ s.db.prepare('UPDATE music_profiles SET user_id=? WHERE group_id=? AND id=?').run('bob',groupA,matchId(2));
+ let reads=0,eligible=true;
+ const access={admission:{...createGroupAdmission(s.db,undefined,()=>time),enabled:true,checkMany:(ids:string[])=>{
+   reads++;
+   return {mode:'enforce' as const,available:true,checkedAt:time.toISOString(),authoritySince:time.toISOString(),
+     accounts:new Map(ids.map(id=>{const allowed=eligible||id!=='bob';return [id,{mode:'enforce' as const,state:(allowed?'allowed':'removed') as AdmissionState,allowed,confirmedAt:null}] as const;}))};
+ }}};
+ expect(groupMusicComparison(s.db,context,matchId(2),undefined,access).other.id).toBe(matchId(2));
+ expect(reads).toBe(1);
+ eligible=false;
+ expect(()=>groupMusicComparison(s.db,context,matchId(2),undefined,access)).toThrow();
+ expect(reads).toBe(2);
+ groupMusicCatalog(s.db,context,time,access);
+ expect(reads).toBe(3);
+});

@@ -3,14 +3,28 @@ import type { GroupAdmission } from './group-admission';
 import { rosterAccess } from './roster-access';
 import { groupMusicProfileVisibleSQL } from './group-music-profile-data';
 
-export type DiscoveryAccess = { admission?: GroupAdmission };
+const snapshot = Symbol('discovery');
+export type DiscoveryAccess = {
+  admission?: GroupAdmission;
+  [snapshot]?: { db: DB; context: GroupContext; eligible: string };
+};
+
+// Derive a new object inside the current read transaction. Never attach results
+// to the caller's options, which can outlive a request or be used in another group.
+export function discoverySnapshot(db: DB, context: GroupContext, access?: DiscoveryAccess) {
+  if (!access) return;
+  const cached = access[snapshot];
+  if (cached?.db === db && cached.context === context) return access;
+  const users = db.prepare('SELECT user_id FROM group_memberships WHERE group_id=?').all(context.groupId) as {user_id:string}[];
+  const states = rosterAccess(db, users.map(row=>row.user_id), access.admission, context.groupId);
+  const ids = users.filter(row=>!states.has(row.user_id)).map(row=>row.user_id);
+  return { admission: access.admission, [snapshot]: { db, context, eligible: JSON.stringify(ids).replaceAll("'", "''") } };
+}
+
 /** Read projection only. Historical participation, selections and owner locks stay intact. */
 export function discoveryUserSQL(db: DB, context: GroupContext, access: DiscoveryAccess, alias = 'p') {
   if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(alias)) throw Error('Invalid discovery alias');
-  const users = db.prepare('SELECT user_id FROM group_memberships WHERE group_id=?').all(context.groupId) as {user_id:string}[];
-  const states = rosterAccess(db, users.map(row=>row.user_id), access.admission, context.groupId);
-  const eligible = users.filter(row=>!states.has(row.user_id)).map(row=>row.user_id);
-  const json = JSON.stringify(eligible).replaceAll("'", "''");
+  const json = discoverySnapshot(db, context, access)![snapshot]!.eligible;
   return `${alias}.user_id IN (SELECT value FROM json_each('${json}'))`;
 }
 export function discoveryProfileSQL(db: DB, context: GroupContext, access?: DiscoveryAccess, alias = 'p') {
