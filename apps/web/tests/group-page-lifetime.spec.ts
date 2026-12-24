@@ -100,6 +100,29 @@ test('beta lifecycle dialogs read and submit within the captured group and keep 
  expect(retries).toHaveLength(2);expect(retries[0]!.requestId).toBeTruthy();expect(retries[1]).toEqual(retries[0]);expect(states.get(a)!.revision).toBe(2);
  expect(calls.every(call=>call.path.startsWith('/api/v2/groups/'))).toBe(true);
 });
+test('Beta finance and settlement reads keep the captured group and its recovery links',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ const calls:{path:string;authority:string|undefined;account:string|undefined}[]=[],errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.route('https://lifetime.invalid/api/v2/**activities**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname,group=path.includes(b)?b:a,label=group===a?'A':'B';
+  calls.push({path,authority:request.headers()['x-group-scope'],account:request.headers()['x-account-scope']});
+  const event={id:'listen',title:label+' 活動',category:'其他',location:label+' 地點',startsAt:'2099-12-12T06:00:00Z',deadline:'2099-12-11T06:00:00Z',durationHours:3,timezone:'Asia/Shanghai',description:'',capacity:10,minimumParticipants:0,lifecycle:'ended',phase:'ended',registrationOpen:false,estimatedOver:true,archived:false,confirmed:0,waiting:0,tentative:0,feePolicy:'',withdrawalDeadline:null,conditionsVersion:1,changeSummary:'',visibility:'public'};
+  if(path.endsWith('/roster')){await route.fulfill({json:{eventId:'listen',revision:1,participants:[]}});return;}
+  if(path.endsWith('/finance')){await route.fulfill({json:{id:'listen',title:event.title,revision:1,rooms:[],summary:{state:'unpublished',bill_version:0,detailed:false,has_records:false,total_due_cents:null,cost_cents:0,held_cents:0,deposit_cents:0,outstanding_cents:null,refund_due_cents:null,my_balance_cents:null,my_outstanding_cents:null,my_refund_due_cents:null,pending_count:0,can_manage:false,can_report:false,balances:[],custodians:[],room_balances:[],last_seq:'0'},close_blockers:[],parties:[],reportable_ids:[],default_custodian_id:'',entries:[],next_before:null,reports:[],next_report_before:null,references:[]}});return;}
+  if(path.endsWith('/settlement/history')){await route.fulfill({json:{revisions:[],next_before:null}});return;}
+  if(path.endsWith('/settlement')){await route.fulfill({json:{id:'listen',title:event.title,revision:1,can_manage:false,bill:null}});return;}
+  await route.fulfill({json:event});
+ });
+ for(const [group,authority] of [[a,'b'],[b,'c']] as const)for(const view of ['finance','settlement']){
+  await page.evaluate(({group,view})=>(window as any).groupLifetime.router.navigate('/g/'+group+'/beta/activities/listen?view='+view),{group,view});
+  await expect(page.getByRole('region',{name:view==='finance'?'收付款':'結算',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:view==='finance'?'舊版帳本':'舊版結算',exact:true})).toHaveAttribute('href','/g/'+group+'/activities/listen/'+view);
+  if(view==='finance')await expect(page.getByRole('region',{name:'已確認帳本',exact:true})).toBeVisible();else await expect(page.getByText('尚未發布結算。',{exact:true})).toBeVisible();
+  const relevant=calls.filter(row=>row.path.startsWith('/api/v2/groups/'+group+'/'));
+  expect(relevant.some(row=>row.path.endsWith('/'+view))).toBe(true);expect(relevant.every(row=>row.authority===authority.repeat(64)&&row.account===scope)).toBe(true);
+ }
+ expect(calls.every(row=>row.path.startsWith('/api/v2/groups/'))).toBe(true);expect(errors).toEqual([]);
+});
 test('group access administration uses each captured group member contract and retires a delayed former-group response',async({page})=>{
  const s=await setup(page,undefined,true);await expect(page.getByTestId('music')).toHaveText('loaded');
  await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/admin/access'),a);

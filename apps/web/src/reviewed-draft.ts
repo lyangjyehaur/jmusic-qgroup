@@ -210,12 +210,15 @@ export function useReviewedDraft<T, S, F>(options: {
       await loadVersions();
     } finally { if (active.current) setBusy(false); }
   }
-  async function leave() {
+  async function canLeave() {
     if (loading || busy) return;
-    const proceed = blocker.proceed;
     await queue.current;
     // Unreadable originals remain untouched; a conflict's competing versions have already committed.
-    if (readError || halted.current || await persist(draft)) proceed?.();
+    return !!readError || halted.current || await persist(draft);
+  }
+  async function leave() {
+    const proceed = blocker.proceed;
+    if (await canLeave()) proceed?.();
   }
   async function discard() {
     if (loading || busy || submitting.current || readError || draft.pending) return false;
@@ -241,7 +244,7 @@ export function useReviewedDraft<T, S, F>(options: {
   async function discardAndLeave() { const proceed = blocker.proceed; if (await discard()) proceed?.(); }
   return {
     draft, data, locked, busy, dirty, blocker, readError, storageError, message, setMessage,legacyRecoveryTo,
-    edit, refresh, submit, recover, epoch, active, setBusy, leave, discard, discardAndLeave,
+    edit, refresh, submit, recover, epoch, active, setBusy, leave, canLeave, discard, discardAndLeave,
     hasPending:!!draft.pending||legacyRecoveryOnly, canDiscard:!loading&&!busy&&!readError&&!draft.pending,
     loading, saving: saving > 0, needsRestore, restore: () => setNeedsRestore(false), conflict, expired, versions, restoreVersion,
   };

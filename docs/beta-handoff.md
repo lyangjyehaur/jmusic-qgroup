@@ -1,6 +1,6 @@
 # 接手 Beta
 
-2026-12-24 本機補齊[活動狀態管理](beta-activity-lifecycle.md)，範圍 `web`（frontend），尚未部署。暫停／恢復報名、確認成團、實際開始／結束及歸檔在同頁完成，保留原請求重試與舊版結算接續；下一項缺口是結算與收付款。
+2026-12-24 本機補齊[活動狀態管理](beta-activity-lifecycle.md)並接續[結算與收付款](beta-finance-development.md)，範圍 `web`（frontend），尚未部署。結算核對／發布、歷史版本與原圖、私人申報與完整帳本操作在 Beta 詳情完成，保留原請求重試與舊版恢復入口。下一步可補活動歷史與尚在舊版的名冊管理；邀請／認領／協作及時間投票仍待逐項搬遷。
 
 **2026-12-23 19:20:35（Asia/Taipei）已部署 Beta 退群過濾與直播**，API／frontend／bot 固定來源 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，main 已同步 git.dan.tw／GitHub。發布範圍 `both`，schema 22；直播使用獨立 schema 2，正式名單從空白啟用、通知關閉，由後台重新維護。分房隱藏已確認退群且未分房者，興趣／同好排除確認退群者；已分房、付款與原有成分查看保持。驗證、備份與回退見[本輪發布紀錄](releases/2026-12-23-beta-access-live.md)；先前證據見[退群標識](releases/2026-12-23-beta-roster-fix.md)與[整版發布](releases/2026-12-23-beta.md)。
 

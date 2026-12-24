@@ -1,0 +1,38 @@
+.beta-app .beta-finance{display:grid;gap:var(--beta-space-px-16);min-width:0}
+.beta-app .beta-finance :is(.detail,.plain-section){background:var(--card);border:1px solid var(--line);border-radius:16px;padding:var(--beta-space-px-20);box-shadow:none;min-width:0}
+.beta-app .beta-finance :is(h2,h3){margin:0;font-size:var(--beta-font-px-18);line-height:1.5;overflow-wrap:anywhere}
+.beta-app .beta-finance h3{font-size:var(--beta-font-px-16)}
+.beta-app .beta-finance .my-bill-summary{display:flex;justify-content:space-between;gap:var(--beta-space-px-16);flex-wrap:wrap;margin-bottom:var(--beta-space-px-16)}
+.beta-app .beta-finance .my-bill-summary small,.beta-app .beta-finance .my-bill-summary span{display:block;color:var(--muted);font-size:var(--beta-font-px-13)}
+.beta-app .beta-finance .my-bill-summary strong{font-size:var(--beta-font-px-27);font-variant-numeric:tabular-nums}
+.beta-app .beta-finance .ledger-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--beta-space-px-12);margin-bottom:var(--beta-space-px-16)}
+.beta-app .beta-finance .ledger-totals span{display:block;color:var(--muted);font-size:var(--beta-font-px-12)}
+.beta-app .beta-finance .ledger-totals strong{font-size:var(--beta-font-px-17);font-variant-numeric:tabular-nums}
+.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .finance-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--beta-space-px-8);font-size:var(--beta-font-px-13)}
+.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .finance-facts dt{color:var(--muted)}
+.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .finance-facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .disclosure{border:0;border-top:1px solid var(--line);margin-top:var(--beta-space-px-10);background:none;min-width:0}
+.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .disclosure-trigger{min-height:44px;width:100%;text-align:left;font-weight:550;white-space:normal;overflow-wrap:anywhere;padding:var(--beta-space-px-12) 0;color:var(--ink);background:none;border-radius:0;box-shadow:none}
+.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .disclosure-content{padding:0 0 var(--beta-space-px-12);font-size:var(--beta-font-px-14);line-height:1.6;min-width:0}
+.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .form-layout{display:grid;gap:var(--beta-space-px-16)}
+.beta-app :is(.beta-finance,.beta-finance-editor-dialog) fieldset{min-width:0;display:grid;gap:var(--beta-space-px-14)}
+.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .form-actions,.beta-app .beta-finance .page-actions{display:flex;gap:var(--beta-space-px-8);flex-wrap:wrap}
+.beta-app .beta-bill-history{display:grid;gap:var(--beta-space-px-12)}
+.beta-app .beta-bill-versions{display:flex;flex-wrap:wrap;gap:var(--beta-space-px-6)}
+.beta-app .beta-bill-versions [aria-pressed=true]{background:var(--soft);font-weight:650}
+.beta-app .beta-bill-assets{display:grid;gap:var(--beta-space-px-16)}
+.beta-app .beta-bill-assets h4{margin:0 0 var(--beta-space-px-8);font-size:var(--beta-font-px-14)}
+.beta-app .beta-dialog.beta-finance-editor-dialog{width:min(900px,calc(100% - 32px));max-height:90dvh}
+.beta-app .beta-finance-editor-dialog .detail{background:none;border:0;box-shadow:none;padding:var(--beta-space-px-16) 0;min-width:0}
+.beta-app .beta-finance-editor-dialog .form-actions{position:sticky;bottom:0;z-index:var(--beta-layer-2);background:var(--surface);padding-block:var(--beta-space-px-12)}
+.beta-app .beta-finance-editor-dialog .form-actions .btn{max-width:100%;white-space:normal}
+.beta-app :is(.beta-finance,.beta-finance-editor-dialog) :is(p,li,.field,.select-wrap,.yj-field){min-width:0;overflow-wrap:anywhere}
+@media(--app-beta-mobile){
+ .beta-app .beta-finance .ledger-totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .beta-app .beta-finance .beta-playlist-header{align-items:flex-start;flex-wrap:wrap}
+ .beta-app .beta-finance :is(.detail,.plain-section){padding:var(--beta-space-px-16)}
+ .beta-app .beta-dialog.beta-finance-editor-dialog{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:0 var(--beta-space-px-16);scroll-padding-block:72px 100px}
+ .beta-app .beta-finance-editor-dialog>.row{position:sticky;top:0;z-index:var(--beta-layer-2);background:var(--surface);padding-block:calc(10px + var(--safe-area-top,0px)) 10px;border-bottom:1px solid var(--line)}
+ .beta-app .beta-finance-editor-dialog .form-actions{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+ .beta-app :is(.beta-finance,.beta-finance-editor-dialog) .form-fields-paired,.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .activity-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--beta-space-px-12)}
+}

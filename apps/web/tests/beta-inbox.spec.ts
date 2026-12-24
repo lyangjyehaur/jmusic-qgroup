@@ -21,6 +21,7 @@ test('Beta inbox keeps real task destinations, unread pages and the personal ret
   await page.getByRole('button',{name:'查看全部 6 筆待辦'}).click();
   await expect(tasks(page).getByRole('listitem')).toHaveCount(6);
   await expect(tasks(page).getByRole('link',{name:/處理退出申請/})).toHaveAttribute('href',/\?view=members#participants$/);
+  await expect(tasks(page).getByRole('link',{name:/款項申報待核對/})).toHaveAttribute('href',/\/beta\/activities\/[^?]+\?view=finance$/);
   await page.getByRole('button',{name:'全部',exact:true}).click();
   await expect(notices(page).getByRole('listitem')).toHaveCount(100);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

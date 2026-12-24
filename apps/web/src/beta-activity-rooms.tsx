@@ -35,7 +35,7 @@ export default function BetaActivityRooms({eventId,viewer}:{eventId:string;viewe
           <BetaButton variant="quiet" disabled={query.isFetching} onClick={()=>void Promise.all([query.refetch(),client.invalidateQueries({queryKey:['private',viewer.scope,'activity-roster',eventId]})])}><RefreshCw className="icon"/>更新包間</BetaButton>
           <Link className="quiet" to={'/activities/'+encodeURIComponent(eventId)+'/rooms/history'}>預分歷史（舊版）</Link>
           {viewer.authenticated&&<Link className="quiet" to={'/tools/room-lab?'+new URLSearchParams({eventId})}>成分分房試算（舊版）</Link>}
-          {query.data?.kind==='actual'&&<Link className="quiet" to={'/activities/'+encodeURIComponent(eventId)+'/settlement?version='+query.data.version}>查看本版結算（舊版）</Link>}
+          {query.data?.kind==='actual'&&<Link className="quiet" to={'/beta/activities/'+encodeURIComponent(eventId)+'?view=settlement&version='+query.data.version}>查看本版結算</Link>}
         </BetaActions>
       </div>
     </div>

@@ -12,7 +12,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
-import { Badge, Button, Field, Disclosure, Select, Checkbox } from './kimi-ui';
+import { Badge, Field, Disclosure, Select, Checkbox } from './kimi-ui';
+import { Button } from './beta-compatible-button';
 import { useActivityAction } from './activity-action-context';
 import { z } from 'zod';
 import { FinanceCommand, FinanceKind, FinancePreview, FinanceSaveInput, FinanceView, type Viewer } from '@qgroup/contracts';
@@ -30,22 +31,24 @@ function Summary({data}:{data:View}){const embedded=useActivityAction();const s=
   {s.custodians.some(c=>c.held_cents>0)&&<Disclosure   title={<>代收資金保管人</>}><ul>{s.custodians.filter(c=>c.held_cents>0).map(c=><li key={c.id}>{c.label}：{money(c.held_cents)}</li>)}</ul></Disclosure>}
 </Surface>;}
 export function ActivityFinancePage(){const {id=''}=useParams(),session=useSession();return <><PageIntro title="收付款帳本"/><div className="page-actions"><Link to={path(id)}>回到活動</Link><Link to={path(id)+'/settlement'}>逐人結算</Link><Link to={path(id)+'/settlement/images'}>結算原圖</Link><Link to={path(id)+'/history'}>活動歷史</Link></div>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:session.data?<Loader key={session.data.scope+':'+id} viewer={session.data} id={id}/>:<LoadingNotice>正在確認帳號…</LoadingNotice>}</>;}
-function Loader({viewer,id}:{viewer:Viewer;id:string}){const [search]=useSearchParams();const query=useQuery({queryKey:['private',viewer.scope,'finance',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/finance', { params: { id: id } }),refetchOnWindowFocus:false});return query.isPending?<LoadingNotice>正在讀取帳本…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:viewer.authenticated?<Editor viewer={viewer} initial={query.data}/>:<><Summary data={query.data}/><InfoNotice><Link to={loginLink(path(id)+'/finance'+(search.size?'?'+search:''))}>登入</Link>後可申報本人款項。</InfoNotice><Journal viewer={viewer} data={query.data}/></>;}
+export function ActivityFinanceContent({viewer,id,beta=false}:{viewer:Viewer;id:string;beta?:boolean}){const [search]=useSearchParams();const query=useQuery({queryKey:['private',viewer.scope,'finance',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/finance', { params: { id: id } }),refetchOnWindowFocus:false});return query.isPending?<LoadingNotice>正在讀取帳本…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:viewer.authenticated?<Editor viewer={viewer} initial={query.data} beta={beta}/>:<><Summary data={query.data}/><InfoNotice><Link to={beta?'/beta/login?returnTo='+encodeURIComponent('/beta/activities/'+encodeURIComponent(id)+'?view=finance'):loginLink(path(id)+'/finance'+(search.size?'?'+search:''))}>登入</Link>後可申報本人款項。</InfoNotice><Journal viewer={viewer} data={query.data}/></>;}
+const Loader=ActivityFinanceContent;
 type DraftValue=z.infer<typeof FinanceEditorDraft>;
 function newOperation(data:View,command:'record'|'report'):Operation{return {command,id:crypto.randomUUID().replaceAll('-','').slice(0,16),transaction:{kind:'collection',amount:'',occurred_at:new Date().toISOString().slice(0,19)+'+00:00',note:'',reason:'',method:'other',payer_id:data.reportable_ids[0]??'',custodian_id:data.default_custodian_id,funding:'pool',custom_parties:[]}};}
 // Editable drafts permit incomplete amounts; all previews and sends use the strict shared command schema.
 const EditableDraft=FinanceEditorDraft.refine(value=>!value.pending||(value.pending.input.revision===value.revision&&JSON.stringify(FinanceCommand.safeParse(financeOperationInput(value.operation)).data)===JSON.stringify(value.pending.input.operation)));
-function Editor({viewer,initial}:{viewer:Member;initial:View}){
+function Editor({viewer,initial,beta=false}:{viewer:Member;initial:View;beta?:boolean}){
  const [search]=useSearchParams(),reportPreset=search.get('preset')==='report';
  const [data,setData]=useState(initial),key='qgroup:rebuild:activity-draft:finance:v1:'+viewer.scope+':'+initial.id,client=useQueryClient();
  const blank=(fresh:View):DraftValue=>{const operation=newOperation(fresh,reportPreset?'report':fresh.summary.can_manage?'record':'report');return {revision:fresh.revision,operation,baseline:operation,dirty:false};};
  const isDirty=(value:DraftValue)=>!!value.legacySource||(value.baseline?!sameDraftValue(value.operation,value.baseline):value.dirty);
  const record=useDurableRecord({key,scope:viewer.scope,seed:()=>blank(data),parse:raw=>{const value=EditableDraft.parse(JSON.parse(raw));if(reportPreset&&!isDirty(value)&&!value.pending)return blank(data);return !value.dirty&&!value.pending?{...value,baseline:value.operation}:value;},dirty:isDirty,serialize:value=>JSON.stringify({...value,dirty:isDirty(value)}),pending:value=>!!value.pending});
  const {value:draft,replace:setDraft,busy,setBusy,active,readError,persist}=record;
- const [expanded,setExpanded]=useState(reportPreset),[message,setMessage]=useOperationMessage(),[preview,setPreview]=useState<z.infer<typeof FinancePreview>|null>(null),[confirmed,setConfirmed]=useState(false);
+ const [expanded,setExpanded]=useState(beta||reportPreset),[message,setMessage]=useOperationMessage(),[preview,setPreview]=useState<z.infer<typeof FinancePreview>|null>(null),[confirmed,setConfirmed]=useState(false);
  const resolved=!!draft.legacySource?.resolvedId,locked=record.locked||resolved,stale=draft.revision!==data.revision||!!draft.legacySource?.reviewRequired;
  useEffect(()=>{if(record.dirty||readError||record.needsRestore)setExpanded(true);},[record.dirty,readError,record.needsRestore]);
  useEffect(()=>{setPreview(null);setConfirmed(false);},[record.epoch]);
+ useEffect(()=>{if(beta){setData(initial);setPreview(null);setConfirmed(false);}},[beta,initial]);
  function edit(operation:Operation){record.change({...draft,operation,dirty:true});setPreview(null);setConfirmed(false);setMessage('');}
  const latest=()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/finance', { params: { id: data.id } });
  function update(fresh:View){setData(fresh);client.setQueryData(['private',viewer.scope,'finance',data.id],fresh);}

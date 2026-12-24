@@ -2,11 +2,12 @@ import './kimi/generated/activity.css';
 import { useActivityAction } from './activity-action-context';
 import { errorText, uiText } from './language';
 import { DraftFeedback } from './draft-feedback';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { Link, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
-import { Button, Disclosure, Checkbox, Select } from './kimi-ui';
+import { Disclosure, Checkbox, Select } from './kimi-ui';
+import { Button } from './beta-compatible-button';
 import { z } from 'zod';
 import { SaveSettlement, SettlementBill, SettlementContext, SettlementHistory, SettlementInput, SettlementPreview, StoredSettlementSnapshot, type Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
@@ -31,7 +32,7 @@ const modeLabels = {
     duration: uiText("參與時長"),
   },
   kindLabels = { expense: uiText("消費"), refund: uiText("店家退款"), discount: uiText("減免") };
-export function SettlementSnapshotView({ snapshot: s, eventId }: { snapshot: Invoice; eventId?: string }) {
+export function SettlementSnapshotView({ snapshot: s, eventId, financeHref }: { snapshot: Invoice; eventId?: string; financeHref?:string }) {
   const { id: routeId = '' } = useParams();
   const id = eventId ?? routeId;
   return (
@@ -40,7 +41,7 @@ export function SettlementSnapshotView({ snapshot: s, eventId }: { snapshot: Inv
         消費淨額 {money(s.total_cents)} · {s.people.length} 人{s.collector ? ' · 收款人 ' + s.collector.name : ''}
       </Text>
       <WarningNotice>
-        以下金額凍結於本版發布時，後續收退款請到<Link to={base(id) + '/finance'}>收付款帳本</Link>核對。
+        以下金額凍結於本版發布時，後續收退款請到<Link to={financeHref??base(id) + '/finance'}>收付款帳本</Link>核對。
         {s.rooms?.length ? '各包間分開核對，不能互相抵款。' : ''}
       </WarningNotice>
       <Disclosure open  title={<>逐人費用與付款歸屬</>}>
@@ -145,7 +146,7 @@ export function SettlementSnapshotView({ snapshot: s, eventId }: { snapshot: Inv
     </>
   );
 }
-function Bill({ bill, id }: { bill: z.infer<typeof SettlementBill>; id: string }) {
+export function SettlementBillView({ bill, id, assetsHref, financeHref }: { bill: z.infer<typeof SettlementBill>; id: string; assetsHref?:string; financeHref?:string }) {
   return (
     <Surface className="detail">
       <Heading level={2}>
@@ -155,7 +156,7 @@ function Bill({ bill, id }: { bill: z.infer<typeof SettlementBill>; id: string }
         {bill.actor_name} · {bill.updated_at}
       </Text>
       {bill.detail ? (
-        <SettlementSnapshotView snapshot={bill.detail} />
+        <SettlementSnapshotView snapshot={bill.detail} eventId={id} financeHref={financeHref}/>
       ) : (
         <>
           <Text>
@@ -165,7 +166,7 @@ function Bill({ bill, id }: { bill: z.infer<typeof SettlementBill>; id: string }
           {bill.note && <Text>{bill.note}</Text>}
         </>
       )}
-      <Link to={base(id) + '/settlement/images?version=' + bill.version}>查看本版收款碼與消費憑證</Link>
+      <Link to={assetsHref??base(id) + '/settlement/images?version=' + bill.version}>查看本版收款碼與消費憑證</Link>
     </Surface>
   );
 }
@@ -243,7 +244,7 @@ function SettlementLoader({ id, viewer }: { id: string; viewer: Viewer }) {
       ) : selected.error ? (
         <Failure error={selected.error} retry={() => void selected.refetch()} />
       ) : bill ? (
-        <Bill bill={bill} id={id} />
+        <SettlementBillView bill={bill} id={id} />
       ) : (
         selected.isFetching ? <LoadingNotice>正在讀取版本…</LoadingNotice> : <EmptyNotice>尚未發布結算。</EmptyNotice>
       )}
@@ -377,21 +378,24 @@ export function ActivitySettlementEditor() {
     </>
   );
 }
-function ContextLoader({ id, viewer }: { id: string; viewer: Member }) {
+export type SettlementEditorHost = {onComplete?:()=>void;onLoading?:(busy:boolean)=>void;closeHandler?:RefObject<(()=>Promise<boolean|undefined>)|null>};
+export function ActivitySettlementEditorContent({ id, viewer, ...host }: { id:string;viewer:Member } & SettlementEditorHost) {
   const query = useQuery({
     queryKey: ['private', viewer.scope, 'settlement-context', id],
     queryFn: () => scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement/context', { params: { id } }),
     refetchOnWindowFocus: false,
   });
+  useLayoutEffect(()=>{if(query.isPending)host.onLoading?.(true);else if(query.error)host.onLoading?.(false);},[host.onLoading,query.isPending,query.error]);
   return query.isPending ? (
     <LoadingNotice>正在讀取核對名冊…</LoadingNotice>
   ) : query.error ? (
     <Failure error={query.error} retry={() => void query.refetch()} />
   ) : (
-    <Editor initial={query.data} viewer={viewer} />
+    <Editor initial={query.data} viewer={viewer} {...host}/>
   );
 }
-function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
+const ContextLoader=ActivitySettlementEditorContent;
+function Editor({ initial, viewer, onComplete, onLoading, closeHandler }: { initial: Context; viewer: Member } & SettlementEditorHost) {
   const comparable=(value:EditableInput)=>({...value,
     people:[...value.people].sort((a,b)=>a.id.localeCompare(b.id)),
     retained_people:[...(value.retained_people??[])].filter(person=>{const source=initial.people.find(row=>row.id===person.id);return !source||!sameDraftValue(person,settlementPersonSeed(source));}).sort((a,b)=>a.id.localeCompare(b.id)),
@@ -438,10 +442,13 @@ function Editor({ initial, viewer }: { initial: Context; viewer: Member }) {
           'notification-count',
         ])
           void client.invalidateQueries({ queryKey: ['private', viewer.scope, name] });
+        onComplete?.();
       },
     }),
     value = form.draft.value,
     ctx = form.data;
+  useLayoutEffect(()=>{onLoading?.(form.loading||form.busy);},[onLoading,form.loading,form.busy]);
+  useLayoutEffect(()=>{if(!closeHandler)return;closeHandler.current=form.canLeave;return()=>{closeHandler.current=null;};},[closeHandler,form.canLeave]);
   const [preview, setPreview] = useState<z.infer<typeof SettlementPreview> | null>(null),
     [confirmed, setConfirmed] = useState(false);
   useEffect(() => {
