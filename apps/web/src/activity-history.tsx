@@ -1,11 +1,14 @@
 import './kimi/generated/activity.css';
 import { uiText, displayLocale } from './language';
 import { Fragment } from 'react';
-import { Link, useParams } from './router';
+import { Link, useLocation, useParams } from './router';
+import { betaChildState } from './beta-navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
-import { Button, Disclosure } from './kimi-ui';
-import { type ActivityHistoryEntry } from '@qgroup/contracts';
+import { Disclosure } from './kimi-ui';
+import { Button } from './beta-compatible-button';
+import { type ActivityHistoryEntry, type Viewer } from '@qgroup/contracts';
+import { ApiError } from './api';
 import { scopedHttp } from './http';
 import { Failure, EmptyNotice, InfoNotice, LoadingNotice, PageIntro, useSession } from './shared';
 const actions:Record<string,string>={claim_invited:uiText("邀請本人認領"),claim_requested:uiText("申請認領"),claim_approved:uiText("核對通過認領"),claim_reject:uiText("拒絕認領"),claim_revoke:uiText("撤銷認領"),finance_record:uiText("登記款項"),finance_report:uiText("申報款項"),finance_accept:uiText("確認款項申報"),finance_reject:uiText("暫不確認申報"),finance_withdraw:uiText("撤回款項申報"),finance_reverse:uiText("沖銷款項"),finance_close:uiText("確認帳務結清"),finance_reopen:uiText("重新核對帳務"),event_publish:uiText("發布草稿"),event_pause:uiText("暫停報名"),event_resume:uiText("恢復報名"),event_start:uiText("確認實際開始"),event_finish:uiText("確認實際結束"),event_cancel:uiText("取消活動"),event_auto_cancel:uiText("未成團自動取消"),event_auto_formation:uiText("開始時自動成團"),event_archive:uiText("歸檔"),event_unarchive:uiText("取消歸檔"),event_formation:uiText("確認成團"),conditions_response:uiText("確認新安排"),attendance_updated:uiText("核對出席"),onsite_added:uiText("現場補錄"),management_invited:uiText("發出管理邀請"),management_invitation_revoked:uiText("撤銷管理邀請"),cohost_joined:uiText("接受協辦"),cohost_removed:uiText("撤銷協辦"),ownership_transferred:uiText("轉交發起者"),event_created:uiText("發起活動"),event_updated:uiText("修改活動"),event_admin_updated:uiText("管理員協助修改活動"),signup:uiText("報名"),attendee_edit:uiText("修改報名"),attendee_confirm:uiText("確認參加"),attendee_split:uiText("改為分開排隊"),withdraw:uiText("退出報名"),withdrawal_request:uiText("申請退出"),withdrawal_approve:uiText("同意退出"),withdrawal_reject:uiText("拒絕退出"),invite:uiText("邀請補報名"),invitation_accepted:uiText("接受補報名"),nickname_changed:uiText("修改稱呼"),settlement_saved:uiText("保存結算"),rooms_updated:uiText("調整包間"),bot_delivery_retry:uiText("重試群通知")};
@@ -25,18 +28,36 @@ function People({data,label}:{data:Snapshot;label:string}){
     {Array.isArray(rooms)&&(!rooms.length?<Text>沒有包間</Text>:rooms.map((raw,index)=>{const room=object(raw);return <Text key={index}>{String(room.name??'')} · 付款人 {String(room.payer_name??'')} · {Array.isArray(room.person_ids)?room.person_ids.length:0} 人</Text>;}))}
   </section>;
 }
-function Entry({entry}:{entry:ActivityHistoryEntry}){
+function Entry({entry,financeHref,settlementHref,linkState}:{entry:ActivityHistoryEntry;financeHref?:string;settlementHref?:string;linkState?:ReturnType<typeof betaChildState>}){
   const before={...entry.before,...object(entry.before.event)},after={...entry.after,...object(entry.after.event)};
   const person=entry.action==='conditions_response'?object(entry.after.person_id?entry.after:entry.before):null;
   return <Disclosure className="history-entry"  title={<>第 {entry.version} 次更新 · {actions[entry.action]??'其他更新'} · {entry.actorName} · {stamp(entry.createdAt)}</>}><div className="detail">{entry.reason&&<Text className="preserve-lines">原因：{entry.reason}</Text>}
     {person&&<Text>報名者：{String(person.nickname??'')} · 報名編號：{String(person.person_id??'未提供')}</Text>}
     <dl>{Object.keys(labels).filter(key=>(key in before||key in after)&&JSON.stringify(before[key])!==JSON.stringify(after[key])).map(key=><Fragment key={key}><dt>{labels[key]}</dt><dd className="preserve-lines">{displayField(before[key],key)} → {displayField(after[key],key)}</dd></Fragment>)}</dl>
     <People data={entry.before} label="變更前"/><People data={entry.after} label="變更後"/>
-    {entry.action.startsWith('finance_')&&<InfoNotice>金額、流向與沖銷關係須在收付款帳本核對；此處不顯示未確認申報內容。</InfoNotice>}{entry.action==='settlement_saved'&&<InfoNotice>結算記錄另保存各版本金額與憑證。</InfoNotice>}
+    {entry.action.startsWith('finance_')&&<InfoNotice>金額、流向與沖銷關係須在收付款帳本核對；此處不顯示未確認申報內容。{financeHref&&<Link to={financeHref} state={linkState}>查看收付款</Link>}</InfoNotice>}{entry.action==='settlement_saved'&&<InfoNotice>結算記錄另保存各版本金額與憑證。{settlementHref&&<Link to={settlementHref} state={linkState}>查看結算版本</Link>}</InfoNotice>}
   </div></Disclosure>;
 }
 export function ActivityHistoryPage(){
   const {id=''}=useParams(),session=useSession();const viewer=session.data;
-  const query=useInfiniteQuery({queryKey:['private',viewer?.scope,'activity-history',id],enabled:!!viewer,initialPageParam:null as string|null,queryFn:({pageParam})=>scopedHttp(viewer!).requestContract('GET /api/v2/activities/:id/history',{params:{id},query:{before:pageParam||undefined}}),getNextPageParam:last=>last.nextBefore??undefined});
-  return <><PageIntro title="活動歷史"/><Link className="back" to={'/activities/'+encodeURIComponent(id)}>回到活動</Link>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:query.isPending?<LoadingNotice>正在讀取活動歷史…</LoadingNotice>:query.error&&!query.data?<Failure error={query.error} retry={()=>void query.refetch()}/>:query.data&&<Surface className="detail"><Heading level={2}>{query.data.pages[0]!.title}</Heading>{query.data.pages.flatMap(page=>page.entries).map(entry=><Entry key={entry.id} entry={entry}/>)}{!query.data.pages[0]!.entries.length&&<EmptyNotice>尚無修改記錄；舊報名仍按原順序保留。</EmptyNotice>}{query.error&&<Failure error={query.error} retry={()=>void (query.isFetchNextPageError?query.fetchNextPage():query.refetch())}/>} {query.hasNextPage&&<Button variant="secondary" disabled={query.isFetching} onClick={()=>void query.fetchNextPage()}>載入更早記錄</Button>}</Surface>}</>;
+  return <><PageIntro title="活動歷史"/><Link className="back" to={'/activities/'+encodeURIComponent(id)}>回到活動</Link>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:viewer?<ActivityHistoryContent id={id} viewer={viewer}/>:<LoadingNotice>正在讀取活動歷史…</LoadingNotice>}</>;
+}
+
+export function ActivityHistoryContent({id,viewer,beta=false}:{id:string;viewer:Viewer;beta?:boolean}){
+  const location=useLocation();
+  const query=useInfiniteQuery({queryKey:['private',viewer.scope,'activity-history',id],initialPageParam:null as string|null,queryFn:({pageParam,signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/history',{params:{id},query:{before:pageParam||undefined},signal}),getNextPageParam:last=>last.nextBefore??undefined});
+  const denied=query.error instanceof ApiError&&([401,403,404].includes(query.error.status)||query.error.code==='ACCOUNT_CHANGED');
+  if(query.isPending)return <LoadingNotice>正在讀取活動歷史…</LoadingNotice>;
+  if(query.error&&(!query.data||denied))return <Failure error={query.error} retry={()=>void query.refetch()}/>;
+  if(!query.data)return null;
+  const base='/beta/activities/'+encodeURIComponent(id);
+  function related(view:'finance'|'settlement',version?:unknown){
+    const query=new URLSearchParams(location.search);
+    for(const key of ['mode','person','preset','edit','assets','version'])query.delete(key);
+    query.set('view',view);
+    if(view==='settlement'&&typeof version==='number'&&Number.isSafeInteger(version)&&version>0)query.set('version',String(version));
+    return base+'?'+query;
+  }
+  return <Surface className="detail">{!beta&&<Heading level={2}>{query.data.pages[0]!.title}</Heading>}{query.data.pages.flatMap(page=>page.entries).map(entry=><Entry key={entry.id} entry={entry}
+    financeHref={beta?related('finance'):undefined} settlementHref={beta?related('settlement',entry.after.version):undefined} linkState={beta?betaChildState(location.state):undefined}/>)}{!query.data.pages[0]!.entries.length&&<EmptyNotice>尚無修改記錄；舊報名仍按原順序保留。</EmptyNotice>}{query.error&&<Failure error={query.error} retry={()=>void (query.isFetchNextPageError?query.fetchNextPage():query.refetch())}/>} {query.hasNextPage&&<Button variant="secondary" disabled={query.isFetching} onClick={()=>void query.fetchNextPage()}>載入更早記錄</Button>}</Surface>;
 }

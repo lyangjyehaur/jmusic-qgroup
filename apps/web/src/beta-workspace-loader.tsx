@@ -19,6 +19,8 @@ const loaders = {
   songs: () => import('./activity-playlist').then(module => module.ActivityPlaylistSection),
   settlement: () => import('./beta-activity-settlement').then(module => module.default),
   finance: () => import('./beta-activity-finance').then(module => module.default),
+  history: () => import('./beta-activity-history').then(module => module.default),
+  roster: () => import('./beta-activity-roster').then(module => module.default),
 };
 
 export function BetaWorkspaceLoader({kind,people,...props}:Props & {kind:keyof typeof loaders;people?:readonly {id:string;avatarUrl?:string;accessState?:string}[]}) {
@@ -33,11 +35,11 @@ export function BetaWorkspaceLoader({kind,people,...props}:Props & {kind:keyof t
   useEffect(()=>{
     let active=true;
     const source=loaders[kind]();
-    const label={rooms:'分房',songs:'歌單',settlement:'結算',finance:'收付款'}[kind];
+    const label={rooms:'分房',songs:'歌單',settlement:'結算',finance:'收付款',history:'活動歷史',roster:'名冊管理'}[kind];
     void source.then(Component=>{if(active)setResult({Component});},()=>{if(active)setResult({error:new Error(label+'未能載入，請重新讀取。')});});
     return ()=>{active=false;};
   },[kind,attempt]);
   if(result.error)return <Failure error={result.error} retry={()=>{setResult({});setAttempt(value=>value+1);}}/>;
   const Component=result.Component;
-  return <>{kind==='rooms'&&access.error&&<Failure error={access.error} retry={()=>void access.refetch()}/>}{Component?<Faces.Provider value={faces}><RemovedPeople.Provider value={removed}><Component {...props}/></RemovedPeople.Provider></Faces.Provider>:<LoadingNotice>正在載入{{rooms:'分房',songs:'歌單',settlement:'結算',finance:'收付款'}[kind]}…</LoadingNotice>}</>;
+  return <>{kind==='rooms'&&access.error&&<Failure error={access.error} retry={()=>void access.refetch()}/>}{Component?<Faces.Provider value={faces}><RemovedPeople.Provider value={removed}><Component {...props}/></RemovedPeople.Provider></Faces.Provider>:<LoadingNotice>正在載入{{rooms:'分房',songs:'歌單',settlement:'結算',finance:'收付款',history:'活動歷史',roster:'名冊管理'}[kind]}…</LoadingNotice>}</>;
 }

@@ -198,7 +198,7 @@ function Back({label}:{label:React.ReactNode}) {
 function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   const {detail,roster}=useEvent(viewer,id,true,true);
   const [params,setParams]=useSearchParams(),location=useLocation();
-  const requestedView=params.get('view'),view=requestedView==='rooms'||requestedView==='songs'||requestedView==='settlement'||requestedView==='finance'?requestedView:'overview';
+  const requestedView=params.get('view'),view=requestedView==='rooms'||requestedView==='songs'||requestedView==='settlement'||requestedView==='finance'||requestedView==='history'||requestedView==='roster'?requestedView:'overview';
   const heading=useRef<HTMLHeadingElement>(null);
   const [quickField,setQuickField]=useState<BetaQuickField|null>(null),quickTrigger=useRef<HTMLElement>(null);
   useBetaListPosition(!!detail.data,viewer.scope);
@@ -213,8 +213,8 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   async function savedQuick(){await Promise.all([detail.refetch(),roster.refetch()]);closeQuick();}
   return <><Back label={activityCategoryLabel(event.category)}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
-    <Tabs label="活動內容" value={view} items={[{value:'overview',label:uiText('活動')},{value:'rooms',label:uiText('分房')},{value:'songs',label:uiText('歌單')},{value:'settlement',label:uiText('結算')},{value:'finance',label:uiText('收付款')}]}
-      onChange={next=>{const query=new URLSearchParams(params);for(const field of ['version','assets','edit','preset'])query.delete(field);if(next==='overview')query.delete('view');else query.set('view',next);setParams(query,{state:betaChildState(location.state),preventScrollReset:true});}}>
+    <Tabs label="活動內容" value={view} items={[{value:'overview',label:uiText('活動')},{value:'rooms',label:uiText('分房')},{value:'songs',label:uiText('歌單')},{value:'settlement',label:uiText('結算')},{value:'finance',label:uiText('收付款')},{value:'roster',label:uiText('名冊管理')},{value:'history',label:uiText('歷史')}]}
+      onChange={next=>{const query=new URLSearchParams(params);for(const field of ['version','assets','edit','preset','person','mode'])query.delete(field);if(next==='overview')query.delete('view');else query.set('view',next);setParams(query,{state:betaChildState(location.state),preventScrollReset:true});}}>
     {view==='overview'&&<div className="beta-detail">
       <div className="beta-info-column">
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
@@ -242,7 +242,7 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
     </div>}
     {view==='rooms'&&<BetaWorkspaceLoader key={viewer.scope+id+'rooms'} kind="rooms" people={roster.data?.participants} eventId={id} viewer={viewer}/>}
     {view==='songs'&&<div className="beta-playlist"><BetaWorkspaceLoader key={viewer.scope+id+'songs'} kind="songs" people={roster.data?.participants} eventId={id} viewer={viewer}/></div>}
-    {(view==='settlement'||view==='finance')&&<BetaWorkspaceLoader key={viewer.scope+id+view} kind={view} eventId={id} viewer={viewer}/>}
+    {(view==='settlement'||view==='finance'||view==='history'||view==='roster')&&<BetaWorkspaceLoader key={viewer.scope+id+view} kind={view} eventId={id} viewer={viewer}/>}
     </Tabs>{quickField&&viewer.authenticated&&<BetaQuickArrangementEditor key={viewer.scope+id+quickField} id={id} viewer={viewer}
       quick={{field:quickField,hasParticipants:event.confirmed+event.waiting+event.tentative>0,returnFocus:quickTrigger,onClose:closeQuick,onSaved:()=>void savedQuick()}}/>}</>;
 }

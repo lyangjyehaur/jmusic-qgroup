@@ -123,6 +123,37 @@ test('Beta finance and settlement reads keep the captured group and its recovery
  }
  expect(calls.every(row=>row.path.startsWith('/api/v2/groups/'))).toBe(true);expect(errors).toEqual([]);
 });
+test('Beta history and roster workspaces keep the captured group and original operation links',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ const calls:{path:string;authority:string|undefined;account:string|undefined}[]=[],errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.route('https://lifetime.invalid/api/v2/**activities**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname,group=path.includes(b)?b:a,label=group===a?'A':'B';
+  calls.push({path,authority:request.headers()['x-group-scope'],account:request.headers()['x-account-scope']});
+  const event={id:'listen',title:label+' 活動',category:'其他',location:label+' 地點',startsAt:'2099-12-12T06:00:00Z',deadline:'2099-12-11T06:00:00Z',durationHours:3,timezone:'Asia/Shanghai',description:'',capacity:10,minimumParticipants:0,lifecycle:'ended',phase:'ended',registrationOpen:false,estimatedOver:true,archived:false,confirmed:0,waiting:0,tentative:0,feePolicy:'',withdrawalDeadline:null,conditionsVersion:1,changeSummary:'',visibility:'public'};
+  const arrangement={category:event.category,starts_at:event.startsAt,duration_hours:3,location:event.location,description:'',withdrawal_deadline:event.deadline,timezone:event.timezone,fee_policy:''};
+  if(path.endsWith('/roster'))return route.fulfill({json:{eventId:'listen',revision:1,participants:[]}});
+  if(path.endsWith('/registration'))return route.fulfill({json:{id:'listen',title:event.title,revision:1,nickname:label+' member',conditionsVersion:1,arrangement,signupBlocker:'',selfRegistered:false,people:[]}});
+  if(path.endsWith('/attendance'))return route.fulfill({json:{id:'listen',title:event.title,revision:1,conditionsVersion:1,arrangement,phase:'ended',serverTime:'2026-12-24T00:00:00Z',canObserve:false,canAdd:false,observationBlocker:'沒有出席管理權限',onsiteBlocker:'沒有現場補錄權限',reasonRequired:true,nickname:label+' member',selfRegistered:false,capacity:10,confirmed:0,waiting:0,people:[]}});
+  if(path.endsWith('/history'))return route.fulfill({json:{id:'listen',title:event.title,entries:[{id:'1',version:1,actorName:label+' member',action:'event_updated',before:{location:'原地點'},after:{location:event.location},reason:'原群核對',createdAt:'2026-12-24T00:00:00Z'}],nextBefore:null}});
+  return route.fulfill({json:event});
+ });
+ for(const [group,authority] of [[a,'b'],[b,'c']] as const){
+  for(const [query,controller] of [['view=history','history'],['view=roster','registration'],['view=roster&mode=signup','signup'],['view=roster&mode=attendance','attendance']] as const){
+   await page.evaluate(({group,query})=>(window as any).groupLifetime.router.navigate('/g/'+group+'/beta/activities/listen?'+query),{group,query});
+   await expect(page.getByRole('region',{name:controller==='history'?'活動歷史':'名冊管理',exact:true})).toBeVisible();
+   await expect(page.getByRole('link',{name:controller==='history'?'舊版歷史':'舊版名冊操作',exact:true})).toHaveAttribute('href','/g/'+group+'/activities/listen/'+controller);
+   if(controller==='history')await expect(page.locator('.history-entry')).toHaveCount(1);
+   else if(controller==='registration')await expect(page.getByText('目前沒有可由此帳號管理的有效報名。',{exact:true})).toBeVisible();
+   else if(controller==='signup')await expect(page.locator('.signup-form')).toBeVisible();
+   else await expect(page.getByText('沒有出席管理權限',{exact:true})).toBeVisible();
+  }
+  const relevant=calls.filter(row=>row.path.startsWith('/api/v2/groups/'+group+'/'));
+  expect(['history','registration','attendance'].every(kind=>relevant.some(row=>row.path.endsWith('/'+kind)))).toBe(true);
+  expect(relevant.every(row=>row.authority===authority.repeat(64)&&row.account===scope)).toBe(true);
+ }
+ expect(calls.every(row=>row.path.startsWith('/api/v2/groups/'))).toBe(true);expect(errors).toEqual([]);
+});
+
 test('group access administration uses each captured group member contract and retires a delayed former-group response',async({page})=>{
  const s=await setup(page,undefined,true);await expect(page.getByTestId('music')).toHaveText('loaded');
  await page.evaluate(a=>(window as any).groupLifetime.router.navigate('/g/'+a+'/admin/access'),a);

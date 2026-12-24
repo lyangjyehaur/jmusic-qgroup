@@ -1,0 +1,26 @@
+.beta-app :is(.beta-activity-history,.beta-activity-roster){display:grid;gap:var(--beta-space-px-16);min-width:0}
+.beta-app :is(.beta-activity-history,.beta-activity-roster) :is(h2,h3){margin:0;font-size:var(--beta-font-px-18);line-height:1.5;overflow-wrap:anywhere}
+.beta-app :is(.beta-activity-history,.beta-activity-roster) h3{font-size:var(--beta-font-px-16)}
+.beta-app :is(.beta-activity-history,.beta-activity-roster) .detail{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:var(--beta-space-px-20);box-shadow:none;min-width:0}
+.beta-app :is(.beta-activity-history,.beta-activity-roster) :is(.disclosure,.yj-accordion-item){border:0;border-top:1px solid var(--line);background:none;min-width:0}
+.beta-app :is(.beta-activity-history,.beta-activity-roster) .disclosure-trigger{min-height:44px;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:var(--beta-space-px-12) 0;color:var(--ink);background:none;border-radius:0;box-shadow:none}
+.beta-app :is(.beta-activity-history,.beta-activity-roster) .disclosure-content{padding:0 0 var(--beta-space-px-12);font-size:var(--beta-font-px-14);line-height:1.6;min-width:0}
+.beta-app .beta-activity-history .history-entry .detail{background:none;border:0;padding:0}
+.beta-app :is(.beta-activity-history,.beta-activity-roster) dl{display:grid;grid-template-columns:minmax(80px,.4fr) minmax(0,1fr);gap:var(--beta-space-px-8)}
+.beta-app :is(.beta-activity-history,.beta-activity-roster) dt{color:var(--muted)}
+.beta-app :is(.beta-activity-history,.beta-activity-roster) dd{margin:0;overflow-wrap:anywhere}
+.beta-app .beta-activity-roster :is(.form-layout,fieldset,.activity-signup){display:grid;gap:var(--beta-space-px-14);min-width:0}
+.beta-app .beta-activity-roster :is(.form-actions,.signup-submit-actions,.beta-roster-other-actions){display:flex;flex-wrap:wrap;gap:var(--beta-space-px-8)}
+.beta-app .beta-activity-roster :is(.registration-command-fields,.signup-option-fields,.activity-fields,.form-fields-paired){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--beta-space-px-12)}
+.beta-app .beta-activity-roster .registration-context{display:flex;flex-wrap:wrap;gap:var(--beta-space-px-8);color:var(--muted)}
+.beta-app .beta-activity-roster .invitation-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--beta-space-px-12)}
+.beta-app .beta-activity-roster .invitation-list li{border-top:1px solid var(--line);padding-top:var(--beta-space-px-12)}
+.beta-app .beta-activity-roster .segments{width:100%;max-width:480px;min-width:0}
+.beta-app .beta-activity-roster .segments button{flex:1;width:auto;min-width:0;min-height:44px;padding:var(--beta-space-px-6);white-space:normal;overflow-wrap:anywhere}
+.beta-app :is(.beta-activity-history,.beta-activity-roster) :is(p,li,.field,.select-wrap,.yj-field,.yj-accordion-trigger){min-width:0;overflow-wrap:anywhere;white-space:normal}
+.beta-app .beta-activity-roster :is(input,textarea){max-width:100%}
+@media(--app-beta-mobile){
+ .beta-app :is(.beta-activity-history,.beta-activity-roster) .beta-playlist-header{align-items:flex-start;flex-wrap:wrap}
+ .beta-app :is(.beta-activity-history,.beta-activity-roster) .detail{padding:var(--beta-space-px-16)}
+ .beta-app .beta-activity-roster :is(.registration-command-fields,.signup-option-fields,.activity-fields,.form-fields-paired){grid-template-columns:minmax(0,1fr)}
+}

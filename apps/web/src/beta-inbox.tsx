@@ -13,6 +13,7 @@ import { Link, useLocation } from './router';
 import { Failure, LoadingNotice } from './shared';
 import './beta-inbox.css';
 import { betaFinanceDestination, betaFinanceTodo } from './beta-finance-navigation';
+import { betaRosterDestination, betaRosterTodo } from './beta-roster-navigation';
 
 type Inbox = ReturnType<typeof useInbox>;
 const tabs = ['all', 'unread', 'todo'];
@@ -66,7 +67,7 @@ function Recovery({local}:{local:Inbox['localOperations']}) {
       <ul className="sheet personal-list">
         {inventory.rows.map(row=><li className="personal-row" key={row.id}>
           <div className="personal-copy">
-            <Link to={row.recoveryOnly?row.to:betaFinanceDestination(row.to)}>{row.label}<ChevronRight className="icon" aria-hidden="true"/></Link>
+            <Link to={row.recoveryOnly?row.to:betaRosterDestination(betaFinanceDestination(row.to))}>{row.label}<ChevronRight className="icon" aria-hidden="true"/></Link>
             {row.damaged&&<small role="alert">原稿格式損壞，請回原頁保全原稿。</small>}
             {results[row.id]&&<small role="status">{results[row.id]}</small>}
           </div>
@@ -98,7 +99,7 @@ function Todos({todos,preview,showAll}:{todos:Inbox['todos'];preview:boolean;sho
       rows.length?<ul className="sheet personal-list">{(compact?rows.slice(0,3):rows).map(todo=>{
         const {to,label}=describeTodo(todo);
         return <li key={todo.eventId+':'+todo.kind}>
-          <Link className="personal-row" to={betaFinanceTodo(todo)??to}>
+          <Link className="personal-row" to={betaRosterTodo(todo)??betaFinanceTodo(todo)??to}>
             <span className="personal-copy"><strong>{label}</strong><small>{todo.title}</small></span>
             <ChevronRight className="icon" aria-hidden="true"/>
           </Link>

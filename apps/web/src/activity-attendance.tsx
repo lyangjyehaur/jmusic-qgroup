@@ -9,7 +9,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
-import { Button, Field, Select, Checkbox } from './kimi-ui';
+import { Field, Select, Checkbox } from './kimi-ui';
+import { Button } from './beta-compatible-button';
 import { z } from 'zod';
 import { ActivityAttendance, AddOnsite, AttendanceState, ChangeAttendance, RegistrationPerson } from '@qgroup/contracts';
 import { ApiError } from './api';
@@ -53,11 +54,15 @@ export function ActivityAttendancePage(){
   const {id=''}=useParams();return <><PageIntro title="現場出席"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/delegation'}>管理分工</Link></div><MemberAccess>{viewer=><Loader key={viewer.scope+':'+id} viewer={viewer} id={id}/>}</MemberAccess></>;
 }
 function Loader({viewer,id}:{viewer:Member;id:string}){
-  const query=useQuery({queryKey:['private',viewer.scope,'activity-attendance',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/attendance', { params: { id: id } }),refetchOnWindowFocus:false});
-  return query.isPending?<LoadingNotice>正在讀取出席名單…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data}/>;
+  return <ActivityAttendanceContent viewer={viewer} id={id}/>;
 }
-function Editor({viewer,initial}:{viewer:Member;initial:z.infer<typeof ActivityAttendance>}){
+export function ActivityAttendanceContent({viewer,id,beta=false}:{viewer:Member;id:string;beta?:boolean}){
+  const query=useQuery({queryKey:['private',viewer.scope,'activity-attendance',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/attendance', { params: { id: id } }),refetchOnWindowFocus:false});
+  return query.isPending?<LoadingNotice>正在讀取出席名單…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} beta={beta}/>;
+}
+function Editor({viewer,initial,beta=false}:{viewer:Member;initial:z.infer<typeof ActivityAttendance>;beta?:boolean}){
   const [data,setData]=useState(initial),s=useDraft(viewer,data),client=useQueryClient(),stale=s.draft.revision!==data.revision;
+  useEffect(()=>{if(beta){setData(initial);s.reset();}},[beta,initial]);
   const person=data.people.find(person=>person.id===s.draft.personId),onsite=s.draft.mode==='onsite',excess=!!data.capacity&&data.confirmed+s.draft.people.length>data.capacity;
   const blocked=onsite?!data.canAdd:!data.canObserve||!person,ready=s.confirm&&(!onsite||(s.conditions&&(!excess||s.excess)&&(!data.waiting||s.queue)));
   const latest=()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/attendance', { params: { id: data.id } });
@@ -72,7 +77,7 @@ function Editor({viewer,initial}:{viewer:Member;initial:z.infer<typeof ActivityA
     }
     const pending={...s.draft,pending:operation};if(!s.begin())return;if(!await s.persist(pending)||!s.active.current){if(s.active.current)s.setBusy(false);return;}s.setDraft(pending);s.setMessage('');let accepted=false;
     try{if(operation.kind==='onsite')await authHttp(viewer).requestContract('POST /api/v2/activities/:id/onsite', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });
-      else await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendance/:personId', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;const fresh=await latest();if(!s.active.current)return;const next=empty(fresh.revision);if(!await s.persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');s.setDraft(next);update(fresh);s.reset();s.setMessage(operation.kind==='onsite'?uiText("現場補錄已保存。"):uiText("出席紀錄已保存。"), 'success');invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-registration','activity-claims','activity-delegation','activity-lifecycle'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});}
+      else await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendance/:personId', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;const fresh=await latest();if(!s.active.current)return;const next=empty(fresh.revision);if(!await s.persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');s.setDraft(next);update(fresh);s.reset();s.setMessage(operation.kind==='onsite'?uiText("現場補錄已保存。"):uiText("出席紀錄已保存。"), 'success');invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-registration','activity-claims','activity-delegation','activity-lifecycle','activity-history'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});}
     catch(error){if(!s.active.current)return;if(!accepted&&error instanceof ApiError&&error.status<500&&error.status!==429){const next={...pending,pending:undefined};if(await s.persist(next))s.setDraft(next);s.reset();s.setMessage(errorText(error), 'error');}else reportOperationFailure(s.setMessage, error, accepted, uiText('重試保存出席'));}finally{if(s.active.current)s.setBusy(false);}
   }
   return <><Surface className="detail"><Heading level={2}>{data.title}</Heading><Text>正式 {data.confirmed}／{data.capacity||'不限'} 人 · 候補 {data.waiting} 人</Text><InfoNotice>出席與正式名額、付款責任分開；更正不改寫已發布帳單。</InfoNotice>{!data.people.length?<EmptyNotice>目前沒有正式參加者或曾核對出席的人員；臨時加入請使用現場補錄。</EmptyNotice>:<ul className="invitation-list">{data.people.map(person=><li key={person.id}><Text>{person.name} · {statuses[person.status]??person.status} · {labels[person.attendance]}</Text><Text>付款歸屬：{person.payerName}（{person.payerKind==='manager'?'代報管理人':'參加者本人'}）</Text>{person.note&&<Text>出席備註：{person.note}</Text>}{person.arrivedAt&&<Text>到場：{localTime(person.arrivedAt).replace('T',' ')}（台北）</Text>}{person.leftAt&&<Text>離場：{localTime(person.leftAt).replace('T',' ')}（台北）</Text>}<Button variant="secondary" disabled={s.locked} onClick={()=>choose(person.id)}>核對出席（{person.name}）</Button></li>)}</ul>}</Surface>
