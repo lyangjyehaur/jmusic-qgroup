@@ -19,6 +19,9 @@
 .beta-app .beta-activity-roster .segments button{flex:1;width:auto;min-width:0;min-height:44px;padding:var(--beta-space-px-6);white-space:normal;overflow-wrap:anywhere}
 .beta-app :is(.beta-activity-history,.beta-activity-roster) :is(p,li,.field,.select-wrap,.yj-field,.yj-accordion-trigger){min-width:0;overflow-wrap:anywhere;white-space:normal}
 .beta-app .beta-activity-roster :is(input,textarea){max-width:100%}
+.beta-app .beta-activity-roster .form-span-full{grid-column:1/-1}
+.beta-app .beta-condition-field{display:grid;gap:var(--beta-space-px-8);min-width:0}
+.beta-app .beta-activity-roster .activity-editor :is(.beta-consent,fieldset>p){grid-column:1/-1}
 @media(--app-beta-mobile){
  .beta-app :is(.beta-activity-history,.beta-activity-roster) .beta-playlist-header{align-items:flex-start;flex-wrap:wrap}
  .beta-app :is(.beta-activity-history,.beta-activity-roster) .detail{padding:var(--beta-space-px-16)}

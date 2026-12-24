@@ -1,15 +1,29 @@
 import type { InboxTodo } from './inbox-controller';
 
 export function betaRosterDestination(path:string){
-  const match=/^(\/g\/g_[a-f0-9]{32})?\/activities\/([^/?#]+)\/(registration|signup|attendance|history)(\?[^#]*)?(#.*)?$/.exec(path);
+  const match=/^(\/g\/g_[a-f0-9]{32})?\/activities\/([^/?#]+)\/(registration|signup|attendance|history|conditions)(\?[^#]*)?(#.*)?$/.exec(path);
   if(!match)return path;
   const query=new URLSearchParams(match[4]);
   query.set('view',match[3]==='history'?'history':'roster');
-  if(match[3]==='signup'||match[3]==='attendance')query.set('mode',match[3]);
+  if(match[3]==='signup'||match[3]==='attendance'||match[3]==='conditions')query.set('mode',match[3]);
   else query.delete('mode');
   return (match[1]??'')+'/beta/activities/'+match[2]+'?'+query+(match[5]??'');
 }
 
 export function betaRosterTodo(todo:InboxTodo){
+  if(todo.kind==='conditions')return '/beta/activities/'+encodeURIComponent(todo.eventId)+'?view=roster&mode=conditions';
   return todo.kind==='withdrawal'?'/beta/activities/'+encodeURIComponent(todo.eventId)+'?view=roster':null;
+}
+
+/** Arrangement notices open a review; they never choose or send a decision. */
+export function betaConditionsNotification(eventId:string,kind:string){
+  return '/beta/activities/'+encodeURIComponent(eventId)+(['conditions_changed','conditions_declined'].includes(kind)?'?view=roster&mode=conditions':'');
+}
+
+/** Paging the same mounted review cannot discard or send its draft. */
+export function betaConditionsPaging(current:{pathname:string;search:string;hash:string},next:{pathname:string;search:string;hash:string}){
+  if(current.pathname!==next.pathname||current.hash!==next.hash)return false;
+  const before=new URLSearchParams(current.search),after=new URLSearchParams(next.search);
+  if(before.get('view')!=='roster'||before.get('mode')!=='conditions')return false;
+  before.delete('page');after.delete('page');return before.toString()===after.toString();
 }

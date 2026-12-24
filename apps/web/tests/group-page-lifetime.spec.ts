@@ -31,6 +31,36 @@ async function setup(page:Page,start?:string,admin=false){
  });
  await page.goto('https://lifetime.invalid/'+(start?'?start='+encodeURIComponent(start):''));return {requests,saves,administration,directoryQueries,rename:()=>{nickname='A updated';}};
 }
+test('Beta arrangement replies retain their captured group and original request after switching away',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ const calls:{path:string;method:string;groupScope:string|undefined;accountScope:string|undefined;key:string|undefined;body:unknown}[]=[],errors:string[]=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ const states=new Map([a,b].map(group=>[group,{revision:1,confirmationState:'pending',acceptedVersion:1}]));
+ await page.route('https://lifetime.invalid/api/v2/**activities**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname,group=path.includes(b)?b:a,label=group===a?'A':'B',state=states.get(group)!;
+  calls.push({path,method:request.method(),groupScope:request.headers()['x-group-scope'],accountScope:request.headers()['x-account-scope'],key:request.headers()['idempotency-key'],body:request.method()==='POST'?request.postDataJSON():null});
+  const arrangement={category:'其他',starts_at:'2099-12-12T06:00:00Z',duration_hours:3,location:label+' 地點',description:'',withdrawal_deadline:'2099-12-11T06:00:00Z',timezone:'Asia/Shanghai',fee_policy:label+' 費用'};
+  if(path.endsWith('/attendees/person/conditions')){
+   expect(request.postDataJSON()).toMatchObject({revision:1,conditionsVersion:2,decision:'declined',reason:'A 原回覆'});
+   const first=state.revision===1;if(first){state.revision++;state.confirmationState='declined';}
+   await route.fulfill(first?{body:'{'}:{json:{id:'listen',revision:state.revision,removed:false}});return;
+  }
+  if(path.endsWith('/conditions')){const current={version:2,arrangement,summary:label+' 費用變更',createdAt:'2026-12-24T06:00:00Z',actorName:label+' 發起者'};await route.fulfill({json:{id:'listen',revision:state.revision,current,history:[current],page:1,hasMore:false,canRespond:true,people:[{id:'person',name:label+' 同行',status:'confirmed',confirmationState:state.confirmationState,acceptedVersion:1}]}});return;}
+  if(path.endsWith('/roster')){await route.fulfill({json:{eventId:'listen',revision:state.revision,participants:[]}});return;}
+  const event={id:'listen',title:label+' 活動',category:'其他',location:label+' 地點',startsAt:arrangement.starts_at,deadline:arrangement.withdrawal_deadline,durationHours:3,timezone:'Asia/Shanghai',description:'',capacity:10,minimumParticipants:0,lifecycle:'scheduled',phase:'scheduled',registrationOpen:true,estimatedOver:false,archived:false,confirmed:1,waiting:0,tentative:0,feePolicy:arrangement.fee_policy,withdrawalDeadline:null,conditionsVersion:2,changeSummary:'',visibility:'public'};
+  await route.fulfill({json:event});
+ });
+ const target=(group:string)=>'/g/'+group+'/beta/activities/listen?view=roster&mode=conditions&person=person';
+ await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));
+ await expect(page.getByLabel('報名者',{exact:true})).toHaveText('1. A 同行');await expect(page.getByRole('link',{name:'舊版安排確認',exact:true})).toHaveAttribute('href','/g/'+a+'/activities/listen/conditions?person=person');
+ await page.getByLabel('決定',{exact:true}).click();await page.getByRole('option',{name:'暫不同意新安排',exact:true}).click();await page.getByLabel('原因（暫不同意時必填）',{exact:true}).fill('A 原回覆');await page.getByRole('checkbox',{name:/已核對第 2 版安排/}).check();await page.getByRole('button',{name:'提交安排確認',exact:true}).click();await expect(page.getByRole('button',{name:'重試安排回覆',exact:true})).toBeVisible();
+ await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(b));const leave=page.getByRole('dialog',{name:'等待伺服器回覆',exact:true});await expect(leave).toBeVisible();await leave.getByRole('button',{name:'保留操作並離開',exact:true}).click();
+ await expect(page.getByLabel('報名者',{exact:true})).toHaveText('1. B 同行');await expect(page.getByLabel('原因（暫不同意時必填）',{exact:true})).toHaveValue('');await expect(page.getByRole('button',{name:'重試安排回覆',exact:true})).toHaveCount(0);
+ await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));const returnDraft=page.getByRole('dialog',{name:'尚未提交的修改',exact:true});await expect(returnDraft).toBeVisible();await returnDraft.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await page.getByRole('button',{name:'重試安排回覆',exact:true}).click();await expect(page.getByText('安排確認已保存。',{exact:true})).toBeVisible();
+ const retries=calls.filter(call=>call.method==='POST');expect(retries).toHaveLength(2);expect(retries[1]).toEqual(retries[0]);expect(states.get(a)!.revision).toBe(2);expect(states.get(b)!.revision).toBe(1);
+ expect(calls.every(call=>call.path.startsWith('/api/v2/groups/')&&call.groupScope===(call.path.includes(b)?'c':'b').repeat(64)&&call.accountScope===scope)).toBe(true);expect(errors).toEqual([]);
+});
+
 test('beta activity cards, details, registration and roster music stay with each captured group',async({page})=>{
  await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
  const calls:{path:string;scope:string|undefined;account:string|undefined}[]=[],errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));

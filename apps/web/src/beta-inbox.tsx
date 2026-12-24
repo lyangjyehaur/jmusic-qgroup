@@ -13,7 +13,7 @@ import { Link, useLocation } from './router';
 import { Failure, LoadingNotice } from './shared';
 import './beta-inbox.css';
 import { betaFinanceDestination, betaFinanceTodo } from './beta-finance-navigation';
-import { betaRosterDestination, betaRosterTodo } from './beta-roster-navigation';
+import { betaRosterDestination, betaRosterTodo, betaConditionsNotification } from './beta-roster-navigation';
 
 type Inbox = ReturnType<typeof useInbox>;
 const tabs = ['all', 'unread', 'todo'];
@@ -46,18 +46,18 @@ function InboxContent({viewer}:{viewer:Member}) {
       </BetaButton>}
     </div>
     <section aria-label={pending?'未完成操作':'本機操作與恢復'} id="inbox-recovery" hidden={!pending&&!showRecovery}>
-      <Recovery local={localOperations}/>
+      <Recovery local={localOperations} from={from}/>
     </section>
     {event&&<div className="row">
       <Link className="quiet" to="/beta/inbox" replace state={location.state}>全部待辦</Link>
       <Link className="quiet" to={activity(event)} state={{betaFrom:from}}>回到活動</Link>
     </div>}
-    {tab!=='unread'&&<Todos todos={todos} preview={tab==='all'&&!event} showAll={()=>setTab('todo')}/>}
+    {tab!=='unread'&&<Todos todos={todos} preview={tab==='all'&&!event} from={from} showAll={()=>setTab('todo')}/>}
     {tab!=='todo'&&<Notices inbox={inbox} from={from}/>}
   </div>;
 }
 
-function Recovery({local}:{local:Inbox['localOperations']}) {
+function Recovery({local,from}:{local:Inbox['localOperations'];from:string}) {
   const {inventory,read,check,busy,results,hasLegacy,hasPending} = local;
   return <>
     <h2>{hasPending?'未完成操作':'本機操作與恢復'}</h2>
@@ -67,7 +67,7 @@ function Recovery({local}:{local:Inbox['localOperations']}) {
       <ul className="sheet personal-list">
         {inventory.rows.map(row=><li className="personal-row" key={row.id}>
           <div className="personal-copy">
-            <Link to={row.recoveryOnly?row.to:betaRosterDestination(betaFinanceDestination(row.to))}>{row.label}<ChevronRight className="icon" aria-hidden="true"/></Link>
+            <Link to={row.recoveryOnly?row.to:betaRosterDestination(betaFinanceDestination(row.to))} state={{betaFrom:from}}>{row.label}<ChevronRight className="icon" aria-hidden="true"/></Link>
             {row.damaged&&<small role="alert">原稿格式損壞，請回原頁保全原稿。</small>}
             {results[row.id]&&<small role="status">{results[row.id]}</small>}
           </div>
@@ -84,7 +84,7 @@ function Recovery({local}:{local:Inbox['localOperations']}) {
   </>;
 }
 
-function Todos({todos,preview,showAll}:{todos:Inbox['todos'];preview:boolean;showAll:()=>void}) {
+function Todos({todos,preview,from,showAll}:{todos:Inbox['todos'];preview:boolean;from:string;showAll:()=>void}) {
   const rows=todos.data?.todos??[];
   const compact=preview&&rows.length>3;
   return <section aria-label="目前待辦">
@@ -99,7 +99,7 @@ function Todos({todos,preview,showAll}:{todos:Inbox['todos'];preview:boolean;sho
       rows.length?<ul className="sheet personal-list">{(compact?rows.slice(0,3):rows).map(todo=>{
         const {to,label}=describeTodo(todo);
         return <li key={todo.eventId+':'+todo.kind}>
-          <Link className="personal-row" to={betaRosterTodo(todo)??betaFinanceTodo(todo)??to}>
+          <Link className="personal-row" to={betaRosterTodo(todo)??betaFinanceTodo(todo)??to} state={{betaFrom:from}}>
             <span className="personal-copy"><strong>{label}</strong><small>{todo.title}</small></span>
             <ChevronRight className="icon" aria-hidden="true"/>
           </Link>
@@ -127,7 +127,7 @@ function Notices({inbox,from}:{inbox:Inbox;from:string}) {
       <Failure error={notifications.error} retry={()=>void notifications.refetch()}/>:<>
       {visibleMessages.length?<ul className="sheet personal-list inbox-timeline">
         {visibleMessages.map(n=><li key={n.id} className="personal-row" data-unread={!n.readAt||undefined}>
-          <Link className="personal-copy" to={activity(n.eventId)} state={{betaFrom:from}}>
+          <Link className="personal-copy" to={betaConditionsNotification(n.eventId,n.kind)} state={{betaFrom:from}}>
             <small>{notificationLabel(n.kind)} · <time dateTime={n.createdAt}>{notificationDate(n.createdAt)}</time>
               <span className="sr-only">{n.readAt?'已讀':'未讀'}</span>
             </small>

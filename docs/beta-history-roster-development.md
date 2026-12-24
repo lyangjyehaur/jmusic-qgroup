@@ -24,4 +24,4 @@ API／bot 的 476／244 個既有執行來源輸入及依賴鎖檔與已驗證�
 
 初次型別檢查、舊收件匣斷言、正式副本條件及版本比對失敗均保留原結果，再記錄修正與成功結果。私人索引存於主目錄 `artifacts/private/beta-history-roster-20261224`，包含固定來源、建置、原失敗／修正、實際副本及清理還原引用；個人資料與截圖不在公開提交中。
 
-實作入口為 `beta-activity-history.tsx`、`beta-activity-roster.tsx`、`beta-roster-navigation.ts` 與 `beta-history-roster.css`，共用原 `activity-history.tsx`、`activity-registration.tsx`、`activity-attendance.tsx`。回歸入口為 `beta-history-roster.spec.ts`、`beta-roster-navigation.test.ts` 及原報名／出席／歷史／收件匣／群頁案例。後續缺口為邀請／認領／協作與時間投票。
+實作入口為 `beta-activity-history.tsx`、`beta-activity-roster.tsx`、`beta-roster-navigation.ts` 與 `beta-history-roster.css`，共用原 `activity-history.tsx`、`activity-registration.tsx`、`activity-attendance.tsx`。回歸入口為 `beta-history-roster.spec.ts`、`beta-roster-navigation.test.ts` 及原報名／出席／歷史／收件匣／群頁案例。接續加入[安排版本與確認](beta-conditions-development.md)；後續優先補核心流程銜接，邀請／認領／協作與時間投票先保留舊版入口。

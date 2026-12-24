@@ -274,6 +274,8 @@
 .beta-app .participant-name b{min-width:0}
 .beta-app .participant-name small{border-radius:6px;background:var(--soft);padding:0 var(--beta-gap-5);flex:none}
 .beta-app .participant-copy .participant-state{color:var(--gold)}
+.beta-app .beta-conditions-entry{display:inline-flex;margin-top:var(--beta-space-px-16)}
+.beta-app .beta-roster .participant-conditions{display:inline-flex;margin:0 0 var(--beta-space-px-12) 50px;min-height:36px;align-items:center}
 .beta-app .participant-access{justify-self:start;color:var(--gold);background:var(--warm);border-radius:6px;padding:0 var(--beta-gap-5)}
 .beta-app .participant-note{font-size:var(--beta-font-13);color:var(--muted);white-space:pre-wrap;unicode-bidi:plaintext}
 .beta-app .music-affordance{display:flex;align-items:center;gap:var(--app-space-1);font-size:var(--app-font-compact);color:var(--muted);transition:color .2s,transform .24s var(--e)}

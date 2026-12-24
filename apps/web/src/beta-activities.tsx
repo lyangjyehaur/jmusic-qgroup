@@ -30,6 +30,7 @@ import { betaQuickFields, type BetaQuickField } from './beta-quick-arrangement';
 import { LegacyLocalGuard } from './legacy-local-guard';
 import { uiText } from './language';
 import { BetaActivityManagement } from './beta-activity-management';
+import { betaRosterDestination } from './beta-roster-navigation';
 
 type Event = z.infer<typeof ListedActivity>;
 type Status = z.infer<typeof ActivitiesQuery>['status'];
@@ -225,6 +226,7 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
           {viewer.authenticated&&<BetaActivityManagement event={event} viewer={viewer} heading={heading}/>}
         </div>
         {event.feePolicy&&<><div className="divider"/><Description title="費用" text={event.feePolicy}/></>}
+        <Link className="quiet beta-conditions-entry" to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions')} state={betaChildState(location.state)}>安排版本與確認</Link>
       </section>
       {(event.description||event.capabilities?.canEditArrangements)&&<div className="sheet beta-description">
         <Description title="活動說明" text={event.description} action={shortcut('description')}/>

@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest';
-import { betaRosterDestination,betaRosterTodo } from './beta-roster-navigation';
+import { betaRosterDestination,betaRosterTodo,betaConditionsNotification,betaConditionsPaging } from './beta-roster-navigation';
 
 describe('Beta roster navigation',()=>{
   it('keeps exact attendee targets, presets, query parameters and anchors',()=>{
@@ -13,7 +13,24 @@ describe('Beta roster navigation',()=>{
     expect(betaRosterDestination(group+'/activities/e/registration?mode=attendance')).toBe(group+'/beta/activities/e?view=roster');
     expect(betaRosterDestination(group+'/activities/e/attendance')).toBe(group+'/beta/activities/e?view=roster&mode=attendance');
   });
-  it.each(['/me/legacy-operation-results/original','/activities/e/claims','/activities/e/conditions','/activities/e/invitations','/activities/e/registration/other','https://example.com/activities/e/history'])('leaves unreviewed destinations unchanged: %s',path=>{
+  it('keeps condition targets, history pages and group authority without importing a decision',()=>{
+    const group='/g/g_'+'b'.repeat(32);
+    expect(betaRosterDestination('/activities/e/conditions?person=p%2F2&page=2#previous')).toBe('/beta/activities/e?person=p%2F2&page=2&view=roster&mode=conditions#previous');
+    expect(betaRosterDestination(group+'/activities/e/conditions')).toBe(group+'/beta/activities/e?view=roster&mode=conditions');
+    expect(betaRosterTodo({eventId:'e/f',kind:'conditions',title:'活動',count:2})).toBe('/beta/activities/e%2Ff?view=roster&mode=conditions');
+  });
+  it('opens only reviewed arrangement notices in confirmation',()=>{
+    expect(betaConditionsNotification('e/f','conditions_changed')).toBe('/beta/activities/e%2Ff?view=roster&mode=conditions');
+    expect(betaConditionsNotification('e','conditions_declined')).toBe('/beta/activities/e?view=roster&mode=conditions');
+    expect(betaConditionsNotification('e','claim_requested')).toBe('/beta/activities/e');
+    expect(betaConditionsNotification('e','unknown')).toBe('/beta/activities/e');
+  });
+  it('keeps paging inside the draft while changes of person, mode, group or anchor remain guarded',()=>{
+    const current={pathname:'/g/g_'+'a'.repeat(32)+'/beta/activities/e',search:'?view=roster&mode=conditions&person=p',hash:''};
+    expect(betaConditionsPaging(current,{...current,search:current.search+'&page=2'})).toBe(true);
+    for(const next of [{...current,search:'?view=history'}, {...current,search:'?view=roster&mode=conditions&person=q&page=2'}, {...current,pathname:current.pathname.replace('a'.repeat(32),'b'.repeat(32))}, {...current,hash:'#participants'}])expect(betaConditionsPaging(current,next)).toBe(false);
+  });
+  it.each(['/me/legacy-operation-results/original','/activities/e/claims','/activities/e/invitations','/activities/e/registration/other','/activities/e/conditions/callback?token=original','https://example.com/activities/e/history'])('leaves unreviewed destinations unchanged: %s',path=>{
     expect(betaRosterDestination(path)).toBe(path);
   });
   it('opens withdrawal management without deciding or selecting an attendee',()=>{

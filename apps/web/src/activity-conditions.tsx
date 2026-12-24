@@ -5,11 +5,16 @@ import { activityCategoryLabel } from './activity-categories';
 import { errorText, uiText, displayLocale } from './language';
 import { useDurableRecord } from './durable-record';
 import { DraftFeedback } from './draft-feedback';
-import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from './router';
+import { useEffect, useId, useState } from 'react';
+import { Link, useLocation, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
-import { Button, Field, Disclosure, Select, Checkbox } from './kimi-ui';
+import { Field, Disclosure, Select, Checkbox } from './kimi-ui';
+import { Button } from './beta-compatible-button';
+import { BetaSelect, BetaCheckbox } from './beta-fields';
+import { BetaTextarea } from './beta-ui';
+import { betaChildState } from './beta-navigation';
+import { betaConditionsPaging } from './beta-roster-navigation';
 import { z } from 'zod';
 import { ActivityConditions, RespondActivityConditions, type ConditionVersion, type Viewer } from '@qgroup/contracts';
 import { ApiError } from './api';
@@ -38,29 +43,36 @@ export function ActivityManagementLink({eventId,viewer}:{eventId:string;viewer:M
 }
 export function ActivityConditionsPage(){
   const {id=''}=useParams(),session=useSession();
-  return <><PageIntro title="安排版本與確認"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/share?kind=conditions'}>分享目前安排</Link></div>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:!session.data?<LoadingNotice>正在確認帳號…</LoadingNotice>:<ConditionsContent key={session.data.scope+':'+id} viewer={session.data} id={id}/>}</>;
+  return <><PageIntro title="安排版本與確認"/><div className="page-actions"><Link to={'/activities/'+encodeURIComponent(id)}>回到活動</Link><Link to={'/activities/'+encodeURIComponent(id)+'/share?kind=conditions'}>分享目前安排</Link></div>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:!session.data?<LoadingNotice>正在確認帳號…</LoadingNotice>:<ActivityConditionsContent key={session.data.scope+':'+id} viewer={session.data} id={id}/>}</>;
 }
-function ConditionsContent({viewer,id}:{viewer:Viewer;id:string}){
-  const client=useQueryClient();
+export function ActivityConditionsContent({viewer,id,beta=false}:{viewer:Viewer;id:string;beta?:boolean}){
+  const client=useQueryClient(),location=useLocation();
   const [search,setSearch]=useSearchParams(),page=Math.max(1,Math.min(10000,Number(search.get('page'))||1));
   const query=useQuery({queryKey:['private',viewer.scope,'activity-conditions',id,page],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/conditions', { params: { id: id }, query: { page } }),refetchOnWindowFocus:false});
   if(query.isPending)return <LoadingNotice>正在讀取活動安排…</LoadingNotice>;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
   const data=query.data;
   const preferred=search.get('person')??'';
-  return <><Version value={data.current} heading={uiText("目前安排")}/>{viewer.authenticated&&<ConsentEditor key={viewer.scope+':'+id} viewer={viewer} initial={data} preferred={preferred} update={fresh=>{client.setQueryData<Conditions>(['private',viewer.scope,'activity-conditions',id,page],prior=>prior?{...prior,...(page===fresh.page?fresh:{}),current:fresh.current,revision:fresh.revision,people:fresh.people,canRespond:fresh.canRespond}:prior);}}/>}
-    <section aria-label="安排歷史"><Heading level={2}>安排歷史</Heading>{data.history.map(value=><Disclosure key={value.version}  title={<>第 {value.version} 版 · {value.summary}</>}><Version value={value} heading={uiText("保存的安排")}/></Disclosure>)}{!data.history.length&&<EmptyNotice>尚未發布安排版本。</EmptyNotice>}<div className="pagination">{page>1&&<Button variant="secondary" onClick={()=>setSearch({page:String(page-1)})}>上一頁</Button>}{data.hasMore&&<Button variant="secondary" onClick={()=>setSearch({page:String(page+1)})}>下一頁</Button>}</div></section></>;
+  function changePage(next:number){
+    if(!beta){setSearch({page:String(next)});return;}
+    const query=new URLSearchParams(search);if(next===1)query.delete('page');else query.set('page',String(next));
+    setSearch(query,{state:betaChildState(location.state),preventScrollReset:true});
+  }
+  return <><Version value={data.current} heading={uiText("目前安排")}/>{viewer.authenticated&&<ConsentEditor key={viewer.scope+':'+id+(beta?':'+preferred:'')} viewer={viewer} initial={data} preferred={preferred} beta={beta} update={fresh=>{client.setQueryData<Conditions>(['private',viewer.scope,'activity-conditions',id,page],prior=>prior?{...prior,...(page===fresh.page?fresh:{}),current:fresh.current,revision:fresh.revision,people:fresh.people,canRespond:fresh.canRespond}:prior);}}/>}
+    <section aria-label="安排歷史"><Heading level={2}>安排歷史</Heading>{data.history.map(value=><Disclosure key={value.version}  title={<>第 {value.version} 版 · {value.summary}</>}><Version value={value} heading={uiText("保存的安排")}/></Disclosure>)}{!data.history.length&&<EmptyNotice>尚未發布安排版本。</EmptyNotice>}<div className="pagination">{page>1&&<Button variant="secondary" onClick={()=>changePage(page-1)}>上一頁</Button>}{data.hasMore&&<Button variant="secondary" onClick={()=>changePage(page+1)}>下一頁</Button>}</div></section></>;
 }
-function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:Conditions;preferred:string;update:(data:Conditions)=>void}){
+function ConsentEditor({viewer,initial,preferred,update,beta=false}:{viewer:Member;initial:Conditions;preferred:string;update:(data:Conditions)=>void;beta?:boolean}){
+  const reasonId=useId();
   const client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:consent:v1:'+viewer.scope+':'+initial.id;
   const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false);
   const seed=():DraftValue=>({...original(data),personId:data.people.some(person=>person.id===preferred)?preferred:''});
   const record=useDurableRecord({key:storageKey,scope:viewer.scope,seed,parse:raw=>{
     const value=Draft.parse(JSON.parse(raw));return !value.personId&&!value.reason&&!value.pending&&value.decision==='accepted'?seed():value;
-  },needsRestore:raw=>{const value=Draft.parse(JSON.parse(raw));return !!value.personId||!!value.reason||value.decision!=='accepted';},dirty:value=>!!value.personId||!!value.reason||value.decision!=='accepted',pending:value=>!!value.pending});
+  },needsRestore:raw=>{const value=Draft.parse(JSON.parse(raw));return !!value.personId||!!value.reason||value.decision!=='accepted';},dirty:value=>!!value.personId||!!value.reason||value.decision!=='accepted',pending:value=>!!value.pending,blocking:beta?({currentLocation,nextLocation})=>!betaConditionsPaging(currentLocation,nextLocation):true});
   const {value:draft,replace:setDraft,active,busy,setBusy,readError,persist}=record;
   const locked=record.locked,stale=draft.revision!==data.revision||draft.conditionsVersion!==data.current.version;
   useEffect(()=>{setConfirm(false);},[record.epoch]);
+  useEffect(()=>{if(beta){setData(initial);setConfirm(false);}},[beta,initial]);
   function edit(patch:Partial<DraftValue>){record.change({...draft,...patch});setConfirm(false);setMessage('');}
   async function latest(){return scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/conditions', { params: { id: data.id } });}
   async function rebase(){
@@ -81,6 +93,7 @@ function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:
       await authHttp(viewer).requestContract('POST /api/v2/activities/:id/attendees/:personId/conditions', { params: { id: data.id, personId: operation.personId }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
       const fresh=await latest();if(!active.current)return;const next=original(fresh);if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(next);setData(fresh);setConfirm(false);update(fresh);
       await Promise.all(['activity-registration','activity-roster','activity'].map(key=>client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]})));
+      if(beta)await Promise.all(['activity-history','inbox-todos','notification-count'].map(key=>client.invalidateQueries({queryKey:['private',viewer.scope,key,...(key==='activity-history'?[data.id]:[])]})));
       if(active.current)setMessage(uiText("安排確認已保存。"), 'success');
     }catch(error){
       if(!active.current)return;
@@ -93,13 +106,21 @@ function ConsentEditor({viewer,initial,preferred,update}:{viewer:Member;initial:
     {!data.canRespond&&<WarningNotice>活動已結束、取消或歸檔，不能回覆新安排。</WarningNotice>}
     {stale&&!draft.pending&&<WarningNotice announce>原稿對應的安排或名單已有更新，請先核對最新安排。</WarningNotice>}
     <form className="form-layout" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="form-fields form-fields-paired" disabled={locked||!data.canRespond}><legend className="sr-only">逐人確認安排</legend>
-      <Field label="報名者"><Select id="condition-person" value={draft.personId} onChange={event=>edit({personId:event.target.value})}><option value="">請選擇</option>{data.people.map((person,index)=><option key={person.id} value={person.id}>{index+1}. {person.name}</option>)}{draft.personId&&!data.people.some(person=>person.id===draft.personId)&&<option value={draft.personId}>原報名目前不可操作</option>}</Select></Field>
-      <Field label="決定"><Select id="condition-decision" value={draft.decision} onChange={event=>edit({decision:event.target.value as DraftValue['decision']})}><option value="accepted">接受新安排</option><option value="declined">暫不同意新安排</option></Select></Field>
-      <Field className="form-span-full" label="原因（暫不同意時必填）"><textarea id="condition-reason" rows={3} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>
+      {beta?<>
+        <div className="beta-condition-field"><span>報名者</span><BetaSelect label="報名者" value={draft.personId} disabled={locked||!data.canRespond} onChange={personId=>edit({personId})} options={[
+          ['','請選擇'],...data.people.map((person,index)=>[person.id,(index+1)+'. '+person.name] as const),...(draft.personId&&!data.people.some(person=>person.id===draft.personId)?[[draft.personId,'原報名目前不可操作'] as const]:[]),
+        ]}/></div>
+        <div className="beta-condition-field"><span>決定</span><BetaSelect label="決定" value={draft.decision} disabled={locked||!data.canRespond} onChange={decision=>edit({decision})} options={[["accepted","接受新安排"],["declined","暫不同意新安排"]]}/></div>
+        <div className="form-span-full beta-condition-field"><label htmlFor={reasonId}>原因（暫不同意時必填）</label><BetaTextarea id={reasonId} rows={3} maxLength={400} value={draft.reason} disabled={locked||!data.canRespond} onChange={event=>edit({reason:event.target.value})}/></div>
+      </>:<>
+        <Field label="報名者"><Select id="condition-person" value={draft.personId} onChange={event=>edit({personId:event.target.value})}><option value="">請選擇</option>{data.people.map((person,index)=><option key={person.id} value={person.id}>{index+1}. {person.name}</option>)}{draft.personId&&!data.people.some(person=>person.id===draft.personId)&&<option value={draft.personId}>原報名目前不可操作</option>}</Select></Field>
+        <Field label="決定"><Select id="condition-decision" value={draft.decision} onChange={event=>edit({decision:event.target.value as DraftValue['decision']})}><option value="accepted">接受新安排</option><option value="declined">暫不同意新安排</option></Select></Field>
+        <Field className="form-span-full" label="原因（暫不同意時必填）"><textarea id="condition-reason" rows={3} maxLength={400} value={draft.reason} onChange={event=>edit({reason:event.target.value})}/></Field>
+      </>}
       <Text>暫不同意會保留原報名與原接受版本，通知發起者協調；不自動退出或增加費用責任。</Text>
-      <Checkbox className="consent" disabled={stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>已核對第 {draft.conditionsVersion} 版安排，確認提交此人的決定</span></>} />
+      {beta?<BetaCheckbox disabled={locked||!data.canRespond||stale} value={confirm} onChange={setConfirm} label={<>已核對第 {draft.conditionsVersion} 版安排，確認提交此人的決定</>}/>:<Checkbox className="consent" disabled={stale} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={<><span>已核對第 {draft.conditionsVersion} 版安排，確認提交此人的決定</span></>} />}
     </fieldset><div className="form-actions">{!draft.pending&&<Button type="button" variant="secondary" disabled={locked} onClick={()=>void rebase()}>核對最新安排，保留輸入</Button>}<Button type="submit" loading={busy} disabled={!!readError||(!draft.pending&&(!confirm||!data.canRespond||!draft.personId))}>{draft.pending?'重試安排回覆':'提交安排確認'}</Button></div></form>
 
-    <DraftFeedback form={{...record,message:message||record.message}}/>
+    <DraftFeedback form={{...record,message:message||record.message}} placement={beta?'inline':'floating'}/>
   </Surface>;
 }
