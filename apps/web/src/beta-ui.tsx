@@ -2,7 +2,7 @@ import { Button } from '@base-ui/react/button';
 import { Input } from '@base-ui/react/input';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
-import type { ComponentProps, CSSProperties } from 'react';
+import type { ComponentProps, CSSProperties, Ref } from 'react';
 
 const variants = { primary:'btn', secondary:'btn secondary', quiet:'quiet', icon:'quiet circle', plain:'' };
 
@@ -17,8 +17,8 @@ export function BetaButton({variant='primary', className, ...props}:ActionProps)
 
 export { Input as BetaInput };
 
-export function BetaTextarea({rows, ...props}:Omit<Input.Props,'type'|'render'> & {rows?:number}) {
-  return <Input render={<textarea rows={rows}/>} {...props}/>;
+export function BetaTextarea({rows,textareaRef, ...props}:Omit<Input.Props,'type'|'render'> & {rows?:number;textareaRef?:Ref<HTMLTextAreaElement>}) {
+  return <Input render={<textarea rows={rows} ref={textareaRef}/>} {...props}/>;
 }
 
 // A range is always selected. Clicking the active toggle must not clear the filter.

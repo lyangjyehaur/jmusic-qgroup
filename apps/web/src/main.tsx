@@ -83,6 +83,7 @@ const TimePollsPage = lazyPage(() => import('./time-polls').then(module => ({ de
 const NewTimePollPage = lazyPage(() => import('./time-polls').then(module => ({ default: module.NewTimePollPage })));
 const ActivityAccessPage = lazyPage(() => import('./activity-access').then(module => ({ default: module.ActivityAccessPage })));
 const ActivitySharePage = lazyPage(() => import('./activity-access').then(module => ({ default: module.ActivitySharePage })));
+const BetaActivityShare = lazyPage(() => import('./beta-activity-share'));
 const ContactPage = lazyPage(() => import('./contact').then(module => ({ default: module.ContactPage })));
 const Music = lazyPage(() => import('./music').then(module => ({ default: module.Music })));
 const MusicEntryPage = lazyPage(() => import('./music-entry').then(module => ({ default: module.MusicEntryPage })));
@@ -169,6 +170,7 @@ function createAppRouter() { const pages = [
   { path: 'beta/activities/drafts', element: <BetaDrafts /> },
   { path: 'beta/activities/drafts/:id/edit', element: <BetaDrafts /> },
   { path: 'beta/activities/:id/edit', element: <BetaEditActivity /> },
+  { path: 'beta/activities/:id/share', element: <BetaActivityShare /> },
   { path: 'beta/activities/:id', element: <BetaActivities /> },
   { index: true, element: <Activities /> }, { path: 'activities', element: <Activities /> }, { path: 'activities/:id', element: <ActivityWorkspace />, children: [
     { index: true },

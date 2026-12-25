@@ -39,7 +39,7 @@ export function PageLoading({ message = uiText('正在載入頁面…'), layout 
     </section>;
     const shell = <div className="beta-app beta-loading-shell"><main>{content}</main></div>;
     return surface ? content : group ? shell : <Suspense fallback={shell}>
-      <BetaLoadingShell legacy={path} focusPage={kind !== 'list'} accountDisabled>{content}</BetaLoadingShell>
+      <BetaLoadingShell legacy={path+(/^\/activities\/[^/]+\/share$/.test(path)?location.search+location.hash:'')} focusPage={kind !== 'list'} accountDisabled>{content}</BetaLoadingShell>
     </Suspense>;
   }
   return <section className={'kimi page page-loading page-loading-' + kind} aria-label="頁面載入中">

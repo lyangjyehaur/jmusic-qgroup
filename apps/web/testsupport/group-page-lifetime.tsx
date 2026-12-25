@@ -23,6 +23,7 @@ import {AuthConfirm} from '../src/auth';
 import {MusicRecovery} from '../src/music-recovery';
 import {ActivityAccessPage} from '../src/activity-access';
 import BetaActivities from '../src/beta-activities';
+import BetaActivityShare from '../src/beta-activity-share';
 import {KimiActivitiesPage} from '../src/kimi-activities';
 import {AdminAccessPage} from '../src/admin-users';
 import {z} from 'zod';
@@ -47,7 +48,7 @@ export function Layout(){
  useEffect(()=>{state.bindings.push(pageBinding(session.data)?.client.id);},[session.data]);
  const music=useQuery({queryKey:['music'],queryFn:()=>page.http.requestContract('GET /api/v2/me/music',{})});
  if(location.pathname==='/activities'&&new URLSearchParams(window.location.search).has('homeProbe'))return <KimiActivitiesPage/>;
- if(location.pathname.startsWith('/beta/activities'))return <Routes><Route path="beta/activities" element={<BetaActivities/>}/><Route path="beta/activities/:id" element={<BetaActivities/>}/></Routes>;
+ if(location.pathname.startsWith('/beta/activities'))return <Routes><Route path="beta/activities" element={<BetaActivities/>}/><Route path="beta/activities/:id" element={<BetaActivities/>}/><Route path="beta/activities/:id/share" element={<BetaActivityShare/>}/></Routes>;
  if(location.pathname==='/admin/access')return <main><AdminAccessPage/></main>;
  if(location.pathname==='/me/music/recover')return <main><MusicRecovery/></main>;
  if(location.pathname==='/me/profile')return <main><AccountProfilePage/></main>;

@@ -6,8 +6,8 @@ import {scopedHttp} from './http';
 import {LoadingNotice,ErrorNotice} from './notices';
 export {isSharedAccountPage} from '@qgroup/domain/group-navigation';
 export function legacyActivityTarget(pathname:string,search:string){
- const activity=/^\/activities\/([^/]+)(?:\/(access|invitations|delegation|claims)\/([A-Za-z0-9_-]{32}))?/.exec(pathname),poll=/^\/time-polls\/([^/]+)/.exec(pathname),params=new URLSearchParams(search);
- if(activity&&!['new','participation'].includes(activity[1]!))return {kind:'activity' as const,id:decodeURIComponent(activity[1]!),...activity[2]?{purpose:{access:'access_accept',invitations:'roster_accept',delegation:'delegation_accept',claims:'claim_request'}[activity[2]!] as 'access_accept'|'roster_accept'|'delegation_accept'|'claim_request',token:activity[3]}:{}};
+ const activity=/^\/(?:beta\/)?activities\/([^/]+)(?:\/(access|invitations|delegation|claims)\/([A-Za-z0-9_-]{32}))?/.exec(pathname),poll=/^\/time-polls\/([^/]+)/.exec(pathname),params=new URLSearchParams(search);
+ if(activity&&!['new','participation'].includes(activity[1]!)&&!(pathname.startsWith('/beta/')&&activity[1]==='drafts'))return {kind:'activity' as const,id:decodeURIComponent(activity[1]!),...activity[2]?{purpose:{access:'access_accept',invitations:'roster_accept',delegation:'delegation_accept',claims:'claim_request'}[activity[2]!] as 'access_accept'|'roster_accept'|'delegation_accept'|'claim_request',token:activity[3]}:{}};
  if(poll&&poll[1]!=='new')return {kind:'poll' as const,id:decodeURIComponent(poll[1]!)};
  const resources:[RegExp,'profile'|'entry'|'shout'|'anime'][]=[[/^\/people\/shouts\/([^/]+)(?:\/|$)/,'shout'],[/^\/(?:music\/entries|me\/music\/entries)\/([^/]+)(?:\/|$)/,'entry'],[/^\/anime\/([^/]+)(?:\/|$)/,'anime'],[/^\/people\/([^/]+)(?:\/|$)/,'profile']];
  for(const [pattern,kind] of resources){const match=pattern.exec(pathname);if(match&&!['new','history','matches','circles','shouts','anime'].includes(match[1]!))return {kind,id:decodeURIComponent(match[1]!)};}

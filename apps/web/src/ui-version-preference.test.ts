@@ -13,7 +13,7 @@ test('browse entries keep the group and supported filters', () => {
 });
 
 test.each([
-  ['/activities/new', '', ''], ['/activities/a/edit', '', ''], ['/activities/a', '', ''],
+  ['/activities/new', '', ''], ['/activities/a/edit', '', ''],
   ['/activities/a/access/token', '', ''], ['/login', '?returnTo=%2Factivities', ''],
   ['/auth/confirm', '?code=secret', ''], ['/anime/a', '', ''], ['/beta/activities', '', ''],
   ['/activities', '?task=rooms', ''], ['/activities', '?copyFrom=a', ''],
@@ -55,4 +55,27 @@ test('restricted storage never blocks entry or explicit navigation', () => {
   expect(redirectPreferredUi()).toBe(false);
   expect(()=>rememberUiVersion('beta')).not.toThrow();
   expect(()=>rememberUiVersion('legacy')).not.toThrow();
+});
+
+test('ordinary activity and share links retain the resource and reviewed reading state',()=>{
+  const group='/g/g_'+'b'.repeat(32);
+  for(const prefix of ['',group]){
+    expect(preferredBetaEntry(prefix+'/activities/listen','','')).toBe(prefix+'/beta/activities/listen');
+    expect(preferredBetaEntry(prefix+'/activities/listen','?view=rooms','')).toBe(prefix+'/beta/activities/listen?view=rooms');
+    expect(preferredBetaEntry(prefix+'/activities/listen','?view=songs','#participants')).toBe(prefix+'/beta/activities/listen#participants');
+    expect(preferredBetaEntry(prefix+'/activities/listen/share','?kind=conditions','')).toBe(prefix+'/beta/activities/listen/share?kind=conditions');
+  }
+  expect(preferredBetaEntry('/activities/'+encodeURIComponent('音樂甲'),'','')).toBe('/beta/activities/'+encodeURIComponent('音樂甲'));
+});
+
+test.each([
+  ['/activities/listen','?task=finance',''],['/activities/listen','?person=alice',''],
+  ['/activities/listen','?view=manage',''],['/activities/listen','?view=rooms&view=songs',''],
+  ['/activities/listen','?returnTo=%2Fme',''],['/activities/listen','','#unknown'],
+  ['/activities/listen/share','?kind=conditions&token=secret',''],['/activities/listen/share','?kind=unknown',''],
+  ['/activities/listen/share','?kind=activity&kind=conditions',''],['/activities/listen/share','','#participants'],
+  ['/activities/new/share','',''],['/activities/drafts','',''],['/activities/%6cisten','',''],
+  ['/activities/a%2Fb','',''],['/activities/%zz','',''],['/activities/.','',''],
+])('keeps unreviewed detail and share links %s %s %s',(path,search,hash)=>{
+  expect(preferredBetaEntry(path,search,hash)).toBeNull();
 });

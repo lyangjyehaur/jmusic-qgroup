@@ -4,7 +4,7 @@ import { useOperationMessage } from './operation-message';
 import { reportOperationFailure } from './operation-failure';
 import { errorText, uiText } from './language';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from './router';
+import { Link, useLocation, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Surface, Text } from 'yahha-ui';
 import { Button, Checkbox, Select } from './kimi-ui';
@@ -19,6 +19,7 @@ import { DraftFeedback } from './draft-feedback';
 import { PendingActivityAccess as Pending } from './activity-access-record';
 import { activityShareURL, activitySummary } from './activity-summary';
 import { CopyActivityText } from './activity-sharing';
+import { BetaSelect } from './beta-fields';
 const base=(id:string)=>'/activities/'+encodeURIComponent(id);
 export function ActivityAccessPage(){
   const {id='',token=''}=useParams();
@@ -66,14 +67,25 @@ function Access({viewer,id,token}:{viewer:Member;id:string;token:string}){
     {!pending&&<Button variant="secondary" disabled={locked||view.isFetching} onClick={()=>{setConfirmed(false);void view.refetch();}}>重新核對邀請</Button>}
   </>}</Surface>;
 }
-export function ActivitySharePage(){const {id=''}=useParams(),session=useSession();return <><PageIntro title="分享活動"/>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:session.data?<Share key={session.data.scope+':'+id} viewer={session.data} id={id}/>:<LoadingNotice>正在確認帳號…</LoadingNotice>}</>;}
-function Share({viewer,id}:{viewer:Viewer;id:string}){
-  const [search,setSearch]=useSearchParams(),kind=search.get('kind')==='conditions'?'conditions':'activity';
+export function ActivitySharePage(){const {id=''}=useParams(),session=useSession();return <><PageIntro title="分享活動"/>{session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:session.data?<ActivityShareContent key={session.data.scope+':'+id} viewer={session.data} id={id}/>:<LoadingNotice>正在確認帳號…</LoadingNotice>}</>;}
+export function ActivityShareContent({viewer,id,beta=false}:{viewer:Viewer;id:string;beta?:boolean}){
+  const [search,setSearch]=useSearchParams(),route=useLocation(),kind=search.get('kind')==='conditions'?'conditions':'activity';
   const view=useQuery({queryKey:['private',viewer.scope,'activity-share',id],queryFn:async({signal})=>{
     const share=await scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/share', { params: { id }, signal });
     const event=await scopedHttp(viewer).requestContract('GET /api/v2/activities/:id', { params: { id }, signal }),link=activityShareURL(location.origin,id,share,pageBinding(viewer)?.client.id);
     if(event.id!==id)throw Error('活動摘要不符，請重新讀取。');
     return {...share,event,link};
   },gcTime:0});
-  return <><Link to={base(id)}>回到活動</Link>{view.isPending?<LoadingNotice>正在讀取分享連結…</LoadingNotice>:view.error?<Failure error={view.error} retry={()=>void view.refetch()}/>:<Surface className="detail">{view.data.invitation&&<WarningNotice>持有者登入並確認後可查看活動，請只傳給預期參加者。</WarningNotice>}<CopyActivityText rows={3} text={view.data.link} label="活動連結" button={uiText("複製活動連結")}/><div className="activity-summary-kind"><Select label="摘要內容" id="activity-summary-kind" value={kind} onChange={event=>setSearch(event.target.value==='conditions'?{kind:'conditions'}:{})}><option value="activity">活動資訊</option><option value="conditions">目前安排</option></Select></div><CopyActivityText key={kind} text={activitySummary(view.data.event,view.data.link,kind)} label={kind==='conditions'?'安排摘要':'活動摘要'} button={kind==='conditions'?uiText('複製安排摘要'):uiText('複製活動摘要')}/></Surface>}</>;
+  function changeKind(next:'activity'|'conditions'){
+    if(!beta){setSearch(next==='conditions'?{kind:'conditions'}:{});return;}
+    const query=new URLSearchParams(search);if(next==='conditions')query.set('kind',next);else query.delete('kind');
+    setSearch(query,{replace:true,state:route.state,preventScrollReset:true});
+  }
+  const content=view.isPending?<LoadingNotice>正在讀取分享連結…</LoadingNotice>:view.error?<Failure error={view.error} retry={()=>void view.refetch()}/>:<>
+    {view.data.invitation&&<WarningNotice>持有者登入並確認後可查看活動，請只傳給預期參加者。</WarningNotice>}
+    <CopyActivityText beta={beta} rows={3} text={view.data.link} label="活動連結" button={uiText("複製活動連結")}/>
+    <div className="activity-summary-kind">{beta?<BetaSelect label="摘要內容" value={kind} disabled={false} options={[['activity','活動資訊'],['conditions','目前安排']]} onChange={changeKind}/>:<Select label="摘要內容" id="activity-summary-kind" value={kind} onChange={event=>changeKind(event.target.value==='conditions'?'conditions':'activity')}><option value="activity">活動資訊</option><option value="conditions">目前安排</option></Select>}</div>
+    <CopyActivityText beta={beta} key={kind} text={activitySummary(view.data.event,view.data.link,kind)} label={kind==='conditions'?'安排摘要':'活動摘要'} button={kind==='conditions'?uiText('複製安排摘要'):uiText('複製活動摘要')}/>
+  </>;
+  return beta?<section className="sheet beta-share-content">{content}</section>:<><Link to={base(id)}>回到活動</Link>{view.isPending||view.error?content:<Surface className="detail">{content}</Surface>}</>;
 }

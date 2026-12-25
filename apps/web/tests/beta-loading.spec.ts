@@ -54,3 +54,12 @@ test('Beta page download keeps a Beta shell without mounting personal controls',
   await expect(page.getByRole('heading', { name: '我的番劇', exact: true })).toBeVisible();
   await page.unrouteAll({ behavior: 'wait' });
 });
+
+test('Beta sharing download preserves the arrangement query when switching to legacy',async({page})=>{
+  const release=await hold(page,/\/assets\/beta-activity-share-[\w-]+\.js$/);
+  await page.goto('/beta/activities/listen/share?kind=conditions',{waitUntil:'domcontentloaded'});
+  try{
+    await expect(page.locator('.beta-loading')).toBeVisible();const legacy=page.getByRole('link',{name:'舊版',exact:true});await expect(legacy).toHaveAttribute('href','/activities/listen/share?kind=conditions');await legacy.click();await expect(page).toHaveURL('/activities/listen/share?kind=conditions');await expect(page.getByLabel('安排摘要',{exact:true})).toBeVisible();
+  }finally{release();}
+  await page.unrouteAll({behavior:'wait'});
+});

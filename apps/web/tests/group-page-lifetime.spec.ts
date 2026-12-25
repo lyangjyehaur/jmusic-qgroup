@@ -4,6 +4,33 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../../',import.meta.url)),a='g_'+'a'.repeat(32),b='g_'+'b'.repeat(32),scope='a'.repeat(64);
 let code='',styles='';
 const fixtureHTML='<link rel="stylesheet" href="/fixture.css"><div id="root"></div><script src="/fixture.js"></script>';
+
+test('Beta sharing retains canonical A and B URLs and ignores late clipboard completion after switching',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ const calls:{path:string;scope:string|undefined;method:string}[]=[],errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>new Promise<void>(resolve=>{(window as any).finishShareCopy=resolve;})}}));
+ await page.route('https://lifetime.invalid/api/v2/**activities**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname,group=path.includes(b)?b:a;
+  calls.push({path,scope:request.headers()['x-group-scope'],method:request.method()});
+  if(path.endsWith('/share')){await route.fulfill({json:{id:'listen',path:'/g/'+group+'/activities/listen',invitation:false}});return;}
+  await route.fulfill({json:{id:'listen',title:group===a?'A 活動':'B 活動',category:'其他',location:'地點',startsAt:'2099-12-12T06:00:00Z',deadline:'2099-12-11T06:00:00Z',durationHours:3,timezone:'Asia/Shanghai',description:'',capacity:10,minimumParticipants:0,lifecycle:'scheduled',phase:'scheduled',registrationOpen:true,estimatedOver:false,archived:false,confirmed:1,waiting:0,tentative:0,feePolicy:'',withdrawalDeadline:null,conditionsVersion:1,changeSummary:'',visibility:'public'}});
+ });
+ const target=(group:string)=>'/g/'+group+'/beta/activities/listen/share';
+ await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));
+ await expect(page.getByLabel('活動連結',{exact:true})).toHaveValue('https://lifetime.invalid/g/'+a+'/activities/listen');await page.getByRole('button',{name:'複製活動摘要',exact:true}).click();
+ await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(b));await expect(page.getByLabel('活動連結',{exact:true})).toHaveValue('https://lifetime.invalid/g/'+b+'/activities/listen');await page.evaluate(()=>(window as any).finishShareCopy());
+ await expect(page.getByText('已複製活動摘要。',{exact:true})).toHaveCount(0);expect(calls.filter(call=>call.path.includes(a)).every(call=>call.scope==='b'.repeat(64))).toBe(true);expect(calls.filter(call=>call.path.includes(b)).every(call=>call.scope==='c'.repeat(64))).toBe(true);expect(calls.every(call=>call.method==='GET')).toBe(true);expect(errors).toEqual([]);
+});
+
+test('Beta sharing rejects canonical links from a different captured group',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ await page.route('https://lifetime.invalid/api/v2/**activities**',async route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(path.endsWith('/share')){await route.fulfill({json:{id:'listen',path:'/g/'+b+'/activities/listen',invitation:false}});return;}
+  await route.fulfill({json:{id:'listen',title:'A 活動',category:'其他',location:'地點',startsAt:'2099-12-12T06:00:00Z',deadline:'2099-12-11T06:00:00Z',durationHours:3,timezone:'Asia/Shanghai',description:'',capacity:10,minimumParticipants:0,lifecycle:'scheduled',phase:'scheduled',registrationOpen:true,estimatedOver:false,archived:false,confirmed:1,waiting:0,tentative:0,feePolicy:'',withdrawalDeadline:null,conditionsVersion:1,changeSummary:'',visibility:'public'}});
+ });
+ await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),'/g/'+a+'/beta/activities/listen/share');await expect(page.getByText('活動分享連結不符，請重新讀取。',{exact:true})).toBeVisible();await expect(page.getByLabel('活動連結',{exact:true})).toHaveCount(0);await expect(page.getByLabel('活動摘要',{exact:true})).toHaveCount(0);
+});
 async function fixtureAsset(route:Route,path:string){
  if(path==='/fixture.js'){await route.fulfill({contentType:'text/javascript',body:code});return true;}
  if(path==='/fixture.css'){await route.fulfill({contentType:'text/css',body:styles});return true;}

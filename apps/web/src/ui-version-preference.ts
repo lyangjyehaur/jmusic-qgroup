@@ -14,11 +14,27 @@ export function uiVersionSwitch(version: 'beta' | 'legacy') {
   };
 }
 
-/** Browse entry only: leave deep links, callbacks and unfinished operations intact. */
+/** Reviewed reading entries only; callbacks and unfinished operations keep their routes. */
 export function preferredBetaEntry(pathname: string, search: string, hash: string): string | null {
-  if (hash) return null;
   const group = /^(\/g\/g_[a-f0-9]{32})(\/.*)?$/.exec(pathname);
   const path = group ? group[2] ?? '/' : pathname;
+  const detail = /^\/activities\/([^/]+)(\/share)?\/?$/.exec(path);
+  if (detail) {
+    let id: string;
+    try { id = decodeURIComponent(detail[1]!); } catch { return null; }
+    if (!id || id.length > 80 || /[\\/\u0000-\u0020]/.test(id) || ['new', 'participation', 'drafts', '.', '..'].includes(id) || encodeURIComponent(id) !== detail[1]) return null;
+    const query = new URLSearchParams(search);
+    if (detail[2]) {
+      if (hash || [...query.keys()].some(key => key !== 'kind') || query.getAll('kind').length > 1 || query.has('kind') && !['activity', 'conditions'].includes(query.get('kind')!)) return null;
+    } else {
+      if (hash && hash !== '#participants' || [...query.keys()].some(key => key !== 'view') || query.getAll('view').length > 1 || query.has('view') && !['overview', 'rooms', 'songs', 'members'].includes(query.get('view')!)) return null;
+      if (query.get('view') === 'overview' || query.get('view') === 'members') query.delete('view');
+      // The original participant anchor selects the overview even with a saved tab.
+      if (hash === '#participants') query.delete('view');
+    }
+    return (group?.[1] ?? '') + '/beta/activities/' + detail[1] + (detail[2] ?? '') + (query.size ? '?' + query.toString() : '') + hash;
+  }
+  if (hash) return null;
   if (path !== '/' && path !== '/activities' && path !== '/activities/') return null;
   const params = new URLSearchParams(search);
   const allowed = new Set(['q', 'status', 'period', 'page']);

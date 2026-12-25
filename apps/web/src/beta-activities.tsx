@@ -226,7 +226,8 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
           {viewer.authenticated&&<BetaActivityManagement event={event} viewer={viewer} heading={heading}/>}
         </div>
         {event.feePolicy&&<><div className="divider"/><Description title="費用" text={event.feePolicy}/></>}
-        <Link className="quiet beta-conditions-entry" to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions')} state={betaChildState(location.state)}>安排版本與確認</Link>
+        <div className="row"><Link className="quiet" to={base+'/'+encodeURIComponent(id)+'/share'} state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>分享活動</Link>
+        <Link className="quiet beta-conditions-entry" to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions')} state={betaChildState(location.state)}>安排版本與確認</Link></div>
       </section>
       {(event.description||event.capabilities?.canEditArrangements)&&<div className="sheet beta-description">
         <Description title="活動說明" text={event.description} action={shortcut('description')}/>

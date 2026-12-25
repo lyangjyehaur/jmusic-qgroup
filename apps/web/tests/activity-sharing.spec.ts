@@ -44,7 +44,7 @@ test("only the invitation owner can obtain or copy an invitation .disclosure-tri
   await expect(page.getByText('持有者登入並確認後可查看活動，請只傳給預期參加者。', { exact: true })).toBeVisible(); const link = await page.getByLabel('活動連結', { exact: true }).inputValue(); expect(link).toMatch(/\/access\/[A-Za-z0-9_-]{32}$/); expect(await page.getByLabel('活動摘要', { exact: true }).inputValue()).toContain(link);
   await login(context, 'bob'); const token = link.split('/').at(-1)!; const preview = await (await context.request.get('/api/v2/activities/' + id + '/access/' + token)).json();
   expect((await context.request.post('/api/v2/activities/' + id + '/access/' + token + '/accept', { headers: await headers(context), data: { revision: preview.revision, confirm: true } })).status()).toBe(200);
-  await page.reload(); await expect(page.getByText('只有發起者可以取得邀請可見連結', { exact: true })).toBeVisible(); await expect(page.getByLabel('活動摘要', { exact: true })).toHaveCount(0); await expect(page.getByLabel('活動連結', { exact: true })).toHaveCount(0);
+  await page.reload(); await expect(page.getByText('只有發起者或管理員可以取得邀請可見連結', { exact: true })).toBeVisible(); await expect(page.getByLabel('活動摘要', { exact: true })).toHaveCount(0); await expect(page.getByLabel('活動連結', { exact: true })).toHaveCount(0);
 });
 test('navigation encodes only the selected location and contacts the map only after a click without geolocation', async ({ page, context }) => {
   const id = await published(context); let calls = 0;

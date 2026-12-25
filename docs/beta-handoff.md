@@ -1,6 +1,8 @@
 # 接手 Beta
 
-2026-12-24 本機補齊[活動狀態管理](beta-activity-lifecycle.md)、[結算與收付款](beta-finance-development.md)、[活動歷史與名冊管理](beta-history-roster-development.md)，接續加入[安排版本與確認](beta-conditions-development.md)，範圍 `web`（frontend），尚未部署。安排確認放在既有名冊工作區，串起活動總覽、本人／同行、待辦及安排通知，保留原請求重試、付款責任及舊版恢復入口。後續優先是分享與普通外部入口、結束後結算及其他通知銜接；邀請／認領／協作與時間投票先保留舊版入口，按實際需求評估。
+2026-12-24 本機補齊[活動狀態管理](beta-activity-lifecycle.md)、[結算與收付款](beta-finance-development.md)、[活動歷史與名冊管理](beta-history-roster-development.md)，接續加入[安排版本與確認](beta-conditions-development.md)，範圍 `web`（frontend），尚未部署。安排確認放在既有名冊工作區，串起活動總覽、本人／同行、待辦及安排通知，保留原請求重試、付款責任及舊版恢復入口。後續優先是結束後結算及其他通知銜接；邀請／認領／協作與時間投票先保留舊版入口，按實際需求評估。
+
+2026-12-25 接續實作[分享與外部活動入口](beta-sharing-development.md)，範圍 `web`（frontend），尚未部署。Beta 活動／安排分享使用原 canonical 網址、摘要與權限；記住新版的普通活動連結可進 Beta，邀請憑證與原操作入口保留。下一項優先檢視其他通知目的地及結束後結算銜接。
 
 **2026-12-23 19:20:35（Asia/Taipei）已部署 Beta 退群過濾與直播**，API／frontend／bot 固定來源 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，main 已同步 git.dan.tw／GitHub。發布範圍 `both`，schema 22；直播使用獨立 schema 2，正式名單從空白啟用、通知關閉，由後台重新維護。分房隱藏已確認退群且未分房者，興趣／同好排除確認退群者；已分房、付款與原有成分查看保持。驗證、備份與回退見[本輪發布紀錄](releases/2026-12-23-beta-access-live.md)；先前證據見[退群標識](releases/2026-12-23-beta-roster-fix.md)與[整版發布](releases/2026-12-23-beta.md)。
 
@@ -83,6 +85,7 @@
 | `/beta/activities/:id` | 詳情、報名和名冊在同一頁；標題、時間、地點、說明依權限提供同頁快捷修改。`#participants` 定位名冊 |
 | `/beta/activities/:id?view=rooms`、`?view=songs` | 本機開發的分房／歌單檢視；保留其他 query，點「活動」回到資訊和報名。瀏覽器逐步返回，頁內「活動列表」直接回原篩選和卡片 |
 | `/beta/activities/:id?view=roster`、`?view=history` | 本機名冊管理與活動歷史；`mode=signup` 新增本人／同行，`mode=attendance` 現場出席／補錄。保留逐人定位、原稿與原列表返回 |
+| `/beta/activities/:id/share` | 活動／安排摘要與 canonical 分享連結，保留原權限、手動複製及返回來源 |
 | `/beta/activities/:id/edit` | 編輯已發布活動的安排；沿用原版本、修改原因、權限與原請求重試 |
 | `/beta/login`、`/beta/register` | QQ 登入／綁定及依現有設定開放的名稱註冊。授權與隱私規則沿用原版 |
 | `/beta/auth/confirm` | QQ 授權後確認或取消。後端回呼仍用原路徑，由前端銜接 Beta |

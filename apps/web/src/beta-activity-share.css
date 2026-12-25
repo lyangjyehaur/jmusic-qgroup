@@ -1,0 +1,8 @@
+.beta-app .beta-share{display:grid;gap:var(--app-space-4)}
+.beta-app .beta-share h1{font-size:var(--beta-font-px-18)}
+.beta-app .beta-share-content{display:grid;gap:var(--app-space-5)}
+.beta-app .beta-share .activity-copy-field{display:grid;gap:var(--app-space-2);min-width:0}
+.beta-app .beta-share .activity-copy-field>label{font-weight:600}
+.beta-app .beta-share .activity-copy-field>button{justify-self:start;max-width:100%;white-space:normal}
+.beta-app .beta-share .activity-summary-kind{min-width:0}
+.beta-app .beta-share .activity-summary-kind>.beta-control{width:100%}
