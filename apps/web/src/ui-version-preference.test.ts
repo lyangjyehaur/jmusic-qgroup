@@ -79,3 +79,47 @@ test.each([
 ])('keeps unreviewed detail and share links %s %s %s',(path,search,hash)=>{
   expect(preferredBetaEntry(path,search,hash)).toBeNull();
 });
+
+test.each([
+  ['detail',''], ['join','?view=roster&mode=signup'],
+  ['party','?preset=party&view=roster&mode=signup'], ['tentative','?preset=tentative&view=roster&mode=signup'],
+  ['withdraw','?preset=withdraw&view=roster'], ['conditions','?view=roster&mode=conditions'],
+  ['finance','?view=finance'], ['settlement','?view=settlement'],
+  ['attendance','?view=roster&mode=attendance'], ['onsite','?preset=onsite&view=roster&mode=attendance'],
+  ['report','?preset=report&view=finance#finance-operation'],
+])('frozen bot action %s keeps its native meaning and explicit group', (action, suffix) => {
+  for (const prefix of ['', '/g/g_' + 'c'.repeat(32)]) {
+    for (const root of ['/', '/index.html']) expect(preferredBetaEntry(prefix + root, '?event=listen&action=' + action, '')).toBe(prefix + '/beta/activities/listen' + suffix);
+    expect(preferredBetaEntry(prefix + '/activities/listen', '?action=' + action, '')).toBe(prefix + '/beta/activities/listen' + suffix);
+  }
+  expect(preferredBetaEntry('/', '?event=listen', '')).toBe('/beta/activities/listen');
+});
+
+test('canonical notification targets preserve the person, history version and ledger record', () => {
+  const group = '/g/g_' + 'd'.repeat(32);
+  expect(preferredBetaEntry(group + '/activities/listen/conditions', '?person=second&page=2', '')).toBe(group + '/beta/activities/listen?person=second&page=2&view=roster&mode=conditions');
+  expect(preferredBetaEntry('/activities/listen/settlement', '?version=2', '')).toBe('/beta/activities/listen?version=2&view=settlement');
+  expect(preferredBetaEntry('/activities/listen/finance', '', '#finance-entry-record')).toBe('/beta/activities/listen?view=finance#finance-entry-record');
+});
+
+test.each([
+  ['/', '?event=listen&invite=' + 'a'.repeat(32), ''],
+  ['/', '?event=listen&claim=' + 'a'.repeat(32), ''],
+  ['/', '?event=listen&qq=return', ''], ['/', '?event=listen&action=join&action=finance', ''],
+  ['/', '?event=listen&event=other', ''], ['/', '?event=listen&action=join&unknown=kept', ''],
+  ['/', '?event=listen&action=join', '#unknown'], ['/', '?event=listen&action=manage', ''],
+  ['/', '?event=listen&action=copy', ''], ['/', '?event=listen&action=claim', ''],
+  ['/', '?event=a%2Fb&action=join', ''], ['/', '?event=new&action=join', ''],
+  ['/activities/listen', '?action=join&token=original', ''],
+  ['/activities/listen/conditions', '?decision=accepted', ''],
+  ['/activities/listen/conditions', '?person=p&person=q', ''],
+  ['/activities/listen/conditions', '?page=0', ''],
+  ['/activities/listen/settlement', '?version=01', ''],
+  ['/activities/listen/settlement', '?version=9007199254740992', ''],
+  ['/activities/listen/settlement/edit', '', ''],
+  ['/activities/listen/signup', '?preset=unknown', ''],
+  ['/activities/listen/finance', '?command=accept', ''],
+  ['/activities/listen/finance', '', '#unknown'],
+])('keeps credentials, unfinished commands and unreviewed bot targets %s %s %s', (path, search, hash) => {
+  expect(preferredBetaEntry(path, search, hash)).toBeNull();
+});

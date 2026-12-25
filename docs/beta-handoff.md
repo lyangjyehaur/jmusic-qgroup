@@ -2,7 +2,7 @@
 
 2026-12-24 本機補齊[活動狀態管理](beta-activity-lifecycle.md)、[結算與收付款](beta-finance-development.md)、[活動歷史與名冊管理](beta-history-roster-development.md)，接續加入[安排版本與確認](beta-conditions-development.md)，範圍 `web`（frontend），尚未部署。安排確認放在既有名冊工作區，串起活動總覽、本人／同行、待辦及安排通知，保留原請求重試、付款責任及舊版恢復入口。後續優先是結束後結算及其他通知銜接；邀請／認領／協作與時間投票先保留舊版入口，按實際需求評估。
 
-2026-12-25 接續實作[分享與外部活動入口](beta-sharing-development.md)，範圍 `web`（frontend），尚未部署。Beta 活動／安排分享使用原 canonical 網址、摘要與權限；記住新版的普通活動連結可進 Beta，邀請憑證與原操作入口保留。下一項優先檢視其他通知目的地及結束後結算銜接。
+2026-12-25 接續實作[分享與外部活動入口](beta-sharing-development.md)，以及[通知入口](beta-notification-entry-development.md)，範圍 `web`（frontend），尚未部署。Beta 活動／安排分享使用原 canonical 網址、摘要與權限；記住新版的普通活動與已核對 bot 連結可進 Beta，邀請憑證與原操作入口保留。收件匣通知進入對應安排／名冊／結算／帳本，手動回舊版保持目的地。下一項是結束後前往結算的銜接。
 
 **2026-12-23 19:20:35（Asia/Taipei）已部署 Beta 退群過濾與直播**，API／frontend／bot 固定來源 `95354d39b8f267a3152cc2af4e94e4213f198f5e`，main 已同步 git.dan.tw／GitHub。發布範圍 `both`，schema 22；直播使用獨立 schema 2，正式名單從空白啟用、通知關閉，由後台重新維護。分房隱藏已確認退群且未分房者，興趣／同好排除確認退群者；已分房、付款與原有成分查看保持。驗證、備份與回退見[本輪發布紀錄](releases/2026-12-23-beta-access-live.md)；先前證據見[退群標識](releases/2026-12-23-beta-roster-fix.md)與[整版發布](releases/2026-12-23-beta.md)。
 

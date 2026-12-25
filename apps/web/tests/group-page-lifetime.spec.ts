@@ -5,6 +5,35 @@ const root=fileURLToPath(new URL('../../../',import.meta.url)),a='g_'+'a'.repeat
 let code='',styles='';
 const fixtureHTML='<link rel="stylesheet" href="/fixture.css"><div id="root"></div><script src="/fixture.js"></script>';
 
+test('Beta notification links retain their captured group after switching inboxes',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ const calls:{path:string;authority:string|undefined;method:string}[]=[];
+ await page.route('https://lifetime.invalid/api/v2/groups/**/me/notifications',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname,group=path.includes(b)?b:a;
+  calls.push({path,authority:request.headers()['x-group-scope'],method:request.method()});
+  await route.fulfill({json:{notifications:[{id:'1',eventId:'listen',kind:'settlement_updated',message:group===a?'A 結算通知':'B 結算通知',createdAt:'2026-12-25T00:00:00Z',readAt:null}],unreadCount:1,nextBefore:null}});
+ });
+ await page.route('https://lifetime.invalid/api/v2/groups/**/me/todos',route=>route.fulfill({json:{todos:[],eventTitle:null,serverTime:'2026-12-25T00:00:00Z'}}));
+ await page.route('https://lifetime.invalid/api/v2/**activities**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname,group=path.includes(b)?b:a;
+  calls.push({path,authority:request.headers()['x-group-scope'],method:request.method()});
+  if(path.endsWith('/roster'))return route.fulfill({json:{eventId:'listen',revision:1,participants:[]}});
+  if(path.endsWith('/settlement/history'))return route.fulfill({json:{revisions:[],next_before:null}});
+  if(path.endsWith('/settlement'))return route.fulfill({json:{id:'listen',title:group===a?'A 活動':'B 活動',revision:1,can_manage:false,bill:null}});
+  return route.fulfill({json:{id:'listen',title:group===a?'A 活動':'B 活動',category:'其他',location:'地點',startsAt:'2099-12-12T06:00:00Z',deadline:'2099-12-11T06:00:00Z',durationHours:3,timezone:'Asia/Shanghai',description:'',capacity:10,minimumParticipants:0,lifecycle:'ended',phase:'ended',registrationOpen:false,estimatedOver:true,archived:false,confirmed:0,waiting:0,tentative:0,feePolicy:'',withdrawalDeadline:null,conditionsVersion:1,changeSummary:'',visibility:'public'}});
+ });
+ for(const group of [a,b]){
+  await page.evaluate(group=>(window as any).groupLifetime.router.navigate('/g/'+group+'/beta/inbox?tab=unread'),group);
+  const entry=page.getByRole('region',{name:'站內通知',exact:true}).getByRole('link');
+  await expect(entry).toHaveAttribute('href','/g/'+group+'/beta/activities/listen?view=settlement');await entry.click();
+  await expect(page.getByRole('region',{name:'結算',exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'舊版',exact:true})).toHaveAttribute('href','/g/'+group+'/activities/listen/settlement');
+  await page.getByRole('button',{name:'收件匣',exact:true}).click();
+  await expect(entry).toBeFocused();await expect(page.getByRole('button',{name:'未讀 1',exact:true})).toHaveAttribute('aria-pressed','true');
+ }
+ expect(calls.every(row=>row.method==='GET'&&row.path.startsWith('/api/v2/groups/')&&row.authority===(row.path.includes(b)?'c':'b').repeat(64))).toBe(true);
+});
+
 test('Beta sharing retains canonical A and B URLs and ignores late clipboard completion after switching',async({page})=>{
  await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
  const calls:{path:string;scope:string|undefined;method:string}[]=[],errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));

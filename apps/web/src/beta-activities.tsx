@@ -31,6 +31,7 @@ import { LegacyLocalGuard } from './legacy-local-guard';
 import { uiText } from './language';
 import { BetaActivityManagement } from './beta-activity-management';
 import { betaRosterDestination } from './beta-roster-navigation';
+import { betaActivityLegacyDestination } from './beta-notification-navigation';
 
 type Event = z.infer<typeof ListedActivity>;
 type Status = z.infer<typeof ActivitiesQuery>['status'];
@@ -292,7 +293,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     window.addEventListener('keydown',shortcut);return ()=>window.removeEventListener('keydown',shortcut);
   });
   if(!viewer)return session.error?<Failure error={session.error} retry={()=>void session.refetch()}/>:null;
-  return <BetaShell focusPage={!list} legacy={location.pathname.slice(5)} actions={list&&
+  return <BetaShell focusPage={!list} legacy={id?betaActivityLegacyDestination(location.pathname,location.search,location.hash):location.pathname.slice(5)} actions={list&&
     <div className="flex">
       <Link className="btn beta-create-link" aria-label="發起活動" viewTransition={motion()} state={{betaFrom:base}} to={base+'/new'}><Plus className="icon"/><span>發起活動</span></Link>
     </div>}>

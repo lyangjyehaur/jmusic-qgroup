@@ -13,7 +13,8 @@ import { Link, useLocation } from './router';
 import { Failure, LoadingNotice } from './shared';
 import './beta-inbox.css';
 import { betaFinanceDestination, betaFinanceTodo } from './beta-finance-navigation';
-import { betaRosterDestination, betaRosterTodo, betaConditionsNotification } from './beta-roster-navigation';
+import { betaRosterDestination, betaRosterTodo } from './beta-roster-navigation';
+import { betaNotificationDestination } from './beta-notification-navigation';
 
 type Inbox = ReturnType<typeof useInbox>;
 const tabs = ['all', 'unread', 'todo'];
@@ -127,7 +128,7 @@ function Notices({inbox,from}:{inbox:Inbox;from:string}) {
       <Failure error={notifications.error} retry={()=>void notifications.refetch()}/>:<>
       {visibleMessages.length?<ul className="sheet personal-list inbox-timeline">
         {visibleMessages.map(n=><li key={n.id} className="personal-row" data-unread={!n.readAt||undefined}>
-          <Link className="personal-copy" to={betaConditionsNotification(n.eventId,n.kind)} state={{betaFrom:from}}>
+          <Link className="personal-copy" to={betaNotificationDestination(n.eventId,n.kind)} state={{betaFrom:from}}>
             <small>{notificationLabel(n.kind)} · <time dateTime={n.createdAt}>{notificationDate(n.createdAt)}</time>
               <span className="sr-only">{n.readAt?'已讀':'未讀'}</span>
             </small>
