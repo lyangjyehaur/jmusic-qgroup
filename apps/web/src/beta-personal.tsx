@@ -11,7 +11,7 @@ import { errorText } from './language';
 import { useMusicCatalogQuery } from './music-catalog-query';
 import { scopedHttp } from './http';
 import { betaLoginLink, betaActivities, betaDrafts } from './beta-navigation';
-import { betaMe, betaMyMusic, betaMyAnime, betaMyProfile, betaAppearance, betaPersonalReturn } from './beta-personal-navigation';
+import { betaMe, betaMyMusic, betaMyAnime, betaMyProfile, betaAppearance, betaPaymentCodes, betaPersonalReturn } from './beta-personal-navigation';
 import './beta-personal.css';
 import { useBetaListPosition } from './beta-list-navigation';
 
@@ -25,7 +25,7 @@ const groups = [
     ['我的成分', betaMyMusic, Disc3], ['我的番劇', betaMyAnime, MonitorPlay], ['我的歌單', '/beta/me/songs', ListMusic],
   ] },
   { label: '帳號與工具', links: [
-    ['收件匣', '/beta/inbox', Inbox], ['我的收款碼', '/me/payment-codes', QrCode],
+    ['收件匣', '/beta/inbox', Inbox], ['我的收款碼', betaPaymentCodes, QrCode],
     ['帳號與 QQ 綁定', '/me/accounts', KeyRound], ['登入裝置', '/beta/me/devices', Smartphone],
   ] },
   { label: '設定', links: [

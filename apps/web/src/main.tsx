@@ -23,6 +23,7 @@ const BetaAnimeEntry = lazyPage(() => import('./beta-anime-entry'), {workspaceSt
 const BetaPerson = lazyPage(() => import('./beta-person'), {workspaceStyles:false});
 const BetaInbox = lazyPage(() => import('./beta-inbox'), {workspaceStyles:false});
 const BetaDevices = lazyPage(() => import('./beta-devices'), {workspaceStyles:false});
+const BetaPaymentCodes = lazyPage(() => import('./beta-payment-codes'), {workspaceStyles:false});
 const BetaPersonalSongs = lazyPage(() => import('./beta-personal-songs'), {workspaceStyles:false});
 const BetaLive = lazyPage(() => import('./beta-live'), {workspaceStyles:false});
 const BetaAdminLive = lazyPage(() => import('./beta-admin-live'), {workspaceStyles:false});
@@ -159,6 +160,7 @@ function createAppRouter() { const pages = [
   { path: 'beta/people', element: <BetaPeople /> },
   { path: 'beta/inbox', element: <BetaInbox /> },
   { path: 'beta/me/devices', element: <BetaDevices /> },
+  { path: 'beta/me/payment-codes', element: <BetaPaymentCodes /> },
   { path: 'beta/me/songs', element: <BetaPersonalSongs /> },
   { path: 'beta/me', element: <BetaPersonal /> },
   { path: 'beta/me/music', element: <BetaMyMusic /> },

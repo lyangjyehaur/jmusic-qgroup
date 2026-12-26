@@ -12,7 +12,7 @@ import { scopedHttp } from './http';
 import { Link, useLocation, useSearchParams } from './router';
 import { Failure, LoadingNotice } from './shared';
 import { PaymentAssetImage } from './payment-image';
-import { paymentKindLabels } from './payment-codes';
+import { paymentKindLabels } from './payment-code-library';
 import { betaSettlementVersion } from './beta-finance-navigation';
 import { openPageDraft } from './group-legacy-drafts';
 import { pageDraftKey } from './page-binding';
@@ -125,12 +125,13 @@ function SettlementContinuation({id,viewer,ready}:{id:string;viewer:Viewer;ready
 }
 
 function Assets({id,version,viewer}:{id:string;version:number;viewer:Viewer}){
+  const location=useLocation();
   const query=useQuery({queryKey:['private',viewer.scope,'settlement-assets',id,version],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement/history/:version/assets',{params:{id,version:String(version)},signal})});
   if(query.isPending)return <LoadingNotice>正在讀取結算原圖…</LoadingNotice>;
   if(query.error)return <Failure error={query.error} retry={()=>void query.refetch()}/>;
   return <section className="sheet beta-bill-assets" aria-label={'第 '+version+' 版結算原圖'}><h3>第 {version} 版原圖</h3>
     {!query.data.codes.length&&!query.data.receipts.length&&<p className="beta-workspace-note">本版未附收款碼或消費憑證。</p>}
-    {query.data.codes.map(code=><div key={code.kind}><h4>{paymentKindLabels[code.kind]}收款碼{code.name?' · '+code.name:''}</h4><PaymentAssetImage url={code.url} scope={viewer.scope} label={paymentKindLabels[code.kind]+'收款碼'}/>{query.data.can_save&&viewer.authenticated&&<Link className="quiet" to={'/me/payment-codes?'+new URLSearchParams({event:id,version:String(version),kind:code.kind})}>保存到我的收款碼（舊版）</Link>}</div>)}
+    {query.data.codes.map(code=><div key={code.kind}><h4>{paymentKindLabels[code.kind]}收款碼{code.name?' · '+code.name:''}</h4><PaymentAssetImage url={code.url} scope={viewer.scope} label={paymentKindLabels[code.kind]+'收款碼'}/>{query.data.can_save&&viewer.authenticated&&<Link className="quiet" to={'/beta/me/payment-codes?'+new URLSearchParams({event:id,version:String(version),kind:code.kind})} state={{betaFrom:location.pathname+location.search+location.hash}}>保存到我的收款碼</Link>}</div>)}
     {query.data.receipts.map(receipt=><div key={receipt.item_id}><h4>{receipt.name}</h4><PaymentAssetImage url={receipt.url} scope={viewer.scope} label={'消費憑證 · '+receipt.name} filename="receipt.png"/></div>)}
   </section>;
 }
