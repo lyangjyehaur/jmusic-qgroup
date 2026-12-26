@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { SaveSettlement, type Viewer } from '@qgroup/contracts';
+import { SaveSettlement, type ActivityView, type Viewer } from '@qgroup/contracts';
 import { z } from 'zod';
-import { RefreshCw } from 'lucide-react';
+import { FeeHeader, FeeSummary, useActivityLedger } from './beta-activity-fees';
 import { ActivitySettlementEditorContent, SettlementBillView } from './activity-settlement';
 import { SettlementEditorRecord } from './settlement-editor-record';
 import { BetaDialog } from './beta-dialog';
@@ -25,7 +25,7 @@ import './beta-finance.css';
 
 const CompactDraft=z.object({dirty:z.boolean(),pending:z.object({key:z.string().uuid(),input:SaveSettlement}).strict()}).strict();
 
-export default function BetaActivitySettlement({eventId:id,viewer}:{eventId:string;viewer:Viewer}) {
+export default function BetaActivitySettlement({eventId:id,viewer,capabilities}:{eventId:string;viewer:Viewer;capabilities?:ActivityView['capabilities']}) {
   const client=useQueryClient(),[search,setSearch]=useSearchParams(),location=useLocation(),page=useGroupPage()??undefined;
   const version=betaSettlementVersion(search.get('version')),base='/beta/activities/'+encodeURIComponent(id);
   const current=useQuery({queryKey:['private',viewer.scope,'settlement',id],queryFn:({signal})=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/settlement',{params:{id},signal})});
@@ -75,17 +75,28 @@ export default function BetaActivitySettlement({eventId:id,viewer}:{eventId:stri
   const assetsQuery=new URLSearchParams(search);assetsQuery.delete('edit');assetsQuery.delete('preset');assetsQuery.set('view','settlement');assetsQuery.set('assets','1');if(bill)assetsQuery.set('version',String(bill.version));
   const financeQuery=new URLSearchParams(search);for(const field of ['version','assets','edit','preset'])financeQuery.delete(field);financeQuery.set('view','finance');
   const versions=[...(history.data?.revisions??[]),...extra].filter((row,index,rows)=>rows.findIndex(other=>other.version===row.version)===index);
+  const unpublished=version===null&&!!current.data&&!current.data.bill;
+  const ledger=useActivityLedger(viewer,id,unpublished);
+  const preparing=capabilities&&!['ended','cancelled'].includes(capabilities.lifecycle.lifecycle);
+  const action=viewer.authenticated&&(current.data?.can_manage||local.data||local.error)&&<div className="beta-fee-edit">
+    {local.data&&<p role="status">有未完成的結算原稿</p>}
+    {preparing&&current.data?.can_manage&&<p>活動結束或取消後才能發布結算。</p>}
+    <BetaButton ref={trigger} onClick={()=>{returnToTrigger.current=true;setBusy(false);setEditing(true);}}>
+      {current.data?.can_manage?(preparing?'準備結算原稿':'核對並發布結算'):'核對結算原稿'}
+    </BetaButton>
+  </div>;
   return <section className="beta-finance beta-settlement" aria-label="結算">
-    <div className="beta-playlist-header"><h2 ref={heading} tabIndex={-1}>結算</h2><div className="beta-workspace-actions">
-      {viewer.authenticated&&(current.data?.can_manage||local.data||local.error)&&<BetaButton ref={trigger} onClick={()=>{returnToTrigger.current=true;setBusy(false);setEditing(true);}}>{current.data?.can_manage?'核對並發布結算':'核對結算原稿'}</BetaButton>}
-      <BetaButton variant="icon" aria-label="更新結算" title="更新結算" onClick={()=>void Promise.all([current.refetch(),history.refetch(),local.refetch(),typeof version==='number'&&selected.refetch()])}><RefreshCw className="icon"/></BetaButton>
-      <Link className="quiet" to={'/activities/'+encodeURIComponent(id)+'/settlement'}>舊版結算</Link>
-    </div></div>
+    <h2 ref={heading} className="sr-only" tabIndex={-1}>結算</h2>
+    <FeeHeader id={id} settlement refresh={()=>void Promise.all([current.refetch(),history.refetch(),viewer.authenticated&&local.refetch(),unpublished&&ledger.refetch(),typeof version==='number'&&selected.refetch()])}/>
+    {(!unpublished||current.error)&&action}
     {local.error&&<Failure error={local.error} retry={()=>void local.refetch()}/>}
     {viewer.authenticated&&<SettlementContinuation id={id} viewer={viewer} ready={!!current.data&&!current.isFetching&&!current.error}/>}
     {current.isPending?<LoadingNotice>正在讀取結算…</LoadingNotice>:current.error?<Failure error={current.error} retry={()=>void current.refetch()}/>:version===false?<p role="alert">結算版本格式不正確，請重新選擇。</p>:selected.error?<Failure error={selected.error} retry={()=>void selected.refetch()}/>:typeof version==='number'&&selected.isPending?<LoadingNotice>正在讀取版本…</LoadingNotice>:bill?<>
       {showAssets?<><BetaButton variant="quiet" onClick={()=>select(bill.version)}>回到第 {bill.version} 版結算</BetaButton><Assets key={viewer.scope+':'+id+':'+bill.version} id={id} version={bill.version} viewer={viewer}/></>:<SettlementBillView bill={bill} id={id} assetsHref={base+'?'+assetsQuery} financeHref={base+'?'+financeQuery}/>}
-    </>:<p className="beta-workspace-note" role="status">尚未發布結算。</p>}
+    </>:<section className="sheet ledger-summary">
+      {ledger.isPending?<LoadingNotice>正在讀取帳本…</LoadingNotice>:ledger.error?<Failure error={ledger.error} retry={()=>void ledger.refetch()}/>:<FeeSummary summary={ledger.data.summary}/>}
+      {action}
+    </section>}
     {history.isPending?<LoadingNotice>正在讀取結算歷史…</LoadingNotice>:history.error?<Failure error={history.error} retry={()=>void history.refetch()}/>:versions.length>0&&<section aria-label="結算歷史" className="sheet beta-bill-history"><h3>結算歷史</h3><div className="beta-bill-versions">
       <BetaButton variant="quiet" aria-pressed={version===null&&!showAssets} onClick={()=>select(null)}>最新版本</BetaButton>
       {versions.map(row=><BetaButton key={row.version} variant="quiet" aria-pressed={version===row.version&&!showAssets} onClick={()=>select(row.version)}>第 {row.version} 版 · {row.total_amount} 元</BetaButton>)}

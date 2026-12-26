@@ -42,7 +42,7 @@ async function choose(page:Page,decision='accepted',reason='',person='2. 同行�
 
 test('Beta arrangement entry and person links retain registration and old acceptance when declined',async({page,context})=>{
   const id=await companion(context),before=await current(context,id,'registration');await page.goto(base(id));
-  await expect(page.getByRole('tab',{name:'名冊管理',exact:true})).toBeVisible();await expect(page.getByRole('tab')).toHaveCount(7);
+  await expect(button(page,'更多活動內容')).toBeVisible();await expect(page.getByRole('tab')).toHaveCount(3);
   const roster=page.locator('.beta-roster');await expect(roster).toContainText('安排待確認');
   const entry=roster.getByRole('link',{name:'核對 同行確認 的安排',exact:true});await expect(entry).toHaveAttribute('href',/person=.*view=roster&mode=conditions$/);await entry.click();
   await expect(page.getByRole('heading',{name:'目前安排 · 第 2 版',exact:true})).toBeVisible();await expect(page.getByRole('combobox',{name:'報名者',exact:true})).toHaveText('2. 同行確認');
@@ -51,7 +51,7 @@ test('Beta arrangement entry and person links retain registration and old accept
   const declined=await current(context,id,'registration');expect(declined.people).toEqual(before.people);
   await choose(page);await button(page,'提交安排確認').click();await expect(page.getByText('同行確認 · 接受 · 已接受版本 2',{exact:true})).toBeVisible();await expect(page).toHaveURL(/view=roster&mode=conditions$/);
   await page.getByRole('tab',{name:'活動',exact:true}).click();await expect(roster).not.toContainText('安排待確認');await expect(roster).not.toContainText('暫不同意新安排');
-  await page.getByRole('link',{name:'安排版本與確認',exact:true}).click();await expect(page).toHaveURL(conditions(id));await expect(page.getByRole('link',{name:'舊版安排確認',exact:true})).toHaveAttribute('href','/activities/'+id+'/conditions');
+  await page.getByRole('link',{name:'安排版本與確認',exact:true}).click();await expect(page).toHaveURL(conditions(id));await button(page,'其他名冊操作').click();await expect(page.getByRole('link',{name:'舊版安排確認',exact:true})).toHaveAttribute('href','/activities/'+id+'/conditions');
 });
 
 test('a registered participant confirms their own changed arrangement from Beta signup',async({page,context})=>{
@@ -82,13 +82,13 @@ test('a lost Beta reply survives reload without replay until the user retries',a
 });
 
 test('changed arrangements retain input, require renewed consent and update the displayed version',async({page,context})=>{
-  const id=await companion(context);await page.goto(conditions(id));await choose(page,'declined','仍需核對費用');await revise(context,id,'最新費用');await button(page,'更新名冊').click();
+  const id=await companion(context);await page.goto(conditions(id));await choose(page,'declined','仍需核對費用');await revise(context,id,'最新費用');await button(page,'其他名冊操作').click();await button(page,'更新名冊').click();
   await expect(page.getByRole('heading',{name:'目前安排 · 第 3 版',exact:true})).toBeVisible();await expect(consent(page)).not.toBeChecked();await expect(consent(page)).toBeDisabled();await expectControlValue(page.getByLabel('原因（暫不同意時必填）',{exact:true}),'仍需核對費用');
   await button(page,'核對最新安排，保留輸入').click();await expect(consent(page)).toBeEnabled();await expect(consent(page)).not.toBeChecked();await consent(page).check();await button(page,'提交安排確認').click();await expect(page.getByText('同行確認 · 暫不同意 · 已接受版本 1',{exact:true})).toBeVisible();
 });
 
 test('dirty arrangement review remains recoverable after leaving and returning to Beta',async({page,context})=>{
-  const id=await companion(context);await page.goto(conditions(id));await choose(page,'declined','離開前的安排原稿');await page.getByRole('tab',{name:'歷史',exact:true}).click();const dialog=page.getByRole('dialog',{name:'尚未提交的修改',exact:true});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await expect(page).toHaveURL(base(id)+'?view=history');await page.goBack();await button(page,'恢復本機原稿').click();await expectControlValue(page.getByLabel('原因（暫不同意時必填）',{exact:true}),'離開前的安排原稿');await expect(consent(page)).not.toBeChecked();
+  const id=await companion(context);await page.goto(conditions(id));await choose(page,'declined','離開前的安排原稿');await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();const dialog=page.getByRole('dialog',{name:'尚未提交的修改',exact:true});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await expect(page).toHaveURL(base(id)+'?view=history');await page.goBack();await button(page,'恢復本機原稿').click();await expectControlValue(page.getByLabel('原因（暫不同意時必填）',{exact:true}),'離開前的安排原稿');await expect(consent(page)).not.toBeChecked();
 });
 
 test('blocked or damaged Beta consent storage prevents sending and preserves damaged evidence',async({page,context})=>{

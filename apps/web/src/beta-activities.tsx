@@ -9,7 +9,8 @@ import { betaActivities as base, betaDrafts, betaLoginLink, betaChildState } fro
 import './beta-activities.css';
 import './beta-access.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Tabs } from './beta-compatible-workspace';
+import { FeeShortcut } from './beta-activity-fees';
+import { ActivityNavigation } from './beta-activity-navigation';
 import { BetaWorkspaceLoader } from './beta-workspace-loader';
 import './beta-activity-workspace.css';
 import { Link, useLocation, useHref, useNavigate, useParams, useSearchParams, useViewTransitionState } from './router';
@@ -199,7 +200,7 @@ function Back({label}:{label:React.ReactNode}) {
 }
 function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   const {detail,roster}=useEvent(viewer,id,true,true);
-  const [params,setParams]=useSearchParams(),location=useLocation();
+  const [params]=useSearchParams(),location=useLocation();
   const requestedView=params.get('view'),view=requestedView==='rooms'||requestedView==='songs'||requestedView==='settlement'||requestedView==='finance'||requestedView==='history'||requestedView==='roster'?requestedView:'overview';
   const heading=useRef<HTMLHeadingElement>(null);
   const [quickField,setQuickField]=useState<BetaQuickField|null>(null),quickTrigger=useRef<HTMLElement>(null);
@@ -209,14 +210,14 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   const event=detail.data;
   if(!event)return <><Back label="活動詳情"/>{detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:<LoadingNotice>正在讀取活動…</LoadingNotice>}</>;
   const d=calendar(event),owner=event.capabilities?.ownerName;
+  const caps=event.capabilities,rosterManager=!!(caps?.isOwner||caps?.myScopes.includes('roster'));
   function shortcut(field:BetaQuickField){return event?.capabilities?.canEditArrangements&&viewer.authenticated?<BetaButton variant="icon" className="beta-quick-trigger" aria-label={betaQuickFields[field].title} title={betaQuickFields[field].title}
     onClick={e=>{quickTrigger.current=e.currentTarget;setQuickField(field);}}><Pencil className="icon"/></BetaButton>:null;}
   function closeQuick(){setQuickField(null);if(!quickTrigger.current?.isConnected)requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));}
   async function savedQuick(){await Promise.all([detail.refetch(),roster.refetch()]);closeQuick();}
   return <><Back label={activityCategoryLabel(event.category)}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
-    <Tabs label="活動內容" value={view} items={[{value:'overview',label:uiText('活動')},{value:'rooms',label:uiText('分房')},{value:'songs',label:uiText('歌單')},{value:'settlement',label:uiText('結算')},{value:'finance',label:uiText('收付款')},{value:'roster',label:uiText('名冊管理')},{value:'history',label:uiText('歷史')}]}
-      onChange={next=>{const query=new URLSearchParams(params);for(const field of ['version','assets','edit','preset','person','mode'])query.delete(field);if(next==='overview')query.delete('view');else query.set('view',next);setParams(query,{state:betaChildState(location.state),preventScrollReset:true});}}>
+    <ActivityNavigation view={view} manager={rosterManager}>
     {view==='overview'&&<div className="beta-detail">
       <div className="beta-info-column">
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
@@ -227,8 +228,8 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
           {viewer.authenticated&&<BetaActivityManagement event={event} viewer={viewer} heading={heading}/>}
         </div>
         {event.feePolicy&&<><div className="divider"/><Description title="費用" text={event.feePolicy}/></>}
-        <div className="row"><Link className="quiet" to={base+'/'+encodeURIComponent(id)+'/share'} state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>分享活動</Link>
-        <Link className="quiet beta-conditions-entry" to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions')} state={betaChildState(location.state)}>安排版本與確認</Link></div>
+        <div className="row beta-info-links"><Link className="quiet" to={base+'/'+encodeURIComponent(id)+'/share'} state={{...betaChildState(location.state),betaShareFrom:location.pathname+location.search+location.hash}}>分享活動</Link>
+        <Link className="quiet" to={betaRosterDestination('/activities/'+encodeURIComponent(id)+'/conditions')} state={betaChildState(location.state)}>安排版本與確認</Link></div>
       </section>
       {(event.description||event.capabilities?.canEditArrangements)&&<div className="sheet beta-description">
         <Description title="活動說明" text={event.description} action={shortcut('description')}/>
@@ -240,14 +241,15 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
            past(event)||event.phase==='draft'?<><h2>{event.phase==='cancelled'?'活動已取消':event.phase==='draft'?'活動草稿':'活動已結束'}</h2><p>{event.cancellationReason||'報名已關閉。'}</p></>:
            viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={roster.data?.participants.find(p=>p.isMe)}/>:
            <Link className="btn big" to={betaLoginLink(base+'/'+encodeURIComponent(id))}>登入報名</Link>}
+          {viewer.authenticated&&(caps?.hasSettlement||['ended','cancelled'].includes(event.lifecycle))&&<FeeShortcut viewer={viewer} id={id} published={!!caps?.hasSettlement}/>}
         </section>
-        {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
+        {roster.error?<section className="sheet"><Failure error={roster.error} retry={()=>void roster.refetch()}/></section>:roster.data?<BetaRoster manager={rosterManager} key={viewer.scope+id} id={id} viewer={viewer} people={roster.data.participants} count={count(event)}/>:<section className="sheet"><h2>{count(event)}</h2></section>}
       </aside>
     </div>}
     {view==='rooms'&&<BetaWorkspaceLoader key={viewer.scope+id+'rooms'} kind="rooms" people={roster.data?.participants} eventId={id} viewer={viewer}/>}
     {view==='songs'&&<div className="beta-playlist"><BetaWorkspaceLoader key={viewer.scope+id+'songs'} kind="songs" people={roster.data?.participants} eventId={id} viewer={viewer}/></div>}
-    {(view==='settlement'||view==='finance'||view==='history'||view==='roster')&&<BetaWorkspaceLoader key={viewer.scope+id+view} kind={view} eventId={id} viewer={viewer}/>}
-    </Tabs>{quickField&&viewer.authenticated&&<BetaQuickArrangementEditor key={viewer.scope+id+quickField} id={id} viewer={viewer}
+    {(view==='settlement'||view==='finance'||view==='history'||view==='roster')&&<BetaWorkspaceLoader key={viewer.scope+id+view} kind={view} capabilities={caps} eventId={id} viewer={viewer}/>}
+    </ActivityNavigation>{quickField&&viewer.authenticated&&<BetaQuickArrangementEditor key={viewer.scope+id+quickField} id={id} viewer={viewer}
       quick={{field:quickField,hasParticipants:event.confirmed+event.waiting+event.tentative>0,returnFocus:quickTrigger,onClose:closeQuick,onSaved:()=>void savedQuick()}}/>}</>;
 }
 

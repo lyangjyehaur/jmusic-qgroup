@@ -27,3 +27,24 @@
  .beta-app :is(.beta-activity-history,.beta-activity-roster) .detail{padding:var(--beta-space-px-16)}
  .beta-app .beta-activity-roster :is(.registration-command-fields,.signup-option-fields,.activity-fields,.form-fields-paired){grid-template-columns:minmax(0,1fr)}
 }
+.beta-app .beta-roster-tools{gap:var(--beta-space-px-6)}
+.beta-app .beta-roster-tools>.circle{flex:none}
+.beta-app .beta-activity-roster .beta-roster-tools .segments button{font-size:var(--beta-font-px-13);padding:var(--beta-space-px-4)}
+.beta-app .beta-activity-roster .registration-arrangement{border-top:0}
+.beta-app .beta-activity-roster .registration-arrangement .detail{padding:0;background:none;border:0}
+.beta-app .beta-activity-roster .registration-current-state{color:var(--muted);font-size:var(--beta-font-px-14)}
+.beta-app .beta-activity-roster .beta-condition-field{font-size:var(--beta-font-px-14);font-weight:550}
+.beta-app .beta-activity-roster .signup-context{font-size:var(--beta-font-px-14);line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.beta-app .beta-activity-roster .signup-notices{margin-block:var(--beta-space-px-6)}
+.beta-app .beta-activity-roster .signup-context .disclosure-trigger{font-size:var(--beta-font-px-14);padding-block:var(--beta-space-px-6)}
+.beta-app .beta-activity-roster :is(.signup-person,.signup-people,.signup-person-fields,.signup-form,.signup-preview){display:grid;min-width:0;gap:var(--beta-space-px-14)}
+.beta-app .beta-activity-roster :is(.signup-person,.signup-preview){background:var(--card);border:1px solid var(--line);border-radius:16px;padding:var(--beta-space-px-16)}
+.beta-app .beta-activity-roster :is(.signup-person-heading,.signup-existing){display:flex;align-items:center;gap:var(--beta-space-px-8);font-size:var(--beta-font-px-14)}
+.beta-app .beta-activity-roster .signup-existing{justify-content:space-between;flex-wrap:wrap;color:var(--muted)}
+.beta-app .beta-activity-roster .signup-existing a{font-weight:550;color:var(--ink)}
+.beta-app .beta-activity-roster .signup-person-number{display:grid;place-items:center;background:var(--soft);width:26px;height:26px;border-radius:50%;flex:none;font-variant-numeric:tabular-nums}
+.beta-app .beta-activity-roster .signup-person-heading strong{flex:1}
+.beta-app .beta-activity-roster .signup-person-heading .beta-control{min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-activity-roster .signup-person-heading .icon-button{flex:none;margin-inline-start:auto}
+.beta-app .beta-activity-roster .signup-submit-actions .btn{flex:1;min-height:44px}
+.beta-app .beta-activity-roster .signup-preview li{display:flex;align-items:center;justify-content:space-between;gap:var(--beta-space-px-8)}

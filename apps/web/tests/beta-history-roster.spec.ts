@@ -50,7 +50,7 @@ test('history shows actual before and after changes and retains the original lis
   const id=await published(context),data=await current(context,id,'arrangements');
   expect((await context.request.put('/api/v2/activities/'+id+'/arrangements',{headers:await headers(context),data:{revision:data.revision,values:{...data.values,location:'新驗收地點'},reason:'已核對新地點'}})).status()).toBe(200);
   await page.goto('/beta/activities?q=Beta');await page.getByRole('link').filter({has:page.getByRole('heading',{name:'Beta 名冊歷史驗收',exact:true})}).click();
-  await page.getByRole('tab',{name:'歷史',exact:true}).click();
+  await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();
   const entry=page.locator('.history-entry').filter({hasText:'修改活動'}).first();await entry.locator('.disclosure-trigger').click();
   await expect(entry.getByText('驗收地點 → 新驗收地點',{exact:true})).toBeVisible();await expect(entry.getByText('原因：已核對新地點',{exact:true})).toBeVisible();
   await page.goBack();await expect(page).toHaveURL(new RegExp(base(id)+'$'));await button(page,'活動列表').click();await expect(page).toHaveURL('/beta/activities?q=Beta');
@@ -84,10 +84,10 @@ test('anonymous roster visits keep login targets and never mount private forms o
 
 test('management changes the selected same-named attendee and keeps payment identity and Beta location',async({page,context})=>{
   const id=await published(context),before=await add(context,id,['同名同行','同名同行']),people=before.people.filter((p:{name:string})=>p.name==='同名同行');expect(people).toHaveLength(2);
-  await page.goto(base(id)+'?view=roster&person='+people[1].id+'&from=inbox');await expectControlValue(page.getByLabel('報名者',{exact:true}),people[1].id);
+  await page.goto(base(id)+'?view=roster&person='+people[1].id+'&from=inbox');await expect(page.getByRole('combobox',{name:'報名者',exact:true})).toHaveText('3. 同名同行');
   await page.getByLabel('公開備註',{exact:true}).fill('第二位的備註');await savePerson(page);await expect(page).toHaveURL(base(id)+'?view=roster&person='+people[1].id+'&from=inbox');
   const after=await current(context,id);expect(after.people.find((p:{id:string})=>p.id===people[0].id)).toMatchObject({note:'',payerKind:people[0].payerKind,payerName:people[0].payerName});expect(after.people.find((p:{id:string})=>p.id===people[1].id)).toMatchObject({note:'第二位的備註',payerKind:people[1].payerKind,payerName:people[1].payerName});
-  await page.getByRole('tab',{name:'歷史',exact:true}).click();await expect(page.locator('.history-entry').filter({hasText:'修改報名'}).first()).toBeVisible();
+  await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();await expect(page.locator('.history-entry').filter({hasText:'修改報名'}).first()).toBeVisible();
 });
 
 test('companion signup previews partial allocation and saves once in the Beta workspace',async({page,context})=>{
@@ -152,14 +152,45 @@ test('unknown attendance results retry the original operation without another ob
 });
 
 test('updated attendance preserves input and resets acknowledgements, while narrow views stay within the screen',async({page,context})=>{
-  const id=await published(context);await page.goto(base(id)+'?view=roster&mode=attendance');await observe(page,'保留的現場備註');await lifecycle(context,id,'start');await button(page,'更新名冊').click();await expect(page.getByText('活動、出席或安排已有更新，請先核對最新資料。',{exact:true})).toBeVisible();await expectControlValue(page.getByLabel('出席備註',{exact:true}),'保留的現場備註');await expect(attendanceConsent(page)).not.toBeChecked();await button(page,'核對最新出席與安排，保留輸入').click();await attendanceConsent(page).check();await button(page,'保存出席紀錄').click();await expect(page.getByText('出席紀錄已保存。',{exact:true})).toBeVisible();
+  const id=await published(context);await page.goto(base(id)+'?view=roster&mode=attendance');await observe(page,'保留的現場備註');await lifecycle(context,id,'start');await button(page,'其他名冊操作').click();await button(page,'更新名冊').click();await expect(page.getByText('活動、出席或安排已有更新，請先核對最新資料。',{exact:true})).toBeVisible();await expectControlValue(page.getByLabel('出席備註',{exact:true}),'保留的現場備註');await expect(attendanceConsent(page)).not.toBeChecked();await button(page,'核對最新出席與安排，保留輸入').click();await attendanceConsent(page).check();await button(page,'保存出席紀錄').click();await expect(page.getByText('出席紀錄已保存。',{exact:true})).toBeVisible();
   for(const width of [320,390,1440])for(const theme of ['light','dark'] as const){await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme:theme});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await expect(page.locator('.beta-activity-roster')).toHaveCSS('display','grid');
     const segments=page.getByRole('group',{name:'名冊操作',exact:true});const widths=await segments.getByRole('button').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width));expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(1);
     await expect.poll(async()=>segments.evaluate(node=>{const selected=node.querySelector('[aria-pressed=true]')!.getBoundingClientRect(),highlight=node.querySelector('.switch')!.getBoundingClientRect();return Math.abs(selected.x-highlight.x)+Math.abs(selected.width-highlight.width);})).toBeLessThan(2);
   }
-  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'test-results/beta-attendance-mobile.png'});
+  await page.setViewportSize({width:390,height:844});await page.screenshot({path:test.info().outputPath('beta-attendance-mobile.png')});
 });
 
 test('leaving a dirty management form preserves it and returns to the same Beta mode',async({page,context})=>{
-  const id=await published(context);await page.goto(base(id)+'?view=roster');await page.getByLabel('公開備註',{exact:true}).fill('離開前的原稿');await page.getByRole('tab',{name:'歷史',exact:true}).click();const dialog=page.getByRole('dialog',{name:'尚未提交的修改',exact:true});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await expect(page).toHaveURL(base(id)+'?view=history');await page.goBack();await button(page,'恢復本機原稿').click();await expectControlValue(page.getByLabel('公開備註',{exact:true}),'離開前的原稿');
+  const id=await published(context);await page.goto(base(id)+'?view=roster');await page.getByLabel('公開備註',{exact:true}).fill('離開前的原稿');await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();const dialog=page.getByRole('dialog',{name:'尚未提交的修改',exact:true});await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'保留原稿並離開',exact:true}).click();await expect(page).toHaveURL(base(id)+'?view=history');await page.goBack();await button(page,'恢復本機原稿').click();await expectControlValue(page.getByLabel('公開備註',{exact:true}),'離開前的原稿');
+});
+
+test('compact navigation keeps fee and roster tasks reachable without scrolling the tab list',async({page,context})=>{
+  const id=await published(context),before=await add(context,id,['同名同行','同名同行']);
+  const guests=before.people.filter((p:{name:string})=>p.name==='同名同行');
+  await page.setViewportSize({width:320,height:740});
+  await page.goto(base(id)+'?q=music');
+  const nav=page.locator('.beta-activity-nav');
+  await expect(nav.getByRole('tab')).toHaveText(['活動','分房','歌單']);
+  await page.getByRole('link',{name:'管理 同名同行 的報名'}).nth(1).click();
+  await expect(page).toHaveURL(new RegExp('person='+guests[1].id+'&view=roster$'));
+  await expect(page.getByRole('combobox',{name:'報名者',exact:true})).toHaveText('3. 同名同行');
+  await page.goBack();
+  await page.getByRole('link',{name:'新增同行',exact:true}).click();
+  await expect(page.locator('#signup-name-0')).toBeVisible();
+  await expect(page).toHaveURL(/preset=party&view=roster&mode=signup$/);
+  await page.goBack();
+  await button(page,'更多活動內容').click();
+  await page.getByRole('link',{name:'費用',exact:true}).click();
+  await expect(page).toHaveURL(base(id)+'?q=music&view=finance');
+  await expect(page.locator('.ledger-summary')).toContainText('尚未發布逐人結算');
+  expect((await page.locator('.ledger-summary').innerText()).match(/未發布/g)).toHaveLength(1);
+  await expect(page.getByLabel('金額（人民幣）',{exact:true})).not.toBeVisible();
+  await button(page,'逐人結算').click();
+  await expect(page).toHaveURL(base(id)+'?q=music&view=settlement');
+  await expect(button(page,'準備結算原稿')).toBeVisible();
+  await button(page,'更多活動內容').click();
+  await page.getByRole('link',{name:'歷史',exact:true}).click();
+  await expect(page).toHaveURL(base(id)+'?q=music&view=history');
+  expect(await nav.evaluate(n=>[n,...n.querySelectorAll('[role=tablist]')].every(el=>el.scrollWidth<=el.clientWidth))).toBe(true);
+  await page.goBack();await expect(button(page,'逐人結算')).toHaveAttribute('aria-pressed','true');
 });

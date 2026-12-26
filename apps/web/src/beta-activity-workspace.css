@@ -216,3 +216,16 @@
  .beta-app .beta-room-person{gap:var(--beta-space-px-6)}
 }
 @media(prefers-reduced-motion:reduce){.beta-app .beta-song-details{animation:none}.beta-app :is(.beta-song-progress circle,.beta-song-choices button,.beta-room-destinations button){transition:none}}
+
+.beta-app .beta-activity-nav{display:flex;align-items:stretch;gap:var(--beta-space-px-24);margin-bottom:var(--beta-space-px-14);border-bottom:1px solid var(--line)}
+.beta-app .beta-activity-nav .beta-workspace-tabs{margin:0;border:0;overflow:visible}
+.beta-app .beta-activity-more{display:flex;align-items:center;gap:var(--beta-space-px-4);min-height:44px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
+.beta-app .beta-activity-more .icon{width:15px;transition:transform .2s var(--e)}
+.beta-app .beta-activity-more[data-popup-open] .icon{transform:rotate(180deg)}
+.beta-app .beta-activity-more[data-current]{border-bottom-color:var(--ink);color:var(--ink)}
+.beta-app .beta-activity-more:hover,.beta-app .beta-action-list [aria-current=page]{color:var(--ink)}
+@media(--app-beta-mobile){
+ .beta-app .beta-activity-nav{justify-content:space-between;gap:var(--beta-space-px-8)}
+ .beta-app .beta-activity-nav .beta-workspace-tabs{gap:clamp(8px,4vw,20px)}
+ .beta-app .beta-activity-nav .beta-workspace-tabs button{min-width:44px;justify-content:center}
+}

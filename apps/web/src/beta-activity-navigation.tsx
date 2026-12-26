@@ -1,0 +1,61 @@
+import { useContext, useState, type ReactNode } from 'react';
+import { Popover } from '@base-ui/react/popover';
+import { Tabs } from '@base-ui/react/tabs';
+import { Check, ChevronDown, History, ReceiptText, UsersRound } from 'lucide-react';
+import { BetaSurface } from './beta-dialog';
+import { betaChildState } from './beta-navigation';
+import { Link, useLocation, useSearchParams } from './router';
+import { uiText } from './language';
+
+const primary = [
+  ['overview',uiText('活動')], ['rooms',uiText('分房')], ['songs',uiText('歌單')],
+] as const;
+type Primary = typeof primary[number][0];
+type View = Primary | 'finance' | 'settlement' | 'roster' | 'history';
+
+export function activityViewQuery(params:URLSearchParams,view:View){
+  const next=new URLSearchParams(params);
+  for(const key of ['version','assets','edit','preset','person','mode','page'])next.delete(key);
+  if(view==='overview')next.delete('view');
+  else next.set('view',view);
+  return next;
+}
+
+export function ActivityNavigation({view,manager,children}:{view:View;manager:boolean;children:ReactNode}){
+  const [params,setParams]=useSearchParams(),location=useLocation();
+  const [open,setOpen]=useState(false),surface=useContext(BetaSurface);
+  const more=[
+    ['roster',manager?uiText('名冊管理'):uiText('我的報名'),UsersRound],
+    ['finance',uiText('費用'),ReceiptText],
+    ['history',uiText('歷史'),History],
+  ] as const;
+  const current=more.find(([key])=>key===view||(key==='finance'&&view==='settlement'));
+  const state=betaChildState(location.state);
+  return <Tabs.Root value={current?null:view} onValueChange={next=>{
+    const item=primary.find(([key])=>key===next);
+    if(item)setParams(activityViewQuery(params,item[0]),{state,preventScrollReset:true});
+  }}>
+    <div className="beta-activity-nav">
+      <Tabs.List className="beta-workspace-tabs" aria-label="活動內容">
+        {primary.map(([key,label])=><Tabs.Tab value={key} key={key}>{label}</Tabs.Tab>)}
+      </Tabs.List>
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Popover.Trigger className="beta-activity-more" aria-label="更多活動內容" data-current={current?'true':undefined}>
+          {current?current[1]:'更多'}<ChevronDown className="icon" aria-hidden/>
+        </Popover.Trigger>
+        <Popover.Portal container={surface}>
+          <Popover.Positioner sideOffset={6} align="end" collisionPadding={12}>
+            <Popover.Popup className="beta-workspace-popover beta-action-list" aria-label="更多活動內容">
+              {more.map(([key,label,Icon])=><Link key={key} className="quiet" aria-current={key===current?.[0]?'page':undefined}
+                to={location.pathname+'?'+activityViewQuery(params,key)} state={state} onClick={()=>setOpen(false)}>
+                <Icon className="icon" aria-hidden/>{label}{key===current?.[0]&&<Check className="icon" aria-hidden/>}
+              </Link>)}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
+    {primary.map(([key])=><Tabs.Panel key={key} value={key}>{view===key?children:null}</Tabs.Panel>)}
+    {current&&children}
+  </Tabs.Root>;
+}

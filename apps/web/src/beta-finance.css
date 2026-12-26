@@ -36,3 +36,16 @@
  .beta-app .beta-finance-editor-dialog .form-actions{bottom:0;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
  .beta-app :is(.beta-finance,.beta-finance-editor-dialog) .form-fields-paired,.beta-app :is(.beta-finance,.beta-finance-editor-dialog) .activity-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--beta-space-px-12)}
 }
+.beta-app .beta-fee-header .segments button{min-height:38px;width:auto;flex:1}
+.beta-app .beta-fee-header .segments{width:min(220px,65%)}
+.beta-app .beta-fee-status{font-size:var(--beta-font-px-17);font-weight:650;display:flex;align-items:center;gap:var(--beta-space-px-10)}
+.beta-app .beta-finance .beta-fee-facts{margin:0;grid-template-columns:1fr auto;line-height:1.55;font-size:var(--beta-font-px-14);font-variant-numeric:tabular-nums}
+.beta-app .beta-fee-facts dd{font-weight:550}
+.beta-app .beta-fee-personal{display:flex;gap:var(--beta-space-px-16);flex-wrap:wrap;width:100%}
+.beta-app .beta-fee-personal strong{display:block;color:var(--ink)}
+.beta-app .beta-fee-edit{display:grid;gap:var(--beta-space-px-8);font-size:var(--beta-font-px-13);color:var(--muted)}
+.beta-app .beta-fee-edit .btn{min-height:44px}
+.beta-app .ledger-summary .beta-fee-edit{margin-top:var(--beta-space-px-16)}
+.beta-app .beta-finance #finance-operation{padding-block:var(--beta-space-px-6);scroll-margin-top:var(--beta-space-px-16)}
+.beta-app .beta-finance .finance-operation-panel{border:0;margin:0}
+.beta-app .beta-finance .finance-operation-panel>.disclosure-trigger{padding-block:var(--beta-space-px-8)}

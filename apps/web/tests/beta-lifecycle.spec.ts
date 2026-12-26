@@ -24,9 +24,9 @@ test('successful lifecycle changes refresh history while its previous cache is s
   await expect(page.locator('.history-entry').first()).toContainText('發布草稿');expect(historyReads).toBe(1);
   await page.getByRole('tab',{name:'活動',exact:true}).click();await open(page,'標記實際結束');
   await button(page,'確認標記實際結束').click();await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('tab',{name:'歷史',exact:true}).click();
+  await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();
   await expect(page.locator('.history-entry').first()).toContainText('確認實際結束');expect(historyReads).toBe(2);
-  await page.getByRole('tab',{name:'活動',exact:true}).click();await page.getByRole('tab',{name:'歷史',exact:true}).click();
+  await page.getByRole('tab',{name:'活動',exact:true}).click();await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();
   await expect(page.locator('.history-entry').first()).toContainText('確認實際結束');expect(historyReads).toBe(2);
 });
 async function change(context:BrowserContext,id:string,action:string){const state=await current(context,id);expect((await context.request.post('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context),data:{revision:state.revision,action,reason:'另一裝置操作',confirm:true}})).status()).toBe(200);}
