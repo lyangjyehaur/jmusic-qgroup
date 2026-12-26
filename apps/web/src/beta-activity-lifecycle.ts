@@ -21,10 +21,12 @@ export function betaLifecycleMenuActions(data: z.infer<typeof ActivityLifecycle>
     }
   });
 }
-type Draft = { action: string; finishThenSettle?: boolean; continueToSettlement?: boolean };
-/** A legacy finish-and-settle operation must keep its original continuation. */
-export function betaLifecycleDraftMatches(draft: Draft, action: BetaLifecycleAction) {
-  return draft.action === action && !draft.finishThenSettle && !draft.continueToSettlement;
+type Draft = { action: string; finishThenSettle?: boolean; continueToSettlement?: boolean; settlementEntry?: 'beta' };
+/** The continuation belongs to the explicit entry that created it. */
+export function betaLifecycleDraftMatches(draft: Draft, action: BetaLifecycleAction, finishThenSettle=false) {
+  if(finishThenSettle&&action==='finish')return draft.settlementEntry==='beta'&&
+    (draft.continueToSettlement?draft.action==='':draft.action==='finish'&&!!draft.finishThenSettle);
+  return draft.action === action && !draft.finishThenSettle && !draft.continueToSettlement && !draft.settlementEntry;
 }
 export function legacyLifecycleRecoveryPath(id: string, draft: Draft) {
   return '/activities/'+encodeURIComponent(id)+'/lifecycle'+

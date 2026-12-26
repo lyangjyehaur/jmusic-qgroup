@@ -20,7 +20,7 @@ import { betaLifecycleAction, betaLifecycleMenuActions, betaLifecycleDraftMatche
 const ChangeLifecycle=lazyPage(()=>import('./activity-lifecycle').then(module=>({default:module.BetaChangeActivityLifecycle})),{workspaceStyles:false});
 
 export function BetaActivityManagement({event,viewer,heading}:{event:ActivityView;viewer:Member;heading:RefObject<HTMLHeadingElement|null>}){
-  const client=useQueryClient(),[operation,setOperation]=useState<BetaLifecycleAction|null>(null),trigger=useRef<HTMLElement>(null),base=betaActivities+'/'+encodeURIComponent(event.id);
+  const client=useQueryClient(),[operation,setOperation]=useState<{action:BetaLifecycleAction;finishThenSettle?:boolean}|null>(null),trigger=useRef<HTMLElement>(null),base=betaActivities+'/'+encodeURIComponent(event.id);
   const canEdit=event.capabilities?.canEditArrangements,page=useGroupPage()??undefined;
   const arrangement=useQuery({queryKey:['private',viewer.scope,'beta-activity-arrangement-local',event.id],enabled:!canEdit,staleTime:0,refetchOnMount:'always',queryFn:async()=>{
     const parse=(raw:string)=>ActivityEditorDraft.parse(JSON.parse(raw));
@@ -33,14 +33,16 @@ export function BetaActivityManagement({event,viewer,heading}:{event:ActivityVie
     const parse=(raw:string)=>ActivityLifecycleDraft.parse(JSON.parse(raw));
     const record=await openPageDraft(pageDraftKey(viewer,'qgroup:rebuild:activity-draft:lifecycle:v1:'+viewer.scope+':'+event.id),viewer.scope,page,parse,draft=>!!draft.pending,page?.session?.scope??null);
     if(record.raw===null)return {kind:'empty' as const};
-    try{const draft=decodeViewerDraft(record.raw,viewer,parse,draft=>!!draft.pending);return draft.pending||draft.continueToSettlement?{kind:'pending' as const,draft:{...draft,action:draft.pending?.input.action??draft.action}}:{kind:'empty' as const};}
+    try{const draft=decodeViewerDraft(record.raw,viewer,parse,draft=>!!draft.pending);return draft.pending||draft.continueToSettlement||draft.settlementEntry?{kind:'pending' as const,draft:{...draft,action:draft.pending?.input.action??draft.action}}:{kind:'empty' as const};}
     catch{return {kind:'damaged' as const};}
   }});
   const choice=event.capabilities?.lifecycle.actions.find(item=>item.action==='cancel');
   const canCancel=!!choice&&!choice.blockedReason&&!event.archived;
   const pending=local.data?.kind==='pending'?local.data.draft:null;
+  const recoverSettlement=!!pending&&betaLifecycleDraftMatches(pending,'finish',true);
   const pendingAction=pending&&betaLifecycleAction(pending.action);
-  const recoveryAction=pendingAction&&betaLifecycleDraftMatches(pending!,pendingAction)?pendingAction:local.data?.kind==='damaged'?'cancel':null;
+  const recoveryAction=recoverSettlement?'finish':pendingAction&&betaLifecycleDraftMatches(pending!,pendingAction)?pendingAction:local.data?.kind==='damaged'?'cancel':null;
+  const recoveryLabel=recoverSettlement?(pending?.continueToSettlement?'繼續前往結算':pending?.pending?'重試結束並前往結算':'結束並前往結算'):recoveryAction?'重試'+labels[recoveryAction]:'';
   const recoverCancel=recoveryAction==='cancel';
   const actions=event.capabilities?betaLifecycleMenuActions(event.capabilities.lifecycle).filter(item=>
     item.action!=='cancel'||canCancel&&!recoverCancel):[];
@@ -54,15 +56,16 @@ export function BetaActivityManagement({event,viewer,heading}:{event:ActivityVie
     {(canEdit||actions.length>0||remove||pending||recoveryAction||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
       {(canEdit||actions.length>0||remove)&&<BetaActions id="beta-management-trigger" label="更多活動操作">
         {canEdit&&<Link className="quiet" data-return-focus="beta-management-trigger" to={base+'/edit'} state={{betaFrom:base}}>編輯活動</Link>}
-        {actions.map(item=><BetaButton key={item.action} variant="quiet" disabled={!!item.blockedReason} title={item.blockedReason||undefined} onClick={()=>{trigger.current=document.getElementById('beta-management-trigger');setOperation(betaLifecycleAction(item.action));}}>{labels[item.action]}</BetaButton>)}
+        {actions.map(item=><BetaButton key={item.action} variant="quiet" disabled={!!item.blockedReason} title={item.blockedReason||undefined} onClick={()=>{trigger.current=document.getElementById('beta-management-trigger');setOperation({action:betaLifecycleAction(item.action)!});}}>{labels[item.action]}</BetaButton>)}
+        {actions.some(item=>item.action==='finish')&&!recoverSettlement&&<BetaButton variant="quiet" onClick={()=>{trigger.current=document.getElementById('beta-management-trigger');setOperation({action:'finish',finishThenSettle:true});}}>結束並前往結算</BetaButton>}
         {remove&&<Link className="quiet" to={'/activities/'+encodeURIComponent(event.id)+'/lifecycle?preset=remove'}>移除活動（舊版）</Link>}
       </BetaActions>}
       {!canEdit&&(arrangement.data==='pending'||arrangement.data==='damaged')&&<Link className="quiet" to={base+'/edit'} state={{betaFrom:base}}>{arrangement.data==='pending'?'重試保存安排':'核對保存原稿'}</Link>}
-      {recoveryAction&&<BetaButton variant="quiet" onClick={e=>{trigger.current=e.currentTarget;setOperation(recoveryAction);}}>{local.data?.kind==='pending'?'重試'+labels[recoveryAction]:'核對狀態原稿'}</BetaButton>}
+      {recoveryAction&&<BetaButton variant="quiet" onClick={e=>{trigger.current=e.currentTarget;setOperation({action:recoveryAction,finishThenSettle:recoverSettlement});}}>{local.data?.kind==='pending'?recoveryLabel:'核對狀態原稿'}</BetaButton>}
       {pending&&!recoveryAction&&<Link className="quiet" to={legacyLifecycleRecoveryPath(event.id,pending)}>核對原操作（舊版）</Link>}
       {local.error&&<Failure error={local.error} retry={()=>void local.refetch()}/>}
       {arrangement.error&&<Failure error={arrangement.error} retry={()=>void arrangement.refetch()}/>}
     </div>}
-    {operation&&<ChangeLifecycle key={operation} action={operation} id={event.id} viewer={viewer} returnFocus={trigger} onClose={close} onComplete={complete}/>}
+    {operation&&<ChangeLifecycle key={operation.action+':'+!!operation.finishThenSettle} {...operation} id={event.id} viewer={viewer} returnFocus={trigger} onClose={close} onComplete={complete}/>}
   </>;
 }

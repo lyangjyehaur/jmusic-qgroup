@@ -21,9 +21,21 @@ test('only the matching operation can be restored or retried in the selected dia
 test('legacy finish-and-settle and its completed continuation keep their exact entry', () => {
   for (const draft of [{action:'finish',finishThenSettle:true}, {action:'',continueToSettlement:true}]) {
     expect(betaLifecycleDraftMatches(draft,'finish')).toBe(false);
+    expect(betaLifecycleDraftMatches(draft,'finish',true)).toBe(false);
     expect(legacyLifecycleRecoveryPath('event/a',draft)).toBe('/activities/event%2Fa/lifecycle?preset=finish&next=settlement');
   }
   expect(legacyLifecycleRecoveryPath('event/a',{action:'pause'})).toBe('/activities/event%2Fa/lifecycle');
+});
+
+test('Beta finish-and-settle resumes only its own explicit operation and completed continuation',()=>{
+  const original={action:'finish',finishThenSettle:true,settlementEntry:'beta' as const};
+  const completed={action:'',continueToSettlement:true,settlementEntry:'beta' as const};
+  for(const draft of [original,completed]){
+    for(const action of betaLifecycleActions)expect(betaLifecycleDraftMatches(draft,action,true)).toBe(action==='finish');
+    for(const action of betaLifecycleActions)expect(betaLifecycleDraftMatches(draft,action)).toBe(false);
+  }
+  for(const draft of [{action:'finish'},{...original,action:'cancel'},{...completed,action:'cancel'},{action:'finish',settlementEntry:'beta' as const}])
+    expect(betaLifecycleDraftMatches(draft,'finish',true)).toBe(false);
 });
 
 test('menu respects server permissions and blockers and omits completed switches', () => {

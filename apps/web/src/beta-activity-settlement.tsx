@@ -18,6 +18,9 @@ import { openPageDraft } from './group-legacy-drafts';
 import { pageDraftKey } from './page-binding';
 import { decodeViewerDraft } from './page-draft';
 import { useGroupPage } from './group-page-context';
+import { useDurableValue } from './durable-record';
+import { ActivityLifecycleDraft } from './activity-lifecycle-record';
+import { betaLifecycleDraftMatches } from './beta-activity-lifecycle';
 import './beta-finance.css';
 
 const CompactDraft=z.object({dirty:z.boolean(),pending:z.object({key:z.string().uuid(),input:SaveSettlement}).strict()}).strict();
@@ -56,14 +59,14 @@ export default function BetaActivitySettlement({eventId:id,viewer}:{eventId:stri
     setSearch(query,{state:location.state,preventScrollReset:true});
   }
   const [editing,setEditing]=useState(search.get('edit')==='1'&&viewer.authenticated),[busy,setBusy]=useState(false),[closing,setClosing]=useState(false);
-  const heading=useRef<HTMLHeadingElement>(null),trigger=useRef<HTMLElement|null>(null),closeHandler=useRef<(()=>Promise<boolean|undefined>)|null>(null);
+  const heading=useRef<HTMLHeadingElement>(null),trigger=useRef<HTMLElement|null>(null),returnToTrigger=useRef(false),closeHandler=useRef<(()=>Promise<boolean|undefined>)|null>(null);
   function closed(complete=false){
     setEditing(false);void client.invalidateQueries({queryKey:localKey});
     const query=new URLSearchParams(search);query.delete('edit');
-    if(complete){query.delete('version');query.delete('assets');}
+    if(complete){query.delete('version');query.delete('assets');returnToTrigger.current=false;}
     requestAnimationFrame(()=>{
       if(complete||search.has('edit'))setSearch(query,{replace:true,state:location.state,preventScrollReset:true});
-      if(complete||!trigger.current?.isConnected)heading.current?.focus({preventScroll:true});
+      if(!returnToTrigger.current||!trigger.current?.isConnected)heading.current?.focus({preventScroll:true});
     });
   }
   async function close(){if(closing||busy)return;setClosing(true);try{if(!closeHandler.current||await closeHandler.current())closed();}finally{if(active.current)setClosing(false);}}
@@ -74,11 +77,12 @@ export default function BetaActivitySettlement({eventId:id,viewer}:{eventId:stri
   const versions=[...(history.data?.revisions??[]),...extra].filter((row,index,rows)=>rows.findIndex(other=>other.version===row.version)===index);
   return <section className="beta-finance beta-settlement" aria-label="結算">
     <div className="beta-playlist-header"><h2 ref={heading} tabIndex={-1}>結算</h2><div className="beta-workspace-actions">
-      {viewer.authenticated&&(current.data?.can_manage||local.data||local.error)&&<BetaButton ref={trigger} onClick={()=>{setBusy(false);setEditing(true);}}>{current.data?.can_manage?'核對並發布結算':'核對結算原稿'}</BetaButton>}
+      {viewer.authenticated&&(current.data?.can_manage||local.data||local.error)&&<BetaButton ref={trigger} onClick={()=>{returnToTrigger.current=true;setBusy(false);setEditing(true);}}>{current.data?.can_manage?'核對並發布結算':'核對結算原稿'}</BetaButton>}
       <BetaButton variant="icon" aria-label="更新結算" title="更新結算" onClick={()=>void Promise.all([current.refetch(),history.refetch(),local.refetch(),typeof version==='number'&&selected.refetch()])}><RefreshCw className="icon"/></BetaButton>
       <Link className="quiet" to={'/activities/'+encodeURIComponent(id)+'/settlement'}>舊版結算</Link>
     </div></div>
     {local.error&&<Failure error={local.error} retry={()=>void local.refetch()}/>}
+    {viewer.authenticated&&<SettlementContinuation id={id} viewer={viewer} ready={!!current.data&&!current.isFetching&&!current.error}/>}
     {current.isPending?<LoadingNotice>正在讀取結算…</LoadingNotice>:current.error?<Failure error={current.error} retry={()=>void current.refetch()}/>:version===false?<p role="alert">結算版本格式不正確，請重新選擇。</p>:selected.error?<Failure error={selected.error} retry={()=>void selected.refetch()}/>:typeof version==='number'&&selected.isPending?<LoadingNotice>正在讀取版本…</LoadingNotice>:bill?<>
       {showAssets?<><BetaButton variant="quiet" onClick={()=>select(bill.version)}>回到第 {bill.version} 版結算</BetaButton><Assets key={viewer.scope+':'+id+':'+bill.version} id={id} version={bill.version} viewer={viewer}/></>:<SettlementBillView bill={bill} id={id} assetsHref={base+'?'+assetsQuery} financeHref={base+'?'+financeQuery}/>}
     </>:<p className="beta-workspace-note" role="status">尚未發布結算。</p>}
@@ -87,10 +91,26 @@ export default function BetaActivitySettlement({eventId:id,viewer}:{eventId:stri
       {versions.map(row=><BetaButton key={row.version} variant="quiet" aria-pressed={version===row.version&&!showAssets} onClick={()=>select(row.version)}>第 {row.version} 版 · {row.total_amount} 元</BetaButton>)}
       {next&&<BetaButton variant="quiet" disabled={loadingMore} onClick={()=>void more()}>載入較早版本</BetaButton>}
     </div>{moreError&&<Failure error={moreError} retry={()=>void more()}/>}</section>}
-    {editing&&viewer.authenticated&&<BetaDialog title="核對逐人結算" className="beta-finance-editor-dialog" closeLabel="關閉結算核對" locked={busy||closing} returnFocus={trigger.current?trigger:heading} onClose={()=>void close()}>
+    {editing&&viewer.authenticated&&<BetaDialog title="核對逐人結算" className="beta-finance-editor-dialog" closeLabel="關閉結算核對" locked={busy||closing} returnFocus={returnToTrigger.current?trigger:heading} onClose={()=>void close()}>
       <LegacyLocalGuard><ActivitySettlementEditorContent id={id} viewer={viewer} onLoading={setBusy} closeHandler={closeHandler} onComplete={()=>closed(true)}/></LegacyLocalGuard>
     </BetaDialog>}
   </section>;
+}
+
+// Consume only a completed Beta continuation, after its destination has mounted.
+// Pending requests and legacy drafts retain their original recovery entry.
+function SettlementContinuation({id,viewer,ready}:{id:string;viewer:Viewer;ready:boolean}){
+  const seed=()=>({revision:0,action:'' as const,reason:''});
+  const record=useDurableValue<z.infer<typeof ActivityLifecycleDraft>>({key:'qgroup:rebuild:activity-draft:lifecycle:v1:'+viewer.scope+':'+id,scope:viewer.scope,seed,parse:raw=>ActivityLifecycleDraft.parse(JSON.parse(raw)),dirty:()=>false,pending:value=>!!value.pending});
+  const attempted=useRef(false);
+  const {value,loading,unavailable,busy,saving,storageError}=record;
+  useEffect(()=>{
+    if(!ready||loading||unavailable||busy||saving||storageError||value.pending||!value.continueToSettlement||!betaLifecycleDraftMatches(value,'finish',true)||!record.begin())return;
+    attempted.current=true;
+    const next={...seed(),revision:value.revision};
+    void record.persist(next,true,'已開啟結算，但本機未能記錄接續結果；返回活動後仍可繼續。').then(saved=>{if(saved&&record.active.current)record.replace(next);}).finally(()=>{if(record.active.current)record.setBusy(false);});
+  },[ready,loading,unavailable,busy,saving,storageError,value]);
+  return attempted.current&&(record.readError||storageError)?<p role="alert">{record.readError||storageError}</p>:null;
 }
 
 function Assets({id,version,viewer}:{id:string;version:number;viewer:Viewer}){

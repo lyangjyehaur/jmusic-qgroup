@@ -186,6 +186,43 @@ test('beta lifecycle dialogs read and submit within the captured group and keep 
  expect(retries).toHaveLength(2);expect(retries[0]!.requestId).toBeTruthy();expect(retries[1]).toEqual(retries[0]);expect(states.get(a)!.revision).toBe(2);
  expect(calls.every(call=>call.path.startsWith('/api/v2/groups/'))).toBe(true);
 });
+test('Beta finish-and-settle retains each captured group and ignores a late settlement reply',async({page})=>{
+ await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
+ const calls:{path:string;method:string;authority:string|undefined;account:string|undefined;key:string|undefined;body:unknown}[]=[],errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+ const states=new Map([a,b].map(group=>[group,{revision:1,ended:false}]));
+ let release!:()=>void;const delayed=new Promise<void>(resolve=>{release=resolve;});let delayA=true;
+ await page.route('https://lifetime.invalid/api/v2/**activities**',async route=>{
+  const request=route.request(),path=new URL(request.url()).pathname,group=path.includes(b)?b:a,label=group===a?'A':'B',state=states.get(group)!;
+  calls.push({path,method:request.method(),authority:request.headers()['x-group-scope'],account:request.headers()['x-account-scope'],key:request.headers()['idempotency-key'],body:request.method()==='POST'?request.postDataJSON():null});
+  const lifecycle={id:'listen',title:label+' 活動',revision:state.revision,lifecycle:state.ended?'ended':'scheduled',registrationOpen:!state.ended,formationState:'confirmed',actualStartedAt:null,actualEndedAt:state.ended?'2026-12-26T00:00:00Z':null,archivedAt:null,cancellationReason:'',removed:false,actions:state.ended?[]:[{action:'finish',blockedReason:'',requiresReason:false}]};
+  if(path.endsWith('/lifecycle')){
+   if(request.method()==='POST'){expect(request.postDataJSON()).toMatchObject({action:'finish',revision:1,reason:'',confirm:true});const first=!state.ended;if(first){state.revision++;state.ended=true;}await route.fulfill(group===a&&first?{body:'{'}:{json:{id:'listen',revision:state.revision,removed:false}});}
+   else await route.fulfill({json:lifecycle});return;
+  }
+  if(path.endsWith('/roster'))return route.fulfill({json:{eventId:'listen',revision:state.revision,participants:[]}});
+  if(path.endsWith('/settlement/history'))return route.fulfill({json:{revisions:[],next_before:null}});
+  if(path.endsWith('/settlement')){if(group===a&&delayA)await delayed;return route.fulfill({json:{id:'listen',title:label+' 活動',revision:state.revision,can_manage:group===a,bill:null}});}
+  if(path.endsWith('/settlement/context'))return route.fulfill({json:{id:'listen',title:label+' 活動',revision:state.revision,lifecycle:'ended',is_owner:true,can_manage:group===a,people:[],payers:[],collector:{id:'person',name:label+' 收款人'},has_merchant_records:false,rooms:[],room_record_ids:[],bill:null}});
+  const event={id:'listen',title:label+' 活動',category:'其他',location:label+' 地點',startsAt:'2099-12-12T06:00:00Z',deadline:'2099-12-11T06:00:00Z',durationHours:3,timezone:'Asia/Shanghai',description:'',capacity:10,minimumParticipants:0,lifecycle:lifecycle.lifecycle,phase:lifecycle.lifecycle,registrationOpen:!state.ended,estimatedOver:state.ended,archived:false,confirmed:0,waiting:0,tentative:0,feePolicy:'',withdrawalDeadline:null,conditionsVersion:1,changeSummary:'',visibility:'public',capabilities:{ownerName:label+' 發起者',settlerName:null,collaborators:[],isOwner:true,myScopes:['owner','schedule'],canEditArrangements:false,canManageSettlement:group===a,hasSettlement:false,lifecycle,attendance:{canObserve:false,canAdd:false}}};
+  return route.fulfill({json:event});
+ });
+ const target=(group:string)=>'/g/'+group+'/beta/activities/listen';
+ await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));
+ await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('button',{name:'結束並前往結算',exact:true}).click();await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
+ await expect(page.getByRole('dialog').getByRole('button',{name:'重試結束並前往結算',exact:true})).toBeVisible();await page.getByRole('button',{name:'返回活動',exact:true}).click();
+ await page.getByRole('region',{name:'活動管理',exact:true}).getByRole('button',{name:'重試結束並前往結算',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'重試結束並前往結算',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'活動已結束',exact:true})).toBeVisible();await expect.poll(()=>calls.some(row=>row.path==='/api/v2/groups/'+a+'/activities/listen/settlement')).toBe(true);
+ await page.getByRole('button',{name:'返回活動',exact:true}).click();await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(b));
+ await expect(page.locator('.info h1')).toHaveText('B 活動');release();delayA=false;
+ await expect(page.getByRole('button',{name:'重試結束並前往結算',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'繼續前往結算',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'更多活動操作',exact:true}).click();await page.getByRole('button',{name:'結束並前往結算',exact:true}).click();await page.getByRole('button',{name:'確認結束並前往結算',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'活動已結束',exact:true})).toContainText('由發起者或指定結算人');await page.getByRole('link',{name:'查看活動結算',exact:true}).click();
+ await expect(page.getByRole('region',{name:'結算',exact:true})).toBeVisible();expect(await page.evaluate(()=>(window as any).groupLifetime.router.state.location.pathname)).toBe(target(b));await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.evaluate(path=>(window as any).groupLifetime.router.navigate(path),target(a));await page.getByRole('button',{name:'繼續前往結算',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'核對逐人結算',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'預覽逐人結算',exact:true})).toBeVisible();expect(await page.evaluate(()=>(window as any).groupLifetime.router.state.location.pathname)).toBe(target(a));
+ const retries=calls.filter(row=>row.path==='/api/v2/groups/'+a+'/activities/listen/lifecycle'&&row.method==='POST');expect(retries).toHaveLength(2);expect(retries[1]).toEqual(retries[0]);expect(states.get(a)!.revision).toBe(2);expect(states.get(b)!.revision).toBe(2);
+ expect(calls.every(row=>row.path.startsWith('/api/v2/groups/')&&row.authority===(row.path.includes(b)?'c':'b').repeat(64)&&row.account===scope)).toBe(true);expect(calls.filter(row=>row.method==='POST')).toHaveLength(3);expect(errors).toEqual([]);
+});
 test('Beta finance and settlement reads keep the captured group and its recovery links',async({page})=>{
  await setup(page);await expect(page.getByTestId('music')).toHaveText('loaded');
  const calls:{path:string;authority:string|undefined;account:string|undefined}[]=[],errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));

@@ -116,6 +116,7 @@
 | 日期、時段、發起表單 | [BetaComposer](../apps/web/src/beta-composer.tsx) · [排程](../apps/web/src/activity-schedule.ts) | 原版欄位與連動，Beta 控件，分鐘精度和凌晨歸屬 |
 | 草稿、離開與發布 | [BetaCreate、Editor](../apps/web/src/activity-drafts.tsx) · [離開確認](../apps/web/src/draft-navigation.tsx) | 捨棄本機草稿不刪伺服器草稿。回應不明時以原請求重試，不重複發布 |
 | 編輯與取消 | [快捷修改](../apps/web/src/beta-quick-arrangement.tsx) · [編輯入口](../apps/web/src/beta-edit-activity.tsx) · [詳情管理](../apps/web/src/beta-activity-management.tsx) · [生命週期控制器](../apps/web/src/activity-lifecycle.tsx) | 原安排版本、重新確認及取消的名冊／帳務／通知語意；結果未知時仍可重試原請求 |
+| 結束後接續結算 | [接續規則](beta-finish-settlement-development.md) · [結算頁](../apps/web/src/beta-activity-settlement.tsx) | 確認結束後再核對結算權限，保留原請求重試與舊版原稿；到達結算頁才記錄接續完成 |
 | 報名、候補、備註、退出 | [BetaRegistration](../apps/web/src/activity-registration.tsx) · [名冊契約](roster-contract.md) | 共用現有權限及提交邏輯，依本人狀態更新。核對原版路徑也能用 |
 | 名冊、成分和返回 | [BetaRoster](../apps/web/src/beta-roster.tsx) · [成分權限](music-access-policy.md) | 共同喜好優先，未獲准前不透露連結或私人資料 |
 | 分房和歌單 | [工作區說明](beta-activity-workspace.md) · [分房](../apps/web/src/beta-activity-rooms.tsx) · [原歌單控制器](../apps/web/src/activity-playlist.tsx) | 原 API、原稿、版本、權限與未知結果重試；只切換外觀及安排方式 |
