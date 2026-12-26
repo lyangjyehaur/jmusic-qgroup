@@ -15,4 +15,3 @@ export function describeTodo(todo:InboxTodo) {
     label:(todo.count?todo.count+' 筆':'')+labels[todo.kind]+money,
   };
 }
-
