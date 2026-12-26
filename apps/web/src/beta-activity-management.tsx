@@ -1,3 +1,4 @@
+import { Archive, ArchiveRestore, Ban, CircleCheck, Flag, Pause, Pencil, Play, Trash2, UsersRound } from 'lucide-react';
 import { useRef, useState, type RefObject } from 'react';
 import { Link } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,6 +18,7 @@ import { Failure } from './shared';
 import { activityLifecycleLabels as labels } from './activity-lifecycle-labels';
 import { betaLifecycleAction, betaLifecycleMenuActions, betaLifecycleDraftMatches, legacyLifecycleRecoveryPath, type BetaLifecycleAction } from './beta-activity-lifecycle';
 
+const icons={pause:Pause,resume:Play,formation:UsersRound,start:CircleCheck,finish:Flag,archive:Archive,unarchive:ArchiveRestore,cancel:Ban,remove:Trash2};
 const ChangeLifecycle=lazyPage(()=>import('./activity-lifecycle').then(module=>({default:module.BetaChangeActivityLifecycle})),{workspaceStyles:false});
 
 export function BetaActivityManagement({event,viewer,heading}:{event:ActivityView;viewer:Member;heading:RefObject<HTMLHeadingElement|null>}){
@@ -43,9 +45,20 @@ export function BetaActivityManagement({event,viewer,heading}:{event:ActivityVie
   const pendingAction=pending&&betaLifecycleAction(pending.action);
   const recoveryAction=recoverSettlement?'finish':pendingAction&&betaLifecycleDraftMatches(pending!,pendingAction)?pendingAction:local.data?.kind==='damaged'?'cancel':null;
   const recoveryLabel=recoverSettlement?(pending?.continueToSettlement?'繼續前往結算':pending?.pending?'重試結束並前往結算':'結束並前往結算'):recoveryAction?'重試'+labels[recoveryAction]:'';
-  const recoverCancel=recoveryAction==='cancel';
+  // A saved next-step preference stays in the finish dialog. Only an unresolved
+  // request or a completed hand-off needs a separate recovery button.
   const actions=event.capabilities?betaLifecycleMenuActions(event.capabilities.lifecycle).filter(item=>
-    item.action!=='cancel'||canCancel&&!recoverCancel):[];
+    (item.action!=='cancel'||canCancel&&recoveryAction!=='cancel')&&!(item.action===recoveryAction&&(pending?.pending||pending?.continueToSettlement))):[];
+  const resumingChoice=recoverSettlement&&!pending?.pending&&!pending?.continueToSettlement&&actions.some(item=>item.action==='finish');
+  function actionButton(item:typeof actions[number]){
+    const action=betaLifecycleAction(item.action);
+    if(!action)return null;
+    const Icon=icons[action];
+    return <BetaButton key={action} variant="quiet" onClick={()=>{
+      trigger.current=document.getElementById('beta-management-trigger');
+      setOperation({action,finishThenSettle:action==='finish'&&resumingChoice});
+    }}><Icon className="icon" aria-hidden/>{action==='finish'?'結束活動':labels[action]}</BetaButton>;
+  }
   const remove=event.capabilities?.lifecycle.actions.find(item=>item.action==='remove'&&!item.blockedReason);
   const complete=()=>{
     setOperation(null);void client.invalidateQueries({queryKey:localKey});
@@ -55,13 +68,15 @@ export function BetaActivityManagement({event,viewer,heading}:{event:ActivityVie
   return <>
     {(canEdit||actions.length>0||remove||pending||recoveryAction||local.error||arrangement.data==='pending'||arrangement.data==='damaged'||arrangement.error)&&<div className="beta-management flex" role="region" aria-label="活動管理">
       {(canEdit||actions.length>0||remove)&&<BetaActions id="beta-management-trigger" label="更多活動操作">
-        {canEdit&&<Link className="quiet" data-return-focus="beta-management-trigger" to={base+'/edit'} state={{betaFrom:base}}>編輯活動</Link>}
-        {actions.map(item=><BetaButton key={item.action} variant="quiet" disabled={!!item.blockedReason} title={item.blockedReason||undefined} onClick={()=>{trigger.current=document.getElementById('beta-management-trigger');setOperation({action:betaLifecycleAction(item.action)!});}}>{labels[item.action]}</BetaButton>)}
-        {actions.some(item=>item.action==='finish')&&!recoverSettlement&&<BetaButton variant="quiet" onClick={()=>{trigger.current=document.getElementById('beta-management-trigger');setOperation({action:'finish',finishThenSettle:true});}}>結束並前往結算</BetaButton>}
-        {remove&&<Link className="quiet" to={'/activities/'+encodeURIComponent(event.id)+'/lifecycle?preset=remove'}>移除活動（舊版）</Link>}
+        {canEdit&&<Link className="quiet" data-return-focus="beta-management-trigger" to={base+'/edit'} state={{betaFrom:base}}><Pencil className="icon" aria-hidden/>編輯活動</Link>}
+        {actions.filter(item=>item.action!=='cancel').map(actionButton)}
+        {(remove||actions.some(item=>item.action==='cancel'))&&<div className="beta-management-danger">
+          {actions.filter(item=>item.action==='cancel').map(actionButton)}
+          {remove&&<Link className="quiet" to={'/activities/'+encodeURIComponent(event.id)+'/lifecycle?preset=remove'}><Trash2 className="icon" aria-hidden/>移除活動（舊版）</Link>}
+        </div>}
       </BetaActions>}
       {!canEdit&&(arrangement.data==='pending'||arrangement.data==='damaged')&&<Link className="quiet" to={base+'/edit'} state={{betaFrom:base}}>{arrangement.data==='pending'?'重試保存安排':'核對保存原稿'}</Link>}
-      {recoveryAction&&<BetaButton variant="quiet" onClick={e=>{trigger.current=e.currentTarget;setOperation({action:recoveryAction,finishThenSettle:recoverSettlement});}}>{local.data?.kind==='pending'?recoveryLabel:'核對狀態原稿'}</BetaButton>}
+      {recoveryAction&&!resumingChoice&&<BetaButton variant="quiet" onClick={e=>{trigger.current=e.currentTarget;setOperation({action:recoveryAction,finishThenSettle:recoverSettlement});}}>{local.data?.kind==='pending'?recoveryLabel:'核對狀態原稿'}</BetaButton>}
       {pending&&!recoveryAction&&<Link className="quiet" to={legacyLifecycleRecoveryPath(event.id,pending)}>核對原操作（舊版）</Link>}
       {local.error&&<Failure error={local.error} retry={()=>void local.refetch()}/>}
       {arrangement.error&&<Failure error={arrangement.error} retry={()=>void arrangement.refetch()}/>}

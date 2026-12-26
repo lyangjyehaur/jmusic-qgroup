@@ -335,3 +335,13 @@
 .beta-app .beta-registration-tools .note-edit{width:100%}
 .beta-app .beta-fee-shortcut{display:flex;align-items:center;gap:var(--beta-space-px-8);margin-top:var(--beta-space-px-12);padding-top:var(--beta-space-px-12);border-top:1px solid var(--line);font-size:var(--beta-font-px-14);font-weight:550;min-height:44px}
 .beta-app .beta-fee-shortcut>span{display:flex;gap:var(--beta-space-px-8);flex-wrap:wrap;flex:1}
+.beta-app .beta-management-danger{display:grid;border-top:1px solid var(--line);margin-top:var(--beta-space-px-4);padding-top:var(--beta-space-px-4)}
+.beta-app .beta-management-danger .quiet{color:var(--app-error)}
+.beta-app .beta-state-dialog .beta-state-activity{overflow-wrap:anywhere;font-size:var(--beta-font-px-16)}
+.beta-app .beta-finish-next{background:var(--soft);padding:var(--beta-space-px-12);border-radius:12px}
+.beta-app .beta-finish-next .beta-consent{margin:0;min-height:32px;font-weight:600}
+.beta-app .beta-finish-next p{padding-inline-start:var(--beta-space-px-32);margin-top:var(--beta-space-px-4)}
+.beta-app .beta-state-dialog .beta-cancel-reason{margin-top:var(--beta-space-px-4)}
+.beta-app .beta-state-dialog .beta-dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end}
+.beta-app .beta-state-dialog .beta-dialog-actions .btn{flex:1 0 auto}
+.beta-app .beta-state-dialog .beta-cancel-submit{background:var(--app-error);color:var(--surface)}

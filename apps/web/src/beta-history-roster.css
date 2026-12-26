@@ -48,3 +48,19 @@
 .beta-app .beta-activity-roster .signup-person-heading .icon-button{flex:none;margin-inline-start:auto}
 .beta-app .beta-activity-roster .signup-submit-actions .btn{flex:1;min-height:44px}
 .beta-app .beta-activity-roster .signup-preview li{display:flex;align-items:center;justify-content:space-between;gap:var(--beta-space-px-8)}
+.beta-app .beta-activity-history .beta-history-days{display:grid;gap:var(--beta-space-px-20);background:none;border:0;padding:0;box-shadow:none}
+.beta-app .beta-history-day>h3{color:var(--muted);font-size:var(--beta-font-px-14);margin-bottom:var(--beta-space-px-8)}
+.beta-app .beta-history-day .sheet{padding:0 var(--beta-space-px-16)}
+.beta-app .beta-history-day .history-entry:first-child,.beta-app .beta-history-day .disclosure-item{border:0}
+.beta-app .beta-history-line{display:flex;align-items:center;gap:var(--beta-space-px-12);min-width:0}
+.beta-app .beta-history-text{display:grid;gap:var(--beta-space-px-4);line-height:1.45;min-width:0}
+.beta-app .beta-history-text strong{font-size:var(--beta-font-px-15);font-weight:600}
+.beta-app .beta-history-text>span,.beta-app .beta-history-stamp{font-size:var(--beta-font-px-13);font-weight:450;color:var(--muted);font-variant-numeric:tabular-nums}
+.beta-app .beta-history-day .history-entry .detail{display:grid;gap:var(--beta-space-px-10);font-size:var(--beta-font-px-14);line-height:1.6;overflow-wrap:anywhere;padding-bottom:var(--beta-space-px-16)}
+.beta-app .beta-history-day .detail dl{margin:0}
+.beta-app .beta-history-day .detail dl:empty{display:none}
+.beta-app .beta-history-day .detail section{background:var(--soft);border-radius:12px;padding:var(--beta-space-px-12)}
+.beta-app .beta-history-day .detail section h3{font-size:var(--beta-font-px-14);margin-bottom:var(--beta-space-px-4)}
+.beta-app .beta-history-day .history-entry{padding:0;margin:0}
+.beta-app .beta-history-day .history-entry .disclosure-trigger{align-items:center;padding-block:var(--beta-space-px-10)}
+.beta-app .beta-history-day .disclosure-panel>div{padding:0}

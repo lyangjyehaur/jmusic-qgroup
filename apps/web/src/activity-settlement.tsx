@@ -2,12 +2,15 @@ import './kimi/generated/activity.css';
 import { useActivityAction } from './activity-action-context';
 import { errorText, uiText } from './language';
 import { DraftFeedback } from './draft-feedback';
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Link, useParams, useSearchParams } from './router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heading, Surface, Text } from 'yahha-ui';
 import { Disclosure, Checkbox, Select } from './kimi-ui';
 import { Button } from './beta-compatible-button';
+import { BetaButton } from './beta-ui';
+import { BetaCheckbox } from './beta-fields';
+import { RefreshCw } from 'lucide-react';
 import { z } from 'zod';
 import { SaveSettlement, SettlementBill, SettlementContext, SettlementHistory, SettlementInput, SettlementPreview, StoredSettlementSnapshot, type Viewer } from '@qgroup/contracts';
 import { scopedHttp } from './http';
@@ -378,7 +381,7 @@ export function ActivitySettlementEditor() {
     </>
   );
 }
-export type SettlementEditorHost = {onComplete?:()=>void;onLoading?:(busy:boolean)=>void;closeHandler?:RefObject<(()=>Promise<boolean|undefined>)|null>};
+export type SettlementEditorHost = {onCloseDraft?:()=>void;onComplete?:()=>void;onLoading?:(busy:boolean)=>void;closeHandler?:RefObject<(()=>Promise<boolean|undefined>)|null>};
 export function ActivitySettlementEditorContent({ id, viewer, ...host }: { id:string;viewer:Member } & SettlementEditorHost) {
   const query = useQuery({
     queryKey: ['private', viewer.scope, 'settlement-context', id],
@@ -395,7 +398,9 @@ export function ActivitySettlementEditorContent({ id, viewer, ...host }: { id:st
   );
 }
 const ContextLoader=ActivitySettlementEditorContent;
-function Editor({ initial, viewer, onComplete, onLoading, closeHandler }: { initial: Context; viewer: Member } & SettlementEditorHost) {
+function Editor({ initial, viewer, onComplete, onLoading, closeHandler, onCloseDraft }: { initial: Context; viewer: Member } & SettlementEditorHost) {
+  const beta=!!onCloseDraft;
+  const review=useRef<HTMLDivElement>(null),summary=useRef<HTMLElement>(null),editor=useRef<HTMLHeadingElement>(null);
   const comparable=(value:EditableInput)=>({...value,
     people:[...value.people].sort((a,b)=>a.id.localeCompare(b.id)),
     retained_people:[...(value.retained_people??[])].filter(person=>{const source=initial.people.find(row=>row.id===person.id);return !source||!sameDraftValue(person,settlementPersonSeed(source));}).sort((a,b)=>a.id.localeCompare(b.id)),
@@ -467,8 +472,31 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler }: { init
     stale = value.revision !== ctx.revision || value.base_version !== (ctx.bill?.version ?? 0)||!!value.legacySource?.reviewRequired,
     allowed = ['ended', 'cancelled'].includes(ctx.lifecycle),
     included = ctx.people.filter((p) => value.people.some((v) => v.id === p.id));
+  useLayoutEffect(()=>{
+    if(beta&&preview&&!form.draft.pending){
+      summary.current?.focus({preventScroll:true});
+      summary.current?.scrollIntoView({block:'start'});
+    }
+  },[beta,preview,form.draft.pending]);
+  const publicationNotice=<WarningNotice>結算分攤與實際付款分別核對；發布不會自動轉帳。結算名單、付款歸屬及附圖會對有權查看活動的人公開。</WarningNotice>;
+  function revise(){
+    setPreview(null);setConfirmed(false);
+    requestAnimationFrame(()=>{editor.current?.focus({preventScroll:true});editor.current?.scrollIntoView({block:'start'});});
+  }
+  function refresh(){
+    void form.refresh((old,fresh)=>({
+      ...old,revision:fresh.revision,base_version:fresh.bill?.version??0,reviewed_roster:false,
+      ...(old.legacySource?{legacySource:{...old.legacySource,reviewRequired:false}}:{}),
+    }));
+  }
   async function check() {
     if (form.locked || stale || !allowed) return;
+    if(beta&&!value.reviewed_roster){
+      review.current?.querySelector<HTMLElement>('[role=checkbox]')?.focus({preventScroll:true});
+      review.current?.scrollIntoView({block:'center'});
+      form.setMessage(uiText('請先核對名單、出席與付款歸屬。'));
+      return;
+    }
     if (value.rooms !== undefined && !value.rooms.length) {
       form.setMessage(uiText("請新增實際包間，或改用費用項目結算。"));
       return;
@@ -510,22 +538,26 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler }: { init
   }
   return (
     <Surface className="detail activity-editor">
-      <Heading level={2}>{ctx.title}</Heading>
+      {beta?<div className="row beta-settlement-title">
+        <h3 ref={editor} tabIndex={-1}>{ctx.title}</h3>
+        {!preview&&!stale&&!form.draft.pending&&<BetaButton variant="icon" aria-label="核對最新名冊與帳本，保留輸入" title="核對最新名冊與帳本，保留輸入" disabled={form.locked} onClick={refresh}><RefreshCw className="icon"/></BetaButton>}
+      </div>:<Heading level={2}>{ctx.title}</Heading>}
+      {beta&&<DraftFeedback placement="inline" form={form}/>}
       {value.legacySource&&<WarningNotice announce>已帶入舊結算原稿；原名冊版本 {value.legacySource.baseRevision??'未記錄'}、原結算版本 {value.legacySource.baseVersion??'未記錄'}。{value.legacySource.reviewRequired?'請先核對最新名冊與帳本，原輸入保留。':''}{value.legacySource.notes.map((note,i)=><Text key={i}>{note.field}：{note.original||'未填'}。{note.message}</Text>)}</WarningNotice>}
       {!allowed && <WarningNotice>實際結束或取消活動後才能發布結算；目前可保留核對原稿。</WarningNotice>}
-      <WarningNotice>結算分攤與實際付款分別核對；發布不會自動轉帳。結算名單、付款歸屬及附圖會對有權查看活動的人公開。</WarningNotice>
+      {(!beta||(form.draft.pending&&!preview))&&publicationNotice}
       <form className="form-layout"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           if (form.draft.pending) void form.submit();
-          else if (preview && confirmed && !stale)
+          else if (preview && confirmed && !stale && allowed)
             void form.submit(
               SaveSettlement.parse({ ...calculation(value), preview_token: preview.preview_token, confirm: true }),
             );
         }}
       >
-        <fieldset className="form-fields" disabled={form.locked}>
+        <fieldset className="form-fields" hidden={beta&&!!preview} disabled={form.locked}>
           <legend>逐人核對</legend>
           {ctx.people.map((p) => {
             const selected=value.people.some(v=>v.id===p.id),current = settlementPersonValue(value,p);
@@ -798,17 +830,15 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler }: { init
               ；請確認群成員可查看這些資料。
             </span>
           </>} />
-          <Checkbox className="consent" checked={value.reviewed_roster} onChange={(e) => edit({ reviewed_roster: e.target.checked })} label={<>
-
-            <span>已逐人核對名單、費用約定、出席與付款歸屬。</span>
-          </>} />
+          {beta&&!form.draft.pending&&<p>結算名單、付款歸屬及附圖會對有權查看活動的人公開。</p>}
+          {beta?<div ref={review} className="beta-settlement-check">
+            <BetaCheckbox disabled={form.locked} value={value.reviewed_roster} onChange={checked=>edit({reviewed_roster:checked})} label="已逐人核對名單、費用約定、出席與付款歸屬。"/>
+          </div>:<Checkbox className="consent" checked={value.reviewed_roster} onChange={(e)=>edit({reviewed_roster:e.target.checked})} label={<span>已逐人核對名單、費用約定、出席與付款歸屬。</span>}/>}
           {stale && <WarningNotice announce>原稿使用較舊版本，請保留輸入並核對最新版。</WarningNotice>}
-          <Button variant="secondary" disabled={stale || !allowed} onClick={() => void check()}>
-            預覽逐人結算
-          </Button>
+          {!beta&&<Button variant="secondary" disabled={stale || !allowed} onClick={() => void check()}>預覽逐人結算</Button>}
         </fieldset>
         {preview && (
-          <section aria-label="逐人結算預覽">
+          <section className="settlement-review" ref={summary} tabIndex={beta?-1:undefined} aria-label="逐人結算預覽">
             <Heading level={3}>第 {preview.base_version + 1} 版預覽</Heading>
             <SettlementSnapshotView snapshot={preview.snapshot} />
             <PreviewAssets viewer={viewer} id={ctx.id} value={value} />
@@ -818,25 +848,22 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler }: { init
                 <Text className="preserve-lines">{preview.group_preview}</Text>
               </Disclosure>
             )}
-            <Checkbox className="consent" checked={confirmed} disabled={form.locked} onChange={(e) => setConfirmed(e.target.checked)} label={<>
-
-              <span>已核對本版金額、圖片與群通知，確認發布。</span>
-            </>} />
+            {beta&&publicationNotice}
+            {beta?<div className="beta-settlement-check">
+              <BetaCheckbox disabled={form.locked} value={confirmed} onChange={setConfirmed} label="已核對本版金額、圖片與群通知，確認發布。"/>
+            </div>:<Checkbox className="consent" checked={confirmed} disabled={form.locked} onChange={(e)=>setConfirmed(e.target.checked)} label={<span>已核對本版金額、圖片與群通知，確認發布。</span>}/>}
           </section>
         )}
-        <div className="form-actions"><Button type="button"
-        variant="secondary"
-        disabled={form.locked}
-        onClick={() =>
-          void form.refresh((old, fresh) => ({
-            ...old,
-            revision: fresh.revision,
-            base_version: fresh.bill?.version ?? 0,
-            reviewed_roster: false,
-            ...(old.legacySource?{legacySource:{...old.legacySource,reviewRequired:false}}:{}),
-          }))
-        }
-      >
+        {beta?(!form.readError&&!form.needsRestore&&!form.loading&&<div className="form-actions beta-settlement-actions">
+          {form.draft.pending?<Button type="submit" loading={form.busy}>重試發布結算</Button>
+            :stale?<Button type="button" disabled={form.locked} onClick={refresh}>核對最新名冊與帳本，保留輸入</Button>
+            :!allowed?<Button type="button" disabled={form.locked} onClick={onCloseDraft}>保留原稿並返回</Button>
+            :!preview?<Button type="button" loading={form.busy} disabled={form.locked} onClick={()=>void check()}>預覽逐人結算</Button>
+            :<>
+              <Button variant="secondary" type="button" disabled={form.locked} onClick={revise}>返回修改</Button>
+              <Button type="submit" loading={form.busy} disabled={form.locked||!confirmed}>發布逐人結算</Button>
+            </>}
+        </div>):<div className="form-actions"><Button type="button" variant="secondary" disabled={form.locked} onClick={refresh}>
         核對最新名冊與帳本，保留輸入
       </Button><Button
           type="submit"
@@ -844,10 +871,10 @@ function Editor({ initial, viewer, onComplete, onLoading, closeHandler }: { init
           disabled={!!form.readError || (!form.draft.pending && (!preview || !confirmed || stale || !allowed))}
         >
           {form.draft.pending ? '重試發布結算' : '發布逐人結算'}
-        </Button></div>
+        </Button></div>}
       </form>
 
-      <DraftFeedback form={form} />
+      {!beta&&<DraftFeedback form={form} />}
     </Surface>
   );
 }

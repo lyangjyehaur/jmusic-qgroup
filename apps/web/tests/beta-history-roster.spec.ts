@@ -51,7 +51,8 @@ test('history shows actual before and after changes and retains the original lis
   expect((await context.request.put('/api/v2/activities/'+id+'/arrangements',{headers:await headers(context),data:{revision:data.revision,values:{...data.values,location:'新驗收地點'},reason:'已核對新地點'}})).status()).toBe(200);
   await page.goto('/beta/activities?q=Beta');await page.getByRole('link').filter({has:page.getByRole('heading',{name:'Beta 名冊歷史驗收',exact:true})}).click();
   await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();
-  const entry=page.locator('.history-entry').filter({hasText:'修改活動'}).first();await entry.locator('.disclosure-trigger').click();
+  const entry=page.locator('.history-entry').filter({hasText:'修改活動'}).first();await expect(entry.locator('.disclosure-trigger')).not.toContainText('次更新');
+  await entry.locator('.disclosure-trigger').click();await expect(entry.locator('.beta-history-stamp')).toContainText('次更新');
   await expect(entry.getByText('驗收地點 → 新驗收地點',{exact:true})).toBeVisible();await expect(entry.getByText('原因：已核對新地點',{exact:true})).toBeVisible();
   await page.goBack();await expect(page).toHaveURL(new RegExp(base(id)+'$'));await button(page,'活動列表').click();await expect(page).toHaveURL('/beta/activities?q=Beta');
 });

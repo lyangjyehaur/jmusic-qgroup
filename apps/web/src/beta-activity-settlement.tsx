@@ -103,7 +103,7 @@ export default function BetaActivitySettlement({eventId:id,viewer,capabilities}:
       {next&&<BetaButton variant="quiet" disabled={loadingMore} onClick={()=>void more()}>載入較早版本</BetaButton>}
     </div>{moreError&&<Failure error={moreError} retry={()=>void more()}/>}</section>}
     {editing&&viewer.authenticated&&<BetaDialog title="核對逐人結算" className="beta-finance-editor-dialog" closeLabel="關閉結算核對" locked={busy||closing} returnFocus={returnToTrigger.current?trigger:heading} onClose={()=>void close()}>
-      <LegacyLocalGuard><ActivitySettlementEditorContent id={id} viewer={viewer} onLoading={setBusy} closeHandler={closeHandler} onComplete={()=>closed(true)}/></LegacyLocalGuard>
+      <LegacyLocalGuard><ActivitySettlementEditorContent id={id} viewer={viewer} onCloseDraft={()=>void close()} onLoading={setBusy} closeHandler={closeHandler} onComplete={()=>closed(true)}/></LegacyLocalGuard>
     </BetaDialog>}
   </section>;
 }

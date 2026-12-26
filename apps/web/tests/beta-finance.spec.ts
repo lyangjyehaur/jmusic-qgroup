@@ -16,6 +16,16 @@ async function saveFinance(page:Page){await page.getByRole('checkbox',{name:/已
 
 test.describe('Beta settlement',()=>{
   test.use({settlementExamples:true});
+  test('mobile review separates editing from publishing and clears consent after returning',async({page,context})=>{
+    await page.setViewportSize({width:320,height:710});await login(context);await openSettlement(page);
+    await expect(button(page,'預覽逐人結算')).toBeInViewport();await expect(button(page,'發布逐人結算')).toHaveCount(0);
+    await prepareSettlement(page,'7.25');await previewSettlement(page);
+    await expect(button(page,'發布逐人結算')).toBeDisabled();await expect(button(page,'返回修改')).toBeInViewport();
+    await page.getByRole('checkbox',{name:/已核對本版金額/}).check();
+    await button(page,'返回修改').click();await expectControlValue(page.getByLabel('費用金額',{exact:true}),'7.25');
+    await previewSettlement(page);await expect(button(page,'發布逐人結算')).toBeDisabled();
+  });
+
   test('publishes with exact allocation and a receipt, then reads frozen history and original images in Beta',async({page,context})=>{
     await login(context);await openSettlement(page);
     const dialog=page.getByRole('dialog',{name:'核對逐人結算',exact:true});for(const width of [320,390,1440]){await page.setViewportSize({width,height:844});await expect(dialog).toHaveCSS('width',width<=390?width+'px':'900px');if(width<=390)await expect(dialog).toHaveCSS('height','844px');expect(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);}

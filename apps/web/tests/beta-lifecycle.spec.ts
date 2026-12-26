@@ -22,22 +22,37 @@ test('successful lifecycle changes refresh history while its previous cache is s
   page.on('request',request=>{if(request.method()==='GET'&&new URL(request.url()).pathname===historyPath)historyReads++;});
   await page.goto('/beta/activities/'+id+'?view=history');
   await expect(page.locator('.history-entry').first()).toContainText('發布草稿');expect(historyReads).toBe(1);
-  await page.getByRole('tab',{name:'活動',exact:true}).click();await open(page,'標記實際結束');
-  await button(page,'確認標記實際結束').click();await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('tab',{name:'活動',exact:true}).click();await open(page,'結束活動');
+  await button(page,'確認結束活動').click();await expect(page.getByRole('dialog')).toHaveCount(0);
   await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();
   await expect(page.locator('.history-entry').first()).toContainText('確認實際結束');expect(historyReads).toBe(2);
   await page.getByRole('tab',{name:'活動',exact:true}).click();await button(page,'更多活動內容').click();await page.getByRole('link',{name:'歷史',exact:true}).click();
   await expect(page.locator('.history-entry').first()).toContainText('確認實際結束');expect(historyReads).toBe(2);
 });
 async function change(context:BrowserContext,id:string,action:string){const state=await current(context,id);expect((await context.request.post('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context),data:{revision:state.revision,action,reason:'另一裝置操作',confirm:true}})).status()).toBe(200);}
+const nextStep=(page:Page)=>page.getByRole('checkbox',{name:'結束後前往結算',exact:true});
+async function openForSettlement(page:Page){await open(page,'結束活動');await nextStep(page).check();}
+
+test('finish has one entry, a reversible next step and a separate cancellation action',async({page,context})=>{
+  const id=await published(context),before=await current(context,id);
+  await page.goto('/beta/activities/'+id);await button(page,'更多活動操作').click();
+  await expect(button(page,'結束並前往結算')).toHaveCount(0);
+  await expect(page.locator('.beta-management-danger').getByRole('button',{name:'取消活動',exact:true})).toBeVisible();
+  await button(page,'結束活動').click();await expect(nextStep(page)).not.toBeChecked();
+  await nextStep(page).check();await expect(button(page,'確認結束並前往結算')).toBeEnabled();
+  await nextStep(page).uncheck();await expect(button(page,'確認結束活動')).toBeEnabled();
+  await button(page,'返回活動').click();await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await current(context,id)).revision).toBe(before.revision);
+});
+
 async function open(page:Page,label:string){await button(page,'更多活動操作').click();await button(page,label).click();await expect(page.getByRole('dialog',{name:label,exact:true})).toBeVisible();}
 
 test('finish-and-settle opens the Beta editor without publishing and retains the list return',async({page,context})=>{
   const id=await published(context),writes:string[]=[];page.on('request',request=>{if(request.method()==='POST')writes.push(new URL(request.url()).pathname);});
   await page.setViewportSize({width:320,height:720});await page.goto('/beta/activities?tab=hosted&q=Beta');
   await page.getByRole('link').filter({has:page.getByRole('heading',{name:'Beta 狀態活動',exact:true})}).click();
-  await open(page,'結束並前往結算');await expect(button(page,'確認結束並前往結算')).toBeEnabled();await page.keyboard.press('Escape');await expect(button(page,'更多活動操作')).toBeFocused();
-  await management(page).getByRole('button',{name:'結束並前往結算',exact:true}).click();await button(page,'確認結束並前往結算').click();
+  await openForSettlement(page);await expect(button(page,'確認結束並前往結算')).toBeEnabled();await page.keyboard.press('Escape');await expect(button(page,'更多活動操作')).toBeFocused();
+  await open(page,'結束活動');await expect(nextStep(page)).toBeChecked();await button(page,'確認結束並前往結算').click();
   await expect(page).toHaveURL('/beta/activities/'+id+'?view=settlement&edit=1');
   await expect(page.getByRole('dialog',{name:'核對逐人結算',exact:true})).toBeVisible();
   await expect.poll(async()=>(await durableRows(page)).filter(row=>row.key.includes('lifecycle:')).every(row=>!JSON.parse(row.raw).continueToSettlement)).toBe(true);
@@ -54,7 +69,7 @@ test('uncertain finish-and-settle survives closing and reload and retries only i
     if(route.request().method()!=='POST')return route.continue();requests.push({key:route.request().headers()['idempotency-key']!,body:route.request().postDataJSON()});
     const response=await route.fetch();await route.fulfill(requests.length===1?{response,body:'{'}:{response});
   });
-  await page.goto('/beta/activities/'+id+'?marker=kept');await open(page,'結束並前往結算');await button(page,'確認結束並前往結算').click();
+  await page.goto('/beta/activities/'+id+'?marker=kept');await openForSettlement(page);await button(page,'確認結束並前往結算').click();
   await expect(page.getByRole('dialog').getByRole('button',{name:'重試結束並前往結算',exact:true})).toBeVisible();const first=await current(context,id);
   await button(page,'返回活動').click();page.on('dialog',dialog=>void dialog.accept());await page.reload();
   await open(page,'取消活動');await expect(page.getByRole('dialog')).toContainText('請返回活動核對「結束並前往結算」');await expect(button(page,'確認取消活動')).toHaveCount(0);await button(page,'返回活動').click();
@@ -67,7 +82,7 @@ test('a completed finish with failed settlement reads resumes without sending an
   const id=await published(context);let unavailable=true,writes=0;
   page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/lifecycle'))writes++;});
   await page.route('**/api/v2/activities/'+id+'/settlement',route=>unavailable?route.fulfill({status:503,json:{code:'UNAVAILABLE'}}):route.continue());
-  await page.goto('/beta/activities/'+id);await open(page,'結束並前往結算');await button(page,'確認結束並前往結算').click();
+  await page.goto('/beta/activities/'+id);await openForSettlement(page);await button(page,'確認結束並前往結算').click();
   await expect(page.getByRole('dialog',{name:'活動已結束',exact:true})).toBeVisible();await expect(button(page,'重新讀取')).toBeVisible();
   await button(page,'返回活動').click();await expect(management(page).getByRole('button',{name:'繼續前往結算',exact:true})).toBeVisible();
   await page.reload();unavailable=false;await management(page).getByRole('button',{name:'繼續前往結算',exact:true}).click();
@@ -77,7 +92,7 @@ test('a completed finish with failed settlement reads resumes without sending an
 test('finish-and-settle with no settlement authority keeps a view-only continuation',async({page,context})=>{
   const id=await published(context);let writes=0;page.on('request',request=>{if(request.method()==='POST')writes++;});
   await page.route('**/api/v2/activities/'+id+'/settlement',async route=>{const response=await route.fetch();await route.fulfill({response,json:{...await response.json(),can_manage:false}});});
-  await page.goto('/beta/activities/'+id);await open(page,'結束並前往結算');await button(page,'確認結束並前往結算').click();
+  await page.goto('/beta/activities/'+id);await openForSettlement(page);await button(page,'確認結束並前往結算').click();
   await expect(page.getByRole('dialog',{name:'活動已結束',exact:true})).toContainText('由發起者或指定結算人核對並發布結算。');
   await expect(page).toHaveURL('/beta/activities/'+id);await button(page,'返回活動').click();await management(page).getByRole('button',{name:'繼續前往結算',exact:true}).click();
   await page.getByRole('link',{name:'查看活動結算',exact:true}).click();await expect(page).toHaveURL('/beta/activities/'+id+'?view=settlement');await expect(button(page,'核對並發布結算')).toHaveCount(0);
@@ -90,7 +105,7 @@ test('failed result persistence keeps the original finish-and-settle request for
   await page.route('**/api/v2/activities/'+id+'/lifecycle',async route=>{
     if(route.request().method()!=='POST')return route.continue();keys.push(route.request().headers()['idempotency-key']!);const response=await route.fetch();if(keys.length===1)await denyDraftWrites(page,'lifecycle:');await route.fulfill({response});
   });
-  await page.goto('/beta/activities/'+id);await open(page,'結束並前往結算');await button(page,'確認結束並前往結算').click();
+  await page.goto('/beta/activities/'+id);await openForSettlement(page);await button(page,'確認結束並前往結算').click();
   await expect(page.getByText('操作已成功，但本機未能記錄結果；請重新讀取結果。',{exact:true})).toBeVisible();
   page.on('dialog',dialog=>void dialog.accept());await page.reload();await management(page).getByRole('button',{name:'重試結束並前往結算',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'重試結束並前往結算',exact:true}).click();
   await expect(page.getByRole('dialog',{name:'核對逐人結算',exact:true})).toBeVisible();expect(keys).toHaveLength(2);expect(keys[1]).toBe(keys[0]);
@@ -101,7 +116,7 @@ test('the new Beta entry preserves a clean legacy finish-and-settle draft withou
   await page.goto('/activities/'+id+'/lifecycle?preset=finish&next=settlement');await button(page,'確認結束並前往結算').waitFor({state:'visible'});
   await page.getByText('補充原因（選填）',{exact:true}).click();await page.getByLabel('原因（選填）',{exact:true}).fill('暫存');await page.getByLabel('原因（選填）',{exact:true}).fill('');
   await expect.poll(async()=>(await durableRows(page)).some(row=>row.key.includes('lifecycle:')&&JSON.parse(row.raw).finishThenSettle&&JSON.parse(row.raw).reason==='')).toBe(true);
-  await page.goto('/beta/activities/'+id);await open(page,'結束並前往結算');await expect(page.getByRole('link',{name:'核對原操作（舊版）',exact:true})).toHaveAttribute('href','/activities/'+id+'/lifecycle?preset=finish&next=settlement');
+  await page.goto('/beta/activities/'+id);await open(page,'結束活動');await expect(page.getByRole('link',{name:'核對原操作（舊版）',exact:true})).toHaveAttribute('href','/activities/'+id+'/lifecycle?preset=finish&next=settlement');
   await expect(button(page,'確認結束並前往結算')).toHaveCount(0);expect(writes).toBe(0);
 });
 
@@ -114,7 +129,7 @@ test('organizer completes formation, registration switches, actual times and arc
   await expect(button(page,'更多活動操作')).toBeFocused();await open(page,'確認成團');await expect(page.getByLabel('原因（必填）',{exact:true})).toHaveValue('已協調仍決定成團');
   await button(page,'確認成團').click();await expect(page.getByRole('dialog')).toHaveCount(0);
   expect((await current(context,id)).formationState).toBe('confirmed');
-  for(const label of ['暫停報名','恢復報名','標記實際開始','標記實際結束','歸檔活動','取消歸檔']){
+  for(const label of ['暫停報名','恢復報名','標記實際開始','結束活動','歸檔活動','取消歸檔']){
     const before=await current(context,id);await open(page,label);expect(writes.length).toBeGreaterThan(0);
     expect(await page.getByRole('dialog').evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
     await button(page,'確認'+label).click();await expect(page.getByRole('dialog')).toHaveCount(0);
