@@ -29,9 +29,9 @@ export function FeeShortcut({viewer,id,published}:{viewer:Viewer;id:string;publi
   const location=useLocation(),[params]=useSearchParams();
   const ledger=useActivityLedger(viewer,id,published&&viewer.authenticated);
   const s=published&&!ledger.error?ledger.data?.summary:undefined;
-  return <Link className="beta-fee-shortcut" to={location.pathname+'?'+activityViewQuery(params,'finance')} state={betaChildState(location.state)}>
+  return <Link className="beta-fee-shortcut" to={location.pathname+'?'+activityViewQuery(params,published&&s&&!s.my_outstanding_cents&&!s.my_refund_due_cents&&!s.pending_count?'settlement':'finance')} state={betaChildState(location.state)}>
     <ReceiptText className="icon" aria-hidden/>
-    <span>{s&&(s.my_outstanding_cents||s.my_refund_due_cents)?<PersonalAmounts summary={s}/>:s?.pending_count?s.pending_count+' 筆款項待核對':'查看費用'}</span>
+    <span>{s&&(s.my_outstanding_cents||s.my_refund_due_cents)?<PersonalAmounts summary={s}/>:s?.pending_count?s.pending_count+' 筆款項待核對':s?.state==='closed'?'已結清 · 查看記錄':published?'查看結算':'查看費用'}</span>
     <ChevronRight className="icon" aria-hidden/>
   </Link>;
 }

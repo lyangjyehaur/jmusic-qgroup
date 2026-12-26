@@ -9,6 +9,9 @@ import { betaActivities as base, betaDrafts, betaLoginLink, betaChildState } fro
 import './beta-activities.css';
 import './beta-access.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { participationStage } from './beta-participation';
+import { useCompanionReturn } from './beta-companion-return';
+import { ArrowLeft } from 'lucide-react';
 import { FeeShortcut } from './beta-activity-fees';
 import { ActivityNavigation } from './beta-activity-navigation';
 import { BetaWorkspaceLoader } from './beta-workspace-loader';
@@ -207,6 +210,9 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
   useBetaListPosition(!!detail.data,viewer.scope);
   useActivityDetailRefresh(id,viewer.scope,viewer.authenticated,true);
   const href=useHref(base+'/'+encodeURIComponent(id)),moving=useViewTransitionState(href);
+  const returnFromParty=useCompanionReturn(id);
+  const party=viewer.authenticated&&view==='roster'&&params.get('mode')==='signup'&&params.get('preset')==='party';
+  useEffect(()=>{if(party)window.scrollTo(0,0);},[party]);
   const event=detail.data;
   if(!event)return <><Back label="活動詳情"/>{detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:<LoadingNotice>正在讀取活動…</LoadingNotice>}</>;
   const d=calendar(event),owner=event.capabilities?.ownerName;
@@ -215,13 +221,22 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
     onClick={e=>{quickTrigger.current=e.currentTarget;setQuickField(field);}}><Pencil className="icon"/></BetaButton>:null;}
   function closeQuick(){setQuickField(null);if(!quickTrigger.current?.isConnected)requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));}
   async function savedQuick(){await Promise.all([detail.refetch(),roster.refetch()]);closeQuick();}
+  const stage=participationStage(event);
+  if(party)return <div className="beta-party-page">
+    <BetaButton variant="quiet" onClick={returnFromParty}><ArrowLeft className="icon"/>返回活動</BetaButton>
+    <h1>新增同行</h1>
+    <div className="beta-party-event"><strong>{event.title}</strong><span>{d.label} · {d.range}{event.location&&' · '+event.location}</span></div>
+    <BetaWorkspaceLoader key={viewer.scope+id+'party'} kind="roster" capabilities={caps} eventId={id} viewer={viewer}/>
+  </div>;
   return <><Back label={activityCategoryLabel(event.category)}/>
     {view!=='overview'&&<div className="beta-workspace-context"><h1>{event.title}</h1><p>{d.label} · {d.range}</p></div>}
     <ActivityNavigation view={view} manager={rosterManager}>
     {view==='overview'&&<div className="beta-detail">
       <div className="beta-info-column">
       <section className={'sheet info'+(moving?' moving':'')}><div className="beta-quick-heading beta-quick-title"><h1 ref={heading} tabIndex={-1}>{event.title}</h1>{shortcut('title')}</div>
-        <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div className="beta-quick-copy"><b>{d.label} · {d.week}</b><small>{d.range}</small></div>{shortcut('time')}</div>
+        <div className="detailrow"><span className="tile"><CalendarDays className="icon"/></span><div className="beta-quick-copy"><b>{d.label} · {d.week}</b><small>{d.range}</small></div>
+          {['live','today','tomorrow'].includes(stage)&&<span className="beta-timing" data-live={stage==='live'}>{stage==='live'?'進行中':stage==='today'?'今天':'明天'}</span>}
+          {shortcut('time')}</div>
         <div className="detailrow"><span className="tile"><MapPin className="icon"/></span><b className="beta-quick-copy">{event.location||'地點待定'}</b>{shortcut('location')}</div>
         <div className="beta-host-line">
           {owner&&<div className="detailrow"><Avatar size={36} url={event.ownerAvatarUrl} name={owner}/><div><b>{owner}</b><small>發起者</small></div></div>}
@@ -238,8 +253,8 @@ function Detail({id,viewer}:{id:string;viewer:Viewer}) {
       <aside className="side">
         <section className="sheet rsvp" aria-live="polite">
           {detail.error?<Failure error={detail.error} retry={()=>void detail.refetch()}/>:
-           past(event)||event.phase==='draft'?<><h2>{event.phase==='cancelled'?'活動已取消':event.phase==='draft'?'活動草稿':'活動已結束'}</h2><p>{event.cancellationReason||'報名已關閉。'}</p></>:
-           viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={roster.data?.participants.find(p=>p.isMe)}/>:
+           past(event)||event.phase==='draft'?<><h2>{event.phase==='cancelled'?'活動已取消':event.phase==='draft'?'活動草稿':stage==='elapsed'?'已過預定結束時間':'活動已結束'}</h2>{event.cancellationReason?<p>{event.cancellationReason}</p>:!viewer.authenticated||!caps?.hasSettlement?<p>報名已關閉。</p>:null}</>:
+           viewer.authenticated?<BetaRegistration event={event} viewer={viewer} waiting={full(event)} self={roster.isSuccess?roster.data.participants.find(p=>p.isMe):undefined}/>:
            <Link className="btn big" to={betaLoginLink(base+'/'+encodeURIComponent(id))}>登入報名</Link>}
           {viewer.authenticated&&(caps?.hasSettlement||['ended','cancelled'].includes(event.lifecycle))&&<FeeShortcut viewer={viewer} id={id} published={!!caps?.hasSettlement}/>}
         </section>

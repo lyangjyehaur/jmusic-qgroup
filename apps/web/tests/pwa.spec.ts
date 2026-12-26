@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { toggleMusicTerm, expectMusicTerm, expectControlValue } from './kimi-controls';
 import { createServer, type ServerResponse } from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -6,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 test.use({ serviceWorkers: 'allow' });
-const dist = new URL('../../../.rebuild-dist/web/', import.meta.url), worker = readFileSync(new URL('sw.js', dist), 'utf8'), retire = readFileSync(new URL('music/sw.js', dist), 'utf8'), oldWorker = readFileSync(new URL('../../../music_site/public/sw.js', import.meta.url), 'utf8'), shell = readFileSync(new URL('index.html', dist), 'utf8'), build = shell.match(/name="qgroup-build" content="([a-f0-9]{64})"/)![1]!;
+const dist = process.env.REBUILD_TEST_STATIC_ROOT ? pathToFileURL(process.env.REBUILD_TEST_STATIC_ROOT+'/') : new URL('../../../.rebuild-dist/web/', import.meta.url), worker = readFileSync(new URL('sw.js', dist), 'utf8'), retire = readFileSync(new URL('music/sw.js', dist), 'utf8'), oldWorker = readFileSync(new URL('../../../music_site/public/sw.js', import.meta.url), 'utf8'), shell = readFileSync(new URL('index.html', dist), 'utf8'), build = shell.match(/name="qgroup-build" content="([a-f0-9]{64})"/)![1]!;
 /** Extra synthetic host isolates real SW update lifecycle from the API's source tree. */
 async function host() {
     const state = { version: build, retiring: true, broken: false, assetFailure: false };
@@ -389,7 +390,7 @@ test('a newly opened tab can activate an already waiting worker and clear its co
 });
 
 
-test('Beta update notices float without shifting content and stay disabled while offline', async ({ page, context }) => {
+test('Beta update notices never cover content, can be dismissed and stay disabled while offline', async ({ page, context }) => {
     const h = await host();
     try {
         await cookie(context, h.origin);
@@ -413,12 +414,14 @@ test('Beta update notices float without shifting content and stay disabled while
         const notice = page.locator('.beta-app .beta-update-notices');
         const button = notice.getByRole('button', { name: '套用最新版', exact: true });
         await expect(button).toBeVisible(); await expect(button).toHaveClass(/btn secondary/);
-        await expect(notice).toHaveCSS('position', 'fixed');
+        await expect(notice).toHaveCSS('position', 'static');
         await expect(page.locator('.beta-app main .beta-update-notices')).toHaveCount(0);
         await expect(page.locator('.app-status-notices,.notice-warning')).toHaveCount(0);
         for (const width of sizes) for (const colorScheme of themes) {
             await page.setViewportSize({ width, height: 844 }); await page.emulateMedia({ colorScheme });
-            expect(await geometry()).toEqual(before.get(`${width}-${colorScheme}`));
+            expect((await geometry()).header).toEqual(before.get(`${width}-${colorScheme}`)!.header);
+            const bounds=await notice.boundingBox();
+            expect(bounds!.y+bounds!.height).toBeLessThanOrEqual((await geometry()).main.y);
             const box = await notice.boundingBox(), action = await button.boundingBox();
             expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(width);
             expect(box!.y).toBeGreaterThanOrEqual(0); expect(box!.y + box!.height).toBeLessThanOrEqual(844);
@@ -427,8 +430,13 @@ test('Beta update notices float without shifting content and stay disabled while
             expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
             await context.setOffline(true); await expect(button).toBeDisabled();
             await expect(notice.getByRole('status').filter({ hasText: '目前已離線' })).toBeVisible();
-            expect(await geometry()).toEqual(before.get(`${width}-${colorScheme}`));
+            const offline=await notice.boundingBox();
+            expect(offline!.y+offline!.height).toBeLessThanOrEqual((await geometry()).main.y);
             await context.setOffline(false); await expect(button).toBeEnabled();
+            await notice.getByRole('button',{name:'稍後更新'}).click();
+            await expect(notice).toHaveCount(0);
+            await page.getByRole('button',{name:'顯示版本更新'}).click();
+            await expect(button).toBeVisible();
         }
     } finally {
         await context.setOffline(false); await page.goto('about:blank'); await h.close();
@@ -472,4 +480,20 @@ test('Beta explicit activation retries a failed version check and preserves anot
     } finally {
         await context.setOffline(false); await editing.close(); await page.goto('about:blank'); await h.close();
     }
+});
+
+test('Beta offline retry keeps the deep link and the group list without disclosing request data',async({page,context})=>{
+    const h=await host();
+    try{
+        await cookie(context,h.origin);await page.goto(h.origin+'/beta/activities');await ready(page);
+        const group='/g/g_'+'a'.repeat(32),path=group+'/beta/activities/listen?view=roster&person=PRIVATE_MARKER';
+        await context.setOffline(true);
+        expect((await page.goto(h.origin+path))?.status()).toBe(503);
+        await expect(page.locator('body')).not.toContainText('PRIVATE_MARKER');
+        await expect(page.getByRole('link',{name:'活動列表'})).toHaveAttribute('href',group+'/beta/activities');
+        await context.setOffline(false);
+        await Promise.all([page.waitForNavigation(),page.getByRole('link',{name:'重試目前頁面'}).click()]);
+        await expect(page).toHaveURL(h.origin+path);
+        await expect(page.getByRole('heading',{name:'暫時無法連線'})).toHaveCount(0);
+    }finally{await context.setOffline(false);await page.goto('about:blank');await h.close();}
 });

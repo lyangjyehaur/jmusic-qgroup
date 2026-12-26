@@ -2,7 +2,7 @@
 /** Compiled independently of React. Never cache a document or a server response. */
 export {};
 import { displayLanguage } from '@qgroup/contracts/language';
-import { offlinePage } from './offline';
+import { betaOfflinePage, offlinePage } from './offline';
 declare const __PWA_BUILD_ID__: string;
 declare const __PWA_ASSETS__: string[];
 const scope = globalThis as unknown as ServiceWorkerGlobalScope;
@@ -71,7 +71,10 @@ scope.addEventListener('fetch', event => {
     if (request.mode === 'navigate') {
         event.respondWith(fetch(request).catch(() => {
             const language = displayLanguage(request.headers.get('accept-language') ?? scope.navigator.languages.join(','));
-            return new Response(offlinePage(language), { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Language': language, 'Vary': 'Accept-Language', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" } });
+            const beta=/^(\/g\/g_[a-f0-9]{32})?\/beta(?:\/|$)/.exec(url.pathname);
+            const nonce=beta?crypto.randomUUID():'';
+            const html=beta?betaOfflinePage(language,beta[1]??'',nonce):offlinePage(language);
+            return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Language': language, 'Vary': 'Accept-Language', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" + (beta ? "; style-src 'nonce-" + nonce + "'" : "") } });
         }));
         return;
     }

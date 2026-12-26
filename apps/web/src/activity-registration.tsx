@@ -1,3 +1,6 @@
+import { CompanionFields } from './beta-companion-fields';
+import { useCompanionReturn } from './beta-companion-return';
+import { MyArrangements } from './beta-my-arrangements';
 import { BetaButton, BetaTextarea } from './beta-ui';
 import { betaRosterDestination } from './beta-roster-navigation';
 import { betaChildState } from './beta-navigation';
@@ -16,7 +19,7 @@ import { Heading, Surface, Text } from 'yahha-ui';
 import { Badge, Field, Disclosure, IconButton, Select, Checkbox, Modal } from './kimi-ui';
 import { Button } from './beta-compatible-button';
 import { BetaCheckbox, BetaSelect } from './beta-fields';
-import { UserRoundPlus, MessageSquarePlus, PencilLine, Check, CalendarDays, MapPin, Plus, X } from 'lucide-react';
+import { UserRoundPlus, MessageSquarePlus, PencilLine, Check, Clock3, CalendarDays, MapPin, Plus, X } from 'lucide-react';
 import { z } from 'zod';
 import { type ActivityView, type ActivityRoster, ChangeRegistration, RegistrationAction, RegistrationContext, RegistrationPreview, RegistrationValues, SubmitRegistration } from '@qgroup/contracts';
 import { ApiError } from './api';
@@ -52,9 +55,9 @@ export function ActivityRegistrationPage({manage=false}:{manage?:boolean}){
 function Loader({viewer,id,manage}:{viewer:Member;id:string;manage:boolean}){
   return <ActivityRegistrationContent viewer={viewer} id={id} manage={manage}/>;
 }
-export function ActivityRegistrationContent({viewer,id,manage,stayOnComplete=false}:{viewer:Member;id:string;manage:boolean;stayOnComplete?:boolean}){
+export function ActivityRegistrationContent({viewer,id,manage,personal=false,stayOnComplete=false}:{viewer:Member;id:string;manage:boolean;personal?:boolean;stayOnComplete?:boolean}){
   const query=useQuery({queryKey:['private',viewer.scope,'activity-registration',id],queryFn:()=>scopedHttp(viewer).requestContract('GET /api/v2/activities/:id/registration', { params: { id: id } }),refetchOnWindowFocus:false});
-  return query.isPending?<LoadingNotice>正在讀取報名資料…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage} stayOnComplete={stayOnComplete}/>;
+  return query.isPending?<LoadingNotice>正在讀取報名資料…</LoadingNotice>:query.error?<Failure error={query.error} retry={()=>void query.refetch()}/>:<Editor viewer={viewer} initial={query.data} manage={manage} personal={personal} stayOnComplete={stayOnComplete}/>;
 }
 export function ActivitySelfRegistration({viewer,initial,waiting=false}:{viewer:Member;initial:Context;waiting?:boolean}) {
   return <Editor viewer={viewer} initial={initial} manage={false} quick waiting={waiting}/>;
@@ -91,12 +94,21 @@ function NoteInput({value,locked,onChange,autoFocus=true}:{value:string;locked:b
       value={value} onChange={e=>onChange(e.target.value)}/>
   </label>;
 }
-function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComplete=false}:{beta?:BetaOptions;viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean;stayOnComplete?:boolean}){
+function Editor({viewer,initial,manage,quick=false,waiting=false,beta,personal=false,stayOnComplete=false}:{beta?:BetaOptions;personal?:boolean;viewer:Member;initial:Context;manage:boolean;quick?:boolean;waiting?:boolean;stayOnComplete?:boolean}){
   const navigate=useNavigate(),inActivity=useActivityAction(),location=useLocation();
   const conditionsHref=(suffix='')=>{const path='/activities/'+encodeURIComponent(initial.id)+'/conditions'+suffix;return beta||stayOnComplete?betaRosterDestination(path):path;};
   const conditionsState=beta||stayOnComplete?betaChildState(location.state):undefined;
   const [search]=useSearchParams(),client=useQueryClient(),storageKey='qgroup:rebuild:activity-draft:registration:v1:'+viewer.scope+':'+initial.id+':'+(beta?'beta-self':manage?'manage':'signup');
   const [data,setData]=useState(initial),[message,setMessage]=useOperationMessage(),[confirm,setConfirm]=useState(false),[partial,setPartial]=useState(false),[preview,setPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
+  const party=stayOnComplete&&!manage&&search.get('preset')==='party';
+  const returnFromParty=useCompanionReturn(initial.id);
+  const allocation=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if(party&&preview){
+      allocation.current?.focus({preventScroll:true});
+      allocation.current?.scrollIntoView({block:'nearest'});
+    }
+  },[party,preview]);
   const [showNote,setShowNote]=useState(false);
   const [completionMessage,setCompletionMessage]=useState('');
   const [waitlistPreview,setWaitlistPreview]=useState<z.infer<typeof RegistrationPreview>|null>(null);
@@ -139,8 +151,9 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
     }
   },[initial,data.revision,busy,draft]);
   useEffect(()=>{
+    if(party&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked')returnFromParty();
     if(inActivity&&!stayOnComplete&&completionMessage&&!record.busy&&!record.saving&&!record.dirty&&record.blocker.state==='unblocked')void navigate('/activities/'+encodeURIComponent(data.id),{replace:true});
-  },[inActivity,stayOnComplete,completionMessage,record.busy,record.saving,record.dirty,record.blocker.state,navigate,data.id]);
+  },[party,returnFromParty,inActivity,stayOnComplete,completionMessage,record.busy,record.saving,record.dirty,record.blocker.state,navigate,data.id]);
   const selected=data.people.find(person=>person.id===draft.personId),availableActions=actions(selected),available=manage?availableActions.includes(draft.action):!data.signupBlocker;
   const reasonRequired=!!selected&&(selected.requiresReason||(draft.action==='withdraw'&&selected.needsWithdrawalRequest)||['approve','reject'].includes(draft.action));
   const mixed=!!preview?.allocation.some(person=>person.status==='confirmed')&&preview.allocation.some(person=>person.status==='waiting');
@@ -248,7 +261,7 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
   if(beta){
     const {event,self}=beta, own=data.people.find(person=>person.isMe);
     const base='/activities/'+encodeURIComponent(data.id);
-    const companionLink=!data.signupBlocker&&<Link className="note-trigger" to={betaRosterDestination(base+'/signup?preset=party')} state={conditionsState}><UserRoundPlus className="icon"/>新增同行</Link>;
+    const companionLink=!data.signupBlocker&&<Link className="note-trigger" to={betaRosterDestination(base+'/signup?preset=party')} state={{...conditionsState,companionFrom:data.id}}><UserRoundPlus className="icon"/>新增同行</Link>;
     const needsReason=own?.needsWithdrawalRequest||own?.requiresReason;
     const feedback=<DraftFeedback placement="inline" form={{...record,message:message||record.message}}/>;
     if(record.unavailable)return <>{record.loading&&<LoadingNotice>正在讀取報名資料…</LoadingNotice>}{feedback}</>;
@@ -274,6 +287,8 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
       <BetaButton variant="quiet" disabled={busy} onClick={()=>{focusAfterAction(()=>signupFocus.current);setWaitlistPreview(null);}}>返回</BetaButton>{feedback}</>;
     if(own){
       const queue=own.status==='waiting';
+      const reviewRequired=self?.id===own.id&&['pending','declined'].includes(self.confirmationState);
+      const companions=data.people.filter(p=>p.managedByMe&&p.isGuest&&!p.isMe);
       const editing=showNote||draft.personId===own.id;
       const note=draft.personId===own.id?draft.note:own.note;
       const cancelNote=()=>{focusAfterAction(()=>noteFocus.current);setShowNote(false);if(draft.personId)edit({personId:'',note:'',reason:''});};
@@ -296,8 +311,22 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
         }}>{own.needsWithdrawalRequest?'送出退出申請':'確認退出'}</BetaButton>
         <BetaButton variant="quiet" disabled={busy} onClick={()=>{focusAfterAction(()=>leaveFocus.current);edit({reason:''});}}>保留報名</BetaButton>{feedback}</>;
       return <>
-        <div className="success" ref={statusFocus} tabIndex={-1}><Check className="icon"/>{queue&&self?.waitingPosition?'候補第 '+self.waitingPosition+' 位':own.status==='confirmed'?'已報名':statusLabels[own.status]}</div>
+        <div className="beta-registration-heading">
+        <div className="success" data-status={own.status} ref={statusFocus} tabIndex={-1}>{own.status==='confirmed'?<Check className="icon"/>:<Clock3 className="icon"/>}{queue&&self?.waitingPosition?'候補第 '+self.waitingPosition+' 位':own.status==='confirmed'?'已報名':statusLabels[own.status]}</div>
+        {!editing&&own.status==='confirmed'&&!reviewRequired&&<span className="beta-registration-name">{own.name}</span>}
+        </div>
         {queue&&<p>尚未取得正式名額。</p>}
+        {!editing&&reviewRequired&&<Link className="btn big" to={conditionsHref('?'+new URLSearchParams({person:own.id}))} state={conditionsState}>確認新安排</Link>}
+        {!editing&&!reviewRequired&&own.status==='tentative'&&own.canChange&&<Link className="btn big" to={betaRosterDestination(base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'}))} state={conditionsState}>確認參加</Link>}
+        {!editing&&!reviewRequired&&!own.withdrawalRequested&&own.status==='confirmed'&&self?.id===own.id&&
+          <MyArrangements viewer={viewer} event={event} personId={own.id}/>}
+        {!editing&&companions.length>0&&<details className="beta-my-guests">
+          <summary>我的同行 · {companions.length} 人</summary>
+          {companions.map((p,index)=><Link key={p.id} state={conditionsState}
+            to={betaRosterDestination(base+'/registration?'+new URLSearchParams({person:p.id,preset:'edit'}))}>
+            <span>{index+1} · {p.name}</span><small>{p.withdrawalRequested?'退出申請中':statusLabels[p.status]??p.status}</small>
+          </Link>)}
+        </details>}
         <div className="beta-registration-tools">
         {editing?<div className="note-edit" ref={noteEditor}>
           <NoteInput value={note} locked={locked||!own.canChange} autoFocus={noteAutoFocus.current} onChange={value=>edit({personId:own.id,note:value})}/>
@@ -312,8 +341,6 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
         </BetaButton>:!own.note&&<p>目前不能修改報名備註。</p>}
         {!editing&&companionLink}</div>
         {!editing&&own.note&&<p className="own-note">{own.note}</p>}
-        {self&&['pending','declined'].includes(self.confirmationState)&&<Link className="btn big" to={conditionsHref('?'+new URLSearchParams({person:own.id}))} state={conditionsState}>確認新安排</Link>}
-        {own.status==='tentative'&&own.canChange&&<Link className="btn big" to={betaRosterDestination(base+'/registration?'+new URLSearchParams({person:own.id,preset:'confirm'}))} state={conditionsState}>確認參加</Link>}
         {!editing&&<div className="row signup-bottom">{rules}
           {own.withdrawalRequested?<p>退出申請已提交，等待管理者處理。</p>:own.canWithdraw&&<BetaButton ref={leaveFocus} variant="quiet" disabled={locked} onClick={()=>{focusAfterAction(()=>confirmationFocus.current);setConfirm(true);}}>{leave}</BetaButton>}
         </div>}
@@ -321,7 +348,10 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
     }
     if(data.signupBlocker||data.selfRegistered||!selfOnly)return <><p>{data.signupBlocker||'請核對目前的報名資料。'}</p><Link className="quiet" to={betaRosterDestination(base+'/registration')} state={conditionsState}>查看我的報名</Link>{feedback}</>;
     return <>
-      <h2>{waiting?'目前已滿額':'參加活動'}</h2>
+      <div className="beta-registration-heading">
+        <h2>{waiting?'目前已滿額':'參加活動'}</h2>
+        {!!event.capacity&&!waiting&&event.capacity>event.confirmed&&<span className="beta-registration-name">剩餘 {event.capacity-event.confirmed} 個名額</span>}
+      </div>
       {event.minimumParticipants>event.confirmed&&event.phase==='scheduled'&&<p>{event.minimumParticipants} 人成團，開始時人數不足會自動取消。</p>}
       <p>報名截止於 {activityDisplayDate(event.deadline,event.timezone)}</p>
       {showNote||draft.values.people[0]!.note?
@@ -363,7 +393,13 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
       i===index?{...p,isSelf:value==='self',payerKind:value==='self'?'self':'manager'}:p)}});
     const managePath=me?'/activities/'+encodeURIComponent(data.id)+'/registration?'+new URLSearchParams({person:me.id,preset:'edit'}):'';
     return <div className="activity-signup">
-      <section className="signup-context" aria-label="活動安排">
+      {party?<details className="beta-party-rules">
+        <summary>報名須知 · 第 {data.conditionsVersion} 版</summary>
+        {data.arrangement.description&&<p className="preserve-lines">{data.arrangement.description}</p>}
+        {data.arrangement.fee_policy&&<p className="preserve-lines">費用規則：{data.arrangement.fee_policy}</p>}
+        <p>{when(data.arrangement.withdrawal_deadline,data.arrangement.timezone)} 後退出需申請。</p>
+        <Link to={conditionsHref()} state={conditionsState}>查看完整安排與版本</Link>
+      </details>:<section className="signup-context" aria-label="活動安排">
         {!stayOnComplete&&<><div className="signup-event-heading"><Heading level={2}>{data.title}</Heading><Badge>第 {data.conditionsVersion} 版</Badge></div>
         <div className="signup-event-meta"><div><CalendarDays size={16} aria-hidden="true"/><div><span>{schedule.date}</span><span>{schedule.startClock&&<>{schedule.startClock}–{schedule.endText} · </>}{schedule.duration}</span></div></div><div><MapPin size={16} aria-hidden="true"/><span>{data.arrangement.location}</span></div></div>
         </>}
@@ -373,12 +409,12 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
           <Text>退出期限：{activityDisplayDate(data.arrangement.withdrawal_deadline,data.arrangement.timezone)}。期限後退出需申請。</Text>
           <Link to={conditionsHref()} state={conditionsState}>查看完整安排與版本</Link>
         </Disclosure>
-      </section>
+      </section>}
       <form className="registration-form signup-form" noValidate onSubmit={event=>{event.preventDefault();void (selfOnly?directSignup():submit());}}>
         <fieldset className="signup-fields" disabled={locked}><legend className="sr-only">新增逐人報名</legend>
-          {data.selfRegistered&&<div className="signup-existing"><span>本人已報名，可新增同行。</span>{me&&<Link to={stayOnComplete?betaRosterDestination(managePath):managePath} state={conditionsState}>管理本人報名</Link>}</div>}
+          {!party&&data.selfRegistered&&<div className="signup-existing"><span>本人已報名，可新增同行。</span>{me&&<Link to={stayOnComplete?betaRosterDestination(managePath):managePath} state={conditionsState}>管理本人報名</Link>}</div>}
           <div className="signup-people">{draft.values.people.map((person,index)=><section key={index} className="registration-person signup-person" aria-label={'參加者 '+(index+1)}>
-            <div className="signup-person-heading"><span className="signup-person-number" aria-hidden="true">{index+1}</span>
+            {(!party||!data.selfRegistered||draft.values.people.length>1||person.isSelf)&&<div className="signup-person-heading"><span className="signup-person-number" aria-hidden="true">{index+1}</span>
               {stayOnComplete?(
                 !person.isSelf&&(data.selfRegistered||draft.values.people.some((p,i)=>i!==index&&p.isSelf))
                   ?<strong>同行／代報</strong>
@@ -387,29 +423,33 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
               ):<Select id={'signup-person-'+index} aria-label="身分" value={person.isSelf?'self':'guest'} onChange={event=>setIdentity(index,event.target.value)}>
                 <option value="guest">同行／代報</option><option value="self" disabled={data.selfRegistered||draft.values.people.some((p,i)=>i!==index&&p.isSelf)}>本人（{data.nickname}）</option>
               </Select>}
-              {draft.values.people.length>1&&<IconButton type="button" label={'移除參加者 '+(index+1)} onClick={()=>edit({values:{...draft.values,people:draft.values.people.filter((_,i)=>i!==index)}})}><X size={16}/></IconButton>}</div>
-            {person.isSelf?<Disclosure className="signup-person-notes" open={!!person.note||undefined} title="報名備註"><Field label="公開備註"><textarea id={'signup-note-'+index} rows={2} maxLength={200} value={person.note} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,note:event.target.value}:p)}})}/></Field></Disclosure>:<div className="signup-person-fields">
+              {draft.values.people.length>1&&<IconButton type="button" label={'移除參加者 '+(index+1)} onClick={()=>edit({values:{...draft.values,people:draft.values.people.filter((_,i)=>i!==index)}})}><X size={16}/></IconButton>}</div>}
+            {person.isSelf?<Disclosure className="signup-person-notes" open={!!person.note||undefined} title="報名備註"><Field label="公開備註"><textarea id={'signup-note-'+index} rows={2} maxLength={200} value={person.note} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,note:event.target.value}:p)}})}/></Field></Disclosure>:party?
+            <CompanionFields person={person} index={index} disabled={locked}
+              change={patch=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,...patch}:p)}})}/>:
+            <div className="signup-person-fields">
               <Field label="稱呼" required><input id={'signup-name-'+index} autoComplete="off" maxLength={48} value={person.name} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,name:event.target.value}:p)}})}/></Field>
               <RegistrationChoice beta={stayOnComplete} id={'signup-payer-'+index} label="付款歸屬" disabled={locked} value={person.payerKind} options={payerOptions}
                 onChange={payerKind=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,payerKind}:p)}})}/>
               <Field className="signup-note-field" label="公開備註"><textarea id={'signup-note-'+index} rows={2} maxLength={200} value={person.note} onChange={event=>edit({values:{...draft.values,people:draft.values.people.map((p,i)=>i===index?{...p,note:event.target.value}:p)}})}/></Field>
             </div>}
           </section>)}</div>
-          <Button type="button" variant="secondary" startIcon={<Plus size={16}/>} disabled={draft.values.people.length>=20} onClick={()=>edit({values:{...draft.values,people:[...draft.values.people,companion()]}})}>新增同行</Button>
+          <Button type="button" variant="secondary" startIcon={<Plus size={16}/>} disabled={draft.values.people.length>=20} onClick={()=>edit({values:{...draft.values,people:[...draft.values.people,companion()]}})}>{party?'再新增一人':'新增同行'}</Button>
           <Disclosure className="registration-options signup-options" open={draft.values.people.length>1||draft.values.queueMode==='together'||draft.values.intent==='tentative'||undefined} title="排隊與參加意願"><div className="signup-option-fields">
             <RegistrationChoice beta={stayOnComplete} id="signup-mode" label="排隊方式" disabled={locked} value={draft.values.queueMode}
               options={[['individual',uiText('逐人分配名額')],['together',uiText('整組一起參加')]]} onChange={queueMode=>edit({values:{...draft.values,queueMode}})}/>
             <RegistrationChoice beta={stayOnComplete} id="signup-intent" label="參加意願" disabled={locked} value={draft.values.intent}
               options={[['registered',uiText('確認參加')],['tentative',uiText('待確認（不占名額）')]]} onChange={intent=>edit({values:{...draft.values,intent}})}/>
           </div><Text>整組名額不足時全組候補，並阻擋後方候補；分開排隊可能部分正式、部分候補。待確認不占名額。</Text></Disclosure>
-          {!selfOnly&&preview&&<section className="signup-preview" aria-label="報名預覽"><Heading level={3}>逐人分配</Heading><ul>{preview.allocation.map((person,index)=><li key={index}><span>{person.name} · </span><Badge tone={person.status==='confirmed'?'green':person.status==='waiting'?'amber':'neutral'}>{statusLabels[person.status]}</Badge></li>)}</ul>{stayOnComplete?<>{mixed&&<BetaCheckbox disabled={locked} value={partial} onChange={value=>{setPartial(value);setConfirm(false);}} label="接受部分正式、部分候補的分配"/>}
+          {!selfOnly&&preview&&<section className="signup-preview" ref={allocation} tabIndex={party?-1:undefined} aria-label="報名預覽"><Heading level={3}>逐人分配</Heading><ul>{preview.allocation.map((person,index)=><li key={index}><span>{person.name} · </span><Badge tone={person.status==='confirmed'?'green':person.status==='waiting'?'amber':'neutral'}>{statusLabels[person.status]}</Badge></li>)}</ul>{stayOnComplete?<>{mixed&&<BetaCheckbox disabled={locked} value={partial} onChange={value=>{setPartial(value);setConfirm(false);}} label="接受部分正式、部分候補的分配"/>}
             <BetaCheckbox disabled={locked||!available||stale||(mixed&&!partial)} value={confirm} onChange={setConfirm} label={consent}/></>:<>{mixed&&<Checkbox className="consent" checked={partial} onChange={event=>{setPartial(event.target.checked);setConfirm(false);}} label="接受部分正式、部分候補的分配"/>}<Checkbox className="consent" disabled={!available||stale||(mixed&&!partial)} checked={confirm} onChange={event=>setConfirm(event.target.checked)} label={consent}/></>}</section>}
         </fieldset>
         <div className="signup-submit">
           {stale&&!draft.pending&&<WarningNotice announce>活動或名單已有更新，請先核對最新資料。</WarningNotice>}
           {data.signupBlocker&&<WarningNotice>{data.signupBlocker}</WarningNotice>}
           <div className="signup-submit-actions">
-            {!selfOnly&&!draft.pending&&<Button type="button" variant={preview?'secondary':'primary'} loading={busy} disabled={locked||!!data.signupBlocker||stale} onClick={()=>void makePreview()}>{preview?'重新預覽逐人分配':'預覽逐人分配'}</Button>}
+            {party&&preview&&!draft.pending&&<Button type="button" variant="secondary" disabled={locked} onClick={()=>{setPreview(null);setConfirm(false);setPartial(false);document.getElementById('signup-name-0')?.focus();}}>返回修改</Button>}
+            {(!party||!preview)&&!selfOnly&&!draft.pending&&<Button type="button" variant={preview?'secondary':'primary'} loading={busy} disabled={locked||!!data.signupBlocker||stale} onClick={()=>void makePreview()}>{preview?'重新預覽逐人分配':party?'預覽報名':'預覽逐人分配'}</Button>}
             {(selfOnly||preview||draft.pending)&&<Button type="submit" loading={busy} disabled={!!readError||record.unavailable||(!draft.pending&&(!available||stale||(!selfOnly&&!confirm)))}>{draft.pending?'重試報名':selfOnly?'本人報名':'提交報名'}</Button>}
           </div>
           {selfOnly&&<p className="signup-consent">提交即接受第 {data.conditionsVersion} 版安排與費用規則；候補會另行確認。</p>}
@@ -427,10 +467,12 @@ function Editor({viewer,initial,manage,quick=false,waiting=false,beta,stayOnComp
       {(data.people.length>0||draft.pending||draft.personId)&&<form className="form-layout registration-form" noValidate onSubmit={event=>{event.preventDefault();void submit();}}><fieldset className="form-fields editor-fields" disabled={locked}><legend className="sr-only">管理逐人報名</legend>
         <>
           <div className="registration-command-fields">
-          <RegistrationChoice beta={stayOnComplete} id="registration-person" label="報名者" disabled={locked} value={draft.personId} onChange={choose}
-            options={[['',uiText('請選擇')],...data.people.map((p,i)=>[p.id,(i+1)+'. '+p.name] as const),...(draft.personId&&!selected?[[draft.personId,uiText('原報名目前不可操作')] as const]:[])]}/>
-          {draft.personId&&<RegistrationChoice<Action> beta={stayOnComplete} id="registration-action" label="報名操作" value={draft.action} disabled={locked} onChange={action=>edit({action})}
-            options={[...availableActions.map(action=>[action,labels[action]] as const),...(!availableActions.includes(draft.action)?[[draft.action,labels[draft.action]+uiText('（目前不可操作）')] as const]:[])]}/>}
+          {(!personal||!selected||data.people.length!==1)&&<RegistrationChoice beta={stayOnComplete} id="registration-person" label="報名者" disabled={locked} value={draft.personId} onChange={choose}
+            options={[['',uiText('請選擇')],...data.people.map((p,i)=>[p.id,(i+1)+'. '+p.name] as const),...(draft.personId&&!selected?[[draft.personId,uiText('原報名目前不可操作')] as const]:[])]}/>}
+          {draft.personId&&(personal&&available&&selected?<div className="beta-personal-actions" role="group" aria-label="報名操作">
+            {availableActions.map(action=><BetaButton key={action} variant="quiet" aria-pressed={draft.action===action} disabled={locked} onClick={()=>edit({action})}>{labels[action]}</BetaButton>)}
+          </div>:<RegistrationChoice<Action> beta={stayOnComplete} id="registration-action" label="報名操作" value={draft.action} disabled={locked} onChange={action=>edit({action})}
+            options={[...availableActions.map(action=>[action,labels[action]] as const),...(!availableActions.includes(draft.action)?[[draft.action,labels[draft.action]+uiText('（目前不可操作）')] as const]:[])]}/>)}
           </div>
           {selected&&<p className="registration-current-state">{selected.name} · {statusLabels[selected.status]??selected.status}{selected.withdrawalRequested?' · 退出申請中':''} · 付款：{selected.payerName}</p>}
           {draft.personId&&<>

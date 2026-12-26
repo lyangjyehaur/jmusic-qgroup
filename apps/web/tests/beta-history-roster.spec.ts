@@ -190,8 +190,54 @@ test('compact navigation keeps fee and roster tasks reachable without scrolling 
   await expect(page).toHaveURL(base(id)+'?q=music&view=settlement');
   await expect(button(page,'準備結算原稿')).toBeVisible();
   await button(page,'更多活動內容').click();
+  // The chevron sits flush with the right edge. Check intermediate frames, too.
+  expect(await nav.evaluate(async n=>{
+    const widths=[];
+    for(let i=0;i<14;i++){
+      await new Promise(requestAnimationFrame);
+      widths.push(n.scrollWidth-n.clientWidth);
+    }
+    return Math.max(...widths);
+  })).toBe(0);
   await page.getByRole('link',{name:'歷史',exact:true}).click();
   await expect(page).toHaveURL(base(id)+'?q=music&view=history');
   expect(await nav.evaluate(n=>[n,...n.querySelectorAll('[role=tablist]')].every(el=>el.scrollWidth<=el.clientWidth))).toBe(true);
   await page.goBack();await expect(button(page,'逐人結算')).toHaveAttribute('aria-pressed','true');
+});
+
+test('focused companion flow keeps the source URL and payment choice, and returns after a single submit',async({page,context})=>{
+  const id=await published(context),from=base(id)+'?marker=original';
+  await page.setViewportSize({width:320,height:720});await page.goto(from);
+  await page.getByRole('link',{name:'新增同行',exact:true}).click();
+  await expect(page.locator('.beta-roster-tools')).toHaveCount(0);
+  await expect(page.getByRole('combobox',{name:'付款方式'})).toHaveText('由我付款');
+  await page.locator('#signup-name-0').fill('同行甲');
+  await button(page,'預覽報名').click();
+  await expect(button(page,'提交報名')).toBeDisabled();
+  await button(page,'返回修改').click();await expect(page.locator('#signup-name-0')).toHaveValue('同行甲');
+  await button(page,'預覽報名').click();
+  await page.getByRole('checkbox',{name:/已核對第 .*版安排、費用與逐人分配/}).check();
+  await button(page,'提交報名').click();await expect(page).toHaveURL(from);
+  await page.getByText('我的同行 · 1 人',{exact:true}).click();
+  await expect(page.locator('.beta-my-guests a')).toContainText('同行甲');
+  expect((await current(context,id)).people.filter((p:{name:string})=>p.name==='同行甲')).toHaveLength(1);
+});
+
+test('imminent activity links only the current participant’s room and active playlist',async({page,context})=>{
+  const id=await published(context),self=(await current(context,id)).people[0];
+  await page.route('**/api/v2/activities/'+id,async route=>{
+    const response=await route.fetch();await route.fulfill({response,json:{...await response.json(),phase:'ongoing'}});
+  });
+  await page.route('**/activities/'+id+'/rooms/overview',route=>route.fulfill({json:{
+    id,title:'分房測試',revision:1,version:1,kind:'plan',historical:false,created_at:null,can_manage:false,
+    has_self:true,self_waiting:false,my_room_id:'r',unassigned:[],rooms:[{id:'r',name:'月見',payer_name:'付款人',
+      people:[{id:self.id,name:self.name,status:'confirmed',is_me:true,managed_guest:false,missing:false}]}],
+  }}));
+  await page.route('**/activities/'+id+'/playlist',route=>route.fulfill({json:{
+    id,revision:1,enabled:true,locked:false,canManage:false,canSuggest:false,blocker:'',people:[{id:self.id,name:self.name,status:'confirmed',canReply:true}],
+    songs:[{id:'s',title:'測試曲',status:'selected',canRemove:false,submittedBy:'甲',counts:{yes:0,partial:0,no:0,unknown:1,wants:0,waitingYes:0,waitingWants:0},replies:[]}],
+  }}));
+  await page.goto(base(id)+'?marker=kept');const group=page.getByRole('group',{name:'我的安排'});
+  await expect(group).toContainText('月見');await expect(group).toContainText('查看歌單');
+  await group.getByRole('link',{name:/月見/}).click();await expect(page).toHaveURL(base(id)+'?marker=kept&view=rooms');
 });

@@ -5,7 +5,7 @@ import { Surface, Text } from 'yahha-ui';
 import { Button } from './kimi-ui';
 import { WarningNotice, PageIntro } from './shared';
 import { BetaButton } from './beta-ui';
-import { Download, WifiOff } from 'lucide-react';
+import { Download, WifiOff, X } from 'lucide-react';
 type InstallPrompt = Event & {
     prompt: () => Promise<void>;
     userChoice: Promise<{
@@ -18,6 +18,9 @@ function usePWA() {
         standalone?: boolean;
     }).standalone);
     const [prompt, setPrompt] = useState<InstallPrompt | null>(null), [waiting, setWaiting] = useState<ServiceWorker | null>(null), [legacy, setLegacy] = useState(false), [ready, setReady] = useState(false), [error, setError] = useState(''), [busy, setBusy] = useState(false), [message, setMessage] = useOperationMessage();
+    // Hide only this update, in this tab. A replacement worker must surface again.
+    const [snoozed, setSnoozed] = useState<ServiceWorker | string | null>(null);
+    const update = waiting ?? (legacy ? 'legacy' : ready ? 'ready' : null);
     const registration = useRef<ServiceWorkerRegistration | null>(null), active = useRef(true), pageBuild = document.querySelector<HTMLMetaElement>('meta[name="qgroup-build"]')?.content;
     const checks = useRef<(() => Promise<void>) | null>(null);
     useEffect(() => {
@@ -193,7 +196,7 @@ function usePWA() {
         if (active.current)
             setBusy(false);
     } }
-    return { supported, online, standalone, prompt, waiting, legacy, ready, error, busy, message, check, activate, install };
+    return { supported, online, standalone, prompt, waiting, legacy, ready, error, busy, message, check, activate, install, update, snoozed, setSnoozed };
 }
 type State = ReturnType<typeof usePWA>;
 const Context = createContext<State | null>(null);
@@ -202,6 +205,12 @@ export function PWAProvider({ children }: {
 }) { const state = usePWA(); return <Context.Provider value={state}>{children}</Context.Provider>; }
 const useStateContext = () => { const state = useContext(Context); if (!state)
     throw Error('Missing PWA provider'); return state; };
+export function BetaVersionLabel(){
+    const {update,snoozed,setSnoozed}=useStateContext();
+    if(!update||update!==snoozed)return <>Beta</>;
+    return <button type="button" className="beta-update-resume" aria-label="顯示版本更新" title="顯示版本更新"
+        onClick={()=>setSnoozed(null)}><Download className="icon" aria-hidden/></button>;
+}
 export function PWAUpdateNotice({ beta = false }: { beta?: boolean }) {
     const state = useStateContext();
     const updateAvailable = !!(state.waiting || state.ready || state.legacy);
@@ -211,14 +220,23 @@ export function PWAUpdateNotice({ beta = false }: { beta?: boolean }) {
         const observer=new ResizeObserver(entries=>{const entry=entries[0];if(!entry)return;const value=(entry.borderBoxSize?.[0]?.blockSize??notices.current?.getBoundingClientRect().height??0)+'px';if(document.documentElement.style.getPropertyValue('--app-status-notice-height')!==value)document.documentElement.style.setProperty('--app-status-notice-height',value);});if(notices.current)observer.observe(notices.current,{box:'border-box'});
         return()=>{observer.disconnect();document.documentElement.style.removeProperty('--app-status-notice-height');};
     },[beta]);
-    if (beta) return <div ref={notices} className="beta-update-notices">
-      {!state.online && <div className="beta-update-notice"><WifiOff className="icon" aria-hidden="true"/><p role="status">目前已離線，無法讀取或提交資料。請連線後重試。</p></div>}
-      {updateAvailable && <div className="beta-update-notice"><Download className="icon" aria-hidden="true"/>
-        <div className="beta-update-message"><p role="status">{state.legacy ? '舊網站離線元件待退役；請保存草稿，關閉舊網站視窗後重新開啟。' : state.waiting ? '有新版可用；請先保存或保全草稿。' : '頁面與離線元件版本不同；保存草稿後可重新載入。'}</p>
-          {state.error && <p role="alert">{state.error}</p>}</div>
-        <BetaButton variant="secondary" disabled={state.busy || !state.online} aria-busy={state.busy} onClick={() => state.waiting ? void state.activate(true) : location.reload()}>{state.waiting || state.ready ? '套用最新版' : '重新載入'}</BetaButton>
-      </div>}
-    </div>;
+    if (beta) {
+      const show=state.update&&state.update!==state.snoozed;
+      if(state.online&&!show)return null;
+      return <div ref={notices} className="beta-update-notices">
+        {!state.online&&<div className="beta-update-notice"><WifiOff className="icon" aria-hidden/><p role="status">目前已離線，無法讀取或提交資料。請連線後重試。</p></div>}
+        {show&&<div className="beta-update-notice">
+          <Download className="icon" aria-hidden/>
+          <p role="status">{state.legacy?'請保存草稿並關閉舊網站視窗後重開。':state.waiting?'有新版本，請先保存草稿':'版本已更新，請先保存草稿'}</p>
+          <BetaButton variant="secondary" disabled={state.busy||!state.online} aria-busy={state.busy}
+            aria-label={state.waiting||state.ready?'套用最新版':'重新載入'}
+            onClick={()=>state.waiting?void state.activate(true):location.reload()}>{state.waiting?'更新':'重載'}</BetaButton>
+          <BetaButton variant="icon" disabled={state.busy} aria-label="稍後更新" title="稍後更新"
+            onClick={()=>state.setSnoozed(state.update)}><X className="icon" aria-hidden/></BetaButton>
+          {state.error&&<p role="alert">{state.error}</p>}
+        </div>}
+      </div>;
+    }
     return <div ref={notices} className="app-status-notices">
   {!state.online && <WarningNotice announce>目前已離線，無法讀取或提交資料。請連線後重試。</WarningNotice>}
   {updateAvailable && <WarningNotice announce actions={<Button variant="secondary" size="sm" loading={state.busy} disabled={!state.online} onClick={() => state.waiting ? void state.activate(true) : location.reload()}>{state.waiting || state.ready ? '套用最新版' : '重新載入'}</Button>}>{state.legacy ? '舊網站離線元件待退役；請保存草稿，關閉舊網站視窗後重新開啟。' : state.waiting ? '有新版可用；請先保存或保全草稿。' : '頁面與離線元件版本不同；保存草稿後可重新載入。'}{state.error && <Text role="alert">{state.error}</Text>}</WarningNotice>}

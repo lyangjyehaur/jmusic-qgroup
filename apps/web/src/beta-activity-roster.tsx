@@ -22,10 +22,11 @@ export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{e
   const legacy=base+(mode==='manage'?'/registration':mode==='signup'?'/signup':mode==='conditions'?'/conditions':'/attendance')+(mode==='conditions'&&search.get('person')?'?'+new URLSearchParams({person:search.get('person')!}):'');
   const manager=caps?.isOwner||caps?.myScopes.includes('roster');
   const attendance=caps?.attendance.canAdd||caps?.attendance.canObserve||caps?.isOwner||caps?.myScopes.includes('attendance');
+  const party=mode==='signup'&&search.get('preset')==='party'&&viewer.authenticated;
   const options=modes.filter(value=>value!=='attendance'||attendance||mode==='attendance');
   const labels={manage:manager?uiText('管理報名'):uiText('修改報名'),signup:uiText('新增報名'),attendance:uiText('現場出席'),conditions:uiText('安排確認')};
   return <section className="beta-activity-roster" aria-label="名冊管理">
-    <div className="row beta-roster-tools">
+    {!party&&<div className="row beta-roster-tools">
       {viewer.authenticated?<BetaSegments label="名冊操作" options={options.map(item=>labels[item])} index={options.indexOf(mode)} onSelect={index=>{
         const next=new URLSearchParams(search);next.delete('person');next.delete('preset');next.delete('page');
         if(options[index]==='manage')next.delete('mode');else next.set('mode',options[index]!);
@@ -40,10 +41,10 @@ export default function BetaActivityRoster({eventId,viewer,capabilities:caps}:{e
           {(caps?.isOwner||!!caps?.myScopes.length)&&<Link className="quiet" to={base+'/delegation'}>管理分工（舊版）</Link>}
         </>}
       </BetaActions>
-    </div>
+    </div>}
     {mode==='conditions'?<LegacyLocalGuard><ActivityConditionsContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} beta/></LegacyLocalGuard>:viewer.authenticated?<ActivityActionContext.Provider value={true}><LegacyLocalGuard>
       {mode==='attendance'?<ActivityAttendanceContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} beta/>:
-        <ActivityRegistrationContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} manage={mode==='manage'} stayOnComplete/>}
+        <ActivityRegistrationContent key={viewer.scope+eventId+mode} viewer={viewer} id={eventId} manage={mode==='manage'} personal={!manager} stayOnComplete/>}
     </LegacyLocalGuard></ActivityActionContext.Provider>:<Link className="quiet" to={betaLoginLink(location.pathname+location.search+location.hash)}>登入管理本人或有權操作的報名</Link>}
   </section>;
 }
