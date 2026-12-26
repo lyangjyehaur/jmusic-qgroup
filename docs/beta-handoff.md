@@ -1,5 +1,7 @@
 # 接手 Beta
 
+2026-12-26 已完成本機[歷史刷新與前端版本核對修正](beta-readiness-fix-development.md)，範圍 `web`（frontend），尚未部署。活動狀態保存後立即更新歷史快取；前端建包以實際 API／bot 各自固定來源核對，保留共用及跨服務依賴檢查。低頻舊版工具的搬遷範圍保持。
+
 2026-12-24 本機補齊[活動狀態管理](beta-activity-lifecycle.md)、[結算與收付款](beta-finance-development.md)、[活動歷史與名冊管理](beta-history-roster-development.md)，接續加入[安排版本與確認](beta-conditions-development.md)，範圍 `web`（frontend），尚未部署。安排確認放在既有名冊工作區，串起活動總覽、本人／同行、待辦及安排通知，保留原請求重試、付款責任及舊版恢復入口。後續優先是結束後結算及其他通知銜接；邀請／認領／協作與時間投票先保留舊版入口，按實際需求評估。
 
 2026-12-25 接續實作[分享與外部活動入口](beta-sharing-development.md)，以及[通知入口](beta-notification-entry-development.md)，範圍 `web`（frontend），尚未部署。Beta 活動／安排分享使用原 canonical 網址、摘要與權限；記住新版的普通活動與已核對 bot 連結可進 Beta，邀請憑證與原操作入口保留。收件匣通知進入對應安排／名冊／結算／帳本，手動回舊版保持目的地。下一項是結束後前往結算的銜接。

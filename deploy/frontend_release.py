@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import posixpath
 import re
 import shutil
 import subprocess
@@ -23,7 +24,8 @@ SHA = re.compile(r"[a-f0-9]{40}\Z")
 HASH = re.compile(r"[a-f0-9]{64}\Z")
 ASSET = re.compile(r"assets/[A-Za-z0-9_][A-Za-z0-9_.-]*-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+(?:\.(?:br|gz))?\Z")
 FIXED = {"index.html", "sw.js", "music/sw.js", "manifest.webmanifest", "music/manifest.json", "icon.svg", "icon-192.png", "icon-512.png"}
-BACKEND_INPUTS = ["apps/api", "apps/bot", "packages", "package.json", "package-lock.json", "tsconfig.rebuild.json", "tools/rebuild/build-api.mjs", "deploy/unified.Dockerfile"]
+BACKEND_INPUTS = ["apps/api", "apps/bot", "packages", "package.json", "package-lock.json", "tsconfig.rebuild.json", "tools/rebuild/build-api.mjs", "tools/rebuild/build-bot-dispatch.mjs", "deploy/unified.Dockerfile"]
+RELATIVE_IMPORT = re.compile(rb'''(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["'](\.[^"']+)["']''')
 
 
 def digest(data):
@@ -34,20 +36,50 @@ def git(*args):
     return subprocess.check_output(["git", "-C", str(ROOT), *args])
 
 
-def fingerprint(commit):
+def fingerprint(commit, service=None):
     if not SHA.fullmatch(commit):
         raise ValueError("A full commit SHA is required")
     # build-api.mjs rejects .test.ts dependencies in runtime bundles. Keep all
     # other support files, runtime sources, package inputs and build rules pinned.
-    entries = git("ls-tree", "-r", "-z", commit, "--", *BACKEND_INPUTS).split(b"\0")
-    return digest(b"\0".join(entry for entry in entries if entry and not entry.partition(b"\t")[2].endswith(b".test.ts")))
+    if service not in (None, 'api', 'bot'):
+        raise ValueError('Unknown backend service')
+    entries = {entry.partition(b'\t')[2].decode(): entry for entry in
+               git("ls-tree", "-r", "-z", commit, "--", *BACKEND_INPUTS).split(b"\0")
+               if entry and not entry.partition(b"\t")[2].endswith(b".test.ts")}
+    selected = set(entries)
+    if service == 'api':
+        selected = {name for name in entries if not name.startswith('apps/bot/')}
+        # API sources currently use bot outbox types. Keep cross-service imports
+        # (including types and literal dynamic imports) and their dependencies
+        # pinned, rather than assuming a directory is an isolation boundary.
+        pending = list(selected)
+        while pending:
+            name = pending.pop()
+            if not name.endswith(('.ts', '.tsx', '.js', '.mjs', '.cjs')):
+                continue
+            for specifier in RELATIVE_IMPORT.findall(git('show', commit + ':' + name)):
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(name), specifier.decode()))
+                if not target.startswith('apps/bot/'):
+                    continue
+                candidates = [target, *[target + suffix for suffix in ('.ts', '.tsx', '.js', '.mjs', '.json')],
+                              target + '/index.ts', target + '/index.tsx', target + '/index.js']
+                if target.endswith(('.js', '.mjs')):
+                    candidates += [target.rsplit('.', 1)[0] + '.ts', target.rsplit('.', 1)[0] + '.tsx']
+                for candidate in candidates:
+                    if candidate in entries:
+                        if candidate not in selected:
+                            selected.add(candidate)
+                            pending.append(candidate)
+                        break
+    # Bot imports API helpers; its conservative scope retains both source trees.
+    return digest(b"\0".join(entries[name] for name in sorted(selected)))
 
 
 def allowed(name):
     return name in FIXED or name.removesuffix(".br").removesuffix(".gz") in FIXED or bool(ASSET.fullmatch(name))
 
 
-def verify(folder, expected_hash, api_commit):
+def verify(folder, expected_hash, api_commit, bot_commit=None):
     folder = Path(folder)
     if folder.is_symlink() or not folder.is_dir():
         raise ValueError('A regular release directory is required')
@@ -59,6 +91,12 @@ def verify(folder, expected_hash, api_commit):
         raise ValueError("Frontend source or API version differs")
     if not all(SHA.fullmatch(m.get(k, "")) for k in ("commit", "tree", "apiCommit")) or not HASH.fullmatch(m.get("backendFingerprint", "")) or not HASH.fullmatch(m.get("buildId", "")):
         raise ValueError("Invalid frontend metadata")
+    service_metadata = ('botCommit', 'apiFingerprint', 'botFingerprint')
+    if any(key in m for key in service_metadata):
+        if not SHA.fullmatch(m.get('botCommit', '')) or not all(HASH.fullmatch(m.get(key, '')) for key in service_metadata[1:]):
+            raise ValueError('Invalid backend service metadata')
+    if bot_commit is not None and (not SHA.fullmatch(bot_commit) or m.get('botCommit') != bot_commit):
+        raise ValueError('Frontend bot version differs')
     files = m["files"]
     if not FIXED.issubset(files) or not any(n.startswith("assets/") and n.endswith(".js") for n in files) or not any(n.startswith("assets/") and n.endswith(".css") for n in files):
         raise ValueError("Incomplete frontend build")
@@ -95,12 +133,18 @@ def pack(folder, output):
     return digest(output.read_bytes())
 
 
-def build(commit, api_commit, output):
-    if not SHA.fullmatch(commit) or not SHA.fullmatch(api_commit):
-        raise ValueError("Explicit full source and API SHAs are required")
+def build(commit, api_commit, output, bot_commit):
+    if not all(SHA.fullmatch(value) for value in (commit, api_commit, bot_commit)):
+        raise ValueError("Explicit full source, API and bot SHAs are required")
     approved = subprocess.check_output(["python3", str(ROOT / "deploy/check_release_source.py"), "--commit", commit], text=True).strip()
-    if approved != commit or fingerprint(commit) != fingerprint(api_commit):
-        raise ValueError("Backend inputs changed; deploy and verify the API first")
+    if approved != commit:
+        raise ValueError('Frontend source was not approved')
+    api_fingerprint = fingerprint(commit, 'api')
+    bot_fingerprint = fingerprint(commit, 'bot')
+    if api_fingerprint != fingerprint(api_commit, 'api'):
+        raise ValueError("API inputs changed; deploy and verify the API first")
+    if bot_fingerprint != fingerprint(bot_commit, 'bot'):
+        raise ValueError("Bot inputs changed; deploy and verify the bot first")
     output = Path(output)
     archive_path = Path(str(output) + '.tar.gz')
     if not output.is_absolute() or output.exists() or archive_path.exists():
@@ -118,18 +162,18 @@ def build(commit, api_commit, output):
         html = (web / "index.html").read_text()
         build_id = re.search(r'name="qgroup-build" content="([a-f0-9]{64})"', html).group(1)
         files = {p.relative_to(web).as_posix(): digest(p.read_bytes()) for p in sorted(web.rglob("*")) if p.is_file()}
-        manifest = dict(version=1, source="origin-main", commit=commit, tree=git("rev-parse", commit + "^{tree}").decode().strip(), apiCommit=api_commit, backendFingerprint=fingerprint(commit), buildId=build_id, files=files)
+        manifest = dict(version=1, source="origin-main", commit=commit, tree=git("rev-parse", commit + "^{tree}").decode().strip(), apiCommit=api_commit, botCommit=bot_commit, apiFingerprint=api_fingerprint, botFingerprint=bot_fingerprint, backendFingerprint=fingerprint(commit), buildId=build_id, files=files)
         raw = (json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n").encode()
         (web / "frontend-release.json").write_bytes(raw)
-        verify(web, digest(raw), api_commit)
+        verify(web, digest(raw), api_commit, bot_commit)
         shutil.copytree(web, output)
     archive_sha = pack(output, archive_path)
-    return {"artifact": str(output), "archive": str(archive_path), "archiveSha256": archive_sha, "manifestSha256": digest(raw), "commit": commit, "apiCommit": api_commit, "buildId": build_id}
+    return {"artifact": str(output), "archive": str(archive_path), "archiveSha256": archive_sha, "manifestSha256": digest(raw), "commit": commit, "apiCommit": api_commit, "botCommit": bot_commit, "buildId": build_id}
 
 
-def activate(artifact, root, manifest_sha256, api_commit, api_url=None, release_manifest=None):
+def activate(artifact, root, manifest_sha256, api_commit, api_url=None, release_manifest=None, bot_commit=None):
     """Validate everything before switching; retained assets support old tabs."""
-    m = verify(artifact, manifest_sha256, api_commit)
+    m = verify(artifact, manifest_sha256, api_commit, bot_commit)
     if api_url:
         url = urlparse(api_url)
         if url.scheme != 'http' or url.hostname not in ('127.0.0.1', '::1', 'localhost') or url.path not in ('', '/') or url.username or url.password or url.query or url.fragment:
@@ -145,6 +189,11 @@ def activate(artifact, root, manifest_sha256, api_commit, api_url=None, release_
         runtime = json.loads(Path(release_manifest).read_text())
         if runtime['services']['web']['sourceCommit'] != api_commit:
             raise ValueError('Runtime manifest API version differs')
+    if 'botCommit' in m:
+        if runtime is None and bot_commit is None:
+            raise ValueError('An explicit bot version or runtime manifest is required')
+        if runtime is not None and runtime['services'].get('bot', {}).get('sourceCommit') != m['botCommit']:
+            raise ValueError('Runtime manifest bot version differs')
     artifact, root = Path(artifact).resolve(), Path(root)
     if not root.is_absolute() or root.is_symlink() or str(root) in ("/", "/var", "/etc", "/opt"):
         raise ValueError("An explicit frontend-only root is required")
@@ -195,6 +244,8 @@ def activate(artifact, root, manifest_sha256, api_commit, api_url=None, release_
         if (root / "current").exists() and previous is None:
             raise ValueError("Current must be a managed release symlink")
         result = dict(release=release_id, previous=previous, commit=m["commit"], apiCommit=api_commit, manifestSha256=manifest_sha256, buildId=m['buildId'], activatedAt=datetime.now(timezone.utc).isoformat(), containersRestarted=False)
+        if 'botCommit' in m:
+            result['botCommit'] = m['botCommit']
         runtime_temp = None
         if runtime is not None:
             runtime['frontend'] = dict(result, root=str(root))
@@ -228,24 +279,26 @@ def main():
     b = sub.add_parser("build")
     b.add_argument("--commit", required=True)
     b.add_argument("--api-commit", required=True)
+    b.add_argument("--bot-commit", required=True)
     b.add_argument("--output", required=True)
     for name in ("verify", "activate"):
         a = sub.add_parser(name)
         a.add_argument("--artifact", required=True)
         a.add_argument("--manifest-sha256", required=True)
         a.add_argument("--api-commit", required=True)
+        a.add_argument("--bot-commit")
         if name == "activate":
             a.add_argument("--root", required=True)
             a.add_argument("--api-url")
             a.add_argument("--release-manifest")
     args = p.parse_args()
     if args.command == "build":
-        result = build(args.commit, args.api_commit, args.output)
+        result = build(args.commit, args.api_commit, args.output, args.bot_commit)
     elif args.command == "verify":
-        m = verify(args.artifact, args.manifest_sha256, args.api_commit)
+        m = verify(args.artifact, args.manifest_sha256, args.api_commit, args.bot_commit)
         result = {"verified": True, "commit": m["commit"], "apiCommit": m["apiCommit"]}
     else:
-        result = activate(args.artifact, args.root, args.manifest_sha256, args.api_commit, args.api_url, args.release_manifest)
+        result = activate(args.artifact, args.root, args.manifest_sha256, args.api_commit, args.api_url, args.release_manifest, args.bot_commit)
     print(json.dumps(result))
 
 

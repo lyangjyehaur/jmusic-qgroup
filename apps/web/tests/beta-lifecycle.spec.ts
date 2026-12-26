@@ -15,6 +15,20 @@ async function published(context:BrowserContext,minimumParticipants=3){
   return draft.id as string;
 }
 async function current(context:BrowserContext,id:string){const response=await context.request.get('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context)});expect(response.status()).toBe(200);return response.json();}
+test('successful lifecycle changes refresh history while its previous cache is still fresh',async({page,context})=>{
+  const id=await published(context),historyPath='/api/v2/activities/'+id+'/history';let historyReads=0;
+  // Keep QueryClient's freshness clock fixed; network and UI timers still run.
+  await page.clock.setFixedTime(Date.now());
+  page.on('request',request=>{if(request.method()==='GET'&&new URL(request.url()).pathname===historyPath)historyReads++;});
+  await page.goto('/beta/activities/'+id+'?view=history');
+  await expect(page.locator('.history-entry').first()).toContainText('發布草稿');expect(historyReads).toBe(1);
+  await page.getByRole('tab',{name:'活動',exact:true}).click();await open(page,'標記實際結束');
+  await button(page,'確認標記實際結束').click();await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('tab',{name:'歷史',exact:true}).click();
+  await expect(page.locator('.history-entry').first()).toContainText('確認實際結束');expect(historyReads).toBe(2);
+  await page.getByRole('tab',{name:'活動',exact:true}).click();await page.getByRole('tab',{name:'歷史',exact:true}).click();
+  await expect(page.locator('.history-entry').first()).toContainText('確認實際結束');expect(historyReads).toBe(2);
+});
 async function change(context:BrowserContext,id:string,action:string){const state=await current(context,id);expect((await context.request.post('/api/v2/activities/'+id+'/lifecycle',{headers:await headers(context),data:{revision:state.revision,action,reason:'另一裝置操作',confirm:true}})).status()).toBe(200);}
 async function open(page:Page,label:string){await button(page,'更多活動操作').click();await button(page,label).click();await expect(page.getByRole('dialog',{name:label,exact:true})).toBeVisible();}
 

@@ -11,19 +11,22 @@ Compose 唯讀掛載整個前端父目錄，不直接掛載 `current`。後者�
 ## 後續純前端更新
 
 1. 從最新 main 建立 `codex/*` 分支、修改前端，完成相關測試，合入 main 並雙推、核對遠端 SHA。
-2. 讀取正式 `/api/v2/version`，取得實際 API 的完整 commit。以下的兩個 SHA 都使用明確值；前端提交可以與 API 不同。
+2. 讀取正式 `/api/v2/version`，取得實際 API 的完整 commit，另由已核對的 runtime manifest／實際程序取得 bot 的完整 commit。三個 SHA 均使用明確值；前端、API 與 bot 可以不同。
 3. 在乾淨本機 checkout 建置：
 
 ```sh
 python3 deploy/frontend_release.py build \
   --commit FULL_FRONTEND_COMMIT_SHA \
   --api-commit FULL_RUNNING_API_COMMIT_SHA \
+  --bot-commit FULL_RUNNING_BOT_COMMIT_SHA \
   --output /tmp/qgroup-frontend-RELEASE
 ```
 
 工具執行 `check_release_source.py`，只從核准 SHA 的 archive 在乾淨暫存目錄 `npm ci` 與 `npm run build:frontend`；不執行 API／bot 編譯或 Docker。另以 Python tarfile 產生同名 `.tar.gz`，省略 macOS resource fork／xattr，避免運送後多出 `._*` 檔案。終行輸出產物目錄、封裝檔案、`archiveSha256` 及 `manifestSha256`。來源／樹、API 版本、PWA build ID 與每個檔案摘要保存在 `frontend-release.json`。
 
-工具比較來源與實際 API 提交的後端輸入指紋，涵蓋 API、bot、共用 packages、套件與 lockfile、TypeScript 設定、API 建置器及映像定義。任何差異先停止，需部署並驗證 API 或獨立審查相容性，不能只填一個假的 API SHA。這是保守的發布限制，沒有宣稱完整語意相容性自動證明。
+工具分別比較候選與實際 API、bot 提交的來源指紋。API 範圍保留 API、共用 packages、套件與 lockfile、TypeScript 設定、建置器及映像定義；API／packages 的相對引用若進入 bot，連同傳遞依賴保留在 API 比較中。bot 範圍保守保留兩個服務來源，因其引用 API helpers。獨立 bot 更新不再被誤當作 API 更新；任何服務或共用輸入不符仍在安裝、建置前停止，不能填假 SHA 或略過版本組合核對。這是來源檢查，沒有宣稱完整語意相容性自動證明。
+
+新 `frontend-release.json` 保留原 `backendFingerprint`，另記 `botCommit`、`apiFingerprint` 與 `botFingerprint`；舊版 manifest 仍可驗證與回退。新包啟用前須提供明確 bot SHA 或 runtime manifest，與包內 bot 版本相符。
 
 指紋排除建置器禁止進入運行 bundle 的 `.test.ts`，讓單純修正測試不要求重啟 API；其他 testsupport 檔案、運行來源與建置規則仍在比較範圍。前端仍須搭配實際 API 映像驗收；測試檔排除不是完整相容性證明。
 
@@ -40,7 +43,7 @@ python3 /path/to/approved-source/deploy/frontend_release.py activate \
   --release-manifest /opt/qgroup/release-manifest.json
 ```
 
-工具核對實際 API 與 runtime manifest，驗證檔案、PWA 版本及入口依賴，拒絕額外檔案、symlink、損壞內容與同名不同內容的 immutable asset。發布鎖內先安裝完整不可變 release，累積保留帶 hash 的資源，再以一次 rename 切換 `current`。所有 API／bot 與資料不動，runtime manifest 僅新增／更新 `frontend` 紀錄。
+工具核對實際 API 與 runtime manifest 中的 API／bot 組合，驗證檔案、PWA 版本及入口依賴，拒絕額外檔案、symlink、損壞內容與同名不同內容的 immutable asset。發布鎖內先安裝完整不可變 release，累積保留帶 hash 的資源，再以一次 rename 切換 `current`。所有 API／bot 與資料不動，runtime manifest 僅新增／更新 `frontend` 紀錄。
 
 6. 核對 `/frontend-version.json` 的前端 SHA／build ID 與 `/api/v2/version` 的 API SHA；確認頁面、API、兩容器健康及容器 ID／啟動時間不變，寫入 `docs/releases/`。前端版本 JSON 為 `no-store`，不包含私有路徑或完整檔案清單。
 

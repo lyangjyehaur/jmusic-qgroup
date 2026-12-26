@@ -114,7 +114,7 @@ function Editor({viewer,initial,beta}:{viewer:Member;initial:State;beta?:BetaLif
     try{
       const result=await authHttp(viewer).requestContract('POST /api/v2/activities/:id/lifecycle', { params: { id: data.id }, body: operation.input, requestId: operation.key, requestScope: viewer.scope });accepted=true;
       const fresh=await latest();if(!active.current)return;const next={...empty(fresh),...(finishThenSettle&&operation.input.action==='finish'?{continueToSettlement:true,...(draft.settlementEntry?{settlementEntry:draft.settlementEntry}:{})}:{})};if(!await persist(next,false,uiText("操作已成功，但本機未能記錄結果；請重新讀取結果。")))throw Error('storage');setDraft(next);update(fresh);setConfirm(false);setMessage(result.removed?uiText("活動已移除。"):direct&&!next.continueToSettlement?(operation.input.action==='cancel'?uiText('活動已取消。'):operation.input.action==='pause'?uiText('已暫停報名。'):operation.input.action==='resume'?uiText('已恢復報名。'):labels[operation.input.action]+uiText('已完成。')):uiText("活動狀態已保存。"), 'success');
-      invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-registration','activity-arrangements','activity-conditions','settlement'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
+      invalidateActivityLists(client,viewer.scope);for(const key of ['activity','activity-roster','activity-registration','activity-arrangements','activity-conditions','activity-history','settlement'])void client.invalidateQueries({queryKey:['private',viewer.scope,key,data.id]});
       if(direct&&!next.continueToSettlement)setCompletedAction(operation.input.action);
     }catch(error){
       if(!active.current)return;

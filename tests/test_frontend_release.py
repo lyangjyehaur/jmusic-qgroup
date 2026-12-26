@@ -79,15 +79,96 @@ class FrontendSourceTests(unittest.TestCase):
                 self.assertNotEqual(release.fingerprint(commit()), before)
 
     def test_backend_difference_stops_before_install_or_build(self):
-        with patch.object(release.subprocess, "check_output", return_value="a" * 40 + "\n"), patch.object(release, "fingerprint", side_effect=["changed", "running"]), patch.object(release.subprocess, "run") as run:
-            with self.assertRaisesRegex(ValueError, "Backend inputs changed"):
-                release.build("a" * 40, "b" * 40, "/unused/frontend")
+        with patch.object(release.subprocess, "check_output", return_value="a" * 40 + "\n"), patch.object(release, "fingerprint", side_effect=["changed-api", "candidate-bot", "running-api"]), patch.object(release.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "API inputs changed"):
+                release.build("a" * 40, "b" * 40, "/unused/frontend", "c" * 40)
             run.assert_not_called()
+
+    def test_bot_difference_stops_before_install_or_build(self):
+        with patch.object(release.subprocess, "check_output", return_value="a" * 40 + "\n"), patch.object(release, "fingerprint", side_effect=["api", "changed-bot", "api", "running-bot"]), patch.object(release.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "Bot inputs changed"):
+                release.build("a" * 40, "b" * 40, "/unused/frontend", "c" * 40)
+            run.assert_not_called()
+
+    def test_separate_versions_preserve_shared_inputs_and_cross_service_imports(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(release, "ROOT", Path(tmp)):
+            root = Path(tmp)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", tmp, *args], stderr=subprocess.DEVNULL).decode().strip()
+            def commit():
+                git('add', '.')
+                git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'fixture')
+                return git('rev-parse', 'HEAD')
+            git('init')
+            sources = {'apps/api/server.ts': "import type {Shared} from '../bot/shared';",
+                       'apps/bot/shared.ts': "export {Shared} from './dependency.js';",
+                       'apps/bot/dependency.ts': 'export type Shared = string;',
+                       'apps/bot/live.ts': 'original bot', 'packages/contracts/schema.ts': 'shared contract',
+                       'package-lock.json': 'lock', 'tsconfig.rebuild.json': 'compiler',
+                       'tools/rebuild/build-bot-dispatch.mjs': 'builder'}
+            for name, content in sources.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(content)
+            api = commit()
+            (root / 'apps/bot/live.ts').write_text('independent bot update')
+            bot = commit()
+            (root / 'apps/web').mkdir()
+            (root / 'apps/web/ui.tsx').write_text('new frontend')
+            candidate = commit()
+            self.assertNotEqual(release.fingerprint(candidate), release.fingerprint(api))
+            self.assertEqual(release.fingerprint(candidate, 'api'), release.fingerprint(api, 'api'))
+            self.assertEqual(release.fingerprint(candidate, 'bot'), release.fingerprint(bot, 'bot'))
+            baseline = {service: release.fingerprint(candidate, service) for service in ('api', 'bot')}
+            for name in ['apps/bot/dependency.ts', 'packages/contracts/schema.ts', 'package-lock.json', 'tsconfig.rebuild.json', 'tools/rebuild/build-bot-dispatch.mjs']:
+                (root / name).write_text(sources[name] + '\nchanged')
+                changed = commit()
+                for service in ('api', 'bot'):
+                    self.assertNotEqual(release.fingerprint(changed, service), baseline[service], (service, name))
+                (root / name).write_text(sources[name])
+                commit()
+
+    def test_service_metadata_and_activation_reject_a_different_running_bot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            artifact, root = Path(tmp) / 'artifact', Path(tmp) / 'public'
+            artifact.mkdir()
+            files = {name: b'fixture' for name in release.FIXED}
+            build_id = 'd' * 64
+            files.update({'index.html': f'<meta name="qgroup-build" content="{build_id}" />'.encode(),
+                          'sw.js': build_id.encode(), 'assets/page-12345678.js': b'js', 'assets/page-12345678.css': b'css'})
+            for name, data in files.items():
+                (artifact / name).parent.mkdir(parents=True, exist_ok=True)
+                (artifact / name).write_bytes(data)
+            manifest = dict(version=1, source='origin-main', commit='a' * 40, tree='b' * 40,
+                            apiCommit='c' * 40, botCommit='f' * 40, apiFingerprint='1' * 64,
+                            botFingerprint='2' * 64, backendFingerprint='e' * 64, buildId=build_id,
+                            files={name: release.digest(data) for name, data in files.items()})
+            raw = json.dumps(manifest).encode()
+            (artifact / 'frontend-release.json').write_bytes(raw)
+            release.verify(artifact, release.digest(raw), 'c' * 40, 'f' * 40)
+            with self.assertRaisesRegex(ValueError, 'bot version differs'):
+                release.verify(artifact, release.digest(raw), 'c' * 40, '0' * 40)
+            with self.assertRaisesRegex(ValueError, 'explicit bot version'):
+                release.activate(artifact, root, release.digest(raw), 'c' * 40)
+            runtime = Path(tmp) / 'runtime.json'
+            runtime.write_text(json.dumps({'services': {'web': {'sourceCommit': 'c' * 40}, 'bot': {'sourceCommit': '0' * 40}}}))
+            with patch.object(release, 'urlopen') as urlopen:
+                urlopen.return_value.__enter__.return_value.read.return_value = json.dumps({'commit': 'c' * 40, 'service': 'web'}).encode()
+                with self.assertRaisesRegex(ValueError, 'Runtime manifest bot version differs'):
+                    release.activate(artifact, root, release.digest(raw), 'c' * 40, 'http://127.0.0.1:8791', runtime)
+            self.assertFalse(root.exists())
+            receipt = release.activate(artifact, root, release.digest(raw), 'c' * 40, bot_commit='f' * 40)
+            self.assertEqual(receipt['botCommit'], 'f' * 40)
+            self.assertFalse(receipt['containersRestarted'])
+            del manifest['botFingerprint']
+            raw = json.dumps(manifest).encode()
+            (artifact / 'frontend-release.json').write_bytes(raw)
+            with self.assertRaisesRegex(ValueError, 'Invalid backend service metadata'):
+                release.verify(artifact, release.digest(raw), 'c' * 40)
 
     def test_failed_main_source_check_stops_before_install_or_build(self):
         with patch.object(release.subprocess, "check_output", side_effect=subprocess.CalledProcessError(1, "source check")), patch.object(release.subprocess, "run") as run:
             with self.assertRaises(subprocess.CalledProcessError):
-                release.build("a" * 40, "b" * 40, "/unused/frontend")
+                release.build("a" * 40, "b" * 40, "/unused/frontend", "c" * 40)
             run.assert_not_called()
 
 
