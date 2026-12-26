@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 
@@ -13,14 +13,29 @@ export function BetaDialog({title, children, onClose, closeLabel, footer, locked
   // Explicit null keeps the portal waiting instead of falling back to document.body.
   const [portalContainer,setPortalContainer]=useState<HTMLElement|null|undefined>(null);
   useEffect(()=>{setPortalContainer(container?container.current:undefined);},[container]);
+  const [popup,setPopup]=useState<HTMLDivElement|null>(null);
+  useLayoutEffect(()=>{
+    const viewport=window.visualViewport,el=popup;
+    if(!viewport||!el)return;
+    // On mobile the layout viewport may still include the software keyboard.
+    const sync=()=>{
+      el.toggleAttribute('data-short',viewport.height<440);
+      el.style.setProperty('--beta-visible-height',viewport.height+'px');
+      el.style.setProperty('--beta-visible-top',viewport.offsetTop+'px');
+    };
+    sync();
+    viewport.addEventListener('resize',sync);
+    viewport.addEventListener('scroll',sync);
+    return ()=>{viewport.removeEventListener('resize',sync);viewport.removeEventListener('scroll',sync);};
+  },[popup]);
   return <Dialog.Root open disablePointerDismissal onOpenChange={(open,details)=>{
     if(locked)details.cancel();
     else if(!open)onClose();
   }}>
     <Dialog.Portal container={portalContainer}>
       <Dialog.Backdrop className="beta-backdrop"/>
-      <Dialog.Popup className={['beta-dialog',className].filter(Boolean).join(' ')} finalFocus={returnFocus}>
-        <div className="row">
+      <Dialog.Popup ref={setPopup} aria-busy={locked||undefined} className={['beta-dialog',className].filter(Boolean).join(' ')} finalFocus={returnFocus}>
+        <div className="row beta-dialog-heading">
           <Dialog.Title>{title}</Dialog.Title>
           <Dialog.Close className="quiet circle" aria-label={closeLabel} disabled={locked}><X className="icon"/></Dialog.Close>
         </div>

@@ -85,9 +85,29 @@ test('narrow filters and keyboard menu keep search independent',async({page,cont
   await expect(status(page)).toHaveText('未開放報名');
   await expect(status(page)).toBeInViewport();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+  await page.getByRole('button',{name:'搜尋活動',exact:true}).click();
   const search=await page.getByRole('searchbox').boundingBox();expect(search!.width).toBeGreaterThan(50);
   await status(page).click();
   const popup=await page.getByRole('listbox',{name:'篩選活動狀態'}).boundingBox();
   expect(popup!.x).toBeGreaterThanOrEqual(0);expect(popup!.x+popup!.width).toBeLessThanOrEqual(320);
   await page.keyboard.press('Escape');
+});
+
+test('the compact toolbar keeps a visible first card and removes status independently',async({page,context})=>{
+  await context.addCookies([{name:'kanban_session',value:'fixture-alice',url:origin}]);
+  await page.setViewportSize({width:320,height:640});
+  await page.goto('/beta/activities');
+  const first=page.locator('.slot .card').first();
+  await expect(first).toBeVisible();
+  expect((await first.boundingBox())!.y).toBeLessThan(220);
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+  await page.keyboard.press('/');
+  await page.getByRole('searchbox').fill('週末');
+  await expect(page).toHaveURL(/q=/);
+  await select(page,'報名中');
+  await page.locator('.beta-clear-status').click();
+  await expect(page.getByRole('searchbox')).toHaveValue('週末');
+  await expect(status(page)).toBeFocused();
+  await expect(page).not.toHaveURL(/status=/);
 });

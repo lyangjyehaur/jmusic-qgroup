@@ -90,3 +90,19 @@ test('Beta inbox keeps event filtering, damaged originals and private recovery s
   await expect(pending).not.toContainText(/PRIVATE_ORIGINAL|ANOTHER_ACCOUNT/);
   await expect(pending.getByRole('link',{name:'成分選擇'})).toHaveAttribute('href','/me/music');
 });
+
+test('personal agenda limits previews, links all tasks and returns to the same control',async({page,context})=>{
+  await login(context);await page.setViewportSize({width:320,height:640});
+  await page.goto('/beta/me');
+  const all=page.locator('.beta-task-heading');
+  await expect(all).toContainText('待辦 · 6');
+  await expect(page.locator('.beta-task-row')).toHaveCount(2);
+  await expect(page.locator('.beta-personal-inbox b')).toHaveText('99+');
+  await all.click();await expect(page).toHaveURL('/beta/inbox?tab=todo');
+  await expect(tasks(page).getByRole('listitem')).toHaveCount(6);
+  await page.getByRole('button',{name:'返回',exact:true}).click();
+  await expect(all).toBeFocused();
+  await page.getByRole('link',{name:'活動草稿',exact:true}).click();
+  await page.getByRole('button',{name:'我的',exact:true}).click();
+  await expect(page.getByRole('link',{name:'活動草稿',exact:true})).toBeFocused();
+});

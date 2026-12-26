@@ -40,7 +40,7 @@ test('avatar opens the complete personal entry and Escape restores focus', async
   await trigger.click(); await page.getByRole('menuitem', { name: '我的', exact: true }).click();
   await expect(page).toHaveURL(origin + '/beta/me');
   await expect(page.getByRole('heading', { name: '我的', exact: true })).toBeVisible();
-  for (const [name, href] of [['已報名', '/beta/activities?tab=mine'], ['我發起的', '/beta/activities?tab=hosted'], ['活動草稿', '/beta/activities/drafts'], ['我的成分', '/beta/me/music'], ['我的番劇', '/beta/me/anime'], ['我的歌單', '/beta/me/songs'], ['站內稱呼', '/beta/me/profile'], ['帳號與 QQ 綁定', '/me/accounts'], ['登入裝置', '/beta/me/devices'], ['我的收款碼', '/me/payment-codes'], ['收件匣', '/beta/inbox'], ['外觀', '/beta/me/appearance'], ['應用程式', '/me/app'], ['資料與隱私', '/me/privacy']]) {
+  for (const [name, href] of [['已報名', '/beta/activities?tab=mine'], ['我發起的', '/beta/activities?tab=hosted'], ['活動草稿', '/beta/activities/drafts'], ['我的成分', '/beta/me/music'], ['我的番劇', '/beta/me/anime'], ['我的歌單', '/beta/me/songs'], ['站內稱呼', '/beta/me/profile'], ['帳號與 QQ 綁定', '/me/accounts'], ['登入裝置', '/beta/me/devices'], ['我的收款碼', '/beta/me/payment-codes'], ['收件匣', '/beta/inbox'], ['外觀', '/beta/me/appearance'], ['應用程式', '/me/app'], ['資料與隱私', '/me/privacy']]) {
     await expect(page.locator('.beta-personal-groups').getByRole('link', { name: new RegExp('^' + name) })).toHaveAttribute('href', href!);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -160,4 +160,23 @@ test('personal home keeps primary actions together and account editing has one t
   for(const link of await shortcuts.all())await expect(link).toBeInViewport({ratio:1});
   await expect(main.getByRole('link',{name:'我的成分',exact:true})).toBeInViewport({ratio:1});
   await expect(main.locator('a[href="/beta/me/profile"]')).toHaveCount(1);
+});
+
+test('personal home finds the earliest registration across pages and returns from its workspace',async({page,context})=>{
+  await login(context);
+  await page.route('**/api/v2/me/activities?*',async route=>{
+    const n=Number(new URL(route.request().url()).searchParams.get('page'));
+    const response=await route.fetch({url:origin+'/api/v2/activities?page=1'});
+    const data=await response.json(),event=data.events.find((item:{id:string})=>item.id==='listen');
+    const record={...event,myRegistration:'confirmed',archived:false,estimatedOver:false,phase:'scheduled'};
+    const events=n===1?[{...record,id:'later',startsAt:'2040-01-01T10:00:00Z',title:'較晚的一場'},
+      {...record,id:'cancelled',phase:'cancelled',title:'已取消的場次'}]:[{...record,title:'我的下一場',startsAt:'2030-01-01T10:00:00Z'}];
+    await route.fulfill({response,json:{...data,page:n,total:3,events,hasMore:n===1}});
+  });
+  await page.goto('/beta/me');
+  const next=page.locator('.beta-next-event');
+  await expect(next).toContainText('我的下一場');
+  await next.click();await page.getByRole('tab',{name:'分房',exact:true}).click();
+  await page.getByRole('button',{name:'我的',exact:true}).click();
+  await expect(page).toHaveURL('/beta/me');await expect(next).toBeFocused();
 });

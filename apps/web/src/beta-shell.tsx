@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate, useNavigationType } from './router';
+import { Link, NavLink, useLocation, useNavigationType } from './router';
+import { useBetaReturn } from './beta-return';
 import { ArrowLeft } from 'lucide-react';
 import { BetaSurface } from './beta-dialog';
 import { BetaButton } from './beta-ui';
@@ -11,12 +12,8 @@ import { BetaVersionLabel, PWAUpdateNotice } from './pwa';
 import { uiVersionSwitch } from './ui-version-preference';
 
 export function BetaBack({to,children,label}:{to:string;children:ReactNode;label:ReactNode}) {
-  const navigate=useNavigate(),location=useLocation();
-  return <div className="row top"><BetaButton variant="quiet" onClick={()=>{
-    const steps=location.state?.betaSteps;
-    if(location.state?.betaFrom===to)void navigate(Number.isSafeInteger(steps)&&steps>0?-steps:-1);
-    else void navigate(to,{replace:true});
-  }}><ArrowLeft className="icon"/>{children}</BetaButton>{label&&<div className="beta-back-label">{label}</div>}</div>;
+  const back=useBetaReturn(to);
+  return <div className="row top"><BetaButton variant="quiet" onClick={back}><ArrowLeft className="icon"/>{children}</BetaButton>{label&&<div className="beta-back-label">{label}</div>}</div>;
 }
 
 function BetaNavigation({menu}:{menu:typeof betaMenu}) {
@@ -32,8 +29,8 @@ function BetaNavigation({menu}:{menu:typeof betaMenu}) {
   </nav>;
 }
 
-export function BetaShell({children,legacy,actions,categoryAction,focusPage=false,menu=betaMenu,accountDisabled=false}:{
-  children:ReactNode; legacy:string; actions?:ReactNode; categoryAction?:ReactNode; focusPage?:boolean; menu?:typeof betaMenu; accountDisabled?:boolean;
+export function BetaShell({children,legacy,actions,categoryAction,legacyInMenu=false,focusPage=false,menu=betaMenu,accountDisabled=false}:{
+  children:ReactNode; legacy:string; actions?:ReactNode; legacyInMenu?:boolean; categoryAction?:ReactNode; focusPage?:boolean; menu?:typeof betaMenu; accountDisabled?:boolean;
 }) {
   const surface=useRef<HTMLDivElement>(null), main=useRef<HTMLElement>(null);
   const {pathname,hash}=useLocation();
@@ -54,10 +51,10 @@ export function BetaShell({children,legacy,actions,categoryAction,focusPage=fals
       <header className="row beta-header">
         <div className="flex">
           <Link className="beta-brand" to={betaActivities}><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><g transform="rotate(-14 16 16)" fill="currentColor"><rect x="2" y="11" width="4.2" height="11" rx="2.1"/><rect x="8" y="5" width="4.2" height="23" rx="2.1"/><rect x="14" y="1" width="4.2" height="30" rx="2.1"/><rect x="20" y="7" width="4.2" height="19" rx="2.1"/><rect x="26" y="12" width="4.2" height="9" rx="2.1"/></g></svg>群聚</Link>
-          <span className="tag"><BetaVersionLabel/> · <Link title="切換至舊版" to={legacy} onClick={uiVersionSwitch('legacy')} onAuxClick={uiVersionSwitch('legacy')}>舊版</Link></span>
+          <span className="tag"><BetaVersionLabel/>{!legacyInMenu&&<> · <Link title="切換至舊版" to={legacy} onClick={uiVersionSwitch('legacy')} onAuxClick={uiVersionSwitch('legacy')}>舊版</Link></>}</span>
         </div>
         {showNav&&<BetaNavigation menu={menu}/>}
-        <div className="beta-header-actions">{actions}<BetaAccountMenu disabled={accountDisabled}/></div>
+        <div className="beta-header-actions">{actions}<BetaAccountMenu disabled={accountDisabled} legacy={legacyInMenu?legacy:undefined}/></div>
       </header>
       <PWAUpdateNotice beta/>
       <main id="main" ref={main} tabIndex={-1} key={pathname} className={focusPage?'nav-in':undefined}>

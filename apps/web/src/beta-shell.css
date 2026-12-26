@@ -282,3 +282,36 @@
   .beta-app[data-dock] main {padding-bottom:calc(var(--beta-space-px-96) + env(safe-area-inset-bottom))}
   .beta-app[data-dock] main :is(button,a,input){scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom))}
 }
+
+/* Keep focused controls clear of sticky actions. Use the same focus and
+   invalid states for standalone fields and fields inside task dialogs. */
+.beta-app :is(input,textarea,[role=combobox],[role=spinbutton]){scroll-margin-block:72px 112px}
+.beta-app :is(input,textarea,.beta-control)[aria-invalid=true]{box-shadow:inset 0 0 0 1px var(--app-error)}
+.beta-app input[type=file]{font-size:14px;padding:6px;overflow:hidden;text-overflow:ellipsis}
+.beta-app input[type=file]::file-selector-button{appearance:none;border:1px solid var(--edge);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-weight:550;min-height:36px;padding-inline:12px;margin-right:10px;cursor:pointer}
+.beta-app .beta-dialog-heading{gap:12px}
+.beta-app .beta-dialog-heading h2{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.beta-app .beta-dialog-heading>.circle{width:40px;min-height:40px;height:40px}
+.beta-app .beta-dialog-actions :is(.quiet,.btn){min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.beta-app .beta-dialog-body{min-width:0;overflow-wrap:anywhere}
+.beta-app .beta-dialog-body [role=alert]{color:var(--app-error)}
+@media(--app-beta-mobile){
+ .beta-app :is(form,.beta-dialog) :is(input:not([type=file],[type=checkbox],[type=radio]),textarea){font-size:16px}
+ /* The two full-screen editors retain their own sticky actions and single scroller. */
+ .beta-app .beta-dialog:not(.beta-finance-editor-dialog,.beta-room-editor-dialog){
+   inset:auto 0;top:calc(var(--beta-visible-top,0px) + var(--beta-visible-height,100dvh));
+   transform:translateY(-100%);margin:0 auto;width:min(100%,560px);max-height:calc(var(--beta-visible-height,100dvh) - var(--safe-area-top,0px) - 12px);
+   border-radius:22px 22px 0 0;border-bottom:0;padding-bottom:max(16px,env(safe-area-inset-bottom));
+   animation:beta-sheet-open .2s var(--e)
+ }
+ .beta-app .beta-dialog:not(.beta-finance-editor-dialog,.beta-room-editor-dialog,[data-short]):has(>.beta-dialog-actions){
+   display:flex;flex-direction:column
+ }
+ .beta-app .beta-dialog:has(>.beta-dialog-actions)>.beta-dialog-body{
+   overflow:auto;overscroll-behavior:contain;margin-inline:-5px;padding:5px
+ }
+ .beta-app .beta-dialog[data-short]:not(.beta-finance-editor-dialog,.beta-room-editor-dialog){display:block}
+ .beta-app .beta-dialog[data-short]>.beta-dialog-body{overflow:visible}
+ .beta-app .beta-dialog:has(>.beta-dialog-actions)>.beta-dialog-heading,.beta-app .beta-dialog-actions{flex:none}
+}
+@keyframes beta-sheet-open{from{opacity:0;transform:translateY(calc(-100% + 16px))}to{opacity:1;transform:translateY(-100%)}}

@@ -1,7 +1,7 @@
 import { useGroupPage } from './group-page-context';
 import { Link, useLocation } from './router';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarCheck, CalendarPlus, ChevronRight, Disc3, FilePenLine, Inbox, KeyRound, ListMusic, MonitorPlay, Palette, Pencil, QrCode, ShieldCheck, Smartphone, UserRound, Wallpaper } from 'lucide-react';
+import { CalendarCheck, CalendarPlus, ChevronRight, Disc3, FilePenLine, KeyRound, ListMusic, MonitorPlay, Palette, Pencil, QrCode, ShieldCheck, Smartphone, UserRound, Wallpaper } from 'lucide-react';
 import type { Viewer } from '@qgroup/contracts';
 import { BetaBack, BetaShell } from './beta-shell';
 import { BetaButton } from './beta-ui';
@@ -12,7 +12,9 @@ import { useMusicCatalogQuery } from './music-catalog-query';
 import { scopedHttp } from './http';
 import { betaLoginLink, betaActivities, betaDrafts } from './beta-navigation';
 import { betaMe, betaMyMusic, betaMyAnime, betaMyProfile, betaAppearance, betaPaymentCodes, betaPersonalReturn } from './beta-personal-navigation';
+import { PersonalAgenda, PersonalInbox } from './beta-personal-agenda';
 import './beta-personal.css';
+import './beta-personal-agenda.css';
 import { useBetaListPosition } from './beta-list-navigation';
 
 const activities = [
@@ -24,8 +26,8 @@ const groups = [
   { label: '喜好', links: [
     ['我的成分', betaMyMusic, Disc3], ['我的番劇', betaMyAnime, MonitorPlay], ['我的歌單', '/beta/me/songs', ListMusic],
   ] },
-  { label: '帳號與工具', links: [
-    ['收件匣', '/beta/inbox', Inbox], ['我的收款碼', betaPaymentCodes, QrCode],
+  { label: '收款與帳號', links: [
+    ['我的收款碼', betaPaymentCodes, QrCode],
     ['帳號與 QQ 綁定', '/me/accounts', KeyRound], ['登入裝置', '/beta/me/devices', Smartphone],
   ] },
   { label: '設定', links: [
@@ -56,10 +58,12 @@ export default function BetaPersonal() {
       <p role="alert">{errorText(session.error)}</p><BetaButton variant="secondary" onClick={() => void session.refetch()}>重新讀取</BetaButton>
     </> : viewer?.authenticated ? <div className="beta-personal-groups">
       <div className="beta-personal-identity">
-        <Avatar name={viewer.nickname} url={viewer.qq.avatarUrl} size={60}/>
-        <strong>{viewer.nickname}</strong>
-        <Link className="quiet" aria-label={nicknameLabel} to={betaMyProfile} state={{betaFrom:betaMe}}><Pencil className="icon"/>{nicknameLabel}</Link>
+        <Avatar name={viewer.nickname} url={viewer.qq.avatarUrl} size={48}/>
+        <div className="beta-identity-name"><strong>{viewer.nickname}</strong>
+        <Link className="quiet" aria-label={nicknameLabel} to={betaMyProfile} state={{betaFrom:betaMe}}><Pencil className="icon"/>{nicknameLabel}</Link></div>
+        <PersonalInbox viewer={viewer}/>
       </div>
+      <PersonalAgenda key={viewer.scope} viewer={viewer}/>
       <nav className="sheet beta-my-activities" aria-label="活動">
         {activities.map(([text,to,Icon])=><Link key={to} to={to} state={{betaFrom:betaMe}}><Icon className="icon"/>{text}</Link>)}
       </nav>

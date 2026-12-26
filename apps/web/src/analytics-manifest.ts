@@ -674,6 +674,7 @@ export const analyticsManifest = {
     "attendance-reason",
     "attendance-state",
     "beta-confirm-title",
+    "beta-list-search",
     "beta-login-title",
     "beta-management-trigger",
     "beta-nickname",

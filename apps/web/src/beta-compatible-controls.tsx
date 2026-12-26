@@ -25,10 +25,12 @@ export function Field({children,label,...props}:ComponentProps<typeof LegacyFiel
   const beta=useContext(BetaSurface),id=useId();
   const child=isValidElement<Record<string,unknown>>(children)?children:null;
   if(!beta)return <LegacyField {...props} label={label}>{child?.type===Select?<LegacySelect {...child.props}/>:children}</LegacyField>;
-  const control=child?.type==='input'?<BetaInput {...child.props} id={id}/>:child?.type==='textarea'?<BetaTextarea {...child.props} id={id}/>:child?.type===Select?cloneElement(child,{'aria-label':child.props['aria-label']??String(label)}):child?cloneElement(child):children;
+  const described=[child?.props['aria-describedby'],(props.error||props.hint)&&id+'-note'].filter(Boolean).join(' ')||undefined;
+  const fieldProps={id,...(props.error?{'aria-invalid':true}:{}),'aria-describedby':described};
+  const control=child?.type==='input'?<BetaInput {...child.props} {...fieldProps}/>:child?.type==='textarea'?<BetaTextarea {...child.props} {...fieldProps}/>:child?.type===Select?cloneElement(child,{'aria-label':child.props['aria-label']??String(label)}):child?cloneElement(child):children;
   return <div className="beta-onboarding-field">
     <label htmlFor={child?.type==='input'||child?.type==='textarea'?id:undefined}>{label}</label>{control}
-    {(props.error||props.hint)&&<small role={props.error?'alert':undefined}>{props.error||props.hint}</small>}
+    {(props.error||props.hint)&&<small id={id+'-note'} role={props.error?'alert':undefined}>{props.error||props.hint}</small>}
   </div>;
 }
 

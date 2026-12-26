@@ -17,7 +17,8 @@ test('legacy homepage links directly to Beta without changing the default page',
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await entry.click();
   await expect(page).toHaveURL(/\/beta\/activities$/);
-  await page.getByRole('link',{name:'舊版',exact:true}).click();
+  await page.getByRole('button',{name:'我的選單',exact:true}).click();
+  await page.getByRole('menuitem',{name:'切換至舊版',exact:true}).click();
   await expect(page).toHaveURL(/\/activities$/);
   await expect(entry).toBeVisible();
   await page.goto('/activities?task=rooms');
@@ -105,7 +106,8 @@ test('beta keeps the signup, waiting list and withdrawal on the event page', asy
   await expect(page.locator('.beta-app .snap')).toHaveCount(0);
   if(supported)await expect.poll(()=>transitions).toEqual([new URL(eventURL).pathname,'/beta/activities']);
   await expect(action('已報名')).toHaveAttribute('aria-pressed','true');
-  await page.getByRole('link', {name:/舊版/}).click();
+  await page.getByRole('button',{name:'我的選單',exact:true}).click();
+  await page.getByRole('menuitem',{name:'切換至舊版',exact:true}).click();
   await expect(page).toHaveURL(/\/activities$/);
   await expect(page.locator('.beta-app')).toHaveCount(0);
 });
