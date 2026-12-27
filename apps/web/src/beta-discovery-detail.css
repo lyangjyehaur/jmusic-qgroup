@@ -44,6 +44,12 @@
 .beta-app .discovery-song-skills{display:flex;flex-wrap:wrap;gap:var(--beta-space-px-4)}
 .beta-app .discovery-song-skills .quiet{min-height:44px;padding-inline:var(--beta-space-px-10);font-size:var(--beta-font-px-14)}
 .beta-app .discovery-song-skills [aria-pressed=true]{background:var(--green);color:var(--active)}
+.beta-app .discovery-songs{display:grid;gap:var(--beta-space-px-12)}
+.beta-app .discovery-songs h2{margin:0}
+.beta-app .discovery-related{list-style:none;margin:0;padding:0}
+.beta-app .discovery-related li{display:grid;grid-template-columns:80px minmax(0,1fr);gap:var(--beta-space-px-12);padding-block:var(--beta-space-px-12);border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.beta-app .discovery-related li>span:first-child,.beta-app .discovery-related small{color:var(--muted);font-size:var(--beta-font-px-13)}
+.beta-app .discovery-related small{display:block;margin-top:var(--beta-space-px-4)}
 .beta-app .discovery-choice-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--beta-space-px-8)}
 .beta-app .discovery-choice-levels [aria-pressed=true]{background:var(--green);color:var(--active)}
 .beta-app .discovery-degree[data-who=other] .discovery-degree-meter i[data-filled]{background:var(--ink)}
