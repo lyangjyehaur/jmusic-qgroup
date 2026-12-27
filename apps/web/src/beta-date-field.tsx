@@ -8,7 +8,7 @@ import { uiText } from './language';
 
 type Props={
   kind:'date'|'time'|'datetime'; label:string; id?:string; value:string; disabled:boolean;
-  zone:string; fallback?:string; clearable?:boolean; sessionDate?:string; dayOffset?:string; onChange:(next:string,offset?:string)=>void;
+  zone:string; fallback?:string; placeholder?:string; clearable?:boolean; sessionDate?:string; dayOffset?:string; onChange:(next:string,offset?:string)=>void;
 };
 
 function todayIn(zone:string) {
@@ -148,7 +148,7 @@ export function BetaDateField(props:Props){
   return <>
     <BetaButton variant="plain" id={id} className="beta-control beta-date" aria-label={label}
       aria-describedby={description} aria-haspopup="dialog" aria-expanded={open} disabled={disabled} onClick={()=>setOpen(true)}>
-      <span id={description}>{text||(clearable?uiText('跟隨報名截止'):props.kind==='time'?label:uiText('請選擇'))}</span><ChevronDown className="icon"/>
+      <span id={description}>{text||props.placeholder||(clearable?uiText('跟隨報名截止'):props.kind==='time'?label:uiText('請選擇'))}</span><ChevronDown className="icon"/>
     </BetaButton>
     {open&&!disabled&&<Picker {...props} close={()=>setOpen(false)}/>}
   </>;

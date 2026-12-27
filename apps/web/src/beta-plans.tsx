@@ -14,6 +14,7 @@ import {useDurableRecord} from './durable-record';
 import {DraftFeedback} from './draft-feedback';
 import {errorText,uiText} from './language';
 import {invalidateActivityLists} from './activity-list-cache';
+import {ResumeActivity} from './beta-compose-fields';
 import {ModePicker,PlanEditor} from './beta-plan-editor';
 import {PlanSummary,Results,PlanHistory} from './beta-plan-results';
 import {count,clockText,optionDay,datePoll,editorSchema,initial,planKey,usePlan,usePlans,type Draft,type Mode,type Command,type Plan} from './beta-planning';
@@ -26,7 +27,7 @@ export function PlanningCreate({viewer,children}:{viewer:Viewer;children:React.R
  if(!viewer.authenticated||params.has('copyFrom'))return children;
  if(!ready.data?.pages[0]?.enabled){
   if(survey)return ready.isPending?<LoadingNotice>正在讀取活動…</LoadingNotice>:
-   ready.error?<Failure error={ready.error} retry={()=>void ready.refetch()}/>:<p>目前尚未開放活動調查。</p>;
+   ready.error?<Failure error={ready.error} retry={()=>void ready.refetch()}/>:<p>目前尚未開放意向調查。</p>;
   return children;
  }
  function switchMode(mode:Mode){
@@ -102,17 +103,19 @@ function Workspace({viewer,plan:p,mode,switchMode}:{viewer:Viewer;plan?:Plan;mod
  function edit(patch:Partial<Draft>){form.change({...d,...patch,dirty:true})}
  const feedback=<DraftFeedback form={{...form,needsRestore:false}} placement="inline"/>;
  if(form.loading)return <LoadingNotice>正在讀取本機草稿…</LoadingNotice>;
- if(form.needsRestore)return <section className="sheet plan-editor plan-fields">
-  <small>這台裝置有未完成的草稿</small><h2>{d.title||uiText('未命名活動')}</h2>
-  <BetaButton onClick={()=>{form.restore();setEditing(true)}}>繼續編輯</BetaButton>
-  <BetaButton variant="quiet" onClick={()=>setCancel(true)}>捨棄草稿</BetaButton>{feedback}{cancel&&discardDialog()}</section>;
+ if(form.needsRestore)return <ResumeActivity title={d.title} category={d.category} location={d.location}
+  when={d.mode==='formal'?d.time.day+' '+d.time.start:d.mode==='poll'&&d.slots.length?d.slots.length+(d.dateOnly?uiText(' 個候選日期'):uiText(' 個候選時段')):d.range||uiText('日期待定')}>
+  <div className="resume-actions">
+   <BetaButton disabled={form.busy} onClick={()=>{form.restore();setEditing(true)}}>繼續編輯</BetaButton>
+   <BetaButton variant="quiet" disabled={!form.canDiscard} onClick={()=>setCancel(true)}>捨棄草稿</BetaButton>
+  </div>{feedback}{cancel&&discardDialog()}</ResumeActivity>;
  function discardDialog(){
   return <BetaDialog title="捨棄未發布的設定？" closeLabel="關閉捨棄確認" locked={form.busy} onClose={()=>setCancel(false)}
    footer={<><BetaButton onClick={()=>setCancel(false)}>繼續編輯</BetaButton><BetaButton variant="secondary" onClick={async()=>{
     if(await form.discard()){setCancel(false);setEditing(!p)}
    }}>確認捨棄</BetaButton></>}><p>原活動和已提交的回覆不受影響。</p></BetaDialog>;
  }
- if(d.pending&&!form.busy)return <div className="sheet plan-editor plan-fields">{feedback}
+ if(d.pending&&!form.busy)return <div className="sheet resume-event">{feedback}
   <p role="status">上次提交結果尚未確認。重試會沿用原操作編號。</p>
   <BetaButton onClick={()=>void send(d.pending!.command)}>重試原操作</BetaButton></div>;
  if(editing||!p)return <>

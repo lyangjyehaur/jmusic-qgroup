@@ -6,12 +6,12 @@
 .beta-app .plan-card .action{margin-left:auto}
 .beta-app .plan-kicker{color:var(--muted);font-size:13px;margin-bottom:10px}
 .beta-app .plan-copy{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}
-.beta-app .plan-modes{max-width:600px;margin:0 auto 18px}
+.beta-app .plan-modes{width:100%;margin:0 auto var(--app-space-4)}
 .beta-app .plan-modes .segments{width:100%}
 .beta-app .plan-modes .segments button{flex:1;min-height:40px;min-width:0;padding-inline:4px}
 .beta-app :is(.plan-panel,.plan-editor,.plan-next,.plan-archive){min-width:0;overflow-wrap:anywhere}
-.beta-app :is(.plan-panel,.plan-editor,.plan-next,.plan-archive) :is(small,p){font-size:13px;line-height:1.6;color:var(--muted)}
-.beta-app :is(.plan-editor,.plan-panel) h2{font-size:17px;margin:0}
+.beta-app :is(.plan-panel,.plan-calendar,.plan-next,.plan-archive,.plan-fields) :is(small,p){font-size:13px;line-height:1.6;color:var(--muted)}
+.beta-app .plan-panel h2{font-size:17px;margin:0}
 .beta-app .plan-row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;min-width:0;min-height:52px;text-align:left;font-size:14px}
 .beta-app .plan-row>span:has(+.icon){flex:1}
 .beta-app .plan-row small{display:block;font-weight:400;font-variant-numeric:tabular-nums}
@@ -42,33 +42,31 @@
 .beta-app .plan-next{display:grid;gap:10px}
 .beta-app .plan-next button{padding:14px;border-radius:14px;border:1px solid var(--edge);font-weight:600}
 .beta-app .plan-next button:hover{background:var(--soft)}
-.beta-app .plan-editor{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:600px;margin-inline:auto;animation:plan-enter .22s var(--e)}
-.beta-app .plan-editor h1{font-size:25px;margin:0}
-.beta-app .plan-fields{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr);font-size:14px}
-.beta-app .plan-fields>label:not(.beta-consent),.beta-app .plan-fields>div:has(>.beta-control){display:grid;gap:7px;font-size:13px;color:var(--muted)}
-.beta-app .plan-fields :is(input,textarea,.beta-control){color:var(--ink)}
-.beta-app .plan-fields>.row,.beta-app .plan-fields>div>.row{gap:8px;flex-wrap:wrap}
-.beta-app .plan-fields .plan-slot{border-bottom:1px solid var(--edge);padding:7px 0}
+.beta-app .plan-editor .schedule-row input.beta-control{display:block;font-weight:400}
+.beta-app .plan-editor .schedule-row button.beta-control{display:flex;align-items:center;justify-content:space-between}
+.beta-app .plan-editor{animation:plan-enter .22s var(--e)}
+.beta-app .plan-fields{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr);font-size:14px}
+.beta-app .plan-fields h2{font-size:var(--app-font-display);letter-spacing:-.035em}
+.beta-app .plan-editor .plan-confirm>p{margin:12px 0;font-size:14px}
+.beta-app .plan-editor .plan-confirm>small{margin:8px 0 16px}
+.beta-app .plan-editor .plan-confirm .flex{gap:10px}
+.beta-app .plan-editor .plan-fee{display:grid;gap:8px;margin-top:10px}
+.beta-app .plan-calendar .plan-slot{border-top:1px solid var(--edge);padding:7px 0}
+.beta-app .plan-calendar .plan-slot .tile,.beta-app .plan-calendar .beta-control,.beta-app .plan-selected button{background:var(--surface)}
 .beta-app .plan-slot .tile{color:var(--plan-purple);width:32px;height:32px;background:var(--soft);border-radius:10px;display:grid;place-items:center}
 .beta-app .plan-slot .plan-row{flex:1}
 .beta-app .plan-dates{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin:6px 0}
 .beta-app .plan-dates .beta-control{font-size:14px;min-width:0}
-.beta-app .plan-actions{display:flex;align-items:center;gap:12px}
-.beta-app .plan-actions .btn{flex:1}
-.beta-app .plan-alert{color:var(--gold);font-size:14px}
+.beta-app .plan-alert{color:var(--gold);font-size:14px;margin-bottom:12px}
 @keyframes plan-enter{from{opacity:.4;transform:translateY(5px)}}
 @media(min-width:761px){.beta-app .beta-detail.plan-detail{grid-template-columns:minmax(0,1.1fr) minmax(310px,1fr)}}
 @media(max-width:580px){
  .beta-app .plan-dates{grid-template-columns:repeat(2,minmax(0,1fr))}
  .beta-app .plan-dates .beta-control:first-child{grid-column:span 2}
- .beta-app .plan-fields :is(input,textarea){font-size:16px}
- .beta-app .plan-panel,.beta-app .plan-fields{padding:16px}
- .beta-app .plan-actions{flex-wrap:wrap}
- .beta-app .plan-actions .btn{font-size:14px;padding-inline:9px}
+ .beta-app .plan-panel{padding:16px}
 }
 @media(pointer:coarse){.beta-app .plan-number{min-height:44px;min-width:44px}}
 @media(prefers-reduced-motion:reduce){.beta-app .plan-editor,.beta-app .plan-bar i,.beta-app .plan-option{transition:none;animation:none}}
-.beta-app .plan-calendar{border-block:1px solid var(--edge);padding:16px 0}
 .beta-app .plan-calendar>.segments{display:flex;width:100%;margin:12px 0 6px}
 .beta-app .plan-calendar>.segments button{flex:1;min-height:38px}
 .beta-app .plan-calendar .beta-days button{margin:1px;height:40px}
@@ -78,12 +76,11 @@
 .beta-app .plan-selected:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
 .beta-app .plan-selected button{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:4px 10px;background:var(--soft);font-size:13px;border-radius:10px;font-variant-numeric:tabular-nums}
 .beta-app .plan-selected .icon{width:14px;height:14px;color:var(--muted)}
-.beta-app .survey-dates{border-block:1px solid var(--edge);padding:6px 0}
-.beta-app .survey-dates .plan-row>span{flex:1}
-.beta-app .survey-dates .plan-row>.icon{color:var(--plan-purple)}
 .beta-app .survey-later{display:block;margin:8px auto 0}
 .beta-app .survey-existing{display:grid;gap:3px;margin:10px 0}
 .beta-app .survey-counts{flex-wrap:wrap;gap:12px;margin-top:12px}
 .beta-app .plan-person>small{margin-inline-start:auto}
 .beta-app .plan-admin .row>.quiet{min-height:38px;font-size:13px}
 .beta-app .plan-calendar .beta-days button[data-fixed]{opacity:1;background:var(--soft);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.beta-app .plan-calendar .plan-slot .plan-row b{text-wrap:balance}
+.beta-app .plan-editor .plan-fee textarea{font-weight:400}

@@ -11,7 +11,7 @@ export type Result=Plan['history'][number];
 export type Mode=Plan['round']['mode']|'formal';
 export type Command=z.infer<typeof PlanningCommand>;
 export const zone='Asia/Shanghai';
-export const labels={interest:uiText('活動調查'),poll:uiText('活動調查'),formal:uiText('正式報名')};
+export const labels={interest:uiText('意向調查'),poll:uiText('意向調查'),formal:uiText('正式報名')};
 export const modes=['formal','interest','poll'] as const;
 
 export const planKey=(viewer:Viewer)=>['private',viewer.scope,'activity-plans'];

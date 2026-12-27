@@ -280,7 +280,7 @@ export default function BetaActivities({create=false}:{create?:boolean}) {
     selected==='interest'||selected==='poll'?selected:undefined,list&&tab!==1);
   const available=plans.data?.pages[0]?.enabled;
   const options:readonly (readonly [string,string])[]=available&&tab!==1?
-    [...statusOptions(tab),['survey','活動調查'],['formal','正式報名']]:statusOptions(tab);
+    [...statusOptions(tab),['survey','意向調查'],['formal','正式報名']]:statusOptions(tab);
   const filter=options.find(([value])=>value===(selected==='interest'||selected==='poll'?'survey':selected))?.[0]??'all';
   const [input,setInput]=useState(q);
   const [expanded,setSearchOpen]=useState(!!q);
