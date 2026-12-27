@@ -104,3 +104,16 @@ test('failed local music commits never send a term save and comparison marks spa
  await page.goto('/beta/interests/music/sub-4');await page.getByRole('button',{name:'選取此詞條',exact:true}).click();const dialog=page.getByRole('dialog');await dialog.getByRole('button',{name:'本命',exact:true}).click();
  await expect(page.getByText('正在保存本機原稿…',{exact:true})).toHaveCount(0);let writes=0;page.on('request',r=>{if(r.url().endsWith('/api/v2/me/music')&&r.method()==='PUT')writes++;});await denyDraftWrites(page,'music:v1:');await dialog.getByRole('button',{name:'保存成分',exact:true}).click();await expect(dialog.getByRole('alert').filter({hasText:'無法保存原稿及操作編號'})).toBeVisible();expect(writes).toBe(0);
 });
+
+test('long anime peer names and expanded shared items wrap within the viewport',async({page,context})=>{
+ await login(context);await page.route('**/api/v2/anime/matches',route=>route.fulfill({json:{shared:true,matches:[{
+  name:'LongAnimePeerNameWithoutSpaces'.repeat(10),musicProfileId:'m_000000000000000000000002',
+  anime:Array.from({length:7},(_,i)=>({id:'a_'+i,title:'LongAnimeTitleWithoutSpaces'.repeat(8)+i,myStatus:'watching',theirStatus:'completed',bothLiked:true})),
+  songs:Array.from({length:5},(_,i)=>({id:'s_'+i,title:'LongSongTitleWithoutSpaces'.repeat(8)+i,artist:'LongArtistNameWithoutSpaces'.repeat(8),myLevel:'yes',theirLevel:'partial'}))
+ }]}}));
+ for(const width of [320,390,1440])for(const colorScheme of ['light','dark'] as const){
+  await page.setViewportSize({width,height:844});await page.emulateMedia({colorScheme});await page.goto('/beta/people?tab=anime');const list=page.getByRole('list',{name:'番劇同好'});await expect(list).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await list.getByText('更多共同項目',{exact:true}).click();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await expect(list.getByRole('link')).toHaveCount(8);
+ }
+});

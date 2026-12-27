@@ -71,3 +71,5 @@
   .beta-app .discovery-record::before,.beta-app .beta-category-bar .beta-categories a::after{transition:none}
   .beta-app .discovery-row:hover .discovery-record::before{transform:none}
 }
+.beta-app .discovery-anime-match{min-width:0;overflow-wrap:anywhere}
+.beta-app .discovery-anime-match a{min-width:0;max-width:100%;white-space:normal}
