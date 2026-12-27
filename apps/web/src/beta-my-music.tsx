@@ -69,7 +69,7 @@ function MusicLoader({ viewer, returnTo, returnAfterSave }: { viewer: Member; re
 function MusicEditor({ viewer, initial, entries, returnTo, returnAfterSave, catalogError, retryCatalog }:
   Parameters<typeof useMusicSelection>[0] & { returnTo: string; returnAfterSave: boolean; catalogError: Error | null; retryCatalog: () => void }) {
   const form = useMusicSelection({ viewer, initial, entries, workspace: 'beta' });
-  useBetaListPosition(true, viewer.scope);
+  useBetaListPosition(!form.record.loading, viewer.scope);
   const navigate = useNavigate(), location = useLocation(), filters = useMusicSearch(entries, location.state);
   const input = useRef<HTMLInputElement>(null), savedFocus = useRef<HTMLHeadingElement>(null);
   const [limit, setLimit] = useState(8), [showFilters, setShowFilters] = useState(false);

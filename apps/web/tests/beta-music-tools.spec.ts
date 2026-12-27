@@ -17,6 +17,23 @@ test('fields open from the music menu, save in one dialog and preserve selection
  await page.getByRole('button',{name:'返回',exact:true}).click();await expect(page).toHaveURL(origin+'/beta/me/music');await expect(page.getByRole('button',{name:'更多成分功能'})).toBeFocused();
 });
 
+test('music menu return waits for a slow local draft read before restoring focus',async({page,context})=>{
+ await login(context);await page.goto('/beta/me/music');const menu=page.getByRole('button',{name:'更多成分功能'});await expect(menu).toBeEnabled();
+ await page.evaluate(()=>{
+  const original=IDBIndex.prototype.getAll;
+  IDBIndex.prototype.getAll=function(query,count){
+   const request=original.call(this,query,count);
+   if(this.objectStore.name==='versions'){
+    let callback:typeof request.onsuccess=null;
+    Object.defineProperty(request,'onsuccess',{get:()=>callback,set:(value:typeof callback)=>{callback=value;}});
+    request.addEventListener('success',event=>{const ready=callback;setTimeout(()=>ready?.call(request,event),400);},{once:true});
+   }
+   return request;
+  };
+ });
+ await menu.click();await page.getByRole('menuitem',{name:'成分資料',exact:true}).click();await expect(editFields(page)).toBeEnabled();await page.getByRole('button',{name:'返回',exact:true}).click();await expect(page).toHaveURL(origin+'/beta/me/music');await expect(menu).toBeDisabled();await expect(menu).toBeFocused();
+});
+
 test('closing fields preserves a shared draft and a lost response retries the identical request after reload',async({page,context})=>{
  await login(context);await page.goto('/beta/me/music/details');await editFields(page).click();await page.getByLabel('私人留言',{exact:true}).fill('關閉後接續');await expect.poll(async()=>(await durableRows(page)).some(row=>row.key.includes('music:fields:')&&row.raw.includes('關閉後接續'))).toBe(true);await page.keyboard.press('Escape');await expect(editFields(page)).toBeFocused();await editFields(page).click();await expect(page.getByLabel('私人留言',{exact:true})).toHaveValue('關閉後接續');
  const attempts:{key:string;body:unknown}[]=[];let lose=true;await page.route('**/api/v2/me/music/fields',async route=>{if(route.request().method()==='PUT'){attempts.push({key:route.request().headers()['idempotency-key']!,body:route.request().postDataJSON()});if(lose){lose=false;await route.fetch();return route.abort();}}return route.continue();});
